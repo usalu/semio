@@ -2,7 +2,7 @@
   "air_guides_hidden": [
     {
       "chapter": "🌬️convection",
-      "call": "flow_guides(flow[::2], PASTEL_BLUE, opacity=0.22, visible=False)"
+      "call": "path.set_stroke(opacity=0)"
     },
     {
       "chapter": "🧲️fundamentals",
@@ -117,7 +117,7 @@
       "intY": -1.165
     },
     "calcLosses": {
-      "houseCall": "_home(np.array([-3.7, -0.4, 0.0]), 1.05)",
+      "houseCall": "_home(np.array([-3.7, 0.12, 0.0]), 1.05)",
       "occupants": "furnish_house(house)",
       "houseCenter": [
         -3.7,

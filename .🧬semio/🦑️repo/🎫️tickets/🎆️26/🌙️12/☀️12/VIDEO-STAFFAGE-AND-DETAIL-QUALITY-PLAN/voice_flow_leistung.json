@@ -1,0 +1,30 @@
+{
+  "module": "🎓️teaching.🏛️architecture.⚡️energy.🧲️physics.🎬️clip.🧲️fundamentals.🐍️",
+  "scene": "Beat1_Leistung",
+  "de": {
+    "rate": "Schauen wir uns zuerst an, wie schnell Energie fließt. Genau das beschreibt die Leistung: Sie heißt $P$ und wird in Watt gemessen.",
+    "unit": "Ein Watt heißt: In jeder Sekunde fließt ein Joule. Tausend Watt sind ein Kilowatt, der Wasserkocher hier hat also zwei.",
+    "area": "Zeichnen wir das nun auf: nach oben die Leistung, nach rechts die Zeit. Die Fläche dazwischen ist dann genau die Energie.",
+    "vacuum": "Nehmen wir einen Staubsauger mit 0,7 kW. Läuft er rund 1,4 Stunden, dann hat die Fläche genau eine Kilowattstunde erreicht.",
+    "kettle": "Ein Wasserkocher mit 2 kW schafft dieselbe Energie in einer halben Stunde: Die Fläche wird höher und schmaler, bleibt aber gleich groß.",
+    "shower": "Noch schneller geht es unter der Dusche: eine Kilowattstunde in drei Minuten, also rund 20 kW. Darum leisten Durchlauferhitzer 18 bis 24 kW.",
+    "formula": "Alle drei Beispiele folgen derselben Regel: Energie ist Leistung mal Zeit, $E = P \\cdot t$. Umgekehrt ist Leistung Energie durch Zeit.",
+    "watt": "Jetzt rechnen wir dieselbe Fläche in Grundeinheiten um. Dafür erinnern wir uns: Ein Watt ist ein Joule pro Sekunde.",
+    "joule": "Aus einem Kilowatt werden 1 000 Watt, aus einer Stunde 3 600 Sekunden. Eine Kilowattstunde sind also 3,6 Millionen Joule.",
+    "zeros": "Bei so großen Zahlen hilft es, die Nullen zu zählen: Tausend hat drei, eine Million sechs, eine Milliarde neun, eine Billion zwölf.",
+    "prefix": "Für jede dieser Stufen gibt es einen Namen: Kilo für tausend, Mega für eine Million, Giga für eine Milliarde, Tera für eine Billion.",
+    "scale1": "Damit können wir Leistungen vergleichen: Ein Teelicht hat rund 40 W, ein ruhender Mensch rund 100 W, ein Staubsauger rund 700 W.",
+    "scale2": "Ein gedämmtes Einfamilienhaus braucht am kältesten Tag rund 8 kW. Ein Auto liegt mit rund 100 kW schon weit darüber.",
+    "scale3": "Noch weiter oben stehen ein Windrad mit rund 5 MW und ein großer Kraftwerksblock mit rund 1,4 GW.",
+    "scale4": "Und ganz oben: Alle Kraftwerke der Welt kommen zusammen auf rund 9 TW installierte Leistung.",
+    "load": "Zurück zum Haus: Für festgelegte, sehr kalte Bedingungen bestimmen wir die Auslegungsheizlast $\\dot{Q}_{\\mathrm{H}}$, hier rund 8 kW.",
+    "demand": "Über das ganze Jahr sagt sie aber noch nichts. Der Jahres-Heizwärmebedarf $Q_{\\mathrm{h}}$ in kWh ist die Fläche unter dieser Kurve.",
+    "summer": "Im Sommer bleibt sie sehr klein: Von Mai bis September decken Sonne und innere Wärme die Verluste, geheizt wird nur an kühlen Tagen."
+  },
+  "breath": {
+    "formula": 0.5,
+    "joule": 0.5,
+    "prefix": 0.5,
+    "scale4": 0.5
+  }
+}

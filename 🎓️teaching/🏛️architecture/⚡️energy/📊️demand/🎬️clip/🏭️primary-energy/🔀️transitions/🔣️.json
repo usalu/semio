@@ -702,7 +702,7 @@
       "recipe": "replace",
       "copy": true,
       "timing": {
-        "duration": 1.8,
+        "duration": 1.4,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -747,7 +747,7 @@
       "recipe": "replace",
       "copy": true,
       "timing": {
-        "duration": 1.8,
+        "duration": 1.0,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null

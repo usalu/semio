@@ -1,0 +1,7 @@
+{
+  "house": {"center": [-2.5, 0.0, 0.0], "scale": 0.9, "sun_reach": 2.1},
+  "roof_tolerance": 0.02,
+  "clear_above_roof": 0.03,
+  "street_min": 0.5,
+  "rays_left": {"lower": 1, "upper": 2}
+}

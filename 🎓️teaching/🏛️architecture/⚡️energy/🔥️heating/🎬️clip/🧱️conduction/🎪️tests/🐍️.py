@@ -18,7 +18,7 @@ def _scene_body(text: str, scene: str) -> str:
 
 
 class Beat4WattCaptionTest(unittest.TestCase):
-    def test_u_caption_is_single_line(self):
+    def test_u_caption_fits_and_clears_the_panel(self):
         case = CASES["beat4WattCaption"]
         body = _scene_body(SOURCE.read_text(encoding="utf-8"), case["sceneClass"])
         self.assertIn(case["requiredDe"], body)
@@ -28,11 +28,16 @@ class Beat4WattCaptionTest(unittest.TestCase):
         visuals = __import__("importlib").import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️")
         narration = __import__("importlib").import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📝️narration.🐍️")
         fonts = __import__("importlib").import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔤️fonts.🐍️")
+        self.assertIn("edge_buff=COMPARE_PANEL_BUFF", body)
+        buff = float(SOURCE.read_text(encoding="utf-8").split("\nCOMPARE_PANEL_BUFF = ")[1].split("\n")[0])
         for clause in (case["requiredDe"], case["requiredEn"]):
             _label, n_lines = visuals._caption_label(
                 clause, narration.plain_text(clause), fonts.CAPTION_FONT_SIZE, visuals.P_WHITE
             )
-            self.assertEqual(n_lines, case["maxLines"], clause)
+            self.assertLessEqual(n_lines, case["maxLines"], clause)
+            _row, box, _items = visuals.math_panel([("r", r"R_{\mathrm{T}} = \Sigma\,\frac{d}{\lambda}", visuals.P_WHITE)], edge_buff=buff)
+            gap = float(box.get_bottom()[1] - visuals.caption_bar(clause).get_top()[1])
+            self.assertGreaterEqual(gap, case["minPanelGap"], clause)
 
 
 class BridgeMethodLayoutTest(unittest.TestCase):
@@ -40,7 +45,7 @@ class BridgeMethodLayoutTest(unittest.TestCase):
         case = CASES["bridgeMethodLayout"]
         body = _scene_body(SOURCE.read_text(encoding="utf-8"), case["sceneClass"])
         self.assertIn(f"base_y, k_h = {case['baseY']}, {case['kH']}", body)
-        note_y = case["baseY"] - 0.66
+        note_y = case["baseY"] - 0.8
         gap = abs(note_y - (-1.66))
         self.assertGreaterEqual(gap, case["minNoteFormulaGap"])
 

@@ -215,7 +215,30 @@ class SummerStrategyStaircaseTest(unittest.TestCase):
         for _start, _hit, land in beams["paths"]:
             self.assertLess(float(land[0]), float(house["x_r"]))
 
-    def test_hrv_ducts_hug_the_roof_and_clear_the_occupants(self):
+    def test_sun_rays_cross_the_glass_and_never_the_parapet(self):
+        kit, module = _modules()
+        house = module.detail_house_windows(kit.house_section(module.HOUSE_CENTER, scale=module.HOUSE_SCALE))
+        per_window = CASES["beams"]["perWindow"]
+        beams = kit.sun_beams(module._sunlit(house, module.ELEV_SUMMER), module.ELEV_SUMMER, per_window=per_window, reach=module.SUN_REACH, hot=True)
+        for index, (_start, hit, land) in enumerate(beams["paths"]):
+            window = house["windows"][index // per_window]
+            inner = float(np.interp(house["x_l"], [hit[0], land[0]], [hit[1], land[1]]))
+            tip = min(house["outer"], key=lambda p: float(p[0]))
+            passing = float(np.interp(tip[0], [_start[0], hit[0]], [_start[1], hit[1]]))
+            self.assertLess(passing, float(tip[1]), "ray clear of the eaves")
+            self.assertLess(hit[1], window["lintel"])
+            self.assertGreater(inner, window["sill"])
+
+    def test_each_storey_has_its_own_night_air_exchange(self):
+        kit, module = _modules()
+        house = module.detail_house_windows(kit.house_section(module.HOUSE_CENTER, scale=module.HOUSE_SCALE))
+        slab = float(house["level_1"].get_center()[1])
+        for window, side in zip(house["windows"], (-1.0, 1.0)):
+            for inward in (False, True):
+                points = np.array(module._through(window, inward=inward).points)
+                self.assertTrue(np.all(side * (points[:, 1] - slab) > 0.0))
+
+    def test_hrv_ducts_reach_the_facade_and_both_storeys_and_clear_the_occupants(self):
         kit, module = _modules()
         house = module.detail_house_windows(kit.house_section(module.HOUSE_CENTER, scale=module.HOUSE_SCALE))
         hrv = module._hrv(house)
@@ -223,12 +246,21 @@ class SummerStrategyStaircaseTest(unittest.TestCase):
         self.assertGreaterEqual(float(hrv["unit"].get_left()[0]), float(house["x_l"]))
         self.assertLessEqual(float(hrv["unit"].get_right()[0]), float(house["x_r"]))
         self.assertLess(float(hrv["unit"].get_top()[1]), float(house["roof_peak"][1]))
-        for duct in (hrv["supply"], hrv["extract"]):
-            pts = np.array(duct.points)
-            self.assertTrue(np.all(pts[:, 0] >= house["x_l"] - 1e-6) and np.all(pts[:, 0] <= house["x_r"] + 1e-6))
-            self.assertTrue(np.all(pts[:, 1] <= house["roof_peak"][1]))
+        case, face, deck = CASES["hrv"], float(house["bottom_right"][0]), float(house["level_1"].get_bottom()[1])
+        for name in ("outdoor", "exhaust"):
+            self.assertGreater(max(x for x, _y in hrv["runs"][name]), face + case["facadePastM"])
+        for upper, riser in (("supply", "supply_riser"), ("extract_inlet", "extract")):
+            self.assertGreater(min(y for _x, y in hrv["runs"][upper]), float(house["level_1"].get_top()[1]))
+            self.assertLess(min(y for _x, y in hrv["runs"][riser]), deck)
+        for name, run in hrv["runs"].items():
+            for (xa, ya), (xb, yb) in zip(run, run[1:]):
+                self.assertTrue(abs(xa - xb) < 1e-9 or abs(ya - yb) < 1e-9, name)
+            pts = np.concatenate([np.linspace(a, b, 60) for a, b in zip(np.array(run, dtype=float), np.array(run, dtype=float)[1:])])
+            self.assertTrue(np.all(pts[:, 0] >= house["x_l"] - 1e-6) and np.all(pts[:, 1] <= house["roof_peak"][1]))
             for piece in occupants:
-                piece_box = _box(piece)
+                left, right, bottom, top = _box(piece)
+                gap = module.DUCT_W / 2 + case["clearOfOccupants"]
+                piece_box = (left - gap, right + gap, bottom, top)
                 inside = (pts[:, 0] > piece_box[0]) & (pts[:, 0] < piece_box[1]) & (pts[:, 1] > piece_box[2]) & (pts[:, 1] < piece_box[3])
                 self.assertFalse(inside.any())
 
@@ -280,10 +312,14 @@ class SorptionStateTest(unittest.TestCase):
     def test_profile_legend_and_humidity_readouts_keep_clear_of_lines_and_texts(self):
         kit, module = _modules()
         profile = module._profile()
-        legend = _box(profile["static"][0])
+        ends = [_box(label) for side in ("start", "end") for label in profile[side]]
+        for a, first in enumerate(ends):
+            for second in ends[a + 1:]:
+                self.assertFalse(_overlap(first, second, 0.0))
         for seg in profile["theta"] + profile["humid"]:
             samples = np.linspace(seg.get_start(), seg.get_end(), 40)
-            self.assertFalse(((samples[:, 0] > legend[0]) & (samples[:, 0] < legend[1]) & (samples[:, 1] > legend[2]) & (samples[:, 1] < legend[3])).any())
+            for left, right, bottom, top in ends:
+                self.assertFalse(((samples[:, 0] > left) & (samples[:, 0] < right) & (samples[:, 1] > bottom) & (samples[:, 1] < top)).any())
         reads = [kit.math_label(rf"{kit.label_number(x, 1 if x % 1 else 0)}\,\mathrm{{g/kg}}", at=np.array([sx, 1.05 + 0.28, 0.0]), size=module.LABEL_FONT_SIZE - 2) for sx, (_t, x) in zip(module.STATION_X, module.DEC_STATES)]
         for a, first in enumerate(reads):
             for second in reads[a + 1:]:
@@ -344,6 +380,77 @@ class DayChartTest(unittest.TestCase):
                     self.assertFalse(_overlap(first[1], second[1], -CASES["charts"]["margin"]), f"{first[0]} x {second[0]}")
             for label, (left, right, bottom, top) in boxes:
                 self.assertTrue(left >= kit.SAFE_LEFT and right <= kit.SAFE_RIGHT and top <= kit.SAFE_TOP, label)
+
+
+class SummerStrategyFlowChartTest(unittest.TestCase):
+    """🧭 The operating rule: borders pulse instead of boxes, the token keeps to the arrows and no text of any beat collides."""
+
+    def test_ring_pulse_leaves_text_size_and_fill_alone(self):
+        from manim import ORIGIN
+
+        kit, module = _modules()
+        boxed = module.chip("Natürlich lüften", module.P_CYAN).move_to(ORIGIN)
+        before = [np.array(m.points) for m in boxed.family_members_with_points()]
+        fill, width = float(boxed[0].get_fill_opacity()), float(boxed[0].get_stroke_width())
+        animation = module._ring_pulse(boxed).build()
+        animation.begin()
+        animation.interpolate(0.5)
+        self.assertGreater(float(boxed[0].get_stroke_width()), 1.5 * width)
+        self.assertAlmostEqual(float(boxed[0].get_fill_opacity()), fill, places=6)
+        for old, new in zip(before, boxed.family_members_with_points()):
+            np.testing.assert_allclose(new.points, old, atol=1e-9)
+
+    def test_token_rides_only_along_its_arrow(self):
+        import tempfile
+        from types import SimpleNamespace
+
+        from manim import Scene, tempconfig
+
+        kit, module = _modules()
+        route = [np.array(p, dtype=float) for p in ((0, 0, 0), (0, -1, 0), (2, -1, 0))]
+        token, seen = {}, []
+
+        class Ride(Scene):
+            def construct(self):
+                animation = module._ride(token, SimpleNamespace(route=route), module.P_CYAN)
+                token["dot"].add_updater(lambda dot: seen.append(dot.get_center()))
+                self.play(animation)
+
+        with tempfile.TemporaryDirectory() as folder, tempconfig({"dry_run": True, "write_to_movie": False, "disable_caching": True, "media_dir": folder,
+                                                                  "verbosity": "ERROR", "quality": "low_quality", "progress_bar": "none"}):
+            Ride().render()
+        self.assertGreater(len(seen), 5)
+        for x, y, _z in seen:
+            self.assertLess(min(abs(x), abs(y + 1.0)), 1e-6)
+        np.testing.assert_allclose(token["dot"].get_center(), route[-1], atol=1e-6)
+
+    def test_operating_rule_uses_no_growing_pulse(self):
+        beat = SOURCE.read_text(encoding="utf-8").split("class Beat3_KomfortStrategie")[1]
+        for needle in CASES["chart"]["forbid"]:
+            self.assertNotIn(needle, beat)
+
+    def test_no_text_collides_at_any_play_boundary(self):
+        import tempfile
+
+        from manim import Scene, tempconfig
+
+        kit, module = _modules()
+        original = Scene.play
+        for beat in CASES["beats"]:
+            found = []
+
+            def play(scene, *args, **kwargs):
+                original(scene, *args, **kwargs)
+                found.extend(c for c in kit.layout_conflicts(scene) if "caption has" not in c)
+
+            with self.subTest(beat=beat), tempfile.TemporaryDirectory() as folder, tempconfig({"dry_run": True, "write_to_movie": False, "disable_caching": True, "media_dir": folder,
+                                                                                               "verbosity": "ERROR", "quality": "low_quality", "progress_bar": "none"}):
+                Scene.play = play
+                try:
+                    getattr(module, beat)().render()
+                finally:
+                    Scene.play = original
+                self.assertEqual(found, [])
 
 
 if __name__ == "__main__":

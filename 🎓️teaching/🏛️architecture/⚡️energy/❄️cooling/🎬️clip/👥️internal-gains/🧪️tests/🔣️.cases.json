@@ -141,9 +141,40 @@
   "outdoorPasserStill": {
     "description": "Beat 1 street passer is a still staffage frame, not a motion loop.",
     "helper": "_facade_walk",
-    "required": "return staffage(\"shared-person-fanning\"",
-    "forbidden": "return staffage_motion(\"shared-person-fanning\"",
-    "cast": "shared-person-fanning",
+    "required": "return staffage(\"cooling-internal-gains-standing\"",
+    "forbidden": "return staffage_motion(\"",
+    "cast": "cooling-internal-gains-standing",
     "stillUpdaterCount": 0
+  },
+  "bodies": {
+    "casts": [
+      "walker",
+      "jogger"
+    ],
+    "frames": [
+      0.0,
+      0.2,
+      0.45,
+      0.7
+    ],
+    "tolerance": 0.35,
+    "bedLengthM": 2.05,
+    "bedTopM": 0.45,
+    "markerM": 0.02,
+    "rippleSteps": 12,
+    "rippleStepS": 0.15
+  },
+  "chips": {
+    "labels": [
+      "Außenliegender Sonnenschutz",
+      "Speichermasse",
+      "Nachtlüftung"
+    ],
+    "gap": 0.3
+  },
+  "hall": {
+    "people": 50,
+    "maxFigures": 5,
+    "maxStepM": 0.5
   }
 }

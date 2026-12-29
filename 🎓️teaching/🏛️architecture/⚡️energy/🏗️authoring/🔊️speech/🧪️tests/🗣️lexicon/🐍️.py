@@ -104,7 +104,7 @@ class RecordingIdentityTest(unittest.TestCase):
                 identities[f"clause_{index:02d}"] = SPEECH.clause_identity(LEXICON.spoken_text(text, "de"), backend=backend)
             (clause_dir / "identity.json").write_text(json.dumps(identities), encoding="utf-8")
             with mock.patch.dict(os.environ, {"TTS_API_KEY": "", "OPENROUTER_API_KEY": ""}), mock.patch.object(SPEECH, "probe_duration", return_value=1.5), \
-                    mock.patch.object(SPEECH, "_load_dotenv_file"):
+                    mock.patch.object(SPEECH, "_load_dotenv_file"), mock.patch.object(SPEECH, "resolve_backends", return_value=[backend]):
                 reused = SPEECH.synthesize_clause_audio(narration, clause_dir)
                 self.assertEqual([path.name for _, path, _ in reused], ["clause_00.wav", "clause_01.wav"])
                 changed = SPEECH.synthesize_clause_audio([narration[0], ("b", "Quiet", "Anders")], clause_dir)

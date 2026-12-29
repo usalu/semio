@@ -64,7 +64,7 @@
       "Active cooling system",
       "Side note: sorption",
       "Nebenbemerkung",
-      "Plate heat exchanger",
+      "Plate heat\\nexchanger",
       "Plattenwärmetauscher"
     ],
     "forbid": [
@@ -75,7 +75,7 @@
     ]
   },
   "beams": {
-    "elevation": 52.0,
+    "elevation": 46.0,
     "reach": 2.2,
     "perWindow": 3
   },
@@ -132,9 +132,21 @@
     "ampTolerance": 0.02
   },
   "hrv": {
-    "clearOfOccupants": 0.05
+    "clearOfOccupants": 0.02,
+    "facadePastM": 0.1
   },
   "charts": {
     "margin": 0.02
-  }
+  },
+  "chart": {
+    "forbid": [
+      "Indicate(",
+      "_park("
+    ]
+  },
+  "beats": [
+    "Beat1_LastZuerstSenken",
+    "Beat2_SorptionsKuehlung",
+    "Beat3_KomfortStrategie"
+  ]
 }

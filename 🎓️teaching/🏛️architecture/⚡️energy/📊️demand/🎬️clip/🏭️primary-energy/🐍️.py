@@ -41,6 +41,7 @@ SAFE_BOTTOM_FORMULA = _manim_module.SAFE_BOTTOM_FORMULA
 CONTENT_TOP = _manim_module.CONTENT_TOP
 note_line = _manim_module.note_line
 highlight_param = _manim_module.highlight_param
+in_place = _manim_module.in_place
 dim_arrow = _manim_module.dim_arrow
 chip = _manim_module.chip
 meter = _manim_module.meter
@@ -55,6 +56,9 @@ staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 fitted_staffage = _manim_module.fitted_staffage
 furnish = _manim_module.furnish
+weather_cloud = _manim_module.weather_cloud
+_scenery = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🏠️scenery.🐍️")
+warmth, warm_top, border_pulse = _scenery.warmth, _scenery.warm_top, _scenery.border_pulse
 BOILER_RATE = 60.0
 BOILER_CLEARANCE_M = 0.7
 sun_glyph = _manim_module.sun_glyph
@@ -80,7 +84,7 @@ if _VO_TIMING.is_file():
 TITLE_DE = "Primärenergie & das GModG"
 
 NUTZ_BLUE = semio_color("secondary")
-END_RED = semio_color("danger")
+END_TXT = interpolate_color(ManimColor(semio_color("danger")), ManimColor("#FFFFFF"), 0.4)
 PRIM_VIOLET = semio_color("info")
 AMBIENT_GREEN = semio_color("success")
 GAS_AMBER = semio_color("tertiary")
@@ -169,15 +173,15 @@ def _upstairs(hs):
     return VGroup(shelf, reader)
 
 
-def _furnish(hs, s, person_dx, rad_dx, *, person=True):
-    """🛋️ Occupant and radiator on the ground floor and a bookshelf with a reader upstairs of a ``house_section`` — returns the pieces and the radiator's warm spot."""
+def _furnish(hs, person_dx, *, person=True):
+    """🛋️ Occupant on the ground floor, the radiator in side view under its window and a bookshelf with a reader upstairs of a ``house_section`` — returns the pieces and the spot above everything warm among them."""
     floor_y, cx = float(hs["bottom_left"][1]), float(hs["center"][0])
     unit = room_metre(hs["w_height"] / 2)
-    heater = staffage("shared-radiator-front-winter", unit=unit,
-                      anchor=np.array([cx + rad_dx, floor_y, 0.0]))
+    heater = staffage("shared-radiator-winter", unit=unit, anchor=np.array([float(hs["x_l"]) + 0.02, floor_y, 0.0]))
     figure = _stand(floor_y, unit, cx + person_dx) if person else VGroup()
-    return {"person": figure, "radiator": heater, "warm": heater.get_top() + UP * 0.03,
-            "group": VGroup(figure, heater, _upstairs(hs))}
+    upstairs = _upstairs(hs)
+    return {"person": figure, "radiator": heater, "warm": [warm_top(piece) for piece in (heater, *([figure] if person else []), upstairs[1])],
+            "group": VGroup(figure, heater, upstairs)}
 
 
 def _envelope(hs, s, off=0.03):
@@ -185,14 +189,26 @@ def _envelope(hs, s, off=0.03):
     return VMobject(color=P_PRIMARY, stroke_width=5, stroke_opacity=0.85).set_points_as_corners(_manim_module.envelope_points(hs, off))
 
 
-def _ground(x0, x1, y):
-    """🟫 Ground line with a few hatches."""
-    line = Line(np.array([x0, y, 0.0]), np.array([x1, y, 0.0]), color=P_PRIMARY, stroke_width=2.2)
-    hatches = VGroup(*[
-        Line(p, p + (DOWN * 0.09 + LEFT * 0.06), color=P_PRIMARY, stroke_width=1.0)
-        for p in [line.point_from_proportion(u) for u in np.linspace(0.02, 0.98, int((x1 - x0) / 0.33))]
-    ])
-    return VGroup(line, hatches)
+def _ground(x0, x1, y, depth=0.2):
+    """🟫 Ground under a building — a soil band below the grade line with horizontal layer lines."""
+    band = Rectangle(width=x1 - x0, height=depth, stroke_width=0, fill_color=semio_color("gray"), fill_opacity=0.14).move_to(np.array([(x0 + x1) / 2, y - depth / 2, 0.0]))
+    grade = Line(np.array([x0, y, 0.0]), np.array([x1, y, 0.0]), color=P_WHITE, stroke_width=2.2, stroke_opacity=0.65)
+    layers = VGroup(*[Line(np.array([x0, y - depth * f, 0.0]), np.array([x1, y - depth * f, 0.0]), color=semio_color("gray"),
+                           stroke_width=1.1, stroke_opacity=0.5) for f in (0.38, 0.72)])
+    return VGroup(band, layers, grade).set_z_index(-2)
+
+
+def _run(points, radius=0.14):
+    """🪈 One continuous pipe route through ``points`` — straight runs with rounded bends, never a loop."""
+    pts = [np.array(p, dtype=float) for p in points]
+    route = [pts[0]]
+    for a, b, c in zip(pts, pts[1:], pts[2:]):
+        u, v = a - b, c - b
+        lu, lv = np.linalg.norm(u), np.linalg.norm(v)
+        bend = min(radius, 0.48 * lu, 0.48 * lv)
+        p0, p2 = b + u / lu * bend, b + v / lv * bend
+        route.extend((1 - t) ** 2 * p0 + 2 * (1 - t) * t * b + t ** 2 * p2 for t in np.linspace(0.0, 1.0, 9))
+    return VMobject().set_points_as_corners([*route, pts[-1]])
 
 
 def _ring(x0, x1, y0, y1, color, *, dashed=True):
@@ -249,9 +265,20 @@ def _boiler(floor, unit):
     return staffage_motion("shared-boiler-heating-cycle", unit=unit, anchor=_pt(floor) + UP * BOILER_CLEARANCE_M * unit, rate=BOILER_RATE)
 
 
+def _ambient(center, width=0.7, *, soil=False):
+    """🌫️ Where ambient heat comes from: outdoor air as a cloud, for ``soil`` over a block of ground with its layer lines."""
+    air = weather_cloud(width=width, color=AMBIENT_GREEN, fill_opacity=0.75)
+    if not soil:
+        return air.move_to(_pt(center))
+    air.scale(0.8)
+    block = Rectangle(width=width, height=0.34 * width, color=AMBIENT_GREEN, stroke_width=1.8, fill_color=AMBIENT_GREEN, fill_opacity=0.2)
+    layers = [Line(LEFT * width / 2, RIGHT * width / 2, color=AMBIENT_GREEN, stroke_width=1.4).move_to(UP * y * width) for y in (0.06, -0.06)]
+    return VGroup(air, VGroup(block, *layers)).arrange(DOWN, buff=0.06).move_to(_pt(center))
+
+
 def _heat_pump(base, unit):
-    """♻️ Outdoor heat-pump unit at the supplied physical metre."""
-    return staffage_motion("shared-heat-pump-heating-sweep", unit=unit, anchor=_pt(base), rate=0.0)
+    """♻️ Outdoor heat-pump unit with its fan at the supplied physical metre."""
+    return _scenery.outdoor_unit(base, unit)
 
 
 METER_CASTS = {"strom": "shared-electricity-meter-run", "gas": "shared-gas-meter-run"}
@@ -370,7 +397,8 @@ def _card(caption, value, color, *, width=None):
 def _say(scene, narration, key, caption, *beats, during=None, first=False):
     """🎞️ One clause, one idea — swap its subtitle in, play each ``(run_time, anims)`` reveal in turn, then hold the rest of the clause.
 
-    ``anims`` may be a callable, built only when its reveal starts (for rings around parts that move in first).
+    ``anims`` may be a callable, built only when its reveal starts (for rings around parts that move in first);
+    an empty list lets the picture run on until the word for the next reveal is spoken.
 
     ``first`` marks the beat's opening clause, whose caption is already on screen.
     """
@@ -378,8 +406,8 @@ def _say(scene, narration, key, caption, *beats, during=None, first=False):
         caption = swap_caption(scene, caption, subtitle_text(narration, key))
     spent = 0.3 if first else 0.0
     for run_time, anims in beats:
-        scene.play(*(anims() if callable(anims) else anims), *(during(run_time) if during else []),
-                   run_time=run_time)
+        played = [*(anims() if callable(anims) else anims), *(during(run_time) if during else [])]
+        scene.play(*played, run_time=run_time) if played else scene.wait(run_time)
         spent += run_time
     hold_for(scene, narration, key, used=spent, during=during)
     return caption
@@ -393,39 +421,40 @@ def _say(scene, narration, key, caption, *beats, during=None, first=False):
 class Beat1_DreiBilanzgrenzen(Scene):
     NARRATION = [
         ("intro",
-         "Everything in this series has depended on one decision: where we draw the balance boundary.",
-         "Alles in dieser Serie hing an einer Entscheidung: wo wir die Bilanzgrenze ziehen."),
+         "In this whole series it always came down to one decision: where do we draw the balance boundary?",
+         "In dieser ganzen Serie kam es immer auf eine Entscheidung an: Wo ziehen wir die Bilanzgrenze?"),
         ("raum",
-         r"Draw it around the room and you count useful energy, $Q_{h}$.",
-         r"Zieht man sie um den Raum, zählt man Nutzenergie, $Q_{h}$."),
+         "If we draw it around the room, we count the useful energy $Q_{h}$.",
+         "Ziehen wir sie um den Raum, zählen wir die Nutzenergie $Q_{h}$."),
         ("heizwaerme",
-         "That is the heat the balance said the room needs.",
-         "Das ist die Wärme, die die Bilanz für den Raum verlangt."),
+         "That is the heat our balance demands for the room. The boiler supplies it through the pipes to the radiator.",
+         "Das ist die Wärme, die unsere Bilanz für den Raum verlangt. Der Kessel liefert sie durch die Rohre bis zum Heizkörper."),
         ("gebaeude",
-         r"Draw it around the building at the meter and you count final energy, $Q_{E}$.",
-         r"Zieht man sie am Zähler um das Gebäude, zählt man Endenergie, $Q_{E}$."),
+         "If we draw the boundary at the meter, around the whole building, we count the final energy $Q_{E}$.",
+         "Ziehen wir die Grenze am Zähler, also um das ganze Gebäude, zählen wir die Endenergie $Q_{E}$."),
         ("verluste",
-         "That includes the plant losses: the waste heat of the boiler counts as well.",
-         "Dazu zählen die Anlagenverluste: Auch die Abwärme des Kessels wird mitgezählt."),
+         "It also contains the system losses, because now the waste heat of the boiler is counted too.",
+         "Darin stecken auch die Anlagenverluste, denn jetzt wird die Abwärme des Kessels mitgezählt."),
         ("quelle",
-         r"Draw it all the way back to the source and you count primary energy, $Q_{P}$.",
-         r"Zieht man sie bis zur Quelle, zählt man Primärenergie, $Q_{P}$."),
+         "If we go even further, to the source, we count the primary energy $Q_{P}$.",
+         "Gehen wir noch weiter, bis zur Quelle, zählen wir die Primärenergie $Q_{P}$."),
         ("gewinnung",
-         "First comes extraction: the fuel has to be taken out of the ground.",
-         "Zuerst die Gewinnung: Der Brennstoff muss aus dem Boden geholt werden."),
+         "There everything starts with extraction: the fuel first has to be taken out of the ground.",
+         "Dort beginnt alles mit der Gewinnung: Der Brennstoff muss erst aus dem Boden geholt werden."),
         ("umwandlung",
-         "Then conversion: a plant turns it into the carrier that is delivered.",
-         "Dann die Umwandlung: Eine Anlage macht daraus den gelieferten Energieträger."),
+         "After that comes conversion. A plant turns it into the energy carrier that is delivered to us.",
+         "Danach folgt die Umwandlung. Eine Anlage macht aus ihm den Energieträger, den wir geliefert bekommen."),
         ("transport",
-         "Last comes transport, all the way to the meter.",
-         "Zuletzt der Transport — bis zum Zähler."),
+         "Last comes the transport, through the pipe to our meter.",
+         "Zuletzt kommt der Transport, durch die Leitung bis zu unserem Zähler."),
         ("geg",
-         r"That is why the building energy act caps the primary energy demand $Q_{P} = Q_{E} \cdot f_{P}$.",
-         r"Deshalb begrenzt das Gebäudeenergiegesetz den Primärenergiebedarf $Q_{P} = Q_{E} \cdot f_{P}$."),
+         r"Only this boundary covers the whole way. That is why the Buildings Energy Act limits the primary energy demand, $Q_{P} = Q_{E} \cdot f_{P}$.",
+         r"Erst diese Grenze erfasst den ganzen Weg. Deshalb begrenzt das Gebäudeenergiegesetz den Primärenergiebedarf, $Q_{P} = Q_{E} \cdot f_{P}$."),
         ("vergleich",
-         "Because the primary energy factor puts different energy carriers on one common scale.",
-         "Denn der Primärenergiefaktor bringt verschiedene Energieträger auf einen gemeinsamen Maßstab."),
+         "The primary energy factor $f_{P}$ brings natural gas, electricity, wood and ambient heat onto one common scale.",
+         "Der Primärenergiefaktor $f_{P}$ bringt dabei Erdgas, Strom, Holz und Umweltwärme auf einen gemeinsamen Maßstab."),
     ]
+    TOPIC_ENDS = ("heizwaerme", "verluste", "transport")
 
     def construct(self):
         apply_scene_style(self)
@@ -436,63 +465,63 @@ class Beat1_DreiBilanzgrenzen(Scene):
         self.play(FadeIn(subtitle), FadeIn(din), run_time=BEAT_SUBTITLE_FADE)
 
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
-        revision_note = note_line(
-            tr(f"Since 10/2025 {_references.designation('din-ts-18599-1')} · GModG § 20 still cites {_references.designation('din-v-18599-1')}",
-               f"Seit 10/2025 {_references.designation('din-ts-18599-1')} · GModG § 20 nennt noch {_references.designation('din-v-18599-1')}"),
-            color=P_PRIMARY,
-        )
         law_note = note_line(
-            tr("GModG since 29 July 2026, formerly GEG (Building Energy Act)", "GModG seit 29.07.2026, vormals GEG (Gebäudeenergiegesetz)"),
+            tr("Building energy act: GModG since 29 July 2026, formerly GEG", "Gebäudeenergiegesetz: seit 29.07.2026 GModG, vormals GEG"),
             color=P_PRIMARY,
         )
-        self.play(FadeIn(caption), FadeIn(revision_note), run_time=0.3)
+        self.play(FadeIn(caption), run_time=0.3)
 
         G, S, HX = -1.15, 0.95, 0.75
         hs = _house(HX, G, S)
-        inside = _furnish(hs, S, -0.82, 0.57)
+        inside = _furnish(hs, -0.45)
         peak = float(hs["roof_peak"][1])
         wall_r = HX + 1.8 * S
-        annex_x = wall_r + 0.5
+        annex_x = wall_r + 0.17
         # Grade sits on the outer underside of the floor slab — not on the inner floor line.
         ground_y = float(hs["floor"].get_bottom()[1])
         y_pipe, y_ground = G + 0.2, ground_y - 0.14
-        meter_x = -1.5
+        meter_x = HX - 1.8 * S - 0.12
 
-        ground = _ground(-2.2, 3.7, ground_y)
+        ground = _ground(-2.2, 3.7, ground_y, 0.28)
         metre = room_metre(hs["w_height"] / 2)
         upstream_metre = 0.14
         inset = RoundedRectangle(corner_radius=0.06, width=3.35, height=1.15, color=P_PRIMARY, stroke_width=1.2)
         inset.move_to(np.array([-5.1, G + 0.45, 0.0]))
-        inset_label = body_text(tr("Upstream: separate scale", "Vorkette: eigener Maßstab"), font_size=LABEL_FONT_SIZE - 4, color=P_PRIMARY).move_to(np.array([-5.1, G - 0.28, 0.0]))
+        inset_right = float(inset.get_right()[0])
+        inset_label = body_text(tr("Upstream: separate scale", "Vorkette: eigener Maßstab"), font_size=LABEL_FONT_SIZE - 4, color=P_PRIMARY).move_to(np.array([-5.1, G - 0.42, 0.0]))
         annex = _outline(
             Line(np.array([wall_r, G + 0.95, 0.0]), np.array([wall_r + 1.05, G + 0.95, 0.0])),
             Line(np.array([wall_r + 1.05, G + 0.95, 0.0]), np.array([wall_r + 1.05, ground_y, 0.0])),
         )
         boiler = _boiler(np.array([annex_x, ground_y, 0.0]), metre)
-        meter_glyph = fitted_staffage("shared-gas-meter-run", width=0.34, height=0.38, rate=1.0, loop=True).move_to(np.array([meter_x, y_ground, 0.0]))
+        meter_spot = Square(side_length=0.5 * metre, stroke_width=0, fill_color=END_TXT, fill_opacity=1.0).move_to(np.array([meter_x, G + 0.16, 0.0]))
+        lens = Square(side_length=0.8, color=END_TXT, stroke_width=_theme_module.CHROME_BORDER).move_to(np.array([meter_x - 0.77, 0.52, 0.0]))
+        meter_glyph = Group(meter_spot, lens, fitted_staffage("shared-gas-meter-run", width=0.62, height=0.62, rate=1.0, loop=True).move_to(lens),
+                            *[DashedLine(meter_spot.get_corner(small), lens.get_corner(big), color=END_TXT, stroke_width=1.4, stroke_opacity=0.6) for small, big in ((UL, DL), (UR, DR))])
         derrick = _derrick(np.array([-6.1, ground_y]), upstream_metre)
         plant = _power_plant(np.array([-4.45, ground_y]), upstream_metre)
-        pump = _pump(np.array([-2.75, y_pipe]), metre)
+        plant.shift(RIGHT * (inset_right - 0.04 - float(plant.get_right()[0])))
+        pump = _pump(np.array([-2.85, y_pipe]), metre)
         names = [
-            body_text(text, font_size=LABEL_FONT_SIZE, color=PRIM_VIOLET).move_to(np.array([x, G + 1.27, 0.0]))
-            for text, x in ((tr("Extraction", "Gewinnung"), -5.9), (tr("Conversion", "Umwandlung"), -4.3), ("Transport", -2.75))
+            body_text(text, font_size=LABEL_FONT_SIZE, color=PRIM_VIOLET).move_to(np.array([x, G + y, 0.0]))
+            for text, x, y in ((tr("Extraction", "Gewinnung"), -5.95, 1.27), (tr("Conversion", "Umwandlung"), -4.25, 1.27), ("Transport", -2.62, 0.6))
         ]
         loss_name = body_text(tr("System losses", "Anlagenverluste"), font_size=LABEL_FONT_SIZE, color=P_ORANGE).move_to(
             np.array([5.1, G + 0.45, 0.0]))
-        loss_arrow = Arrow(np.array([3.85, G + 0.45, 0.0]), np.array([annex_x + 0.4, G + 0.42, 0.0]), buff=0,
+        loss_arrow = Arrow(np.array([annex_x + 0.24, G + 0.45, 0.0]), np.array([3.95, G + 0.45, 0.0]), buff=0,
                            color=P_ORANGE, stroke_width=3, max_tip_length_to_length_ratio=0.25)
 
-        path_up = smooth_path([(-5.9, y_pipe, 0.0), (-4.3, y_pipe, 0.0), (-2.75, y_pipe, 0.0), (-2.3, y_pipe, 0.0),
-                               (-1.95, y_ground, 0.0), (meter_x, y_ground, 0.0)])
-        path_end = smooth_path([(meter_x, y_ground, 0.0), (HX + 0.5, y_ground, 0.0), (annex_x, y_ground, 0.0),
-                                tuple(boiler.get_bottom())])
-        path_use = smooth_path([(annex_x + 0.3, G + 0.18, 0.0), (wall_r, G + 0.18, 0.0),
-                                (inside["radiator"].get_right()[0] + 0.05, G + 0.18, 0.0)])
-        pipe_up, pipe_end, pipe_use = (_pipes(p) for p in (path_up, path_end, path_use))
+        meter_foot, boiler_foot = float(meter_spot.get_bottom()[1]), float(boiler.get_bottom()[1])
+        path_well = Line(np.array([float(derrick.get_right()[0]), ground_y + 0.06, 0.0]), np.array([float(plant.get_left()[0]), ground_y + 0.06, 0.0]))
+        path_up = _run([(inset_right, y_pipe, 0.0), (-2.05, y_pipe, 0.0), (-2.05, y_ground, 0.0), (meter_x - 0.05, y_ground, 0.0), (meter_x - 0.05, meter_foot, 0.0)])
+        path_end = _run([(meter_x + 0.05, meter_foot, 0.0), (meter_x + 0.05, y_ground, 0.0), (annex_x + 0.05, y_ground, 0.0), (annex_x + 0.05, boiler_foot, 0.0)], 0.07)
+        rad_x, y_slab = float(inside["radiator"].get_center()[0]), (G + ground_y) / 2
+        path_use = _run([(annex_x - 0.05, boiler_foot, 0.0), (annex_x - 0.05, y_slab, 0.0), (rad_x, y_slab, 0.0), (rad_x, G + 0.06, 0.0)], 0.07)
+        pipe_well, pipe_up, pipe_end, pipe_use = (_pipes(p) for p in (path_well, path_up, path_end, path_use))
 
         ring_room = _ring(HX - 1.8 * S + 0.12, wall_r - 0.12, G + 0.05, G + 2.4 * S - 0.06, NUTZ_BLUE)
-        ring_house = _ring(meter_x - 0.15, annex_x + 0.95, G - 0.36, peak + 0.12, END_RED)
-        ring_source = _ring(-6.85, 3.8, G - 0.52, peak + 0.25, PRIM_VIOLET)
+        ring_house = _ring(meter_x - 0.17, wall_r + 1.17, G - 0.36, peak + 0.12, END_TXT)
+        ring_source = _ring(-6.85, 3.8, G - 0.72, peak + 0.25, PRIM_VIOLET)
 
         def stage_card(caption_text, name, symbol, color, x, y):
             name_mob = body_text(name, font_size=LABEL_FONT_SIZE + 1, color=color)
@@ -502,12 +531,11 @@ class Beat1_DreiBilanzgrenzen(Scene):
             card.move_to(np.array([x, y, 0.0]))
             return {"card": card, "sym": sym}
 
-        specs = ((tr("Room", "Raum"), tr("Useful energy", "Nutzenergie"), r"Q_{h}", NUTZ_BLUE), (tr("Meter", "Zähler"), tr("Final energy", "Endenergie"), r"Q_{E}", END_RED),
+        specs = ((tr("Room", "Raum"), tr("Useful energy", "Nutzenergie"), r"Q_{h}", NUTZ_BLUE), (tr("Meter", "Zähler"), tr("Final energy", "Endenergie"), r"Q_{E}", END_TXT),
                  (tr("Source", "Quelle"), tr("Primary energy", "Primärenergie"), r"Q_{P}", PRIM_VIOLET))
         cards = [stage_card(*spec, 5.45, 0.4) for spec in specs]
 
-        room_heat = lambda rt: _heat([inside["warm"]], rt, 0.4)
-        active = [room_heat]
+        active = []
 
         def during(rt):
             anims = []
@@ -520,36 +548,35 @@ class Beat1_DreiBilanzgrenzen(Scene):
             caption = _say(self, self.NARRATION, key, caption, *beats, during=during, first=first)
 
         say("intro",
-            (1.6, [FadeOut(revision_note), Create(hs["group"]), Create(ground)]),
-            (1.2, [FadeIn(inside["group"])]), first=True)
+            (1.6, [Create(hs["group"]), Create(ground)]),
+            (1.2, lambda: active.append(lambda rt: warmth(hs, rt, inside["warm"])) or [FadeIn(inside["group"])]), first=True)
 
-        say("raum", (1.4, [Create(ring_room), FadeIn(cards[0]["card"], shift=LEFT * 0.2)]))
+        say("raum", (0.6, []), (1.2, [Create(ring_room)]), (1.0, [FadeIn(cards[0]["card"], shift=LEFT * 0.2)]))
 
-        active.append(lambda rt: [_flow(path_use, NUTZ_BLUE, rt, v=0.9, per_unit=3.0)])
-        say("heizwaerme", (1.2, [FadeIn(pipe_use)]))
+        say("heizwaerme", (3.0, []),
+            (1.0, lambda: active.append(lambda rt: _heat([warm_top(boiler)], rt, 0.24)) or [Create(annex), FadeIn(boiler)]),
+            (1.0, lambda: active.append(lambda rt: [_flow(path_use, NUTZ_BLUE, rt, v=0.9, per_unit=3.0, radius=0.045)]) or [FadeIn(pipe_use)]))
 
-        active[:] = [room_heat]
-        active.append(lambda rt: [_flow(path_end, END_RED, rt, v=1.4, per_unit=1.5)])
         say("gebaeude",
-            (1.0, [FadeOut(cards[0]["card"]), FadeOut(pipe_use), ring_room.animate.set_stroke(opacity=0.3)]),
-            (1.4, [Create(ring_house), FadeIn(cards[1]["card"], shift=LEFT * 0.2), FadeIn(meter_glyph),
-                   Create(annex), FadeIn(boiler), FadeIn(pipe_end)]))
+            (1.0, [FadeOut(cards[0]["card"]), ring_room.animate.set_stroke(opacity=0.3)]),
+            (1.4, lambda: active.append(lambda rt: [_flow(path_end, END_TXT, rt, v=1.4, per_unit=1.5, radius=0.045)]) or
+             [Create(ring_house), FadeIn(meter_glyph), FadeIn(pipe_end)]),
+            (0.6, []), (1.0, [FadeIn(cards[1]["card"], shift=LEFT * 0.2)]))
 
-        active.append(lambda rt: _heat([np.array([annex_x, G + 0.75, 0.0])], rt, 0.35))
         say("verluste", (1.2, [FadeIn(loss_name), GrowArrow(loss_arrow)]))
 
-        active[:] = [room_heat]
         say("quelle",
-            (1.0, [FadeOut(cards[1]["card"]), FadeOut(pipe_end), FadeOut(annex), FadeOut(boiler),
-                   FadeOut(loss_name), FadeOut(loss_arrow), FadeOut(ring_room), FadeOut(ring_house)]),
-            (1.4, [Create(ring_source), FadeIn(cards[2]["card"], shift=LEFT * 0.2)]))
+            (1.0, [FadeOut(cards[1]["card"]), FadeOut(loss_name), FadeOut(loss_arrow), FadeOut(ring_room), FadeOut(ring_house)]),
+            (1.4, [Create(ring_source), FadeIn(inset), FadeIn(inset_label), FadeIn(derrick)]),
+            (1.0, [FadeIn(cards[2]["card"], shift=LEFT * 0.2)]))
 
-        say("gewinnung", (1.2, [FadeIn(inset), FadeIn(inset_label), FadeIn(derrick), FadeIn(names[0])]))
+        say("gewinnung", (0.6, []), (1.2, [FadeIn(names[0])]))
 
-        active.append(lambda rt: _heat([np.array([-4.3, G + 0.62, 0.0])], rt, 0.4))
-        say("umwandlung", (1.2, [FadeIn(plant), FadeIn(names[1])]))
+        active.append(lambda rt: _heat([warm_top(plant)], rt, 0.26))
+        active.append(lambda rt: [_flow(path_well, PRIM_VIOLET, rt, v=0.9, per_unit=3.0, radius=0.035)])
+        say("umwandlung", (1.2, [FadeIn(plant), FadeIn(names[1]), FadeIn(pipe_well)]))
 
-        active.append(lambda rt: [_flow(path_up, PRIM_VIOLET, rt, v=1.5, per_unit=1.8)])
+        active.append(lambda rt: [_flow(path_up, PRIM_VIOLET, rt, v=1.5, per_unit=1.8, radius=0.045)])
         say("transport", (1.2, [FadeIn(pump), FadeIn(names[2]), FadeIn(pipe_up)]))
 
         active.clear()
@@ -565,31 +592,37 @@ class Beat1_DreiBilanzgrenzen(Scene):
         )
         row, box, items = math_panel([
             ("qp", r"Q_{P}", PRIM_VIOLET), ("eq", "=", P_WHITE),
-            ("qe", r"Q_{E}", END_RED), ("dot", r"\cdot", P_WHITE),
-            ("fp", r"f_{P}", P_YELLOW), ("cap", tr(r"\;\text{← limited by the GModG}", r"\;\text{← vom GModG begrenzt}"), P_PRIMARY),
+            ("qe", r"Q_{E}", END_TXT), ("dot", r"\cdot", P_WHITE),
+            ("fp", r"f_{P}", P_YELLOW), ("cap", tr(r"\;\text{← limited by law}", r"\;\text{← gesetzlich begrenzt}"), P_PRIMARY),
         ])
         rings = {}
-        scenery = (hs["group"], ground, inside["group"], meter_glyph, inset, inset_label, derrick, plant, pump, pipe_up, ring_source,
+        scenery = (hs["group"], ground, inside["group"], annex, boiler, pipe_end, pipe_use, pipe_well, meter_glyph, inset, inset_label, derrick, plant, pump, pipe_up, ring_source,
                    cards[2]["card"], *names)
         say("geg",
             (1.0, [FadeOut(m) for m in scenery]),
-            (1.6, [FadeIn(rc["card"]) for rc in row_cards] + [GrowArrow(h) for h in hops] + [FadeIn(hop_names), FadeIn(law_note)]),
+            (1.6, [FadeIn(rc["card"]) for rc in row_cards] + [GrowArrow(h) for h in hops] + [FadeIn(hop_names)]),
+            (0.6, []), (1.0, [FadeIn(law_note)]), (1.0, []),
             (1.4, [Create(box), FadeIn(items["eq"]), FadeIn(items["dot"]), FadeIn(items["cap"]),
-                   stage.transition("demand.primary-energy.boundaries.symbol-qp-into-formula", source=row_cards[2]["sym"], target=items["qp"]),
-                   stage.transition("demand.primary-energy.boundaries.symbol-qe-into-formula", source=row_cards[1]["sym"], target=items["qe"]),
+                   in_place(stage.transition("demand.primary-energy.boundaries.symbol-qp-into-formula", source=row_cards[2]["sym"], target=items["qp"])),
+                   in_place(stage.transition("demand.primary-energy.boundaries.symbol-qe-into-formula", source=row_cards[1]["sym"], target=items["qe"])),
                    FadeIn(items["fp"], shift=UP * 0.2)]),
             (0.8, lambda: [Create(rings.setdefault("p", highlight_param(items, "qp", color=P_YELLOW)))]))
 
         carriers = [chip(text, colour, font_size=BODY_FONT_SIZE) for text, colour in (
             (tr("Natural gas", "Erdgas"), GAS_AMBER), (tr("Electricity", "Strom"), P_YELLOW), (tr("Wood", "Holz"), WOOD_BROWN), (tr("Ambient heat", "Umweltwärme"), AMBIENT_GREEN))]
-        VGroup(*carriers).arrange(RIGHT, buff=0.6).move_to(np.array([0.0, 0.7, 0.0]))
+        VGroup(*carriers).arrange(RIGHT, buff=0.7).move_to(np.array([0.0, 1.35, 0.0]))
+        scale_name = VGroup(body_text(tr("one common scale:", "ein gemeinsamer Maßstab:"), font_size=BODY_FONT_SIZE, color=P_WHITE), body_text(tr("primary energy", "Primärenergie"), font_size=BODY_FONT_SIZE, color=PRIM_VIOLET),
+                            math_label(r"Q_{P}", size=BODY_FONT_SIZE, color=PRIM_VIOLET)).arrange(RIGHT, buff=0.18)
+        scale_box = window_card(None, scale_name, color=PRIM_VIOLET, width=VGroup(*carriers).width, height=0.7).move_to(np.array([0.0, -0.45, 0.0]))
+        lanes = [Arrow(c.get_bottom(), np.array([c.get_x(), scale_box.get_top()[1], 0.0]), buff=0.1, color=c[0].get_stroke_color(), stroke_width=3, tip_length=0.16, max_tip_length_to_length_ratio=1.0) for c in carriers]
+        lane_tags = [math_label(r"\cdot f_{P}", lane.get_center() + RIGHT * 0.38, size=LABEL_FONT_SIZE, color=P_YELLOW) for lane in lanes]
         say("vergleich",
             (1.0, [FadeOut(rc["card"]) for rc in row_cards] + [FadeOut(h) for h in hops] + [FadeOut(hop_names),
                                                                                          FadeOut(rings["p"])]),
-            (2.4, [LaggedStart(*[FadeIn(c, shift=UP * 0.15) for c in carriers], lag_ratio=0.45)]),
-            (1.0, [Indicate(items["fp"], color=P_YELLOW, scale_factor=1.15)]))
+            (0.8, []), (2.4, [LaggedStart(*[FadeIn(c, shift=UP * 0.15) for c in carriers], lag_ratio=0.45)]),
+            (1.6, [*[GrowArrow(lane) for lane in lanes], *[FadeIn(tag) for tag in lane_tags], FadeIn(scale_box), Indicate(items["fp"], color=P_WHITE, scale_factor=1.0)]))
 
-        self.play(FadeOut(caption), FadeOut(box), FadeOut(row), FadeOut(law_note), *[FadeOut(c) for c in carriers], run_time=0.6)
+        self.play(FadeOut(caption), FadeOut(box), FadeOut(row), FadeOut(law_note), *[FadeOut(c) for c in (*carriers, *lanes, *lane_tags, scale_box)], run_time=0.6)
         self.wait(0.4)
 
 #endregion
@@ -600,45 +633,46 @@ class Beat1_DreiBilanzgrenzen(Scene):
 class Beat2_Primaerenergiefaktor(Scene):
     NARRATION = [
         ("intro",
-         r"The step from final energy $Q_{E}$ to primary energy $Q_{P}$ is one multiplication.",
-         r"Der Schritt von der Endenergie $Q_{E}$ zur Primärenergie $Q_{P}$ ist eine Multiplikation."),
+         "So the step from final energy to primary energy is a multiplication: we take $Q_{E}$ times $f_{P}$ and get $Q_{P}$.",
+         "Der Schritt von der Endenergie zur Primärenergie ist also eine Multiplikation: Wir nehmen $Q_{E}$ mal $f_{P}$ und erhalten $Q_{P}$."),
         ("zahl",
-         r"The multiplier, the primary energy factor $f_{P}$, is one number for each energy carrier.",
-         r"Der Faktor, der Primärenergiefaktor $f_{P}$, ist eine Zahl je Energieträger."),
+         "For every energy carrier there is a number of its own for this, the primary energy factor $f_{P}$.",
+         "Für jeden Energieträger gibt es dafür eine eigene Zahl, den Primärenergiefaktor $f_{P}$."),
         ("bezug",
-         "It says how many kilowatt-hours of primary energy one kilowatt-hour of final energy needs, so it is dimensionless.",
-         "Er sagt, wie viele Kilowattstunden Primärenergie eine Kilowattstunde Endenergie braucht, und ist deshalb dimensionslos."),
+         "It says how many kilowatt-hours of primary energy one kilowatt-hour of final energy needs. That is why it is dimensionless.",
+         "Er sagt, wie viele Kilowattstunden Primärenergie eine Kilowattstunde Endenergie braucht. Deshalb ist er dimensionslos."),
         ("strom",
-         r"Grid electricity carries the highest factor among household carriers: $f_{P} = 1.8$.",
-         r"Netzstrom trägt unter den Haushalts-Energieträgern den höchsten Faktor: $f_{P} = 1{,}8$."),
+         "Among the energy carriers in the household, grid electricity has the highest factor, namely $f_{P} = 1.8$.",
+         "Unter den Energieträgern im Haushalt hat Netzstrom den höchsten Faktor, nämlich $f_{P} = 1{,}8$."),
         ("strom_mix",
-         "Its generation mix still has a large fossil share.",
-         "Sein Erzeugungsmix hat noch einen großen fossilen Anteil."),
+         "The reason is the generation mix, which still contains a large fossil share.",
+         "Das liegt am Erzeugungsmix, in dem noch ein großer fossiler Anteil steckt."),
         ("strom_geg",
-         "The value is fixed by law: Annex 4 of the building energy act.",
-         "Der Wert ist gesetzlich festgelegt: Anlage 4 des Gebäudeenergiegesetzes."),
+         "This value is laid down in law, in Annex 4 of the Buildings Energy Act.",
+         "Festgelegt ist dieser Wert im Gesetz, in Anlage 4 des Gebäudeenergiegesetzes."),
         ("gas",
-         r"Gas and oil sit just above one: $f_{P} = 1.1$.",
-         r"Gas und Öl liegen knapp über eins: $f_{P} = 1{,}1$."),
+         "Gas and oil, by contrast, are only just above one, at $f_{P} = 1.1$.",
+         "Gas und Öl liegen dagegen nur knapp über eins, bei $f_{P} = 1{,}1$."),
         ("gas_kette",
-         "The fuel itself is fossil, plus a small share for the supply chain.",
-         "Der Brennstoff selbst ist fossil, dazu kommt ein kleiner Anteil für die Vorkette."),
+         "The fuel itself is fossil, but only a small share is added for the upstream chain.",
+         "Der Brennstoff selbst ist zwar fossil, aber für die Vorkette kommt nur ein kleiner Anteil dazu."),
         ("holz",
-         r"Wood is counted at a fifth: $f_{P} = 0.2$.",
-         r"Holz wird mit einem Fünftel angesetzt: $f_{P} = 0{,}2$."),
+         "For wood we count only one fifth, that is $f_{P} = 0.2$.",
+         "Bei Holz setzen wir nur ein Fünftel an, also $f_{P} = 0{,}2$."),
         ("holz_rest",
-         "The remaining four fifths are renewable and do not count.",
-         "Die übrigen vier Fünftel sind erneuerbar und zählen nicht."),
+         "The other four fifths are renewable, so they are not counted here.",
+         "Die übrigen vier Fünftel sind erneuerbar, deshalb zählen sie hier nicht mit."),
         ("umwelt",
-         r"Ambient heat from air or ground counts as zero: $f_{P} = 0$.",
-         r"Umweltwärme aus Luft oder Erdreich zählt als null: $f_{P} = 0$."),
+         "Ambient heat from air or ground is entirely renewable. So it counts as zero, $f_{P} = 0$.",
+         "Umweltwärme aus Luft oder Erdreich ist ganz erneuerbar. Sie zählt deshalb als null, $f_{P} = 0$."),
         ("erneuerbar",
-         "These are the non-renewable shares.",
-         "Das sind die nicht erneuerbaren Anteile."),
+         "All these factors therefore cover only the share that is not renewable.",
+         "Alle diese Faktoren erfassen also nur den Anteil, der nicht erneuerbar ist."),
         ("rechenwert",
-         "They are fixed calculation values, not measurements of any individual delivery.",
-         "Es sind festgelegte Rechenwerte, keine Messgrößen einzelner Lieferungen."),
+         "They are defined calculation values and not measurements of single deliveries.",
+         "Dabei sind sie festgelegte Rechenwerte und keine Messgrößen einzelner Lieferungen."),
     ]
+    TOPIC_ENDS = ("bezug", "strom_geg", "gas_kette", "umwelt")
 
     def construct(self):
         apply_scene_style(self)
@@ -651,13 +685,13 @@ class Beat2_Primaerenergiefaktor(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        X_NAME, X_SRC, X_START, X_METER, X_BAR, UNIT_LEN = -3.75, -3.2, -2.75, 0.35, 1.2, 1.8
-        X_LOSS, V, BIG = -1.9, 1.5, 1.7
+        X_NAME, X_SRC, X_START, X_METER, X_BAR, UNIT_LEN = -3.7, -3.1, -2.6, 0.25, 1.2, 1.8
+        X_LOSS, V, ICON, BAR_H = -1.8, 1.5, 0.74, 0.5
         rows = [
-            ("strom", tr("Grid electricity", "Strom, netzbezogen"), F_P_STROM, P_YELLOW, 1.45),
-            ("gas", tr("Natural gas / fuel oil", "Erdgas / Heizöl"), F_P_GAS, GAS_AMBER, 0.62),
-            ("holz", tr("Wood", "Holz"), F_P_HOLZ, WOOD_BROWN, -0.21),
-            ("umwelt", tr("Ambient heat", "Umgebungswärme"), F_P_UMWELT, AMBIENT_GREEN, -1.04),
+            ("strom", tr("Grid electricity", "Strom, netzbezogen"), F_P_STROM, P_YELLOW, 0.98),
+            ("gas", tr("Natural gas / fuel oil", "Erdgas / Heizöl"), F_P_GAS, GAS_AMBER, 0.14),
+            ("holz", tr("Wood", "Holz"), F_P_HOLZ, WOOD_BROWN, -0.70),
+            ("umwelt", tr("Ambient heat", "Umweltwärme"), F_P_UMWELT, AMBIENT_GREEN, -1.54),
         ]
         FP = {k: f for k, n, f, c, y in rows}
         COL = {k: c for k, n, f, c, y in rows}
@@ -665,37 +699,37 @@ class Beat2_Primaerenergiefaktor(Scene):
 
         def source_glyph(key, y):
             if key == "strom":
-                return fitted_staffage("shared-diesel-generator-rated", width=0.5, height=0.48).move_to(np.array([X_SRC, y, 0.0]))
+                return fitted_staffage("shared-diesel-generator-rated", width=ICON, height=ICON).move_to(np.array([X_SRC, y, 0.0]))
             if key == "gas":
-                return _flame(np.array([X_SRC, y, 0.0]), 0.5, color=GAS_AMBER)
+                return _flame(np.array([X_SRC, y, 0.0]), ICON, color=GAS_AMBER)
             if key == "holz":
-                return _tree(np.array([X_SRC, y - 0.25, 0.0]), 0.5)
-            return sun_glyph(np.array([X_SRC, y, 0.0])).scale(0.3)
+                return _tree(np.array([X_SRC, y - ICON / 2, 0.0]), ICON)
+            return _ambient(np.array([X_SRC, y, 0.0]), 0.8, soil=True)
 
-        names = {k: body_text(n, font_size=LABEL_FONT_SIZE, color=c).move_to(np.array([X_NAME - 1.4, y, 0.0]))
+        names = {k: body_text(n, font_size=LABEL_FONT_SIZE + 1, color=c).move_to(np.array([X_NAME - 1.4, y, 0.0]))
                  .align_to(np.array([X_NAME, y, 0.0]), RIGHT) for k, n, f, c, y in rows}
         glyphs = {k: source_glyph(k, y) for k, n, f, c, y in rows}
-        meters = {k: fitted_staffage(METER_CASTS[k], width=0.44, height=0.5, rate=1.0, loop=True).move_to(np.array([X_METER + 0.2, y, 0.0])) for k, n, f, c, y in rows if k in METER_CASTS}
+        meters = {k: fitted_staffage(METER_CASTS[k], width=0.58, height=0.64, rate=1.0, loop=True).move_to(np.array([X_METER + 0.28, y, 0.0])) for k, n, f, c, y in rows if k in METER_CASTS}
         rails = {k: Line(np.array([X_START, y, 0.0]), np.array([X_METER, y, 0.0]), color=P_WHITE, stroke_width=6,
                          stroke_opacity=0.2) for k, n, f, c, y in rows}
-        ref_line = DashedLine(np.array([X_BAR + UNIT_LEN, -1.4, 0.0]), np.array([X_BAR + UNIT_LEN, 1.8, 0.0]),
+        ref_line = DashedLine(np.array([X_BAR + UNIT_LEN, -1.9, 0.0]), np.array([X_BAR + UNIT_LEN, 1.42, 0.0]),
                               color=P_WHITE, stroke_width=1.8, stroke_opacity=0.6)
-        ref_label = math_label(r"Q_{E}=1\,\mathrm{kWh}", np.array([X_BAR + UNIT_LEN - 0.1, 1.84, 0.0]),
+        ref_label = math_label(r"Q_{E}=1\,\mathrm{kWh}", np.array([X_BAR + UNIT_LEN - 0.1, 1.5, 0.0]),
                                size=LABEL_FONT_SIZE, color=P_PRIMARY, edge="right")
-        bar_axis = Line(np.array([X_BAR, -1.4, 0.0]), np.array([X_BAR, 1.8, 0.0]), color=P_WHITE, stroke_width=2,
+        bar_axis = Line(np.array([X_BAR, -1.9, 0.0]), np.array([X_BAR, 1.42, 0.0]), color=P_WHITE, stroke_width=2,
                         stroke_opacity=0.5)
 
         def chain_marks(key):
             f, y = FP[key], YS[key]
             at = np.array([X_BAR + (1.0 + f) / 2 * UNIT_LEN, y, 0.0])
-            box = DashedVMobject(Rectangle(width=(f - 1.0) * UNIT_LEN + 0.14, height=0.56, color=PRIM_VIOLET,
+            box = DashedVMobject(Rectangle(width=(f - 1.0) * UNIT_LEN + 0.14, height=BAR_H + 0.2, color=PRIM_VIOLET,
                                            stroke_width=2.2).move_to(at), num_dashes=24, dashed_ratio=0.55)
-            tag = body_text(tr("Upstream chain", "Vorkette"), font_size=LABEL_FONT_SIZE, color=PRIM_VIOLET).move_to(
-                np.array([X_BAR + UNIT_LEN + 0.7, y + 0.46, 0.0]))
+            tag = body_text(tr("Upstream chain", "Vorkette"), font_size=LABEL_FONT_SIZE, color=PRIM_VIOLET)
+            tag.move_to(np.array([X_BAR + f * UNIT_LEN + 1.25, y, 0.0]), aligned_edge=LEFT)
             return VGroup(box, tag)
 
         fixed_tag = body_text(tr("set by law (Annex 4)", "gesetzlich festgelegt (Anlage 4)"), font_size=LABEL_FONT_SIZE - 2, color=P_PRIMARY)
-        fixed_tag.move_to(np.array([X_NAME + 0.35, YS["strom"] - 0.4, 0.0]))
+        fixed_tag.move_to(np.array([X_NAME + 0.35, YS["strom"] - 0.48, 0.0]))
 
         trackers = {k: ValueTracker(0.0) for k in FP}
 
@@ -707,7 +741,7 @@ class Beat2_Primaerenergiefaktor(Scene):
                 group = VGroup()
                 for lo, hi, fill in ((0.0, min(v, 1.0), colour), (1.0, v, PRIM_VIOLET)):
                     if hi - lo > 0.004:
-                        group.add(Rectangle(width=(hi - lo) * UNIT_LEN, height=0.36, color=fill, fill_color=fill,
+                        group.add(Rectangle(width=(hi - lo) * UNIT_LEN, height=BAR_H, color=fill, fill_color=fill,
                                             fill_opacity=0.78, stroke_width=1.2).move_to(
                             np.array([X_BAR + (lo + hi) / 2 * UNIT_LEN, y, 0.0])))
                 return group
@@ -715,16 +749,14 @@ class Beat2_Primaerenergiefaktor(Scene):
 
         bars = {k: factor_bar(k, y, c) for k, n, f, c, y in rows}
         reads = {
-            k: math_readout(
-                lambda t=trackers[k]: rf"f_{{P}}={label_number(t.get_value(), 1)}",
-                lambda t=trackers[k], y=y: np.array([X_BAR + max(t.get_value(), 1.0) * UNIT_LEN + 0.22, y - 0.1, 0.0]),
-                size=BODY_FONT_SIZE, color=c, edge="left")
+            k: math_label(rf"f_{{P}}={label_number(f, 1)}", np.array([X_BAR + max(f, 1.0) * UNIT_LEN + 0.22, y - 0.1, 0.0]),
+                          size=BODY_FONT_SIZE, color=c, edge="left")
             for k, n, f, c, y in rows
         }
         renewable = {}
         for k, n, f, c, y in rows:
             if f < 1.0:
-                rest = Rectangle(width=(1.0 - f) * UNIT_LEN, height=0.36, color=AMBIENT_GREEN, stroke_width=1.8)
+                rest = Rectangle(width=(1.0 - f) * UNIT_LEN, height=BAR_H, color=AMBIENT_GREEN, stroke_width=1.8)
                 rest.move_to(np.array([X_BAR + (f + 1.0) / 2 * UNIT_LEN, y, 0.0]))
                 rest = DashedVMobject(rest, num_dashes=22, dashed_ratio=0.55)
                 tag = body_text(tr("renewable", "erneuerbar"), font_size=LABEL_FONT_SIZE - 2, color=AMBIENT_GREEN)
@@ -740,11 +772,15 @@ class Beat2_Primaerenergiefaktor(Scene):
         def lane(key):
             return [FadeIn(names[key]), FadeIn(glyphs[key]), FadeIn(rails[key]), *([FadeIn(meters[key])] if key in meters else [])]
 
+        def supplied(key):
+            active.append(lambda rt: supply(key, rt))
+            return lane(key)
+
         def unlane(key):
             return [FadeOut(rails[key]), *([FadeOut(meters[key])] if key in meters else [])]
 
         def grow(key):
-            self.add(bars[key], reads[key])
+            self.add(bars[key])
             return [trackers[key].animate.set_value(FP[key])]
 
         active = []
@@ -758,69 +794,84 @@ class Beat2_Primaerenergiefaktor(Scene):
 
         row, items = math_row([
             ("qp", r"Q_{P}", PRIM_VIOLET), ("eq", "=", P_WHITE),
-            ("qe", r"Q_{E}", END_RED), ("dot", r"\cdot", P_WHITE),
+            ("qe", r"Q_{E}", END_TXT), ("dot", r"\cdot", P_WHITE),
             ("fp", r"f_{P}", P_YELLOW),
         ], font_size=BODY_FONT_SIZE + 4)
-        top = np.array([0.0, 2.32, 0.0])
-        row.scale(BIG).move_to(np.array([0.0, 0.3, 0.0]))
+        row.move_to(np.array([0.0, 2.2, 0.0]))
         ring_fp = highlight_param(items, "fp", color=P_YELLOW)
 
+        sample_one = Rectangle(width=UNIT_LEN, height=0.44, color=END_TXT, stroke_width=1.2, fill_color=END_TXT, fill_opacity=0.78).move_to(
+            np.array([X_BAR + UNIT_LEN / 2, 0.95, 0.0]))
+        sample_all = VGroup(
+            Rectangle(width=UNIT_LEN, height=0.44, color=PRIM_VIOLET, stroke_width=1.2, fill_color=PRIM_VIOLET, fill_opacity=0.45).move_to(np.array([X_BAR + UNIT_LEN / 2, -0.35, 0.0])),
+            DashedVMobject(Rectangle(width=0.7 * UNIT_LEN, height=0.44, color=PRIM_VIOLET, stroke_width=2.0).move_to(np.array([X_BAR + 1.35 * UNIT_LEN, -0.35, 0.0])), num_dashes=24, dashed_ratio=0.55))
+        sample_names = VGroup(*[body_text(text, font_size=BODY_FONT_SIZE, color=colour).move_to(np.array([X_BAR - 0.3, y, 0.0]), aligned_edge=RIGHT) for text, colour, y in (
+            (tr("Final energy at the meter", "Endenergie am Zähler"), END_TXT, 0.95), (tr("Primary energy at the source", "Primärenergie an der Quelle"), PRIM_VIOLET, -0.35))])
+        sample_read = math_label(r"f_{P}\,\mathrm{kWh}", np.array([X_BAR + 1.7 * UNIT_LEN + 0.25, -0.43, 0.0]), size=BODY_FONT_SIZE, color=P_YELLOW, edge="left")
+        sample_arrow = Arrow(np.array([X_BAR + UNIT_LEN / 2, 0.66, 0.0]), np.array([X_BAR + UNIT_LEN / 2, -0.06, 0.0]), buff=0, color=P_YELLOW, stroke_width=3, max_tip_length_to_length_ratio=0.25)
+        sample_factor = math_label(r"\cdot\,f_{P}", np.array([X_BAR + UNIT_LEN / 2 + 0.18, 0.24, 0.0]), size=BODY_FONT_SIZE, color=P_YELLOW, edge="left")
+        sample = VGroup(sample_one, sample_all, sample_names, sample_read, sample_arrow, sample_factor)
+        carriers = VGroup(*[VGroup(body_text(name, font_size=BODY_FONT_SIZE, color=colour), math_label(r"f_{P}=\,?", size=BODY_FONT_SIZE, color=colour)).arrange(DOWN, buff=0.16)
+                            for _, name, _, colour, _ in rows])
+        for carrier, x in zip(carriers, (-4.8, -1.6, 1.6, 4.8)):
+            carrier.move_to(np.array([x, -1.65, 0.0]))
+            carrier[1].set_y(-1.86)
+
         say("intro",
-            (1.2, [FadeIn(items["qe"], shift=UP * 0.15)]),
-            (1.2, [FadeIn(items["dot"]), FadeIn(items["fp"], shift=UP * 0.15)]),
-            (1.2, [FadeIn(items["eq"]), FadeIn(items["qp"], shift=UP * 0.15)]), first=True)
+            (1.2, [FadeIn(items["qe"], shift=UP * 0.15), GrowFromEdge(sample_one, LEFT), FadeIn(sample_names[0])]),
+            (3.1, []), (1.2, [FadeIn(items["dot"]), FadeIn(items["fp"], shift=UP * 0.15), GrowArrow(sample_arrow), FadeIn(sample_factor)]), (0.3, []),
+            (1.4, [FadeIn(items["eq"]), FadeIn(items["qp"], shift=UP * 0.15), GrowFromEdge(sample_all, LEFT), FadeIn(sample_names[1])]), first=True)
 
         say("zahl",
-            (1.0, [Create(ring_fp)]),
-            (1.4, [FadeOut(ring_fp), row.animate.scale(1 / BIG).move_to(top)]))
+            (0.8, [Create(ring_fp)]),
+            (2.4, [LaggedStart(*[FadeIn(carrier, shift=UP * 0.15) for carrier in carriers], lag_ratio=0.5)]))
 
-        say("bezug", (1.4, [Create(bar_axis), Create(ref_line)]), (1.2, [FadeIn(ref_label)]))
+        say("bezug", (0.6, [FadeOut(carriers), FadeOut(ring_fp)]), (1.4, [Create(bar_axis), Create(ref_line), FadeIn(ref_label)]), (1.0, [FadeIn(sample_read)]))
 
-        active.append(lambda rt: supply("strom", rt))
-        say("strom", (1.2, lane("strom")), (1.8, lambda: grow("strom")))
+        say("strom", (0.6, [FadeOut(sample)]), (1.2, lambda: supplied("strom")), (1.4, []), (1.8, lambda: grow("strom")), (0.4, []), (0.5, [FadeIn(reads["strom"])]))
 
         marks = chain_marks("strom")
-        say("strom_mix", (1.4, [Create(marks[0]), FadeIn(marks[1])]))
+        say("strom_mix", (1.2, []), (1.4, [Create(marks[0]), FadeIn(marks[1])]))
 
         active.clear()
         say("strom_geg",
             (1.0, [*unlane("strom"), FadeOut(marks)]),
-            (1.2, [FadeIn(fixed_tag)]))
+            (0.8, []), (1.2, [FadeIn(fixed_tag)]))
 
-        active.append(lambda rt: supply("gas", rt))
         say("gas",
-            (1.0, [FadeOut(fixed_tag)] + lane("gas")),
-            (1.6, lambda: grow("gas")))
+            (0.4, [FadeOut(fixed_tag)]), (1.0, lambda: supplied("gas")),
+            (0.2, []), (1.4, lambda: grow("gas")), (0.8, []), (0.5, [FadeIn(reads["gas"])]))
 
         marks = chain_marks("gas")
-        say("gas_kette", (1.4, [Create(marks[0]), FadeIn(marks[1])]))
+        say("gas_kette", (2.0, []), (1.4, [Create(marks[0]), FadeIn(marks[1])]))
 
         active.clear()
         active.append(lambda rt: supply("holz", rt))
         say("holz",
             (1.0, [*unlane("gas"), FadeOut(marks)] + lane("holz")),
-            (1.6, lambda: grow("holz")))
+            (0.4, []), (1.2, lambda: grow("holz")), (0.9, []), (0.5, [FadeIn(reads["holz"])]))
 
-        say("holz_rest", (1.4, [FadeIn(renewable["holz"])]))
+        say("holz_rest", (0.6, []), (1.4, [FadeIn(renewable["holz"])]))
 
         active.clear()
         active.append(lambda rt: supply("umwelt", rt))
         say("umwelt",
             (1.0, unlane("holz") + lane("umwelt")),
-            (1.6, lambda: grow("umwelt") + [FadeIn(renewable["umwelt"])]))
+            (1.2, []), (1.2, lambda: grow("umwelt") + [FadeIn(renewable["umwelt"])]), (1.8, []), (0.5, [FadeIn(reads["umwelt"])]))
 
         active.clear()
         row2, box2, items2 = math_panel([
             ("qp", r"Q_{P}", PRIM_VIOLET), ("eq", "=", P_WHITE),
-            ("qe", r"Q_{E}", END_RED), ("dot", r"\cdot", P_WHITE),
-            ("fp", r"f_{P,\mathrm{nren}}", P_YELLOW), ("unit", tr(rf"\quad\text{{with}}\;Q\;\text{{in}}\;{UNIT}", rf"\quad\text{{mit}}\;Q\;\text{{in}}\;{UNIT}"), P_PRIMARY),
-        ])
+            ("qe", r"Q_{E}", END_TXT), ("dot", r"\cdot", P_WHITE),
+            ("fp", r"f_{P}", P_YELLOW), ("unit", tr(r"\quad\text{with}\;Q\;\text{in}\;\mathrm{kWh/(m^{2}\,a)}", r"\quad\text{mit}\;Q\;\text{in}\;\mathrm{kWh/(m^{2}\,a)}"), P_PRIMARY),
+        ], size=FORMULA_FONT_SIZE - 6)
+        VGroup(row2, box2).shift(UP * (2.35 - float(box2.get_center()[1])))
         say("erneuerbar",
             (1.0, unlane("umwelt")),
-            (1.4, [Create(box2), *[stage.transition(f"demand.primary-energy.factor.formula-{k}-to-non-renewable", source=items[k], target=items2[k]) for k in ("qp", "eq", "qe", "dot", "fp")],
-                   FadeIn(items2["unit"]), Indicate(VGroup(*reads.values()), color=P_YELLOW, scale_factor=1.06)]))
+            (1.4, [Create(box2), *[in_place(stage.transition(f"demand.primary-energy.factor.formula-{k}-to-non-renewable", source=items[k], target=items2[k])) for k in ("qp", "eq", "qe", "dot", "fp")],
+                   FadeIn(items2["unit"]), Indicate(VGroup(*reads.values()), color=P_WHITE, scale_factor=1.0)]))
 
-        note = _math_note(tr(r"f_{P}\;\text{per Annex 4: non-renewable share, dimensionless — a defined calculation value}", r"f_{P}\;\text{nach Anlage 4: nicht erneuerbarer Anteil, dimensionslos — festgelegter Rechenwert}"))
+        note = _math_note(tr(r"f_{P}\;\text{per Annex 4: non-renewable share, dimensionless — a defined calculation value}", r"f_{P}\;\text{nach Anlage 4: nicht erneuerbarer Anteil, dimensionslos — festgelegter Rechenwert}")).shift(DOWN * (_manim_module.NOTE_BAND_Y + 2.3))
         ring = highlight_param(items2, "fp", color=P_YELLOW)
         say("rechenwert", (1.2, [FadeIn(note), Create(ring)]))
 
@@ -838,40 +889,44 @@ class Beat2_Primaerenergiefaktor(Scene):
 
 #region Beat 3 – Ein Gebäude, zwei Anlagen
 
-G3, S3, U3 = -0.75, 0.62, 0.0100
+G3, S3, U3 = -0.90, 0.70, 0.0125
 
 
 def _plant_panel(px, kind):
-    """🏗️ One house on one plant: bars at the three boundaries, the plant between them, and the ``f_P`` gauge.
+    """🏗️ One house on one plant — a wall-hung boiler inside or a heat pump outside its wall — with bars at the three boundaries and the ``f_P`` gauge.
 
     Everything sits on the same ground line, so the two panels read as columns that can be compared by eye.
     """
     gas = kind == "gas"
-    xs = {"h": px + 2.85, "plant": px + 3.95, "e": px + 5.0, "q": px + 6.1}
-    hs = _house(px + 1.15, G3, S3)
+    house_x = px + 1.49
+    hs = _house(house_x, G3, S3)
+    metre = room_metre(hs["w_height"] / 2)
+    wall_out = house_x + 1.8 * S3
+    xs = {"h": px + 3.62, "plant": float(hs["x_r"]) - 0.32 * metre if gas else wall_out + 0.24, "e": px + 4.85, "q": px + 6.02}
     # Grade on the outer underside of the floor slab — not the inner floor line.
     ground_y = float(hs["floor"].get_bottom()[1])
     y_b = ground_y - 0.22
-    inside = _furnish(hs, S3, -0.62, 0.5)
+    inside = _furnish(hs, -0.2)
     rad_x = float(inside["radiator"].get_center()[0])
     colour = GAS_AMBER if gas else AMBIENT_GREEN
     head = body_text(tr("Gas boiler", "Gaskessel") if gas else tr("Heat pump", "Wärmepumpe"), font_size=BODY_FONT_SIZE, color=colour)
-    head.move_to(np.array([px + 1.15, 1.75, 0.0]))
-    fan = None
+    head.move_to(np.array([house_x, float(hs["roof_peak"][1]) + 0.32, 0.0]))
     if gas:
-        plant = _boiler(np.array([xs["plant"], ground_y, 0.0]), room_metre(hs["w_height"] / 2))
+        plant = _boiler(np.array([xs["plant"], G3, 0.0]), metre)
     else:
-        plant = fan = _heat_pump(np.array([xs["plant"], ground_y + 0.01, 0.0]), room_metre(hs["w_height"] / 2))
-    meter_glyph = fitted_staffage("shared-gas-meter-run" if gas else "shared-electricity-meter-run", width=0.28, height=0.32, rate=1.0, loop=True).move_to(np.array([xs["e"], y_b, 0.0]))
-    p_up = Line(np.array([xs["q"], y_b, 0.0]), np.array([xs["e"] + 0.14, y_b, 0.0]))
-    metre = room_metre(hs["w_height"] / 2)
-    connection_in = plant.get_bottom() + RIGHT * 0.08 * metre if gas else np.array([xs["plant"] + 0.2, ground_y + 0.04, 0.0])
-    connection_out = plant.get_bottom() + LEFT * 0.08 * metre if gas else np.array([xs["plant"] - 0.2, ground_y + 0.04, 0.0])
-    p_end = smooth_path([(xs["e"] - 0.14, y_b, 0.0), (connection_in[0], y_b, 0.0), tuple(connection_in)])
-    p_use = smooth_path([tuple(connection_out), (connection_out[0], y_b, 0.0), (rad_x, y_b, 0.0),
-                         (rad_x, G3 + 0.1, 0.0)])
-    p_ambient = Line(np.array([xs["plant"], 0.72, 0.0]), np.array([xs["plant"], G3 + 0.62, 0.0]))
-    sun = None if gas else sun_glyph(np.array([xs["plant"], 1.0, 0.0])).scale(0.3)
+        plant = _heat_pump(np.array([xs["plant"], ground_y + 0.01, 0.0]), metre)
+    meter_glyph = fitted_staffage("shared-gas-meter-run" if gas else "shared-electricity-meter-run", width=0.2, height=0.24, rate=1.0, loop=True).move_to(np.array([wall_out + 0.11, ground_y + 0.12 if gas else G3 + 1.6 * metre, 0.0]))
+    meter_x, feed = wall_out + 0.11, VGroup()
+    y_slab = (G3 + ground_y) / 2
+    if gas:
+        inlet, outlet = plant.get_bottom() + RIGHT * 0.1 * metre, plant.get_bottom() + LEFT * 0.1 * metre
+        p_end = _run([(px + 6.6, y_b, 0.0), (meter_x, y_b, 0.0), (meter_x, inlet[1] - 0.06, 0.0), (inlet[0], inlet[1] - 0.06, 0.0), tuple(inlet)], 0.04)
+        p_use = _run([tuple(outlet), (outlet[0], y_slab, 0.0), (rad_x, y_slab, 0.0), (rad_x, G3 + 0.05, 0.0)], 0.05)
+    else:
+        p_end = _run([(px + 6.6, y_b, 0.0), (wall_out + 0.06, y_b, 0.0), (wall_out + 0.06, float(meter_glyph.get_bottom()[1]), 0.0)], 0.1)
+        feed = _run([(wall_out + 0.17, float(meter_glyph.get_bottom()[1]), 0.0), (wall_out + 0.17, float(plant.get_top()[1]), 0.0)])
+        p_use = _run([(float(plant.get_left()[0]), y_slab, 0.0), (rad_x, y_slab, 0.0), (rad_x, G3 + 0.05, 0.0)], 0.05)
+    source = None if gas else _ambient(np.array([wall_out + 0.33, 1.12, 0.0]), 0.4)
     trackers = {k: ValueTracker(0.0) for k in ("h", "e", "q")}
     plain = [(Q_NUTZ, NUTZ_BLUE)]
     split = [(Q_POWER_SHARE, P_YELLOW), (Q_AMBIENT_WP, AMBIENT_GREEN)]
@@ -884,7 +939,7 @@ def _plant_panel(px, kind):
     bars = {"h": _bar_mob(trackers["h"], plain, xs["h"], G3, unit=U3),
             "e": _bar_mob(trackers["e"], stacks["e"], xs["e"], G3, unit=U3),
             "q": _bar_mob(trackers["q"], stacks["q"], xs["q"], G3, unit=U3)}
-    stage = {"h": (r"Q_{h}", NUTZ_BLUE), "e": (r"Q_{E}", END_RED), "q": (r"Q_{P}", PRIM_VIOLET)}
+    stage = {"h": (r"Q_{h}", NUTZ_BLUE), "e": (r"Q_{E}", END_TXT), "q": (r"Q_{P}", PRIM_VIOLET)}
 
     def top(key):
         return G3 + max(0.0, trackers[key].get_value()) * U3
@@ -899,22 +954,24 @@ def _plant_panel(px, kind):
                                 size=LABEL_FONT_SIZE, color=tint, edge="center"),
         }
 
-    kinds = {key: body_text(word, font_size=LABEL_FONT_SIZE - 5, color=stage[key][1]).move_to(np.array([xs[key] + dx, ground_y - 0.42, 0.0]))
-             for key, word, dx in (("h", tr("Useful energy", "Nutzenergie"), 0.0), ("e", tr("Final energy", "Endenergie"), -0.18),
-                                   ("q", tr("Primary energy", "Primärenergie"), 0.1))}
+    kinds = {key: body_text(word, font_size=0.88 * (LABEL_FONT_SIZE - 3), color=stage[key][1]).move_to(np.array([xs[key] + dx, ground_y - 0.55, 0.0]))
+             for key, word, dx in (("h", tr("Useful energy", "Nutzenergie"), -0.08), ("e", tr("Final energy", "Endenergie"), -0.08),
+                                   ("q", tr("Primary energy", "Primärenergie"), 0.04))}
     gauge = meter("f", length=1.6, thickness=0.26, color=P_YELLOW, vertical=False)
     gauge["group"].remove(gauge["label"])
-    gauge["group"].move_to(np.array([px + 5.65, 1.85, 0.0]))
+    gauge["group"].move_to(np.array([house_x, 0.0, 0.0]))
     share = ValueTracker(0.0)
     bind_meter(gauge, share)
     tick = Line(gauge["track"].get_top() + DOWN * 0.04, gauge["track"].get_bottom() + UP * 0.04,
                 color=P_WHITE, stroke_width=1.6, stroke_opacity=0.7)
-    gauge_read = math_readout(lambda: rf"f_{{P}}={label_number(2.0 * share.get_value(), 1)}",
-                              np.array([px + 4.75, 1.78, 0.0]), size=LABEL_FONT_SIZE, color=P_YELLOW, edge="right")
+    gauge_read = math_label(rf"f_{{P}}={label_number(F_P_GAS if gas else F_P_STROM, 1)}", np.array([house_x, 0.36, 0.0]), size=BODY_FONT_SIZE, color=P_YELLOW)
+    use, end = (Q_PRIM_GAS if gas else Q_PRIM_WP), (r"1{,}54" if gas else r"0{,}56")
+    ratio = math_label(tr(rf"e_{{P}}=\frac{{{use}}}{{{Q_NUTZ}}}={end.replace('{,}', '.')}", rf"e_{{P}}=\frac{{{use}}}{{{Q_NUTZ}}}={end}"),
+                       np.array([house_x, -0.62, 0.0]), size=BODY_FONT_SIZE, color=PRIM_VIOLET)
     return {
-        "kind": kind, "xs": xs, "y_b": y_b, "hs": hs, "inside": inside, "ground": _ground(px, px + 6.6, ground_y),
-        "head": head, "plant": plant, "fan": fan, "meter": meter_glyph, "sun": sun,
-        "paths": {"up": p_up, "end": p_end, "use": p_use, "ambient": p_ambient}, "pipes": {"up": _pipes(p_up), "end": _pipes(p_end), "use": _pipes(p_use)},
+        "kind": kind, "xs": xs, "y_b": y_b, "hs": hs, "inside": inside, "ground": _ground(px, px + 6.6, ground_y, 0.36),
+        "head": head, "plant": plant, "meter": meter_glyph, "source": source, "ratio": ratio,
+        "paths": {"end": p_end, "use": p_use}, "pipes": {"end": VGroup(_pipes(p_end), _pipes(feed)), "use": _pipes(p_use)},
         "trackers": trackers, "bars": bars, "reads": reads, "split": split, "plain": plain, "stacks": stacks,
         "gauge": gauge, "tick": tick, "share": share, "gauge_read": gauge_read, "colour": colour,
         "kinds": kinds, "static": {},
@@ -924,51 +981,52 @@ def _plant_panel(px, kind):
 class Beat3_Rechenbeispiel(Scene):
     NARRATION = [
         ("intro",
-         "Now the whole chain on one building.",
-         "Jetzt die ganze Kette an einem Gebäude."),
+         "Let us now calculate the whole chain for one building, once with a gas boiler and once with a heat pump.",
+         "Rechnen wir die ganze Kette nun an einem Gebäude durch, einmal mit Gaskessel und einmal mit Wärmepumpe."),
         ("nutz",
-         r"The same $100\,\mathrm{kWh/(m^2\,a)}$ of useful energy $Q_{h}$ as in the last chapter.",
-         r"Dieselben $100\,\mathrm{kWh/(m^2\,a)}$ Nutzenergie $Q_{h}$ wie im letzten Kapitel."),
+         r"In both cases the rooms need the same $100\,\mathrm{kWh/(m^2\,a)}$ of useful energy $Q_{h}$ as in the last chapter.",
+         r"In beiden Fällen brauchen die Räume dieselben $100\,\mathrm{kWh/(m^2\,a)}$ Nutzenergie $Q_{h}$ wie im letzten Kapitel."),
         ("anlage",
-         r"The plant turns that useful energy into final energy $Q_{E}$.",
-         r"Die Anlage macht aus dieser Nutzenergie Endenergie $Q_{E}$."),
+         "Only the system turns this into the final energy $Q_{E}$, and here the paths divide.",
+         "Daraus macht erst die Anlage die Endenergie $Q_{E}$, und hier trennen sich die Wege."),
         ("end_gas",
-         r"The gas boiler draws $140\,\mathrm{kWh/(m^2\,a)}$.",
-         r"Der Gaskessel nimmt $140\,\mathrm{kWh/(m^2\,a)}$ auf."),
+         r"For this the gas boiler takes in $140\,\mathrm{kWh/(m^2\,a)}$.",
+         r"Der Gaskessel nimmt dafür $140\,\mathrm{kWh/(m^2\,a)}$ auf."),
         ("end_wp",
-         r"The heat pump needs only $31\,\mathrm{kWh/(m^2\,a)}$ of electricity, its final energy.",
-         r"Die Wärmepumpe braucht nur $31\,\mathrm{kWh/(m^2\,a)}$ Strom als Endenergie."),
+         r"The heat pump gets by with $31\,\mathrm{kWh/(m^2\,a)}$ of electricity as final energy.",
+         r"Der Wärmepumpe genügen $31\,\mathrm{kWh/(m^2\,a)}$ Strom als Endenergie."),
         ("end_umwelt",
-         r"Of the useful energy, $74\,\mathrm{kWh/(m^2\,a)}$ come free from the ambient air, and only $26\,\mathrm{kWh/(m^2\,a)}$ are driven by electricity.",
-         r"Von der Nutzenergie liefert die Umweltwärme der Luft $74\,\mathrm{kWh/(m^2\,a)}$ kostenlos, nur $26\,\mathrm{kWh/(m^2\,a)}$ gehen auf den Strom zurück."),
+         r"For of the useful energy the ambient heat of the air supplies $74\,\mathrm{kWh/(m^2\,a)}$ for free. Only $26$ of it come from the electricity.",
+         r"Denn von der Nutzenergie liefert die Umweltwärme der Luft $74\,\mathrm{kWh/(m^2\,a)}$ kostenlos. Nur $26$ davon gehen auf den Strom zurück."),
         ("end_rest",
          r"The remaining $5\,\mathrm{kWh/(m^2\,a)}$ of electricity cover the losses of emission, distribution and storage.",
          r"Die übrigen $5\,\mathrm{kWh/(m^2\,a)}$ Strom decken die Verluste von Übergabe, Verteilung und Speicherung."),
         ("prim",
-         r"Now apply the primary energy factors $f_{P}$.",
-         r"Jetzt kommen die Primärenergiefaktoren $f_{P}$."),
+         "With the factors $f_{P}$ we now get from final energy to primary energy.",
+         "Von der Endenergie kommen wir jetzt mit den Faktoren $f_{P}$ zur Primärenergie."),
         ("prim_gas",
-         r"Gas is multiplied by $f_{P} = 1.1$.",
-         r"Gas wird mit $f_{P} = 1{,}1$ multipliziert."),
+         "We multiply gas by $f_{P} = 1.1$, so the bar grows only a little.",
+         "Gas multiplizieren wir mit $f_{P} = 1{,}1$, der Balken wächst also nur wenig."),
         ("prim_wp",
-         r"Electricity is multiplied by $f_{P} = 1.8$.",
-         r"Strom wird mit $f_{P} = 1{,}8$ multipliziert."),
+         "We multiply electricity by $f_{P} = 1.8$, here it grows much more.",
+         "Strom multiplizieren wir mit $f_{P} = 1{,}8$, hier wächst er deutlich stärker."),
         ("ergebnis",
-         rf"${Q_PRIM_GAS}\,\mathrm{{kWh/(m^2\,a)}}$ against ${Q_PRIM_WP}\,\mathrm{{kWh/(m^2\,a)}}$ of primary energy $Q_{{P}}$.",
-         rf"${Q_PRIM_GAS}\,\mathrm{{kWh/(m^2\,a)}}$ gegen ${Q_PRIM_WP}\,\mathrm{{kWh/(m^2\,a)}}$ Primärenergie $Q_{{P}}$."),
+         r"In the end it is $154$ against $56\,\mathrm{kWh/(m^2\,a)}$ of primary energy $Q_{P}$.",
+         r"Am Ende stehen $154$ gegen $56\,\mathrm{kWh/(m^2\,a)}$ Primärenergie $Q_{P}$."),
         ("hoeher",
-         "The electricity factor is higher, yet the heat pump ends up far lower.",
-         "Der Stromfaktor ist höher — und die Wärmepumpe liegt trotzdem weit darunter."),
+         "The factor for electricity is higher, and yet the heat pump ends up far below.",
+         "Der Faktor für Strom ist zwar höher, und trotzdem liegt die Wärmepumpe weit darunter."),
         ("warum",
-         "Because the factor is applied to a final energy that was already more than three quarters smaller.",
-         "Weil der Faktor auf eine Endenergie trifft, die schon gut drei Viertel kleiner war."),
+         "The reason is the final energy this factor is applied to. It was already a good three quarters smaller before.",
+         "Das liegt an der Endenergie, auf die dieser Faktor trifft. Sie war schon vorher gut drei Viertel kleiner."),
         ("anlagenzahl",
-         r"Primary over useful energy is the primary-energy expenditure figure $e_{P} = e_{E}\cdot f_{P} = Q_{P}/Q_{h}$: $1.54$ against $0.56$.",
-         r"Primärenergie durch Nutzenergie ist die primärenergetische Aufwandszahl $e_{P} = e_{E}\cdot f_{P} = Q_{P}/Q_{h}$: $1{,}54$ gegen $0{,}56$."),
+         r"Primary energy over useful energy is the primary-energy expenditure figure $e_{P} = e_{E}\cdot f_{P}$: $1.54$ for the gas boiler and $0.56$ for the heat pump.",
+         r"Primärenergie durch Nutzenergie ergibt die Aufwandszahl $e_{P} = e_{E}\cdot f_{P}$: $1{,}54$ beim Gaskessel und $0{,}56$ bei der Wärmepumpe."),
         ("effizienz",
-         "Efficiency beats the factor.",
-         "Effizienz schlägt den Faktor."),
+         "In the calculation below we see it once more: efficiency beats the factor.",
+         "In der Rechnung darunter sehen wir es noch einmal: Effizienz schlägt den Faktor."),
     ]
+    TOPIC_ENDS = ("anlage", "end_rest", "prim_wp", "warum")
 
     def construct(self):
         apply_scene_style(self)
@@ -979,7 +1037,7 @@ class Beat3_Rechenbeispiel(Scene):
         self.play(FadeIn(subtitle), FadeIn(din), run_time=BEAT_SUBTITLE_FADE)
 
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
-        schematic_note = note_line(tr("Simplified worked example — not a full DIN/TS 18599:2025-10 / GModG calculation", "Vereinfachtes Rechenbeispiel — keine vollständige Berechnung nach DIN/TS 18599:2025-10 / GModG"), color=P_PRIMARY)
+        schematic_note = note_line(tr("Simplified worked example — not a full GModG verification", "Vereinfachtes Rechenbeispiel — kein vollständiger Nachweis nach GModG"), color=P_PRIMARY)
         self.play(FadeIn(caption), FadeIn(schematic_note), run_time=0.3)
 
         gas, wp = _plant_panel(-6.85, "gas"), _plant_panel(0.1, "wp")
@@ -992,14 +1050,13 @@ class Beat3_Rechenbeispiel(Scene):
                                            ("env", tr("Ambient heat", "Umweltwärme"), AMBIENT_GREEN), ("chain", tr("Upstream chain", "Vorkette"), PRIM_VIOLET))}
         VGroup(legend_unit, *words.values()).arrange(RIGHT, buff=0.45).move_to(np.array([0.0, 2.3, 0.0]))
 
-        streams = []
-        houses_on = [True]
+        streams, plants_on, houses_on = [], [], []
 
         def during(rt):
             anims = []
-            if houses_on[0]:
-                for p in panels:
-                    anims.extend(_heat([p["inside"]["warm"]], rt, 0.35))
+            for p in houses_on:
+                boiler = [warm_top(p["plant"])] if p["kind"] == "gas" and plants_on else []
+                anims.extend(warmth(p["hs"], rt, [*p["inside"]["warm"], *boiler], reach=0.35))
             for make in streams:
                 anims.extend(make(rt))
             return anims
@@ -1021,30 +1078,26 @@ class Beat3_Rechenbeispiel(Scene):
             p["static"][key] = {"num": num, "sym": sym}
 
         def end_streams(p):
-            streams.append(lambda rt, p=p: [_flow(p["paths"]["end"], END_RED, rt, v=1.3, per_unit=2.2)])
+            streams.append(lambda rt, p=p: [_flow(p["paths"]["end"], END_TXT, rt, v=1.3, per_unit=2.2, radius=0.045)])
             if p["kind"] == "gas":
-                xs = p["xs"]
-                streams.append(lambda rt, p=p: [_flow(p["paths"]["use"], NUTZ_BLUE, rt, v=1.3, per_unit=2.2)])
-                streams.append(lambda rt, xs=xs: _heat([np.array([xs["plant"], G3 + 0.75, 0.0])], rt, 0.3))
+                streams.append(lambda rt, p=p: [_flow(p["paths"]["use"], NUTZ_BLUE, rt, v=0.9, per_unit=3.4, radius=0.04)])
             else:
-                streams.append(lambda rt, p=p: [_flow(p["paths"]["use"], NUTZ_BLUE, rt, v=1.3, per_unit=1.0)])
+                streams.append(lambda rt, p=p: [_flow(p["paths"]["use"], NUTZ_BLUE, rt, v=0.9, per_unit=1.0, radius=0.04)])
 
-        def ambient_streams(p):
-            streams.append(lambda rt, p=p: [_flow(p["paths"]["use"], AMBIENT_GREEN, rt, v=1.3, per_unit=2.3)])
-            streams.append(lambda rt, p=p: [_flow(p["paths"]["ambient"], AMBIENT_GREEN, rt, v=0.9, per_unit=3.0)])
-            streams.append(lambda rt, p=p: setattr(p["fan"], "rate", 1.0) or [])
+        def ambient_share(p):
+            streams.append(lambda rt, p=p: [_flow(p["paths"]["use"], AMBIENT_GREEN, rt, v=0.9, per_unit=2.4, radius=0.04)])
 
         say("intro",
-            (1.5, [*[Create(p["hs"]["group"]) for p in panels], *[Create(p["ground"]) for p in panels],
-                   *[FadeIn(p["inside"]["group"]) for p in panels], *[FadeIn(p["head"]) for p in panels]]),
+            (1.4, [*[FadeIn(p["hs"]["group"]) for p in panels], *[Create(p["ground"]) for p in panels], *[FadeIn(p["head"]) for p in panels]]),
+            (0.8, lambda: houses_on.extend(panels) or [FadeIn(p["inside"]["group"]) for p in panels]),
             first=True)
 
         say("nutz",
-            (1.0, [stage.transition("demand.primary-energy.worked-example.note-to-unit-legend", source=schematic_note, target=legend_unit), FadeIn(words["nutz"]),
+            (1.0, [in_place(stage.transition("demand.primary-energy.worked-example.note-to-unit-legend", source=schematic_note, target=legend_unit)),
                    *[FadeIn(p["kinds"]["h"]) for p in panels]]),
             (1.6, lambda: shown(*[m for p in panels for m in (p["bars"]["h"], p["reads"]["h"]["num"],
                                                               p["reads"]["h"]["sym"])],
-                                anims=[p["trackers"]["h"].animate.set_value(Q_NUTZ) for p in panels])))
+                                anims=[FadeIn(words["nutz"]), *[p["trackers"]["h"].animate.set_value(Q_NUTZ) for p in panels]])))
         for p in panels:
             freeze(p, "h", base_src=r"Q_{h}", color=NUTZ_BLUE)
             rect = _bar_rects(Q_NUTZ, p["plain"], p["xs"]["h"], G3, unit=U3)
@@ -1053,61 +1106,62 @@ class Beat3_Rechenbeispiel(Scene):
             p["rect_h"] = rect
 
         say("anlage",
-            (1.6, [*[FadeIn(p["plant"]) for p in panels], *[FadeIn(p["meter"]) for p in panels],
+            (1.6, lambda: plants_on.append(True) or [*[FadeIn(p["plant"]) for p in panels], *[FadeIn(p["meter"]) for p in panels],
                    *[FadeIn(p["pipes"][k]) for p in panels for k in ("end", "use")]]))
 
         end_streams(gas)
         say("end_gas",
             (2.0, lambda: shown(gas["bars"]["e"], gas["reads"]["e"]["num"], gas["reads"]["e"]["sym"],
                                 anims=[FadeIn(words["loss"]), FadeIn(gas["kinds"]["e"]), gas["trackers"]["e"].animate.set_value(Q_END_GAS)])))
-        freeze(gas, "e", base_src=r"Q_{E}", color=END_RED)
+        freeze(gas, "e", base_src=r"Q_{E}", color=END_TXT)
 
         end_streams(wp)
         say("end_wp",
             (1.6, lambda: shown(wp["bars"]["e"], wp["reads"]["e"]["num"], wp["reads"]["e"]["sym"],
                                 anims=[FadeIn(wp["kinds"]["e"]), wp["trackers"]["e"].animate.set_value(Q_END_WP)])))
-        freeze(wp, "e", base_src=r"Q_{E}", color=END_RED)
+        freeze(wp, "e", base_src=r"Q_{E}", color=END_TXT)
 
-        ambient_streams(wp)
+        ambient_share(wp)
         split_bar = _bar_rects(Q_NUTZ, wp["split"], wp["xs"]["h"], G3, unit=U3)
+        shares = VGroup(*[math_label(label_number(value), rect.get_center() + DOWN * 0.07, size=LABEL_FONT_SIZE, color=P_DEEP_DARK) for value, rect in zip((Q_POWER_SHARE, Q_AMBIENT_WP), split_bar)])
         say("end_umwelt",
-            (1.2, [FadeIn(wp["sun"]), FadeIn(words["env"]), FadeIn(words["power"])]),
-            (1.6, [stage.transition("demand.primary-energy.worked-example.heat-bar-splits-ambient", source=wp["rect_h"], target=split_bar)]))
+            (1.2, [FadeIn(wp["source"]), FadeIn(words["env"]), FadeIn(words["power"])]),
+            (0.4, []), (1.6, [stage.transition("demand.primary-energy.worked-example.heat-bar-splits-ambient", source=wp["rect_h"], target=split_bar)]),
+            (0.4, []), (0.6, [FadeIn(shares[1])]), (3.3, []), (0.6, [FadeIn(shares[0])]))
         wp["rect_h"] = split_bar
+        wp["static"]["shares"] = shares
 
-        say("end_rest", (1.2, [Indicate(wp["static"]["e"]["num"], color=P_YELLOW, scale_factor=1.15)]))
+        strip = _bar_rects(Q_END_WP, wp["stacks"]["e"], wp["xs"]["e"], G3, unit=U3)[1]
+        rest = math_label(label_number(Q_END_WP - Q_POWER_SHARE), strip.get_right() + np.array([0.12, -0.07, 0.0]), size=LABEL_FONT_SIZE, color=P_ORANGE, edge="left")
+        say("end_rest", (1.2, [border_pulse(strip), FadeIn(rest)]))
 
         streams.clear()
-        houses_on[0] = False
+        houses_on.clear()
         say("prim",
             (1.4, [FadeOut(m) for p in panels for m in (
-                p["hs"]["group"], p["inside"]["group"], p["plant"], p["pipes"]["end"], p["pipes"]["use"])] +
-                   [FadeOut(wp["sun"])]),
+                p["hs"]["group"], p["inside"]["group"], p["plant"], p["meter"], p["pipes"]["end"], p["pipes"]["use"])] +
+                   [FadeOut(wp["source"]), FadeOut(rest)]),
             (1.2, [FadeIn(words["chain"])]))
 
         def factor_step(p):
-            streams.clear()
-            streams.append(lambda rt, p=p: [_flow(p["paths"]["up"], PRIM_VIOLET, rt, v=1.0, per_unit=2.4)])
             factor = F_P_GAS if p is gas else F_P_STROM
             prim = Q_PRIM_GAS if p is gas else Q_PRIM_WP
             p["trackers"]["q"].set_value(Q_END_GAS if p is gas else Q_END_WP)
             return [
                 (1.0, lambda: shown(p["bars"]["q"], p["reads"]["q"]["num"], p["reads"]["q"]["sym"], p["tick"],
-                                    p["gauge"]["track"], p["gauge"]["fill"], p["gauge_read"],
-                                    anims=[FadeIn(p["gauge"]["track"]), FadeIn(p["tick"]), FadeIn(p["gauge_read"]),
-                                           FadeIn(p["pipes"]["up"]), FadeIn(p["kinds"]["q"])])),
-                (2.0, [p["share"].animate.set_value(factor / 2.0), p["trackers"]["q"].animate.set_value(prim)]),
+                                    p["gauge"]["track"], p["gauge"]["fill"],
+                                    anims=[FadeIn(p["gauge"]["track"]), FadeIn(p["tick"]), FadeIn(p["kinds"]["q"])])),
+                (0.4, []), (1.2, [p["share"].animate.set_value(factor / 2.0)]),
+                (0.5, [FadeIn(p["gauge_read"])]), (1.6, [p["trackers"]["q"].animate.set_value(prim)]),
             ]
 
         say("prim_gas", *factor_step(gas))
         freeze(gas, "q", base_src=r"Q_{P}", color=PRIM_VIOLET)
-        gas["static"]["f"] = _freeze(self, gas["gauge_read"], rf"f_{{P}}={label_number(F_P_GAS, 1)}",
-                                     (gas["xs"]["e"] - 0.25, 1.78), P_YELLOW, edge="right")
+        gas["static"]["f"] = gas["gauge_read"]
 
         say("prim_wp", *factor_step(wp))
         freeze(wp, "q", base_src=r"Q_{P}", color=PRIM_VIOLET)
-        wp["static"]["f"] = _freeze(self, wp["gauge_read"], rf"f_{{P}}={label_number(F_P_STROM, 1)}",
-                                    (wp["xs"]["e"] - 0.25, 1.78), P_YELLOW, edge="right")
+        wp["static"]["f"] = wp["gauge_read"]
         streams.clear()
 
         rings = VGroup(
@@ -1116,24 +1170,30 @@ class Beat3_Rechenbeispiel(Scene):
             SurroundingRectangle(VGroup(wp["static"]["q"]["num"]), color=AMBIENT_GREEN, buff=_theme_module.UI_SPACING, corner_radius=0,
                                  stroke_width=2.6),
         )
-        ghost_q = _ghost(wp["xs"]["q"], G3, Q_PRIM_GAS, unit=U3)
-        say("ergebnis", (1.4, [Create(rings), FadeIn(ghost_q)]))
+        def saved(key, value, reference):
+            x, top_y = wp["xs"][key], G3 + reference * U3
+            drop = Arrow(np.array([x, top_y - 0.03, 0.0]), np.array([x, G3 + value * U3 + 0.8, 0.0]), buff=0, color=AMBIENT_GREEN, stroke_width=3, tip_length=0.14)
+            was = math_label(label_number(reference), np.array([x, top_y + 0.1, 0.0]), size=LABEL_FONT_SIZE, color=GAS_AMBER)
+            less = math_label(rf"-{round(100 * (1 - value / reference))}\,\%", np.array([x, top_y + 0.42, 0.0]), size=LABEL_FONT_SIZE, color=AMBIENT_GREEN, edge="center")
+            return _ghost(x, G3, reference, unit=U3), was, drop, less
+
+        ghost_q, was_q, drop_q, less_q = saved("q", Q_PRIM_WP, Q_PRIM_GAS)
+        say("ergebnis", (0.8, []), (0.7, [Create(rings[0])]), (0.7, [Create(rings[1])]), (1.0, [FadeIn(ghost_q), FadeIn(was_q)]))
 
         say("hoeher",
-            (1.6, [Indicate(VGroup(wp["gauge"]["track"], wp["gauge"]["fill"], wp["static"]["f"]), color=P_YELLOW,
-                            scale_factor=1.12)]))
+            (1.4, [border_pulse(wp["gauge"]["track"]), Indicate(wp["static"]["f"], color=P_WHITE, scale_factor=1.0)]),
+            (1.0, []), (1.0, [GrowArrow(drop_q), FadeIn(less_q)]))
 
-        ghost_e = _ghost(wp["xs"]["e"], G3, Q_END_GAS, unit=U3)
-        say("warum", (1.4, [FadeOut(rings), FadeIn(ghost_e)]))
+        ghost_e, was_e, drop_e, less_e = saved("e", Q_END_WP, Q_END_GAS)
+        say("warum", (1.2, [FadeOut(rings), FadeIn(ghost_e), FadeIn(was_e)]), (2.4, []), (1.0, [GrowArrow(drop_e), FadeIn(less_e)]))
 
-        unit_tail = rf"\,{UNIT}"
         parts = [
-            ("g_qe", label_number(Q_END_GAS) + unit_tail, END_RED), ("g_dot", r"\cdot", P_WHITE),
+            ("g_qe", label_number(Q_END_GAS), END_TXT), ("g_dot", r"\cdot", P_WHITE),
             ("g_fp", label_number(F_P_GAS, 1), P_YELLOW), ("g_eq", _eq(Q_END_GAS * F_P_GAS), P_WHITE),
-            ("g_qp", label_number(Q_PRIM_GAS) + unit_tail, PRIM_VIOLET), (None, r"\quad", P_WHITE),
-            ("w_qe", label_number(Q_END_WP) + unit_tail, END_RED), ("w_dot", r"\cdot", P_WHITE),
+            ("g_qp", label_number(Q_PRIM_GAS), PRIM_VIOLET), ("against", tr(r"\;\text{ against }\;", r"\;\text{ gegen }\;"), P_WHITE),
+            ("w_qe", label_number(Q_END_WP), END_TXT), ("w_dot", r"\cdot", P_WHITE),
             ("w_fp", label_number(F_P_STROM, 1), P_YELLOW), ("w_eq", _eq(Q_END_WP * F_P_STROM), P_WHITE),
-            ("w_qp", label_number(Q_PRIM_WP) + unit_tail, PRIM_VIOLET),
+            ("w_qp", label_number(Q_PRIM_WP), PRIM_VIOLET), ("unit", r"\quad Q\;\mathrm{in}\;\mathrm{kWh/(m^{2}\,a)}", P_PRIMARY),
         ]
         row, box, items = math_panel(parts, edge_buff=1.55)
         panel = VGroup(row, box)
@@ -1141,25 +1201,28 @@ class Beat3_Rechenbeispiel(Scene):
         clear = (kinds_top - 0.28) - float(panel.get_top()[1])
         if clear < 0:
             panel.shift(DOWN * (-clear))
-        ep_note = _math_note(tr(r"e_{P}=Q_{P}/Q_{h}:\;1.54\;\text{(gas)},\;0.56\;\text{(heat pump)}\;\cdot\;e_{P}\;\text{and}\;f_{P}\;\text{are dimensionless}", r"e_{P}=Q_{P}/Q_{h}:\;1{,}54\;\text{(Gas)},\;0{,}56\;\text{(Wärmepumpe)}\;\cdot\;e_{P}\;\text{und}\;f_{P}\;\text{sind dimensionslos}"))
-        say("anlagenzahl", (0.6, [FadeOut(legend_unit), *[FadeOut(w) for w in words.values()]]), (1.2, [FadeIn(ep_note)]))
+        ep_note, ep_items = math_row([("ep", r"e_{P}=Q_{P}/Q_{h}:", P_PRIMARY), ("gas", tr(r"1.54\;\text{(gas)},", r"1{,}54\;\text{(Gas)},"), P_PRIMARY), ("wp", tr(r"0.56\;\text{(heat pump)}", r"0{,}56\;\text{(Wärmepumpe)}"), P_PRIMARY),
+                                      ("unit", tr(r"\cdot\;e_{P}\;\text{and}\;f_{P}\;\text{are dimensionless}", r"\cdot\;e_{P}\;\text{und}\;f_{P}\;\text{sind dimensionslos}"), P_PRIMARY)], font_size=LABEL_FONT_SIZE, buff=0.12)
+        ep_note.shift(np.array([-float(ep_note.get_center()[0]), _manim_module.NOTE_BAND_Y, 0.0]))
+        say("anlagenzahl", (0.6, [FadeOut(legend_unit), *[FadeOut(w) for w in words.values()]]), (1.0, [FadeIn(ep_items["ep"])]),
+            (3.4, []), (1.0, [FadeIn(ep_items["gas"]), FadeIn(gas["ratio"])]), (1.0, []), (1.0, [FadeIn(ep_items["wp"]), FadeIn(wp["ratio"])]), (0.8, [FadeIn(ep_items["unit"])]))
         copies = []
         for p, tag, name in ((gas, "g", "gas"), (wp, "w", "heat-pump")):
             copies += [
-                stage.transition(f"demand.primary-energy.worked-example.{name}-final-energy-into-formula", source=p["static"]["e"]["num"], target=items[f"{tag}_qe"]),
-                stage.transition(f"demand.primary-energy.worked-example.{name}-factor-into-formula", source=p["static"]["f"], target=items[f"{tag}_fp"]),
-                stage.transition(f"demand.primary-energy.worked-example.{name}-primary-energy-into-formula", source=p["static"]["q"]["num"], target=items[f"{tag}_qp"]),
+                in_place(stage.transition(f"demand.primary-energy.worked-example.{name}-final-energy-into-formula", source=p["static"]["e"]["num"], target=items[f"{tag}_qe"])),
+                in_place(stage.transition(f"demand.primary-energy.worked-example.{name}-factor-into-formula", source=p["static"]["f"], target=items[f"{tag}_fp"])),
+                in_place(stage.transition(f"demand.primary-energy.worked-example.{name}-primary-energy-into-formula", source=p["static"]["q"]["num"], target=items[f"{tag}_qp"])),
                 FadeIn(items[f"{tag}_dot"]), FadeIn(items[f"{tag}_eq"]),
             ]
         say("effizienz",
             (0.5, [*[FadeOut(kind) for p in panels for kind in p["kinds"].values()]]),
-            (1.8, [Create(box), *copies]),
-            (1.0, [Indicate(VGroup(items["g_qp"], items["w_qp"]), color=P_YELLOW, scale_factor=1.04)]))
+            (1.8, [Create(box), FadeIn(items["against"]), FadeIn(items["unit"]), *copies]),
+            (1.0, [Indicate(VGroup(items["g_qp"], items["w_qp"]), color=P_WHITE, scale_factor=1.0)]))
 
         everything = [
-            caption, box, row, ghost_q, ghost_e, legend_unit, ep_note, *words.values(),
+            caption, box, row, ghost_q, was_q, drop_q, less_q, ghost_e, was_e, drop_e, less_e, ep_note,
             *[m for p in panels for m in (
-                p["ground"], p["meter"], p["head"], p["pipes"]["up"], *p["kinds"].values(),
+                p["ground"], p["head"], p["ratio"],
                 p["rect_h"], p["bars"]["e"], p["bars"]["q"], p["gauge"]["track"], p["gauge"]["fill"], p["tick"],
                 *[m for tag in p["static"].values() for m in (tag.values() if isinstance(tag, dict) else [tag])],
             )],
@@ -1179,36 +1242,37 @@ XD, XR, SHIFT4 = -4.85, -1.1, 4.7
 class Beat4_Referenzgebaeude(Scene):
     NARRATION = [
         ("intro",
-         "So what does the law compare those numbers against?",
-         "Womit vergleicht das Gesetz diese Zahlen?"),
+         "Are these values good enough? For that we need to know what the law compares them with.",
+         "Reichen diese Werte aus? Dafür müssen wir wissen, womit das Gesetz sie vergleicht."),
         ("pauschal",
-         "Not against a flat limit, but against a reference building with your own geometry.",
-         "Nicht mit einem pauschalen Grenzwert, sondern mit einem Referenzgebäude Ihrer Geometrie."),
+         "It does not take a flat limit, but a reference building with the geometry of our design.",
+         "Es nimmt keinen pauschalen Grenzwert, sondern ein Referenzgebäude mit der Geometrie unseres Entwurfs."),
         ("referenz",
-         "It takes the identical geometry.",
-         "Es nimmt dieselbe Geometrie."),
+         "So this second building has exactly the same dimensions as our own.",
+         "Dieses zweite Gebäude hat also genau dieselben Maße wie unser eigenes."),
         ("anlage1",
-         "And it fills it with the technical reference specification from Annex 1: the reference building.",
-         "Und es füllt sie mit der technischen Referenzausführung nach Anlage 1: das Referenzgebäude."),
+         "It is equipped with the technical reference specification of Annex 1. That makes it the reference building.",
+         "Ausgestattet ist es mit der technischen Referenzausführung nach Anlage 1. So wird es zum Referenzgebäude."),
         ("grenze",
-         r"Its calculated primary energy $Q_{P}$ sets the benchmark: $120\,\mathrm{kWh/(m^2\,a)}$ in this schematic example.",
-         r"Dessen Primärenergiebedarf $Q_{P}$ setzt den Maßstab: im schematischen Beispiel $120\,\mathrm{kWh/(m^2\,a)}$."),
+         r"Its primary energy demand $Q_{P}$ sets the benchmark. In our schematic example that is $120\,\mathrm{kWh/(m^2\,a)}$.",
+         r"Sein Primärenergiebedarf $Q_{P}$ setzt den Maßstab. In unserem schematischen Beispiel sind das $120\,\mathrm{kWh/(m^2\,a)}$."),
         ("anteil",
-         r"A new residential building may reach at most $0.55$ of it, that is $66\,\mathrm{kWh/(m^2\,a)}$.",
-         r"Ein neues Wohngebäude darf höchstens das $0{,}55$-Fache davon erreichen, also $66\,\mathrm{kWh/(m^2\,a)}$."),
+         r"A new residential building may reach at most $0.55$ times this value. Here that is $66\,\mathrm{kWh/(m^2\,a)}$.",
+         r"Ein neues Wohngebäude darf davon höchstens das $0{,}55$-Fache erreichen. Das sind hier $66\,\mathrm{kWh/(m^2\,a)}$."),
         ("waermepumpe",
-         r"In this example the heat pump, $56\,\mathrm{kWh/(m^2\,a)}$, clears the line.",
-         r"Im Beispiel unterschreitet die Wärmepumpe mit $56\,\mathrm{kWh/(m^2\,a)}$ die Linie."),
+         r"In the example the heat pump stays below this line with $56\,\mathrm{kWh/(m^2\,a)}$.",
+         r"Die Wärmepumpe unterschreitet diese Linie im Beispiel mit $56\,\mathrm{kWh/(m^2\,a)}$."),
         ("gaskessel",
-         rf"The gas boiler, ${Q_PRIM_GAS}\,\mathrm{{kWh/(m^2\,a)}}$, misses it by more than a factor of two.",
-         rf"Der Gaskessel verfehlt sie mit ${Q_PRIM_GAS}\,\mathrm{{kWh/(m^2\,a)}}$ um mehr als das Doppelte."),
+         r"The gas boiler misses it. With $154\,\mathrm{kWh/(m^2\,a)}$ it is at more than double.",
+         r"Der Gaskessel verfehlt sie dagegen. Mit $154\,\mathrm{kWh/(m^2\,a)}$ liegt er bei mehr als dem Doppelten."),
         ("huelle",
-         r"The law also demands thermal protection of the envelope: a limit on the transmission heat loss per envelope area.",
-         r"Daneben verlangt das Gesetz baulichen Wärmeschutz: eine Grenze für den Transmissionswärmeverlust je Hüllfläche."),
+         "The law also demands thermal protection of the building fabric. It limits the transmission heat loss, related to the envelope area of the building.",
+         "Daneben verlangt das Gesetz baulichen Wärmeschutz. Es begrenzt den Transmissionswärmeverlust, bezogen auf die Hüllfläche des Gebäudes."),
         ("erneuerbar",
-         "The 65 percent renewable rule for new heating systems, formerly paragraph 71, was dropped with the 2026 reform.",
-         "Die frühere 65-Prozent-Regel für neue Heizungen, Paragraf 71, ist mit der Reform 2026 entfallen."),
+         "The 65 percent rule of paragraph 71 used to apply to new heating systems as well. With the 2026 reform it was dropped.",
+         "Früher galt für neue Heizungen außerdem die 65-Prozent-Regel aus Paragraf 71. Mit der Reform 2026 ist sie entfallen."),
     ]
+    TOPIC_ENDS = ("anlage1", "gaskessel", "huelle")
 
     def construct(self):
         apply_scene_style(self)
@@ -1223,8 +1287,8 @@ class Beat4_Referenzgebaeude(Scene):
 
         design = _house(XD, G4, S4)
         reference = _house(XR, G4, S4)
-        design_in = _furnish(design, S4, -0.71, 0.58)
-        reference_in = _furnish(reference, S4, -0.71, 0.58)
+        design_in = _furnish(design, -0.3)
+        reference_in = _furnish(reference, -0.3)
         ground = _ground(-6.9, 6.7, float(design["floor"].get_bottom()[1]))
 
         def dims(hs):
@@ -1255,9 +1319,9 @@ class Beat4_Referenzgebaeude(Scene):
             np.array([6.2, G4 + t_share.get_value() * t_ref.get_value() * U4, 0.0]),
             color=P_RED, stroke_width=2.6))
         share_read = math_readout(
-            lambda: rf"{label_number(t_share.get_value(), 2)}\cdot {Q_REF}\,{UNIT}",
-            lambda: np.array([x_ref + ox.get_value(), G4 + Q_REF * U4 + 0.28, 0.0]),
-            size=LABEL_FONT_SIZE, color=P_RED, edge="center")
+            lambda: rf"{label_number(t_share.get_value(), 2)}\cdot {Q_REF}",
+            lambda: np.array([x_ref + ox.get_value() + 0.62, G4 + t_share.get_value() * t_ref.get_value() * U4 - 0.3, 0.0]),
+            size=LABEL_FONT_SIZE, color=P_RED, edge="left")
         y_limit = G4 + Q_LIMIT * U4
         limit_card = _card(tr("Limit in the example", "Grenzwert im Beispiel"), math_label(rf"{Q_LIMIT}\,{UNIT}", size=BODY_FONT_SIZE, color=P_RED),
                            P_RED)
@@ -1270,7 +1334,7 @@ class Beat4_Referenzgebaeude(Scene):
         bar_wp = _bar_mob(t_wp, [(Q_PRIM_WP, AMBIENT_GREEN)], x_wp, G4, width=1.0, unit=U4)
 
         def caption_under(name, colour, tracker, x):
-            label = body_text(name, font_size=LABEL_FONT_SIZE, color=colour).move_to(np.array([x - 0.3, G4 - 0.5, 0.0]))
+            label = body_text(name, font_size=LABEL_FONT_SIZE, color=colour).move_to(np.array([x, G4 - 0.5, 0.0]))
             number = _count(tracker, lambda: np.array([label.get_center()[0], G4 - 0.96, 0.0]), colour, edge="center",
                             suffix=rf"\,{UNIT}")
             return label, number
@@ -1288,23 +1352,22 @@ class Beat4_Referenzgebaeude(Scene):
         pipe_ref = _pipes(path_ref)
         verdict = note_line(tr("in the example only the heat pump falls below the limit", "im Beispiel unterschreitet nur die Wärmepumpe den Grenzwert"), color=AMBIENT_GREEN)
         axis_label = math_label(tr(r"\text{Primary energy}\;Q_{P}\;\text{in}\;", r"\text{Primärenergie}\;Q_{P}\;\text{in}\;") + UNIT,
-                                np.array([-6.7, 1.85, 0.0]), size=LABEL_FONT_SIZE, color=PRIM_VIOLET, edge="left")
+                                np.array([-6.7, 1.6, 0.0]), size=LABEL_FONT_SIZE, color=PRIM_VIOLET, edge="left")
 
-        share_gauge = meter("e", length=1.0, thickness=0.2, color=AMBIENT_GREEN, vertical=False)
+        share_gauge = meter("e", length=2.2, thickness=0.32, color=AMBIENT_GREEN, vertical=False)
         share_gauge["group"].remove(share_gauge["label"])
-        share_gauge["group"].move_to(np.array([3.0, 0.5, 0.0]))
+        share_gauge["group"].move_to(np.array([3.9, 0.5, 0.0]))
         t_ee = ValueTracker(0.0)
         bind_meter(share_gauge, t_ee)
-        ee_name = body_text(tr("renewable (until 2026)", "erneuerbar (bis 2026)"), font_size=LABEL_FONT_SIZE - 2, color=AMBIENT_GREEN).move_to(
-            np.array([3.0, 0.8, 0.0]))
-        ee_read = math_readout(lambda: rf"{label_number(100.0 * t_ee.get_value())}\,\%", np.array([3.65, 0.44, 0.0]),
-                               size=LABEL_FONT_SIZE, color=AMBIENT_GREEN, edge="left")
+        ee_name = body_text(tr("renewable (until 2026)", "erneuerbar (bis 2026)"), font_size=LABEL_FONT_SIZE, color=AMBIENT_GREEN).move_to(
+            np.array([3.9, 0.98, 0.0]))
+        ee_read = math_readout(lambda: rf"{label_number(100.0 * t_ee.get_value())}\,\%", np.array([5.2, 0.42, 0.0]),
+                               size=BODY_FONT_SIZE, color=AMBIENT_GREEN, edge="left")
 
-        warm = [design_in["warm"]]
-        active = [lambda rt: _heat(warm, rt, 0.35)]
+        homes, active = [], []
 
         def during(rt):
-            anims = []
+            anims = [ring for hs, inside, dx in homes for ring in warmth(hs, rt, [spot + RIGHT * dx for spot in inside["warm"]], reach=0.35)]
             for make in active:
                 anims.extend(make(rt))
             return anims
@@ -1317,42 +1380,51 @@ class Beat4_Referenzgebaeude(Scene):
             self.add(*mobs)
             return anims
 
+        asked = VGroup()
+        for x, value, name, colour in ((1.5, Q_PRIM_GAS, tr("Gas boiler", "Gaskessel"), GAS_AMBER), (3.7, Q_PRIM_WP, tr("Heat pump", "Wärmepumpe"), AMBIENT_GREEN)):
+            column = _bar_rects(value, [(value, colour)], x, G4, width=1.0, unit=U4)
+            asked.add(VGroup(column, math_label(label_number(value), np.array([x, G4 + value * U4 + 0.22, 0.0]), size=BODY_FONT_SIZE, color=colour),
+                             body_text(name, font_size=LABEL_FONT_SIZE, color=colour).move_to(np.array([x, G4 - 0.5, 0.0]))))
+        asked_unit = math_label(rf"Q_{{P}}\;\text{{in}}\;{UNIT}", np.array([2.6, 1.75, 0.0]), size=BODY_FONT_SIZE, color=PRIM_VIOLET)
+        asked_limit = VGroup(DashedLine(np.array([0.7, 0.42, 0.0]), np.array([5.3, 0.42, 0.0]), color=P_RED, stroke_width=2.4),
+                             math_label("?", np.array([5.6, 0.29, 0.0]), size=FORMULA_FONT_SIZE, color=P_RED))
         say("intro",
-            (1.4, [Create(design["group"]), Create(ground), FadeIn(design_in["group"])]),
-            (1.0, [FadeIn(tag_d)]), first=True)
+            (1.4, [FadeIn(design["group"]), Create(ground)]),
+            (1.0, lambda: homes.append((design, design_in, 0.0)) or [FadeIn(design_in["group"]), FadeIn(tag_d), FadeIn(asked), FadeIn(asked_unit)]), (0.8, [Create(asked_limit[0]), FadeIn(asked_limit[1])]), first=True)
 
-        say("pauschal", (1.4, [Create(dims_d)]))
+        say("pauschal", (2.4, []), (1.4, [Create(dims_d)]))
 
-        warm.append(reference_in["warm"])
         say("referenz",
-            (1.8, [stage.transition("demand.primary-energy.reference.design-house-copies-to-reference", source=design["group"], target=reference["group"]),
-                   FadeIn(reference_in["group"], shift=reference_in["group"].get_center() - design_in["group"].get_center()),
-                   stage.transition("demand.primary-energy.reference.dimension-copies-to-reference", source=dims_d, target=dims_r), FadeIn(tag_r)]))
+            (1.0, [in_place(stage.transition("demand.primary-energy.reference.dimension-copies-to-reference", source=dims_d, target=dims_r))]),
+            (1.4, [in_place(stage.transition("demand.primary-energy.reference.design-house-copies-to-reference", source=design["group"], target=reference["group"])), FadeIn(tag_r)]),
+            (0.8, lambda: homes.append((reference, reference_in, 0.0)) or [FadeIn(reference_in["group"])]))
 
-        say("anlage1", (1.4, [Create(envelope_r)]), (1.0, [FadeIn(spec)]))
+        say("anlage1", (1.4, [Create(envelope_r)]), (1.8, []), (1.0, [FadeIn(spec)]))
 
-        warm[:] = [reference_in["warm"]]
+        homes.pop(0)
         active.append(lambda rt: [_flow(path_ref, PRIM_VIOLET, rt, v=1.0, per_unit=3.0)])
         say("grenze",
-            (1.2, [FadeOut(m) for m in (design["group"], design_in["group"], dims_d, dims_r, tag_d, spec, envelope_r)]),
-            (1.8, lambda: shown(bar_ref, num_ref, anims=[FadeIn(pipe_ref), FadeIn(name_ref), FadeIn(axis_label),
-                                                         t_ref.animate.set_value(Q_REF)])))
+            (1.2, [FadeOut(m) for m in (design["group"], design_in["group"], dims_d, dims_r, tag_d, spec, envelope_r, asked, asked_unit, asked_limit)]),
+            (0.8, [FadeIn(pipe_ref), FadeIn(name_ref), FadeIn(axis_label)]), (2.2, []),
+            (1.8, lambda: shown(bar_ref, num_ref, anims=[t_ref.animate.set_value(Q_REF)])))
 
         active.clear()
+        homes.clear()
         say("anteil",
             (1.0, [FadeOut(m) for m in (reference["group"], reference_in["group"], tag_r, pipe_ref)]),
             (1.4, [ox.animate.set_value(0.0), name_ref.animate.shift(LEFT * SHIFT)]),
             (1.6, lambda: shown(fill, limit_line, share_read, anims=[
-                FadeIn(share_note), t_share.animate.set_value(REF_SHARE), FadeIn(limit_card), Create(limit_leader)])))
+                FadeIn(share_note), t_share.animate.set_value(REF_SHARE)])),
+            (1.0, []), (1.0, [FadeIn(limit_card), Create(limit_leader)]))
 
         say("waermepumpe",
             (1.0, [FadeOut(share_note), FadeIn(name_wp)]),
-            (1.6, lambda: shown(bar_wp, num_wp, anims=[t_wp.animate.set_value(Q_PRIM_WP), FadeIn(verdict)])))
+            (0.8, []), (1.6, lambda: shown(bar_wp, num_wp, anims=[t_wp.animate.set_value(Q_PRIM_WP)])))
 
         say("gaskessel",
             (1.0, [FadeIn(name_gas)]),
             (1.6, lambda: shown(bar_gas, num_gas, anims=[t_gas.animate.set_value(Q_PRIM_GAS)])),
-            (1.0, [Create(double_line), FadeIn(double_tag)]))
+            (3.0, []), (1.0, [Create(double_line), FadeIn(double_tag)]), (0.8, [FadeIn(verdict)]))
 
         chart = (bar_ref, fill, limit_line, share_read, limit_card, limit_leader, bar_gas, bar_wp, name_ref, name_gas,
                  name_wp, num_ref, num_gas, num_wp, double_line, double_tag, verdict, axis_label)
@@ -1361,32 +1433,34 @@ class Beat4_Referenzgebaeude(Scene):
         row, box, items = math_panel([
             ("ht", r"H_{T}", P_CYAN),
             ("ht_ref", tr(r"\text{per envelope area in}\;\frac{\mathrm{W}}{\mathrm{m^{2}\,K}}\;\text{at most that of the reference building (§ 16)}", r"\text{je Hüllfläche in}\;\frac{\mathrm{W}}{\mathrm{m^{2}\,K}}\;\text{höchstens wie beim Referenzgebäude (§ 16)}"), P_PRIMARY)])
+        items["ht_ref"].scale(0.975, about_edge=RIGHT)
+        items["ht"].shift(RIGHT * 0.05)
         ring_ht = highlight_param(items, "ht", color=P_CYAN)
         say("huelle",
             (1.2, [FadeOut(m) for m in chart]),
-            (1.4, [Create(design["group"]), FadeIn(design_in["group"])]),
+            (1.4, lambda: homes.append((design, design_in, -XD)) or [Create(design["group"]), FadeIn(design_in["group"])]),
             (1.2, [Create(envelope_d)]),
-            (1.4, [Create(box), FadeIn(items["ht_ref"]), stage.transition("demand.primary-energy.reference.envelope-into-ht", source=envelope_d, target=items["ht"]),
-                   Indicate(envelope_d, color=P_CYAN, scale_factor=1.02)]),
+            (1.4, [Create(box), FadeIn(items["ht_ref"]), in_place(stage.transition("demand.primary-energy.reference.envelope-into-ht", source=envelope_d, target=items["ht"])),
+                   Indicate(envelope_d, color=P_CYAN, scale_factor=1.0)]),
             (0.5, [Create(ring_ht)]))
 
         row2, box2, items2 = math_panel([
-            ("ee", r"65\,\%", AMBIENT_GREEN), ("ee_text", tr(r"\text{renewable for new heating systems (§ 71, until 2026) — repealed on 29 July 2026}", r"\text{erneuerbar für neue Heizungen (§ 71, bis 2026) — entfallen seit 29.07.2026}"), P_PRIMARY),
+            ("ee", r"65\,\%", AMBIENT_GREEN), ("ee_text", tr(r"\text{renewable for new heating systems (§ 71, until 2026)}", r"\text{erneuerbar für neue Heizungen (§ 71, bis 2026)}"), P_PRIMARY),
+            ("ee_gone", tr(r"\text{— repealed on 29 July 2026}", r"\text{— entfallen seit 29.07.2026}"), P_PRIMARY),
         ])
         strike = Line(items2["ee"].get_corner(DL), items2["ee"].get_corner(UR), color=P_RED, stroke_width=4)
         frozen = {}
 
         def freeze_ee():
-            frozen["ee"] = _freeze(self, ee_read, rf"{label_number(100.0 * EE_SHARE)}\,\%", (3.65, 0.44), AMBIENT_GREEN,
-                                   edge="left")
-            return [Create(box2), stage.transition("demand.primary-energy.reference.share-reading-into-formula", source=frozen["ee"], target=items2["ee"]), FadeIn(items2["ee_text"])]
+            frozen["ee"] = _freeze(self, ee_read, rf"{label_number(100.0 * EE_SHARE)}\,\%", (5.2, 0.42), AMBIENT_GREEN,
+                                   size=BODY_FONT_SIZE, edge="left")
+            return [Create(box2), in_place(stage.transition("demand.primary-energy.reference.share-reading-into-formula", source=frozen["ee"], target=items2["ee"])), FadeIn(items2["ee_text"])]
 
         say("erneuerbar",
             (1.0, [FadeOut(box), FadeOut(row), FadeOut(ring_ht)]),
-            (1.6, lambda: shown(ee_read, anims=[FadeIn(share_gauge["track"]), FadeIn(share_gauge["fill"]),
-                                                FadeIn(ee_name), t_ee.animate.set_value(EE_SHARE)])),
-            (1.2, freeze_ee),
-            (0.8, [Create(strike)]))
+            (0.8, [FadeIn(share_gauge["track"]), FadeIn(ee_name)]), (0.8, []), (1.6, lambda: shown(share_gauge["fill"], ee_read, anims=[t_ee.animate.set_value(EE_SHARE)])),
+            (1.2, freeze_ee), (1.6, []), (1.0, [FadeIn(items2["ee_gone"])]),
+            (0.8, []), (0.8, [Create(strike)]))
 
         self.play(
             FadeOut(caption), FadeOut(box2), FadeOut(row2), FadeOut(strike),

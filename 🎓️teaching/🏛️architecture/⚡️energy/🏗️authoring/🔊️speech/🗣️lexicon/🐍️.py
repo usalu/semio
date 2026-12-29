@@ -47,6 +47,9 @@ def _unit_like(node) -> bool:
     return node[0] == "mathrm" or (node[0] == "scripts" and node[1] is not None and node[1][0] == "mathrm")
 
 
+_INDEX_WORD = re.compile(r"(?=.*[aeiouyäöü])[^\W\d_][^\W\d_A-ZÄÖÜ]{2,}")
+
+
 class _Speaker:
     def __init__(self, language: str) -> None:
         self.language = language
@@ -197,8 +200,11 @@ class _Speaker:
             if not group:
                 continue
             key = _tex.canon(group)
+            letters = "".join(item[1] for item in group if item[0] == "char")
             if key in self.index_words:
                 spoken.append(self.index_words[key])
+            elif len(letters) == len(group) and _INDEX_WORD.fullmatch(letters):
+                spoken.append(letters)
             else:
                 spoken.append(" ".join(self.sequence((item,)) for item in group))
         return " ".join(spoken)

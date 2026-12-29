@@ -207,7 +207,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 3.2,
+        "duration": 1.2,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -252,7 +252,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 3.2,
+        "duration": 3.8,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -297,7 +297,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 3.2,
+        "duration": 1.2,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null

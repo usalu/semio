@@ -35,7 +35,7 @@
     ],
     "forbidWinMidY": "win_mid_y",
     "gReadout": "g_\\perp = {label_number(example['glass_transmittance'], 2)}",
-    "coolingNativeIntro": "Aus $I_{\\mathrm{s,max}}$ wird die solare Kühllast"
+    "coolingNativeIntro": "Aus $I_{\\mathrm{s,max}}$ wird nun die solare Kühllast"
   },
   "pacing": {
     "beat1Holds": [
@@ -45,8 +45,8 @@
       "chart",
       "imax"
     ],
-    "beat1ChartDuring": "hold_for(self, self.NARRATION, \"chart\", during=lambda rt: [h_tr.animate.set_value(18.0)])",
-    "beat1Settle": "self.wait(1.0)",
+    "beat1ChartDuring": "self.play(h_tr.animate(rate_func=linear).set_value(18.0), run_time=4.2)",
+    "beat1Settle": "self.wait(0.5)",
     "beat5Holds": [
       "intro",
       "area",
@@ -57,7 +57,7 @@
       "result",
       "meaning"
     ],
-    "beat5Settle": "self.wait(1.0)",
+    "beat5Settle": "self.wait(0.5)",
     "forbidRushedResult": "hold_for(self, self.NARRATION, \"result\", used="
   },
   "raffstore": {
@@ -98,7 +98,8 @@
     "windowHM": 1.6,
     "sillM": 0.6,
     "workerClearM": 0.2,
-    "metre": 1.05
+    "metre": 1.05,
+    "rayMarginM": 0.05
   },
   "cascade": {
     "areaM2": 1.92,
@@ -147,5 +148,11 @@
     "ignoreSecond": [
       "_Path"
     ]
+  },
+  "sunPath": {
+    "noonElevationDeg": 62,
+    "southNoonWM2": 471,
+    "roofNoonWM2": 800,
+    "toleranceWM2": 1
   }
 }

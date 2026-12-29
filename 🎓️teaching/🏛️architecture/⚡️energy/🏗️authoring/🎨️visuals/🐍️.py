@@ -1048,6 +1048,20 @@ def house_air(house, color=None):
     return air.set_z_index(-1)
 
 
+def house_interior(house, color=None):
+    """🌡️ The whole interior of a ``house_section`` as one transparent polygon that follows the walls' inner faces and the roof underside up to the ridge, so a tint leaves no dark wedge under the eaves; a scene tints it from ``fill_opacity`` 0 and it sits behind everything else.
+
+    https://docs.manim.community/en/stable/reference/manim.mobject.geometry.polygram.Polygon.html
+    """
+    from manim import Polygon
+
+    tops, thick = house["roof_wall_tops"], 0.14 * float(house["w_width"]) / 3.6
+    ridge = np.array(house["roof_peak"], dtype=float) - np.array([0.0, thick, 0.0])
+    air = Polygon([house["x_l"], house["y_f"], 0], tops["left"][1], ridge, tops["right"][0], [house["x_r"], house["y_f"], 0],
+                  stroke_width=0, fill_color=P_RED if color is None else color, fill_opacity=0.0)
+    return air.set_z_index(-1)
+
+
 def house_ground(house, *, summer: bool, left: float = -6.8, right: float = 6.8, snow: bool | None = None):
     """🌍 Ground section under a ``house_section``: a soil band with two layer lines below the grade line; winter adds a snow cover outside the footprint and a snow cap on the roof, summer a warm dry soil tint. ``snow`` overrides the season, so ``summer=False, snow=False`` is a neutral grey soil.
 
@@ -1337,6 +1351,33 @@ def open_window(window, *, run_time: float = 0.9, fraction: float = 1.0, tilt: b
                 close: bool = False):
     """🚪 Animate a projected window without losing its section's current transform."""
     return pose_animation(window["sash"], window_opening(window, fraction=0 if close else fraction, tilt=tilt), run_time=run_time)
+
+
+def fade_through(animation, near: float | None = None):
+    """🌗 Text exchange without two readings on top of each other: the given ``Transform`` or morph-stage transition between labels keeps its path and timing, but the old text is gone by the middle and the new one appears only after it, so neither stacked digits nor a label crossing a wall or slab on its way is ever seen. ``near`` is the share of the way at each end where the text shows, for a path that crosses other labels.
+
+    https://m3.material.io/styles/motion/transitions/transition-patterns
+    """
+    step = animation.interpolate_mobject
+
+    def dim(mobject, level):
+        for part in mobject.get_family():
+            for name in ("fill_rgbas", "stroke_rgbas", "background_stroke_rgbas"):
+                rgbas = np.array(getattr(part, name, ()), dtype=float)
+                if rgbas.size:
+                    rgbas[:, 3] = level * (rgbas[:, 3] if len(part.points) else 1.0)
+                    setattr(part, name, rgbas)
+
+    def interpolate_mobject(alpha):
+        step(alpha)
+        if hasattr(animation, "out") and hasattr(animation, "into"):
+            for copy, own in ((animation.out, 1.0 - alpha), (animation.into, alpha)):
+                dim(copy, float(np.clip((1.0 - (1.0 - own) / (near or 0.5)) / max(own, 1e-6), 0.0, 1.0)))
+        else:
+            dim(animation.mobject, float(np.clip(1.0 - min(way := float(animation.rate_func(alpha)), 1.0 - way) / (near or 0.3125), 0.0, 1.0)))
+
+    animation.interpolate_mobject = interpolate_mobject
+    return animation
 
 
 def slide_animation(group, delta, **kwargs):
@@ -2232,6 +2273,39 @@ def highlight_param(items: dict, key: str, *, color: str = P_PRIMARY):
     ring = SurroundingRectangle(items[key], color=color, buff=UI_SPACING, stroke_width=3, corner_radius=0)
     ring._layout_zone = getattr(items[key], "_layout_zone", "")
     return ring
+
+
+def _travellers(animation):
+    """🧳 Mobjects a transition actually draws while it runs, through groups and lazily built members."""
+    members = getattr(animation, "animations", None)
+    if members is not None:
+        return [mob for member in members for mob in _travellers(member)]
+    real = getattr(animation, "real", None)
+    return _travellers(real) if real is not None else [animation.mobject]
+
+
+def in_place(transition):
+    """🪄 Play a declared transition without travel: the source fades out where it stands, then the target fades in where it belongs — a ring never rests between two terms and two formula rows never blend into each other.
+
+    @see https://docs.manim.community/en/stable/reference/manim.animation.transform.Transform.html
+    """
+    play = transition.interpolate
+
+    def interpolate(alpha):
+        play(0.0 if alpha < 0.5 else 1.0)
+        level = abs(2.0 * float(np.clip(alpha, 0.0, 1.0)) - 1.0)
+        level = level * level * (3.0 - 2.0 * level)
+        for root in _travellers(transition):
+            for mob in root.get_family():
+                if not len(mob.points) or not hasattr(mob, "fill_rgbas"):
+                    continue
+                for name in ("fill_rgbas", "stroke_rgbas", "background_stroke_rgbas"):
+                    rgbas = getattr(mob, name).copy()
+                    rgbas[:, 3] *= level
+                    setattr(mob, name, rgbas)
+
+    transition.interpolate = interpolate
+    return transition
 #endregion
 
 
@@ -2766,6 +2840,18 @@ def swap_caption(scene, old, text_de: str, *, run_time: float = 0.35, **kwargs):
     scene.play(FadeIn(new), run_time=half)
     scene._vo_caption_t0 = _scene_time(scene)
     return new
+
+
+def carry_caption(scene, old, text_de: str, during, *, run_time: float = 0.35, **kwargs):
+    """🌊 ``swap_caption`` for a picture in motion: ``during(seconds)`` returns the animations (air, heat) that keep running while the old subtitle leaves and the new one arrives, so a flow does not vanish and restart at every clause."""
+    from manim import FadeIn, FadeOut
+
+    new = caption_bar(text_de, **kwargs)
+    half = run_time / 2
+    scene.play(FadeOut(old), *during(half), run_time=half)
+    scene.play(FadeIn(new), *during(half), run_time=half)
+    scene._vo_caption_t0 = _scene_time(scene)
+    return new
 #endregion
 
 
@@ -2777,6 +2863,8 @@ def swap_caption(scene, old, text_de: str, *, run_time: float = 0.35, **kwargs):
 # subtitle file that can drift out of sync with what's spoken.
 NARRATION_WPS: float = 2.5  # spoken words per second, English VO
 SUBTITLE_WPS: float = 2.2  # German subtitle VO (Gemini TTS)
+SPEECH_BREATH: float = 0.35  # silence after a spoken clause
+TOPIC_BREATH: float = 0.5  # extra silence before the next topic
 # Educational on-screen reading is slower than TTS speech — full-series
 # renders are often watched without muxed audio, so hold budgets must leave
 # enough time to finish the German caption, not only to hear it.
@@ -2876,14 +2964,17 @@ def hold_for(scene, narration: list[Clause], key: str, *, used: float = 0.0, min
     with the subtitle that is actually on screen. The ``used`` argument remains
     as a fallback for the first caption of a beat (before any swap).
 
-    The budget is the maximum of measured TTS length (when ``vo_timing.json`` is
-    loaded), the language WPS estimate, and a German subtitle reading floor.
+    With recorded speech (``timing.json``) the clause lasts as long as its recording
+    plus a short breath, longer after a clause listed in the scene's ``TOPIC_ENDS``.
+    Without speech the budget is the larger of the language WPS estimate and the
+    reading floor.
     """
     beat_id = vo_beat_id(scene)
     measured = _VO_TIMING.get(beat_id, {}).get(key)
     estimated = narration_seconds(narration, key)
     read_need = subtitle_read_seconds(narration, key)
-    budget = max(measured or 0.0, estimated, read_need)
+    breath = SPEECH_BREATH + (TOPIC_BREATH if key in getattr(scene, "TOPIC_ENDS", ()) else 0.0)
+    budget = measured + breath if measured else max(estimated, read_need)
     spent = getattr(scene, "_vo_spent", {})
     now = _scene_time(scene)
     t0 = getattr(scene, "_vo_caption_t0", None)

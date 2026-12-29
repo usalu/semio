@@ -33,7 +33,7 @@ def sources():
     """📚 Every guarded module (tests excluded)."""
     for folder in GUARDED:
         for path in sorted(folder.rglob("🐍️.py")):
-            if "🧪️tests" not in path.parts and "__pycache__" not in path.parts:
+            if not {"🧪️tests", "🧪️architecture", "__pycache__"} & set(path.parts):
                 yield path
 
 

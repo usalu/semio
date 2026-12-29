@@ -15,8 +15,7 @@
     "bandTop": "band_top = min(house_bottom, float(BASE[1])) - 0.26",
     "bandBottom": "band_bottom = SAFE_BOTTOM + 0.32",
     "scaleToBand": "if band_h > 0.4 and panel.height > band_h:",
-    "parkOnce": "panel.move_to(np.array([0.0, 0.5 * (band_top + band_bottom), 0.0]))",
-    "fadeQh": "FadeOut(VGroup(name_mobs[0], readouts[0], leaders[0]))"
+    "parkOnce": "panel.move_to(np.array([0.0, 0.5 * (band_top + band_bottom), 0.0]))"
   },
   "degreeDayFill": {
     "sceneClass": "Scene2",
@@ -37,6 +36,7 @@
     ]
   },
   "anlagenFormulaGapForbidden": [
+    "FadeOut(VGroup(name_mobs[0], readouts[0], leaders[0]))",
     "content_clear = -0.48",
     "mid_y = 0.28 * content_clear + 0.72 * caption_top",
     "panel.shift(UP * ((caption_top + 0.18) - panel.get_bottom()[1]))",
@@ -95,6 +95,15 @@
     "columnX": 1.55,
     "leftEdge": -6.65,
     "houseDx": 0.25
+  },
+  "plantLabels": {
+    "minGap": 0.2,
+    "boilerFloorGap": 0.08
+  },
+  "heatedShell": {
+    "tolerance": 1e-06,
+    "minGapToFlue": 0.03,
+    "maxDistanceToHouseEdge": 1e-06
   },
   "envelope": {
     "parts": {
@@ -237,10 +246,35 @@
       "pose": "sitting-tail-wrapped"
     }
   },
+  "swing": {
+    "description": "The casement of the ventilated house really turns: its far edge reaches further into the room than the closed sash, half way through the animation less far than at its end.",
+    "fraction": 0.8,
+    "minimumSwingOverWall": 0.5
+  },
+  "streams": {
+    "description": "The two air streams of the open window end before the sofa, which stands 0.9 m behind the wall.",
+    "sofaM": 0.9,
+    "houses": [[1.05, 0.42], [0.8, 0.32]]
+  },
+  "temperatureSpan": {
+    "description": "The thermometer between the two houses shows the temperature difference both losses refer to and stays between them.",
+    "center": [0.0, -0.69, 0.0],
+    "gapHalf": 1.9
+  },
+  "countedDays": {
+    "description": "Only days below the heating limit are strongly coloured, so the coloured area is the degree-day number the scene counts.",
+    "gt": 3500.0,
+    "tolerance": 15.0
+  },
+  "balanceSplit": {
+    "description": "In the written-out equation the loss bar divides like Q_T : Q_V and the gain slice like Q_S : Q_i.",
+    "lossShareT": 0.6053,
+    "gainShareS": 0.6
+  },
   "ventilationFlow": {
     "scene": "ReviewingHeatLosses",
     "required": [
-      "open_window(vent_window, fraction=0.55)",
+      "_swing_open(vent_window, 0.8)",
       "dropped.append(window_lanes[1])",
       "_exchange_paths(vent_path"
     ]

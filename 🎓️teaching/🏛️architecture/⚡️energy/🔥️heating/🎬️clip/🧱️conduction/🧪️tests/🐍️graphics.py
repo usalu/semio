@@ -140,6 +140,52 @@ class EnvelopeHouse(unittest.TestCase):
         self.assertAlmostEqual(soil.get_top()[1], self.house["floor"].get_bottom()[1], delta=0.01)
 
 
+class EnvelopeSheet(unittest.TestCase):
+    """📐 The formula box of the envelope scene is measured against its real neighbours in every clause and both languages."""
+
+    def setUp(self):
+        self.case = CASES["envelopeSheet"]
+        _row, self.box, self.items = CONDUCTION._envelope_panel()
+
+    def test_box_clears_every_caption(self):
+        for language in self.case["languages"]:
+            clauses = {key: {"en": en, "de": de}[language] for key, en, de in CONDUCTION.Beat5_Gebaeudehuelle.NARRATION}
+            for key in self.case["boxClauses"]:
+                with self.subTest(language=language, clause=key):
+                    caption = VISUALS.caption_bar(clauses[key])
+                    self.assertGreaterEqual(self.box.get_bottom()[1] - caption.get_top()[1], self.case["minGap"])
+
+    def test_box_clears_house_soil_and_its_heat_arrows(self):
+        col = {name: color for name, _a, _u, _t, color in CONDUCTION.ENVELOPE}
+        house = CONDUCTION._envelope_house(*CONDUCTION.ENVELOPE_HOUSE, col)
+        lowest = min(house["group"].get_bottom()[1], house["furniture"].get_bottom()[1])
+        self.assertGreaterEqual(lowest - self.box.get_top()[1], self.case["minGap"])
+        arrow_tip = float(house["bottom_left"][1]) - 0.1 - CONDUCTION.SOIL_FLOW
+        self.assertGreater(arrow_tip, house["soil"][0].get_bottom()[1])
+
+    def test_box_clears_sum_row_and_stack(self):
+        size = CONDUCTION.LABEL_FONT_SIZE
+        total = VISUALS.math_label(CONDUCTION.label_number(CONDUCTION.PHI_T), np.array([0.0, CONDUCTION.ENVELOPE_SUM_Y - 0.07, 0.0]), size=size)
+        name = CONDUCTION.body_text("Summe", font_size=size, color="#FFFFFF").move_to(np.array([0.0, CONDUCTION.ENVELOPE_SUM_Y, 0.0]))
+        lowest = min(total.get_bottom()[1], name.get_bottom()[1], CONDUCTION.ENVELOPE_STACK_BASE)
+        self.assertGreaterEqual(lowest - self.box.get_top()[1], self.case["minGap"])
+
+    def test_rows_keep_their_pitch(self):
+        pitches = -np.diff(CONDUCTION.ENVELOPE_ROW_YS)
+        self.assertGreaterEqual(pitches.min(), self.case["minRowPitch"])
+        self.assertAlmostEqual(pitches.min(), pitches.max())
+
+    def test_ring_frames_its_term_without_touching_the_neighbours(self):
+        """🎯 The ring around the temperature difference stays clear of the product dot and the closing bracket."""
+        row, _box, items = CONDUCTION._envelope_panel()
+        ring = CONDUCTION.highlight_param(items, "dt")
+        inside = set(map(id, items["dt"].get_family()))
+        others = [part for part in row.family_members_with_points() if id(part) not in inside]
+        self.assertGreater(len(others), 0)
+        gap = min(max(part.get_left()[0] - ring.get_right()[0], ring.get_left()[0] - part.get_right()[0]) for part in others)
+        self.assertGreaterEqual(gap, CASES["envelopeSheet"]["minRingGap"])
+
+
 class RGraph(unittest.TestCase):
     def test_line_runs_through_one_and_two_thicknesses(self):
         case = CASES["rGraph"]
@@ -151,6 +197,31 @@ class RGraph(unittest.TestCase):
         self.assertAlmostEqual(slope, 1.0 / LAMBDA, places=6)
         end = graph["curve"](case["d"][1]).get_end()
         np.testing.assert_allclose(end[:2], reference[1], atol=case["tolerance"])
+
+
+class ResistanceWall(unittest.TestCase):
+    def test_every_station_has_one_label_and_the_layers_keep_their_proportion(self):
+        case = CASES["resistanceWall"]
+        layers = CONDUCTION.WALLS[1][1]
+        wall = CONDUCTION._resistance_wall(layers, np.zeros(3), case["perMetre"], case["height"])
+        self.assertEqual(len(wall["tags"]), len(layers) + 2)
+        widths = np.diff(wall["edges"])[1:-1]
+        np.testing.assert_allclose(widths, [d * case["perMetre"] for _n, d, _l, _c in layers], atol=1e-9)
+        labels = [tag[1] for tag in wall["tags"]]
+        for a, b in zip(labels, labels[1:]):
+            self.assertGreater(b.get_left()[0] - a.get_right()[0], case["minGap"])
+
+
+class Pores(unittest.TestCase):
+    def test_pores_lie_inside_the_panel_and_the_roll_inside_the_cavity(self):
+        pores = CONDUCTION._pore_pair()
+        cavity = pores["moving"][4]
+        self.assertGreater(pores["roll"].get_left()[0], cavity.get_left()[0])
+        self.assertLess(pores["roll"].get_right()[0], cavity.get_right()[0])
+        panel = pores["still"][0]
+        for hole in pores["still"][4]:
+            self.assertGreater(hole.get_left()[0], panel.get_left()[0])
+            self.assertLess(hole.get_right()[0], panel.get_right()[0])
 
 
 class Tile(unittest.TestCase):
@@ -166,13 +237,10 @@ class Tile(unittest.TestCase):
 
 
 class LayerDetail(unittest.TestCase):
-    def test_brick_courses_and_wool_without_fibre_lines(self):
+    def test_masonry_shows_nothing_and_wool_only_air_pockets(self):
         case = CASES["layerDetail"]
-        brick = CONDUCTION._layer_detail("Vollziegel", (0.0, case["width"], 0.0, case["height"]), case["perMetre"])
-        course = 0.075 * case["perMetre"]
-        courses = len(np.arange(case["height"] - course, 1e-6, -course))
-        self.assertEqual(len(brick[0]), courses)
-        self.assertGreater(len(brick), courses)
+        self.assertEqual(len(CONDUCTION._layer_detail("Vollziegel", (0.0, case["width"], 0.0, case["height"]), case["perMetre"])), 0)
+        self.assertNotIn("layer_texture", Path(CONDUCTION.__file__).read_text(encoding="utf-8"))
         wool = CONDUCTION._layer_detail(CONDUCTION.tr("Insulation", "Dämmung"), (0.0, 0.5, 0.0, case["height"]), case["perMetre"])
         self.assertGreater(len(wool[0]), 0)
         self.assertTrue(all(type(m).__name__ == "Circle" for m in wool[0]))

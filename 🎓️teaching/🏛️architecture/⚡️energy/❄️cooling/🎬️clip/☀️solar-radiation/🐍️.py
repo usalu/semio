@@ -1,5 +1,6 @@
 
 
+import functools
 import importlib
 import sys
 from pathlib import Path
@@ -37,16 +38,19 @@ P_RED = _manim_module.P_RED
 P_BLUE = _manim_module.P_BLUE
 P_GREEN = _manim_module.P_GREEN
 symbol_token = _manim_module.symbol_token
-watt_anchor = _manim_module.watt_anchor
+window_frame = _manim_module.window_frame
+house_ground = _manim_module.house_ground
 equation_row = _manim_module.equation_row
 formula_panel = _manim_module.formula_panel
 highlight_param = _manim_module.highlight_param
 math_label = _manim_module.math_label
 math_readout = _manim_module.math_readout
-math_panel = _manim_module.math_panel
+PANEL_EDGE = 1.8
+math_panel = functools.partial(_manim_module.math_panel, edge_buff=PANEL_EDGE)
 label_number = _manim_module.label_number
 caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
+in_place = _manim_module.in_place
 hold_for = _manim_module.hold_for
 subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
@@ -89,6 +93,19 @@ TITLE_DE = "Solare Einstrahlung"
 # Mid-screen anchor for facade / charts / sections.
 CONTENT_CENTER = UP * 0.25
 WORKER_INSET_M = 1.2
+
+
+#region Speech pace
+def _until(scene, second: float, during=None):
+    """⏳ Keep the picture until this second of the running clause, so that the next reveal meets its spoken word; ``during`` builds the motion for the seconds left."""
+    left = second - (float(scene.renderer.time) - scene._vo_caption_t0)
+    if left <= 0.05:
+        return
+    if during:
+        scene.play(*during(left), run_time=left)
+    else:
+        scene.wait(left, frozen_frame=False)
+#endregion
 
 
 #region DIN citation
@@ -174,11 +191,14 @@ def house_beams(house, sun_c) -> dict:
     lower, upper = house["windows"]
     x_wall = float(house["bottom_left"][0])
 
+    centre = np.array([x_wall, (lower["lintel"] + upper["sill"]) / 2, 0.0])
+
     def window_ys(win):
-        return [float(win["center"][1] + k * 0.6 * (win["lintel"] - win["sill"]) / 2) for k in (1, -1)]
+        low, high = lit_band(win["sill"], win["lintel"], win["wall"], centre - np.array(sun_c, dtype=float), margin=0.06)
+        return [low + f * (high - low) for f in (0.6, 0.05)]
 
     gap = (lower["lintel"], upper["sill"])
-    specs = [("roof", eave + (peak - eave) * u, roof_normal, None) for u in (0.3, 0.55, 0.8)]
+    specs = [("roof", eave + (peak - eave) * u, roof_normal, None) for u in (0.3, 0.5, 0.7)]
     specs += [("window", np.array([x_wall, y, 0.0]), np.array([-1.0, 0.0, 0.0]), upper) for y in window_ys(upper)]
     specs += [("wall", np.array([x_wall, float(gap[0] + f * (gap[1] - gap[0])), 0.0]), np.array([-1.0, 0.0, 0.0]), None) for f in (0.3, 0.7)]
     specs += [("window", np.array([x_wall, y, 0.0]), np.array([-1.0, 0.0, 0.0]), lower) for y in window_ys(lower)]
@@ -194,6 +214,9 @@ def house_beams(house, sun_c) -> dict:
     return {"rays": rays, "direction": aim, "roof_facing": float(np.arctan2(roof_normal[1], roof_normal[0]))}
 
 
+TAG_CLEAR = 0.48
+
+
 def irradiance_panel(beams: dict, metre: float) -> dict:
     """📐 A 1 m² receiver square to the beam, halfway down one ray, with the 1 m dimension and the beam tube it collects — the picture of "W per m²"."""
     ray = next(r for r in beams["rays"] if r["kind"] == "wall")
@@ -205,9 +228,9 @@ def irradiance_panel(beams: dict, metre: float) -> dict:
     reach = [float((ray["hit"][0] - p[0]) / aim[0]) for p in (a, b)]
     tube = Polygon(a, b, b + aim * reach[1], a + aim * reach[0], stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.14).set_z_index(0)
     plate = Line(a, b, color=P_YELLOW, stroke_width=6).set_z_index(6)
-    tag = math_label(r"1\,\mathrm{m^2}", mid + across * (metre / 2 + 0.3), size=LABEL_FONT_SIZE, color=P_YELLOW).set_z_index(8)
-    backing = Rectangle(width=tag.width + 0.16, height=tag.height + 0.14, stroke_width=0, fill_color=P_DEEP_DARK, fill_opacity=1).move_to(tag).set_z_index(7)
-    return {"group": VGroup(tube, plate, backing, tag), "anchor": mid, "plate": plate, "tube": tube}
+    lowest = min(float(np.dot(r["hit"] - mid, across)) for r in beams["rays"])
+    tag = math_label(r"1\,\mathrm{m^2}", mid + across * (lowest - TAG_CLEAR), size=LABEL_FONT_SIZE, color=P_YELLOW).set_z_index(8)
+    return {"group": VGroup(tube, plate, tag), "anchor": mid, "plate": plate, "tube": tube}
 #endregion
 
 
@@ -221,10 +244,19 @@ SILL_M = 0.6
 WORKER_INSET_M, GUEST_INSET_M = 1.9, 3.4
 CASCADE_X0, CASCADE_DX, CASCADE_W = 3.7, 0.9, 0.52
 CASCADE_BASE, CASCADE_UNIT = -1.1, 1.0
-SLOT_C = np.array([2.2, 0.2, 0.0])
+SLOT_C = np.array([2.2, 0.32, 0.0])
 RESULT_AT = np.array([6.75, 2.2, 0.0])
 GLASS_SPLIT = (("direct", _heating_solar.SHARE_T, P_YELLOW), ("inward", _heating_solar.SHARE_IN, P_ORANGE),
                ("outward", _heating_solar.SHARE_OUT, P_RED), ("reflected", _heating_solar.SHARE_R, P_WHITE))
+
+
+def irradiance_card(center, *, width: float, size: float = FORMULA_FONT_SIZE):
+    """🌞 Readable card of the design irradiance: its symbol, the value and a note — square to the sun on the wide card, the design peak on the narrow one."""
+    value = VGroup(math_label(r"I_{\mathrm{s,max}}", size=size, color=P_YELLOW), math_label(rf"=\;800\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", size=size, color=P_YELLOW)).arrange(DOWN if width < 3 else RIGHT, buff=0.12 if width < 3 else 0.2)
+    note = Text(tr("design value:\nhighest peak", "Bemessungswert:\nhöchste Spitze") if width < 3 else tr("on every square metre facing the sun", "je Quadratmeter quer zur Sonne"),
+                font_size=LABEL_FONT_SIZE - 2, color=P_WHITE, line_spacing=0.8)
+    body = VGroup(value, note).arrange(DOWN, buff=0.16)
+    return VGroup(window_frame(width, body.height + 0.4, color=P_YELLOW), body).move_to(np.array(center, dtype=float))
 
 
 def summer_room() -> dict:
@@ -242,11 +274,16 @@ def summer_room() -> dict:
             "elevation": float(np.degrees(np.arcsin(-aim[1])))}
 
 
+def lit_band(low: float, high: float, wall: float, aim, margin: float = 0.05) -> tuple[float, float]:
+    """🔆 Heights on the outer face between which a ray along ``aim`` crosses the whole wall inside the opening, from over the inner sill edge to under the lintel."""
+    return low + margin - wall * float(aim[1] / aim[0]), high - margin
+
+
 def floor_patch_m(built: dict) -> tuple[float, float]:
-    """🟨 Where the sun lands on the floor, in metres from the window's inner face: the near end belongs to the ray over the sill, the far end to the ray under the head."""
-    room, aim, metre = built["room"], built["direction"], built["metre"]
+    """🟨 Where the sun lands on the floor, in metres from the window's inner face: the near end belongs to the ray over the inner sill edge, the far end to the ray under the head."""
+    room, aim, metre, wall = built["room"], built["direction"], built["metre"], built["window"]["wall"]
     cot = float(aim[0] / -aim[1])
-    return tuple(float((y - room["y_f"]) / metre * cot) for y in (room["win_lo"], room["win_hi"]))
+    return tuple(float((y - room["y_f"]) / metre * cot) - wall / metre for y in lit_band(room["win_lo"], room["win_hi"], wall, aim))
 
 
 def cascade_levels(example: dict) -> list[float]:
@@ -264,12 +301,14 @@ def _cav_proj(x, y, z):
     return np.array([x + 0.42 * y, z + 0.26 * y, 0.0])
 
 
+NOON_ELEVATION_DEG = 62.0
+
+
 def _sun_angles(h: float):
-    """🧭 Solar elevation α and azimuth φ (0 = Süd, −Ost/+West) for hour ``h``."""
+    """🧭 Solar elevation α and azimuth φ (0 = Süd, −Ost/+West) for hour ``h``: the sun moves evenly on a great circle from due east at 6 h to due west at 18 h."""
     t = np.clip((h - 6.0) / 12.0, 0.0, 1.0)
-    alpha = np.radians(62.0) * np.sin(np.pi * t)
-    phi = np.radians((h - 12.0) / 6.0 * 90.0)
-    return alpha, phi
+    east, up, south = np.cos(np.pi * t), np.sin(np.radians(NOON_ELEVATION_DEG)) * np.sin(np.pi * t), np.cos(np.radians(NOON_ELEVATION_DEG)) * np.sin(np.pi * t)
+    return float(np.arcsin(up)), float(np.arctan2(-east, south))
 
 
 def _facade_direct(name: str, h: float) -> float:
@@ -309,21 +348,22 @@ def _facade_irradiance(name: str, h: float) -> float:
 class Beat1_SolarIrradiance(Scene):
     NARRATION = [
         ("intro",
-         "Now we tackle the most significant summer heat source: direct solar radiation.",
-         "Die größte sommerliche Wärmequelle: direkte Sonnenstrahlung."),
+         "The largest summer heat source is still missing: direct solar radiation.",
+         "Die größte sommerliche Wärmequelle fehlt jetzt noch: die direkte Sonnenstrahlung."),
         ("em",
-         "Sunlight is an electromagnetic wave: visible light and infrared heat radiation carry its energy to the building.",
-         "Sonnenlicht ist eine elektromagnetische Welle: sichtbares Licht und infrarote Wärmestrahlung tragen die Energie zum Gebäude."),
+         "Sunlight is an electromagnetic wave. Visible light and infrared heat radiation carry its energy to the building.",
+         "Sonnenlicht ist eine elektromagnetische Welle. Sichtbares Licht und infrarote Wärmestrahlung tragen seine Energie zum Gebäude."),
         ("irradiance",
-         r"Everything starts with the maximum solar irradiance $I_{\mathrm{s,max}}$, measured in $\mathrm{W/m^2}$.",
-         r"Alles beginnt mit der maximalen Bestrahlungsstärke $I_{\mathrm{s,max}}$ in $\mathrm{W/m^2}$."),
+         r"How much of it arrives is described by the irradiance. Everything starts with its maximum $I_{\mathrm{s,max}}$, in watts per square metre.",
+         r"Wie viel davon ankommt, beschreibt die Bestrahlungsstärke. Alles beginnt mit ihrem Maximum $I_{\mathrm{s,max}}$, in Watt pro Quadratmeter."),
         ("chart",
-         "Sun: east–south–west. Facade power peaks east in the morning, south at noon, west in the afternoon; north stays low.",
-         "Die Sonne wandert von Ost über Süd nach West und zeichnet die Kurven:\nOst am Morgen, Süd am Mittag, West am Nachmittag, Nord bleibt niedrig."),
+         "The sun moves from east through south to west and draws curves: east in the morning, south at noon, west in the afternoon. North stays low.",
+         "Die Sonne wandert von Ost über Süd nach West und zeichnet Kurven: Ost am Morgen, Süd am Mittag, West am Nachmittag. Nord bleibt niedrig."),
         ("imax",
-         r"The design peak is $I_{\mathrm{s,max}}$ — about $800\,\mathrm{W/m^2}$ on a summer day.",
-         r"Als Bemessungswert gilt die Spitze $I_{\mathrm{s,max}}$ — rund $800\,\mathrm{W/m^2}$ an einem Sommertag."),
+         r"As the design value we take the peak $I_{\mathrm{s,max}}$. On a summer day this is about $800\,\mathrm{W/m^2}$.",
+         r"Als Bemessungswert nehmen wir die Spitze $I_{\mathrm{s,max}}$. An einem Sommertag sind das rund $800\,\mathrm{W/m^2}$."),
     ]
+    TOPIC_ENDS = ("em", "imax")
 
     def construct(self):
         stage = _morph.stage(self, TRANSITIONS)
@@ -339,7 +379,7 @@ class Beat1_SolarIrradiance(Scene):
         house = detail_house_windows(house_section(HOUSE_CENTER, scale=HOUSE_SCALE))
         building = house["group"]
         metre = room_metre(house["storey_height"])
-        ground = _heating_solar._ground(SAFE_LEFT, 0.4, house["y_f"])
+        ground = house_ground(house, summer=True, left=SAFE_LEFT, right=0.4)
         occupants = furnish_house(house, occupants=HOUSE_OCCUPANTS_SUMMER, rate=0.5)["group"]
         sun = _sun(SUN_HOUSE)
         beams = house_beams(house, SUN_HOUSE)
@@ -376,8 +416,7 @@ class Beat1_SolarIrradiance(Scene):
                         font_size=LABEL_FONT_SIZE, color=P_YELLOW, line_spacing=0.8).move_to(np.array([3.4, 2.0, 0.0]))
 
         panel = irradiance_panel(beams, metre)
-        irr_anchor = watt_anchor(800, compare="sun", title=tr("Irradiance per m²", "Bestrahlungsstärke je m²"), color=P_YELLOW)
-        irr_anchor.scale(0.8).move_to(np.array([3.3, 0.3, 0.0]))
+        irr_anchor = irradiance_card(np.array([3.5, 0.5, 0.0]), width=4.2)
 
         axes = Axes(
             x_range=[6, 18, 3],
@@ -386,7 +425,7 @@ class Beat1_SolarIrradiance(Scene):
             y_length=3.0,
             axis_config={"color": P_WHITE, "stroke_width": 2},
             tips=False,
-        ).move_to(RIGHT * 3.7 + CONTENT_CENTER + UP * 0.2)
+        ).move_to(RIGHT * 3.7 + CONTENT_CENTER + UP * 0.08)
 
         x_labels = VGroup(*[
             Text(str(h), font_size=LABEL_FONT_SIZE, color=P_WHITE).next_to(axes.c2p(h, 0), DOWN, buff=0.14)
@@ -398,9 +437,9 @@ class Beat1_SolarIrradiance(Scene):
         ])
         y_axis_name = math_label(tr(r"\text{Irradiance}\;\text{in}\;\mathrm{W/m^{2}}", r"\text{Bestrahlungsstärke}\;\text{in}\;\mathrm{W/m^{2}}"),
                                  size=LABEL_FONT_SIZE + 2, color=P_PRIMARY)
-        y_axis_name.next_to(axes.c2p(6, 900), UP, buff=0.5, aligned_edge=LEFT).shift(LEFT * 0.4)
-        x_axis_name = Text(tr("Solar time in h", "Sonnenzeit in h"), font_size=BODY_FONT_SIZE, color=P_PRIMARY)
-        x_axis_name.next_to(axes.c2p(12, 0), DOWN, buff=0.55)
+        y_axis_name.next_to(axes.c2p(6, 900), UP, buff=0.62, aligned_edge=LEFT).shift(LEFT * 0.4)
+        x_axis_name = Text(tr("Solar time in h, simplified day", "Sonnenzeit in h, vereinfachter Tag"), font_size=BODY_FONT_SIZE, color=P_PRIMARY)
+        x_axis_name.next_to(axes.c2p(12, 0), DOWN, buff=0.44)
 
         cube_c = np.array([-4.2, -1.3, 0.0])
         cs, ch = 0.95, 1.15
@@ -467,7 +506,7 @@ class Beat1_SolarIrradiance(Scene):
                 opacity=0.75 * _sun_atten(h_tr.get_value()) * _facade_direct(name, h_tr.get_value()),
             ))
 
-        colors = {"Horiz": P_YELLOW, "O": P_ORANGE, "S": P_CYAN, "W": P_GREEN, "N": P_TEAL}
+        colors = {"Horiz": P_YELLOW, "O": P_ORANGE, "S": P_CYAN, "W": P_GREEN, "N": P_WHITE}
         live_curves = VGroup(*[
             always_redraw(lambda n=n: axes.plot(
                 lambda x: _facade_irradiance(n, x),
@@ -481,9 +520,9 @@ class Beat1_SolarIrradiance(Scene):
             axes.c2p(np.clip(h_tr.get_value(), 6.0, 18.0), 900),
             color=P_WHITE, stroke_width=1.2, dash_length=0.08, stroke_opacity=0.35,
         ))
-        label_spots = {"Horiz": (12, 860), "O": (6.6, 650), "S": (12, 540), "W": (17.4, 650), "N": (9.0, 210)}
+        label_spots = {"Horiz": (12, 885), "O": (6.6, 650), "S": (12, 540), "W": (17.4, 650), "N": (9.0, 210)}
         curve_labels = VGroup(*[
-            Text({"O": tr("E", "O"), "Horiz": tr("Horizontal", "Horiz")}.get(n, n), font_size=BODY_FONT_SIZE, color=colors[n]).move_to(axes.c2p(*label_spots[n]))
+            Text({"O": tr("E", "O"), "Horiz": tr("roof", "Dach")}.get(n, n), font_size=BODY_FONT_SIZE, color=colors[n]).move_to(axes.c2p(*label_spots[n]))
             for n in colors
         ])
 
@@ -497,6 +536,7 @@ class Beat1_SolarIrradiance(Scene):
             ("i", r"I_{\mathrm{s,max}}", P_YELLOW), (None, "=", P_WHITE),
             (None, rf"{label_number(peak)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", P_YELLOW),
         ], size=BODY_FONT_SIZE, color=P_YELLOW)
+        VGroup(eq_row, eq_box).shift(LEFT * 1.2)
 
         self.play(Create(building), FadeIn(ground), FadeIn(occupants), run_time=1.6)
         self.play(FadeIn(sun, scale=0.7), run_time=1.0)
@@ -507,29 +547,32 @@ class Beat1_SolarIrradiance(Scene):
                   FadeIn(em_label), FadeIn(strip), run_time=1.4)
         hold_for(self, self.NARRATION, "em", used=1.4, during=lambda rt: [*sunshine(rt), *heat(rt)])
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "irradiance"))
-        self.play(FadeIn(irr_anchor, shift=DOWN * 0.1), FadeIn(panel["group"]), FadeOut(em_label), FadeOut(strip), *sunshine(0.9), run_time=0.9)
+        self.play(FadeOut(em_label), FadeOut(strip), run_time=0.4)
+        _until(self, 1.9, sunshine)
+        self.play(FadeIn(irr_anchor), FadeIn(panel["group"]), *sunshine(1.2), run_time=1.2)
         hold_for(self, self.NARRATION, "irradiance", during=sunshine)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "chart"))
-        self.play(FadeOut(irr_anchor), FadeOut(panel["group"]), run_time=0.5)
-        self.play(Create(axes), run_time=1.0)
+        self.play(FadeOut(irr_anchor), FadeOut(panel["group"]), run_time=0.4)
         self.play(
-            LaggedStart(*[FadeIn(m) for m in (*x_labels, *y_labels, y_axis_name, x_axis_name)], lag_ratio=0.06),
-            run_time=0.9,
+            Create(axes), LaggedStart(*[FadeIn(m) for m in (*x_labels, *y_labels, y_axis_name, x_axis_name)], lag_ratio=0.06),
+            FadeOut(rays), FadeOut(ground), FadeOut(occupants), run_time=0.9,
         )
-        self.play(FadeOut(rays), FadeOut(ground), FadeOut(occupants), run_time=0.5)
         freeze_drawables(building)
         self.play(
             stage.transition("cooling.solar-radiation.geometry.building-to-cube", source=building, target=cube), Create(sun_path), FadeIn(horizon),
             sun.animate.scale(0.55).move_to(sun_screen(6.0)),
-            run_time=1.5,
+            run_time=1.4,
         )
-        self.play(FadeIn(path_tags), FadeIn(compass), run_time=0.5)
+        key = VGroup(*[VGroup(Line(ORIGIN, RIGHT * 0.3, color=colors[n], stroke_width=3), Text(name, font_size=LABEL_FONT_SIZE - 1, color=colors[n])).arrange(RIGHT, buff=0.08)
+                       for n, name in (("Horiz", tr("roof", "Dach")), ("O", tr("east", "Ost")), ("S", tr("south", "Süd")), ("W", tr("west", "West")), ("N", tr("north", "Nord")))]).arrange(RIGHT, buff=0.24)
+        key.move_to(np.array([axes.c2p(12, 0)[0], axes.c2p(6, 900)[1] + 0.3, 0.0]))
+        self.play(FadeIn(path_tags), FadeIn(compass), FadeIn(key), run_time=0.4)
         sun.add_updater(lambda m: m.move_to(sun_screen(h_tr.get_value())))
         i_read = math_readout(
             lambda: rf"I_{{\mathrm{{s,max}}}} = {label_number(peak_tr.get_value())}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}",
-            np.array([6.7, 2.3, 0.0]),
-            size=LABEL_FONT_SIZE, color=P_CYAN, edge="right",
+            np.array([6.75, y_axis_name.get_center()[1] - 0.05, 0.0]),
+            size=LABEL_FONT_SIZE, color=P_YELLOW, edge="right",
         )
         sun_read = math_readout(
             lambda: tr(rf"\text{{solar time}}\;{label_number(h_tr.get_value())}\,\mathrm{{h}}\quad\alpha = {label_number(np.degrees(_sun_angles(h_tr.get_value())[0]))}°",
@@ -542,7 +585,7 @@ class Beat1_SolarIrradiance(Scene):
 
         i_read.add_updater(_raise_peak)
         self.add(live_curves, time_cursor, i_read, sun_read)
-        hold_for(self, self.NARRATION, "chart", during=lambda rt: [h_tr.animate.set_value(18.0)])
+        self.play(h_tr.animate(rate_func=linear).set_value(18.0), run_time=4.2)
         i_read.remove_updater(_raise_peak)
         peak_tr.set_value(peak)
         sun.clear_updaters()
@@ -561,17 +604,20 @@ class Beat1_SolarIrradiance(Scene):
             FadeOut(path_tags), FadeOut(sun_read),
             run_time=0.9,
         )
+        hold_for(self, self.NARRATION, "chart")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "imax"))
-        eq_rest = VGroup(*[m for m in eq_row.submobjects if m is not eq_items["i"]])
-        self.play(Create(eq_box), FadeIn(eq_rest), Create(peak_line), FadeIn(peak_dot), run_time=1.0)
-        self.play(stage.transition("cooling.solar-radiation.equation.sun-to-irradiance", source=sun, target=eq_items["i"]), run_time=1.4)
+        _until(self, 1.2)
+        self.play(Create(eq_box), Create(peak_line), FadeIn(peak_dot), run_time=0.9)
+        self.play(in_place(stage.transition("cooling.solar-radiation.equation.sun-to-irradiance", source=sun, target=eq_items["i"])), run_time=1.2)
 
         ring = highlight_param(eq_items, "i", color=P_YELLOW)
         self.play(Create(ring), run_time=0.5)
+        _until(self, 4.9)
+        self.play(FadeIn(eq_row[1]), FadeIn(eq_row[2]), run_time=0.7)
         hold_for(self, self.NARRATION, "imax")
         self.play(FadeOut(ring), FadeOut(caption), run_time=0.3)
-        self.wait(1.0)
+        self.wait(0.5)
 #endregion
 
 
@@ -579,30 +625,31 @@ class Beat1_SolarIrradiance(Scene):
 class Beat5_SolarCoolingLoad(Scene):
     NARRATION = [
         ("intro",
-         r"From $I_{\mathrm{s,max}}$ the solar cooling load multiplies area, glazed fraction, sun protection and transmittance.",
-         r"Aus $I_{\mathrm{s,max}}$ wird die solare Kühllast: Fläche, Glasanteil, Sonnenschutz und Gesamtenergiedurchlassgrad."),
+         r"Now $I_{\mathrm{s,max}}$ becomes the solar cooling load. For this we still need area, glass share, shading and total solar energy transmittance.",
+         r"Aus $I_{\mathrm{s,max}}$ wird nun die solare Kühllast. Dafür brauchen wir noch Fläche, Glasanteil, Sonnenschutz und Gesamtenergiedurchlassgrad."),
         ("area",
-         r"The window opening contributes the area $A$.",
-         r"Die Fensteröffnung liefert die Fläche $A$."),
+         "First, the window opening gives us the area $A$, from width and height.",
+         "Die Fensteröffnung liefert uns zuerst die Fläche $A$, aus Breite und Höhe."),
         ("ff",
-         r"Only the glazed fraction $F_{\mathrm{F}}$ lets radiation through the frame.",
-         r"Nur der Glasanteil $F_{\mathrm{F}}$ lässt Strahlung durch den Rahmen."),
+         r"But no radiation comes through the frame. That is why only the glass share $F_{\mathrm{F}}$ counts.",
+         r"Durch den Rahmen kommt aber keine Strahlung. Deshalb zählt nur der Glasanteil $F_{\mathrm{F}}$."),
         ("fc",
-         r"External sun protection lowers the load with $F_{\mathrm{C}}$.",
-         r"Äußerer Sonnenschutz senkt die Last mit $F_{\mathrm{C}}$."),
+         r"If there is shading on the outside, it lowers the load once more by the factor $F_{\mathrm{C}}$.",
+         r"Hängt außen ein Sonnenschutz davor, senkt er die Last noch einmal mit dem Faktor $F_{\mathrm{C}}$."),
         ("g",
-         r"The glazing transmits the share $g_\perp$ into the room.",
-         r"Die Verglasung lässt den Anteil $g_\perp$ in den Raum."),
+         r"Of the remaining radiation the glazing lets only the share $g_\perp$ into the room.",
+         r"Von der übrigen Strahlung lässt die Verglasung nur den Anteil $g_\perp$ in den Raum."),
         ("irr",
-         r"Times the design irradiance $I_{\mathrm{s,max}}$.",
-         r"Mal die Bemessungs-Bestrahlungsstärke $I_{\mathrm{s,max}}$."),
+         r"Finally we multiply everything by the design irradiance $I_{\mathrm{s,max}}$.",
+         r"Zuletzt nehmen wir alles mal mit der Bestrahlungsstärke $I_{\mathrm{s,max}}$ für die Bemessung."),
         ("result",
-         r"Together that is the solar cooling load $\dot{Q}_{\mathrm{S}}$: about $97\,\mathrm{W}$ for this window.",
-         r"Zusammen ist das die solare Kühllast $\dot{Q}_{\mathrm{S}}$: etwa $97\,\mathrm{W}$ für dieses Fenster."),
+         r"Together this gives the solar cooling load $\dot{Q}_{\mathrm{S}}$, about $97\,\mathrm{W}$ for this window.",
+         r"Zusammen ergibt das die solare Kühllast $\dot{Q}_{\mathrm{S}}$, für dieses Fenster etwa $97\,\mathrm{W}$."),
         ("meaning",
-         "It is the heat flow our cooling technology must actively remove to prevent the room from overheating.",
+         "This is exactly the heat flow that the cooling system has to remove actively.",
          "Genau diesen Wärmestrom muss die Kühltechnik aktiv abführen."),
     ]
+    TOPIC_ENDS = ("result",)
 
     def construct(self):
         apply_scene_style(self)
@@ -620,14 +667,14 @@ class Beat5_SolarCoolingLoad(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         sun = _sun(SUN_ROOM)
-        ground = _heating_solar._ground(SAFE_LEFT, room["x_l"] - room["wall"], y_f)
+        ground = house_ground({"floor": room["floor"], "storey_height": 0.6 * room["h"]}, summer=True, left=SAFE_LEFT, right=room["x_l"] - room["wall"])
         worker = furnish("cooling-internal-gains-seated-worker", metre, room["y_f"], left=room["x_l"] + WORKER_INSET_M * metre, rate=0.5)
         guest = furnish("cooling-internal-gains-standing", metre, y_f, left=room["x_l"] + GUEST_INSET_M * metre, rate=0.5)
         shelf = furnish("ventilation-furnishing-bookshelf", metre, y_f, right=room["x_r"] - 0.05 * metre)
         occupants = VGroup(worker, guest, shelf)
 
-        ys = np.linspace(room["win_hi"] - 0.2, room["win_lo"] + 0.2, 6)
-        hits = [np.array([gx, y, 0.0]) for y in ys]
+        sun_low, sun_high = lit_band(room["win_lo"], room["win_hi"], window["wall"], aim)
+        hits = [np.array([gx, y, 0.0]) for y in np.linspace(sun_high, sun_low, 6)]
         _, starts = _heating_solar._parallel_starts(SUN_ROOM, hits, gap=0.62)
         enters = [h + aim * (window["wall"] / aim[0]) for h in hits]
         lands = [e + aim * ((y_f - e[1]) / aim[1]) for e in enters]
@@ -723,7 +770,7 @@ class Beat5_SolarCoolingLoad(Scene):
         blind_glyph = window_blind(window, metre)
         blind, slats = blind_glyph["group"], blind_glyph["slats"]
         lbl_blind = Text(tr("Venetian blind", "Raffstore"), font_size=LABEL_FONT_SIZE, color=P_TEAL)
-        lbl_blind.move_to(np.array([max(blind.get_center()[0], SAFE_LEFT + lbl_blind.width / 2 + 0.05), room["floor"].get_bottom()[1] - 0.3, 0.0]))
+        lbl_blind.move_to(np.array([max(blind.get_center()[0], SAFE_LEFT + lbl_blind.width / 2 + 0.05), room["floor"].get_bottom()[1] - 0.42, 0.0]))
         blind_leader = Line(np.array([blind.get_center()[0], lbl_blind.get_top()[1] + 0.05, 0.0]), blind.get_bottom() + DOWN * 0.04,
                             color=P_TEAL, stroke_width=1.4, stroke_opacity=0.8)
 
@@ -738,27 +785,34 @@ class Beat5_SolarCoolingLoad(Scene):
             return math_readout(src, np.array([SLOT_C[0], oy1 + 0.95, 0.0]), size=LABEL_FONT_SIZE + 1, color=color, edge="center")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "area"))
-        self.add(a_read, track, axis, values[0])
+        values[0].add_updater(lambda m: m.set_opacity(float(np.clip(level(0) / 0.2, 0.0, 1.0))), call_updater=True)
+        self.add(track, axis, values[0])
         ring = highlight_param(eq_items, "A", color=P_BLUE)
-        self.play(Create(eq_box), FadeIn(eq_row), Create(opening), FadeIn(opening_fill), run_time=1.0)
+        self.play(Create(opening), FadeIn(opening_fill), *solar_load(1.2), run_time=1.2)
+        _until(self, 2.2, solar_load)
+        self.play(Create(eq_box), *[FadeIn(part) for part in eq_row[:3]], run_time=0.7)
+        self.add(a_read)
         self.play(Create(w_dim), FadeIn(w_lbl), w_on.animate.set_value(1.0), run_time=0.7)
-        self.play(Create(h_dim), FadeIn(h_lbl), h_on.animate.set_value(1.0), Indicate(room["glass"], color=P_BLUE),
+        self.play(Create(h_dim), FadeIn(h_lbl), h_on.animate.set_value(1.0), Indicate(room["glass"], color=P_BLUE, scale_factor=1.0),
                   a_tr.animate.set_value(1.0), shown[0].animate.set_value(1.0), FadeIn(heads[0]), FadeIn(head_area), Create(ring), run_time=0.9)
         hold_for(self, self.NARRATION, "area", during=solar_load)
         self.play(FadeOut(ring), run_time=0.2)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "ff"))
         ring = highlight_param(eq_items, "ff", color=P_WHITE)
-        self.add(ff_read, values[1])
-        self.play(FadeOut(a_read), FadeOut(opening_fill), FadeIn(frame_bands), FadeIn(frame_detail), FadeIn(glass_card),
+        self.play(FadeOut(a_read), FadeOut(opening_fill), run_time=0.4)
+        self.play(FadeIn(frame_bands), FadeIn(frame_detail), FadeIn(glass_card), Create(frame), *solar_load(1.2), run_time=1.2)
+        _until(self, 3.0, solar_load)
+        self.add(values[1])
+        self.play(FadeIn(ff_read), FadeIn(eq_row[3]), FadeIn(eq_row[4]),
                   ff_tr.animate.set_value(example["glass_share"]), share_tr.animate.set_value(example["glass_share"]),
-                  shown[1].animate.set_value(1.0), FadeIn(heads[1]), Create(frame), Create(ring), *solar_load(1.2), run_time=1.2)
+                  shown[1].animate.set_value(1.0), FadeIn(heads[1]), Create(ring), *solar_load(1.2), run_time=1.2)
         hold_for(self, self.NARRATION, "ff", during=solar_load)
         self.play(FadeOut(ring), run_time=0.2)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "fc"))
         ring = highlight_param(eq_items, "fv", color=P_TEAL)
-        sx0, sx1, sy = 1.3, 2.95, 0.45
+        sx0, sx1, sy = 1.3, 2.84, 0.45
         scale_line = VGroup(Line([sx0, sy, 0], [sx1, sy, 0], color=P_WHITE, stroke_width=2),
                             *[Line([x, sy - 0.1, 0], [x, sy + 0.1, 0], color=P_WHITE, stroke_width=2) for x in (sx0, sx1)])
         end_l = VGroup(math_label("0", size=LABEL_FONT_SIZE), Text(tr("fully\nprotected", "voll\ngeschützt"), font_size=LABEL_FONT_SIZE - 3, color=GREY_B, line_spacing=0.8)).arrange(DOWN, buff=0.06)
@@ -769,13 +823,14 @@ class Beat5_SolarCoolingLoad(Scene):
         def sx(v):
             return sx0 + v * (sx1 - sx0)
 
-        marker = always_redraw(lambda: Triangle(stroke_width=0, fill_color=P_TEAL, fill_opacity=1.0).scale(0.13).rotate(PI).move_to([sx(fc_tr.get_value()), sy + 0.22, 0]))
-        marker_lbl = math_readout(lambda: rf"F_{{\mathrm{{C}}}} = {label_number(fc_tr.get_value(), 2)}",
-                                  lambda: np.array([sx(fc_tr.get_value()), sy + 0.5, 0.0]), size=LABEL_FONT_SIZE + 1, color=P_TEAL, edge="center")
+        marker = Triangle(stroke_width=0, fill_color=P_TEAL, fill_opacity=1.0).scale(0.13).rotate(PI).move_to([sx(example["shading"]), sy + 0.22, 0])
+        marker_lbl = math_label(rf"F_{{\mathrm{{C}}}} = {label_number(example['shading'], 2)}", np.array([sx(example["shading"]), sy + 0.5, 0.0]), size=LABEL_FONT_SIZE + 1, color=P_TEAL)
         slot_ff = VGroup(card, frame_bands, frame_detail, glass_card, frame)
         rays_now = VGroup(outside, through, inside)
         strikes = []
-        for y, start in zip(ys, starts):
+        blind_ys = np.linspace(room["win_hi"] - 0.2, room["win_lo"] + 0.2, 6)
+        _, blind_starts = _heating_solar._parallel_starts(SUN_ROOM, [np.array([gx, y, 0.0]) for y in blind_ys], gap=0.62)
+        for y, start in zip(blind_ys, blind_starts):
             point = np.array([gx, y, 0.0])
             found = _heating_solar._first_slat_hit(slats, point, aim)
             if found is not None:
@@ -795,18 +850,16 @@ class Beat5_SolarCoolingLoad(Scene):
         for _, _, i in strikes:
             tip = slats[i][1]
             y_glass = tip[1] + aim[1] * (gx - tip[0]) / aim[0]
-            if room["win_lo"] + 0.05 <= y_glass <= room["win_hi"] - 0.05:
+            if sun_low <= y_glass <= sun_high:
                 residual_rays.append(radiation_ray(tip, tip + aim * ((y_f - tip[1]) / aim[1]), color=P_YELLOW, stroke_width=1.4)
                                      .set_stroke(opacity=0.35).set_z_index(1))
         residual = VGroup(*residual_rays)
         rest_paths = [[r.get_start(), r.get_end()] for r in residual]
         blind.shift(UP * 1.1).set_opacity(0)
-        self.add(blind, marker, marker_lbl)
-        self.play(FadeOut(slot_ff), FadeOut(ff_read), FadeIn(scale_line), FadeIn(end_l), FadeIn(end_r),
-                  blind.animate.shift(DOWN * 1.1).set_opacity(1), FadeIn(lbl_blind, shift=UP * 0.12), FadeIn(blind_leader),
-                  fc_tr.animate.set_value(example["shading"]), shown[2].animate.set_value(1.0), FadeIn(heads[2]), Create(ring),
+        self.add(blind)
+        self.play(FadeOut(slot_ff), FadeOut(ff_read), run_time=0.4)
+        self.play(blind.animate.shift(DOWN * 1.1).set_opacity(1), FadeIn(lbl_blind, shift=UP * 0.12), FadeIn(blind_leader),
                   FadeOut(outside), FadeOut(through), FadeOut(inside), FadeOut(patch), Create(blocked), run_time=1.6)
-        self.add(values[2])
         self.play(LaggedStart(*[Create(b, rate_func=linear) for b in bounced], lag_ratio=0.08),
                   LaggedStart(*[Create(r) for r in residual], lag_ratio=0.1), run_time=1.0)
 
@@ -815,8 +868,12 @@ class Beat5_SolarCoolingLoad(Scene):
                     pulse_flashes(bounce_paths, P_YELLOW, repeats=max(1, int(rt / 1.6))),
                     pulse_flashes(rest_paths, P_YELLOW, repeats=max(1, int(rt / 1.6)), width=2.5)]
 
+        _until(self, 3.1, shaded)
+        self.add(values[2])
+        self.play(FadeIn(scale_line), FadeIn(end_l), FadeIn(end_r), FadeIn(marker), FadeIn(marker_lbl), FadeIn(eq_row[5]), FadeIn(eq_row[6]),
+                  fc_tr.animate.set_value(example["shading"]), shown[2].animate.set_value(1.0), FadeIn(heads[2]), Create(ring), *shaded(1.3), run_time=1.3)
         hold_for(self, self.NARRATION, "fc", during=shaded)
-        self.play(FadeOut(ring), FadeOut(marker_lbl), run_time=0.25)
+        self.play(FadeOut(ring), run_time=0.25)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "g"))
         ring = highlight_param(eq_items, "g", color=P_RED)
@@ -840,19 +897,22 @@ class Beat5_SolarCoolingLoad(Scene):
             return [*shaded(rt), ripples([in_glass + RIGHT * 0.02], r_max=0.5, color=P_ORANGE, cycles=cycles, facing=0.0),
                     ripples([out_glass + LEFT * 0.02], r_max=0.8, color=P_RED, cycles=cycles, facing=PI)]
 
-        self.play(FadeOut(scale_line), FadeOut(end_l), FadeOut(end_r), FadeOut(marker), FadeIn(slot_g), glass_pane.animate.set_fill(P_RED, opacity=0.55),
-                  FadeIn(glass_stubs), g_tr.animate.set_value(example["glass_transmittance"]), shown[3].animate.set_value(1.0),
-                  FadeIn(heads[3]), Create(ring), run_time=1.2)
+        self.play(glass_pane.animate.set_fill(P_RED, opacity=0.55), FadeIn(glass_stubs), *shaded(1.2), run_time=1.2)
+        _until(self, 2.0, glass_heat)
+        self.play(*[FadeOut(part) for part in (scale_line, end_l, end_r, marker, marker_lbl)], *glass_heat(0.4), run_time=0.4)
+        self.play(FadeIn(slot_g), FadeIn(eq_row[7]), FadeIn(eq_row[8]), g_tr.animate.set_value(example["glass_transmittance"]), shown[3].animate.set_value(1.0),
+                  FadeIn(heads[3]), Create(ring), *glass_heat(1.3), run_time=1.3)
         self.add(values[3])
         hold_for(self, self.NARRATION, "g", during=glass_heat)
         self.play(FadeOut(ring), run_time=0.2)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "irr"))
         ring = highlight_param(eq_items, "i", color=P_YELLOW)
-        irr_card = watt_anchor(example["irradiance"], compare="sun", title=tr("Irradiance per m²", "Bestrahlungsstärke je m²")).scale(0.5).move_to(SLOT_C + LEFT * 0.2)
-        self.play(FadeOut(slot_g), FadeIn(irr_card), Indicate(sun, color=P_YELLOW), FadeOut(head_area), FadeIn(head_power),
-                  i_tr.animate.set_value(example["irradiance"]), Create(ring), *solar_load(1.2), run_time=1.4)
-        hold_for(self, self.NARRATION, "irr", during=solar_load)
+        irr_card = irradiance_card(SLOT_C + LEFT * 0.25, width=2.3, size=LABEL_FONT_SIZE)
+        self.play(FadeOut(slot_g), FadeOut(head_area), run_time=0.4)
+        _until(self, 1.4, shaded)
+        self.play(FadeIn(irr_card), FadeIn(head_power), FadeIn(eq_row[9]), FadeIn(eq_row[10]), i_tr.animate.set_value(example["irradiance"]), Create(ring), *shaded(1.4), run_time=1.4)
+        hold_for(self, self.NARRATION, "irr", during=shaded)
         self.play(FadeOut(ring), run_time=0.2)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "result"))
@@ -862,9 +922,12 @@ class Beat5_SolarCoolingLoad(Scene):
             rf" \cdot {label_number(example['irradiance'])}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^2}}}} \approx {label_number(round(example['load']))}\,\mathrm{{W}}",
             RESULT_AT, size=LABEL_FONT_SIZE, color=P_YELLOW, edge="right")
         ring = highlight_param(eq_items, "q", color=P_YELLOW)
-        ring_col = SurroundingRectangle(VGroup(heads[3], values[3]), buff=0.1, corner_radius=0, color=P_YELLOW, stroke_width=3)
-        self.play(FadeIn(result), Create(ring), Create(ring_col), room["air"].animate.set_fill(P_RED, opacity=0.16), *solar_load(1.0), run_time=1.0)
-        hold_for(self, self.NARRATION, "result", during=solar_load)
+        ring_col = SurroundingRectangle(values[3], buff=0.08, corner_radius=0, color=P_YELLOW, stroke_width=3)
+        _until(self, 1.0, shaded)
+        self.play(Create(ring), room["air"].animate.set_fill(P_RED, opacity=0.16), *shaded(1.3), run_time=1.3)
+        _until(self, 3.4, shaded)
+        self.play(FadeIn(result), Create(ring_col), *shaded(1.3), run_time=1.3)
+        hold_for(self, self.NARRATION, "result", during=shaded)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "meaning"))
         diffuser = staffage("cooling-system-sizing-diffuser", unit=metre, anchor=np.array([room["x_l"] + 2.5 * metre, room["y_c"], 0.0]))
@@ -879,10 +942,11 @@ class Beat5_SolarCoolingLoad(Scene):
                       math_label(rf"\dot{{Q}}_{{\mathrm{{S}}}} \approx {label_number(round(example['load']))}\,\mathrm{{W}}", size=LABEL_FONT_SIZE + 2, color=P_YELLOW)).arrange(DOWN, buff=0.1).move_to(SLOT_C + LEFT * 0.15 + UP * 0.15)
 
         def cooled(rt):
-            return [flow_animation([(cool, P_CYAN, P_ORANGE)], waves=3, radius=0.05, cycles=max(1.0, rt / 2.6)), *solar_load(rt, r_max=0.95)]
+            return [flow_animation([(cool, P_CYAN, P_ORANGE)], waves=3, radius=0.05, cycles=max(1.0, rt / 2.6)), *shaded(rt)]
 
-        self.play(FadeOut(irr_card), FadeIn(diffuser), FadeIn(chip), run_time=0.8)
+        self.play(FadeOut(irr_card), run_time=0.35)
+        self.play(FadeIn(diffuser), FadeIn(chip), run_time=0.6)
         hold_for(self, self.NARRATION, "meaning", during=cooled)
         self.play(FadeOut(ring), FadeOut(ring_col), FadeOut(caption), run_time=0.3)
-        self.wait(1.0)
+        self.wait(0.5)
 #endregion

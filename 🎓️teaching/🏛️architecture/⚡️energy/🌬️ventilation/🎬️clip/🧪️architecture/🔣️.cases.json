@@ -112,7 +112,7 @@
     "occupants": 4,
     "breath_reach_m": 0.8,
     "center": [
-      -3.66,
+      -2.9,
       0.55,
       0
     ],
@@ -181,13 +181,13 @@
   "crossRoom": {
     "chapter": "🪟️natural",
     "rowsM": [
-      1.5,
-      1.8,
-      2.1
+      2.12,
+      1.86,
+      1.6
     ],
     "clearWidthM": 8.5,
-    "metre": 0.76,
-    "floorY": -0.45,
+    "metre": 0.8,
+    "floorY": -0.17,
     "seatedHeadM": 1.5
   },
   "lifeLikeBeats": {
@@ -197,7 +197,7 @@
     "❓️need": [
       "_furnish_house(hs)",
       "HOUSE_SCALE",
-      "tag_y = floor_top - floor_t"
+      "tag_y = win_y"
     ],
     "🤝️handoff": [
       "furnish_house(hs)"
@@ -222,12 +222,12 @@
     "volume": {
       "chapter": "📦️volume",
       "origin": [
-        -5.75,
-        -0.7,
+        -5.7,
+        -1.15,
         0
       ],
-      "scale": 0.37,
-      "panelX": 0.25,
+      "scale": 0.43,
+      "panelX": 0.62,
       "panelGap": 0.3,
       "tolerance": 0.02,
       "sizes": {
@@ -256,8 +256,8 @@
       "units_per_m": 0.85,
       "personHeightM": 1.69,
       "clockHalfWidth": 0.5,
-      "coldAirEndFromInnerWall": 1.2,
-      "gap": 0.3,
+      "coldAirEndFromInnerWall": 1.0,
+      "gap": 0.1,
       "tolerance": 0.03,
       "personFraction": [
         0.95,
@@ -267,33 +267,35 @@
     "natural5": {
       "chapter": "🪟️natural",
       "center": [
-        4.95,
-        0.95,
+        4.3,
+        1.0,
         0
       ],
-      "width": 3.5,
-      "height": 2.0,
+      "width": 4.7,
+      "height": 2.9,
       "windowSillM": 0.9,
       "readoutHalfWidth": 0.5,
-      "sweepRise": 0.28,
+      "sweepRise": 0.38,
+      "sweepMid": 0.44,
       "tolerance": 0.03
     },
     "mechanical3": {
       "chapter": "⚙️mechanical",
-      "roomWidth": 2.3,
-      "roomHeight": 1.4,
-      "wall": 0.13,
+      "roomShift": 0.42,
+      "roomWidth": 2.75,
+      "roomHeight": 1.55,
+      "wall": 0.2232,
       "panelCenters": [
-        -4.4,
+        -4.45,
         0.0,
-        4.4
+        4.45
       ],
       "lampOffsets": [
-        -0.25,
-        -0.9,
-        -0.15
+        0.365,
+        0.365,
+        0.365
       ],
-      "personX": 0.95,
+      "personX": 1.145,
       "personHalfWidthM": 0.2,
       "lampHeightM": 0.8,
       "tolerance": 0.03
@@ -309,6 +311,116 @@
       "chapters": [
         "❓️need",
         "🤝️handoff"
+      ]
+    },
+    "motion": {
+      "fadeThroughTransform": [
+        [
+          0.0,
+          1.0
+        ],
+        [
+          0.25,
+          0.2
+        ],
+        [
+          0.5,
+          0.0
+        ],
+        [
+          0.75,
+          0.2
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "fadeThroughNear": {
+        "near": 0.2,
+        "levels": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.1,
+            0.5
+          ],
+          [
+            0.2,
+            0.0
+          ],
+          [
+            0.5,
+            0.0
+          ],
+          [
+            0.8,
+            0.0
+          ],
+          [
+            0.9,
+            0.5
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ]
+      },
+      "fadeThroughExchange": [
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.5,
+          0.0
+        ],
+        [
+          0.5,
+          0.0,
+          0.0
+        ],
+        [
+          0.75,
+          0.0,
+          0.5
+        ],
+        [
+          1.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "captionRunTime": 0.35,
+      "tolerance": 0.02
+    },
+    "openWindows": {
+      "chapters": [
+        "❓️need",
+        "📦️volume",
+        "🌡️heat-flow",
+        "🪟️natural",
+        "⚙️mechanical",
+        "🤝️handoff"
+      ],
+      "unmovedPose": "open_window(",
+      "pose": "window_opening",
+      "fraction": 0.85,
+      "minProjectionM": 0.4,
+      "windowWallM": 0.375
+    },
+    "limitsWindow": {
+      "chapter": "🪟️natural",
+      "sillM": 1.2,
+      "headM": 2.2,
+      "dustFromM": [
+        -0.9,
+        1.7
       ]
     }
   }

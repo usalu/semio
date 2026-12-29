@@ -126,6 +126,24 @@ class CoolingComparisonWindowTest(unittest.TestCase):
             self.assertAlmostEqual(blind["group"].get_top()[1], window["lintel"] + case["headM"] * house["metre"], places=6)
             self.assertAlmostEqual(blind["group"].get_bottom()[1], window["sill"] - case["railDropM"] * house["metre"], places=6)
 
+    def test_ducts_pass_the_wall_beside_the_closed_windows(self):
+        """🚰 Four ducts of one width; supply below the lower sill, extract between the upper lintel and the wall top, both ending on the inner wall face."""
+        module = clip()
+        house = module._house()
+        ahu = module._build_ahu(house)
+        half = module.DUCT_W / 2
+        self.assertEqual({float(duct[0].get_stroke_width()) for duct in ahu["ducts"]}, {100 * module.DUCT_W})
+        supply, extract = ahu["runs"]["supply"], ahu["runs"]["extract"]
+        self.assertAlmostEqual(supply[-1][0], house["x_l"], places=9)
+        self.assertAlmostEqual(extract[0][0], house["x_l"], places=9)
+        self.assertLess(supply[-1][1] + half, house["windows"][0]["sill"])
+        self.assertGreater(supply[-1][1] - half, house["y_f"])
+        self.assertGreater(extract[0][1] - half, house["windows"][1]["lintel"])
+        self.assertLess(extract[0][1] + half, house["roof_wall_outer_top"])
+        for points in ahu["runs"].values():
+            steps = np.abs(np.diff(np.array(points), axis=0))
+            self.assertTrue(np.all(np.isclose(steps, 0).sum(axis=1) == 1))
+
     def test_narration_feedback_phrases(self):
         text = SOURCE.read_text(encoding="utf-8")
         for token in CASES["narration"]["required"]:
@@ -278,6 +296,8 @@ class CoolingComparisonTextCollisionTest(unittest.TestCase):
             self.assertFalse(overlap(frame, box(house["group"]), 0.0), "panel clear of the house")
             self.assertFalse(overlap(frame, box(ahu["labels"][3]), -CASES["layout"]["panelClear"]), "panel clear of the exhaust label")
             self.assertFalse(overlap(frame, box(ahu["outdoor_labels"][0]), 0.0))
+            exhaust_top = max(y for _x, y in ahu["runs"]["exhaust"])
+            self.assertGreaterEqual(frame[2] - exhaust_top, CASES["layout"]["panelDuctGap"], "panel clear of the exhaust duct")
 
     def test_load_stack_labels_keep_apart_and_inside_the_frame(self):
         module = clip()
@@ -312,6 +332,51 @@ class CoolingComparisonTextCollisionTest(unittest.TestCase):
         self.assertFalse(overlap(box(mass[0]), box(house["group"]), 0.0) and False)
         leader = mass[1]
         self.assertLess(float(leader.get_end()[0]), float(therm["limit"][1].get_left()[0]))
+
+
+class CoolingComparisonHeatDirectionTest(unittest.TestCase):
+    """🌡️ Winter tracks leave the house and stop before the balance column; the summer house loses nothing and its rays keep to the glass."""
+
+    def test_winter_tracks_end_outside_the_house_and_before_the_column(self):
+        module = clip()
+        house = module._house()
+        tracks = module._loss_tracks(house)
+        self.assertEqual(len(tracks), 6)
+        for track in tracks:
+            start, end = track.get_start(), track.get_end()
+            self.assertGreater(float(np.linalg.norm(end - house["center"])), float(np.linalg.norm(start - house["center"])))
+            self.assertLess(float(end[0]), module.BAR_X - module.BAR_W / 2 - 0.1)
+
+    def test_summer_overheating_shows_no_outward_heat(self):
+        case = CASES["summerHeat"]
+        beat = SOURCE.read_text(encoding="utf-8").split(f"class {case['beat']}")[1].split("\nclass ")[0]
+        for needle in case["forbid"]:
+            self.assertNotIn(needle, beat)
+
+    def test_trapped_heat_turns_before_every_surface(self):
+        module, case = clip(), CASES["summerHeat"]
+        house = module._house()
+        slab, gap = house["level_1"], case["clearance"]
+        low, high = float(slab.get_bottom()[1]) - gap, float(slab.get_top()[1]) + gap
+        eave, peak = house["top_left"], house["roof_peak"]
+        tracks = module._bounce_paths(house)
+        self.assertEqual(len(tracks), case["turns"])
+        for track in tracks:
+            points = np.array([track.point_from_proportion(a) for a in np.linspace(0.0, 1.0, 80)])
+            self.assertTrue(np.all((points[:, 0] > house["x_l"] + gap) & (points[:, 0] < house["x_r"] - gap)))
+            self.assertTrue(np.all(points[:, 1] < low) or np.all(points[:, 1] > high))
+            roof = peak[1] - (peak[1] - eave[1]) * np.abs(points[:, 0] - peak[0]) / (peak[0] - eave[0])
+            self.assertTrue(np.all(points[:, 1] < roof))
+
+    def test_rays_pass_the_whole_wall_inside_the_glass(self):
+        module, kit = clip(), visuals()
+        house = module._house()
+        for elevation, warm, count in ((module.ELEV_WINTER, False, 2), (module.ELEV_SUMMER, True, 3)):
+            beams = kit.sun_beams(module._sunlit(house, elevation), elevation, per_window=count, reach=module.SUN_REACH[warm])
+            for index, (_start, hit, land) in enumerate(beams["paths"]):
+                window = house["windows"][index // count]
+                inner = float(np.interp(house["x_l"], [hit[0], land[0]], [hit[1], land[1]]))
+                self.assertTrue(window["sill"] < inner and hit[1] < window["lintel"])
 
 
 if __name__ == "__main__":

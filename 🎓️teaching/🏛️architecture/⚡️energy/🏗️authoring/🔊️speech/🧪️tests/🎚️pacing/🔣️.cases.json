@@ -1,0 +1,19 @@
+{
+  "report": [
+    {"name": "connected", "rows": [["a", 4.0], ["b", 3.0]], "marks": {"a": {"start": 0.6, "window": 4.4}, "b": {"start": 5.0, "window": 3.4}}, "pauses": [0.6, 0.4], "problems": [null, null]},
+    {"name": "picture outlasts speech", "rows": [["a", 2.0], ["b", 3.0]], "marks": {"a": {"start": 0.0, "window": 6.0}, "b": {"start": 6.0, "window": 3.4}}, "pauses": [0.0, 4.0], "problems": [null, "long pause before"]},
+    {"name": "cut off", "rows": [["a", 5.0]], "marks": {"a": {"start": 0.0, "window": 4.0}}, "pauses": [0.0], "problems": ["speech longer than its subtitle"]},
+    {"name": "missing", "rows": [["a", 5.0]], "marks": {}, "pauses": [null], "problems": ["never shown"]}
+  ],
+  "unloaded": [
+    {"name": "clip loads its timing", "rows": {"Beat": [["a", 4.0004]]}, "timing": {"Beat": {"a": 4.0}}, "scenes": []},
+    {"name": "clip loads nothing", "rows": {"Beat": [["a", 4.0]]}, "timing": {}, "scenes": ["Beat"]},
+    {"name": "older recording loaded", "rows": {"Beat": [["a", 4.0], ["b", 2.0]]}, "timing": {"Beat": {"a": 4.0, "b": 2.6}}, "scenes": ["Beat"]}
+  ],
+  "hold": [
+    {"name": "recorded speech decides", "speech": 4.0, "shown": 1.0, "topicEnd": false, "wait": 3.35},
+    {"name": "longer breath at the end of a topic", "speech": 4.0, "shown": 1.0, "topicEnd": true, "wait": 3.85},
+    {"name": "picture already longer than speech", "speech": 4.0, "shown": 6.0, "topicEnd": false, "wait": 0.3}
+  ],
+  "clause": "Hier steht ein ganzer Satz mit genau zwölf Wörtern für den ruhigen Leser."
+}

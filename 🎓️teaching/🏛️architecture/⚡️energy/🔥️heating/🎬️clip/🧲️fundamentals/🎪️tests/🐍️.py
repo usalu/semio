@@ -260,9 +260,10 @@ class ProfileCardTest(unittest.TestCase):
 
 
 class WallSectionTest(unittest.TestCase):
-    def test_columns_are_drawn_at_their_real_thickness_with_material_texture(self):
-        """🏚️ Each layer column is d × per-metre wide (never below the minimum), edges are increasing and masonry / insulation carry their texture."""
+    def test_columns_are_drawn_at_their_real_thickness_without_lines_in_any_layer(self):
+        """🏚️ Each layer column is d × per-metre wide (never below the minimum), edges are increasing; no layer carries a line, insulation carries only small air pockets that lie inside it and never touch."""
         import numpy as np
+        from manim import Circle
 
         clip = _clip()
         for layers in (clip.WALL_1960, clip.WALL_SANIERT):
@@ -271,8 +272,16 @@ class WallSectionTest(unittest.TestCase):
             self.assertTrue(all(b > a for a, b in zip(section.edges, section.edges[1:])))
             for col, layer in zip(list(section)[1:-1], layers):
                 self.assertAlmostEqual(col.width, max(clip.B8_MIN_W, layer[1] * clip.B8_UNIT_PER_M), delta=0.02)
-                textured = len(col.submobjects[0].submobjects) > 0
-                self.assertEqual(textured, layer[4] in ("masonry", "insulation", "block"), layer[4])
+                pockets = [m for m in col.get_family()[1:] if len(m.points)]
+                self.assertEqual(len(pockets) > 0, layer[4] == "insulation", layer[4])
+                for pocket in pockets:
+                    self.assertIsInstance(pocket, Circle)
+                    self.assertGreater(pocket.get_left()[0], col.get_left()[0])
+                    self.assertLess(pocket.get_right()[0], col.get_right()[0])
+                centres = np.array([p.get_center()[:2] for p in pockets]).reshape(-1, 2)
+                radii = np.array([p.width / 2 for p in pockets])
+                gaps = np.linalg.norm(centres[:, None] - centres[None], axis=-1) - radii[:, None] - radii[None] + 1e9 * np.eye(len(pockets))
+                self.assertTrue(np.all(gaps > 0))
             self.assertAlmostEqual(section.height, clip.B8_WALL_H, delta=1e-6)
 
     def test_profile_line_stays_between_the_zone_temperatures(self):
@@ -289,9 +298,88 @@ class WallSectionTest(unittest.TestCase):
         self.assertEqual(len(dots), 2)
 
 
+class NoTextureTest(unittest.TestCase):
+    def test_clip_never_asks_for_a_material_texture(self):
+        """🚫 Correction of the author: walls show layer lines only — the clip calls no texture that draws mortar courses or wool fibre."""
+        source = SOURCE.read_text(encoding="utf-8")
+        for needle in CASES["noTexture"]["forbidden"]:
+            self.assertNotIn(needle, source)
+
+
+class RadiatorTest(unittest.TestCase):
+    def test_radiator_hangs_in_side_view_on_the_partition(self):
+        """🔲 The radiator is the narrow side view, touches the partition's room face without entering it, stands on the floor and is the only heater; the occupant and the shelf live behind the partition."""
+        clip, case = _clip(), CASES["radiator"]
+        stage = clip._stage()
+        radiator = stage["radiator"]
+        self.assertLess(radiator.width / radiator.height, case["maxWidthToHeight"])
+        self.assertAlmostEqual(radiator.get_left()[0], clip.ROOM_X0, delta=case["wallTolerance"])
+        self.assertAlmostEqual(radiator.get_bottom()[1], clip.FLOOR_Y, delta=0.02)
+        self.assertIn(case["cast"], SOURCE.read_text(encoding="utf-8"))
+        self.assertNotIn(case["forbiddenCast"], SOURCE.read_text(encoding="utf-8"))
+        for piece in (stage["occupant"], stage["shelf"]):
+            self.assertLess(piece.get_right()[0], clip.ROOM_X0 - clip.PARTITION)
+            self.assertGreater(piece.get_left()[0], -case["frameHalfWidth"])
+
+    def test_air_loop_and_rays_stay_in_the_free_room(self):
+        """🌀 Both streamlines and every inner ray lie between the partition and the exterior wall, above the floor and below the ceiling."""
+        import numpy as np
+
+        clip = _clip()
+        stage = clip._stage()
+        for factor in (1.0, clip.LOOP_INNER):
+            path, _color = clip._loop(stage, factor)
+            points = np.array([path.point_from_proportion(t) for t in np.linspace(0, 1, 200)])
+            self.assertGreaterEqual(points[:, 0].min(), clip.ROOM_X0)
+            self.assertLessEqual(points[:, 0].max(), clip.WALL_X0)
+            self.assertGreaterEqual(points[:, 1].min(), clip.FLOOR_Y)
+            self.assertLessEqual(points[:, 1].max(), clip.CEIL_Y)
+        for start, end in clip.INNER_RAYS:
+            self.assertGreaterEqual(start[0], clip.RADIATOR[2])
+            self.assertLessEqual(end[0], clip.WALL_X0)
+
+
+class DimensionChainTest(unittest.TestCase):
+    def test_labels_keep_their_distance_and_the_drops_add_up(self):
+        """📏 Names under the wall never touch, and layer drops plus film drops equal Δθ."""
+        import numpy as np
+
+        clip, case = _clip(), CASES["dimensionChain"]
+        section = clip._wall_section(np.zeros(3), clip.WALL_SANIERT, case["perMetre"], case["height"])
+        thetas = clip._wall_profile(clip.WALL_SANIERT, 20.0, 0.0)
+        (line, sizes), names, drops = clip._dimension_chain(section, clip.WALL_SANIERT, -case["height"] / 2, thetas)
+        texts = [name[1] for name in names]
+        for a, b in zip(texts, texts[1:]):
+            self.assertGreater(b.get_left()[0] - a.get_right()[0], case["minGap"])
+        self.assertEqual(len(line) - 1, len(clip.WALL_SANIERT) + 1)
+        self.assertEqual(len(sizes), len(clip.WALL_SANIERT))
+        self.assertAlmostEqual(float(np.sum(-np.diff(thetas))), 20.0, places=9)
+        for text in (*sizes, *drops[:-1]):
+            self.assertNotIn("{", text.text)
+
+    def test_spread_keeps_the_order_and_the_centre(self):
+        """↔️ Labels pushed apart keep their order, their mean and at least the asked gap — checked against numpy."""
+        import numpy as np
+
+        clip = _clip()
+        spots = np.array(clip._spread([0.0, 0.1, 2.0, 2.05], 0.8))
+        self.assertTrue(np.all(np.diff(spots) >= 0.8 - 1e-3))
+        self.assertAlmostEqual(float(spots.mean()), float(np.mean([0.0, 0.1, 2.0, 2.05])), places=6)
+
+
+class FacadeAreaTest(unittest.TestCase):
+    def test_wall_area_is_facade_minus_windows_and_gives_the_narrated_watts(self):
+        """🧮 13 m × 6 m less two windows of 3 m² is the 72 m² of the calculation; U · A · Δθ gives the 2 060 W and 230 W of the narration."""
+        clip, case = _clip(), CASES["facadeArea"]
+        self.assertAlmostEqual(clip.B9_WALL_AREA, case["wallAreaM2"])
+        self.assertAlmostEqual(clip.B9_W * clip.B9_H - case["windows"] * clip.B9_WIN_W * clip.B9_WIN_H, case["wallAreaM2"])
+        for u, watts in ((clip.B9_U_OLD, case["wattsOld"]), (clip.B9_U_NEW, case["wattsNew"])):
+            self.assertAlmostEqual(u * clip.B9_WALL_AREA * case["deltaTheta"], watts, delta=case["toleranceW"])
+
+
 class FacadeCellsTest(unittest.TestCase):
     def test_cells_cover_the_widest_facade_except_the_window(self):
-        """🔲 144 − window cells glyph anchors, one per square metre, none behind the window opening, all inside the 24 m facade; rings stay inside their cell."""
+        """🔲 156 − window cells anchors, one per square metre, none behind the window opening, all inside the 26 m facade; rings stay inside their cell."""
         import numpy as np
 
         clip, case = _clip(), CASES["facadeCells"]
@@ -342,6 +430,39 @@ class SourceChoicesTest(unittest.TestCase):
         body = _scene_body(SOURCE.read_text(encoding="utf-8"), "Beat1_DreiWegeDerWaerme")
         for needle in CASES["beat1Haze"]["needles"]:
             self.assertIn(needle, body)
+
+
+class MorphLeftoverTest(unittest.TestCase):
+    def test_readout_splits_into_its_visible_words_and_digits(self):
+        """🔢 A readout splits by visible glyphs, so spacer glyphs never shift a digit into the words."""
+        clip = _clip()
+        for case in CASES["morphLeftovers"]["readouts"]:
+            words, digits = clip._split_readout(clip.Text(case["text"]), case["digits"])
+            self.assertEqual((len(words), len(digits)), (case["wordGlyphs"], case["digits"]), case["text"])
+
+    def test_no_morphed_word_stays_on_screen(self):
+        """👻 Whatever a transition turned into something else is gone when the scene ends."""
+        import tempfile
+        from unittest import mock
+
+        from manim import tempconfig
+
+        clip = _clip()
+        transition = clip._morph.Stage.transition
+        for name in CASES["morphLeftovers"]["scenes"]:
+            sources = []
+
+            def recorded(stage, transition_id, source=None, target=None):
+                sources.extend((transition_id, glyph) for glyph in source.get_family() if len(glyph.points))
+                return transition(stage, transition_id, source=source, target=target)
+
+            with self.subTest(scene=name), tempfile.TemporaryDirectory() as media, mock.patch.object(clip._morph.Stage, "transition", recorded), mock.patch.object(clip, "hold_for"), \
+                    tempconfig({"dry_run": True, "save_last_frame": True, "quality": "low_quality", "frame_rate": 5, "media_dir": media, "disable_caching": True, "verbosity": "ERROR", "progress_bar": "none"}):
+                scene = getattr(clip, name)()
+                scene.render()
+                shown = {id(member) for mobject in scene.mobjects for member in mobject.get_family()}
+                self.assertTrue(sources)
+                self.assertEqual([], [transition_id for transition_id, glyph in sources if id(glyph) in shown and max(glyph.get_fill_opacity(), glyph.get_stroke_opacity()) > 0.05])
 
 
 if __name__ == "__main__":

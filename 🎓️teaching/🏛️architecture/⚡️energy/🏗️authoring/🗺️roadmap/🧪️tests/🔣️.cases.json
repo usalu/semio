@@ -1,6 +1,7 @@
 {
   "version": 1,
   "scene": "Beat1_Fahrplan",
+  "card": {"CARD_HEIGHT": 2.7, "ROW_Y": 0.6, "PICTOGRAM_HEIGHT": 0.82, "name_half_height": 0.14, "symbols_rise": 0.25, "top": 2.6, "bottom": -2.4},
   "frame_span": 13.4,
   "videos": [
     {

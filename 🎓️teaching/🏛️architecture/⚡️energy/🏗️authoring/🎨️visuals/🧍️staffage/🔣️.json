@@ -925,6 +925,17 @@
       "thermalSpanK": 78,
       "scale": 50
     },
+    "demand-practice-shower": {
+      "asset": "shower-head",
+      "clip": "turn-on-and-run",
+      "view": "thermal",
+      "environment": "office-neutral",
+      "fps": 15,
+      "viewpoint": "elevation",
+      "theme": "dark",
+      "thermalSpanK": 25,
+      "scale": 50
+    },
     "shared-boiler-heating-cycle": {
       "asset": "gas-boiler",
       "clip": "heating-cycle",

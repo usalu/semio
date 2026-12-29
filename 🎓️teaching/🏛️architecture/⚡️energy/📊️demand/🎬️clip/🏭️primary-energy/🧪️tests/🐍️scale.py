@@ -44,19 +44,19 @@ class Scale(unittest.TestCase):
             calls.append((cast, kwargs["unit"]))
             return Rectangle(width=0.2, height=0.2)
         house = {"bottom_left": np.array([0.0, 0.0, 0.0]), "center": np.array([1.0, 0.0, 0.0]), "w_height": 1.8,
-                 "level_1": Rectangle(width=2.0, height=0.1).move_to(np.array([1.0, 0.9, 0.0])), "x_r": 2.0}
+                 "level_1": Rectangle(width=2.0, height=0.1).move_to(np.array([1.0, 0.9, 0.0])), "x_l": 0.1, "x_r": 2.0}
         with patch.object(SCENE, "staffage", side_effect=draw), patch.object(SCENE, "staffage_motion", side_effect=draw):
-            SCENE._furnish(house, 0.75, -0.3, 0.3)
-        self.assertEqual([cast for cast, _ in calls], ["shared-radiator-front-winter", "shared-person-winter"])
+            SCENE._furnish(house, -0.3)
+        self.assertEqual([cast for cast, _ in calls], ["shared-radiator-winter", "shared-person-winter"])
         for _, unit in calls:
             self.assertAlmostEqual(unit, VECTORS["unit"])
 
     def test_scene_separates_the_upstream_scale(self):
         source = (HERE.parent / "🐍️.py").read_text(encoding="utf-8")
         self.assertIn("Vorkette: eigener Maßstab", source)
-        self.assertIn("_derrick(np.array([-6.1, G]), upstream_metre)", source)
-        self.assertIn("_power_plant(np.array([-4.45, G]), upstream_metre)", source)
-        self.assertIn("_boiler(np.array([annex_x, G, 0.0]), metre)", source)
+        self.assertIn("_derrick(np.array([-6.1, ground_y]), upstream_metre)", source)
+        self.assertIn("_power_plant(np.array([-4.45, ground_y]), upstream_metre)", source)
+        self.assertIn("_boiler(np.array([annex_x, ground_y, 0.0]), metre)", source)
         self.assertIn("room_metre(hs[\"w_height\"] / 2)", source)
 
     def test_boiler_mounting_uses_floor_datum_and_catalog_bracket(self):
@@ -83,7 +83,7 @@ class Scale(unittest.TestCase):
                 self.assertAlmostEqual(recorded[0][1] + unit * mount["bracketLocalM"],
                                        floor + unit * mount["bracketHeightM"])
 
-    def test_front_radiator_uses_the_floor_origin(self):
+    def test_side_radiator_hangs_on_the_window_wall_from_the_floor_origin(self):
         mount = VECTORS["mounting"]
         floor, unit = mount["cases"][0]["floorY"], mount["cases"][0]["unit"]
         calls = []
@@ -91,12 +91,13 @@ class Scale(unittest.TestCase):
             calls.append((cast, kwargs["anchor"]))
             return Rectangle(width=0.2, height=0.2)
         house = {"bottom_left": np.array([0.0, floor, 0.0]), "center": np.array([1.0, 0.0, 0.0]), "w_height": 2 * VECTORS["roomHeight"],
-                 "level_1": Rectangle(width=2.0, height=0.1).move_to(np.array([1.0, floor + VECTORS["roomHeight"], 0.0])), "x_r": 2.0}
+                 "level_1": Rectangle(width=2.0, height=0.1).move_to(np.array([1.0, floor + VECTORS["roomHeight"], 0.0])), "x_l": 0.1, "x_r": 2.0}
         with patch.object(SCENE, "staffage", side_effect=draw), patch.object(SCENE, "staffage_motion", side_effect=draw):
-            SCENE._furnish(house, 0.75, -0.3, 0.3)
+            SCENE._furnish(house, -0.3)
         oracle = Rectangle(width=unit, height=unit).move_to(np.array([0.0, floor + unit / 2, 0.0]))
-        self.assertEqual(calls[0][0], "shared-radiator-front-winter")
+        self.assertEqual(calls[0][0], "shared-radiator-winter")
         self.assertAlmostEqual(calls[0][1][1], oracle.get_bottom()[1] + unit * mount["radiatorOriginM"])
+        self.assertAlmostEqual(calls[0][1][0], house["x_l"] + 0.02)
 
 
 if __name__ == "__main__":

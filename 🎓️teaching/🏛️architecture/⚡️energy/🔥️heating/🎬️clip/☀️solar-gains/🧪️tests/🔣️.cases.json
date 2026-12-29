@@ -57,11 +57,11 @@
   "hauptOverlap": {
     "sceneClass": "Beat8_Hauptgleichung",
     "required": [
-      "_wipe(self, tokens, labs, unit_head)",
+      "_wipe(self, tokens, words, labs, unit_head)",
       "FadeOut(intro)",
-      "fit_band(store_stack",
-      "mass_block = VGroup(VGroup(row2, box2), legend).arrange(RIGHT",
-      "Gespeicherte Wärme $Q = m \\cdot c \\cdot \\Delta\\theta$"
+      "_wipe(self, track, bar, chain, axis, heads)",
+      "FadeOut(chart), FadeOut(row), FadeOut(box)",
+      "das Produkt aus seiner Masse $m$, der Wärmekapazität $c$ und dem Temperaturanstieg $\\Delta\\theta$"
     ],
     "forbidden": [
       "stage.transition(\"heating.solar-gains.main.tokens-into-formula\"",
@@ -69,7 +69,8 @@
       "row2.next_to(store_note, DOWN, buff=0.5).set_x(-3.0)",
       "Die gespeicherte Wärme $Q$ ist Masse",
       "stray = [m for m in (tokens, *tokens)",
-      "mass_row = VGroup(VGroup(row2, box2), legend).arrange(RIGHT"
+      "mass_row = VGroup(VGroup(row2, box2), legend).arrange(RIGHT",
+      "store_note.next_to(chain"
     ],
     "wipeLeafOpacity": 0.0,
     "wipeSymbols": [
@@ -77,6 +78,37 @@
       "A",
       "g_{\\perp}"
     ]
+  },
+  "factorSection": {
+    "description": "The picture of the main equation: every factor has a drawn part and a free spot for its symbol, all rays are parallel at 20 degrees and only those below the overhang and above the inner sill edge enter, the raised blind is just its head box, and the picture stays left of the columns.",
+    "factors": ["g", "a", "gval", "ff", "fw", "fs", "fsh"],
+    "elevationDeg": 20.0,
+    "columnsLeft": -1.4,
+    "frameLeft": -7.0,
+    "formulaBottom": 1.95,
+    "captionTop": -2.6,
+    "raisedOverWindow": 0.2
+  },
+  "sunRay": {
+    "description": "A sun ray fades in at its sun side for every direction: the gradient runs along the ray.",
+    "directions": [[0.94, -0.34], [-0.94, -0.34], [0.5, -0.87]]
+  },
+  "sill": {
+    "description": "A ray that would leave the wall below the inner sill edge lands on the sill board, never inside the wall.",
+    "x_w": 0.9,
+    "y_f": -1.95,
+    "s": 1.3,
+    "elevationsDeg": [60.0, 40.0, 20.0]
+  },
+  "roomDay": {
+    "description": "Room temperature of the repeating sunny day in light and heavy construction, against an ODE solver: the heavy room swings less, peaks later and is the warmer one at night.",
+    "toleranceK": 0.03,
+    "nightHour": 23.0
+  },
+  "storage": {
+    "description": "Heat stored in the concrete floor of the example room for a rise of 2 K.",
+    "massKg": 9600.0,
+    "heatMJ": 19.2
   },
   "physics": {
     "lossW": {

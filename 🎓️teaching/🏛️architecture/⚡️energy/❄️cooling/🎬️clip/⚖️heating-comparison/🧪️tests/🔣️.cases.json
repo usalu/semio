@@ -11,7 +11,7 @@
     "centre_tolerance": 0.05
   },
   "beams": {
-    "required": "sun_beams(house, ELEV_",
+    "required": "sun_beams(_sunlit(house, ELEV_",
     "forbid": [
       "sun_rays(SUN_C",
       "def _beams("
@@ -91,7 +91,8 @@
       33.5,
       35.0
     ],
-    "panelClear": 0.05
+    "panelClear": 0.05,
+    "panelDuctGap": 0.2
   },
   "narration": {
     "required": [
@@ -116,5 +117,14 @@
     "forbidden": "walker = staffage_motion(\"heating-internal-gains-passer-by-night\"",
     "cast": "heating-internal-gains-passer-by-night",
     "stillUpdaterCount": 0
+  },
+  "summerHeat": {
+    "beat": "Beat2_SummerOverheat",
+    "forbid": [
+      "loss_streams",
+      "_loss_tracks("
+    ],
+    "clearance": 0.02,
+    "turns": 5
   }
 }

@@ -80,6 +80,40 @@ class CalcWindowTest(unittest.TestCase):
         self.assertLess(g["roofLocalPeak"] + g["houseDy"], V.SAFE_TOP + 0.3)
         self.assertGreater(g["leftEdge"] + g["houseDx"] - 0.54, V.SAFE_LEFT - 0.2)
 
+    def test_plant_labels_keep_clear_of_walls_and_the_boiler_stands_on_the_floor(self):
+        """Language-agnostic: the basement label keeps its gap to wall and tank, the boiler stands on its base."""
+        house, case = _clip()._plant_house(), CASES["plantLabels"]
+        label, floor = house["labels"][2], float(house["cellar"].get_bottom()[1])
+        self.assertGreaterEqual(float(label.get_left()[0] - house["cellar"].get_left()[0]), case["minGap"])
+        self.assertGreaterEqual(float(house["store"].get_left()[0] - label.get_right()[0]), case["minGap"])
+        self.assertAlmostEqual(float(house["plinth"].get_bottom()[1]), floor, places=6)
+        self.assertLessEqual(float(house["boiler"].get_bottom()[1]) - floor, case["boilerFloorGap"])
+
+    def test_heated_shell_follows_the_house_and_crosses_neither_roof_nor_flue(self):
+        """Language-agnostic: the dashed heated envelope runs along the warm room, the outer wall faces and the slab, stays out of the roof section and stops at the flue."""
+        clip, case = _clip(), CASES["heatedShell"]
+        house, tol = clip._plant_house(), case["tolerance"]
+        track = np.array(clip._heated_shell(house))[:, :2]
+        slab, flue = house["walls"][-1], house["chimney"][0]
+        left, right, bottom, top = (float(v) for v in (slab.get_left()[0], slab.get_right()[0], slab.get_bottom()[1], house["room"].get_top()[1]))
+        for piece in house["walls"]:
+            self.assertGreaterEqual(float(piece.get_left()[0]), left - tol)
+            self.assertLessEqual(float(piece.get_right()[0]), right + tol)
+        self.assertTrue(np.allclose([track[:, 0].min(), track[:, 0].max(), track[:, 1].min(), track[:, 1].max()], [left, right, bottom, top], atol=tol))
+        self.assertTrue(np.allclose([track[0, 1], track[-1, 1]], top, atol=tol))
+        self.assertGreaterEqual(track[0, 0] - float(flue.get_right()[0]), case["minGapToFlue"])
+        self.assertGreaterEqual(float(flue.get_left()[0]) - track[-1, 0], case["minGapToFlue"])
+        roof = np.array(house["roof_outline"])[:, :2]
+        _, _, _, eave_r, ridge, eave_l = roof
+        for a, b in zip(track, track[1:]):
+            for x, y in np.linspace(a, b, 60):
+                eave = eave_l if x < ridge[0] else eave_r
+                underside = eave[1] + (ridge[1] - eave[1]) * (x - eave[0]) / (ridge[0] - eave[0])
+                self.assertLessEqual(y, underside + case["maxDistanceToHouseEdge"], (x, y))
+        polygon = np.array(house["roof"].get_vertices())[:, :2]
+        for corner in roof:
+            self.assertLess(np.linalg.norm(polygon - corner, axis=1).min(), tol)
+
     def test_anlagen_label_rows_keep_clear_of_fraction_ink(self):
         """Language-agnostic: the name of a row clears its own formula ink and the formula ink of the row below."""
         rows = CASES["anlagenRows"]
@@ -324,7 +358,7 @@ class EnergyNumbersTest(unittest.TestCase):
         text = SOURCE.read_text(encoding="utf-8")
         self.assertIn(f"XA, XB, BW = {case['xa']}, {case['xb']}, {case['barWidth']}", text)
         body = _body(text, "UltimateEnergyBalance")
-        for needle in ("GrowFromEdge(bar_l, DOWN)", "GrowFromEdge(bar_g, UP)", "GrowFromEdge(bar_h, DOWN)",
+        for needle in ("_rise(bar_l)", "GrowFromEdge(bar_g, UP)", "_rise(bar_h)",
                        "_home(np.array([-0.4, -0.35, 0.0]), 1.2, radiator=False)"):
             self.assertIn(needle, body)
 
@@ -335,6 +369,58 @@ class VentilationFlowTest(unittest.TestCase):
         body = _body(text, CASES["ventilationFlow"]["scene"])
         for needle in CASES["ventilationFlow"]["required"]:
             self.assertIn(needle, body)
+
+    def test_casement_turns_into_the_room(self):
+        calc, case = _clip(), CASES["swing"]
+        house = calc._house(np.array([0.0, 0.0, 0.0]), 1.0)
+        window = house["windows"][1]
+        reach = lambda: max(float(v[0]) for v in window["sash"][0].get_vertices())
+        closed = reach()
+        animation = calc._swing_open(window, case["fraction"])
+        animation.begin()
+        animation.interpolate(0.5)
+        half = reach()
+        animation.interpolate(1.0)
+        animation.finish()
+        self.assertGreater(half, closed)
+        self.assertGreater(reach(), half)
+        self.assertGreater(reach() - closed, case["minimumSwingOverWall"] * window["wall"])
+
+    def test_air_streams_end_before_the_sofa(self):
+        calc, V, case = _clip(), importlib.import_module(VISUALS), CASES["streams"]
+        for scale, inside in case["houses"]:
+            house = calc._house(np.array([0.0, 0.0, 0.0]), scale)
+            window = house["windows"][1]
+            out, inflow = calc._exchange_paths({"x": window["x"], "lo": window["sill"], "hi": window["lintel"]}, inside=inside)
+            sofa = house["x_l"] + case["sofaM"] * V.room_metre(house["storey_height"])
+            for path in (*out, *inflow):
+                self.assertLess(max(p[0] for p in path.points), sofa)
+
+
+class LossToYearTest(unittest.TestCase):
+    def test_temperature_span_stands_between_the_houses(self):
+        calc, case = _clip(), CASES["temperatureSpan"]
+        span = calc._temperature_span(np.array(case["center"]))["group"]
+        self.assertGreater(float(span.get_left()[0]), -case["gapHalf"])
+        self.assertLess(float(span.get_right()[0]), case["gapHalf"])
+        self.assertGreaterEqual(float(span.get_bottom()[1]), case["center"][1])
+
+    def test_strongly_coloured_days_add_up_to_the_degree_days(self):
+        calc, case = _clip(), CASES["countedDays"]
+        theta = calc._year_theta_e()
+        strong = theta < calc._THETA_HG
+        self.assertAlmostEqual(float(np.sum(np.where(strong, calc._THETA_I - theta, 0.0))), case["gt"], delta=case["tolerance"])
+        self.assertIn("fill_opacity=0.55 if heating[", _body(SOURCE.read_text(encoding="utf-8"), "Scene2"))
+
+    def test_balance_split_follows_the_losses_and_gains(self):
+        calc, case = _clip(), CASES["balanceSplit"]
+        np.testing.assert_allclose(calc._PHI_T / np.sum([calc._PHI_T, calc._PHI_V]), case["lossShareT"], rtol=1e-3)
+        np.testing.assert_allclose(calc._Q_SOL / np.sum([calc._Q_SOL, calc._Q_INT]), case["gainShareS"], rtol=1e-3)
+
+    def test_balance_heater_is_the_side_view_under_the_window(self):
+        body = _body(SOURCE.read_text(encoding="utf-8"), "UltimateEnergyBalance")
+        self.assertIn('furnish("shared-radiator-winter", metre, floor_y, left=float(house["x_l"]))', body)
+        self.assertNotIn("thermostat-front", body)
 
 
 if __name__ == "__main__":

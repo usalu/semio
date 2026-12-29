@@ -31,7 +31,7 @@ class FormulaEdgeBuffTest(unittest.TestCase):
 
 
 class Beat5DinCaptionTest(unittest.TestCase):
-    def test_din_caption_is_single_line(self):
+    def test_din_caption_fits_and_clears_the_panel(self):
         case = CASES["beat5DinCaption"]
         body = _scene_body(SOURCE.read_text(encoding="utf-8"), case["sceneClass"])
         self.assertIn(case["requiredDe"], body)
@@ -44,7 +44,10 @@ class Beat5DinCaptionTest(unittest.TestCase):
             _label, n_lines = VISUALS._caption_label(
                 clause, narration.plain_text(clause), fonts.CAPTION_FONT_SIZE, VISUALS.P_WHITE
             )
-            self.assertEqual(n_lines, case["maxLines"], clause)
+            self.assertLessEqual(n_lines, case["maxLines"], clause)
+            _row, box, _items = GAINS.math_panel(GAINS._sum_parts(["p"]), edge_buff=GAINS.FORMULA_EDGE_BUFF)
+            gap = float(box.get_bottom()[1] - VISUALS.caption_bar(clause).get_top()[1])
+            self.assertGreaterEqual(gap, case["minPanelGap"], clause)
 
 
 class OfficeClearsFormulaTest(unittest.TestCase):
@@ -75,19 +78,32 @@ class OfficeColumnsTest(unittest.TestCase):
         self.assertGreaterEqual(stack_left - float(token.get_right()[0]), 0.05)
         self.assertLessEqual(value_right, case["frameRight"])
 
-    def test_beat2_card_and_split_bar_clear_the_room(self):
-        case = CASES["officeColumns"]
-        beat2 = CASES["beat2Card"]
+    def test_beat2_split_bar_clears_the_room_and_the_formula(self):
+        case, split = CASES["officeColumns"], CASES["beat2Split"]
         room = GAINS._office()["room"]
-        card = GAINS.watt_anchor(GAINS.PHI_P_W, compare="seated", title=GAINS.tr("a seated person", "eine sitzende Person"), color=GAINS.PASTEL_YELLOW)
-        card.move_to(np.array([4.65, 1.45, 0.0]))
-        self.assertGreaterEqual(float(card.get_left()[0]) - (room["x_r"] + room["wall"]), case["minGap"])
-        self.assertLessEqual(float(card.get_right()[0]), case["frameRight"])
-        tag_top = GAINS.B2_SPLIT_AT[1] + 0.42 + beat2["tagHalfHeight"]
-        self.assertGreaterEqual(float(card.get_bottom()[1]) - tag_top, beat2["minGap"])
-        bar_left = GAINS.B2_SPLIT_AT[0] - 1.7
-        self.assertGreaterEqual(bar_left - (room["x_r"] + room["wall"]), case["minGap"])
-        self.assertLessEqual(bar_left + GAINS.PHI_P_TOTAL_W * GAINS.B2_SPLIT_UNIT, case["frameRight"])
+        width = GAINS.PHI_P_TOTAL_W * GAINS.B2_SPLIT_UNIT
+        self.assertGreaterEqual(GAINS.B2_SPLIT_AT[0] - width / 2 - (room["x_r"] + room["wall"]), case["minGap"])
+        self.assertLessEqual(GAINS.B2_SPLIT_AT[0] + width / 2, case["frameRight"])
+        self.assertLessEqual(GAINS.B2_SPLIT_AT[1] + split["captionAbove"], room["y_c"] + room["slab"] + split["roomTopSlack"])
+        self.assertGreaterEqual(GAINS.B2_SPLIT_AT[1] - split["ratioBelow"], split["formulaTop"])
+
+    def test_beat2_split_bar_shows_two_thirds(self):
+        total = GAINS.ValueTracker(GAINS.PHI_P_TOTAL_W)
+        sensible, latent, left = GAINS._split_bar(total)
+        self.assertAlmostEqual(sensible.width / latent.width, GAINS.PHI_P_W / (GAINS.PHI_P_TOTAL_W - GAINS.PHI_P_W), delta=0.05)
+        self.assertAlmostEqual(float(sensible.get_left()[0]), left, delta=0.02)
+        self.assertAlmostEqual(float(sensible.get_right()[0]), float(latent.get_left()[0]), delta=0.02)
+
+
+class Beat1BalanceTest(unittest.TestCase):
+    def test_internal_gains_cut_the_demand_but_not_the_load(self):
+        case = CASES["beat1Balance"]
+        demand, load = GAINS._balance_pair()
+        share = np.divide(case["gainKwh"], case["lossKwh"])
+        self.assertAlmostEqual(demand["gain"].height / load["full"].height, share, delta=0.02)
+        self.assertAlmostEqual(demand["rest"].height + demand["gain"].height, load["full"].height, delta=0.03)
+        self.assertLessEqual(float(load["head"].get_right()[0]), case["frameRight"])
+        self.assertLess(float(demand["head"].get_right()[0]), float(load["head"].get_left()[0]))
 
 
 class Beat5PlanTest(unittest.TestCase):

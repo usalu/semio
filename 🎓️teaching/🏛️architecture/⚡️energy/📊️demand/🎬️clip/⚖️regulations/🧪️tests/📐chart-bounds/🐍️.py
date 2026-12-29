@@ -23,9 +23,10 @@ class MonthlyChartBoundsTest(unittest.TestCase):
         """🧱 _cell uses inset month centres and CHART_Y_SCALE heights."""
         text = SOURCE.read_text(encoding="utf-8")
         case = CASES["source"]
-        for needle in (case["monthFx"], case["inset"], case["yScale"], case["cellFx"], case["cellH"]):
+        for needle in (case["monthFx"], case["inset"], case["yScale"], case["cellFx"], case["cellH"], case["axisFx"]):
             self.assertIn(needle, text)
         self.assertNotIn(case["forbidOld"], text)
+        self.assertNotIn(case["forbidSecondAxis"], text, "curves, cursor and areas share the inset month axis of the bars")
 
     def test_every_bar_corner_lies_inside_axes(self):
         """📏 Third-party: Jan…Dec Q_l/Q_g/full bar edges stay within [0, W] × [0, H·scale]."""
@@ -40,6 +41,9 @@ class MonthlyChartBoundsTest(unittest.TestCase):
                 right = cx + side * g["subDx"] + width / 2
                 self.assertGreaterEqual(left, -g["epsilon"], msg=f"month {i} side {side}")
                 self.assertLessEqual(right, g["chartW"] + g["epsilon"], msg=f"month {i} side {side}")
+            if i:
+                gap = (fx - _month_center_fx(i - 1, chart_w=g["chartW"], sub_w=g["subW"], sub_dx=g["subDx"], full_w=g["fullW"], inset=g["inset"])) * g["chartW"]
+                self.assertGreater(gap, 2 * g["subDx"] + g["subW"], msg=f"the pair of month {i} touches the pair before it")
             max_top = max(max_top, 1.0 * g["chartH"] * g["yScale"])
         self.assertLessEqual(max_top, g["chartH"] + g["epsilon"])
         self.assertTrue(np.isclose(g["yScale"], 0.90))

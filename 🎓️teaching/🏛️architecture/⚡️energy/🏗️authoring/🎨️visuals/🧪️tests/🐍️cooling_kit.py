@@ -139,6 +139,17 @@ class GroundHazeAirTest(unittest.TestCase):
         self.assertLess(float(air.get_top()[1]), float(house["roof_peak"][1]))
         self.assertAlmostEqual(float(air.get_bottom()[1]), float(house["bottom_left"][1]) + 0.02, delta=CASES["air"]["tolerance"])
 
+    def test_house_interior_reaches_the_roof_underside_everywhere(self):
+        """🌡️ The tint polygon ends on the underside of the drawn roof at every x between the inner wall faces, so no dark wedge stays under the eaves."""
+        house = detailed(1.2)
+        air = VISUALS.house_interior(house)
+        self.assertEqual(air.get_fill_opacity(), 0.0)
+        roof = house["roof"][0].get_vertices()[:6]
+        lower = roof[np.argsort(roof[3:, 0]) + 3]
+        top = air.get_vertices()[1:4]
+        xs = np.linspace(house["x_l"], house["x_r"], 25)
+        np.testing.assert_allclose(np.interp(xs, top[:, 0], top[:, 1]), np.interp(xs, lower[:, 0], lower[:, 1]), atol=1e-6)
+
     def test_sun_corona_has_halo_ticks_and_disc(self):
         sun = VISUALS.sun_corona(np.array([1.0, 2.0, 0.0]), scale=0.5, ticks=12)
         self.assertEqual(len(sun.ticks), 12)

@@ -1,0 +1,14 @@
+{
+  "source": {"center": [-2.0, -1.0], "width": 0.6, "height": 0.4},
+  "target": {"center": [1.5, 0.5], "width": 1.1, "height": 0.4},
+  "runTime": 1.0,
+  "tolerance": 0.000001,
+  "cases": [
+    {"alpha": 0.0, "at": "source", "level": 1.0},
+    {"alpha": 0.25, "at": "source", "level": 0.5},
+    {"alpha": 0.45, "at": "source", "level": 0.028},
+    {"alpha": 0.5, "at": "target", "level": 0.0},
+    {"alpha": 0.75, "at": "target", "level": 0.5},
+    {"alpha": 1.0, "at": "target", "level": 1.0}
+  ]
+}

@@ -5,9 +5,10 @@
   },
   "beat5DinCaption": {
     "sceneClass": "Beat5_SummeUndDichte",
-    "maxLines": 1,
-    "requiredDe": "Tabellarisch in DIN/TS 18599-10 — über die Heizperiode wird daraus $Q_{\\mathrm{i}}$.",
-    "requiredEn": "Tabulated in DIN/TS 18599-10 — over the heating season it becomes $Q_{\\mathrm{i}}$.",
+    "maxLines": 2,
+    "minPanelGap": 0.2,
+    "requiredDe": "Solche Werte stehen in DIN TS 18599 Teil 10. Über die ganze Heizperiode wird aus diesem Wärmestrom dann die Energie $Q_{\\mathrm{i}}$.",
+    "requiredEn": "Such values are tabulated in DIN/TS 18599-10. Over the whole heating season this heat flow then becomes the energy $Q_{\\mathrm{i}}$.",
     "forbiddenDe": "Diese spezifische Last"
   },
   "officeClearsFormula": {
@@ -23,9 +24,18 @@
     "valueWidth": 1.1,
     "frameRight": 6.8
   },
-  "beat2Card": {
-    "tagHalfHeight": 0.16,
-    "minGap": 0.05
+  "beat2Split": {
+    "description": "The bar of a seated person's 120 W stands beside the room at the room's height: its caption stays under the room's top edge, the ratio below it above the formula band.",
+    "captionAbove": 1.3,
+    "ratioBelow": 1.45,
+    "roomTopSlack": 0.0,
+    "formulaTop": -1.15
+  },
+  "beat1Balance": {
+    "description": "Two bars beside the winter house: the demand after DIN V 4108-6 loses the internal gains, the heating load after DIN EN 12831-1 keeps the whole loss; the slices follow the yearly numbers of the running example.",
+    "lossKwh": 15960.0,
+    "gainKwh": 2000.0,
+    "frameRight": 6.9
   },
   "beat5Plan": {
     "description": "Below the density formula's top edge the plan stays left of the panel; above it the plan may use the full width.",

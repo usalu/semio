@@ -185,7 +185,8 @@ class HeatingStaffage(unittest.TestCase):
             self.assertGreaterEqual(x0, house["x_l"])
             self.assertLessEqual(x1, house["x_r"])
 
-    def test_fundamentals_stage_shelf_sits_behind_the_occupant_clear_of_the_radiator(self):
+    def test_fundamentals_stage_shelf_stands_in_the_next_room_against_the_partition(self):
+        """📚 The radiator hangs in side view on the partition, so the shelf stands behind that partition, inside the frame and clear of every flow path."""
         case = CASES["staffage"]["fundamentals"]
         fundamentals = clip("🧲️fundamentals")
         stage = fundamentals._stage()
@@ -195,9 +196,10 @@ class HeatingStaffage(unittest.TestCase):
         self.assertAlmostEqual(y1 - y0, dims["heightM"] * metre, delta=0.02)
         self.assertAlmostEqual(y0, fundamentals.FLOOR_Y, delta=0.02)
         self.assertLess(y1, fundamentals.CEIL_Y)
-        self.assertGreaterEqual(x0, fundamentals.ROOM_X0)
-        self.assertLessEqual(x1, fundamentals.RADIATOR[0] + 0.02)
-        self.assertLess(x1, fundamentals.RAD_EMIT[0])
+        self.assertGreater(x0, -7.11)
+        self.assertLessEqual(x1, fundamentals.ROOM_X0 - fundamentals.PARTITION)
+        self.assertLess(fundamentals.ROOM_X0, fundamentals.RADIATOR[2])
+        self.assertLess(fundamentals.RADIATOR[2], min(start[0] for start, _end in fundamentals.INNER_RAYS))
 
     def test_fundamentals_summary_tags_clear_the_ceiling_and_the_standard_fits_beside_the_heading(self):
         case = CASES["staffage"]["fundamentals"]

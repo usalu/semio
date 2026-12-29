@@ -211,8 +211,13 @@
     ],
     "allowed": {
       "⚡️energy/❄️cooling/🎬️clip/⚖️heating-comparison/🐍️.py::_room_thermometer": "chart: comfort band and limit line drawn on the scale of the catalog-style thermometer glyph, not a freestanding object",
-      "⚡️energy/🔥️heating/🎬️clip/🧱️conduction/🐍️.py::_brick_block": "section-material study: two adjoining masonry wall regions with four mortar courses; temperature trackers recolour the control volumes before the microscopic heat-transfer lens, not a freestanding brick object",
-      "⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py::_window_wall": "structure: wall opening of the building section",
+      "⚡️energy/🔥️heating/🎬️clip/🧱️conduction/🐍️.py::_brick_pair": "physics diagram: two bodies in contact whose colour is the solution of the heat equation, no brick drawing",
+      "⚡️energy/🔥️heating/🎬️clip/🧱️conduction/🐍️.py::_lattice": "diagram: bonded atoms and springs of the micro lattice",
+      "⚡️energy/🔥️heating/🎬️clip/🌬️convection/🐍️.py::_exchanger": "diagram: counterflow section of two air paths and the plate between them for the heat-recovery factor, no device drawing",
+      "⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py::stairs": "chart: falling columns of the solar equation after every factor, not a staircase",
+      "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py::_resistance_table": "table: names, d / λ and resistances of the wall layers, no object",
+      "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py::_unit_tile": "diagram: one square metre of layered wall as an oblique block for the definition of the U-value",
+      "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py::_facade_window": "facade elevation at 0.27 units per metre: schematic window of the area calculation, no catalog view at this size",
       "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py::_lattice": "diagram: bonded and free particles of the physics lens",
       "⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py::person_bars": "chart: bar chart of person heat outputs",
       "⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py::_beam": "diagram: a straight light ray of the physics lens, not a structural beam",
@@ -363,9 +368,19 @@
       "coords_to_point"
     ],
     "allowed": {
+      "⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py::Beat8_Hauptgleichung.construct": "chart: factor columns, storage figures and room-temperature curves; the window comes from the shared section glyphs",
+      "⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py::_factor_section": "structure: layered wall, floor and roof section around the shared window and blind glyphs",
+      "⚡️energy/🔥️heating/🎬️clip/☀️solar-gains/🐍️.py::_frame_detail": "elevation detail: glazing bead, handle and glare lines on the frame of the area calculation, no catalog view",
+      "⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py::Scene4.construct": "chart: gain and loss curves of a winter day and the bars of the used gains",
+      "⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py::_ground": "structure: ground section with soil layers and snow cover, no catalog object",
+      "⚡️energy/🔥️heating/🎬️clip/🧱️conduction/🐍️.py::Beat6_Waermebruecken.construct": "section detail: wall corner, balcony slab and their plan drawn as layered cut material for the thermal-bridge calculation, no catalog object",
+      "⚡️energy/🔥️heating/🎬️clip/🧱️conduction/🐍️.py::_pore_pair": "physics diagram: small pores and one large cavity between a warm and a cold face, no catalog object",
       "⚡️energy/❄️cooling/🎬️clip/💧️transmission-humidity/🐍️.py::_wall_strip": "section detail: layers of the example wall drawn as cut material with air pockets in the insulation, a build-up section not a catalog object",
       "⚡️energy/❄️cooling/🎬️clip/👥️internal-gains/🐍️.py::Beat2_HumanFactor.construct": "chart: activity scale with axis line, ticks and data dots",
-      "⚡️energy/🌬️ventilation/🎬️clip/🪟️natural/🐍️.py::Beat4_Auftrieb.construct": "diagram: stack-effect schematic with a stairwell shaft, vent openings and pressure arrows; the room itself is the shared real section",
+      "⚡️energy/🌬️ventilation/🎬️clip/📦️volume/🐍️.py::_pf_house": "structure: closed wall, floor and roof construction of the shared house section, cut around the shared windows",
+      "⚡️energy/🌬️ventilation/🎬️clip/🪟️natural/🐍️.py::_roof_shaft": "structure: exhaust shaft through the roof section with grille, shaft walls and rain cap on posts, no catalog object",
+      "⚡️energy/🌬️ventilation/🎬️clip/🪟️natural/🐍️.py::_wall_vent": "structure: louvred supply vent filling its opening in the wall section, no catalog object",
+      "⚡️energy/📊️demand/🎬️clip/⚡️demand-power/🐍️.py::_card": "chart: titled card with a small year curve read as a height or as an area, no object",
       "⚡️energy/📊️demand/🎬️clip/🏷️certificate/🐍️.py::_document": "diagram: certificate card with header band and ruled lines, a UI card not a paper object",
       "⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py::Beat7_SensibelLatent.construct": "diagram: fade-out group of the psychrometric chart parts, no new object",
       "🎯️optimization/🎬️clip/⚖️index/🐍️.py::Board._build": "chart: score rows and rank badges of the index board",
@@ -576,6 +591,7 @@
       "⚡️energy/🔥️heating/🎬️clip/🧮️calculation/🐍️.py": "vertical",
       "⚡️energy/🔥️heating/🎬️clip/🧱️conduction/🐍️.py": "vertical",
       "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py": "vertical",
+      "⚡️energy/🔥️heating/🎬️clip/🧪️architecture/🐍️.py": "vertical",
       "⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py": "vertical",
       "🎯️optimization/🎬️clip/⚖️index/🐍️.py": "vertical",
       "🎯️optimization/🎬️clip/🎨️visuals/🏠️room/🐍️.py": "vertical",
@@ -646,11 +662,16 @@
         "seated-office-worker": "typing posture is bilaterally symmetric; mirror only turns the second worker to face the window wall",
         "standing-adult": "bilaterally symmetric adult; mirror only turns the colleague to face the seated workers, nothing held"
       },
-      "⚡️energy/🌬️ventilation/🎬️clip/❓️need/🐍️.py": {
-        "standing-adult": "bilaterally symmetric adult; mirror only turns the occupant to face the other way, nothing held"
+      "⚡️energy/🌬️ventilation/🎬️clip/⚙️mechanical/🐍️.py": {
+        "standing-adult": "bilaterally symmetric adult; mirror only turns the occupant to face the room and its supply opening, nothing held"
+      },
+      "⚡️energy/🌬️ventilation/🎬️clip/🪟️natural/🐍️.py": {
+        "standing-adult": "bilaterally symmetric adult; mirror only turns the occupant to face the window, nothing held",
+        "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face into the room"
       },
       "⚡️energy/🌬️ventilation/🎬️clip/📦️volume/🐍️.py": {
-        "seated-office-worker": "typing posture is bilaterally symmetric; mirror only turns the worker to face the other way"
+        "seated-office-worker": "typing posture is bilaterally symmetric; mirror only turns the worker to face the other way",
+        "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face into the room"
       },
       "⚡️energy/🔥️heating/🎬️clip/🧲️fundamentals/🐍️.py": {
         "standing-adult": "bilaterally symmetric adult in the snow outside; mirror only turns the passer-by to face the house, nothing held"
@@ -663,6 +684,20 @@
       },
       "⚡️energy/🧲️physics/🎬️clip/🧲️fundamentals/🐍️.py": {
         "standing-adult": "room window and sun are on the left; mirror turns the occupant to face the glass"
+      },
+      "⚡️energy/📊️demand/🎬️clip/♨️system-losses/🐍️.py": {
+        "standing-adult": "bilaterally symmetric adult; mirror only turns the occupant at the right wall to face into the room, nothing held"
+      },
+      "⚡️energy/📊️demand/🎬️clip/🏷️certificate/🐍️.py": {
+        "standing-adult": "bilaterally symmetric adult; mirror only turns the tenant to face the certificate between the two readers, nothing held"
+      },
+      "⚡️energy/📊️demand/🎬️clip/🔁️recap/🐍️.py": {
+        "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face into the room"
+      },
+      "⚡️energy/📊️demand/🎬️clip/🧪️practice/🐍️.py": {
+        "shower-head": "shower rail hangs on the right wall of the bathroom; mirror turns the head into the room",
+        "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face the cold wall",
+        "standing-adult": "bilaterally symmetric adult; mirror only turns the tenant to face the landlord, nothing held"
       },
       "⚡️energy/📊️demand/🎬️clip/⚖️regulations/🐍️.py": {
         "seated-reader": "upright reader on a chair; the figure is bilaterally symmetric and mirror only turns the reader to face the bookshelf at the wall"

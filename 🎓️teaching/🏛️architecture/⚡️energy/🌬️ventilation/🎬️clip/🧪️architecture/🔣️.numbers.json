@@ -10,7 +10,7 @@
     "dischargeCoefficient": 0.6,
     "openingAreaM2": 0.1,
     "cases": [
-      {"id": "summer-night-low", "heightM": 2.5, "outdoorC": 18.0, "indoorC": 26.0, "densityDifference": 0.0324, "pressurePa": 0.795, "speedMS": 1.15, "flowM3H": 248.7},
+      {"id": "summer-night-low", "heightM": 2.5, "outdoorC": 18.0, "indoorC": 26.0, "densityDifference": 0.0324, "pressurePa": 0.795, "speedMS": 1.15, "flowM3S": 0.069, "flowM3H": 248.7},
       {"id": "summer-night-tall", "heightM": 4.4, "outdoorC": 18.0, "indoorC": 26.0, "densityDifference": 0.0324, "pressurePa": 1.399, "speedMS": 1.53, "flowM3H": 329.9},
       {"id": "winter-tall", "heightM": 4.4, "outdoorC": 0.0, "indoorC": 20.0, "densityDifference": 0.0882, "pressurePa": 3.806, "speedMS": 2.52, "flowM3H": 544.0}
     ]

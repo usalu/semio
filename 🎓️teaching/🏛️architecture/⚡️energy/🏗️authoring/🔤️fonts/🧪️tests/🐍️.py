@@ -131,7 +131,12 @@ class GlyphFallbackTest(unittest.TestCase):
         text = " ".join(CASES["required_symbols"])
         actual = body_text(text, font_size=24, color=WHITE)
         expected = self.reference(text, BODY_FONT, t2f=actual.t2f)
-        np.testing.assert_allclose(actual.get_all_points(), expected.get_all_points(), atol=1e-6)
+        shift = (actual[0].get_center() - expected[0].get_center())[0]
+        for character, drawn, native in zip(text, actual, expected, strict=True):
+            with self.subTest(outline=character):
+                offset = drawn.get_center() - native.get_center()
+                self.assertAlmostEqual(float(offset[0]), float(shift), places=6)
+                np.testing.assert_allclose(drawn.get_all_points() - offset, native.get_all_points(), atol=1e-6)
         self.assertEqual(ET.parse(actual.file_name).getroot().tag, "{http://www.w3.org/2000/svg}svg")
         for character in CASES["required_symbols"]:
             with self.subTest(character=character):

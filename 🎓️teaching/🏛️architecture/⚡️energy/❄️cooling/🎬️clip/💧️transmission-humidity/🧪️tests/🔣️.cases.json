@@ -44,5 +44,22 @@
     "chartRightLimit": 3.2,
     "barLeft": 3.6
   },
-  "textGap": 0.04
+  "textGap": 0.04,
+  "opaqueArea": {
+    "wallPieces": 4,
+    "roofSlopes": 2,
+    "scales": [1.0, 1.2]
+  },
+  "noonSun": {
+    "elevationDeg": 60.0,
+    "tracks": 5,
+    "targets": [[0.0, 1.0], [1.0, 0.5], [2.0, -0.5]]
+  },
+  "exchanger": {
+    "outdoorC": 32,
+    "roomC": 26,
+    "efficiency": 0.8,
+    "supplyC": 27.2,
+    "exhaustC": 30.8
+  }
 }

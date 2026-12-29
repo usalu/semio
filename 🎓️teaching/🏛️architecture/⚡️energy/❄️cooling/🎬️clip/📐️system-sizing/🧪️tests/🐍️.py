@@ -338,5 +338,35 @@ class SizingTextCollisions(unittest.TestCase):
         self.assertEqual(self.collisions("Beat3_IsolateAirflow"), [])
 
 
+class SizingFormulaGraphics(unittest.TestCase):
+    """🎯 Rings stay on their side of the fraction line and the balance stands on a foot under its beam."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sizing = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.📐️system-sizing.🐍️")
+
+    def test_rings_never_cross_the_fraction_line(self):
+        from manim import Line, Square, UP, VGroup
+
+        fraction = VGroup(Square(0.4).shift(0.25 * UP), Line([-1, 0, 0], [1, 0, 0]), Square(0.4).shift(-0.25 * UP))
+        rings = self.sizing.fraction_rings(fraction, {"top": (fraction[0], self.sizing.P_RED), "bottom": (fraction[2], self.sizing.P_CYAN)})
+        gap = CASES["rings"]["minGap"]
+        self.assertGreater(float(rings["top"].get_bottom()[1]), gap)
+        self.assertLess(float(rings["bottom"].get_top()[1]), -gap)
+        for key, term in (("top", fraction[0]), ("bottom", fraction[2])):
+            self.assertTrue(rings[key].get_left()[0] < term.get_left()[0] and term.get_right()[0] < rings[key].get_right()[0])
+
+    def test_balance_stand_joins_beam_and_foot(self):
+        import numpy as np
+
+        case, stand = CASES["balance"], self.sizing.balance_stand()
+        self.assertEqual(([*self.sizing.BALANCE_PIVOT[:2]], self.sizing.BALANCE_HALF), (case["pivot"], case["half"]))
+        self.assertAlmostEqual(float(stand.get_top()[1]), case["pivot"][1], delta=0.05)
+        self.assertAlmostEqual(float(stand.get_bottom()[1]), case["footY"], delta=0.01)
+        self.assertLess(float(stand[2].get_bottom()[1]) - float(stand[0].get_top()[1]), 0.01)
+        lowest = case["pivot"][1] - case["half"] * float(np.sin(case["maxTilt"])) - self.sizing.BALANCE_DROP - self.sizing.PAN_H
+        self.assertGreater(lowest, case["captionTopY"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -44,6 +44,8 @@ math_panel = _manim_module.math_panel
 math_readout = _manim_module.math_readout
 label_number = _manim_module.label_number
 highlight_param = _manim_module.highlight_param
+in_place = _manim_module.in_place
+fitted_staffage = _manim_module.fitted_staffage
 caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
 hold_for = _manim_module.hold_for
@@ -63,7 +65,9 @@ sun_rays = _manim_module.sun_rays
 shine = _manim_module.shine
 pulse_flashes = _manim_module.pulse_flashes
 thermometer_glyph = _manim_module.thermometer_glyph
-ripples = _manim_module.ripples
+window_opening = _manim_module.window_opening
+_scenery = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🏠️scenery.🐍️")
+daylight, glow, warm_top, ground_band = _scenery.daylight, _scenery.glow, _scenery.warm_top, _scenery.ground_band
 energy_tank = _manim_module.energy_tank
 
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
@@ -90,15 +94,17 @@ THETA_I = _example.THETA_I_WINTER_C
 THETA_E = _example.THETA_E_DESIGN_C
 DESIGN_DT = _example.D_THETA_DESIGN_K
 PEAK_KW = (H_T_VAL + H_V_VAL) * DESIGN_DT / 1000.0
-GAIN_LIMIT = 12.0
+GAIN_LIMIT = 11.85
 
-BASE_Y = -1.15
-WIDE_ORIGIN = np.array([-4.4, -0.75, 0.0])
-WIDE_W, WIDE_H = 8.8, 2.75
+BASE_Y = -1.05
+WIDE_ORIGIN = np.array([-4.5, -0.75, 0.0])
+WIDE_W, WIDE_H = 10.4, 2.8
+READ_X = 0.6
 #region DIN citation
 def _din_ref(text: str, title=None):
     """📖 Standards citation for the beat in the top-right corner, flowed into lines that stay right of the beat title."""
     room = config.frame_width / 2 - 0.30 - (title.get_right()[0] + 0.30) if title is not None else 9.0
+    room = min(room, 8.4)
 
     def line(content: str):
         return body_text(content, font_size=LABEL_FONT_SIZE - 3, color=P_PRIMARY)
@@ -130,7 +136,7 @@ def _annual_load(n: int = PROFILE_N, seed: int = 5) -> np.ndarray:
     """📉 Synthetic annual heating-power profile, normalised to its own peak.
 
     Shape only — a cosine season plus multi-day weather driving ``θ_i − θ_e``
-    below the building heating limit that the free gains lower to ``GAIN_LIMIT``, one sample per hour of the year. It is deliberately
+    below the building heating limit that the free gains lower to ``GAIN_LIMIT`` — set so that the year sums up to the 11 500 kWh/a of the running example —, one sample per hour of the year. It is deliberately
     not measured data; multiplying by ``PEAK_KW`` is what gives the beats real
     kW/kWh.
     """
@@ -144,8 +150,10 @@ def _annual_load(n: int = PROFILE_N, seed: int = 5) -> np.ndarray:
 
 
 def _plot_samples(values: np.ndarray, n: int = PLOT_N) -> np.ndarray:
-    """🎯 Evenly spaced picks of an hourly series — what the chart actually draws."""
-    return values[np.linspace(0, len(values) - 1, n).round().astype(int)]
+    """🎯 Evenly spaced picks of an hourly series — what the chart actually draws; the pick nearest to the coldest hour is that hour itself, so the drawn peak is the peak of the series."""
+    picks = np.linspace(0, len(values) - 1, n).round().astype(int)
+    picks[np.argmin(np.abs(picks - int(np.argmax(values))))] = int(np.argmax(values))
+    return values[picks]
 
 
 def _cumulative(load: np.ndarray) -> np.ndarray:
@@ -171,16 +179,26 @@ def _wide_tank(color=ENERGY):
     return energy_tank(np.array([-6.0, WIDE_ORIGIN[1] + height / 2, 0.0]), height=height, width=0.7, color=color, level=0.0)
 
 
-def _card(name: str, src: str, color: str, at):
-    """🪪 Titled quantity card — the name above, the typeset symbol with its unit below."""
-    inner = VGroup(body_text(name, font_size=BODY_FONT_SIZE, color=color),
-                   math_label(src, size=FORMULA_FONT_SIZE, color=color)).arrange(DOWN, buff=0.25)
-    frame = RoundedRectangle(width=max(inner.width + 0.8, 3.4), height=inner.height + 0.6, corner_radius=0,
+def _card(name: str, src: str, color: str, at, *, filled: bool):
+    """🪪 Titled quantity card — the same small year curve read as a height at one moment (``filled`` false) or as the area under it (``filled`` true), with the name above and the typeset symbol with its unit below."""
+    x_len, y_len = 2.6, 1.0
+    xs = np.linspace(0.0, 1.0, 60)
+    ys = 0.28 + 0.62 * np.cos(np.pi * xs) ** 2 * (0.85 + 0.15 * np.cos(9.0 * np.pi * xs))
+    at_ = lambda x, y: np.array([x * x_len, y * y_len, 0.0])
+    curve = VMobject(color=P_WHITE if filled else color, stroke_width=2.6).set_points_as_corners([at_(x, y) for x, y in zip(xs, ys)])
+    base = Line(at_(0.0, 0.0), at_(1.0, 0.0), color=P_WHITE, stroke_width=2.0)
+    k = 52
+    mark = Polygon(*[at_(x, y) for x, y in zip(xs, ys)], at_(1.0, 0.0), at_(0.0, 0.0), fill_color=color, fill_opacity=0.5, stroke_width=0) if filled else \
+        VGroup(Line(at_(xs[k], 0.0), at_(xs[k], ys[k]), color=color, stroke_width=5.0), Dot(at_(xs[k], ys[k]), radius=0.08, color=color))
+    picture = VGroup(mark, curve, base)
+    inner = VGroup(body_text(name, font_size=BODY_FONT_SIZE + 2, color=color), picture,
+                   math_label(src, size=FORMULA_FONT_SIZE, color=color)).arrange(DOWN, buff=0.3)
+    frame = RoundedRectangle(width=4.0, height=3.0, corner_radius=0,
                              color=color, stroke_width=_theme_module.CHROME_BORDER)
     return VGroup(frame, inner).move_to(at)
 
 
-def _hide(scene, *mobs, run_time: float = 0.8):
+def _hide(scene, *mobs, run_time: float = 0.5):
     """🫥 Fade out what has been explained so the next step starts on a clean screen; live readouts stop first."""
     for mob in mobs:
         for part in mob.get_family():
@@ -198,7 +216,7 @@ def _chart(origin, x_len: float, y_len: float, x_src: str, y_src: str):
     y_ax = Arrow(o, o + UP * y_len, buff=0, stroke_width=2.4, color=P_WHITE,
                  tip_length=0.15, max_tip_length_to_length_ratio=0.08)
     xl = math_label(x_src, size=LABEL_FONT_SIZE, color=P_WHITE).next_to(x_ax.get_end(), RIGHT, buff=0.14)
-    yl = math_label(y_src, size=LABEL_FONT_SIZE, color=P_WHITE).next_to(y_ax.get_end(), UP, buff=0.10)
+    yl = math_label(y_src, size=LABEL_FONT_SIZE, color=P_WHITE).next_to(y_ax.get_end(), UP, buff=0.22)
 
     def pt(fx: float, fy: float):
         return o + RIGHT * float(fx) * x_len + UP * float(fy) * y_len
@@ -221,7 +239,7 @@ def _month_labels(chart):
     """🗓️ Twelve month names under the year axis."""
     names = ("Jan", "Feb", tr("Mar", "Mär"), "Apr", tr("May", "Mai"), "Jun", "Jul", "Aug", "Sep", tr("Oct", "Okt"), "Nov", tr("Dec", "Dez"))
     return VGroup(*[
-        body_text(m, font_size=LABEL_FONT_SIZE - 3, color=P_WHITE).move_to(chart["pt"]((i + 0.5) / 12, 0) + DOWN * 0.24)
+        math_label(rf"\text{{{m}}}", chart["pt"]((i + 0.5) / 12, 0) + DOWN * 0.31, size=LABEL_FONT_SIZE - 3, color=P_WHITE)
         for i, m in enumerate(names)
     ])
 
@@ -232,7 +250,7 @@ def _hour_labels(chart, values=(0, 2000, 4000, 6000, 8760)):
     for h in values:
         f = h / PROFILE_N
         group.add(Line(chart["pt"](f, 0) + DOWN * 0.06, chart["pt"](f, 0) + UP * 0.06, color=P_WHITE, stroke_width=2))
-        group.add(math_label(label_number(h), chart["pt"](f, 0) + DOWN * 0.38, size=LABEL_FONT_SIZE - 2))
+        group.add(math_label(rf"{label_number(h)}\,\mathrm{{h}}" if h == values[-1] else label_number(h), chart["pt"](f, 0) + DOWN * 0.34, size=LABEL_FONT_SIZE - 2))
     return group
 
 
@@ -299,7 +317,7 @@ def _heated_house(center, scale: float):
         "wall_paths": wall_paths, "roof_path": roof_path,
         "paths": [*wall_paths, roof_path],
         "guides": flow_guides([*wall_paths, roof_path], POWER, opacity=0.22),
-        "spots": [r.get_top() + UP * 0.05 for r in rads],
+        "spots": [warm_top(r) for r in rads],
     }
 
 
@@ -320,6 +338,16 @@ def _left_note(mob, hs, y: float):
     if mob.width > right - left:
         mob.scale_to_fit_width(right - left)
     return mob.move_to(np.array([(left + right) / 2, y, 0.0]))
+
+
+def _verdict(name: str, color, counts: bool, at):
+    """☑️ One line of the checklist beside the house — a tick or a cross in front of what the standard counts or ignores."""
+    mark = cross_mark(size=0.11) if not counts else VGroup(
+        Line(np.array([-0.13, 0.0, 0.0]), np.array([-0.04, -0.11, 0.0]), color=P_GREEN, stroke_width=3),
+        Line(np.array([-0.04, -0.11, 0.0]), np.array([0.14, 0.13, 0.0]), color=P_GREEN, stroke_width=3))
+    text = body_text(name, font_size=BODY_FONT_SIZE, color=color)
+    mark.move_to(np.array([at[0] + 0.14, at[1], 0.0]))
+    return VGroup(mark, text.next_to(mark, RIGHT, buff=0.22))
 
 
 def _stand(floor_y: float, x: float, storey: float):
@@ -366,14 +394,22 @@ def _rate_stream(paths, level, rt: float, *, speed: float = 0.8, per_path: int =
     return UpdateFromAlphaFunc(parts, update, remover=True, rate_func=linear)
 
 
-def _heat(spots, rt: float, *, r_max: float = 0.35, color=POWER):
-    """♨️ Long-wave heat spreading from the warm radiators for ``rt`` seconds."""
-    return ripples(spots, r_max=r_max, cycles=rt / 1.4, color=color)
+def _strip(chart, ys, *, color=P_WHITE, width: float = 0.035):
+    """🔦 A bright slice that runs through the area under the series hour by hour — the energy is read as the sum of slices."""
+    xs = np.linspace(0.0, 1.0, len(ys))
+    height = lambda f: float(np.interp(f, xs, ys))
+
+    def outline(f):
+        side = np.linspace(f, min(1.0, f + width), 5)
+        return [*[chart["pt"](x, height(x)) for x in side], chart["pt"](side[-1], 0.0), chart["pt"](f, 0.0)]
+
+    return UpdateFromAlphaFunc(Polygon(*outline(0.0), stroke_width=0, fill_color=color, fill_opacity=0.45),
+                               lambda mob, alpha: mob.set_points_as_corners([*outline(alpha * 0.8), outline(alpha * 0.8)[0]]), rate_func=linear, remover=True)
 
 
-def _life(house, level, rt: float, *, r_max: float = 0.35, paths=None, speed: float = 0.8):
-    """🔥 The house at work for ``rt`` seconds — a stream per loss path plus heat ripples."""
-    return [_rate_stream(house["paths"] if paths is None else paths, level, rt, speed=speed), _heat(house["spots"], rt, r_max=r_max)]
+def _life(house, level, rt: float, *, paths=None, speed: float = 0.8):
+    """🔥 The losses of the house at work for ``rt`` seconds — one stream per loss path."""
+    return [_rate_stream(house["paths"] if paths is None else paths, level, rt, speed=speed)]
 
 
 def _ramp(tracker, to: float, *, rate_func=smooth):
@@ -400,18 +436,19 @@ def _twin(scene, src):
     return twin
 
 
-def _fill_panel(scene, stage, prefix, panel, sources, *, run_time: float = 2.0):
+def _fill_panel(scene, stage, prefix, panel, sources, *, later=(), run_time: float = 2.0):
     """🧲 Every named formula slot is fed by the drawn quantity it stands for, then the rest of the formula appears.
 
-    ``sources`` maps a slot key to the on-screen readout it is read from; a copy of the readout morphs into its slot
-    through the declared transition ``prefix.key``.
+    ``sources`` maps a slot key to the on-screen readout it is read from; a copy of the readout lights up
+    and reappears in its slot through the declared transition ``prefix.key``, so no number flies across the picture.
+    The slots named in ``later`` stay empty until the scene fills them itself.
     """
     row, box, items = panel
-    targets = [items[key] for key in sources]
+    targets = [items[key] for key in (*sources, *later)]
     rest = VGroup(*[m for m in row.submobjects if all(m is not t for t in targets)])
     for part in row.get_family():
         part._layout_zone = "formula"
-    scene.play(*[stage.transition(f"{prefix}.{key}", source=_twin(scene, src), target=items[key]) for key, src in sources.items()], run_time=run_time * 0.75)
+    scene.play(*[in_place(stage.transition(f"{prefix}.{key}", source=_twin(scene, src), target=items[key])) for key, src in sources.items()], run_time=run_time * 0.75)
     scene.play(FadeIn(rest), Create(box), run_time=1.0)
 
 
@@ -430,36 +467,37 @@ def _clear_stage(scene, keep, run_time: float = 0.6):
 class Beat1_LeistungUndEnergie(Scene):
     NARRATION = [
         ("zahlen",
-         r"Two numbers describe every heating system.",
-         r"Zwei Zahlen beschreiben jede Heizung."),
+         "Let us turn to the heating itself. We describe it with two numbers: with the power and with the energy.",
+         "Kommen wir zur Heizung selbst. Wir beschreiben sie mit zwei Zahlen: mit der Leistung und mit der Energie."),
         ("fehler",
-         r"Mixing them up is the classic beginner's mistake.",
-         r"Sie zu verwechseln ist der klassische Anfängerfehler."),
+         "Mixing them up is the classic beginner's mistake, so now we separate them cleanly.",
+         "Beide zu verwechseln ist der klassische Anfängerfehler, deshalb trennen wir sie jetzt sauber."),
         ("jahr",
-         r"This is one year of heating power for our building.",
-         r"Das ist ein Jahr Heizleistung unseres Gebäudes."),
+         "Here we plot the heating power of our building for a whole year: January on the left, December on the right.",
+         "Hier zeichnen wir die Heizleistung unseres Gebäudes auf, ein ganzes Jahr lang: links der Januar, rechts der Dezember."),
         ("saison",
-         r"It is high on cold days and zero all summer.",
-         r"An kalten Tagen ist sie hoch, den ganzen Sommer null."),
+         "On cold days it is high, and all summer long it stays at zero.",
+         "An kalten Tagen ist sie hoch, und den ganzen Sommer über liegt sie bei null."),
         ("hoehe",
-         r"Power $\dot{Q}$ is the height of the curve at one moment.",
-         r"Die Leistung $\dot{Q}$ ist die Höhe der Kurve in einem Moment."),
+         r"If we pick out one moment, the height of the curve is the power $\dot{Q}$. On another day we read off another value.",
+         r"Greifen wir einen Moment heraus, dann ist die Höhe der Kurve die Leistung $\dot{Q}$. An einem anderen Tag lesen wir einen anderen Wert ab."),
         ("rate",
-         r"Its unit is the kilowatt, $\mathrm{kW}$: how fast energy flows right now.",
-         r"Ihre Einheit ist das Kilowatt, $\mathrm{kW}$: wie schnell Energie gerade fließt."),
+         "Power tells us how fast energy is flowing right now. Its unit is the kilowatt: the more kilowatts, the denser the flow.",
+         "Die Leistung sagt uns, wie schnell Energie gerade fließt. Ihre Einheit ist das Kilowatt: Je mehr Kilowatt, desto dichter der Strom."),
         ("summe",
-         r"The energy $Q$ is the running sum of power over time.",
-         r"Die Energie $Q$ ist die zeitliche Summe der Leistung."),
+         "If we add up the power over time, we get the energy $Q$. Winter adds a lot, summer nothing.",
+         "Zählen wir die Leistung über die Zeit zusammen, erhalten wir die Energie $Q$. Im Winter kommt viel dazu, im Sommer nichts."),
         ("kwh",
-         r"That is the area under the curve, and its unit is the kilowatt-hour, $\mathrm{kWh}$.",
-         r"Das ist die Fläche unter der Kurve. Ihre Einheit ist die Kilowattstunde, $\mathrm{kWh}$."),
+         "This sum is the area under the curve. Its unit is the kilowatt-hour.",
+         "Diese Summe ist die Fläche unter der Kurve. Ihre Einheit ist die Kilowattstunde."),
         ("produkt",
-         r"Power times time gives energy: $1\;\mathrm{kW}\cdot 1\;\mathrm{h} = 1\;\mathrm{kWh}$.",
-         r"Leistung mal Zeit ergibt Energie: $1\;\mathrm{kW}\cdot 1\;\mathrm{h} = 1\;\mathrm{kWh}$."),
+         "We can see this on a small scale: power times time gives energy. One kilowatt for one hour is exactly one kilowatt-hour.",
+         "Das sehen wir schon im Kleinen: Leistung mal Zeit ergibt Energie. Ein Kilowatt, eine Stunde lang, ist genau eine Kilowattstunde."),
         ("trennung",
-         r"That single relation from the fundamentals separates the load from the demand.",
-         r"Diese eine Beziehung aus den Grundlagen trennt Last von Bedarf."),
+         "This relation from the fundamentals also separates the two terms: the load is a power, the demand is an energy.",
+         "Diese Beziehung aus den Grundlagen trennt auch die beiden Begriffe: Die Last ist eine Leistung, der Bedarf eine Energie."),
     ]
+    TOPIC_ENDS = ("hoehe", "trennung")
 
     def construct(self):
         apply_scene_style(self)
@@ -478,7 +516,7 @@ class Beat1_LeistungUndEnergie(Scene):
         xs = np.linspace(0.0, 1.0, len(ys))
         cum = _cumulative(load)
         q_year = round(float(cum[-1]), -2)
-        year = ValueTracker(0.0)
+        year, drawn = ValueTracker(0.0), ValueTracker(0.0)
 
         def p_frac():
             return float(np.interp(year.get_value(), xs, ys))
@@ -488,28 +526,33 @@ class Beat1_LeistungUndEnergie(Scene):
         months = _month_labels(chart)
         tank = _wide_tank()
         q_tag = math_label(r"Q\;\mathrm{in}\;\mathrm{kWh}", tank["cap"].get_top() + UP * 0.28, size=LABEL_FONT_SIZE, color=ENERGY)
-        p_card = _card(tr("Power", "Leistung"), r"\dot{Q}\;\mathrm{in}\;\mathrm{kW}", POWER, np.array([-2.8, 0.3, 0.0]))
-        q_card = _card(tr("Energy", "Energie"), r"Q\;\mathrm{in}\;\mathrm{kWh}", ENERGY, np.array([2.8, 0.3, 0.0]))
-        neq = math_label("≠", np.array([0.0, 0.1, 0.0]), size=FORMULA_FONT_SIZE + 12, color=P_WHITE)
+        p_card = _card(tr("Power", "Leistung"), r"\dot{Q}\;\mathrm{in}\;\mathrm{kW}", POWER, np.array([-2.9, 0.25, 0.0]), filled=False)
+        q_card = _card(tr("Energy", "Energie"), r"Q\;\mathrm{in}\;\mathrm{kWh}", ENERGY, np.array([2.9, 0.25, 0.0]), filled=True)
+        neq = math_label("≠", np.array([0.0, 0.15, 0.0]), size=FORMULA_FONT_SIZE + 12, color=P_WHITE)
 
-        curve = always_redraw(lambda: _partial(chart, ys, year.get_value()))
+        curve = always_redraw(lambda: _partial(chart, ys, max(drawn.get_value(), year.get_value())))
         knob = always_redraw(lambda: Dot(chart["pt"](year.get_value(), p_frac()), radius=0.07, color=POWER))
         p_read = math_readout(lambda: rf"\dot{{Q}} = {label_number(p_frac() * PEAK_KW, 1)}\,\mathrm{{kW}}",
-                              np.array([-2.0, 1.30, 0.0]), color=POWER)
+                              np.array([-1.0, 1.30, 0.0]), color=POWER)
         stem = always_redraw(lambda: DashedLine(chart["pt"](year.get_value(), 0), chart["pt"](year.get_value(), p_frac()),
                                                 color=P_YELLOW, stroke_width=2.4))
         peak_i = int(np.argmax(ys))
         peak_pt = chart["pt"](peak_i / (len(ys) - 1), 1.0)
-        tag_cold = math_label(tr(r"\text{cold: high}", r"\text{kalt: hoch}"), peak_pt + RIGHT * 0.95 + DOWN * 0.1, size=LABEL_FONT_SIZE, color=POWER)
+        tag_cold = math_label(tr(r"\text{cold: high}", r"\text{kalt: hoch}"), peak_pt + LEFT * 0.18 + DOWN * 0.1, size=LABEL_FONT_SIZE, color=POWER, edge="right")
         tag_warm = math_label(tr(r"\text{Summer: zero}", r"\text{Sommer: null}"), chart["pt"](0.5, 0.0) + UP * 0.45, size=LABEL_FONT_SIZE, color=P_WHITE)
 
-        self.play(FadeIn(p_card, shift=UP * 0.2), run_time=1.4)
-        self.play(FadeIn(q_card, shift=UP * 0.2), run_time=1.4)
-        hold_for(self, N, "zahlen", used=0.3 + 1.4 + 1.4)
+        said = lambda card: FadeIn(VGroup(card[1][0], card[1][1][0], card[1][2]))
+        self.play(FadeIn(p_card[0]), FadeIn(q_card[0]), run_time=1.2)
+        self.play(*[Create(line) for card in (p_card, q_card) for line in card[1][1][1:]], run_time=1.8)
+        self.wait(0.3)
+        self.play(said(p_card), run_time=1.0)
+        self.wait(0.2)
+        self.play(said(q_card), run_time=1.0)
+        hold_for(self, N, "zahlen", used=0.3 + 1.2 + 1.8 + 0.3 + 1.0 + 0.2 + 1.0)
 
         caption = swap_caption(self, caption, subtitle_text(N, "fehler"))
         self.play(FadeIn(neq, scale=1.6), run_time=1.2)
-        self.play(Indicate(p_card, color=POWER, scale_factor=1.08), Indicate(q_card, color=ENERGY, scale_factor=1.08),
+        self.play(Indicate(p_card[1][1][0], color=P_WHITE, scale_factor=1.0), Indicate(q_card[1][1][0], color=P_WHITE, scale_factor=1.0),
                   run_time=1.4)
         hold_for(self, N, "fehler")
         _hide(self, p_card, q_card, neq)
@@ -517,25 +560,29 @@ class Beat1_LeistungUndEnergie(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "jahr"))
         self.play(Create(chart["group"]), FadeIn(kw_ticks), FadeIn(months), run_time=1.6)
         self.add(curve, knob)
-        self.play(_ramp(year, 1.0, rate_func=linear), run_time=6.0)
+        self.play(_ramp(year, 1.0, rate_func=linear), run_time=4.8)
+        drawn.set_value(1.0)
         hold_for(self, N, "jahr")
 
         caption = swap_caption(self, caption, subtitle_text(N, "saison"))
-        self.play(FadeIn(tag_cold, shift=LEFT * 0.2), Indicate(knob, color=POWER, scale_factor=2.4), run_time=1.4)
+        self.play(FadeIn(tag_cold, shift=LEFT * 0.2), Indicate(knob, color=POWER, scale_factor=1.5), run_time=1.4)
         self.play(FadeIn(tag_warm, shift=UP * 0.2), run_time=1.4)
         hold_for(self, N, "saison")
         _hide(self, tag_cold, tag_warm)
 
         caption = swap_caption(self, caption, subtitle_text(N, "hoehe"))
         self.add(stem)
-        self.play(_ramp(year, 0.06), FadeIn(p_read), run_time=2.4)
+        p_read.update()
+        self.play(FadeIn(p_read), run_time=0.6)
+        self.play(_ramp(year, 0.06), run_time=1.8)
         self.play(Indicate(stem, color=P_YELLOW, scale_factor=1.0), run_time=1.2)
-        self.play(_ramp(year, 0.94), run_time=3.0)
+        self.wait(0.6)
+        self.play(_ramp(year, 0.94), run_time=2.8)
         hold_for(self, N, "hoehe")
 
         caption = swap_caption(self, caption, subtitle_text(N, "rate"))
-        rate_path = smooth_path([np.array([-1.7, 0.15, 0.0]), np.array([-0.6, 0.22, 0.0]), np.array([0.6, 0.08, 0.0]),
-                                 np.array([1.7, 0.15, 0.0])])
+        rate_path = smooth_path([np.array([-1.0, 0.35, 0.0]), np.array([0.0, 0.42, 0.0]), np.array([1.1, 0.28, 0.0]),
+                                 np.array([2.2, 0.35, 0.0])])
         rate_guides = flow_guides([rate_path], POWER, opacity=0.3)
         self.play(FadeIn(rate_guides), run_time=0.8)
         self.play(_ramp(year, 0.06), _rate_stream([rate_path], p_frac, 3.0, per_path=14, speed=0.5), run_time=3.0)
@@ -546,47 +593,48 @@ class Beat1_LeistungUndEnergie(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "summe"))
         area = always_redraw(lambda: _partial_area(chart, ys, year.get_value()))
         q_read = math_readout(lambda: rf"Q = {label_number(round(_energy_at(cum, year.get_value()), -2))}\,\mathrm{{kWh}}",
-                              np.array([-2.0, 1.30, 0.0]), color=ENERGY)
+                              np.array([-1.0, 1.30, 0.0]), color=ENERGY)
         tank["level"].add_updater(lambda m: m.set_value(_energy_at(cum, year.get_value()) / cum[-1]))
+        self.play(_ramp(year, 0.0), run_time=0.8)
         self.add(area, tank["level"])
-        self.play(_ramp(year, 0.0), FadeIn(tank["group"]), FadeIn(tank["fill"]), FadeIn(q_tag), FadeIn(q_read),
-                  run_time=1.6)
-        self.play(_ramp(year, 1.0, rate_func=linear), run_time=7.0)
+        self.play(FadeIn(tank["group"]), FadeIn(tank["fill"]), FadeIn(q_tag), FadeIn(q_read), run_time=1.0)
+        self.play(_ramp(year, 1.0, rate_func=linear), run_time=5.0)
         hold_for(self, N, "summe")
 
         caption = swap_caption(self, caption, subtitle_text(N, "kwh"))
-        q_final = math_label(rf"Q \approx {label_number(q_year)}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", np.array([-2.0, 1.30, 0.0]),
+        q_final = math_label(rf"Q \approx {label_number(q_year)}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", np.array([-1.0, 1.30, 0.0]),
                              size=BODY_FONT_SIZE, color=ENERGY, edge="left")
-        self.play(stage.transition("demand.power.energy.readout-to-annual-sum", source=q_read, target=q_final), run_time=1.2)
-        self.play(Indicate(q_final, color=ENERGY, scale_factor=1.15), run_time=1.4)
+        self.play(in_place(stage.transition("demand.power.energy.readout-to-annual-sum", source=q_read, target=q_final)), run_time=1.2)
+        self.play(Indicate(q_final, color=P_WHITE, scale_factor=1.0), run_time=1.4)
         hold_for(self, N, "kwh")
         _hide(self, tank["group"], tank["fill"], q_tag, knob)
 
         caption = swap_caption(self, caption, subtitle_text(N, "produkt"))
         cell = Rectangle(width=0.95, height=0.62, color=ENERGY, stroke_width=2, fill_color=ENERGY, fill_opacity=0.30)
-        cell.move_to(np.array([2.3, 1.25, 0.0]))
+        cell.move_to(np.array([2.7, 1.2, 0.0]))
         cell_h = math_label(r"1\,\mathrm{h}", cell.get_top() + UP * 0.30, size=LABEL_FONT_SIZE, color=TIME)
         cell_p = math_label(r"1\,\mathrm{kW}", cell.get_left() + LEFT * 0.12 + DOWN * 0.07, size=LABEL_FONT_SIZE,
                             color=POWER, edge="right")
         cell_q = math_label(r"1\,\mathrm{kWh}", cell.get_center() + DOWN * 0.07, size=LABEL_FONT_SIZE, color=ENERGY)
-        p_now = math_readout(lambda: rf"\dot{{Q}} = {label_number(p_frac() * PEAK_KW, 1)}\,\mathrm{{kW}}", np.array([-2.0, 0.80, 0.0]),
-                             color=POWER)
-        self.play(FadeIn(cell), FadeIn(cell_h), run_time=1.2)
-        self.play(FadeIn(cell_p), FadeIn(p_now), run_time=1.2)
-        self.play(FadeIn(cell_q), run_time=1.0)
+        self.play(FadeIn(cell), run_time=0.8)
+        self.wait(1.2)
+        self.play(FadeIn(cell_p), run_time=1.2)
+        self.wait(0.4)
+        self.play(FadeIn(cell_h), run_time=0.8)
+        self.play(FadeIn(cell_q), run_time=0.8)
         panel = math_panel([
             ("q", "Q", ENERGY), (None, "=", P_WHITE), (None, r"\Sigma", P_WHITE), ("p", "\\dot{Q}_{i}", POWER),
-            (None, r"\cdot", P_WHITE), ("dt", r"\Delta t", TIME), (None, r"\quad", P_WHITE),
+            (None, r"\cdot", P_WHITE), ("dt", r"\Delta t", TIME), (None, r"\;\;\to\;\;", P_WHITE),
             ("u1", r"1\,\mathrm{kW}", POWER), (None, r"\cdot", P_WHITE), ("u2", r"1\,\mathrm{h}", TIME),
             (None, "=", P_WHITE), ("u3", r"1\,\mathrm{kWh}", ENERGY),
         ])
-        _fill_panel(self, stage, "demand.power.energy.fill", panel, {"q": q_final, "p": p_now, "dt": cell_h, "u1": cell_p, "u2": cell_h, "u3": cell_q})
+        _fill_panel(self, stage, "demand.power.energy.fill", panel, {"q": q_final, "p": cell_p, "dt": cell_h, "u1": cell_p, "u2": cell_h, "u3": cell_q})
         hold_for(self, N, "produkt")
 
         caption = swap_caption(self, caption, subtitle_text(N, "trennung"))
-        tag_load = math_label(tr(r"\text{Load}", r"\text{Last}"), peak_pt + RIGHT * 0.5 + UP * 0.1, size=LABEL_FONT_SIZE, color=POWER)
-        tag_demand = math_label(tr(r"\text{Demand}", r"\text{Bedarf}"), chart["pt"](0.05, 0.12), size=LABEL_FONT_SIZE, color=ENERGY,
-                                edge="left")
+        tag_load = math_label(tr(r"\text{Load}", r"\text{Last}"), peak_pt + LEFT * 0.18 + DOWN * 0.1, size=LABEL_FONT_SIZE, color=POWER, edge="right")
+        tag_demand = math_label(tr(r"\text{Demand}", r"\text{Bedarf}"), chart["pt"](0.952, 0.12), size=LABEL_FONT_SIZE - 3, color=P_WHITE)
+        self.wait(2.4)
         self.play(Create(highlight_param(panel[2], "p", color=POWER)), FadeIn(tag_load), run_time=1.4)
         self.play(Create(highlight_param(panel[2], "q", color=ENERGY)), FadeIn(tag_demand), run_time=1.4)
         hold_for(self, N, "trennung")
@@ -606,7 +654,7 @@ def _lvl(temp: float) -> float:
 
 def _signed(value: float, digits: int = 0) -> str:
     """➖ German signed number for ``math_text`` — a real minus sign for negatives."""
-    return ("−" if value < 0 else "") + label_number(abs(value), digits)
+    return ("−" if round(value, digits) < 0 else "") + label_number(abs(value), digits)
 
 
 def _fact(name: str, value):
@@ -617,48 +665,49 @@ def _fact(name: str, value):
 class Beat2_Normheizlast(Scene):
     NARRATION = [
         ("spitze",
-         r"The peak of that curve has a name of its own: the design heat load $\dot{Q}_H$.",
-         r"Die Spitze dieser Kurve hat einen eigenen Namen: die Norm-Heizlast $\dot{Q}_H$."),
+         r"Let us stay with the power over the whole year. Its peak has a name of its own: the design heat load $\dot{Q}_H$.",
+         r"Bleiben wir bei der Leistung über das ganze Jahr. Ihre Spitze hat einen eigenen Namen: die Norm-Heizlast $\dot{Q}_H$."),
         ("regeln",
-         r"It comes with its own standard, DIN EN 12831-1, and its own rules.",
-         r"Dazu gehören eine eigene Norm, DIN EN 12831-1, und eigene Regeln."),
+         "It also has a standard of its own, DIN EN 12831-1, a symbol of its own and rules of its own.",
+         "Sie hat auch eine eigene Norm, die DIN EN 12831 Teil 1, ein eigenes Formelzeichen und eigene Regeln."),
         ("extremfall",
-         r"It is computed for one artificial worst case.",
-         r"Sie wird für einen künstlichen Extremfall berechnet."),
+         "It is not calculated for an ordinary day but for an artificial extreme case. Inside it stays warm, while outside it gets colder and colder.",
+         "Berechnet wird sie für einen künstlichen Extremfall: Drinnen bleibt es warm, während es draußen immer kälter wird."),
         ("normtemperatur",
-         r"What counts is the design day with the standard outdoor temperature $\theta_e = -12\;^{\circ}\mathrm{C}$, which sets $\Delta\theta = 32\;\mathrm{K}$.",
-         r"Es gilt der Auslegungstag mit der Norm-Außentemperatur $\theta_e = -12\;^{\circ}\mathrm{C}$ — sie legt $\Delta\theta = 32\;\mathrm{K}$ fest."),
+         r"On the design day the design outdoor temperature applies, $\theta_e = -12\;^{\circ}\mathrm{C}$. This also fixes the temperature difference, $\Delta\theta = 32\;\mathrm{K}$.",
+         r"Am Auslegungstag gilt die Norm-Außentemperatur, $\theta_e = -12\;^{\circ}\mathrm{C}$. Damit steht auch die Temperaturdifferenz fest, $\Delta\theta = 32\;\mathrm{K}$."),
         ("beispieltag",
-         r"The example winter day of the earlier videos, $\theta_e = 0\;^{\circ}\mathrm{C}$ with $\Delta\theta = 20\;\mathrm{K}$, is a milder case.",
-         r"Der Beispiel-Wintertag der früheren Videos, $\theta_e = 0\;^{\circ}\mathrm{C}$ mit $\Delta\theta = 20\;\mathrm{K}$, ist ein milderer Fall."),
+         r"The example winter day of the earlier videos is milder. There we had $\theta_e = 0\;^{\circ}\mathrm{C}$ and $\Delta\theta = 20\;\mathrm{K}$.",
+         r"Der Beispiel-Wintertag aus den früheren Videos ist dagegen milder. Dort waren es $\theta_e = 0\;^{\circ}\mathrm{C}$ und $\Delta\theta = 20\;\mathrm{K}$."),
         ("raumweise",
-         r"The calculation is done room by room.",
-         r"Gerechnet wird Raum für Raum."),
+         "For the design we go back to the coldest day and calculate the building room by room.",
+         "Für die Auslegung gehen wir wieder zum kältesten Tag zurück und rechnen das Gebäude Raum für Raum durch."),
         ("verluste",
-         r"Crucially, only the losses under these design conditions count.",
-         r"Entscheidend: Nur die Verluste unter diesen Normbedingungen zählen."),
+         "What matters is what counts here. It is only the losses under these design conditions.",
+         "Entscheidend ist, was dabei zählt. Es sind nur die Verluste unter diesen Normbedingungen."),
         ("solar",
-         r"Solar gains are not credited as reliable heating power.",
-         r"Solare Gewinne gelten nicht als verlässliche Heizleistung."),
+         "We do not rely on the sun, even if it shines into the house. Solar gains do not count as dependable heating power.",
+         "Auf die Sonne verlassen wir uns nicht, auch wenn sie ins Haus scheint. Solare Gewinne gelten nicht als verlässliche Heizleistung."),
         ("intern",
-         r"Internal gains are not credited either.",
-         r"Interne Gewinne werden ebenfalls nicht angerechnet."),
+         "Nor do we count what people and lamps give off. Internal gains are left out as well.",
+         "Ebenso wenig rechnen wir an, was Personen und Lampen abgeben. Auch interne Gewinne bleiben außen vor."),
         ("transmission",
-         r"The envelope contributes the transmission heat transfer coefficient $H_T = 115\;\mathrm{W/K}$ — simplified.",
-         r"Die Hülle liefert den Transmissions-Wärmetransferkoeffizienten $H_T = 115\;\mathrm{W/K}$ — vereinfacht."),
+         r"The losses take two paths. The envelope supplies, in simplified form, the transmission heat transfer coefficient $H_T = 115\;\mathrm{W/K}$.",
+         r"Die Verluste nehmen zwei Wege. Die Hülle liefert, vereinfacht gerechnet, den Transmissions-Wärmetransferkoeffizienten $H_T = 115\;\mathrm{W/K}$."),
         ("lueftung",
-         r"The air exchange contributes the ventilation coefficient $H_V = 75\;\mathrm{W/K}$.",
+         r"The air exchange supplies the ventilation heat transfer coefficient $H_V = 75\;\mathrm{W/K}$.",
          r"Der Luftaustausch liefert den Lüftungs-Wärmetransferkoeffizienten $H_V = 75\;\mathrm{W/K}$."),
         ("summe",
-         r"Both together times $\Delta\theta = 32\;\mathrm{K}$ give the design heat load $\dot{Q}_H = 6.08\;\mathrm{kW}$.",
-         r"Beide zusammen mal $\Delta\theta = 32\;\mathrm{K}$ ergeben die Norm-Heizlast $\dot{Q}_H = 6{,}08\;\mathrm{kW}$."),
+         r"We add both and multiply by $\Delta\theta = 32\;\mathrm{K}$. This gives the design heat load $\dot{Q}_H = 6.08\;\mathrm{kW}$.",
+         r"Wir zählen beide zusammen und multiplizieren mit $\Delta\theta = 32\;\mathrm{K}$. So erhalten wir die Norm-Heizlast $\dot{Q}_H = 6{,}08\;\mathrm{kW}$."),
         ("kilowatt",
-         r"The result is kilowatts, $\mathrm{kW}$, not kilowatt-hours.",
-         r"Das Ergebnis sind Kilowatt, $\mathrm{kW}$, nicht Kilowattstunden."),
+         "In the annual curve this is the peak, and we measure it in kilowatts. Kilowatt-hours belong to the area below it.",
+         "In der Jahreskurve ist das die Spitze, und die messen wir in Kilowatt. Kilowattstunden gehören dagegen zur Fläche darunter."),
         ("auslegung",
-         r"It is an important basis for sizing the whole heating system.",
-         r"Das ist eine wichtige Grundlage für die Auslegung der Heizungsanlage."),
+         "This peak is an important basis when we size the heating system.",
+         "Diese Spitze ist eine wichtige Grundlage, wenn wir die Heizungsanlage auslegen."),
     ]
+    TOPIC_ENDS = ("beispieltag", "verluste", "auslegung")
 
     def construct(self):
         apply_scene_style(self)
@@ -694,8 +743,10 @@ class Beat2_Normheizlast(Scene):
         house = _heated_house(np.array([-2.25, BASE_Y + 1.2 * scale, 0.0]), scale)
         hs, storey = house["hs"], house["storey"]
         furniture = _furniture(house)
+        house["spots"].append(warm_top(furniture[2]))
+        ground = ground_band(float(hs["bottom_left"][0]) - 0.75, 1.55, float(hs["floor"].get_bottom()[1]), 0.14)
         floor0, floor1 = house["floors"]
-        walls_t = [house["wall_paths"][1], house["roof_path"]]
+        walls_t = house["paths"]
         every = walls_t
         guides = flow_guides(every, POWER, opacity=0.22)
 
@@ -726,110 +777,112 @@ class Beat2_Normheizlast(Scene):
         span = always_redraw(lambda: dim_arrow(np.array([arrow_x, top(theta_e.get_value()), 0.0]),
                                                np.array([arrow_x, top(THETA_I), 0.0]), color=DELTA_T))
         row_i = math_readout(lambda: rf"\theta_{{i}} = {label_number(THETA_I)}\,\mathrm{{°C}}",
-                             np.array([row_x, -0.12, 0.0]), size=LABEL_FONT_SIZE, color=P_RED)
+                             np.array([row_x, 0.08, 0.0]), size=BODY_FONT_SIZE, color=P_RED)
         row_e = math_readout(lambda: rf"\theta_{{e}} = {_signed(theta_e.get_value())}\,\mathrm{{°C}}",
-                             np.array([row_x, -0.52, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE)
+                             np.array([row_x, -0.38, 0.0]), size=BODY_FONT_SIZE, color=P_BLUE)
         row_d = math_readout(lambda: rf"\Delta\theta = {label_number(d_theta())}\,\mathrm{{K}}",
-                             np.array([row_x, -0.97, 0.0]), size=BODY_FONT_SIZE, color=DELTA_T)
-        phi_read = math_readout(lambda: rf"\dot{{Q}}_{{H}} = {label_number(phi_kw(), 1)}\,\mathrm{{kW}}",
-                                np.array([row_x, 0.55, 0.0]), size=BODY_FONT_SIZE, color=POWER)
+                             np.array([row_x, -0.88, 0.0]), size=BODY_FONT_SIZE + 3, color=DELTA_T)
+        load_symbol = lambda: r"\dot{Q}_{H}" if theta_e.get_value() < THETA_E + 0.05 else r"\dot{Q}"
+        phi_read = math_readout(lambda: rf"{load_symbol()} = {label_number(phi_kw(), 1)}\,\mathrm{{kW}}",
+                                np.array([row_x, 0.62, 0.0]), size=BODY_FONT_SIZE + 3, color=POWER)
         peak_line = always_redraw(lambda: DashedLine(chart["pt"](0, min(level(), 1.0)), chart["pt"](1, min(level(), 1.0)),
                                                      color=POWER, stroke_width=2.0, stroke_opacity=0.85))
 
         self.play(Create(chart["group"]), FadeIn(kw_ticks), FadeIn(months), run_time=1.4)
         self.play(Create(year_curve), run_time=2.4)
-        self.play(FadeIn(peak_dot, scale=2.0), FadeIn(peak_name), Indicate(peak_dot, color=POWER, scale_factor=1.8),
+        self.play(FadeIn(peak_dot, scale=2.0), FadeIn(peak_name), Indicate(peak_dot, color=POWER, scale_factor=1.4),
                   run_time=1.4)
         hold_for(self, N, "spitze", used=0.3 + 1.4 + 2.4 + 1.4)
 
         caption = swap_caption(self, caption, subtitle_text(N, "regeln"))
-        for fact in facts:
+        for fact, pause in zip(facts, (1.4, 1.8, 0.4)):
+            self.wait(pause)
             self.play(FadeIn(fact, shift=RIGHT * 0.2), run_time=1.3)
         hold_for(self, N, "regeln")
         _hide(self, chart["group"], kw_ticks, months, year_curve, peak_dot, peak_name, facts)
 
         caption = swap_caption(self, caption, subtitle_text(N, "extremfall"))
-        self.play(Create(hs["group"]), run_time=1.6)
-        self.play(FadeIn(house["rads"]), FadeIn(furniture), FadeIn(guides), run_time=0.8)
-        self.add(th_i["column"], th_e["column"])
-        self.play(FadeIn(th_i["group"]), FadeIn(row_i), *_life(house, level, 1.4, paths=every), run_time=1.4)
-        self.play(FadeIn(th_e["group"]), FadeIn(row_e), *_life(house, level, 1.4, paths=every), run_time=1.4)
-        self.play(_ramp(theta_e, THETA_E), *_life(house, level, 4.0, paths=every, r_max=0.45), run_time=4.0)
-        hold_for(self, N, "extremfall", during=lambda rt: _life(house, level, rt, paths=every, r_max=0.45))
+        self.play(Create(hs["group"]), Create(ground), run_time=1.2)
+        person = _stand(floor0, (float(house["rads"][0].get_right()[0]) + float(furniture[0].get_left()[0])) / 2, storey)
+        lamp = _lamp(np.array([hs["center"][0], float(hs["roof_peak"][1]) - 0.14 * hs["w_height"] / 2.4 - 0.01, 0.0]), 0.3)
+        warm, warm_person, warm_lamp = [ValueTracker(0.0) for _ in range(3)]
+        self.add(glow(hs, house["spots"], reach=0.36, level=warm.get_value), glow(hs, [warm_top(person)], reach=0.36, level=warm_person.get_value),
+                 glow(hs, (), [lamp["bulb"].get_center() + DOWN * 0.1], reach=0.36, level=warm_lamp.get_value))
+        self.play(FadeIn(house["rads"]), FadeIn(furniture), FadeIn(guides), warm.animate.set_value(1.0), run_time=0.6)
+        self.play(FadeIn(th_i["group"]), FadeIn(row_i), *_life(house, level, 1.0, paths=every), run_time=1.0)
+        self.add(th_i["column"])
+        self.play(FadeIn(th_e["group"]), FadeIn(row_e), *_life(house, level, 0.8, paths=every), run_time=0.8)
+        self.add(th_e["column"])
+        self.play(_ramp(theta_e, THETA_E), *_life(house, level, 2.6, paths=every), run_time=2.6)
+        hold_for(self, N, "extremfall", during=lambda rt: _life(house, level, rt, paths=every))
 
         caption = swap_caption(self, caption, subtitle_text(N, "normtemperatur"))
-        day_note = VGroup(math_label(_example.design_day_label(_manim_module.language()), np.array([row_x, 1.3, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE, edge="left"),
-                          math_label(_example.design_day_source(_manim_module.language()), np.array([row_x, 0.95, 0.0]), size=LABEL_FONT_SIZE - 3, color=P_BLUE, edge="left"))
+        day_note = VGroup(math_label(_example.design_day_label(_manim_module.language()), np.array([row_x, 1.55, 0.0]), size=LABEL_FONT_SIZE + 2, color=P_BLUE, edge="left"),
+                          math_label(_example.design_day_source(_manim_module.language()), np.array([row_x, 1.15, 0.0]), size=LABEL_FONT_SIZE, color=P_BLUE, edge="left"))
         for line in day_note:
             if line.width > SAFE_RIGHT - row_x:
                 line.scale((SAFE_RIGHT - row_x) / line.width, about_edge=LEFT)
-        self.play(Indicate(row_e, color=P_BLUE, scale_factor=1.15), FadeIn(day_note), run_time=1.4)
+        self.play(FadeIn(day_note), *_life(house, level, 2.8, paths=every), run_time=2.8)
+        self.play(Indicate(row_e, color=P_WHITE, scale_factor=1.0), *_life(house, level, 1.4, paths=every), run_time=1.4)
+        self.play(*_life(house, level, 2.2, paths=every), run_time=2.2)
         for live in (guide_i, guide_e, span, row_d, phi_read):
             live.update()
-        self.play(FadeIn(guide_i), FadeIn(guide_e), FadeIn(span), FadeIn(row_d), run_time=1.6)
-        self.play(FadeIn(phi_read), run_time=1.4)
-        hold_for(self, N, "normtemperatur")
+        self.play(FadeIn(guide_i), FadeIn(guide_e), FadeIn(span), FadeIn(row_d), *_life(house, level, 1.6, paths=every), run_time=1.6)
+        self.play(FadeIn(phi_read), *_life(house, level, 1.4, paths=every), run_time=1.4)
+        hold_for(self, N, "normtemperatur", during=lambda rt: _life(house, level, rt, paths=every))
 
         caption = swap_caption(self, caption, subtitle_text(N, "beispieltag"))
-        hold_for(self, N, "beispieltag")
+        self.play(day_note.animate.set_opacity(0.0), run_time=0.6)
+        self.play(*_life(house, level, 1.8, paths=every), run_time=1.8)
+        self.play(_ramp(theta_e, 0.0), *_life(house, level, 3.0, paths=every), run_time=3.0)
+        hold_for(self, N, "beispieltag", during=lambda rt: _life(house, level, rt, paths=every))
 
         caption = swap_caption(self, caption, subtitle_text(N, "raumweise"))
+        self.play(_ramp(theta_e, THETA_E), day_note.animate.set_opacity(1.0), *_life(house, level, 2.2, paths=every), run_time=2.2)
         rooms = [Rectangle(width=hs["w_width"] - 0.2, height=storey - 0.06, color=P_PRIMARY, stroke_width=2.6)
                  .move_to(np.array([hs["center"][0], fy + storey / 2, 0.0])) for fy in (floor0, floor1)]
-        self.play(Create(rooms[0]), run_time=1.6)
-        self.play(stage.transition("demand.power.heat-load.room-frame-up", source=rooms[0], target=rooms[1]), run_time=1.6)
-        self.play(FadeOut(rooms[1]), run_time=0.6)
+        self.play(Create(rooms[0]), run_time=1.2)
+        self.play(in_place(stage.transition("demand.power.heat-load.room-frame-up", source=rooms[0], target=rooms[1])), run_time=1.6)
+        both = rooms[0].copy()
+        self.play(FadeIn(both), run_time=0.6)
         hold_for(self, N, "raumweise")
-        _hide(self, th_i["group"], th_i["column"], th_e["group"], th_e["column"], row_i, row_e, row_d, phi_read,
+        _hide(self, rooms[1], both, th_i["group"], th_i["column"], th_e["group"], th_e["column"], row_i, row_e, row_d, phi_read,
               guide_i, guide_e, span, day_note)
 
         caption = swap_caption(self, caption, subtitle_text(N, "verluste"))
-        loss_lbl = body_text(tr("only losses count", "nur Verluste zählen"), font_size=LABEL_FONT_SIZE, color=P_RED)
-        _left_note(loss_lbl, hs, 1.3)
-        self.play(FadeIn(loss_lbl), *_life(house, level, 1.4, paths=every, r_max=0.45), run_time=1.4)
-        hold_for(self, N, "verluste", during=lambda rt: _life(house, level, rt, paths=every, r_max=0.45))
-        _hide(self, loss_lbl)
+        checklist_head = body_text(tr("What the standard counts", "Was die Norm zählt"), font_size=LABEL_FONT_SIZE, color=P_WHITE)
+        checklist_head.move_to(np.array([row_x, 1.35, 0.0]), aligned_edge=LEFT)
+        counted = _verdict(tr("losses", "Verluste"), P_RED, True, (row_x, 0.80))
+        no_sun = _verdict(tr("solar gains", "solare Gewinne"), P_YELLOW, False, (row_x, 0.25))
+        no_people = _verdict(tr("internal gains", "interne Gewinne"), P_ORANGE, False, (row_x, -0.30))
+        self.play(FadeIn(checklist_head), *_life(house, level, 2.2, paths=every), run_time=2.2)
+        self.play(FadeIn(counted), *_life(house, level, 1.4, paths=every), run_time=1.4)
+        hold_for(self, N, "verluste", during=lambda rt: _life(house, level, rt, paths=every))
 
         caption = swap_caption(self, caption, subtitle_text(N, "solar"))
-        sun = sun_glyph(np.array([-5.7, 1.3, 0.0])).scale(0.6)
-        up_win = hs["windows"][1]
-        rays = sun_rays(sun.get_center(), float(up_win["outer"]),
-                        [up_win["lintel"] - 0.08, (up_win["sill"] + up_win["lintel"]) / 2, up_win["sill"] + 0.08],
-                        floor1 + 0.02, gap=0.55)
-        ray_paths = [[s, h, l] for s, h, l in zip(rays["starts"], rays["hits"], rays["lands"])]
-        sun_lbl = VGroup(body_text(tr("solar gains", "solare Gewinne"), font_size=LABEL_FONT_SIZE, color=P_YELLOW),
-                         cross_mark(size=0.11)).arrange(RIGHT, buff=0.14)
-        _left_note(sun_lbl, hs, 0.2)
+        rays = daylight(hs, _scenery.SEASON_ELEVATION["spring"], (0.17, 0.05, -0.07), reach=2.15, boxes=[(float(r.get_left()[0]), float(r.get_right()[0]), float(r.get_bottom()[1]), float(r.get_top()[1])) for r in house["rads"]])
+        sun, ray_paths = sun_glyph(rays["sun_c"]).scale(0.6), rays["paths"]
         self.play(FadeIn(sun), run_time=1.0)
         self.play(shine(rays), run_time=1.8)
-        self.play(FadeIn(sun_lbl), pulse_flashes(ray_paths, P_YELLOW, repeats=2, width=4.0), run_time=1.6)
+        self.wait(0.8)
+        self.play(FadeIn(no_sun), pulse_flashes(ray_paths, P_YELLOW, repeats=2, width=4.0), run_time=1.6)
         hold_for(self, N, "solar", during=lambda rt: [pulse_flashes(ray_paths, P_YELLOW, repeats=2, width=4.0)])
-        _hide(self, sun, rays["group"], sun_lbl)
+        _hide(self, sun, rays["group"])
 
         caption = swap_caption(self, caption, subtitle_text(N, "intern"))
-        person = _stand(floor1, hs["bottom_right"][0] - 0.65, storey)
-        lamp = _lamp(np.array([hs["center"][0], float(hs["roof_peak"][1]) - 0.14 * hs["w_height"] / 2.4 - 0.01, 0.0]), 0.3)
-        gain_spots = [person.get_top() + UP * 0.04]
-        lamp_spot = [lamp["bulb"].get_center() + DOWN * 0.1]
-        int_lbl = VGroup(body_text(tr("internal gains", "interne Gewinne"), font_size=LABEL_FONT_SIZE, color=P_ORANGE),
-                         cross_mark(size=0.11)).arrange(RIGHT, buff=0.14)
-        _left_note(int_lbl, hs, 0.2)
-
-        def internal(rt):
-            return [ripples(gain_spots, r_max=0.4, cycles=rt / 1.4, color=P_ORANGE),
-                    ripples(lamp_spot, r_max=0.35, cycles=rt / 1.4, color=P_ORANGE, down=True)]
-
-        self.play(FadeIn(person), run_time=1.2)
-        self.play(FadeIn(lamp["group"]), run_time=1.2)
-        self.play(FadeIn(int_lbl), *internal(1.6), run_time=1.6)
-        hold_for(self, N, "intern", during=internal)
-        _hide(self, person, lamp["group"], int_lbl)
+        self.wait(1.2)
+        self.play(FadeIn(person), warm_person.animate.set_value(1.0), run_time=1.2)
+        self.play(FadeIn(lamp["group"]), warm_lamp.animate.set_value(1.0), run_time=1.2)
+        self.wait(0.6)
+        self.play(FadeIn(no_people), run_time=1.6)
+        hold_for(self, N, "intern")
+        warm_lamp.set_value(0.0)
+        _hide(self, lamp["group"])
 
         caption = swap_caption(self, caption, subtitle_text(N, "transmission"))
-        t_lbl = math_label(rf"H_{{T}} = {label_number(H_T_VAL)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{K}}}}", np.array([float(hs["eave_right"][0]) + 0.1, 1.72, 0.0]),
+        t_lbl = math_label(rf"H_{{T}} = {label_number(H_T_VAL)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{K}}}}", np.array([float(hs["eave_right"][0]) + 0.1, 1.82, 0.0]),
                            size=LABEL_FONT_SIZE, color=H_T, edge="left")
-        v_lbl = math_label(rf"H_{{V}} = {label_number(H_V_VAL)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{K}}}}", np.array([-6.2, -0.05, 0.0]),
-                           size=LABEL_FONT_SIZE, color=H_V, edge="left")
+        v_lbl = _left_note(math_label(rf"H_{{V}} = {label_number(H_V_VAL)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{K}}}}", size=LABEL_FONT_SIZE, color=H_V), hs, 0.0)
         note = VGroup(*[math_label(rf"\text{{{line}}}", size=LABEL_FONT_SIZE, color=P_PRIMARY) for line in (
             tr("simplified schematic —", "schematisch vereinfacht —"),
             tr("the standard contains further terms", "die Norm enthält weitere Terme"))]).arrange(DOWN, buff=0.1, aligned_edge=LEFT)
@@ -837,25 +890,29 @@ class Beat2_Normheizlast(Scene):
         guides_t = flow_guides(walls_t, H_T, opacity=0.3)
 
         def stream_t(rt):
-            return [_rate_stream(walls_t, level, rt, color=H_T, color_end=H_T), _heat(house["spots"], rt, r_max=0.4)]
+            return [_rate_stream(walls_t, level, rt, color=H_T, color_end=H_T)]
 
-        def heat_v(rt):
-            return [_heat(house["spots"], rt, r_max=0.4)]
-
-        self.play(FadeOut(guides), FadeIn(guides_t), run_time=1.0)
+        self.play(FadeOut(guides), FadeIn(guides_t), FadeOut(VGroup(no_sun, no_people)), run_time=1.0)
+        self.play(*stream_t(5.0), run_time=5.0)
         self.play(FadeIn(t_lbl), *stream_t(1.6), run_time=1.6)
         hold_for(self, N, "transmission", during=stream_t)
 
         caption = swap_caption(self, caption, subtitle_text(N, "lueftung"))
-        self.play(FadeIn(v_lbl), *heat_v(1.6), run_time=1.6)
-        hold_for(self, N, "lueftung", during=heat_v)
+        tilted = [window_opening(window, tilt=True).set_z_index(max(4, window["group"].z_index)) for window in hs["windows"]]
+        self.play(*[FadeOut(window["sash"]) for window in hs["windows"]], *[FadeIn(sash) for sash in tilted], run_time=1.6)
+        self.wait(1.8)
+        self.play(FadeIn(v_lbl), run_time=1.2)
+        hold_for(self, N, "lueftung")
 
         caption = swap_caption(self, caption, subtitle_text(N, "summe"))
         row_d = math_label(rf"\Delta\theta = {label_number(DESIGN_DT)}\,\mathrm{{K}}", np.array([row_x, -0.97, 0.0]),
                            size=BODY_FONT_SIZE, color=DELTA_T, edge="left")
         phi_read = math_label(rf"\dot{{Q}}_{{H}} = {label_number(PEAK_KW, 2)}\,\mathrm{{kW}}", np.array([row_x, 0.55, 0.0]),
                               size=BODY_FONT_SIZE, color=POWER, edge="left")
-        self.play(FadeIn(row_d), FadeIn(phi_read), FadeIn(note), run_time=1.2)
+        self.play(FadeOut(checklist_head), FadeOut(counted), run_time=0.4)
+        self.play(FadeIn(note), run_time=0.8)
+        self.wait(1.4)
+        self.play(FadeIn(row_d), run_time=1.2)
         panel = math_panel([
             (None, r"\dot{Q}_{H}", POWER), (None, "=", P_WHITE), (None, "(", P_WHITE),
             (None, "H_{T}", H_T), (None, "+", P_WHITE), (None, "H_{V}", H_V), (None, ")", P_WHITE),
@@ -866,7 +923,10 @@ class Beat2_Normheizlast(Scene):
             ("d", rf"{label_number(DESIGN_DT)}\,\mathrm{{K}}", DELTA_T), (None, "=", P_WHITE),
             ("phi", rf"{label_number(PEAK_KW, 2)}\,\mathrm{{kW}}", POWER),
         ], size=FORMULA_FONT_SIZE - 5)
-        _fill_panel(self, stage, "demand.power.heat-load.fill", panel, {"t": t_lbl, "v": v_lbl, "d": row_d, "phi": phi_read})
+        _fill_panel(self, stage, "demand.power.heat-load.fill", panel, {"t": t_lbl, "v": v_lbl, "d": row_d}, later=("phi",))
+        self.wait(1.0)
+        self.play(FadeIn(phi_read), run_time=1.0)
+        self.play(in_place(stage.transition("demand.power.heat-load.fill.phi", source=_twin(self, phi_read), target=panel[2]["phi"])), run_time=1.5)
         hold_for(self, N, "summe")
 
         caption = swap_caption(self, caption, subtitle_text(N, "kilowatt"))
@@ -875,16 +935,19 @@ class Beat2_Normheizlast(Scene):
                          cross_mark(size=0.11)).arrange(RIGHT, buff=0.2)
         kwh_tag.move_to(chart["pt"](0.5, 0.55))
         ring = highlight_param(panel[2], "phi", color=POWER)
-        _hide(self, hs["group"], house["rads"], furniture, guides_t, t_lbl, v_lbl, note, row_d, phi_read)
-        self.play(Create(chart["group"]), FadeIn(kw_ticks), Create(year_curve), run_time=1.6)
+        warm.set_value(0.0)
+        warm_person.set_value(0.0)
+        _hide(self, hs["group"], *tilted, ground, person, house["rads"], furniture, guides_t, t_lbl, v_lbl, note, row_d, phi_read)
+        self.play(Create(chart["group"]), FadeIn(kw_ticks), FadeIn(months), Create(year_curve), run_time=1.6)
         self.play(Create(peak_line), Create(ring), run_time=1.4)
+        self.wait(0.6)
         self.play(FadeIn(area), FadeIn(kwh_tag), run_time=1.4)
         hold_for(self, N, "kilowatt")
 
         caption = swap_caption(self, caption, subtitle_text(N, "auslegung"))
         kw_tag = math_label(tr(r"\text{System size}", r"\text{Anlagengröße}"), chart["pt"](0.5, 0.86), size=LABEL_FONT_SIZE, color=POWER)
         self.play(FadeOut(area), FadeOut(kwh_tag), run_time=0.8)
-        self.play(FadeIn(kw_tag), Indicate(ring, color=POWER, scale_factor=1.1), run_time=1.4)
+        self.play(FadeIn(kw_tag), Indicate(ring, color=P_WHITE, scale_factor=1.0), run_time=1.4)
         hold_for(self, N, "auslegung")
 
         _clear_stage(self, (subtitle, din))
@@ -898,39 +961,40 @@ class Beat2_Normheizlast(Scene):
 class Beat3_Jahresdauerlinie(Scene):
     NARRATION = [
         ("kurve",
-         r"Load and demand live on the same curve.",
-         r"Last und Bedarf stecken in derselben Kurve."),
+         "Load and demand are both contained in this one curve. We follow it through the year: its peak is the load, the area below is the demand.",
+         "Last und Bedarf stecken beide in dieser einen Kurve. Wir folgen ihr durch das Jahr: Ihre Spitze ist die Last, die Fläche darunter ist der Bedarf."),
         ("bild",
-         r"One picture shows both at once — sort the year by size.",
-         r"Ein Bild zeigt beides — man sortiert das Jahr nach Größe."),
+         "A second picture shows both even more clearly. For it we sort the year by size.",
+         "Noch deutlicher zeigt ein zweites Bild beides. Dafür sortieren wir das Jahr nach der Größe."),
         ("aufreihen",
-         r"Take every hour of the year and line them up from the coldest to the mildest.",
-         r"Man reiht jede Stunde des Jahres von der kältesten bis zur mildesten auf."),
+         "We line up every hour of the year again, from the coldest to the mildest. The zigzag becomes a line that only goes down.",
+         "Wir reihen jede Stunde des Jahres neu auf, von der kältesten bis zur mildesten. So entsteht eine Linie, die nur noch fällt."),
         ("dauerlinie",
-         r"That is the load duration curve.",
-         r"Das ist die Jahresdauerlinie."),
+         "This sorted line is called the annual load duration curve.",
+         "Diese sortierte Linie heißt Jahresdauerlinie."),
         ("hoehe",
-         r"Its starting height is the design heat load $\dot{Q}_H$.",
-         r"Ihre Anfangshöhe ist die Norm-Heizlast $\dot{Q}_H$."),
+         r"On the far left it starts at its highest point. That is the design heat load $\dot{Q}_H$.",
+         r"Ganz links beginnt sie an ihrem höchsten Punkt. Das ist die Norm-Heizlast $\dot{Q}_H$."),
         ("wenige",
-         r"These are the few hours the plant must still be able to cover.",
-         r"Das sind die wenigen Stunden, die die Anlage noch abdecken muss."),
+         "We need this much power only for a few hours, yet the system still has to cover them.",
+         "So viel Leistung brauchen wir nur in wenigen Stunden, doch auch diese muss die Anlage noch abdecken."),
         ("flaeche_bedarf",
-         r"Its area is the annual heating demand $Q_h$.",
-         r"Ihre Fläche ist der Jahres-Heizwärmebedarf $Q_h$."),
+         "The area under the line is the annual heating demand $Q_h$. It grows quickly at first, to the right less and less is added.",
+         "Die Fläche unter der Linie ist der Jahres-Heizwärmebedarf $Q_h$. Anfangs wächst er schnell, nach rechts kommt immer weniger dazu."),
         ("nutzenergie",
-         r"It is useful energy at the room, not the final energy on the meter and not the billed consumption.",
-         r"Es ist Nutzenergie am Raum, nicht die Endenergie am Zähler und nicht der abgerechnete Verbrauch."),
+         "This means the useful energy in the room. It is neither the final energy at the meter nor the billed consumption.",
+         "Gemeint ist die Nutzenergie am Raum. Das ist weder die Endenergie am Zähler noch der abgerechnete Verbrauch."),
         ("rechteck",
-         r"The same area fits into a rectangle as tall as the peak.",
-         r"Dieselbe Fläche passt in ein Rechteck, das so hoch ist wie die Spitze."),
+         "The same area also fits into a rectangle as high as the peak. It is then much narrower than the whole year.",
+         "Dieselbe Fläche passt auch in ein Rechteck, das so hoch ist wie die Spitze. Es ist dann viel schmaler als das ganze Jahr."),
         ("vollstunden",
-         r"Area divided by peak gives the full-load hours $t_{VL} = Q_h / \dot{Q}_H$.",
-         r"Fläche geteilt durch Spitze ergibt die Vollbenutzungsstunden $t_{VL} = Q_h / \dot{Q}_H$."),
+         r"Its width is the area divided by the peak. This gives the full-load hours $t_{VL} = Q_h / \dot{Q}_H$.",
+         r"Seine Breite ist die Fläche geteilt durch die Spitze. So erhalten wir die Vollbenutzungsstunden $t_{VL} = Q_h / \dot{Q}_H$."),
         ("bruchteil",
-         r"A building runs at full load only a fraction of the year.",
-         r"Volllast läuft ein Gebäude nur einen Bruchteil des Jahres."),
+         "So a building runs at full load for only a fraction of the year.",
+         "Unter Volllast läuft ein Gebäude also nur einen Bruchteil des Jahres."),
     ]
+    TOPIC_ENDS = ("flaeche_bedarf", "vollstunden")
 
     def construct(self):
         apply_scene_style(self)
@@ -969,39 +1033,39 @@ class Beat3_Jahresdauerlinie(Scene):
         curve = always_redraw(lambda: _partial(chart, ys_year, x.get_value()))
         knob = always_redraw(lambda: Dot(chart["pt"](x.get_value(), p_frac()), radius=0.07, color=POWER))
         peak_i = int(np.argmax(ys_year))
-        tag_load = math_label(tr(r"\text{Load}", r"\text{Last}"), chart["pt"](peak_i / (PLOT_N - 1), 1.0) + RIGHT * 0.5 + UP * 0.1,
-                              size=LABEL_FONT_SIZE, color=POWER)
-        tag_demand = math_label(tr(r"\text{Demand}", r"\text{Bedarf}"), chart["pt"](0.04, 0.12), size=LABEL_FONT_SIZE, color=ENERGY,
-                                edge="left")
+        tag_load = math_label(tr(r"\text{Load}", r"\text{Last}"), chart["pt"](peak_i / (PLOT_N - 1), 1.0) + LEFT * 0.18 + DOWN * 0.1,
+                              size=LABEL_FONT_SIZE, color=POWER, edge="right")
+        tag_demand = math_label(tr(r"\text{Demand}", r"\text{Bedarf}"), chart["pt"](0.952, 0.12), size=LABEL_FONT_SIZE - 3, color=P_WHITE)
         tag_curve = math_label(tr(r"\text{Load duration curve}", r"\text{Jahresdauerlinie}"), chart["pt"](0.5, 0.45), size=BODY_FONT_SIZE, color=P_WHITE)
 
         self.play(Create(chart["group"]), FadeIn(kw_ticks), FadeIn(months), run_time=1.6)
         self.add(curve, knob)
-        self.play(_ramp(x, 1.0, rate_func=linear), run_time=4.0)
+        self.play(_ramp(x, 1.0, rate_func=linear), run_time=3.4)
         curve.clear_updaters()
         area = _partial_area(chart, ys_year, 1.0, opacity=0.14)
         self.play(FadeOut(knob), FadeIn(tag_load), run_time=1.2)
         self.play(FadeIn(area), FadeIn(tag_demand), run_time=1.4)
-        hold_for(self, N, "kurve", used=0.3 + 1.6 + 4.0 + 1.2 + 1.4)
+        hold_for(self, N, "kurve", used=0.3 + 1.6 + 3.4 + 1.2 + 1.4)
 
         caption = swap_caption(self, caption, subtitle_text(N, "bild"))
-        self.play(Indicate(tag_load, color=POWER, scale_factor=1.3), run_time=1.4)
-        self.play(Indicate(tag_demand, color=ENERGY, scale_factor=1.3), run_time=1.4)
+        self.play(Indicate(tag_load, color=P_WHITE, scale_factor=1.0), run_time=1.4)
+        self.play(Indicate(tag_demand, color=ENERGY, scale_factor=1.0), run_time=1.4)
         hold_for(self, N, "bild")
         _hide(self, tag_load, tag_demand)
 
         caption = swap_caption(self, caption, subtitle_text(N, "aufreihen"))
         sorted_curve = _partial(chart, ys_sorted, 1.0, width=3.0)
         sorted_area = _partial_area(chart, ys_sorted, 1.0, opacity=0.14)
+        self.play(FadeOut(months), run_time=0.5)
         self.play(stage.transition("demand.power.duration.curve-sorted", source=curve, target=sorted_curve),
-                  stage.transition("demand.power.duration.area-sorted", source=area, target=sorted_area), FadeOut(months), FadeIn(hours),
+                  stage.transition("demand.power.duration.area-sorted", source=area, target=sorted_area), FadeIn(hours),
                   run_time=4.0)
         curve, area = sorted_curve, sorted_area
         series["ys"] = ys_sorted
         x.set_value(0.0)
         knob = always_redraw(lambda: Dot(chart["pt"](x.get_value(), p_frac()), radius=0.07, color=POWER))
         self.add(knob)
-        self.play(_ramp(x, 1.0, rate_func=linear), run_time=4.0)
+        self.play(_ramp(x, 1.0, rate_func=linear), run_time=3.0)
         hold_for(self, N, "aufreihen")
 
         caption = swap_caption(self, caption, subtitle_text(N, "dauerlinie"))
@@ -1011,10 +1075,11 @@ class Beat3_Jahresdauerlinie(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "hoehe"))
         peak_line = DashedLine(chart["pt"](0, 1.0), chart["pt"](1, 1.0), color=POWER, stroke_width=2.2, stroke_opacity=0.8)
-        phi_read = math_label(rf"\dot{{Q}}_{{H}} = {label_number(PEAK_KW, 2)}\,\mathrm{{kW}}", np.array([0.2, 1.62, 0.0]),
+        phi_read = math_label(rf"\dot{{Q}}_{{H}} = {label_number(PEAK_KW, 2)}\,\mathrm{{kW}}", np.array([READ_X, 1.62, 0.0]),
                               size=BODY_FONT_SIZE, color=POWER, edge="left")
         self.play(Create(peak_line), run_time=1.6)
-        self.play(FadeIn(phi_read, shift=UP * 0.2), Indicate(knob, color=POWER, scale_factor=2.4), run_time=1.4)
+        self.wait(1.2)
+        self.play(FadeIn(phi_read, shift=UP * 0.2), Indicate(knob, color=POWER, scale_factor=1.5), run_time=1.4)
         hold_for(self, N, "hoehe")
 
         caption = swap_caption(self, caption, subtitle_text(N, "wenige"))
@@ -1030,24 +1095,26 @@ class Beat3_Jahresdauerlinie(Scene):
         x.set_value(0.0)
         sweep = always_redraw(lambda: _partial_area(chart, ys_sorted, x.get_value()))
         q_read = math_readout(lambda: rf"Q_{{h}} = {label_number(round(_energy_at(cum, x.get_value()), -2))}\,\mathrm{{kWh}}",
-                              np.array([0.2, 1.08, 0.0]), size=BODY_FONT_SIZE, color=ENERGY)
+                              np.array([READ_X, 1.08, 0.0]), size=BODY_FONT_SIZE, color=ENERGY)
         tank["level"].add_updater(lambda m: m.set_value(_energy_at(cum, x.get_value()) / cum[-1]))
         self.add(sweep, tank["level"])
+        self.wait(1.4)
         self.play(FadeOut(area), FadeIn(tank["group"]), FadeIn(tank["fill"]), FadeIn(q_tag), FadeIn(q_read), run_time=1.4)
-        self.play(_ramp(x, 1.0, rate_func=linear), run_time=6.0)
-        q_final = math_label(rf"Q_{{h}} \approx {label_number(q_year)}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", np.array([0.2, 1.08, 0.0]),
+        self.play(_ramp(x, 1.0, rate_func=linear), run_time=4.2)
+        q_final = math_label(rf"Q_{{h}} \approx {label_number(q_year)}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", np.array([READ_X, 1.08, 0.0]),
                              size=BODY_FONT_SIZE, color=ENERGY, edge="left")
-        self.play(stage.transition("demand.power.duration.readout-to-annual-demand", source=q_read, target=q_final), run_time=1.0)
+        self.play(in_place(stage.transition("demand.power.duration.readout-to-annual-demand", source=q_read, target=q_final)), run_time=1.0)
         hold_for(self, N, "flaeche_bedarf")
 
         caption = swap_caption(self, caption, subtitle_text(N, "nutzenergie"))
         use = body_text(tr("Useful energy", "Nutzenergie"), font_size=LABEL_FONT_SIZE, color=ENERGY)
         billed = VGroup(body_text(tr("billed consumption", "abgerechneter Verbrauch"), font_size=LABEL_FONT_SIZE, color=P_ORANGE),
                         cross_mark(size=0.11)).arrange(RIGHT, buff=0.2)
-        rows = VGroup(use, billed).arrange(DOWN, buff=0.3, aligned_edge=LEFT).move_to(np.array([1.9, 0.35, 0.0]))
+        rows = VGroup(use, billed).arrange(DOWN, buff=0.3, aligned_edge=LEFT).move_to(np.array([READ_X, 0.35, 0.0]), aligned_edge=LEFT)
         self.play(FadeIn(use, shift=RIGHT * 0.2), run_time=1.4)
+        self.wait(1.0)
         self.play(FadeIn(billed, shift=RIGHT * 0.2), run_time=1.4)
-        hold_for(self, N, "nutzenergie")
+        hold_for(self, N, "nutzenergie", during=lambda rt: [_strip(chart, ys_sorted)])
         _hide(self, rows, tank["group"], tank["fill"], q_tag)
 
         caption = swap_caption(self, caption, subtitle_text(N, "rechteck"))
@@ -1055,28 +1122,30 @@ class Beat3_Jahresdauerlinie(Scene):
                        fill_color=P_YELLOW, fill_opacity=0.24, stroke_color=P_YELLOW, stroke_width=2.2)
         sweep.clear_updaters()
         run = ValueTracker(0.0)
-        t_read = math_readout(lambda: rf"t_{{VL}} = {label_number(min(run.get_value(), full) * PROFILE_N, 0)}\,\mathrm{{h}}",
-                              np.array([0.2, 0.55, 0.0]), size=BODY_FONT_SIZE, color=TIME)
-        self.add(run)
-        self.play(stage.transition("demand.power.duration.sweep-to-rectangle", source=sweep, target=rect), FadeIn(phi_read), FadeIn(t_read), run_time=2.0)
-        self.play(_ramp(run, 1.0, rate_func=linear), run_time=3.0)
+        width = always_redraw(lambda: Line(chart["pt"](0, 0), chart["pt"](max(run.get_value(), 0.002), 0), color=TIME, stroke_width=7.0).set_z_index(5))
+        t_read = math_readout(lambda: rf"t_{{VL}} = {label_number(run.get_value() * PROFILE_N, 0)}\,\mathrm{{h}}",
+                              np.array([READ_X, 0.55, 0.0]), size=BODY_FONT_SIZE, color=TIME)
+        self.play(stage.transition("demand.power.duration.sweep-to-rectangle", source=sweep, target=rect), run_time=2.0)
+        self.add(run, width, t_read)
+        self.play(_ramp(run, full), run_time=3.0)
         hold_for(self, N, "rechteck")
 
         caption = swap_caption(self, caption, subtitle_text(N, "vollstunden"))
         panel = math_panel([
             ("t", r"t_{VL}", TIME), (None, "=", P_WHITE),
             (None, r"\frac{Q_{h}}{\dot{Q}_{H}}", P_WHITE), (None, "=", P_WHITE),
-            ("f", rf"\frac{{\textcolor{{{ENERGY}}}{{{label_number(q_year)}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}}}}}"
+            ("f", rf"\frac{{\textcolor{{{ENERGY}}}{{{label_number(q_year)}\,\mathrm{{kWh/a}}}}}}"
                   rf"{{\textcolor{{{POWER}}}{{{label_number(PEAK_KW, 2)}\,\mathrm{{kW}}}}}}", P_WHITE),
-            (None, "=", P_WHITE), ("res", rf"{label_number(t_vl)}\,\frac{{\mathrm{{h}}}}{{\mathrm{{a}}}}", TIME),
-        ], size=FORMULA_FONT_SIZE - 5)
+            (None, "=", P_WHITE), ("res", rf"{label_number(t_vl)}\,\mathrm{{h/a}}", TIME),
+        ], size=FORMULA_FONT_SIZE - 7)
+        self.wait(2.0)
         _fill_panel(self, stage, "demand.power.duration.fill", panel, {"f": [q_final, phi_read], "res": t_read, "t": t_read})
         hold_for(self, N, "vollstunden")
 
         caption = swap_caption(self, caption, subtitle_text(N, "bruchteil"))
         share = math_label(tr(rf"\approx {label_number(100 * t_vl / PROFILE_N)}\,\%\;\text{{of the year}}", rf"\approx {label_number(100 * t_vl / PROFILE_N)}\,\%\;\text{{des Jahres}}"),
-                           np.array([0.2, 0.0, 0.0]), size=BODY_FONT_SIZE, color=TIME, edge="left")
-        self.play(FadeIn(share, shift=UP * 0.2), Indicate(rect, color=P_YELLOW, scale_factor=1.04), run_time=1.6)
+                           np.array([READ_X, 0.02, 0.0]), size=BODY_FONT_SIZE, color=TIME, edge="left")
+        self.play(FadeIn(share, shift=UP * 0.2), Indicate(rect, color=P_WHITE, scale_factor=1.0), run_time=1.6)
         hold_for(self, N, "bruchteil")
 
         _clear_stage(self, (subtitle, din))
@@ -1090,42 +1159,43 @@ class Beat3_Jahresdauerlinie(Scene):
 class Beat4_RichtigAuslegen(Scene):
     NARRATION = [
         ("kurve",
-         r"Here is our load duration curve again.",
-         r"Hier ist wieder unsere Jahresdauerlinie."),
+         "With this annual load duration curve we can now size a system.",
+         "Mit dieser Jahresdauerlinie können wir nun eine Anlage auslegen."),
         ("falsch",
-         r"On that same curve you can see, directly, what happens when a plant is sized wrongly.",
-         r"An derselben Kurve sieht man unmittelbar, was passiert, wenn eine Anlage falsch ausgelegt wird."),
+         "It shows us directly what happens when a system is chosen too small or too large.",
+         "An ihr sehen wir unmittelbar, was passiert, wenn eine Anlage zu klein oder zu groß gewählt wird."),
         ("mittelwert",
-         r"Size the plant on the average load and it covers only part of the curve.",
-         r"Legt man auf den Mittelwert aus, deckt die Anlage nur einen Teil der Kurve."),
+         "Let us first size it for the mean value. Then it covers only the part of the curve that lies below this line.",
+         "Legen wir sie zuerst auf den Mittelwert aus. Dann deckt sie nur den Teil der Kurve, der unter dieser Linie liegt."),
         ("defizit",
-         r"At high load a power deficit remains.",
-         r"Bei hoher Last bleibt ein Leistungsdefizit."),
+         "At high load its power is not sufficient. From the coldest hour on, a power deficit remains above it.",
+         "Bei hoher Last reicht ihre Leistung nicht aus. Von der kältesten Stunde an bleibt darüber ein Leistungsdefizit."),
         ("temperatur",
-         r"Without reserve capacity the room temperature $\theta_i$ can no longer be held.",
-         r"Ohne Reserve lässt sich die Raumtemperatur $\theta_i$ dann nicht halten."),
+         r"We soon notice this in the room. Without a reserve the room temperature $\theta_i$ drops below its setpoint and cannot be held.",
+         r"Im Raum merken wir das bald. Ohne Reserve sinkt die Raumtemperatur $\theta_i$ unter ihren Sollwert und lässt sich nicht halten."),
         ("reserve",
-         r"Size the plant far above the peak and a large reserve appears.",
-         r"Legt man die Anlage weit über die Spitze aus, entsteht eine große Reserve."),
+         "Now we go to the other extreme and size the system far above the peak. This creates a large reserve.",
+         "Nun gehen wir ins andere Extrem und legen die Anlage weit über die Spitze aus. Dabei entsteht eine große Reserve."),
         ("ueberdimensioniert",
-         r"Almost all year that reserve stays unused — the plant is oversized.",
-         r"Fast das ganze Jahr bleibt diese Reserve ungenutzt — die Anlage ist überdimensioniert."),
+         "Almost all year this reserve stays unused. We call such a system oversized.",
+         "Fast das ganze Jahr bleibt diese Reserve ungenutzt. Wir nennen eine solche Anlage überdimensioniert."),
         ("takten",
-         r"At too high a minimum output that means more cycling.",
-         r"Bei zu hoher Mindestleistung führt das zu häufigerem Takten."),
+         "It also has a limit at the lower end. If its minimum output is too high, it switches on and off more often, it cycles.",
+         "Auch nach unten hat sie eine Grenze. Liegt ihre Mindestleistung zu hoch, schaltet sie häufiger ein und aus, sie taktet."),
         ("auslegungspunkt",
-         r"The design heat load $\dot{Q}_H$ gives the central sizing point.",
-         r"Die Norm-Heizlast $\dot{Q}_H$ liefert den zentralen Auslegungspunkt."),
+         r"That is why the design heat load $\dot{Q}_H$ supplies the central design point. At this height the whole curve lies below the line.",
+         r"Den zentralen Auslegungspunkt liefert deshalb die Norm-Heizlast $\dot{Q}_H$. Auf dieser Höhe liegt die ganze Kurve unter der Linie."),
         ("anlage",
-         r"The real plant also depends on the heat generator, controls and storage.",
-         r"Die reale Anlage hängt zusätzlich von Erzeuger, Regelung und Speicher ab."),
+         "The real system also depends on the heat generator, the controls and the storage.",
+         "Die reale Anlage hängt außerdem vom Erzeuger, von der Regelung und vom Speicher ab."),
         ("bedarf",
-         r"The area under the curve is the useful heating demand $Q_h$ — useful energy at the room.",
-         r"Die Fläche darunter ist der Heizwärmebedarf $Q_h$ — Nutzenergie am Raum."),
+         "Here too the area under the curve is the heating demand $Q_h$. Over the year it adds up to the useful energy needed in the room.",
+         "Die Fläche unter der Kurve ist auch hier der Heizwärmebedarf $Q_h$. Über das Jahr sammelt sich so die Nutzenergie, die am Raum gebraucht wird."),
         ("kosten",
-         r"The plant turns that into final energy $Q_E$, and only that creates cost.",
-         r"Das Heizsystem macht daraus Endenergie $Q_E$, erst daraus entstehen Kosten."),
+         "The heating system turns this useful energy into final energy $Q_E$, and only from that do costs arise.",
+         "Aus dieser Nutzenergie macht das Heizsystem Endenergie $Q_E$, und erst daraus entstehen Kosten."),
     ]
+    TOPIC_ENDS = ("falsch", "auslegungspunkt")
 
     def construct(self):
         apply_scene_style(self)
@@ -1176,7 +1246,7 @@ class Beat4_RichtigAuslegen(Scene):
         above = [i for i, v in enumerate(ys) if v > mean_f]
         gap = Polygon(*[chart["pt"](xs[i], float(ys[i])) for i in above], *[chart["pt"](xs[i], mean_f) for i in reversed(above)],
                       fill_color=P_RED, fill_opacity=0.22, stroke_width=0)
-        gap_tag = math_label(tr(r"\text{Deficit}", r"\text{Defizit}"), chart["pt"](0.15, (float(np.interp(0.15, xs, ys)) + mean_f) / 2 - 0.02), size=LABEL_FONT_SIZE,
+        gap_tag = math_label(tr(r"\text{Deficit}", r"\text{Defizit}"), chart["pt"](0.06, (float(np.interp(0.1, xs, ys)) + mean_f) / 2 - 0.03), size=LABEL_FONT_SIZE,
                              color=P_RED)
 
         bulb = np.array([-6.0, WIDE_ORIGIN[1] + 0.17, 0.0])
@@ -1200,17 +1270,21 @@ class Beat4_RichtigAuslegen(Scene):
         sup_dot = always_redraw(lambda: Dot(chart["pt"](x.get_value(), cycled()), radius=0.09, color=P_GREEN))
         taktet = math_label(tr(r"\text{cycles}", r"\text{taktet}"), chart["pt"](0.5, 0.55 * big), size=BODY_FONT_SIZE, color=P_ORANGE)
 
-        self.play(Create(chart["group"]), FadeIn(kw_ticks), FadeIn(hours), run_time=1.6)
-        self.play(Create(curve), run_time=2.4)
-        hold_for(self, N, "kurve", used=0.3 + 1.6 + 2.4)
+        self.play(FadeIn(chart["group"]), FadeIn(kw_ticks), FadeIn(hours), FadeIn(curve), run_time=1.6)
+        self.play(FadeIn(knob), run_time=0.6)
+        hold_for(self, N, "kurve", used=0.3 + 1.6 + 0.6)
 
         caption = swap_caption(self, caption, subtitle_text(N, "falsch"))
-        self.add(knob)
-        self.play(_ramp(x, 1.0, rate_func=linear), run_time=4.0)
-        self.play(_ramp(x, 0.0), run_time=1.0)
+        trials = [VGroup(DashedLine(chart["pt"](0.0, f), chart["pt"](1.0, f), color=P_GREEN, stroke_width=2.2, stroke_opacity=0.7),
+                         body_text(text, font_size=LABEL_FONT_SIZE, color=P_GREEN).move_to(chart["pt"](1.0, f) + UP * 0.2, aligned_edge=RIGHT))
+                  for f, text in ((mean_f, tr("plant too small?", "Anlage zu klein?")), (big, tr("plant too large?", "Anlage zu groß?")))]
+        self.wait(2.2)
+        for trial in trials:
+            self.play(FadeIn(trial), run_time=1.3)
         hold_for(self, N, "falsch")
 
         caption = swap_caption(self, caption, subtitle_text(N, "mittelwert"))
+        self.play(*[FadeOut(trial) for trial in trials], run_time=0.5)
         self.add(cap_line)
         self.play(Create(cap_line), FadeIn(cap_read), run_time=1.8)
         hold_for(self, N, "mittelwert")
@@ -1221,15 +1295,19 @@ class Beat4_RichtigAuslegen(Scene):
         hold_for(self, N, "defizit")
 
         caption = swap_caption(self, caption, subtitle_text(N, "temperatur"))
-        self.add(th["column"], th["level"])
+        self.add(th["level"])
         self.play(_ramp(x, 0.0), FadeIn(th["group"]), FadeIn(soll), FadeIn(soll_lbl), FadeIn(th_lbl), run_time=1.6)
+        self.add(th["column"])
+        self.wait(1.0)
         self.play(_ramp(x, 0.06), run_time=2.0)
         self.play(_ramp(x, 0.25, rate_func=linear), run_time=2.0)
         hold_for(self, N, "temperatur")
         _hide(self, gap, gap_tag, th["group"], th["column"], soll, soll_lbl, th_lbl)
 
         caption = swap_caption(self, caption, subtitle_text(N, "reserve"))
+        self.wait(1.4)
         self.play(_ramp(cap, big), _ramp(x, 0.0), run_time=2.4)
+        self.wait(0.6)
         self.add(reserve)
         self.play(FadeIn(reserve), run_time=1.4)
         hold_for(self, N, "reserve")
@@ -1241,40 +1319,45 @@ class Beat4_RichtigAuslegen(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(N, "takten"))
         self.add(sup_dot)
+        self.wait(1.4)
         self.play(_ramp(x, 0.35), FadeIn(floor_line), FadeIn(floor_lbl), run_time=1.6)
-        self.play(FadeIn(taktet), _ramp(x, 0.62, rate_func=linear), run_time=5.0)
+        self.play(FadeIn(taktet), _ramp(x, 0.62, rate_func=linear), run_time=4.4)
         hold_for(self, N, "takten")
-        _hide(self, reserve, floor_line, floor_lbl, taktet, sup_dot, knob)
-        self.add(knob)
+        _hide(self, reserve, floor_line, floor_lbl, taktet, sup_dot)
 
         caption = swap_caption(self, caption, subtitle_text(N, "auslegungspunkt"))
+        self.wait(1.4)
         self.play(_ramp(cap, PEAK_F), _ramp(x, 0.0), run_time=2.0)
         self.play(_ramp(x, 1.0, rate_func=linear), run_time=4.0)
         hold_for(self, N, "auslegungspunkt")
 
         caption = swap_caption(self, caption, subtitle_text(N, "anlage"))
-        parts = [body_text(name, font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to(np.array([px, 1.75, 0.0]))
-                 for name, px in ((tr("Generator", "Erzeuger"), -3.2), (tr("Control", "Regelung"), -1.0), (tr("Storage", "Speicher"), 1.2))]
+        self.play(FadeOut(cap_line), FadeOut(cap_read), run_time=0.6)
+        self.wait(0.6)
+        parts = []
+        for name, cast, px in ((tr("Generator", "Erzeuger"), None, 0.3), (tr("Control", "Regelung"), "heating-calculation-thermostat", 2.7), (tr("Storage", "Speicher"), "shared-tank-charge-up", 5.0)):
+            picture = (fitted_staffage(cast, height=0.95) if cast else _scenery.outdoor_unit(ORIGIN, 1.0)).move_to(np.array([px, 1.2, 0.0]))
+            parts.append(Group(picture, body_text(name, font_size=BODY_FONT_SIZE, color=P_WHITE).move_to(np.array([px, 0.42, 0.0]))))
         for part in parts:
-            self.play(FadeIn(part, shift=UP * 0.2), run_time=1.3)
+            self.play(FadeIn(part, shift=UP * 0.15), run_time=1.3)
         hold_for(self, N, "anlage")
-        _hide(self, *parts, cap_line, cap_read, knob)
+        _hide(self, *parts, knob)
 
         caption = swap_caption(self, caption, subtitle_text(N, "bedarf"))
         tank = _wide_tank()
         q_tag = math_label(r"Q_{h}\;\mathrm{in}\;\mathrm{kWh}", tank["cap"].get_top() + UP * 0.28, size=LABEL_FONT_SIZE, color=ENERGY)
         sweep = always_redraw(lambda: _partial_area(chart, ys, x.get_value()))
         q_read = math_readout(lambda: rf"Q_{{h}} = {label_number(round(_energy_at(cum, x.get_value()), -2))}\,\mathrm{{kWh}}",
-                              np.array([0.2, 1.08, 0.0]), size=BODY_FONT_SIZE, color=ENERGY)
+                              np.array([READ_X, 1.08, 0.0]), size=BODY_FONT_SIZE, color=ENERGY)
         tank["level"].add_updater(lambda m: m.set_value(_energy_at(cum, x.get_value()) / cum[-1]))
         x.set_value(0.0)
         self.add(sweep, tank["level"])
         q_read.update()
         self.play(FadeIn(tank["group"]), FadeIn(tank["fill"]), FadeIn(q_tag), FadeIn(q_read), run_time=1.4)
-        self.play(_ramp(x, 1.0, rate_func=linear), run_time=6.0)
-        q_final = math_label(rf"Q_{{h}} \approx {label_number(q_year)}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", np.array([0.2, 1.08, 0.0]),
+        self.play(_ramp(x, 1.0, rate_func=linear), run_time=5.2)
+        q_final = math_label(rf"Q_{{h}} \approx {label_number(q_year)}\,\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", np.array([READ_X, 1.08, 0.0]),
                              size=BODY_FONT_SIZE, color=ENERGY, edge="left")
-        self.play(stage.transition("demand.power.sizing.readout-to-annual-demand", source=q_read, target=q_final), run_time=1.0)
+        self.play(in_place(stage.transition("demand.power.sizing.readout-to-annual-demand", source=q_read, target=q_final)), run_time=1.0)
         hold_for(self, N, "bedarf")
 
         caption = swap_caption(self, caption, subtitle_text(N, "kosten"))

@@ -1,5 +1,6 @@
 
 
+import functools
 import importlib
 import sys
 from pathlib import Path
@@ -39,12 +40,14 @@ P_BLUE = _manim_module.P_BLUE
 P_GREEN = _manim_module.P_GREEN
 highlight_param = _manim_module.highlight_param
 math_label = _manim_module.math_label
-math_panel = _manim_module.math_panel
+PANEL_EDGE = 1.8
+math_panel = functools.partial(_manim_module.math_panel, edge_buff=PANEL_EDGE)
 math_readout = _manim_module.math_readout
 label_number = _manim_module.label_number
 caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
 hold_for = _manim_module.hold_for
+in_place = _manim_module.in_place
 subtitle_text = _manim_module.subtitle_text
 tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
@@ -78,6 +81,34 @@ TITLE_DE = "Systemauslegung"
 
 # Mid-screen anchor for rooms / ducts (clear of title + formula/caption).
 CONTENT_CENTER = UP * 0.1
+
+
+#region Speech pace
+def _until(scene, second: float, during=None):
+    """⏳ Keep the picture until this second of the running clause, so that the next reveal meets its spoken word; ``during`` builds the motion for the seconds left."""
+    left = second - (float(scene.renderer.time) - scene._vo_caption_t0)
+    if left <= 0.05:
+        return
+    if during:
+        scene.play(*during(left), run_time=left)
+    else:
+        scene.wait(left, frozen_frame=False)
+
+
+def _squished(kind, mob, run_time: float, **kw):
+    """🎯 A reveal of 0.6 s at the start of a longer play, so that the motion around it keeps its rhythm."""
+    return kind(mob, rate_func=squish_rate_func(smooth, 0.0, min(1.0, 0.6 / run_time)), **kw)
+
+
+def _speak_formula(scene, row, box, steps, during=None):
+    """🧮 Let a formula arrive with its words: ``steps`` are ``(second, part indices)`` of the running clause, and the empty frame never stands alone."""
+    for k, (second, parts) in enumerate(steps):
+        _until(scene, second, during)
+        now = float(scene.renderer.time) - scene._vo_caption_t0
+        left = max(0.6, steps[k + 1][0] - now if k + 1 < len(steps) else 0.9)
+        frame = [_squished(Create, box, left)] if k == 0 and box is not None else []
+        scene.play(*[_squished(FadeIn, row[i], left) for i in parts], *frame, *(during(left) if during else []), run_time=left)
+#endregion
 
 
 #region DIN citation
@@ -130,7 +161,7 @@ ROOM_CLEAR_M = (5.0, 2.5)
 CHW_SUPPLY_C, CHW_RETURN_C = 6.0, 12.0
 INSET_Z = 2.0
 INSET_BOX = (0.0, 6.75, 0.86, 2.62)
-SIDE_GAP = 0.19
+SIDE_GAP = 0.15
 TEMP_ROW_H, CARD_ROW_H, CHIP_W = 0.72, 1.1, 2.35
 BLIND_GAP_M, BLIND_LOWERED = 0.04, 0.7
 DIFFUSER_M = 3.0
@@ -138,10 +169,10 @@ OCCUPANTS_M = {"shelf": 0.05, "worker": 1.3, "guest": 3.4}
 DUCT_H = 0.23
 
 
-def air_room() -> dict:
-    """🏢 Office section at the room metre — clear 5.0 × 2.5 m, solid left wall, glazed right wall — with ``at(xm, ym)`` mapping metres from the left inner face and the floor to scene points."""
+def air_room(y_c: float = ROOM_Y_C) -> dict:
+    """🏢 Office section at the room metre around the height ``y_c`` — clear 5.0 × 2.5 m, solid left wall, glazed right wall — with ``at(xm, ym)`` mapping metres from the left inner face and the floor to scene points."""
     w, h = ROOM_CLEAR_M[0] * ROOM_METRE, ROOM_CLEAR_M[1] * ROOM_METRE
-    room = room_section(np.array([ROOM_X_L + w / 2, ROOM_Y_C, 0.0]), w=w, h=h, window=(0.24, 0.88), window_side="right")
+    room = room_section(np.array([ROOM_X_L + w / 2, y_c, 0.0]), w=w, h=h, window=(0.24, 0.88), window_side="right")
     metre = room_metre(room["h"])
 
     def at(xm: float, ym: float):
@@ -194,6 +225,16 @@ def sun_blind(room: dict, metre: float) -> dict:
     blind = window_blind(room["windows"][0], metre)
     blind["group"].shift(RIGHT * (room["x_r"] + room["wall"] + BLIND_GAP_M * metre - float(blind["head"].get_left()[0])))
     return blind_lowering(blind, BLIND_LOWERED)
+
+
+def furnish_air_room(built: dict) -> dict:
+    """🪑 Worker, standing guest, bookshelf and lowered blind of the office section with the two warm heads their heat rises from."""
+    room, metre, at = built["room"], built["metre"], built["at"]
+    y_f = room["y_f"]
+    worker = furnish("cooling-internal-gains-seated-worker", metre, y_f, left=float(at(OCCUPANTS_M["worker"], 0)[0]), rate=0.5)
+    guest = furnish("cooling-internal-gains-standing", metre, y_f, left=float(at(OCCUPANTS_M["guest"], 0)[0]), rate=0.5)
+    shelf = furnish("ventilation-furnishing-bookshelf", metre, y_f, left=float(at(OCCUPANTS_M["shelf"], 0)[0]))
+    return {"group": VGroup(worker, guest, shelf, sun_blind(room, metre)["group"]), "heads": [at(1.95, 1.2), at(3.58, 1.75)]}
 
 
 def volume_flow_panel():
@@ -252,11 +293,11 @@ def ahu_labels(inset: dict) -> dict:
     return {"zuluft": zuluft, "chw": chw, "leader": leader, "outdoor": outdoor, "air": air}
 
 
-def side_panels(q_tr, delta_tr) -> dict:
-    """🧭 Right-hand explanation grid under the zoom card, edge to edge on ``INSET_BOX`` with ``SIDE_GAP`` between its rows: temperature chips with the lift over their arrow, the two air-property cards, and — in the same slot once the properties are explained — the volume-flow card. ``texts`` lists each card frame with the texts it must keep padded inside."""
+def side_panels(q_tr, delta_tr, card_lift: float = 0.0) -> dict:
+    """🧭 Right-hand explanation grid under the zoom card, edge to edge on ``INSET_BOX`` with ``SIDE_GAP`` between its rows: temperature chips with the lift over their arrow, the two air-property cards, and — in the same slot once the properties are explained — the volume-flow card; ``card_lift`` raises the card row. ``texts`` lists each card frame with the texts it must keep padded inside."""
     x0, x1, y0, _y1 = INSET_BOX
     temp_y = y0 - SIDE_GAP - TEMP_ROW_H / 2
-    card_top = y0 - 2 * SIDE_GAP - TEMP_ROW_H
+    card_top = y0 - 2 * SIDE_GAP - TEMP_ROW_H + card_lift
     card_y = card_top - CARD_ROW_H / 2
 
     def chip(sym_en, sym_de, value, color, left):
@@ -267,7 +308,7 @@ def side_panels(q_tr, delta_tr) -> dict:
     t_supply = chip(r"\theta_{\mathrm{sup}}", r"\theta_{\mathrm{Zu}}", rf"{label_number(THETA_SUPPLY)}\,\mathrm{{°C}}", P_CYAN, True)
     t_room = chip(r"\theta_{\mathrm{i}}", r"\theta_{\mathrm{i}}", rf"{label_number(THETA_ROOM)}\,\mathrm{{°C}}", P_ORANGE, False)
     temp_arrow = Arrow(np.array([x0 + CHIP_W + 0.15, temp_y - 0.1, 0.0]), np.array([x1 - CHIP_W - 0.15, temp_y - 0.1, 0.0]), buff=0, stroke_width=4, max_tip_length_to_length_ratio=0.12, color=P_BLUE)
-    delta_read = math_readout(lambda: rf"\Delta\theta = {label_number(delta_tr.get_value())}\,\mathrm{{K}}", np.array([(x0 + x1) / 2, temp_y + 0.15, 0.0]), size=BODY_FONT_SIZE, color=P_BLUE, edge="center")
+    delta_read = math_readout(lambda: rf"\Delta\theta = {label_number(delta_tr.get_value())}\,\mathrm{{K}}", np.array([(x0 + x1) / 2, temp_y + 0.12, 0.0]), size=BODY_FONT_SIZE, color=P_BLUE, edge="center")
 
     def card(title, body, center_x, width):
         frame = Rectangle(width=width, height=CARD_ROW_H, color=P_PRIMARY, stroke_width=_theme_module.CHROME_BORDER).move_to(np.array([center_x, card_y, 0.0]))
@@ -289,8 +330,10 @@ def side_panels(q_tr, delta_tr) -> dict:
             "texts": [(t_supply[0], [t_supply[1]]), (t_room[0], [t_room[1]]), (rho[0], [rho[1]]), (cp[0], [cp[1]]), (q_frame, [q_title, q_live, q_cool])]}
 
 
-BALANCE_HALF, BALANCE_MAX_TILT, BALANCE_DROP = 2.6, 0.2, 1.0
-DUCT_PITCH, DUCT_UNITS_PER_M = 0.12, 7.0
+BALANCE_HALF, BALANCE_MAX_TILT, BALANCE_DROP = 3.6, 0.2, 1.0
+BALANCE_PIVOT, BALANCE_FOOT_Y, PAN_W, PAN_H = np.array([0.0, 2.2, 0.0]), -0.95, 2.9, 1.15
+FORMULA_ROOM_LIFT = 0.45
+DUCT_PITCH, DUCT_UNITS_PER_M = 0.12, 6.3
 
 
 def balance_tilt(flow: float, target: float, max_tilt: float = BALANCE_MAX_TILT) -> float:
@@ -303,6 +346,27 @@ def balance_ends(pivot, angle: float, half: float = BALANCE_HALF) -> tuple[np.nd
     arm = half * np.array([np.cos(angle), -np.sin(angle), 0.0])
     pivot = np.array(pivot, dtype=float)
     return pivot - arm, pivot + arm
+
+
+def balance_stand() -> VGroup:
+    """🗼 Stand of the balance: the fulcrum's tip under the beam on a post down to a foot plate."""
+    fulcrum = Triangle(stroke_width=0, fill_color=P_PRIMARY, fill_opacity=1).scale(0.2)
+    fulcrum.shift(BALANCE_PIVOT + DOWN * 0.03 - fulcrum.get_top())
+    foot = np.array([BALANCE_PIVOT[0], BALANCE_FOOT_Y, 0.0])
+    return VGroup(Line(fulcrum.get_bottom(), foot, color=P_PRIMARY, stroke_width=7), Line(foot + LEFT * 0.8, foot + RIGHT * 0.8, color=P_PRIMARY, stroke_width=7), fulcrum)
+
+
+def fraction_rings(fraction, keys: dict) -> dict:
+    """🎯 Ring per term of a typeset fraction: padded around the term, but never over the fraction line."""
+    bar = float(fraction[1].get_center()[1])
+    rings = {}
+    for key, (term, color) in keys.items():
+        x0, x1, y0, y1 = float(term.get_left()[0]) - 0.07, float(term.get_right()[0]) + 0.07, float(term.get_bottom()[1]) - 0.07, float(term.get_top()[1]) + 0.07
+        y0, y1 = (max(y0, bar + 0.035), y1) if y0 + y1 > 2 * bar else (y0, min(y1, bar - 0.035))
+        ring = Rectangle(width=x1 - x0, height=y1 - y0, color=color, stroke_width=2.5).move_to(np.array([(x0 + x1) / 2, (y0 + y1) / 2, 0.0]))
+        ring._layout_zone = "formula"
+        rings[key] = ring
+    return rings
 
 
 def duct_grid(radius: float, pitch: float = DUCT_PITCH) -> np.ndarray:
@@ -361,21 +425,22 @@ def _hide(scene, *mobs, run_time: float = 0.6):
 class Beat2_VolumeFlowEquation(Scene):
     NARRATION = [
         ("intro",
-         "The balanced supply and exhaust system from chapter 5 of the ventilation video removes the load with cooled supply air.",
-         "Die Zu-/Abluftanlage aus Lüftung Kapitel 5 führt die Last mit gekühlter Zuluft ab."),
+         "For this we use the supply and extract system from chapter 5 on ventilation: its cooled supply air carries the load away.",
+         "Dafür nutzen wir die Anlage für Zuluft und Abluft aus Kapitel 5 der Lüftung: Ihre gekühlte Zuluft führt die Last ab."),
         ("formula",
-         r"The sensible heat flow of the supply air is $\dot{Q}_{\mathrm{V,sens}}=\rho_{\mathrm{a}}\cdot c_{p,\mathrm{a}}\cdot\Delta\theta\cdot q_{v,\mathrm{R}}$: density, specific heat capacity, temperature lift and the required airflow.",
-         r"Der sensible Wärmestrom der Zuluft ist $\dot{Q}_{\mathrm{V,sens}}=\rho_{\mathrm{a}}\cdot c_{p,\mathrm{a}}\cdot\Delta\theta\cdot q_{v,\mathrm{R}}$: Dichte, Wärmekapazität, Temperaturhub, Luftstrom."),
+         r"How much sensible heat it removes is given by the heat flow $\dot{Q}_{\mathrm{V,sens}}$: density times heat capacity times temperature lift times airflow.",
+         r"Wie viel sensible Wärme sie abführt, sagt der Wärmestrom $\dot{Q}_{\mathrm{V,sens}}$: Dichte mal Wärmekapazität mal Temperaturhub mal Luftstrom."),
         ("air",
-         r"Density $\rho_{\mathrm{a}}$ and heat capacity $c_{p,\mathrm{a}}$ are the air properties you know from the ventilation video; the density is that of air at $20\,\mathrm{°C}$.",
-         r"Dichte $\rho_{\mathrm{a}}$ und Wärmekapazität $c_{p,\mathrm{a}}$ sind die Stoffwerte der Luft aus dem Lüftungsvideo; die Dichte gilt für Luft bei $20\,\mathrm{°C}$."),
+         r"We know the density $\rho_{\mathrm{a}}$ and the heat capacity $c_{p,\mathrm{a}}$ of air from the ventilation video. The density holds for air at $20\,\mathrm{°C}$.",
+         r"Die Dichte $\rho_{\mathrm{a}}$ und die Wärmekapazität $c_{p,\mathrm{a}}$ der Luft kennen wir aus dem Lüftungsvideo. Die Dichte gilt für Luft bei $20\,\mathrm{°C}$."),
         ("dth",
-         r"$\Delta\theta$ is the designed temperature lift between room air and cooled supply air: $26\,\mathrm{°C}-18\,\mathrm{°C}=8\,\mathrm{K}$.",
-         r"$\Delta\theta$ ist der Temperaturhub zwischen Raumluft und gekühlter Zuluft: $26\,\mathrm{°C}-18\,\mathrm{°C}=8\,\mathrm{K}$."),
+         r"$\Delta\theta$ is the temperature lift between room air and cooled supply air. From $26\,\mathrm{°C}$ to $18\,\mathrm{°C}$ this is $8\,\mathrm{K}$.",
+         r"$\Delta\theta$ ist der Temperaturhub zwischen Raumluft und gekühlter Zuluft. Von $26\,\mathrm{°C}$ auf $18\,\mathrm{°C}$ sind das $8\,\mathrm{K}$."),
         ("qvr",
-         r"And $q_{v,\mathrm{R}}$ is the free design variable: how much air in $\mathrm{m^3/s}$ we must move to carry the heat away.",
-         r"$q_{v,\mathrm{R}}$ ist die Entwurfsgröße: wie viel Luft in $\mathrm{m^3/s}$ bewegt werden muss."),
+         r"That leaves $q_{v,\mathrm{R}}$, our design variable. It says how much air we have to move, in cubic metres per second.",
+         r"Bleibt $q_{v,\mathrm{R}}$, unsere Entwurfsgröße. Sie sagt, wie viel Luft wir bewegen müssen, in Kubikmetern pro Sekunde."),
     ]
+    TOPIC_ENDS = ("formula", "qvr")
 
     def construct(self):
         apply_scene_style(self)
@@ -388,17 +453,12 @@ class Beat2_VolumeFlowEquation(Scene):
         self.play(FadeIn(caption), run_time=0.3)
 
         built = air_room()
-        room, metre, at = built["room"], built["metre"], built["at"]
+        room = built["room"]
         ducts = air_ducts(built)
         inset = ahu_inset(built, ducts)
         supply_jets, extract_jets = air_jets(built)
-        y_f = room["y_f"]
-        worker = furnish("cooling-internal-gains-seated-worker", metre, y_f, left=float(at(OCCUPANTS_M["worker"], 0)[0]), rate=0.5)
-        guest = furnish("cooling-internal-gains-standing", metre, y_f, left=float(at(OCCUPANTS_M["guest"], 0)[0]), rate=0.5)
-        shelf = furnish("ventilation-furnishing-bookshelf", metre, y_f, left=float(at(OCCUPANTS_M["shelf"], 0)[0]))
-        blind = sun_blind(room, metre)["group"]
-        furnishings = VGroup(worker, guest, shelf, blind)
-        heads = [at(1.95, 1.2), at(3.58, 1.75)]
+        furnished = furnish_air_room(built)
+        furnishings, heads = furnished["group"], furnished["heads"]
 
         q_tr = ValueTracker(0.10)
         delta_tr = ValueTracker(0.0)
@@ -437,7 +497,7 @@ class Beat2_VolumeFlowEquation(Scene):
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.5 + 1.2 + 1.2 + 1.6, during=air)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "formula"))
-        self.play(FadeIn(eq), Create(eq_box), *air(1.2), run_time=1.2)
+        _speak_formula(self, eq, eq_box, ((3.3, (0, 1)), (4.7, (2,)), (5.4, (3, 4)), (6.4, (5, 6)), (7.3, (7, 8, 9))), air)
         hold_for(self, self.NARRATION, "formula", during=air)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "air"))
@@ -448,7 +508,7 @@ class Beat2_VolumeFlowEquation(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "dth"))
         ring = highlight_param(items, "dth", color=P_BLUE)
-        self.play(Create(ring), Indicate(temp_arrow, color=P_BLUE), Indicate(delta_read, color=P_BLUE), *air(0.7), run_time=0.7)
+        self.play(Create(ring), Indicate(temp_arrow, color=P_WHITE, scale_factor=1.0), Indicate(delta_read, color=P_WHITE, scale_factor=1.0), *air(0.7), run_time=0.7)
         hold_for(self, self.NARRATION, "dth", during=air)
         self.play(FadeOut(ring), *air(0.25), run_time=0.25)
 
@@ -474,36 +534,37 @@ class Beat2_VolumeFlowEquation(Scene):
 class Beat3_IsolateAirflow(Scene):
     NARRATION = [
         ("intro",
-         r"We size the supply airflow so its cooling capacity matches the solar cooling load $\dot{Q}_{\mathrm{S}}$ through the glazing from the last part.",
-         r"Wir legen den Zuluftstrom so aus, dass seine Kühlleistung der solaren Kühllast $\dot{Q}_{\mathrm{S}}$ durch die Verglasung entspricht."),
+         r"We find this amount of air through a balance: the cooling power of the supply air must match the solar cooling load $\dot{Q}_{\mathrm{S}}$ through the glazing.",
+         r"Diese Luftmenge finden wir über ein Gleichgewicht: Die Kühlleistung der Zuluft muss der solaren Kühllast $\dot{Q}_{\mathrm{S}}$ durch die Verglasung entsprechen."),
         ("substitute",
-         r"Because $\dot{Q}_{\mathrm{V,sens}}=\dot{Q}_{\mathrm{S}}$, we solve for the airflow: the load divided by density, specific heat capacity and temperature lift.",
-         r"Weil $\dot{Q}_{\mathrm{V,sens}}=\dot{Q}_{\mathrm{S}}$ gilt, stellen wir um: $q_{v,\mathrm{R}}$ nach links, die Last geteilt durch Dichte, Wärmekapazität und Temperaturhub."),
+         r"Since $\dot{Q}_{\mathrm{V,sens}}$ equals $\dot{Q}_{\mathrm{S}}$, we solve for $q_{v,\mathrm{R}}$: load divided by density, heat capacity and temperature lift.",
+         r"Weil also $\dot{Q}_{\mathrm{V,sens}}$ gleich $\dot{Q}_{\mathrm{S}}$ ist, stellen wir nach $q_{v,\mathrm{R}}$ um: Last geteilt durch Dichte, Wärmekapazität und Temperaturhub."),
         ("qvr",
-         r"The unknown on the left is the required airflow $q_{v,\mathrm{R}}$ in $\mathrm{m^3/s}$, previously on the first equation’s right side.",
-         r"Links steht die gesuchte Größe $q_{v,\mathrm{R}}$ in $\mathrm{m^3/s}$ — dieselbe wie rechts in der ersten Formel."),
+         r"On the left there is now the wanted quantity $q_{v,\mathrm{R}}$ in cubic metres per second, the same as on the right in the first formula.",
+         r"Links steht jetzt die gesuchte Größe $q_{v,\mathrm{R}}$ in Kubikmetern pro Sekunde, dieselbe wie rechts in der ersten Formel."),
         ("qstr",
-         r"In the numerator sits $\dot{Q}_{\mathrm{S}}$ — it replaces $\dot{Q}_{\mathrm{V,sens}}$ because the balance made them equal.",
-         r"Im Zähler ersetzt $\dot{Q}_{\mathrm{S}}$ das $\dot{Q}_{\mathrm{V,sens}}$ — in der Bilanz sind sie gleich."),
+         r"In the numerator $\dot{Q}_{\mathrm{S}}$ replaces $\dot{Q}_{\mathrm{V,sens}}$, because in the balance both are equal.",
+         r"Im Zähler ersetzt $\dot{Q}_{\mathrm{S}}$ das $\dot{Q}_{\mathrm{V,sens}}$, denn in der Bilanz sind beide gleich."),
         ("rho",
-         r"The denominator keeps the air properties from the first formula: $\rho_{\mathrm{a}}$ and $c_{p,\mathrm{a}}$.",
-         r"Im Nenner bleiben die Luftkennwerte der ersten Formel: $\rho_{\mathrm{a}}$ und $c_{p,\mathrm{a}}$."),
+         r"In the denominator the air properties from the first formula remain, $\rho_{\mathrm{a}}$ and $c_{p,\mathrm{a}}$.",
+         r"Im Nenner bleiben die Kennwerte der Luft aus der ersten Formel, $\rho_{\mathrm{a}}$ und $c_{p,\mathrm{a}}$."),
         ("dth",
-         r"And the same temperature lift, $\Delta\theta=8\,\mathrm{K}$, closes the denominator.",
-         r"Und derselbe Temperaturhub $\Delta\theta=8\,\mathrm{K}$ schließt den Nenner ab."),
+         r"And the same temperature lift $\Delta\theta$ of $8\,\mathrm{K}$ completes the denominator.",
+         r"Und derselbe Temperaturhub $\Delta\theta$ von $8\,\mathrm{K}$ schließt den Nenner ab."),
         ("result",
-         "That flow rate is the sizing target for the supply air; it covers the sensible load, the latent part needs dehumidification on top.",
-         "Dieser Volumenstrom ist der Auslegungswert der Zuluft für die sensible Last; der latente Anteil braucht zusätzlich Entfeuchtung."),
+         "This volume flow is the design value of the supply air for the sensible load. The latent part needs dehumidification in addition.",
+         "Dieser Volumenstrom ist der Auslegungswert der Zuluft für die sensible Last. Der latente Anteil braucht zusätzlich eine Entfeuchtung."),
         ("load",
-         r"From part 4, for all windows of the house: $30\,\mathrm{m^2}\cdot 0.70\cdot 0.15\cdot 0.60\cdot 800\,\mathrm{W/m^2}$ gives about $1510\,\mathrm{W}$.",
-         r"Aus Teil 4, für alle Fenster des Hauses: $30\,\mathrm{m^2}\cdot 0{,}70\cdot 0{,}15\cdot 0{,}60\cdot 800\,\mathrm{W/m^2}$ ergeben rund $1510\,\mathrm{W}$."),
+         r"Now we insert the load from part 4 for all windows of the house: after glass share, shading and glazing, about $1510\,\mathrm{W}$ remain from $30\,\mathrm{m^2}$.",
+         r"Nun setzen wir die Last aus Teil 4 ein, für alle Fenster des Hauses: Nach Glasanteil, Sonnenschutz und Verglasung liefern $30\,\mathrm{m^2}$ noch rund $1510\,\mathrm{W}$."),
         ("compare",
-         r"That needs $0.157\,\mathrm{m^3/s}$, about two and a half times the hygiene airflow of $0.061\,\mathrm{m^3/s}$ from the ventilation video.",
-         r"Nötig sind $0{,}157\,\mathrm{m^3/s}$: gut zweieinhalbmal so viel wie die $0{,}061\,\mathrm{m^3/s}$ Hygieneluftstrom aus dem Lüftungsvideo."),
+         r"This takes $0.157\,\mathrm{m^3/s}$, a good two and a half times the $0.061\,\mathrm{m^3/s}$ hygiene airflow from the ventilation video.",
+         r"Dafür sind $0{,}157\,\mathrm{m^3/s}$ nötig, gut zweieinhalbmal so viel wie die $0{,}061\,\mathrm{m^3/s}$ Hygieneluftstrom aus dem Lüftungsvideo."),
         ("duct",
-         r"The duct follows exactly as in chapter 5: $A=q_{v,\mathrm{R}}/v_{\mathrm{m}}$, $0.0629\,\mathrm{m^2}$ instead of $0.0244\,\mathrm{m^2}$ — the same method, only bigger.",
-         r"Der Kanal folgt wie in Kapitel 5: $A=q_{v,\mathrm{R}}/v_{\mathrm{m}}$, also $0{,}0629\,\mathrm{m^2}$ statt $0{,}0244\,\mathrm{m^2}$ — dieselbe Methode, nur größer."),
+         r"As in chapter 5 the duct follows from airflow divided by velocity. It only gets larger: $0.0629\,\mathrm{m^2}$ instead of $0.0244\,\mathrm{m^2}$.",
+         r"Der Kanal folgt wie in Kapitel 5 aus Luftstrom durch Geschwindigkeit. Er wird nur größer: $0{,}0629\,\mathrm{m^2}$ statt $0{,}0244\,\mathrm{m^2}$."),
     ]
+    TOPIC_ENDS = ("dth", "result", "duct")
 
     def construct(self):
         stage = _morph.stage(self, TRANSITIONS)
@@ -516,42 +577,41 @@ class Beat3_IsolateAirflow(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        pivot_at = np.array([0.0, 1.5, 0.0])
         q_tr = ValueTracker(0.0)
         beam = Line(LEFT * BALANCE_HALF, RIGHT * BALANCE_HALF, color=P_WHITE, stroke_width=4)
-        pivot = Triangle(color=P_PRIMARY, fill_opacity=1).scale(0.18).rotate(PI).move_to(pivot_at + DOWN * 0.1)
-        left_pan = Rectangle(width=2.3, height=0.95, color=P_CYAN, stroke_width=2.5, fill_color=P_CYAN, fill_opacity=0.12)
-        right_pan = Rectangle(width=2.3, height=0.95, color=P_YELLOW, stroke_width=2.5, fill_color=P_YELLOW, fill_opacity=0.12)
+        stand = balance_stand()
+        left_pan = Rectangle(width=PAN_W, height=PAN_H, color=P_CYAN, stroke_width=2.5, fill_color=P_CYAN, fill_opacity=0.12)
+        right_pan = Rectangle(width=PAN_W, height=PAN_H, color=P_YELLOW, stroke_width=2.5, fill_color=P_YELLOW, fill_opacity=0.12)
         left_txt = VGroup(
-            math_label(r"\dot{Q}_{\mathrm{V,sens}}", size=BODY_FONT_SIZE, color=P_CYAN),
-            Text(tr("Cooling power", "Kühlleistung"), font_size=LABEL_FONT_SIZE, color=P_CYAN),
+            math_label(r"\dot{Q}_{\mathrm{V,sens}}", size=FORMULA_FONT_SIZE, color=P_CYAN),
+            Text(tr("Cooling power", "Kühlleistung"), font_size=BODY_FONT_SIZE, color=P_CYAN),
         ).arrange(DOWN, buff=0.08)
         right_txt = VGroup(
-            math_label(r"\dot{Q}_{\mathrm{S}}", size=BODY_FONT_SIZE, color=P_YELLOW),
-            Text(tr("Cooling load", "Kühllast"), font_size=LABEL_FONT_SIZE, color=P_YELLOW),
+            math_label(r"\dot{Q}_{\mathrm{S}}", size=FORMULA_FONT_SIZE, color=P_YELLOW),
+            Text(tr("Cooling load", "Kühllast"), font_size=BODY_FONT_SIZE, color=P_YELLOW),
         ).arrange(DOWN, buff=0.08)
         fan = fitted_staffage("ventilation-mechanical-duct-fan", width=0.8, height=0.8, rate=0.5, loop=True)
         weight_sun = _solar._sun(ORIGIN).scale(0.55)
         strings = VGroup(*[Line(ORIGIN, ORIGIN, color=P_WHITE, stroke_width=1.6, stroke_opacity=0.7) for _ in range(4)])
-        eq_mark = Text("=", font_size=FORMULA_FONT_SIZE, color=P_WHITE).move_to(pivot_at + DOWN * 0.65)
+        eq_mark = Text("=", font_size=FORMULA_FONT_SIZE, color=P_WHITE).move_to(BALANCE_PIVOT + UP * 0.45)
         eq_mark.set_opacity(0)
 
         def arrange(_mob=None):
             tilt = balance_tilt(q_tr.get_value(), Q_V_R_SOLAR)
-            left_end, right_end = balance_ends(pivot_at, tilt)
+            left_end, right_end = balance_ends(BALANCE_PIVOT, tilt)
             beam.put_start_and_end_on(left_end, right_end)
             for pan, txt, end, weight, k in ((left_pan, left_txt, left_end, fan, 0), (right_pan, right_txt, right_end, weight_sun, 1)):
-                pan.move_to(end + DOWN * (BALANCE_DROP + 0.475))
+                pan.move_to(end + DOWN * (BALANCE_DROP + PAN_H / 2))
                 txt.move_to(pan)
                 weight.move_to(pan.get_top() + UP * (0.05 + weight.height / 2))
                 for j, side in enumerate((-1, 1)):
-                    strings[2 * k + j].put_start_and_end_on(end, pan.get_top() + RIGHT * side * 1.05)
+                    strings[2 * k + j].put_start_and_end_on(end, pan.get_top() + RIGHT * side * (PAN_W / 2 - 0.15))
             fan.rate = 0.3 + 6.0 * q_tr.get_value()
 
         controller = VMobject()
         controller.add_updater(arrange)
         arrange()
-        balance = VGroup(beam, pivot, strings, left_pan, right_pan, left_txt, right_txt, fan, weight_sun, eq_mark)
+        balance = VGroup(stand, beam, strings, left_pan, right_pan, left_txt, right_txt, fan, weight_sun, eq_mark)
 
         start_eq, start_box, start_items = math_panel([
             ("qv", r"\dot{Q}_{\mathrm{V,sens}}", P_CYAN), (None, "=", P_WHITE),
@@ -575,29 +635,45 @@ class Beat3_IsolateAirflow(Scene):
         self.add(controller)
         self.play(FadeIn(balance), run_time=1.4)
         self.play(_ramp(q_tr, Q_V_R_SOLAR), run_time=2.4)
-        self.play(eq_mark.animate.set_opacity(1), Indicate(left_txt, color=P_CYAN), Indicate(right_txt, color=P_YELLOW), run_time=0.8)
+        self.play(eq_mark.animate.set_opacity(1), *[pan.animate(rate_func=there_and_back).set_stroke(width=6) for pan in (left_pan, right_pan)], run_time=0.8)
         self.play(FadeIn(start_eq), Create(start_box), run_time=1.2)
         hold_for(self, self.NARRATION, "intro", used=BEAT_SUBTITLE_FADE + 0.3 + 1.4 + 2.4 + 0.8 + 1.2)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "substitute"))
         controller.clear_updaters()
         self.play(FadeOut(balance), run_time=0.8)
-        self.play(start_panel.animate.move_to(UP * 1.05), run_time=0.8)
+        built = air_room(ROOM_Y_C + FORMULA_ROOM_LIFT)
+        ducts, furnished = air_ducts(built), furnish_air_room(built)
+        supply_jets, extract_jets = air_jets(built)
+        q_need, lift = ValueTracker(Q_V_R_SOLAR), ValueTracker(D_THETA)
+        side = side_panels(q_need, lift, card_lift=0.87)
+        flow_tag = math_label(r"q_{v,\mathrm{R}}", np.array([ducts["x_d"] + 0.62, ducts["port_y"] + 0.12, 0.0]), size=BODY_FONT_SIZE, color=P_CYAN)
+        sun_tag = math_label(r"\dot{Q}_{\mathrm{S}}", np.array([float(furnished["group"].get_right()[0]) + 0.32, built["room"]["center"][1] + 0.35, 0.0]), size=BODY_FONT_SIZE, color=P_YELLOW)
+        office = VGroup(built["room"]["group"], furnished["group"], *[ducts[k] for k in ("unit", "coil", "diffuser", "supply", "extract")], flow_tag, sun_tag)
+
+        def air(rt):
+            return [flow_animation([(VGroup(ducts["supply_path"]), P_CYAN, P_BLUE), (supply_jets, P_CYAN, P_ORANGE), (VGroup(ducts["extract_path"]), P_ORANGE, P_RED),
+                                    (extract_jets, P_ORANGE, P_RED)], waves=3, radius=0.05, cycles=max(1.0, rt / 2.6)),
+                    ripples(furnished["heads"], r_max=0.5, color=P_ORANGE, cycles=max(1.0, rt / 1.5))]
+
+        self.play(start_panel.animate.scale(0.9).move_to(np.array([3.35, 2.6, 0.0])), run_time=0.5)
+        self.play(FadeIn(office), run_time=0.3)
 
         bridge = VGroup(
             math_label(r"\dot{Q}_{\mathrm{V,sens}} = \dot{Q}_{\mathrm{S}}", size=BODY_FONT_SIZE, color=P_YELLOW),
             math_label(tr(r"↓\;\text{solve for}\;q_{v,\mathrm{R}}", r"↓\;\text{umstellen nach}\;q_{v,\mathrm{R}}"), size=LABEL_FONT_SIZE, color=P_PRIMARY),
         ).arrange(DOWN, buff=0.12)
-        bridge.next_to(start_panel, DOWN, buff=0.28)
+        bridge.next_to(start_panel, DOWN, buff=0.24)
 
         final_eq, final_box, final_items = math_panel(final_parts, color=P_CYAN)
         final_frac = final_items["frac"][0]
-        final_items["qstr"] = final_frac[0]
-        final_items["rho"] = final_frac[2]
-        final_items["dth"] = final_frac[2]
-        self.play(FadeIn(bridge), run_time=0.7)
-        self.play(FadeIn(final_eq), Create(final_box), run_time=1.2)
-        hold_for(self, self.NARRATION, "substitute", used=0.8 + 0.8 + 0.7 + 1.2 + 0.35)
+        tinted = lambda color: VGroup(*[m for m in final_frac[2].family_members_with_points() if len(m.fill_rgbas) and np.allclose(m.fill_rgbas[0][:3], ManimColor(color).to_rgb(), atol=0.01)])
+        final_rings = {"qvr": highlight_param(final_items, "qvr", color=P_CYAN),
+                       **fraction_rings(final_frac, {"qstr": (final_frac[0], P_YELLOW), "rho": (tinted(P_GREEN), P_GREEN), "dth": (tinted(P_BLUE), P_BLUE)})}
+        self.play(FadeIn(bridge), *air(0.7), run_time=0.7)
+        _until(self, 4.7, air)
+        self.play(FadeIn(final_eq), Create(final_box), *air(1.3), run_time=1.3)
+        hold_for(self, self.NARRATION, "substitute", during=air)
 
         start_links = {
             "qvr": ("qvr",),
@@ -605,25 +681,25 @@ class Beat3_IsolateAirflow(Scene):
             "rho": ("rho", "cp"),
             "dth": ("dth",),
         }
+        scene_tags = {"qvr": (flow_tag,), "qstr": (sun_tag, bridge[0])}
+        explain = {"rho": (side["rho"], side["cp"]), "dth": (side["t_supply"], side["t_room"], side["temp_arrow"], side["delta_read"].clear_updaters())}
         for key, color in (("qvr", P_CYAN), ("qstr", P_YELLOW), ("rho", P_GREEN), ("dth", P_BLUE)):
-            ring = highlight_param(final_items, key, color=color)
-            self.play(
-                Create(ring),
-                *[Indicate(start_items[sk], color=color, scale_factor=1.12) for sk in start_links[key]],
-                run_time=0.55,
-            )
+            ring = VGroup(final_rings[key], *[highlight_param(start_items, sk, color=color) for sk in start_links[key]],
+                          *[SurroundingRectangle(tag, color=color, buff=0.08, corner_radius=0, stroke_width=2.5) for tag in scene_tags.get(key, ())])
+            cards = VGroup(*explain.get(key, ()))
             caption = swap_caption(self, caption, subtitle_text(self.NARRATION, key))
-            hold_for(self, self.NARRATION, key, used=0.55 + 0.35)
-            self.play(FadeOut(ring), run_time=0.25)
+            self.play(*[Create(part) for part in ring], FadeIn(cards), *air(1.2), run_time=1.2)
+            hold_for(self, self.NARRATION, key, during=air)
+            self.play(FadeOut(ring), FadeOut(cards), run_time=0.25)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "result"))
-        hold_for(self, self.NARRATION, "result", used=0.35)
+        hold_for(self, self.NARRATION, "result", during=air)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "load"))
-        ff, fv, g, i = (ValueTracker(v) for v in (1.0, 1.0, 0.0, 0.0))
+        ff, fv, g, i = (ValueTracker(v) for v in (1.0, 1.0, 1.0, I_S_MAX))
 
         def q_live():
-            return A_GLAZING * ff.get_value() * fv.get_value() * g.get_value() * i.get_value()
+            return A_GLAZING * round(ff.get_value(), 2) * round(fv.get_value(), 2) * round(g.get_value(), 2) * i.get_value()
 
         load_line = math_readout(
             lambda: (rf"\dot{{Q}}_{{\mathrm{{S}}}} = {label_number(A_GLAZING)}\,\mathrm{{m^{{2}}}} \cdot {label_number(ff.get_value(), 2)}"
@@ -632,16 +708,28 @@ class Beat3_IsolateAirflow(Scene):
             np.array([-6.4, 0.9, 0.0]), size=FORMULA_FONT_SIZE, color=P_YELLOW, edge="left",
         )
         solar_chip = _back_chip(tr("← Part 4:", "← Teil 4:"),r"\dot{Q}_{\mathrm{S}}", P_YELLOW).move_to(np.array([-4.2, 2.3, 0.0]))
-        self.play(FadeOut(start_panel), FadeOut(bridge), FadeIn(solar_chip), run_time=0.7)
-        self.add(load_line)
-        self.play(_ramp(ff, F_F), run_time=0.8)
-        self.play(_ramp(fv, F_C), run_time=0.8)
-        self.play(_ramp(g, G_TOT), run_time=0.8)
-        self.play(_ramp(i, I_S_MAX), run_time=1.0)
-        hold_for(self, self.NARRATION, "load", used=0.7 + 0.8 + 0.8 + 0.8 + 1.0 + 0.35)
+        full_load = q_live()
+        load_bar = always_redraw(lambda: Rectangle(width=12.8 * q_live() / full_load, height=0.34, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.75).move_to(np.array([-6.4, 0.15, 0.0]), aligned_edge=LEFT))
+        load_frame = Rectangle(width=12.8, height=0.34, color=P_WHITE, stroke_width=1.4, stroke_opacity=0.5).move_to(np.array([-6.4, 0.15, 0.0]), aligned_edge=LEFT)
+        step = {"text": None}
+
+        def name_step(text):
+            fresh = Text(text, font_size=LABEL_FONT_SIZE, color=P_WHITE).move_to(np.array([-6.4, -0.35, 0.0]), aligned_edge=LEFT)
+            old, step["text"] = step["text"], fresh
+            return [FadeIn(fresh)] if old is None else [Succession(FadeOut(old), FadeIn(fresh))]
+
+        self.play(FadeOut(start_panel), FadeOut(bridge), FadeOut(office), run_time=0.4)
+        self.play(FadeIn(solar_chip), run_time=0.3)
+        self.play(FadeIn(load_line), FadeIn(load_frame), FadeIn(load_bar), *name_step(tr("sun on all windows", "Sonne auf alle Fenster")), run_time=0.7)
+        for second, tracker, target, text in ((3.6, ff, F_F, tr("only the glass, not the frame", "nur das Glas, nicht der Rahmen")), (4.7, fv, F_C, tr("external blind", "außenliegender Sonnenschutz")),
+                                              (5.8, g, G_TOT, tr("share that passes the glazing", "Anteil, den die Verglasung durchlässt"))):
+            _until(self, second)
+            self.play(_ramp(tracker, target), *name_step(text), run_time=1.1)
+        hold_for(self, self.NARRATION, "load")
+        self.play(FadeOut(load_bar), FadeOut(load_frame), FadeOut(step["text"]), run_time=0.3)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "compare"))
-        x0, y_h, y_s, length, full = -6.2, 0.35, -0.6, 3.6, 0.18
+        x0, y_h, y_s, length, full = -6.2, 0.55, -0.36, 3.6, 0.18
         k_h, k_s = ValueTracker(0.0), ValueTracker(0.0)
         h_row = _row(_name(r"q_{v,\mathrm{R}}", "Hygiene", AIR), x0, y_h, length, AIR, lambda: k_h.get_value() * Q_V_R_HYGIENE / full)
         s_row = _row(_name(r"q_{v,\mathrm{R}}", tr("Solar load", "Solarlast"), P_YELLOW), x0, y_s, length, P_YELLOW,
@@ -664,18 +752,21 @@ class Beat3_IsolateAirflow(Scene):
              P_WHITE),
             (None, "=", P_WHITE), (None, rf"{label_number(Q_V_R_SOLAR, 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}", P_CYAN),
         ], color=P_CYAN)
-        self.play(FadeOut(load_line), stage.transition("cooling.system-sizing.airflow.solar-to-hygiene-chip", source=solar_chip, target=hygiene_chip),
-                  stage.transition("cooling.system-sizing.airflow.final-to-numeric-equation", source=final_eq, target=num_eq), stage.transition("cooling.system-sizing.airflow.final-to-numeric-box", source=final_box, target=num_box), run_time=0.9)
+        self.play(FadeOut(load_line), in_place(stage.transition("cooling.system-sizing.airflow.solar-to-hygiene-chip", source=solar_chip, target=hygiene_chip)),
+                  in_place(stage.transition("cooling.system-sizing.airflow.final-to-numeric-equation", source=final_eq, target=num_eq)), stage.transition("cooling.system-sizing.airflow.final-to-numeric-box", source=final_box, target=num_box), run_time=0.9)
         self.play(FadeIn(h_row["group"], shift=UP * 0.1), FadeIn(s_row["group"], shift=UP * 0.1), run_time=0.6)
         self.add(h_read, s_read)
         self.play(_ramp(k_s, 1.0), run_time=1.4)
         self.play(_ramp(k_h, 1.0), run_time=1.2)
         self.play(FadeIn(factor_group, shift=LEFT * 0.2), run_time=0.7)
-        hold_for(self, self.NARRATION, "compare", used=0.9 + 0.6 + 1.4 + 1.2 + 0.7 + 0.35)
+        for second, named, color in ((6.2, h_read, AIR), (8.3, h_row["name"], AIR), (9.8, hygiene_chip, AIR)):
+            _until(self, second)
+            self.play(ShowPassingFlash(SurroundingRectangle(named, buff=0.08, color=color, stroke_width=3), time_width=1.6), run_time=0.9)
+        hold_for(self, self.NARRATION, "compare")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "duct"))
         units_per_m, k_c = DUCT_UNITS_PER_M, ValueTracker(0.0)
-        cy, cx_h, cx_s = 0.9, 1.5, 5.3
+        cy, cx_h, cx_s = 1.05, 1.5, 5.3
         clock = ValueTracker(0.0)
         clock.add_updater(lambda m, dt: m.increment_value(dt))
         disc_h = always_redraw(lambda: Circle(radius=max(0.01, R_HYGIENE * units_per_m * k_c.get_value()), color=AIR, stroke_width=3,
@@ -706,12 +797,12 @@ class Beat3_IsolateAirflow(Scene):
                         for cx, r, d, c in ((cx_h, R_HYGIENE, diameters[0], AIR), (cx_s, R_SOLAR, diameters[1], P_YELLOW))])
         tag_h = VGroup(body_text("Hygiene", font_size=LABEL_FONT_SIZE, color=AIR),
                        math_readout(lambda: rf"A = {label_number(A_HYGIENE * k_c.get_value(), 4)}\,\mathrm{{m^{{2}}}}",
-                                    np.array([cx_h, -0.8, 0.0]), size=LABEL_FONT_SIZE + 1, color=AIR, edge="center"))
-        tag_h[0].move_to(np.array([cx_h, -0.42, 0.0]))
+                                    np.array([cx_h, -0.48, 0.0]), size=LABEL_FONT_SIZE + 1, color=AIR, edge="center"))
+        tag_h[0].move_to(np.array([cx_h, -0.1, 0.0]))
         tag_s = VGroup(body_text(tr("Solar load", "Solarlast"), font_size=LABEL_FONT_SIZE, color=P_YELLOW),
                        math_readout(lambda: rf"A = {label_number(A_SOLAR * k_c.get_value(), 4)}\,\mathrm{{m^{{2}}}}",
-                                    np.array([cx_s, -0.8, 0.0]), size=LABEL_FONT_SIZE + 1, color=P_YELLOW, edge="center"))
-        tag_s[0].move_to(np.array([cx_s, -0.42, 0.0]))
+                                    np.array([cx_s, -0.48, 0.0]), size=LABEL_FONT_SIZE + 1, color=P_YELLOW, edge="center"))
+        tag_s[0].move_to(np.array([cx_s, -0.1, 0.0]))
         same_v = VGroup(Text(tr("same\nvelocity", "gleiche\nGeschwindigkeit"), font_size=LABEL_FONT_SIZE - 3, color=P_TEAL, line_spacing=0.8),
                         math_label(tr(r"v_{\mathrm{m}} = 2.5\,\frac{\mathrm{m}}{\mathrm{s}}", r"v_{\mathrm{m}} = 2{,}5\,\frac{\mathrm{m}}{\mathrm{s}}"), size=LABEL_FONT_SIZE, color=P_TEAL)).arrange(DOWN, buff=0.08).move_to(np.array([3.27, cy, 0.0]))
         duct_chip = _back_chip(tr("← Ventilation · Chapter 5:", "← Lüftung · Kapitel 5:"), r"A = q_{v,\mathrm{R}} / v_{\mathrm{m}}").move_to(np.array([-3.4, 2.3, 0.0]))
@@ -722,12 +813,15 @@ class Beat3_IsolateAirflow(Scene):
             ("val", rf"\frac{{{label_number(Q_V_R_SOLAR, 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}}}{{{label_number(V_M, 1)}\,\frac{{\mathrm{{m}}}}{{\mathrm{{s}}}}}} \approx {label_number(A_SOLAR, 4)}\,\mathrm{{m^{{2}}}}",
              P_BLUE),
         ], color=P_BLUE)
-        self.play(stage.transition("cooling.system-sizing.airflow.hygiene-to-duct-chip", source=hygiene_chip, target=duct_chip), stage.transition("cooling.system-sizing.airflow.numeric-to-area-equation", source=num_eq, target=area_eq),
+        self.play(in_place(stage.transition("cooling.system-sizing.airflow.hygiene-to-duct-chip", source=hygiene_chip, target=duct_chip)), in_place(stage.transition("cooling.system-sizing.airflow.numeric-to-area-equation", source=num_eq, target=area_eq)),
                   stage.transition("cooling.system-sizing.airflow.numeric-to-area-box", source=num_box, target=area_box), FadeOut(factor_group), run_time=0.9)
+        _until(self, 2.4)
+        self.play(FadeIn(same_v), run_time=0.7)
+        _until(self, 4.3)
         self.add(clock, disc_h, disc_s, dots_h, dots_s, tag_h, tag_s)
         self.play(_ramp(k_c, 1.0), run_time=2.4)
-        self.play(FadeIn(dims), FadeIn(same_v), run_time=0.7)
-        hold_for(self, self.NARRATION, "duct", used=0.9 + 2.4 + 0.7 + 0.35)
+        self.play(FadeIn(dims), run_time=0.7)
+        hold_for(self, self.NARRATION, "duct")
 
         self.play(FadeOut(caption), run_time=0.3)
         self.wait(0.5)

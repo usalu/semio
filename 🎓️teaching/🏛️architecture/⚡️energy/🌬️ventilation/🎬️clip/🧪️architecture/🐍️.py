@@ -7,6 +7,7 @@ import re
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import numpy as np
@@ -23,7 +24,7 @@ def helpers(chapter):
     """🔬 Load authored geometry without voice timing or scene side effects."""
     tree = ast.parse((CHAPTERS / chapter / "🐍️.py").read_text(encoding="utf-8"))
     names = {"_room", "_stand", "_remember", "_level", "_house_section", "_pf_house", "_y_range", "_to_scene", "_poly", "_shoelace", "_vent_room", "_open_sash", "_clip_above", "_clip_below", "_scale_marks", "_icon_living", "_room_lamp", "_furnish_pf_house", "_house"}
-    constants = {"NEED_METRE", "WINDOW_SILL_M", "WINDOW_HEIGHT_M", "CROSS_LIVING", "CROSS_METRE", "CROSS_FLOOR_Y", "WINDOW_LIVING"}
+    constants = {"NEED_METRE", "WINDOW_SILL_M", "WINDOW_HEIGHT_M", "CROSS_LIVING", "CROSS_METRE", "CROSS_FLOOR_Y", "CROSS_ROWS_M", "WINDOW_LIVING"}
     tree.body = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in names)
                  or (isinstance(n, ast.Assign) and any(isinstance(x, ast.Name) and x.id in constants for x in ast.walk(n.targets[0])))]
     scope = dict(globals())
@@ -93,7 +94,7 @@ class VentilationArchitecture(unittest.TestCase):
     def test_embedded_devices_use_the_architectural_metre(self):
         root = CHAPTERS.parents[1]
         scenes = [(CHAPTERS / "📦️volume" / "🐍️.py", "_use_glyph", "shared-mvhr-normal", {"_USE_UNIT": CASES["embedded_devices"]["mini_room_metre"]}, CASES["embedded_devices"]["mini_room_metre"]),
-                  (root / "❄️cooling" / "🎬️clip" / "⚖️heating-comparison" / "🐍️.py", "_build_ahu", "ventilation-mechanical-mvhr", {"house": {"w_height": 2 * CASES["embedded_devices"]["house_storey"]}, "storey": CASES["embedded_devices"]["house_storey"], "room_metre": VISUALS.room_metre}, CASES["embedded_devices"]["house_storey"] / CASES["embedded_devices"]["clear_storey_m"])]
+                  (root / "❄️cooling" / "🎬️clip" / "⚖️heating-comparison" / "🐍️.py", "_build_ahu", "ventilation-mechanical-mvhr", {"house": {"w_height": 2 * CASES["embedded_devices"]["house_storey"]}, "storey": CASES["embedded_devices"]["house_storey"], "metres": VISUALS.room_metre(CASES["embedded_devices"]["house_storey"]), "room_metre": VISUALS.room_metre}, CASES["embedded_devices"]["house_storey"] / CASES["embedded_devices"]["clear_storey_m"])]
         scenes.append((root / "❄️cooling" / "🎬️clip" / "⚖️heating-comparison" / "🐍️.py", "_build_ahu", "physics-fundamentals-evaporator", {"metres": CASES["embedded_devices"]["house_storey"] / CASES["embedded_devices"]["clear_storey_m"]}, CASES["embedded_devices"]["house_storey"] / CASES["embedded_devices"]["clear_storey_m"]))
         for path, function, cast, scope, expected in scenes:
             tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -222,8 +223,8 @@ class VentilationArchitecture(unittest.TestCase):
                 self.assertIn("visible: bool = False", source)
                 self.assertIn("return _manim_module.flow_guides(*args, visible=visible, **kwargs)", source)
         natural = next(CHAPTERS.glob("*natural*/🐍️.py")).read_text(encoding="utf-8")
-        self.assertIn("inlet_arrow.set_opacity(0)", natural)
-        self.assertIn("outlet_arrow.set_opacity(0)", natural)
+        self.assertNotIn("inlet_arrow", natural)
+        self.assertNotIn("outlet_arrow", natural)
 
 
 class VentilationStaffage(unittest.TestCase):
@@ -304,7 +305,8 @@ class VentilationStaffage(unittest.TestCase):
         living = sorted((VISUALS.furnish(cast, 1.0, 0.0, left=x_m) for cast, x_m in api["CROSS_LIVING"]), key=lambda piece: piece.get_left()[0])
         for a, b in zip(living, living[1:]):
             self.assertLess(a.get_right()[0], b.get_left()[0])
-        self.assertLess(case["seatedHeadM"], min(case["rowsM"]) + 0.01)
+        self.assertEqual(list(api["CROSS_ROWS_M"]), case["rowsM"])
+        self.assertLessEqual(case["seatedHeadM"] + 0.08, min(case["rowsM"]))
 
     def test_volume_people_room_stays_inside_the_safe_left_limit(self):
         case = CASES["volumeRoom"]
@@ -399,10 +401,12 @@ class VentilationAdditions(unittest.TestCase):
         self.assertTrue(low <= (y1 - y0) / (case["personHeightM"] * k) <= high)
         self.assertLess(y1, room["ceil"])
         self.assertGreater(x0, case["origin_x"] + 0.64 + case["clockHalfWidth"])
-        self.assertLess(x1, room["x_in"] - case["coldAirEndFromInnerWall"] - case["gap"])
+        source = (CHAPTERS / case["chapter"] / "🐍️.py").read_text(encoding="utf-8")
+        reach = max(float(value) for value in re.findall(r"\binn\(r[sk], ([0-9.]+),", source))
+        self.assertAlmostEqual(reach, case["coldAirEndFromInnerWall"])
+        self.assertLess(x1, room["x_in"] - reach - case["gap"])
         sofa = self.bounds(room["sofa"])
-        self.assertLess(sofa[0], x0)
-        self.assertGreater(sofa[1], x0)
+        self.assertLess(sofa[1], x0)
 
     def test_night_icon_room_living_stays_above_the_fill_below_the_sill_and_clear_of_readout_and_sweep(self):
         case = CASES["additions"]["natural5"]
@@ -422,7 +426,7 @@ class VentilationAdditions(unittest.TestCase):
             self.assertGreater(box[0], centre[0] - width / 2 + wall)
         self.assertLess(sofa[3], floor + case["windowSillM"] * metre)
         self.assertGreater(reader[0], centre[0] + case["readoutHalfWidth"])
-        sweep = VISUALS.smooth_path([centre + np.array([-width / 2, case["sweepRise"], 0.0]), centre + np.array([0.0, -0.02, 0.0]),
+        sweep = VISUALS.smooth_path([centre + np.array([-width / 2, case["sweepRise"], 0.0]), centre + np.array([0.0, case["sweepMid"], 0.0]),
                                      centre + np.array([width / 2, case["sweepRise"], 0.0])])
         samples = np.array([sweep.point_from_proportion(u) for u in np.linspace(0, 1, 200)])
         under = samples[(samples[:, 0] >= reader[0]) & (samples[:, 0] <= reader[1])]
@@ -434,8 +438,8 @@ class VentilationAdditions(unittest.TestCase):
         metre = case["roomHeight"] / VISUALS.ROOM_CLEAR_M[1]
         for px, dx in zip(case["panelCenters"], case["lampOffsets"]):
             with self.subTest(panel=px):
-                room = VISUALS.room_section(np.array([px + 0.35, -0.85, 0.0]), w=case["roomWidth"], h=case["roomHeight"], wall=case["wall"], slab=case["wall"], window=(0.3, 0.75))
-                x = px + 0.35 + dx
+                room = VISUALS.room_section(np.array([px + case["roomShift"], -0.85, 0.0]), w=case["roomWidth"], h=case["roomHeight"], wall=case["wall"], slab=case["wall"], window=(0.3, 0.75))
+                x = px + case["roomShift"] + dx
                 x0, x1, y0, y1 = self.bounds(api["_room_lamp"](room, case["roomHeight"], x))
                 self.assertAlmostEqual(y1, room["y_c"], delta=case["tolerance"])
                 self.assertAlmostEqual(y1 - y0, case["lampHeightM"] * metre, delta=case["tolerance"])
@@ -445,7 +449,7 @@ class VentilationAdditions(unittest.TestCase):
                 self.assertLess(x1, px + case["personX"] - case["personHalfWidthM"] * metre)
         source = (CHAPTERS / case["chapter"] / "🐍️.py").read_text(encoding="utf-8")
         for dx in case["lampOffsets"]:
-            self.assertIn(f"{dx})", source)
+            self.assertRegex(source, rf"bar\d, {re.escape(str(dx))}[,)]")
 
     def test_houses_stand_on_a_soil_band_wider_than_their_footprint(self):
         case = CASES["additions"]["ground"]
@@ -465,6 +469,64 @@ class VentilationAdditions(unittest.TestCase):
             with self.subTest(chapter=chapter):
                 self.assertIn("house_ground(", text)
                 self.assertRegex(text, r'FadeIn\((house\[|house_w\[|house_s\[)?"?ground')
+
+
+    def test_text_exchange_never_shows_two_readings(self):
+        case = CASES["additions"]["motion"]
+        for progress, visible in case["fadeThroughTransform"]:
+            with self.subTest(kind="transform", progress=progress):
+                shown = Square(fill_opacity=1.0, stroke_opacity=1.0)
+                exchange = VISUALS.fade_through(Transform(shown, Circle(fill_opacity=1.0, stroke_opacity=1.0), rate_func=linear))
+                exchange.begin()
+                exchange.interpolate_mobject(progress)
+                self.assertAlmostEqual(shown.get_fill_opacity(), visible, delta=case["tolerance"])
+        for progress, visible in case["fadeThroughNear"]["levels"]:
+            with self.subTest(kind="near", progress=progress):
+                shown = Square(fill_opacity=1.0, stroke_opacity=1.0)
+                exchange = VISUALS.fade_through(Transform(shown, Circle(fill_opacity=1.0, stroke_opacity=1.0), rate_func=linear), near=case["fadeThroughNear"]["near"])
+                exchange.begin()
+                exchange.interpolate_mobject(progress)
+                self.assertAlmostEqual(shown.get_fill_opacity(), visible, delta=case["tolerance"])
+        for progress, old, new in case["fadeThroughExchange"]:
+            with self.subTest(kind="exchange", progress=progress):
+                stage = SimpleNamespace(out=Square(), into=Square())
+                stage.interpolate_mobject = lambda alpha: (stage.out.set_fill(WHITE, opacity=1.0 - alpha), stage.into.set_fill(WHITE, opacity=alpha))
+                VISUALS.fade_through(stage).interpolate_mobject(progress)
+                self.assertAlmostEqual(stage.out.get_fill_opacity(), old, delta=case["tolerance"])
+                self.assertAlmostEqual(stage.into.get_fill_opacity(), new, delta=case["tolerance"])
+                self.assertEqual(min(stage.out.get_fill_opacity(), stage.into.get_fill_opacity()), 0.0)
+
+    def test_caption_exchange_keeps_the_picture_moving(self):
+        total = CASES["additions"]["motion"]["captionRunTime"]
+        played, asked = [], []
+        scene = SimpleNamespace(play=lambda *animations, run_time: played.append((animations, run_time)), renderer=SimpleNamespace(time=0.0), time=0.0)
+        flow = object()
+        old = VISUALS.caption_bar("Alt")
+        new = VISUALS.carry_caption(scene, old, "Neu", lambda seconds: asked.append(seconds) or [flow])
+        self.assertAlmostEqual(sum(run_time for _, run_time in played), total)
+        self.assertEqual(asked, [run_time for _, run_time in played])
+        self.assertTrue(all(flow in animations for animations, _ in played))
+        self.assertIs(played[0][0][0].mobject, old)
+        self.assertIs(played[1][0][0].mobject, new)
+
+    def test_open_windows_use_the_projected_pose(self):
+        case = CASES["additions"]["openWindows"]
+        for chapter in case["chapters"]:
+            with self.subTest(chapter=chapter):
+                self.assertNotIn(case["unmovedPose"], (CHAPTERS / chapter / "🐍️.py").read_text(encoding="utf-8"))
+        window = VISUALS.window_glyph(0.0, 0.0, 1.4, depth=0.85 * 1.4, wall=case["windowWallM"], inward=1)
+        closed, opened = window["sash"].get_right()[0], getattr(VISUALS, case["pose"])(window, fraction=case["fraction"]).get_right()[0]
+        self.assertGreater(opened - closed, case["minProjectionM"])
+
+    def test_limits_scene_opens_a_window_for_dust_and_noise(self):
+        case = CASES["additions"]["limitsWindow"]
+        source = (CHAPTERS / case["chapter"] / "🐍️.py").read_text(encoding="utf-8")
+        scene = source[source.index("class Beat6_"):]
+        self.assertIn(f'at(0, {case["sillM"]})[1]), float(at(0, {case["headM"]})[1])', scene)
+        self.assertIn("at({}, {})".format(*case["dustFromM"]), scene)
+        self.assertLess(case["sillM"], case["dustFromM"][1])
+        self.assertLess(case["dustFromM"][1], case["headM"])
+        self.assertLess(scene.index("_swap_sash(window.window"), scene.index("dust.animate"))
 
 
 if __name__ == "__main__":

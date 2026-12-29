@@ -1,5 +1,5 @@
 {
-  "caption": "Because $\\dot{Q}_{\\mathrm{V,sens}}=\\dot{Q}_{\\mathrm{S}}$, we solve for the airflow: the load divided by density, specific heat capacity and temperature lift.",
+  "caption": "Since $\\dot{Q}_{\\mathrm{V,sens}}$ equals $\\dot{Q}_{\\mathrm{S}}$, we solve for $q_{v,\\mathrm{R}}$: load divided by density, heat capacity and temperature lift.",
   "chain": {
     "areaM2": 30,
     "glassShare": 0.7,
@@ -41,11 +41,13 @@
   "balance": {
     "pivot": [
       0.0,
-      1.5
+      2.2
     ],
-    "half": 2.6,
+    "half": 3.6,
     "maxTilt": 0.2,
-    "levelAt": 0.157
+    "levelAt": 0.157,
+    "footY": -0.95,
+    "captionTopY": -2.4
   },
   "duct": {
     "hygieneAreaM2": 0.0244,
@@ -75,5 +77,8 @@
     "openingM": 1.6,
     "areaTolerance": 0.02,
     "rasterPxPerUnit": 800
+  },
+  "rings": {
+    "minGap": 0.02
   }
 }

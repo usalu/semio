@@ -69,7 +69,8 @@ class BalanceTests(unittest.TestCase):
         self.assertEqual((f["gPerp"], f["fS"], f["fC"], f["fF"], f["fW"]), (example.G_PERP, example.F_S_WINTER, example.F_C_NONE, example.F_F, example.F_W))
         quoted = next(clause for clause in _RECAP.Beat3_Gewinnseite.NARRATION if clause[0] == "solar_block")
         for text in quoted[1:]:
-            self.assertIn(f"Q_S = {round(_RECAP.Q_SOLAR)}", text)
+            self.assertIn("$Q_S$", text)
+            self.assertIn(rf"${round(_RECAP.Q_SOLAR)}\;\mathrm{{kWh}}$", text)
 
     def test_cooling_month(self):
         """❄️ Q_c = Q_g − η_c·Q_l for July."""

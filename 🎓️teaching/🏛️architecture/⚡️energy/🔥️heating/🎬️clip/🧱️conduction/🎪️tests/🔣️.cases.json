@@ -1,18 +1,19 @@
 {
   "beat4WattCaption": {
-    "description": "Beat4_WattVergleich U-value caption fits one caption_bar line in de and en.",
+    "description": "Beat4_WattVergleich U-value caption fits two caption_bar lines in de and en and stays clear of the formula panel.",
     "sceneClass": "Beat4_WattVergleich",
     "clauseKey": "u",
-    "maxLines": 1,
-    "requiredDe": "Jede Schicht addiert $\\frac{d}{\\lambda}$ — U-Werte $1{,}43$, $0{,}24$ und $0{,}11\\,\\mathrm{W/(m^{2}K)}$.",
-    "requiredEn": "Each layer adds $\\frac{d}{\\lambda}$ — U-values $1.43$, $0.24$ and $0.11\\,\\mathrm{W/(m^{2}K)}$.",
+    "maxLines": 2,
+    "minPanelGap": 0.2,
+    "requiredDe": "Jede Schicht bringt ihr $d/\\lambda$ in den Gesamtwiderstand ein. Daraus ergeben sich U-Werte von 1,43, dann 0,24 und zuletzt $0{,}11\\,\\mathrm{W/(m^{2}K)}$.",
+    "requiredEn": "Each layer adds its $d/\\lambda$ to the total resistance. This gives U-values of 1.43, then 0.24 and finally $0.11\\,\\mathrm{W/(m^{2}K)}$.",
     "forbiddenDe": "ihren Widerstand"
   },
   "bridgeMethodLayout": {
     "description": "Beat6 method comparison columns sit above the formula band.",
     "sceneClass": "Beat6_Waermebruecken",
-    "baseY": -0.32,
-    "kH": 0.0155,
+    "baseY": 0.0,
+    "kH": 0.0162,
     "minNoteFormulaGap": 0.25
   },
   "bridgePsiDiffPanel": {

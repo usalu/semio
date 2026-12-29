@@ -9,7 +9,7 @@
   },
   "physics_shared": {
     "_window": "window_glyph",
-    "_open_window": "open_window",
+    "window_opening": "window_opening",
     "_build_cross_section_house": "house_section",
     "_room": "real_room_section",
     "_build_sun": "sun_glyph",
@@ -43,17 +43,17 @@
     "thermostat_width_m": 0.09,
     "thermostat_height_m": 0.09,
     "boiler_anchor": [
-      -2.85,
+      -2.6,
       -0.902,
       0
     ],
     "tank_anchor": [
-      -4.9,
+      -4.65,
       -1.35,
       0
     ],
     "thermostat_anchor": [
-      -6.42,
+      -6.258,
       0.1,
       0
     ],
@@ -63,24 +63,24 @@
     "radiator_support_height_m": 0.58,
     "radiator_contacts": [
       [
-        -6.538,
+        -6.288,
         0.4712,
         0
       ],
       [
-        -1.462,
+        -1.212,
         0.4712,
         0
       ]
     ],
     "radiator_pipe_ends": [
       [
-        -6.538,
+        -6.288,
         0.2624,
         0
       ],
       [
-        -1.462,
+        -1.212,
         0.2624,
         0
       ]
@@ -97,7 +97,7 @@
     "count": 4,
     "minimum_drawing_clearance": 0.1,
     "minimum_spacing_m": 0.4,
-    "moisture_offset_x": 0.4,
+    "moisture_offset_x": 0.0,
     "moisture_spread_x": 0.15
   },
   "solar_layout": {

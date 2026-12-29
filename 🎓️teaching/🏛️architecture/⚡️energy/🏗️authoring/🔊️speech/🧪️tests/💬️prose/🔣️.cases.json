@@ -1,0 +1,16 @@
+{
+  "spoken": [
+    {"text": "Ein Staubsauger mit 0,7 kW läuft rund 1,4 Stunden.", "de": "Ein Staubsauger mit 0,7 Kilowatt läuft rund 1,4 Stunden."},
+    {"text": "Das sind 8 760 h und 15 000 kWh.", "de": "Das sind 8760 Stunden und 15000 Kilowattstunden."},
+    {"text": "Die Fläche ist 1 kWh.", "de": "Die Fläche ist eine Kilowattstunde."},
+    {"text": "1 W und 21 W", "de": "ein Watt und 21 Watt"},
+    {"text": "Durchlauferhitzer leisten 18–24 kW.", "de": "Durchlauferhitzer leisten 18 bis 24 Kilowatt."},
+    {"text": "Außen sind es −10 °C, innen 20 °C.", "de": "Außen sind es minus 10 Grad Celsius, innen 20 Grad Celsius."},
+    {"text": "120 m² mit 30 m³/h", "de": "120 Quadratmeter mit 30 Kubikmeter pro Stunde"},
+    {"text": "Rund 40 % — also fast die Hälfte.", "de": "Rund 40 Prozent, also fast die Hälfte."},
+    {"text": "Das regelt § 60c im GEG.", "de": "Das regelt Paragraf 60c im GEG."},
+    {"text": "Der Bedarf in kWh ist die „Fläche“.", "de": "Der Bedarf in Kilowattstunden ist die Fläche."},
+    {"text": "Der U-Wert der Außen-Wand", "de": "Der U-Wert der Außen-Wand"}
+  ],
+  "failures": ["Wärme ∝ Fläche", "a | b"]
+}

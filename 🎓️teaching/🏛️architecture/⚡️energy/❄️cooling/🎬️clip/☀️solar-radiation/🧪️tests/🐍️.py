@@ -159,8 +159,10 @@ class SolarGeometryTest(unittest.TestCase):
         room, metre, aim = built["room"], built["metre"], built["direction"]
         near, far = self.solar.floor_patch_m(built)
         cot = 1.0 / np.tan(np.radians(built["elevation"]))
-        self.assertAlmostEqual(near, 0.6 * cot, places=6)
-        self.assertAlmostEqual(far, 2.2 * cot, places=6)
+        wall, margin = built["window"]["wall"] / metre, CASES["summerRoom"]["rayMarginM"] / metre
+        sill, head = CASES["summerRoom"]["sillM"], CASES["summerRoom"]["sillM"] + CASES["summerRoom"]["windowHM"]
+        self.assertAlmostEqual(near, (sill + margin) * cot, places=6)
+        self.assertAlmostEqual(far, (head - margin) * cot - wall, places=6)
         worker = self.visuals.furnish("cooling-internal-gains-seated-worker", metre, room["y_f"], left=room["x_l"] + self.solar.WORKER_INSET_M * metre)
         inner = built["window"]["outer"] + built["window"]["wall"]
         self.assertGreater((worker.get_left()[0] - inner) / metre, far + CASES["summerRoom"]["workerClearM"])
@@ -281,6 +283,35 @@ class SolarTextCollisionTest(unittest.TestCase):
 
     def test_beat5_has_no_text_collisions(self):
         self.assertEqual(self.collisions("Beat5_SolarCoolingLoad"), [])
+
+
+class SolarDayCurveTest(unittest.TestCase):
+    """🌞 The orientation curves follow one smooth sun path: south rises to noon and falls after it, the roof peaks at the design value."""
+
+    def test_curves_rise_and_fall_once(self):
+        import importlib
+
+        import numpy as np
+
+        solar, case = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️"), CASES["sunPath"]
+        hours = np.linspace(6.0, 18.0, 241)
+        for name, noon in (("S", case["southNoonWM2"]), ("Horiz", case["roofNoonWM2"])):
+            curve = np.array([solar._facade_irradiance(name, h) for h in hours])
+            self.assertAlmostEqual(hours[int(np.argmax(curve))], 12.0, places=6)
+            self.assertAlmostEqual(float(curve.max()), noon, delta=case["toleranceWM2"])
+            self.assertTrue(np.all(np.diff(curve[:121]) >= -1e-9) and np.all(np.diff(curve[120:]) <= 1e-9), name)
+        self.assertAlmostEqual(float(np.degrees(solar._sun_angles(12.0)[0])), case["noonElevationDeg"], places=6)
+
+    def test_window_rays_stay_inside_the_opening_through_the_wall(self):
+        import importlib
+
+        solar = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️")
+        built = solar.summer_room()
+        room, aim, wall = built["room"], built["direction"], built["window"]["wall"]
+        low, high = solar.lit_band(room["win_lo"], room["win_hi"], wall, aim)
+        self.assertLess(low, high)
+        self.assertLess(high, room["win_hi"])
+        self.assertAlmostEqual(low + wall * aim[1] / aim[0], room["win_lo"] + CASES["summerRoom"]["rayMarginM"], places=6)
 
 
 if __name__ == "__main__":

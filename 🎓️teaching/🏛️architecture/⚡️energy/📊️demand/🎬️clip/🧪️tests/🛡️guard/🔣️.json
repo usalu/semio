@@ -1,10 +1,9 @@
 {
-  "shared": ["🗺️roadmap"],
+  "shared": ["🗺️roadmap", "🏠️scenery"],
   "forbidden": ["ReplacementTransform", "TransformFromCopy", "Transform", "FadeTransform", "FadeTransformPieces", "TransformMatchingShapes", "TransformMatchingTex", "MoveToTarget", "ClockwiseTransform", "CounterclockwiseTransform", "CyclicReplace", "Swap"],
   "become": [
     {"clip": "♨️system-losses", "function": "refresh", "reason": "live typeset readout rebuilt by its updater when the text changes"},
     {"clip": "⚖️regulations", "function": "_north_window", "reason": "one-shot construction of the cut wall before any animation"},
-    {"clip": "🧪️practice", "function": "swing", "reason": "analytical sash angle driven by a tracker"},
     {"clip": "🧪️practice", "function": "_place_cloud", "reason": "analytical cloud position driven by a tracker"}
   ],
   "clips": {

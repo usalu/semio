@@ -7,6 +7,7 @@
       "chapters": [
         {
           "scene": "PhysicalFundamentals_FullSection",
+          "poster": {"segment": 3},
           "segments": [
             {
               "script": "🏛️architecture/⚡️energy/🧲️physics/🎬️clip/🗺️roadmap/🐍️.py",

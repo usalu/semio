@@ -1,0 +1,20 @@
+{
+  "warmup": "H−",
+  "requested": "Anta",
+  "size": 60,
+  "tolerance": 0.02,
+  "glyphs": [
+    {"character": "Δ", "font": "Libertinus Math"},
+    {"character": "Σ", "font": "Libertinus Math"},
+    {"character": "Φ", "font": "Libertinus Math"},
+    {"character": "θ", "font": "Libertinus Math"},
+    {"character": "λ", "font": "Libertinus Math"},
+    {"character": "η", "font": "Libertinus Math"},
+    {"character": "ρ", "font": "Libertinus Math"},
+    {"character": "φ", "font": "Libertinus Math"},
+    {"character": "ψ", "font": "Libertinus Math"},
+    {"character": "→", "font": "Libertinus Math"},
+    {"character": "(", "font": "Kelly Slab"}
+  ],
+  "words": ["HΔθ", "HθΔη", "Hρ (Δθ)"]
+}

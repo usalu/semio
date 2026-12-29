@@ -1,0 +1,8 @@
+{
+  "one": {"Stunde": "eine", "Wattstunde": "eine", "Kilowattstunde": "eine", "Megawattstunde": "eine", "Gigawattstunde": "eine", "Kelvinstunde": "eine", "Kilokelvinstunde": "eine", "Minute": "eine", "Sekunde": "eine", "Tonne": "eine"},
+  "units": {"TW": "Terawatt", "TWh": "Terawattstunden", "m²": "Quadratmeter", "m³": "Kubikmeter", "cm²": "Quadratzentimeter", "Mrd": "Milliarden", "°": "Grad", "W/m²": "Watt pro Quadratmeter", "kWh/a": "Kilowattstunden pro Jahr", "m³/h": "Kubikmeter pro Stunde", "g/kg": "Gramm pro Kilogramm", "€": "Euro"},
+  "words": {"§": "Paragraf", "CO₂": "C O zwei", "H₂O": "H zwei O", "z. B.": "zum Beispiel", "d. h.": "das heißt", "ca.": "circa", "Abs.": "Absatz", "Nr.": "Nummer", "bzw.": "beziehungsweise"},
+  "signs": {"=": "gleich", "+": "plus", "×": "mal", "·": "mal", "≈": "ungefähr", "→": ",", "—": ",", "%": "Prozent", "&": "und"},
+  "silent": "„“”‚‘’\"",
+  "allowed": " .,:;?!-()'"
+}

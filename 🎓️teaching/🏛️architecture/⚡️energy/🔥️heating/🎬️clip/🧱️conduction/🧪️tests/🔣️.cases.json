@@ -1,5 +1,5 @@
 {
-  "caption": "Heat loss equals 0.8 toasters uninsulated, one resting person insulated, or 1.5 tealights highly insulated.",
+  "caption": "Uninsulated the wall loses 0.8 toasters, insulated about one resting person, highly insulated just under one and a half tealights.",
   "bridgeNames": {
     "en": [
       "Outside",
@@ -25,16 +25,16 @@
     ]
   },
   "bridgeMethodLayout": {
-    "baseY": -0.32,
-    "kH": 0.0155,
+    "baseY": 0.0,
+    "kH": 0.0162,
     "labelOffset": 0.32,
-    "noteOffset": 0.66,
+    "noteOffset": 0.8,
     "minNoteToFormulaGap": 0.25
   },
   "cubeLayout": {
-    "originY": -0.3,
-    "labelOffset": 0.62,
-    "minLabelToFormulaGap": 0.15
+    "minLabelToFormulaGap": 0.2,
+    "minCaptionGap": 0.2,
+    "boxClauses": ["u_formula", "tile", "thick", "area"]
   },
   "wool": {
     "forbid": [

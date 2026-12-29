@@ -8,6 +8,8 @@ import struct
 from pathlib import Path
 from threading import RLock
 
+import numpy as np
+
 _WORKSPACE_ROOT = next(p for p in Path(__file__).resolve().parents if (p / "🧰️framework").is_dir())
 if str(_WORKSPACE_ROOT) not in sys.path:
     sys.path.insert(0, str(_WORKSPACE_ROOT))
@@ -165,6 +167,34 @@ def _glyph_fallbacks(font: str, text: str) -> dict[str, str]:
     return result
 
 
+def register_symbol_fonts() -> None:
+    """🧷 Register every bundled fallback face before the first glyph is drawn: Pango keeps the font map of its first layout and silently draws a face registered later in a system font.
+
+    https://docs.gtk.org/PangoCairo/type_func.FontMap.get_default.html
+    """
+    for family in _symbol_fonts():
+        if family in _theme.font_sources():
+            register_fonts(family)
+
+
+def _baseline_lifts(original_init, font: str, fallbacks: tuple[str, ...]) -> dict[str, float]:
+    """📏 Height by which Pango draws each fallback face above the baseline of ``font``, per unit of font size: the runs of one line share their top edge, not their baseline."""
+    from manim import Text
+
+    lifts: dict[str, float] = {}
+    for fallback in fallbacks:
+        if (font, fallback) not in _BASELINE_LIFTS:
+            lift = 0.0
+            if all(_font_supports(face, "H") for face in (font, fallback)):
+                probe = Text.__new__(Text)
+                original_init(probe, "HH", font=font, font_size=_KERNING_SAFE_FONT_SIZE, t2f={"[1:2]": fallback}, disable_ligatures=True, warn_missing_font=False)
+                lift = float(probe[1].get_bottom()[1] - probe[0].get_bottom()[1]) / _KERNING_SAFE_FONT_SIZE
+            _BASELINE_LIFTS[font, fallback] = lift
+        lifts[fallback] = _BASELINE_LIFTS[font, fallback]
+    return lifts
+
+
+_BASELINE_LIFTS: dict[tuple[str, str], float] = {}
 _KERNING_SAFE_FONT_SIZE: float = 60.0
 _TEXT_CANVAS_MIN_SIZE: tuple[int, int] = (854, 480)
 _TEXT_KERNING_PATCHED: bool = False
@@ -223,6 +253,15 @@ def install_text_kerning_fix() -> None:
         canvas = tempconfig({"pixel_width": size[0], "pixel_height": size[1]}) if self._semio_text_canvas_size else nullcontext()
         with canvas:
             _original_init(self, *args, font_size=render, **kwargs)
+            lifts = _baseline_lifts(_original_init, requested, tuple(sorted(set(fallbacks.values())))) if fallbacks and not boxed else {}
+        glyphs = text if len(self.submobjects) == len(text) else "".join(text.split())
+        if lifts and len(self.submobjects) == len(glyphs):
+            kept = [index not in protected for index in range(len(text))]
+            if glyphs is not text:
+                kept = [keep for keep, character in zip(kept, text) if not character.isspace()]
+            for glyph, character, keep in zip(self.submobjects, glyphs, kept):
+                if keep and character in fallbacks:
+                    glyph.shift(np.array([0.0, -lifts[fallbacks[character]] * render, 0.0]))
         if render != target:
             self.scale(target / render)
 
@@ -241,6 +280,7 @@ install_text_kerning_fix()
 def resolve_body_font() -> str:
     """🚀 Select semio's bundled sans face on every supported host."""
     register_fonts()
+    register_symbol_fonts()
     return _theme.FONT_SANS
 
 

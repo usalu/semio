@@ -30,6 +30,11 @@ def box(mob):
     return points[:, 0].min(), points[:, 0].max(), points[:, 1].min(), points[:, 1].max()
 
 
+def body(mob):
+    """♨️ Bounds of a side-view radiator body — without the bracket and floor stub its cast draws inside the wall."""
+    return float(mob.get_left()[0]), float(mob.get_right()[0]), float(mob.get_bottom()[1]), float(mob.get_top()[1])
+
+
 class CatalogOracle(unittest.TestCase):
     def test_furniture_sizes_come_from_the_catalog(self):
         for key in ("bookshelf", "sofa"):
@@ -93,8 +98,8 @@ class RecapDensity(unittest.TestCase):
                     self.assertLessEqual(x1, start - case["pathClearance"])
                     self.assertAlmostEqual(y0, H["mid_y"], delta=0.03)
                     self.assertLessEqual(y1, H["top_y"])
-                for piece in (person, heater):
-                    x0, x1, y0, y1 = box(piece)
+                self.assertAlmostEqual(body(heater)[0], H["hs"]["x_l"], delta=0.05)
+                for x0, x1, y0, y1 in (box(person), body(heater)):
                     self.assertGreaterEqual(x0, H["hs"]["x_l"])
                     self.assertLessEqual(x1, H["hs"]["x_r"])
                     self.assertAlmostEqual(y0, H["floor_y"], delta=0.03)
@@ -127,7 +132,7 @@ class DemandPowerDensity(unittest.TestCase):
 
 
 class PracticeDensity(unittest.TestCase):
-    def test_every_room_holds_a_shelf_and_an_occupant_between_radiator_and_thermometer(self):
+    def test_every_room_holds_a_shelf_and_an_occupant_between_the_radiator_pipes_and_the_thermometer(self):
         practice, case = clip("🧪️practice"), CASES["practice"]
         row = practice._room_row(case["left"], case["width"], case["count"], case["cy"], case["height"])
         xs = [case["left"] + case["width"] * (i + 0.5) for i in range(case["count"])]
@@ -136,10 +141,13 @@ class PracticeDensity(unittest.TestCase):
         metre = practice.room_metre(clear)
         for k, x in enumerate(xs):
             shelf, person = box(pieces[2 * k]), box(pieces[2 * k + 1])
-            radiator = box(practice._heater(floor, clear, x - 0.62))
+            radiator = body(practice._heater(floor, clear, x + practice.RAD_DX))
             inner = (case["left"] + k * case["width"] + row["t"] / 2, case["left"] + (k + 1) * case["width"] - row["t"] / 2)
-            self.assertGreaterEqual(shelf[0], radiator[1])
-            self.assertLessEqual(shelf[1], person[0] + 0.05)
+            self.assertAlmostEqual(radiator[0], inner[0], delta=case["wallGap"])
+            self.assertLess(radiator[1], x + practice.RETURN_DX)
+            self.assertLess(practice.RETURN_DX, practice.SUPPLY_DX)
+            self.assertGreaterEqual(shelf[0], x + practice.SUPPLY_DX)
+            self.assertLessEqual(shelf[1], person[0])
             self.assertLessEqual(person[1], x + case["thermometerDx"] - case["thermometerHalf"])
             self.assertTrue(inner[0] <= shelf[0] and person[1] <= inner[1])
             self.assertAlmostEqual(shelf[3] - floor, CASES["catalog"]["bookshelf"]["heightM"] * metre, delta=0.03)
@@ -159,16 +167,18 @@ class SystemLossesDensity(unittest.TestCase):
 
 
 class BarPulseAnchor(unittest.TestCase):
-    def test_pulse_swells_from_the_baseline_and_never_dips_below_the_axis(self):
+    def test_pulse_lights_the_bars_up_without_moving_them_off_month_or_axis(self):
         regulations, case = clip("⚖️regulations"), CASES["regulations"]
         bars = VGroup(*[Rectangle(width=case["width"], height=h).move_to(np.array([case["x0"] + i * case["pitch"], case["baseline"] + h / 2, 0.0]))
                         for i, h in enumerate(case["heights"])])
-        before = box(bars)
-        pulsed = regulations.BarPulse(bars, scale_factor=case["scale"]).create_target()
-        after = box(pulsed)
-        self.assertAlmostEqual(after[2], case["baseline"], places=9)
-        expected = case["baseline"] + (before[3] - case["baseline"]) * case["scale"]
-        self.assertAlmostEqual(after[3], expected, places=9)
+        before = [box(bar) for bar in bars]
+        pulse = regulations.BarPulse(bars, color="#FFFFFF")
+        pulse.begin()
+        for alpha in case["alphas"]:
+            pulse.interpolate(alpha)
+            for bar, bounds in zip(bars, before):
+                np.testing.assert_allclose(box(bar), bounds, atol=1e-9)
+                self.assertGreaterEqual(box(bar)[2], case["baseline"] - 1e-9)
         centred = Indicate(bars, scale_factor=case["scale"]).create_target()
         self.assertLess(box(centred)[2], case["baseline"] - 1e-3)
 

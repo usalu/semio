@@ -28,8 +28,16 @@
     "sumW": 2311.0,
     "safeLeft": -6.8,
     "safeRight": 6.8,
-    "soilBottomMin": -1.62,
+    "soilBottomMin": -1.23,
     "topMax": 2.58
+  },
+  "envelopeSheet": {
+    "description": "Standing correction 14 of the author: in every clause and both languages the formula box of the envelope scene keeps this gap to the caption below it and to the soil, the sum row and the stacked column above it.",
+    "minGap": 0.2,
+    "languages": ["de", "en"],
+    "boxClauses": ["formula", "paths", "ground", "outro"],
+    "minRingGap": 0.05,
+    "minRowPitch": 0.5
   },
   "rGraph": {
     "description": "R = d / lambda drawn as a line: the plotted points at one and two insulation thicknesses lie on R = 2.0 and 4.0 and the slope is 1 / lambda.",
@@ -41,8 +49,14 @@
     "description": "Layer strips of the U-value tile are as long along the depth as the layer is thick.",
     "tolerance": 0.001
   },
+  "resistanceWall": {
+    "description": "The wall that recalls R_T: one label per station (two air films, four layers), layers to scale, labels apart.",
+    "perMetre": 11.0,
+    "height": 1.9,
+    "minGap": 0.08
+  },
   "layerDetail": {
-    "description": "A brick layer shows one mortar line per 7.5 cm course and staggered head joints; mineral wool is air pockets only.",
+    "description": "Standing correction 1 of the author: a brick layer shows nothing but its tint, mineral wool is air pockets only.",
     "perMetre": 4.0,
     "height": 1.7,
     "width": 1.46

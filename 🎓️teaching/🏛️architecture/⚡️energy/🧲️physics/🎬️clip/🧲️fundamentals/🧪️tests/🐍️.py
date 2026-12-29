@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import math
 import unittest
 from pathlib import Path
 
@@ -137,11 +138,29 @@ class LivedInSceneTest(unittest.TestCase):
         low, high = CASES["seatedStaffage"]["standingHeightM"]
         self.assertTrue(low <= CLIP.STANDING_PERSON_M <= high)
 
-    def test_lit_profile_steps_up_the_first_lit_box_face(self):
-        hits = [np.array([2.0, 0.0, 0.0]), np.array([4.0, 0.0, 0.0]), np.array([4.5, 0.6, 0.0])]
-        profile = CLIP._lit_profile(hits, 0.0, [(4.5, 5.5, 1.0)])
-        self.assertEqual(len(profile), 4)
-        np.testing.assert_allclose(profile[2][:2], [4.5, 0.0])
+    def test_sunlight_lies_on_the_floor_and_stands_nowhere_in_mid_air(self):
+        """🌞 Every lit point of the radiation room is on its floor, checked by marching each ray."""
+        case = CASES["radiationRoom"]
+        room = CLIP._room(np.array([*case["center"], 0.0]), w=case["w"], h=case["h"], window=tuple(case["window"]))
+        direction = np.array([*case["direction"], 0.0]) / np.linalg.norm(case["direction"])
+        for y in np.linspace(*CLIP._glass_band(room["win_lo"], room["win_hi"], room["wall"], direction), case["count"]):
+            start = np.array([room["glass_x"], y, 0.0])
+            hit = CLIP._beam_hit(start, direction, room["y_f"], room["x_r"])
+            marched = next(start + direction * step for step in np.linspace(0.0, 12.0, 120001) if (start + direction * step)[1] <= room["y_f"])
+            np.testing.assert_allclose(hit, marched, atol=2e-4)
+            self.assertLess(marched[0], room["x_r"])
+
+    def test_winter_sun_stands_low_and_reaches_the_free_floor(self):
+        """❄️ The winter rays keep the taught angle, pass the opening and end on the floor before the desk."""
+        case = CASES["winterSun"]
+        room = CLIP._room(np.array([*case["center"], 0.0]), w=case["w"], h=case["h"], slab=case["slab"], wall=case["wall"], window=tuple(case["window"]))
+        heights, direction = CLIP._winter_hits(room, case["deskX"])
+        self.assertAlmostEqual(math.degrees(math.atan2(-direction[1], direction[0])), case["degrees"], places=6)
+        slope = math.tan(math.radians(case["degrees"]))
+        for y in heights:
+            self.assertLessEqual(y + slope * room["wall"] / 2, room["win_hi"])
+            self.assertGreaterEqual(y - slope * room["wall"] / 2, room["win_lo"])
+            self.assertLess(room["glass_x"] + (y - room["y_f"]) / slope, case["deskX"])
 
     def test_beats_use_the_lived_in_building_blocks(self):
         text = SOURCE.read_text(encoding="utf-8")
@@ -155,6 +174,47 @@ class LivedInSceneTest(unittest.TestCase):
         zoom = CASES["detailZoom"]
         self.assertLessEqual(CLIP.KWH_SECTION_METRE, zoom["maxSectionMetre"])
         self.assertTrue(zoom["minSillM"] <= CLIP.KWH_SILL_M <= zoom["maxSillM"])
+
+
+class PictureMatchesPhysicsTest(unittest.TestCase):
+    """🔬 Values shown on screen against independent arithmetic: COP over outdoor temperature, cold single glazing, boiling water and sun rays through a wall."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🧲️physics.🎬️clip.🧲️fundamentals.🐍️")
+
+    def test_cop_follows_the_inverse_temperature_lift(self):
+        case = CASES["carnotCop"]
+        for outdoor, cop in case["points"]:
+            self.assertAlmostEqual(self.module._cop_at(outdoor), cop, delta=case["tolerance"])
+        lifts = [self.module._cop_at(t) * (self.module.FLOW_WATER_C - t) for t, _cop in case["points"]]
+        np.testing.assert_allclose(lifts, lifts[0])
+
+    def test_single_glazing_is_as_cold_as_its_u_value_makes_it(self):
+        case = CASES["coldGlass"]
+        self.assertEqual(self.module.U_SINGLE_GLASS, case["uValue"])
+        self.assertAlmostEqual(self.module._surface_inside(case["uValue"], case["insideC"], case["outsideC"]), case["surfaceC"], places=6)
+
+    def test_pot_empties_only_while_the_latent_heat_flows(self):
+        case = CASES["boilOff"]
+        boil, latent = case["boilKj"], case["evaporateKj"]
+        got = [self.module._water_left(q) for q in (0.0, boil, boil + latent / 2, boil + latent)]
+        np.testing.assert_allclose(got, [1.0, 1.0, 0.5, 0.0], atol=1e-9)
+
+    def test_sun_rays_pass_the_opening_without_crossing_lintel_or_parapet(self):
+        case = CASES["glassRays"]
+        x0, x1, lo, hi = case["opening"]
+        middle, sun = (x0 + x1) / 2, np.array([*case["sun"], 0.0])
+        aim = np.array([middle, (lo + hi) / 2, 0.0]) - sun
+        heights = self.module._glass_hits(sun, lo, hi, x1 - x0, middle, case["count"])
+        self.assertEqual(len(heights), case["count"])
+        for y in heights:
+            for x in (x0, x1):
+                self.assertTrue(lo < y + (x - middle) * aim[1] / aim[0] < hi)
+            hit = np.array([middle, y, 0.0])
+            self.assertTrue(self.module._through_opening(hit - aim, hit + aim, case["opening"]))
+        blocked = np.array([middle, lo + 0.001, 0.0])
+        self.assertFalse(self.module._through_opening(blocked - aim, blocked + aim, case["opening"]))
 
 
 if __name__ == "__main__":

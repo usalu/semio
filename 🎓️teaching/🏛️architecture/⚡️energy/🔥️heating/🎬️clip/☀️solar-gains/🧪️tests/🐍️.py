@@ -245,6 +245,86 @@ class SolarPhysicsTest(unittest.TestCase):
         self.assertEqual(len(sun.ticks), CASES["physics"]["sunTicks"])
         self.assertGreater(sun.halo.width, sun.disc.width)
 
+    def test_sun_rays_fade_in_from_the_sun(self):
+        import numpy as np
+
+        for direction in CASES["sunRay"]["directions"]:
+            heading = np.array([*direction, 0.0]) / np.linalg.norm(direction)
+            ray = self.solar._soft_ray(np.zeros(3), 2.0 * heading)
+            np.testing.assert_allclose(ray.get_sheen_direction(), heading, atol=1e-9)
+            self.assertEqual(float(ray.get_stroke_opacities()[0]), 0.0)
+
+    def test_no_ray_lands_inside_the_wall(self):
+        import numpy as np
+
+        case = CASES["sill"]
+        geo = self.solar._room_geo(case["x_w"], case["y_f"], case["s"])
+        for elevation in case["elevationsDeg"]:
+            for y in np.linspace(geo["y_s"], geo["y_t"], 40):
+                land = self.solar._room_hit(np.array([geo["x_w"], y, 0.0]), elevation, geo)
+                on_sill = abs(land[1] - geo["y_s"]) < 1e-9 and land[0] >= geo["x_w"] - geo["wall"] - 1e-9
+                self.assertTrue(on_sill or land[0] <= geo["x_w"] - geo["wall"] + 1e-6, (elevation, y, land))
+
+    def test_factor_section_draws_every_factor(self):
+        import numpy as np
+
+        case = CASES["factorSection"]
+        scene = self.solar._factor_section()
+        self.assertEqual(sorted(scene["mark"]), sorted(case["factors"]))
+        self.assertEqual(sorted(scene["spot"]), sorted(case["factors"]))
+        for start, stop, land in scene["paths"]:
+            for a, b in ((start, stop), (stop, land)):
+                self.assertAlmostEqual(np.degrees(np.arctan2(a[1] - b[1], b[0] - a[0])), case["elevationDeg"], places=6)
+        x_i, x_b, y_f, y_c = scene["room"]
+        for _start, _stop, land in scene["paths"]:
+            self.assertGreater(land[0], x_i)
+            self.assertLessEqual(land[0], x_b + 1e-6)
+        group = scene["group"]
+        self.assertLess(float(group.get_right()[0]), case["columnsLeft"])
+        self.assertGreaterEqual(float(group.get_left()[0]), case["frameLeft"])
+        self.assertLess(float(group.get_top()[1]), case["formulaBottom"])
+        self.assertGreater(float(group.get_bottom()[1]), case["captionTop"])
+        blind = scene["blind"]
+        self.assertLess(float(blind["head"].get_top()[1] - blind["rail"].get_bottom()[1]), case["raisedOverWindow"] * self.solar.WIN_H * self.solar.B8_S)
+        for key, spot in scene["spot"].items():
+            distance = min(float(np.linalg.norm(np.cross(b - a, a - spot)) / np.linalg.norm(b - a)) for a, b, _c in scene["paths"]
+                           if min(a[0], b[0]) - 0.2 < spot[0] < max(a[0], b[0]) + 0.2) if any(min(a[0], b[0]) - 0.2 < spot[0] < max(a[0], b[0]) + 0.2 for a, b, _c in scene["paths"]) else 9.0
+            self.assertGreater(distance, 0.2, key)
+
+    def test_room_temperature_matches_an_ode_solver(self):
+        import numpy as np
+        from scipy.integrate import solve_ivp
+
+        case, solar = CASES["roomDay"], self.solar
+        curves = {}
+        for name, capacity in solar.DAY_CAPACITY.items():
+            rise, set_ = solar.DAY_SUN
+
+            def slope(t, y, capacity=capacity):
+                h = t % 24.0
+                sun = solar.DAY_WINDOWS * solar.PHI_SOLAR * np.sin(np.pi * (h - rise) / (set_ - rise)) if rise < h < set_ else 0.0
+                return [(sun - solar.DAY_LOSS_W_K * y[0]) / capacity]
+
+            hours, theta = solar._day_temperature(capacity)
+            solution = solve_ivp(slope, (0.0, 24.0 * 20), [0.0], t_eval=24.0 * 19 + hours[:-1], max_step=0.1, rtol=1e-7)
+            np.testing.assert_allclose(theta[:-1], solar._example.THETA_I_WINTER_C + solution.y[0], atol=case["toleranceK"])
+            curves[name] = theta
+        light, heavy = curves["light"], curves["heavy"]
+        self.assertLess(np.ptp(heavy), 0.5 * np.ptp(light))
+        self.assertGreaterEqual(int(np.argmax(heavy)), int(np.argmax(light)))
+        night = int(np.argmin(np.abs(hours - case["nightHour"])))
+        self.assertGreater(heavy[night], light[night])
+        self.assertGreater(light.max(), solar.TOO_WARM_C)
+        self.assertLess(heavy.max(), solar.TOO_WARM_C)
+
+    def test_stored_heat_of_the_floor(self):
+        import numpy as np
+
+        case, solar = CASES["storage"], self.solar
+        mass = float(np.prod([solar.SLAB_L, solar.SLAB_B, solar.SLAB_D, solar.RHO_BETON]))
+        self.assertAlmostEqual(mass, case["massKg"], places=6)
+        self.assertAlmostEqual(mass * solar.C_BETON * solar.DT_SLAB / 1e6, case["heatMJ"], places=6)
+
     def test_every_beat_is_defined(self):
         for name in CASES["physics"]["beats"]:
             self.assertTrue(hasattr(self.solar, name), name)

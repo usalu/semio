@@ -87,7 +87,9 @@
     "sens": {"de": "sensibel", "en": "sensible"},
     "eq": {"de": "äquivalent", "en": "equivalent"},
     "min": {"de": "minimal", "en": "minimum"},
-    "max": {"de": "maximal", "en": "maximum"}
+    "max": {"de": "maximal", "en": "maximum"},
+    "eff": {"de": "effektiv", "en": "effective"},
+    "el": {"de": "elektrisch", "en": "electric"}
   },
   "units": {
     "W": {"de": "Watt", "en": {"one": "watt", "other": "watts"}},

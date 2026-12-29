@@ -72,7 +72,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 0.8,
+        "duration": 1.4,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -117,9 +117,9 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 0.9473684210526316,
+        "duration": 1.6,
         "easing": "smooth",
-        "lag": 0.09473684210526317,
+        "lag": 0.2,
         "limit": null
       },
       "placement": {
@@ -162,7 +162,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 1.0,
+        "duration": 1.5,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -207,7 +207,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 1.0,
+        "duration": 1.5,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null
@@ -252,7 +252,7 @@
       "recipe": "replace",
       "copy": false,
       "timing": {
-        "duration": 1.0,
+        "duration": 1.5,
         "easing": "smooth",
         "lag": 0.0,
         "limit": null

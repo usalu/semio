@@ -8,6 +8,7 @@ from pathlib import Path
 CASES = json.loads(Path(__file__).with_name("🔣️.cases.json").read_text(encoding="utf-8"))
 FONTS = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🔤️fonts.🐍️")
 VISUALS = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️")
+CONDUCTION = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🔥️heating.🎬️clip.🧱️conduction.🐍️")
 
 
 class ConductionCaption(unittest.TestCase):
@@ -70,11 +71,13 @@ class ConductionCaption(unittest.TestCase):
 
     def test_cube_size_label_clears_formula_panel(self):
         case = CASES["cubeLayout"]
-        source = (Path(__file__).parents[1] / "🐍️.py").read_text(encoding="utf-8")
-        self.assertIn(f"o = np.array([-1.3, {case['originY']}, 0.0])", source)
-        label_bottom = case["originY"] - case["labelOffset"] - 0.15
-        formula_top = VISUALS.math_panel([("u", "U", "#ffffff"), (None, "=", "#ffffff"), ("frac", r"\frac{1}{R}", "#ffffff")])[1].get_top()[1]
-        self.assertGreaterEqual(label_bottom - formula_top, case["minLabelToFormulaGap"])
+        box = CONDUCTION._u_panel()[1]
+        label = VISUALS.math_label(r"1\,\mathrm{m}", CONDUCTION.U_TILE_ORIGIN - [0.0, CONDUCTION.U_TILE_LABEL_DROP, 0.0], size=CONDUCTION.LABEL_FONT_SIZE)
+        self.assertGreaterEqual(label.get_bottom()[1] - box.get_top()[1], case["minLabelToFormulaGap"])
+        for key, *texts in CONDUCTION.Beat3_UWertUndGradient.NARRATION:
+            for text in texts if key in case["boxClauses"] else ():
+                with self.subTest(clause=key, text=text[:24]):
+                    self.assertGreaterEqual(box.get_bottom()[1] - VISUALS.caption_bar(text).get_top()[1], case["minCaptionGap"])
 
 
 if __name__ == "__main__":

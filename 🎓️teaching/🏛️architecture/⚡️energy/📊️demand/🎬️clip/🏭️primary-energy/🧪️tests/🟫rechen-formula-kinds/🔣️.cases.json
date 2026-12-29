@@ -1,6 +1,6 @@
 {
   "plantKinds": {
-    "anchor": "ground_y - 0.42",
+    "anchor": "ground_y - 0.55",
     "forbidOld": "G3 - 0.67"
   },
   "beat3Formula": {
@@ -10,10 +10,10 @@
     "forbidDefaultPanel": "row, box, items = math_panel(parts)\n"
   },
   "geometry": {
-    "G3": -0.75,
-    "S3": 0.55,
+    "G3": -0.9,
+    "S3": 0.70,
     "floorThicknessFrac": 0.12,
-    "kindsDrop": 0.42,
+    "kindsDrop": 0.55,
     "formulaEdgeBuff": 1.55,
     "frameBottom": -4.0,
     "minGap": 0.25

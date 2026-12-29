@@ -12,7 +12,7 @@ SOURCE = Path(__file__).resolve().parents[2] / "🐍️.py"
 
 class MonthlyChartLayersTest(unittest.TestCase):
     def test_unused_replaces_gain_column_instead_of_recolouring_it(self):
-        """🧹 Ungenutzt fades Q_g and draws only the unused tops — no second teal copy at jahr."""
+        """🧹 Ungenutzt fades Q_g and draws only the unused tops in their own colour — never in the teal of the losses Q_l."""
         beat = SOURCE.read_text(encoding="utf-8").split("class Beat2_Monatsbilanz")[1].split("class Beat3")[0]
         for needle in CASES["required"]:
             self.assertIn(needle, beat)
@@ -22,7 +22,7 @@ class MonthlyChartLayersTest(unittest.TestCase):
     def test_summer_zone_matches_inset_bar_band(self):
         """📐 Summer band uses inset month edges and CHART_Y_SCALE height, not the raw axis unit square."""
         beat = SOURCE.read_text(encoding="utf-8").split("class Beat2_Monatsbilanz")[1].split("class Beat3")[0]
-        self.assertIn('pad + inner * dry[0] / 12', beat)
+        self.assertIn('_month_fx(dry[0])', beat)
         self.assertIn("CHART_Y_SCALE)", beat)
         tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
         self.assertTrue(any(isinstance(n, ast.ClassDef) and n.name == "Beat2_Monatsbilanz" for n in tree.body))

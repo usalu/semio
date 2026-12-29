@@ -276,7 +276,7 @@
       "id": "ventilation.handoff.summary.lat-vdot",
       "intent": "abstraction",
       "source": {
-        "entity": "ventilation.handoff.summary.card-vdot-symbol",
+        "entity": "ventilation.handoff.summary.vdot-alias",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,

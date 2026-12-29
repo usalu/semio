@@ -56,13 +56,15 @@ class CoolingAnimationTest(unittest.TestCase):
         return next(node for node in scene.body if isinstance(node, ast.FunctionDef) and node.name == "construct")
 
     def office(self):
-        """🏢 Rebuild the exact facade and room geometry at the failed office boundary."""
+        """🏢 Rebuild the failed house facade, the zoomed middle storey of the current scene and the office section it turns into."""
         module = importlib.import_module(PACKAGE + ".❄️cooling.🎬️clip.👥️internal-gains.🐍️")
         case = CASES["office"]
         facade = module.house_section(np.array(case["origin"]))["group"]
         facade.scale(case["scaleAfter"]).move_to(case["centerAfter"])
-        room = module.room_section(np.array(case["roomCenter"]), w=case["roomWidth"], h=case["roomHeight"])
-        return module, facade, room
+        room = module._office(np.array(case["roomCenter"]))["room"]
+        storey = module._block(module.B1_BLOCK_X, module.B1_GROUND_Y, module.B1_METRE)["rooms"][1]
+        storey["group"].scale(module.OFFICE_METRE / module.B1_METRE, about_point=storey["center"]).shift(room["center"] - storey["center"])
+        return module, facade, storey, room
 
     def solar(self):
         """☀️ Execute the actual authored cube definitions and face updater registrations."""
@@ -122,17 +124,17 @@ class CoolingAnimationTest(unittest.TestCase):
 
     def test_office_original_morph_red_and_snapshot_oracle_and_authored_boundary(self):
         """📐 Reproduce source69 and prove both exact static endpoints and the authored repair."""
-        _, source, room = self.office()
+        _, source, _storey, room = self.office()
         with self.assertRaisesRegex(ValueError, CASES["topologyError"]):
             self.drive(ReplacementTransform(source, room["shell"]))
-        module, source, room = self.office()
-        for mobject in (source, room["shell"]):
+        module, source, storey, room = self.office()
+        for mobject in (source, storey["shell"], room["shell"]):
             before = self.pixels(mobject)
             self.freeze(mobject)
             np.testing.assert_array_equal(self.pixels(mobject), before)
         self.drive(ReplacementTransform(source, room["shell"]))
-        module, source, room = self.office()
-        self.boundary(module, "Beat1_OfficeRoom", "facade", {"facade": source, "room": room,
+        module, _source, storey, room = self.office()
+        self.boundary(module, "Beat1_OfficeRoom", "facade", {"facade": storey["shell"], "mid": storey, "R": room, "layers": VGroup(Dot()),
                       "insulation_box": SurroundingRectangle(room["shell"]), "caption": None})
 
     def test_solar_original_morph_red_and_live_target_survives_authored_repair(self):
@@ -151,7 +153,7 @@ class CoolingAnimationTest(unittest.TestCase):
         self.assertGreater(scope["faces"]["S"].get_fill_opacity(), 0)
         module, source, scope = self.solar()
         self.boundary(module, "Beat1_SolarIrradiance", "building", {**scope, "building": source,
-                      "sun_path": Dot(), "sun": Dot(), "sun_screen": lambda hour: np.zeros(3)})
+                      "sun_path": Dot(), "horizon": Dot(), "sun": Dot(), "sun_screen": lambda hour: np.zeros(3)})
 
     def test_microbe_helper_and_every_authored_point_are_canonical_three_dimensions(self):
         """🦠 Compare real silhouette placement with native NumPy three-component positions."""

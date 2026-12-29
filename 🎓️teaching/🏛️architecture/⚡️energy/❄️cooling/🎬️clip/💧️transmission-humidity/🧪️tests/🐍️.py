@@ -189,5 +189,64 @@ class CoolingTransmissionTextCollisionTest(unittest.TestCase):
                 self.assertEqual(self.conflicts(beat), [])
 
 
+class CoolingAirPathTest(unittest.TestCase):
+    """🔀 Every storey exchanges its own air and the plate exchanger gives the extract air exactly the heat it takes from the outdoor air."""
+
+    def test_summer_tracks_stay_in_their_storey_with_the_hot_air_on_top(self):
+        module = clip()
+        house = module.detail_house_windows(module.house_section(np.zeros(3), scale=1.0))
+        slab = float(house["level_1"].get_center()[1])
+        tracks = module._summer_tracks(house, 1.0, 1.0)
+        for side, hot, cool in zip((-1.0, 1.0), tracks["hot"], tracks["cool"]):
+            for track in (hot, cool):
+                self.assertTrue(np.all(side * (np.array(track.points)[:, 1] - slab) > 0.0))
+            self.assertGreater(float(hot.get_center()[1]), float(cool.get_center()[1]))
+            self.assertGreater(float(hot.get_end()[0]), float(hot.get_start()[0]))
+            self.assertLess(float(cool.get_end()[0]), float(cool.get_start()[0]))
+
+    def test_plate_exchanger_temperatures_close_the_heat_balance(self):
+        module, case = clip(), CASES["exchanger"]
+        self.assertEqual((module.THETA_E, module.THETA_I, module.ETA_WRG), (case["outdoorC"], case["roomC"], case["efficiency"]))
+        self.assertAlmostEqual(module.THETA_WRG, case["supplyC"], places=6)
+        self.assertAlmostEqual(module.THETA_EXHAUST, case["exhaustC"], places=6)
+        self.assertAlmostEqual(module.THETA_E - module.THETA_WRG, module.THETA_EXHAUST - module.THETA_I, places=9)
+
+    def test_noon_sun_stands_high_and_heats_only_the_roof_and_its_own_wall(self):
+        module, case = clip(), CASES["noonSun"]
+        targets = [np.array([x, y, 0.0]) for x, y in case["targets"]]
+        middle = np.mean(targets, axis=0)
+        for name, side in (("right", 1.0), ("left", -1.0)):
+            dx, dy = (module._noon_sun_at(targets, side=side) - middle)[:2]
+            self.assertAlmostEqual(float(np.degrees(np.arctan2(dy, side * dx))), case["elevationDeg"], places=6)
+            house = module._house_at_ground(0.0, -2.0, 1.0, sunlit=name)
+            wall = house["envelope"][0]
+            self.assertEqual(len(house["envelope"]), 2)
+            self.assertGreater(side * float(wall.get_center()[0] - house["center"][0]), 0.0)
+        house = module._house_at_ground(0.0, -2.0, 1.0)
+        tracks = module._inward_tracks(house)
+        self.assertEqual(len(tracks), case["tracks"])
+        self.assertTrue(all(float(track.get_start()[1]) > float(house["tl"][1]) for track in tracks if track.get_start()[0] < house["center"][0]))
+
+    def test_opaque_area_lies_on_the_roof_and_wall_sections_and_leaves_the_windows_out(self):
+        module, case = clip(), CASES["opaqueArea"]
+        for scale in case["scales"]:
+            house = module._house_at_ground(0.0, -2.0, scale)
+            section, area = house["section"], module._opaque_area(house)
+            walls, slopes = area[:case["wallPieces"]], area[case["wallPieces"]:]
+            self.assertEqual(len(slopes), case["roofSlopes"])
+            left, right = float(section["bottom_left"][0]), float(section["bottom_right"][0])
+            top = lambda x: float(np.interp(x, [section["eave_left"][0], section["roof_peak"][0], section["eave_right"][0]], [section["eave_left"][1], section["roof_peak"][1], section["eave_right"][1]]))
+            thickness = float(section["eave_left"][1] - section["outer"][2][1])
+            for slope in slopes:
+                for x, y, _z in slope.get_vertices():
+                    self.assertTrue(left - 1e-6 <= x <= right + 1e-6)
+                    self.assertTrue(top(x) - thickness - 1e-6 <= y <= top(x) + 1e-6)
+            for wall in walls:
+                self.assertLessEqual(float(wall.width), float(section["wall"]) + 1e-6)
+                for window in section["windows"]:
+                    if float(wall.get_right()[0]) < 0.0:
+                        self.assertTrue(float(wall.get_top()[1]) <= window["sill"] + 1e-6 or float(wall.get_bottom()[1]) >= window["lintel"] - 1e-6)
+
+
 if __name__ == "__main__":
     unittest.main()

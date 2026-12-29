@@ -293,5 +293,72 @@ class InternalGainsTextCollisionTest(unittest.TestCase):
                 self.assertEqual(self.conflicts(beat), [])
 
 
+class InternalGainsPatternTest(unittest.TestCase):
+    """📍 Heat stays on the moving body, the bed carries the sleeper, chips share one box and bars never start off their place."""
+
+    def test_body_position_matches_the_visible_outline(self):
+        module, case = clip(), CASES["bodies"]
+        for cast in case["casts"]:
+            figure = module._figure(cast, unit=1.0, at=(0.0, 0.0), moving=True)
+            for step in case["frames"]:
+                figure.update(step)
+                solid = [part for part in figure.family_members_with_points() if max(part.width, part.height) > case["markerM"]]
+                left, right = min(float(p.get_left()[0]) for p in solid), max(float(p.get_right()[0]) for p in solid)
+                self.assertLess(abs(module._body_x(figure) - (left + right) / 2), case["tolerance"], cast)
+
+    def test_ripples_stand_at_the_body_after_every_step_of_the_run(self):
+        module, case = clip(), CASES["bodies"]
+        for cast in case["casts"]:
+            figure = module._figure(cast, unit=1.0, at=(0.0, 0.0), moving=True)
+            heat = module._body_ripples(figure, 1.0, 0.5, 2.0)
+            heat.begin()
+            for k in range(1, case["rippleSteps"]):
+                heat.interpolate(k / case["rippleSteps"])
+                figure.update(case["rippleStepS"])
+                heat.mobject.update(case["rippleStepS"])
+                for ring in heat.mobject:
+                    self.assertAlmostEqual(float(ring.get_center()[0]), module._body_x(figure), delta=1e-3)
+
+    def test_bed_stands_on_the_floor_under_the_whole_sleeper(self):
+        module, case = clip(), CASES["bodies"]
+        bed = module._bed(1.0, -2.0, 0.9)
+        self.assertAlmostEqual(float(bed.get_bottom()[1]), -2.0, places=6)
+        self.assertAlmostEqual(float(bed.get_top()[1]), -2.0 + case["bedTopM"] * 0.9, places=6)
+        self.assertAlmostEqual(float(bed.width), case["bedLengthM"] * 0.9, delta=0.02)
+
+    def test_chips_share_width_height_and_gap(self):
+        module, case = clip(), CASES["chips"]
+        chips = module._equal_chips([(label, module.P_CYAN) for label in case["labels"]], left=0.0, top=1.0, gap=case["gap"])
+        self.assertLess(np.ptp([c[0].width for c in chips]) + np.ptp([c[0].height for c in chips]), 1e-6)
+        gaps = [float(a[0].get_bottom()[1] - b[0].get_top()[1]) for a, b in zip(chips, chips[1:])]
+        np.testing.assert_allclose(gaps, case["gap"], atol=1e-6)
+        for c in chips:
+            np.testing.assert_allclose(c[1].get_center(), c[0].get_center(), atol=1e-6)
+
+    def test_bars_sit_on_their_axis_from_the_first_frame(self):
+        from manim import ValueTracker
+
+        module = clip()
+        balance = module._balance([(module.P_ORANGE, ValueTracker(0.0), 0.8), (module.P_CYAN, ValueTracker(0.0), 0.8)], x=3.0, unit=0.001)
+        for bar in balance["bars"]:
+            self.assertAlmostEqual(float(bar.get_center()[0]), 3.0, places=6)
+            self.assertAlmostEqual(float(bar.get_bottom()[1]), module.OFFICE_FLOOR_Y, delta=0.01)
+
+
+
+class LectureHallTest(unittest.TestCase):
+    def test_hall_shows_few_people_on_real_steps_facing_the_lecturer(self):
+        module, case = clip(), CASES["hall"]
+        hall = module._lecture_hall(np.zeros(3))
+        self.assertEqual(module.HALL_PEOPLE, case["people"])
+        self.assertLessEqual(len(hall["listeners"]) + 1, case["maxFigures"])
+        self.assertLessEqual(module.HALL_RISE / module.HALL_METRE, case["maxStepM"])
+        corners = [tuple(point[:2]) for point in hall["stairs"]]
+        heights = [y for _x, y in corners[1::2]]
+        self.assertTrue(np.allclose(np.diff(heights), -module.HALL_RISE))
+        self.assertAlmostEqual(float(corners[-1][1]), float(hall["foot"]))
+        self.assertTrue(all(float(np.asarray(spot)[0]) < float(np.asarray(hall["heat"][-1])[0]) for spot in hall["heat"][:-1]))
+
+
 if __name__ == "__main__":
     unittest.main()

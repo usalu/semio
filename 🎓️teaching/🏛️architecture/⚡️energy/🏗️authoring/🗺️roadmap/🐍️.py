@@ -3,7 +3,8 @@
 Every video opens with one roadmap scene that only declares data: ``NARRATION`` (``intro`` plus one clause per step), ``HEADING``,
 ``STEPS`` (key, name, pictogram, key symbols) and optionally ``BRACKET`` and ``HANDOVERS``. ``RoadmapScene`` draws it.
 
-Step cards    ``{"key", "name": (en, de), "symbols": tex | (en_tex, de_tex), "pictogram", "color", "receives": [chip]}``
+Step cards    ``{"key", "name": (en, de), "symbols": tex | (en_tex, de_tex), "pictogram", "color", "receives": [chip], "cues": [(second, part)]}``
+              the optional ``cues`` light up the ``symbols``, or bring in the ``receives`` or ``handovers`` chips, at that second of the clause
 Bracket       ``{"last": index, "label": (en, de)}`` spans card 0 to ``index``
 Hand-overs    ``[{"text": (en_tex, de_tex), "color"}]`` chips under the last card; ``receives`` chip lists hang under their own card
 
@@ -41,7 +42,9 @@ fitted_staffage = _visuals.fitted_staffage
 
 FRAME_SPAN = 13.4
 CARD_HEIGHT = 2.7
+CUE_PARTS = ("symbols", "receives", "handovers")
 ROW_Y = 0.6
+PICTOGRAM_HEIGHT = 0.82
 MAX_CARD_WIDTH = 2.25
 COLOR_CYCLE = ("P_CYAN", "P_YELLOW", "P_GREEN", "P_ORANGE", "PASTEL_PURPLE", "P_PRIMARY", "PASTEL_GREY")
 
@@ -177,13 +180,15 @@ def validate_roadmap(narration, steps, bracket=None, handovers=()) -> None:
     for step in steps:
         if step["pictogram"] not in PICTOGRAMS:
             raise ValueError(f"Unknown roadmap pictogram {step['pictogram']}")
+        if any(part not in CUE_PARTS for _, part in step.get("cues", ())):
+            raise ValueError(f"The cues of a roadmap step name one of {CUE_PARTS}")
     if bracket is not None and not 0 < bracket["last"] < len(steps):
         raise ValueError("The bracket must end on a later card")
     if handovers and any("text" not in chip for chip in handovers):
         raise ValueError("Every hand-over needs a text")
 
 
-def build_roadmap(scene, narration, steps, *, heading, bracket=None, handovers=()):
+def build_roadmap(scene, narration, steps, *, heading, bracket=None, handovers=(), card_height=CARD_HEIGHT, row_y=ROW_Y, pictogram_height=PICTOGRAM_HEIGHT):
     """🗺️ Draw the roadmap: heading, numbered cards, then each card lights up on its own clause; hand-over chips follow the last card."""
     validate_roadmap(narration, steps, bracket, handovers)
     N = narration
@@ -202,25 +207,25 @@ def build_roadmap(scene, narration, steps, *, heading, bracket=None, handovers=(
 
     cards, shades, receives = [], [], []
     for i, (x, color, step) in enumerate(zip(xs, colors, steps)):
-        frame = Rectangle(width=card_w, height=CARD_HEIGHT, color=color, stroke_width=_theme.CHROME_BORDER).move_to(np.array([x, ROW_Y, 0.0]))
+        frame = Rectangle(width=card_w, height=card_height, color=color, stroke_width=_theme.CHROME_BORDER).move_to(np.array([x, row_y, 0.0]))
         badge = VGroup(Circle(radius=0.19, color=color, stroke_width=2, fill_color=color, fill_opacity=1.0),
                        body_text(str(i + 1), font_size=LABEL_FONT_SIZE, color=_visuals.P_DEEP_DARK))
         badge[1].move_to(badge[0].get_center())
-        badge.move_to(np.array([x, ROW_Y + CARD_HEIGHT / 2 - 0.4, 0.0]))
+        badge.move_to(np.array([x, row_y + card_height / 2 - 0.4, 0.0]))
         name = body_text(_pair(step["name"]), font_size=name_size, color=color)
-        name.move_to(np.array([x, ROW_Y + CARD_HEIGHT / 2 - 0.88, 0.0]))
-        pic = PICTOGRAMS[step["pictogram"]](color, card_w - 0.6, 0.9, np.array([x, ROW_Y - 0.12, 0.0]))
+        name.move_to(np.array([x, row_y + card_height / 2 - 0.88, 0.0]))
+        pic = PICTOGRAMS[step["pictogram"]](color, card_w - 0.6, pictogram_height, np.array([x, row_y - 0.12, 0.0]))
         sym = math_label(_pair(step["symbols"]), size=name_size, color=_visuals.P_WHITE)
         if sym.width > card_w - 0.2:
             sym.scale((card_w - 0.2) / sym.width)
-        sym.move_to(np.array([x, ROW_Y - CARD_HEIGHT / 2 + 0.3, 0.0]), coor_mask=np.array([1, 0, 0]))
-        sym.shift(UP * (ROW_Y - CARD_HEIGHT / 2 + 0.3 - sym.base.get_center()[1]))
+        sym.move_to(np.array([x, row_y - card_height / 2 + 0.3, 0.0]), coor_mask=np.array([1, 0, 0]))
+        sym.shift(UP * (row_y - card_height / 2 + 0.3 - sym.base.get_center()[1]))
         cards.append(VGroup(frame, badge, name, pic, sym))
-        shades.append(Rectangle(width=card_w + 0.04, height=CARD_HEIGHT + 0.04, stroke_width=0, fill_color=_theme.CHROME_FILL, fill_opacity=0.74).move_to(frame))
-    links = [Arrow(np.array([x + card_w / 2 + 0.03, ROW_Y, 0.0]), np.array([x + card_w / 2 + gap - 0.03, ROW_Y, 0.0]), buff=0,
+        shades.append(Rectangle(width=card_w + 0.04, height=card_height + 0.04, stroke_width=0, fill_color=_theme.CHROME_FILL, fill_opacity=0.74).move_to(frame))
+    links = [Arrow(np.array([x + card_w / 2 + 0.03, row_y, 0.0]), np.array([x + card_w / 2 + gap - 0.03, row_y, 0.0]), buff=0,
                    color=_visuals.P_WHITE, stroke_width=3, max_tip_length_to_length_ratio=0.5) for x in xs[:-1]]
 
-    span_y = ROW_Y - CARD_HEIGHT / 2 - 0.25
+    span_y = row_y - card_height / 2 - 0.25
     chip_top = span_y - 0.18
     for i, step in enumerate(steps):
         stack = VGroup(*[_chip(_pair(chip["text"]), _color(chip["color"])) for chip in step.get("receives", [])])
@@ -251,26 +256,42 @@ def build_roadmap(scene, narration, steps, *, heading, bracket=None, handovers=(
         if i > 0:
             anims.append(GrowArrow(links[i - 1]))
         scene.play(*anims, run_time=1.0)
-        scene.play(Indicate(cards[i][0], color=colors[i], scale_factor=1.05), *[FadeIn(made, shift=UP * 0.15) for j, made in receives if j == i], run_time=1.0)
+        cues = step.get("cues", ())
+        cued = {part for _, part in cues}
+        incoming = [made for j, made in receives if j == i]
+        scene.play(Indicate(cards[i][0], color=colors[i], scale_factor=1.05), *[FadeIn(made, shift=UP * 0.15) for made in incoming if "receives" not in cued], run_time=1.0)
         last = i == count - 1
-        if last and len(chips):
+        if last and len(chips) and "handovers" not in cued:
             scene.play(*[FadeIn(chip, shift=UP * 0.15) for chip in chips], run_time=1.0)
-        hold_for(scene, N, key, min_wait=1.0 if last else 0.3)
         if bracket_group is not None and i == bracket["last"]:
             scene.play(Create(bracket_group[0]), FadeIn(bracket_group[1]), run_time=1.0)
+        for second, part in cues:
+            left = second - (float(scene.renderer.time) - scene._vo_caption_t0)
+            if left > 0.05:
+                scene.wait(left, frozen_frame=False)
+            if part == "symbols":
+                ring = SurroundingRectangle(cards[i][4], buff=0.07, color=colors[i], stroke_width=3)
+                scene.play(ShowPassingFlash(ring, time_width=1.6), run_time=0.9)
+            else:
+                scene.play(*[FadeIn(chip, shift=UP * 0.15) for chip in (incoming if part == "receives" else chips)], run_time=0.8)
+        hold_for(scene, N, key, min_wait=1.0 if last else 0.3)
     scene.play(FadeOut(caption), run_time=0.3)
     scene.wait(0.5)
 
 
 class RoadmapScene(Scene):
-    """🗺️ Scene of one video's roadmap: subclass it and declare ``NARRATION``, ``HEADING``, ``STEPS`` and optionally ``BRACKET`` and ``HANDOVERS``."""
+    """🗺️ Scene of one video's roadmap: subclass it and declare ``NARRATION``, ``HEADING``, ``STEPS`` and optionally ``BRACKET``, ``HANDOVERS`` and the card size."""
 
     NARRATION: list = []
     HEADING = ("The roadmap of this video", "Der Fahrplan des Videos")
     STEPS: list = []
     BRACKET = None
     HANDOVERS: list = []
+    CARD_HEIGHT = CARD_HEIGHT
+    ROW_Y = ROW_Y
+    PICTOGRAM_HEIGHT = PICTOGRAM_HEIGHT
 
     def construct(self):
         apply_scene_style(self)
-        build_roadmap(self, self.NARRATION, self.STEPS, heading=self.HEADING, bracket=self.BRACKET, handovers=self.HANDOVERS)
+        build_roadmap(self, self.NARRATION, self.STEPS, heading=self.HEADING, bracket=self.BRACKET, handovers=self.HANDOVERS,
+                      card_height=self.CARD_HEIGHT, row_y=self.ROW_Y, pictogram_height=self.PICTOGRAM_HEIGHT)

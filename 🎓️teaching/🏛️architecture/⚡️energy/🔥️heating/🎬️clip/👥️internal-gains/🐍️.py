@@ -54,9 +54,14 @@ caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
 hold_for = _manim_module.hold_for
 subtitle_text = _manim_module.subtitle_text
+load_vo_timing = _manim_module.load_vo_timing
+_VO_TIMING = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.📁️output.🐍️").speech_root(Path(__file__).resolve().parent) / "timing.json"
+if _VO_TIMING.is_file():
+    load_vo_timing(_VO_TIMING)
 watt_anchor = _manim_module.watt_anchor
 tr = _manim_module.tr
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
+_example = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📏️running-example.🐍️")
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
 label_number = _manim_module.label_number
@@ -77,6 +82,7 @@ smooth_path = _manim_module.smooth_path
 flow_animation = _manim_module.flow_animation
 flow_guides = _manim_module.flow_guides
 pulse_flashes = _manim_module.pulse_flashes
+in_place = _manim_module.in_place
 
 # 🗣️ Timing follows German captions (reading floor in hold_for).
 
@@ -228,7 +234,7 @@ OFFICE_H = 3.3
 OFFICE_METRE = room_metre(OFFICE_H)
 OFFICE_C = np.array([-1.95, 0.90, 0.0])
 OFFICE_FLOOR_Y = float(OFFICE_C[1] - OFFICE_H / 2)
-OFFICE_M = {"worker": 1.0, "box": 2.3, "server": 2.75, "lamp": 3.4, "shelf": 5.0}
+OFFICE_M = {"worker": 1.0, "box": 2.3, "server": 2.75, "lamp": 3.54, "shelf": 5.0}
 STACK_X, STACK_W = 3.35, 0.9
 STACK_UNIT = 2.9 / PHI_INT_W
 
@@ -330,14 +336,12 @@ def _cables(office, server, socket):
 
 #region Beat1 — Winter house & free internal gains
 #region Beat1 stage
-B1_HOUSE_C = np.array([-0.2, -0.62, 0.0])
-B1_HOUSE_SCALE = 1.4
+B1_HOUSE_C = np.array([-0.45, -0.42, 0.0])
+B1_HOUSE_SCALE = 1.36
 B1_MOON = np.array([-5.5, 2.15, 0.0])
-B1_THERMO_X = -3.95
-B1_STARS = ((-6.3, 2.45), (-4.3, 2.5), (-3.4, 1.65), (-6.2, 0.95), (-4.4, 0.95),
-            (3.5, 2.5), (5.0, 2.1), (6.2, 2.5), (4.2, 1.35), (5.9, 0.75))
-B1_DIN_AT = np.array([4.7, 1.55, 0.0])
-B1_FLAKES = 34
+B1_THERMO_X = -4.0
+B1_STARS = ((-6.6, 2.7), (-4.3, 2.5), (-3.7, 1.55), (-6.4, 1.05), (-4.6, 0.95), (-2.5, 2.75), (1.9, 2.8), (3.0, 1.9), (6.5, 2.75), (4.6, 2.85))
+B1_BALANCE_X, B1_BALANCE_BASE, B1_BALANCE_H = (4.3, 6.05), -0.1, 1.9
 THETA_E_C, THETA_I_C = -5, 20
 
 
@@ -367,32 +371,34 @@ def _winter_context(house):
     snow = Polygon(el, peak, er, er + UP * cap, peak + UP * cap, el + UP * cap, stroke_width=0, fill_color=PASTEL_WHITE, fill_opacity=0.9)
     drifts = VGroup(*[Ellipse(width=w, height=0.16, stroke_width=0, fill_color=PASTEL_WHITE, fill_opacity=0.5).move_to(np.array([x, ground_y + 0.02, 0.0]))
                       for x, w in ((house["bottom_left"][0] - 0.1, 0.9), (house["bottom_right"][0] + 0.2, 1.1))])
-    bench = staffage("heating-internal-gains-bench-night", unit=metre, anchor=np.array([-5.55, ground_y, 0.0]))
+    bench = staffage("heating-internal-gains-bench-night", unit=metre, anchor=np.array([-6.0, ground_y, 0.0]))
     car = staffage("heating-internal-gains-car-parked", unit=metre, anchor=np.array([5.0, ground_y, 0.0]))
-    walker = staffage_motion("heating-internal-gains-passer-by-night", unit=metre, anchor=np.array([-4.55, ground_y, 0.0]))
+    walker = staffage_motion("heating-internal-gains-passer-by-night", unit=metre, anchor=np.array([-4.95, ground_y, 0.0]))
     return {"still": VGroup(ground, snow, drifts, bench, car), "walker": walker, "ground_y": ground_y}
 
 
-def _snowfall(ground_y: float):
-    """🌨️ Flakes drifting down either side of the house; the updater follows scene time so the fall never restarts between plays."""
-    rng = np.random.default_rng(7)
-    xs = np.concatenate([rng.uniform(-6.7, -4.9, B1_FLAKES // 2), rng.uniform(3.2, 6.7, B1_FLAKES - B1_FLAKES // 2)])
-    phase, speed = rng.uniform(0, 1, B1_FLAKES), rng.uniform(0.05, 0.11, B1_FLAKES)
-    top = 3.4
-    flakes = VGroup(*[Dot(radius=0.028, color=PASTEL_WHITE, fill_opacity=0.75) for _ in range(B1_FLAKES)])
-    clock = [0.0]
+def _balance_pair():
+    """⚖️ Two bars of the yearly loss of the example house: after DIN V 4108-6 the internal gains Q_i take their share off the top and only Q_h is left for the heating, after DIN EN 12831-1 the heating load counts the whole loss.
 
-    def drift(group, dt):
-        clock[0] += dt
-        for i, flake in enumerate(group):
-            u = (phase[i] + clock[0] * speed[i]) % 1.0
-            flake.move_to(np.array([xs[i] + 0.12 * np.sin(2 * PI * (clock[0] * 0.3 + phase[i])), top - u * (top - ground_y), 0.0]))
-            clear = 1.0 if xs[i] < 0 else float(np.clip((abs(flake.get_center()[1] - B1_DIN_AT[1]) - 0.2) / 0.3, 0.0, 1.0))
-            flake.set_fill(opacity=0.75 * clear)
-
-    flakes.add_updater(drift)
-    drift(flakes, 0.0)
-    return flakes
+    @see ../../../🏗️authoring/📏️running-example/🐍️.py — the numbers
+    """
+    unit, base = B1_BALANCE_H / _example.Q_LOSS_KWH_PER_A, B1_BALANCE_BASE
+    share = _example.Q_INT_KWH_PER_A * unit
+    columns = []
+    for x, name, norm in zip(B1_BALANCE_X, (tr("heating demand", "Heizwärmebedarf"), tr("heating load", "Heizlast")), ("din-v-4108-6", "din-en-12831-1")):
+        head = VGroup(Text(name, font_size=16, color=PASTEL_WHITE), Text(_references.designation(norm).split(":")[0], font_size=13, color=P_PRIMARY)).arrange(DOWN, buff=0.08)
+        head.move_to(np.array([x, base - 0.34, 0.0]))
+        columns.append({"x": x, "head": head, "floor": Line([x - 0.55, base, 0], [x + 0.55, base, 0], color=PASTEL_WHITE, stroke_width=2)})
+    bar = lambda x, low, height, color, opacity: Rectangle(width=1.0, height=height, stroke_width=1.4, stroke_color=color, fill_color=color, fill_opacity=opacity).move_to([x, low + height / 2, 0])
+    demand, load = columns
+    demand["full"] = bar(demand["x"], base, B1_BALANCE_H, PASTEL_RED, 0.7)
+    demand["rest"] = bar(demand["x"], base, B1_BALANCE_H - share, PASTEL_RED, 0.7)
+    demand["gain"] = bar(demand["x"], base + B1_BALANCE_H - share, share, COLOR_HEAT, 0.85)
+    demand["labels"] = VGroup(math_label(r"Q_{\mathrm{h}}", [demand["x"], base + (B1_BALANCE_H - share) / 2 - 0.08, 0], size=BODY_FONT_SIZE, color=PASTEL_WHITE),
+                              math_label(r"-Q_{\mathrm{i}}", [demand["x"] + 0.58, base + B1_BALANCE_H - share / 2 - 0.08, 0], size=BODY_FONT_SIZE, color=COLOR_HEAT, edge="left"))
+    load["full"] = bar(load["x"], base, B1_BALANCE_H, PASTEL_RED, 0.7)
+    load["labels"] = Text(tr("without\ngains", "ohne\nGewinne"), font_size=13, color=PASTEL_WHITE).move_to([load["x"], base + B1_BALANCE_H / 2, 0])
+    return demand, load
 
 
 def _envelope_losses(house):
@@ -426,9 +432,9 @@ def _house_gains(house):
     server_c = server.get_center()
     stander_c = _spot(stander, 0.5, 0.6)
     tags = VGroup(
-        _tag(tr("People", "Personen"), COLOR_PEOPLE, (x_l + 1.25 * metre, deck_top + 1.55 * metre), [worker["head"] + DOWN * 0.1]),
-        _tag(tr("Devices", "Geräte"), COLOR_EQUIP, (x_r - 2.4 * metre, deck_top + 1.1 * metre), [laptop, server_c]),
-        _tag(tr("People", "Personen"), COLOR_PEOPLE, (stander.get_center()[0], deck_bottom - 0.22), [stander.get_top() + DOWN * 0.1]),
+        _tag(tr("Person", "Person"), COLOR_PEOPLE, (x_l + 1.35 * metre, deck_top + 1.95 * metre), [worker["head"] + UP * 0.05]),
+        _tag(tr("Devices", "Geräte"), COLOR_EQUIP, (x_r - 1.9 * metre, deck_top + 1.35 * metre), [laptop + RIGHT * 0.06, server.get_top() + UP * 0.05]),
+        _tag(tr("Person", "Person"), COLOR_PEOPLE, (stander.get_center()[0] - 1.05 * metre, ground + 1.62 * metre), [_spot(stander, 0.2, 0.9) + LEFT * 0.03]),
         _tag(tr("Light", "Licht"), COLOR_LIGHT, (bulb[0] + 1.0, bulb[1] - 0.02), [bulb + RIGHT * 0.05]),
     )
     return {
@@ -451,29 +457,24 @@ def _house_heat(gains, run_time: float):
 class Beat1_WinterInterneGewinne(Scene):
     NARRATION = [
         ("winter",
-         "Outside it is cold — the envelope is losing heat.",
-         "Draußen ist es kalt — die Hülle verliert Wärme."),
+         "So far we only know losses. It is cold outside, and heat keeps leaving through the envelope.",
+         "Bis jetzt kennen wir nur Verluste. Draußen ist es kalt, und durch die Hülle geht laufend Wärme hinaus."),
         ("inside",
-         "Inside, people, devices, and lights already make free heat.",
-         "Drinnen erzeugen Personen, Geräte und Licht schon freie Wärme."),
+         "Inside, however, free heat already appears before we even start heating: from people, from devices and from the lights.",
+         "Drinnen entsteht aber schon freie Wärme, bevor wir überhaupt heizen: durch Personen, durch Geräte und durch das Licht."),
         ("din",
-         r"Those internal gains $Q_{\mathrm{i}}$ cut the annual heating demand $Q_{\mathrm{h}}$ in DIN V 4108-6. A design heating load after DIN EN 12831-1 usually ignores them.",
-         r"Die internen Gewinne $Q_{\mathrm{i}}$ senken den Heizwärmebedarf $Q_{\mathrm{h}}$ nach DIN V 4108-6. Die Heizlast nach DIN EN 12831-1 lässt sie meist weg."),
+         r"Internal gains $Q_{\mathrm{i}}$ cut the heating demand $Q_{\mathrm{h}}$ after DIN V 4108-6. The heating load after DIN EN 12831-1 usually leaves them out.",
+         r"Interne Gewinne $Q_{\mathrm{i}}$ senken nach DIN V 4108 Teil 6 den Heizwärmebedarf $Q_{\mathrm{h}}$. Die Heizlast nach DIN EN 12831 Teil 1 lässt sie meist weg."),
     ]
+    TOPIC_ENDS = ("inside",)
 
     def construct(self):
         apply_scene_style(self)
 
         subtitle = section_heading(tr("Cold outdoor air vs. internal sources", "Kalte Außenluft vs. interne Quellen"))
-        self.play(FadeIn(subtitle), run_time=BEAT_SUBTITLE_FADE)
-
-        caption = caption_bar(subtitle_text(self.NARRATION, "winter"))
-        self.play(FadeIn(caption), run_time=0.3)
-
         house = house_section(B1_HOUSE_C, scale=B1_HOUSE_SCALE)
         air = _house_air(house)
         context = _winter_context(house)
-        flakes = _snowfall(context["ground_y"])
         moon = moon_glyph(B1_MOON, color=PASTEL_WHITE).scale(1.8)
         stars = VGroup(*[Dot(np.array([x, y, 0.0]), radius=0.03, color=PASTEL_WHITE, fill_opacity=0.9)
                          for x, y in B1_STARS])
@@ -494,8 +495,11 @@ class Beat1_WinterInterneGewinne(Scene):
             return [flow_animation([(losses, PASTEL_RED, PASTEL_BLUE)], waves=4, radius=0.065,
                                    cycles=_cycles(rt, 1.6)), _twinkle(stars, rt)]
 
-        self.add(air, flakes)
-        self.play(FadeIn(house["group"]), FadeIn(context["still"]), FadeIn(context["walker"]), FadeIn(moon, shift=DOWN * 0.15),
+        self.add(air)
+        self.play(FadeIn(subtitle), FadeIn(house["group"]), FadeIn(context["still"]), run_time=BEAT_SUBTITLE_FADE)
+        caption = caption_bar(subtitle_text(self.NARRATION, "winter"))
+        self.play(FadeIn(caption), run_time=0.3)
+        self.play(FadeIn(context["walker"]), FadeIn(moon, shift=DOWN * 0.15),
                   FadeIn(stars, lag_ratio=0.1), FadeIn(therm["group"]), FadeIn(therm["column"]), FadeIn(theta_e_live), run_time=1.4)
         self.play(therm["level"].animate.set_value((THETA_E_C + 11) / 40), theta_e.animate.set_value(THETA_E_C), air.animate.set_fill(COLOR_HEAT, opacity=0.08),
                   FadeIn(loss_guides), *loss_flow(2.0), run_time=2.0)
@@ -507,16 +511,20 @@ class Beat1_WinterInterneGewinne(Scene):
             return [*loss_flow(rt), *_house_heat(gains, rt)]
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "inside"))
+        self.play(*loss_flow(3.0), run_time=3.0)
         self.play(LaggedStart(FadeIn(gains["people"]), FadeIn(gains["devices"]), FadeIn(gains["light"]), lag_ratio=0.35),
-                  LaggedStart(*[FadeIn(t) for t in gains["tags"]], lag_ratio=0.3), FadeIn(theta_i_live), *loss_flow(1.6), run_time=1.6)
+                  LaggedStart(*[FadeIn(t) for t in gains["tags"]], lag_ratio=0.3), FadeIn(theta_i_live), *loss_flow(2.6), run_time=2.6)
         self.play(LaggedStart(*[Create(r) for r in gains["rays"]], lag_ratio=0.1),
-                  air.animate.set_fill(COLOR_HEAT, opacity=0.14), *loss_flow(1.6),
-                  ripples(gains["warm"], r_max=0.35, color=COLOR_HEAT, cycles=1), run_time=1.6)
+                  air.animate.set_fill(COLOR_HEAT, opacity=0.14), *loss_flow(1.2),
+                  ripples(gains["warm"], r_max=0.35, color=COLOR_HEAT, cycles=1), run_time=1.2)
         hold_for(self, self.NARRATION, "inside", during=all_heat)
 
-        din_tag = Text(_references.designation("din-v-4108-6"), font_size=BODY_FONT_SIZE, color=P_PRIMARY).move_to(B1_DIN_AT)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "din"))
-        self.play(FadeIn(din_tag, shift=LEFT * 0.2), *all_heat(1.3), run_time=1.3)
+        demand, load = _balance_pair()
+        self.play(FadeIn(demand["head"]), Create(demand["floor"]), GrowFromEdge(demand["full"], DOWN), *all_heat(1.2), run_time=1.2)
+        self.play(FadeIn(demand["gain"]), demand["full"].animate.stretch_to_fit_height(demand["rest"].height, about_edge=DOWN), FadeIn(demand["labels"]), *all_heat(1.4), run_time=1.4)
+        self.play(*all_heat(4.6), run_time=4.6)
+        self.play(FadeIn(load["head"]), Create(load["floor"]), GrowFromEdge(load["full"], DOWN), FadeIn(load["labels"]), *all_heat(1.4), run_time=1.4)
         hold_for(self, self.NARRATION, "din", during=all_heat)
 
         self.play(FadeOut(caption), run_time=0.3)
@@ -526,43 +534,37 @@ class Beat1_WinterInterneGewinne(Scene):
 
 #region Beat2 — Persons Q̇_i,p
 B2_SPLIT_UNIT = 3.4 / PHI_P_TOTAL_W
-B2_SPLIT_AT = np.array([4.65, -0.38, 0.0])
-B2_SPLIT_LIFT = 1.28
+B2_SPLIT_AT = np.array([4.75, 0.72, 0.0])
+B2_SPLIT_H = 0.62
 
 
-def _split_bar(sensible: ValueTracker, lift: ValueTracker):
-    """⚖️ Horizontal bar of a seated person's 120 W: the sensible share that warms the room and the latent share carried off as vapour, ``lift`` above its resting height."""
-    left = B2_SPLIT_AT[0] - 1.7
+def _split_bar(total: ValueTracker):
+    """⚖️ Horizontal bar of a seated person's 120 W that fills with ``total``: the sensible share that warms the room and, from 80 W on, the latent share carried off as vapour."""
+    left = B2_SPLIT_AT[0] - PHI_P_TOTAL_W * B2_SPLIT_UNIT / 2
 
-    def y():
-        return B2_SPLIT_AT[1] + lift.get_value()
+    def part(low, high, color, opacity):
+        def build():
+            w = float(np.clip(total.get_value(), low, high) - low) * B2_SPLIT_UNIT
+            bar = Rectangle(width=max(0.002, w), height=B2_SPLIT_H, stroke_width=1.2, color=color, fill_color=color, fill_opacity=opacity)
+            return bar.set_opacity(0.0 if w < 1e-3 else 1.0).set_fill(opacity=0.0 if w < 1e-3 else opacity).move_to([left + low * B2_SPLIT_UNIT + w / 2, B2_SPLIT_AT[1], 0.0])
+        return always_redraw(build)
 
-    def sensible_bar():
-        w = max(0.002, sensible.get_value() * B2_SPLIT_UNIT)
-        return Rectangle(width=w, height=0.34, stroke_width=1.2, color=COLOR_PEOPLE, fill_color=COLOR_PEOPLE, fill_opacity=0.78).move_to(
-            np.array([left + w / 2, y(), 0.0]))
-
-    def latent_bar():
-        w0 = sensible.get_value() * B2_SPLIT_UNIT
-        w = max(0.002, (PHI_P_TOTAL_W - PHI_P_W) * B2_SPLIT_UNIT * sensible.get_value() / PHI_P_W)
-        return Rectangle(width=w, height=0.34, stroke_width=1.2, color=PASTEL_CYAN, fill_color=PASTEL_CYAN, fill_opacity=0.42).move_to(
-            np.array([left + w0 + w / 2, y(), 0.0]))
-
-    return always_redraw(sensible_bar), always_redraw(latent_bar), left
+    return part(0.0, PHI_P_W, COLOR_PEOPLE, 0.78), part(PHI_P_W, PHI_P_TOTAL_W, PASTEL_CYAN, 0.42), left
 
 
 class Beat2_PersonenPhiP(Scene):
     NARRATION = [
         ("person",
-         "One seated person already sheds sensible heat into the room.",
-         "Eine sitzende Person gibt schon fühlbare Wärme in den Raum ab."),
+         "Let us begin with the people. Even someone who is only sitting at a desk gives off sensible heat into the room.",
+         "Fangen wir bei den Personen an. Schon ein Mensch, der nur am Schreibtisch sitzt, gibt fühlbare Wärme an den Raum ab."),
         ("power",
-         "That load is about eighty watts — roughly two thirds of a seated person's full output.",
-         "Diese Last liegt bei etwa achtzig Watt — rund zwei Drittel einer sitzenden Person."),
+         "That is about 80 W. In total a seated person gives off more, but only about two thirds of it are sensible, the rest is in the vapour.",
+         "Das sind etwa 80 W. Insgesamt gibt eine sitzende Person mehr ab, aber nur rund zwei Drittel davon sind fühlbar, der Rest steckt im Dampf."),
         ("phi_p",
-         r"We call the heat from persons $\dot{Q}_{\mathrm{i,p}}$ — a heat flow as a load at the room, unit watt.",
-         r"Wir nennen die Personenwärme $\dot{Q}_{\mathrm{i,p}}$ — ein Wärmestrom als Last am Raum, Einheit Watt."),
+         r"We call this sensible heat from people $\dot{Q}_{\mathrm{i,p}}$. It is a heat flow and acts as a load at the room, so we measure it in watts.",
+         r"Diese fühlbare Personenwärme nennen wir $\dot{Q}_{\mathrm{i,p}}$. Sie ist ein Wärmestrom und wirkt als Last am Raum, darum messen wir sie in Watt."),
     ]
+    TOPIC_ENDS = ("power",)
 
     def construct(self):
         apply_scene_style(self)
@@ -586,36 +588,38 @@ class Beat2_PersonenPhiP(Scene):
             return [ripples([chest], r_max=0.7, color=COLOR_HEAT, cycles=cyc),
                     flow_animation([(plume, COLOR_HEAT, PASTEL_RED)], waves=4, radius=0.055, cycles=cyc)]
 
-        sensible, lift = ValueTracker(0.0), ValueTracker(B2_SPLIT_LIFT)
-        sensible_bar, latent_bar, bar_left = _split_bar(sensible, lift)
-        up = UP * B2_SPLIT_LIFT
-        sensible_tag = Text(tr("sensible", "fühlbar"), font_size=LABEL_FONT_SIZE, color=COLOR_PEOPLE).move_to(np.array([bar_left + 0.9, B2_SPLIT_AT[1] - 0.45, 0.0])).shift(up)
-        latent_tag = Text(tr("latent (vapour)", "latent (Dampf)"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN).move_to(np.array([bar_left + 2.55, B2_SPLIT_AT[1] - 0.45, 0.0])).shift(up)
-        total_tag = Text(tr("total output 120 W", "Gesamtabgabe 120 W"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(np.array([B2_SPLIT_AT[0], B2_SPLIT_AT[1] + 0.42, 0.0])).shift(up)
-        sensible_w = math_label(rf"{label_number(PHI_P_W)}\,\mathrm{{W}}", size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(np.array([bar_left + 0.5 * PHI_P_W * B2_SPLIT_UNIT, B2_SPLIT_AT[1], 0.0]))
-        latent_w = math_label(rf"{label_number(PHI_P_TOTAL_W - PHI_P_W)}\,\mathrm{{W}}", size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to(np.array([bar_left + (PHI_P_W + 0.5 * (PHI_P_TOTAL_W - PHI_P_W)) * B2_SPLIT_UNIT, B2_SPLIT_AT[1], 0.0]))
-
         self.add(room["air"])
         self.play(*[FadeIn(m) for m in _shell(office)], FadeIn(seated["group"]), FadeIn(office["shelf"]), FadeIn(lamp), FadeIn(server),
                   FadeIn(socket["glyph"]), run_time=1.3)
-        self.add(sensible_bar, latent_bar)
-        self.play(*body_heat(1.6), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.05), sensible.animate.set_value(PHI_P_W),
-                  FadeIn(sensible_tag), FadeIn(latent_tag), FadeIn(total_tag), run_time=1.6)
-        hold_for(self, self.NARRATION, "person", used=1.3 + 1.6, during=body_heat)
+        readout_at = np.array([office["at"](1.78), room["y_c"] - 0.55, 0.0])
+        heat_tag = Text(tr("sensible heat", "fühlbare Wärme"), font_size=LABEL_FONT_SIZE, color=COLOR_HEAT).move_to(readout_at + DOWN * 0.38, aligned_edge=LEFT)
+        leader = Line(heat_tag.get_corner(DL) + DOWN * 0.06, chest + RIGHT * 0.12 + UP * 0.12, color=COLOR_PEOPLE, stroke_width=1.4, stroke_opacity=0.6)
+        self.play(*body_heat(2.4), run_time=2.4)
+        self.play(FadeIn(heat_tag), Create(leader), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.05), *body_heat(1.6), run_time=1.6)
+        hold_for(self, self.NARRATION, "person", used=1.3 + 2.4 + 1.6, during=body_heat)
 
-        phi_p = ValueTracker(0.0)
-        readout_at = np.array([office["at"](2.1), room["y_c"] - 0.55, 0.0])
+        phi_p, total = ValueTracker(0.0), ValueTracker(0.0)
         phi_p_live = _live(lambda: _watts("p", phi_p), readout_at, size=BODY_FONT_SIZE, color=COLOR_PEOPLE)
-        leader = Line(readout_at + LEFT * 0.08, chest + UP * 0.05, color=COLOR_PEOPLE, stroke_width=1.4, stroke_opacity=0.6)
-        anchor = watt_anchor(PHI_P_W, compare="seated", title=tr("a seated person", "eine sitzende Person"), color=PASTEL_YELLOW)
-        anchor.move_to(np.array([4.65, 1.45, 0.0]))
+        sensible_bar, latent_bar, bar_left = _split_bar(total)
+        y_bar = float(B2_SPLIT_AT[1])
+        mid_s, mid_l = bar_left + 0.5 * PHI_P_W * B2_SPLIT_UNIT, bar_left + (PHI_P_W + PHI_P_TOTAL_W) / 2 * B2_SPLIT_UNIT
+        frame = Rectangle(width=PHI_P_TOTAL_W * B2_SPLIT_UNIT, height=B2_SPLIT_H, stroke_width=1.4, color=PASTEL_WHITE, stroke_opacity=0.6).move_to(B2_SPLIT_AT)
+        total_tag = VGroup(Text(tr("a seated person gives off", "eine sitzende Person gibt ab"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE),
+                           math_label(rf"{label_number(PHI_P_TOTAL_W)}\,\mathrm{{W}}", size=BODY_FONT_SIZE + 2, color=PASTEL_WHITE)).arrange(DOWN, buff=0.12).move_to([B2_SPLIT_AT[0], y_bar + 0.88, 0.0])
+        sensible_w = math_label(rf"{label_number(PHI_P_W)}\,\mathrm{{W}}", [mid_s, y_bar - 0.08, 0.0], size=BODY_FONT_SIZE, color=PASTEL_WHITE)
+        latent_w = math_label(rf"{label_number(PHI_P_TOTAL_W - PHI_P_W)}\,\mathrm{{W}}", [mid_l, y_bar - 0.08, 0.0], size=BODY_FONT_SIZE, color=PASTEL_WHITE)
+        sensible_tag = Text(tr("sensible", "fühlbar"), font_size=LABEL_FONT_SIZE, color=COLOR_PEOPLE).move_to([mid_s, y_bar - 0.56, 0.0])
+        latent_tag = Text(tr("vapour", "Dampf"), font_size=LABEL_FONT_SIZE, color=PASTEL_CYAN).move_to([mid_l, y_bar - 0.56, 0.0])
+        thirds = VGroup(*[Line([bar_left + k * PHI_P_TOTAL_W * B2_SPLIT_UNIT / 3, y_bar - B2_SPLIT_H / 2, 0], [bar_left + k * PHI_P_TOTAL_W * B2_SPLIT_UNIT / 3, y_bar - B2_SPLIT_H / 2 + 0.13, 0],
+                               color=PASTEL_WHITE, stroke_width=1.6, stroke_opacity=0.7) for k in (1, 2)])
+        ratio = math_label(rf"\frac{{{label_number(PHI_P_W)}\,\mathrm{{W}}}}{{{label_number(PHI_P_TOTAL_W)}\,\mathrm{{W}}}} = \frac{{2}}{{3}}", [B2_SPLIT_AT[0], y_bar - 1.2, 0.0], size=BODY_FONT_SIZE + 4, color=COLOR_PEOPLE)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "power"))
         self.add(phi_p_live)
-        self.play(phi_p.animate.set_value(PHI_P_W), FadeIn(leader), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.1),
-                  *body_heat(1.4), run_time=1.4)
-        self.play(FadeIn(anchor, shift=LEFT * 0.25), lift.animate.set_value(0.0), *[m.animate.shift(-up) for m in (sensible_tag, latent_tag, total_tag)],
-                  *body_heat(1.4), run_time=1.4)
-        self.play(FadeIn(sensible_w), FadeIn(latent_w), *body_heat(0.8), run_time=0.8)
+        self.play(phi_p.animate.set_value(PHI_P_W), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.1), *body_heat(1.4), run_time=1.4)
+        self.add(sensible_bar, latent_bar)
+        self.play(Create(frame), FadeIn(total_tag), *body_heat(0.7), run_time=0.7)
+        self.play(total.animate.set_value(PHI_P_TOTAL_W), FadeIn(sensible_tag), FadeIn(latent_tag), *body_heat(1.5), run_time=1.5)
+        self.play(FadeIn(sensible_w), FadeIn(latent_w), FadeIn(thirds), FadeIn(ratio), *body_heat(1.0), run_time=1.0)
         hold_for(self, self.NARRATION, "power", during=body_heat)
 
         row, box, items = math_panel(_sum_parts(["p"]), edge_buff=FORMULA_EDGE_BUFF)
@@ -635,15 +639,16 @@ class Beat2_PersonenPhiP(Scene):
 class Beat3_GeraetePhiE(Scene):
     NARRATION = [
         ("desk",
-         "Plug loads join in — laptop and rack equipment warm the room.",
-         "Steckdosenlasten kommen dazu — Laptop und Geräte wärmen den Raum."),
+         "Beside the person the same office also holds devices on the wall socket. Laptop and server warm the room as well.",
+         "Neben der Person stehen im selben Büro auch Geräte, die an der Steckdose hängen. Laptop und Server wärmen den Raum ebenfalls."),
         ("spark",
-         "Electricity becomes heat the moment it leaves the wall socket.",
-         "Strom wird Wärme, sobald er die Steckdose verlässt."),
+         "For as soon as the electricity leaves the socket it turns into heat: first in the laptop, then in the server, 150 W together.",
+         "Denn sobald der Strom die Steckdose verlässt, wird er zu Wärme: zuerst im Laptop, dann im Server, zusammen 150 W."),
         ("phi_e",
-         r"That equipment heat is $\dot{Q}_{\mathrm{i,e}}$ — again in watts.",
-         r"Diese Geräteabwärme heißt $\dot{Q}_{\mathrm{i,e}}$ — wieder in Watt."),
+         r"This heat from the equipment gets the symbol $\dot{Q}_{\mathrm{i,e}}$, and we count it in watts too.",
+         r"Diese Abwärme der Geräte bekommt das Zeichen $\dot{Q}_{\mathrm{i,e}}$, und auch sie zählen wir in Watt."),
     ]
+    TOPIC_ENDS = ("spark",)
 
     def construct(self):
         apply_scene_style(self)
@@ -684,20 +689,30 @@ class Beat3_GeraetePhiE(Scene):
         ticks = VGroup(Line(lap_tag.get_bottom() + DOWN * 0.04, lap_at + UP * 0.12, color=COLOR_EQUIP, stroke_width=1.4, stroke_opacity=0.6),
                        Line(server_tag.get_bottom() + DOWN * 0.04, server_at + UP * 0.12, color=COLOR_EQUIP, stroke_width=1.4, stroke_opacity=0.6))
 
-        self.add(room["air"], total, *balance["bars"], balance["values"][0], total_live)
+        self.add(room["air"])
         self.play(*[FadeIn(m) for m in _shell(office)], FadeIn(seated["group"]), FadeIn(office["shelf"]), FadeIn(lamp), FadeIn(server), FadeIn(socket["glyph"]),
-                  FadeIn(balance["axis"]), FadeIn(token_p), p_w.animate.set_value(PHI_P_W), run_time=1.2)
-        self.play(*warm_heat(1.4), FadeIn(lap_tag), FadeIn(server_tag), Create(ticks), run_time=1.4)
-        hold_for(self, self.NARRATION, "desk", used=1.2 + 1.4, during=warm_heat)
+                  FadeIn(balance["axis"]), run_time=0.9)
+        self.add(total, *balance["bars"], balance["values"][0], total_live)
+        self.play(FadeIn(token_p), p_w.animate.set_value(PHI_P_W), ripples([seated["chest"]], r_max=0.5, color=COLOR_HEAT, cycles=1), run_time=0.9)
+        server.rate = SERVER_WARM_RATE
+        self.play(*warm_heat(2.6), run_time=2.6)
+        self.play(FadeIn(lap_tag), FadeIn(server_tag), Create(ticks), *warm_heat(1.4), run_time=1.4)
+        hold_for(self, self.NARRATION, "desk", used=0.9 + 0.9 + 2.6 + 1.4, during=warm_heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "spark"))
-        server.rate = SERVER_WARM_RATE
+        at_line = np.array([at(0.42), room["y_c"] - 0.42, 0.0])
+        turned = ValueTracker(0.0)
+        becomes = _live(lambda: rf"\textcolor{{{COLOR_EQUIP}}}{{{label_number(turned.get_value())}\,\mathrm{{W}}\;\text{{{tr('electricity', 'Strom')}}}}} \to {label_number(turned.get_value())}\,\mathrm{{W}}\;\text{{{tr('heat', 'Wärme')}}}",
+                        at_line, size=LABEL_FONT_SIZE, color=COLOR_HEAT)
+        turned.add_updater(lambda v: v.set_value(lap_w.get_value() + dev_w.get_value()))
         self.play(Create(cable_lines), Flash(out, color=COLOR_EQUIP, flash_radius=0.28, line_length=0.16), *warm_heat(0.9), run_time=0.9)
-        self.add(balance["values"][1], balance["values"][2])
-        self.play(*device_heat(1.3), Flash(lap_at, color=COLOR_HEAT, flash_radius=0.3, line_length=0.12), lap_w.animate.set_value(PHI_E_LAPTOP_W),
-                  run_time=1.3)
-        self.play(*device_heat(1.3), Flash(server_at, color=COLOR_EQUIP, flash_radius=0.5, line_length=0.16),
-                  dev_w.animate.set_value(PHI_E_DEVICE_W), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.08),
+        self.play(*device_heat(2.7), run_time=2.7)
+        self.add(turned, becomes, balance["values"][1])
+        self.play(*device_heat(1.5), Flash(lap_at, color=COLOR_HEAT, flash_radius=0.3, line_length=0.12), lap_w.animate.set_value(PHI_E_LAPTOP_W), run_time=1.5)
+        self.play(*device_heat(0.6), dev_w.animate(rate_func=linear).set_value(0.4 * PHI_E_DEVICE_W), run_time=0.6)
+        self.add(balance["values"][2])
+        self.play(*device_heat(1.3), Flash(server_at, color=COLOR_HEAT, flash_radius=0.5, line_length=0.16),
+                  dev_w.animate(rate_func=linear).set_value(PHI_E_DEVICE_W), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.08),
                   FadeIn(token_e), run_time=1.3)
         hold_for(self, self.NARRATION, "spark", during=device_heat)
 
@@ -718,15 +733,16 @@ class Beat3_GeraetePhiE(Scene):
 class Beat4_BeleuchtungPhiL(Scene):
     NARRATION = [
         ("lamp",
-         "Lighting shines onto the floor — and most of it becomes heat.",
-         "Beleuchtung strahlt auf den Boden — und der Großteil wird Wärme."),
+         "The light joins in as the third source. The lamp shines onto the floor, and most of it becomes heat.",
+         "Als dritte Quelle kommt das Licht dazu. Die Lampe strahlt auf den Boden, und der Großteil davon wird zu Wärme."),
         ("waves",
-         "Warm plumes rise from the lit patch back into the room air.",
-         "Warme Schwaden steigen vom beleuchteten Fleck zurück in die Raumluft."),
+         "We can see that at the lit patch. It warms up, and from there warm plumes rise back into the room air.",
+         "Das sehen wir am beleuchteten Fleck. Er erwärmt sich, und von dort steigen warme Schwaden zurück in die Raumluft."),
         ("phi_l",
-         r"Lighting heat is $\dot{Q}_{\mathrm{i,l}}$. Together: $\dot{Q}_{\mathrm{i,p}} + \dot{Q}_{\mathrm{i,e}} + \dot{Q}_{\mathrm{i,l}}$.",
-         r"Lichtwärme ist $\dot{Q}_{\mathrm{i,l}}$. Zusammen: $\dot{Q}_{\mathrm{i,p}} + \dot{Q}_{\mathrm{i,e}} + \dot{Q}_{\mathrm{i,l}}$."),
+         r"For the heat from lighting we write $\dot{Q}_{\mathrm{i,l}}$. So our sum now holds all three parts.",
+         r"Für die Wärme der Beleuchtung schreiben wir $\dot{Q}_{\mathrm{i,l}}$. Damit stehen in unserer Summe jetzt alle drei Teile."),
     ]
+    TOPIC_ENDS = ("waves",)
 
     def construct(self):
         apply_scene_style(self)
@@ -740,25 +756,28 @@ class Beat4_BeleuchtungPhiL(Scene):
 
         office = _office()
         room, y_f, at = office["room"], office["y_f"], office["at"]
-        server, socket = _server(office, 0.0), _socket(office)
+        server, socket = _server(office, SERVER_WARM_RATE), _socket(office)
         lamp = _pendant(office, "heating-internal-gains-pendant-lamp-warm-up", rate=LAMP_WARM_RATE)
         bulb = _spot(lamp, 0.5, 0.15)
-        reach = 0.8 * OFFICE_METRE
+        reach = 0.5 * OFFICE_METRE
         rays = _light_rays(bulb, y_f + 0.02, (-reach, -reach / 2, 0.0, reach / 2, reach))
         floor_patch = Ellipse(width=2 * reach * 1.15, height=0.14, stroke_width=0, fill_color=COLOR_LIGHT, fill_opacity=0.35)
         floor_patch.move_to(np.array([bulb[0], y_f + 0.07, 0.0]))
-        spots = [np.array([bulb[0] + dx * OFFICE_METRE, y_f + 0.1, 0.0]) for dx in (-0.25, 0.25, 0.6)]
+        spots = [np.array([bulb[0] + dx * OFFICE_METRE, y_f + 0.1, 0.0]) for dx in (-0.32, 0.0, 0.32)]
         plumes = [smooth_path([p, p + np.array([0.12, 0.4, 0.0]), p + np.array([-0.1, 0.8, 0.0]),
-                               p + np.array([0.05, 1.25, 0.0])]) for p in spots]
+                               p + np.array([0.05, 1.35, 0.0])]) for p in spots]
+        others = [office["worker"]["chest"], office["worker"]["lap"], server.get_center() + UP * 0.12]
+
+        def steady(rt):
+            return [ripples(others, r_max=0.45, color=COLOR_HEAT, cycles=_cycles(rt))]
 
         def light(rt):
-            return [ripples([bulb], r_max=0.8, color=PASTEL_RED, down=True, cycles=_cycles(rt)),
+            return [*steady(rt), ripples([bulb], r_max=0.45, color=COLOR_HEAT, down=True, cycles=_cycles(rt)),
                     pulse_flashes(_ray_paths(rays), COLOR_LIGHT, repeats=max(1, round(rt / 1.6)), width=3.5)]
 
         def light_heat(rt):
-            cyc = _cycles(rt, 1.5)
-            return [*light(rt), ripples(spots, r_max=0.35, color=COLOR_HEAT, cycles=cyc),
-                    flow_animation([(plumes, COLOR_HEAT, PASTEL_RED)], waves=3, radius=0.055, cycles=cyc)]
+            return [*light(rt), ripples(spots, r_max=0.35, color=COLOR_HEAT, cycles=_cycles(rt)),
+                    flow_animation([(plumes, COLOR_HEAT, PASTEL_RED)], waves=3, radius=0.055, cycles=_cycles(rt))]
 
         p_w, lap_w, dev_w, l_w = (ValueTracker(0.0) for _ in range(4))
         balance = _balance([("p", COLOR_PEOPLE, p_w, 0.78), ("l", COLOR_EQUIP, lap_w, 0.78), ("s", COLOR_EQUIP, dev_w, 0.5), ("lamp", COLOR_LIGHT, l_w, 0.78)])
@@ -768,27 +787,27 @@ class Beat4_BeleuchtungPhiL(Scene):
         tokens = VGroup(_token("p", 0.0, PHI_P_W), _token("e", PHI_P_W, PHI_P_W + PHI_E_W))
         token_l = _token("l", PHI_P_W + PHI_E_W, PHI_INT_W)
         phi_l = ValueTracker(0.0)
-        phi_l_at = np.array([at(1.5), room["y_c"] - 0.4, 0.0])
+        phi_l_at = np.array([at(1.35), room["y_c"] - 0.4, 0.0])
+        phi_l_lead = Line(phi_l_at + np.array([1.42, 0.05, 0.0]), lamp.get_corner(UL) + np.array([0.0, -0.62 * lamp.height, 0.0]), color=COLOR_LIGHT, stroke_width=1.4, stroke_opacity=0.65)
         phi_l_live = _live(lambda: _watts("l", phi_l), phi_l_at, size=BODY_FONT_SIZE, color=COLOR_LIGHT)
         phi_l.add_updater(lambda t: t.set_value(l_w.get_value()))
 
-        self.add(room["air"], total, *balance["bars"], balance["axis"], *balance["values"][:3], total_live)
+        self.add(room["air"])
         self.play(*[FadeIn(m) for m in _shell(office)], FadeIn(office["worker"]["group"]), FadeIn(office["shelf"]), FadeIn(server), FadeIn(socket["glyph"]),
-                  FadeIn(balance["axis"]), FadeIn(tokens), p_w.animate.set_value(PHI_P_W), lap_w.animate.set_value(PHI_E_LAPTOP_W),
-                  dev_w.animate.set_value(PHI_E_DEVICE_W), run_time=1.0)
-        self.play(FadeIn(lamp, shift=DOWN * 0.15), run_time=0.7)
+                  FadeIn(balance["axis"]), run_time=0.9)
+        for tracker, watts in ((p_w, PHI_P_W), (lap_w, PHI_E_LAPTOP_W), (dev_w, PHI_E_DEVICE_W)):
+            tracker.set_value(watts)
+        total.update()
+        self.add(total, *balance["bars"], total_live, *balance["values"][:3])
+        self.play(FadeIn(tokens), FadeIn(lamp, shift=DOWN * 0.15), *steady(0.9), run_time=0.9)
         self.add(phi_l, phi_l_live, balance["values"][3])
-        self.play(
-            LaggedStart(*[Create(r) for r in rays], lag_ratio=0.08),
-            FadeIn(floor_patch),
-            l_w.animate.set_value(PHI_L_W), FadeIn(token_l),
-            run_time=1.3,
-        )
-        self.play(*light(1.4), run_time=1.4)
-        hold_for(self, self.NARRATION, "lamp", used=1.0 + 0.7 + 1.3 + 1.4, during=light)
+        self.play(LaggedStart(*[Create(r) for r in rays], lag_ratio=0.08), FadeIn(floor_patch), FadeIn(phi_l_lead), l_w.animate.set_value(PHI_L_W), FadeIn(token_l),
+                  *steady(1.5), run_time=1.5)
+        self.play(*light(1.3), run_time=1.3)
+        hold_for(self, self.NARRATION, "lamp", used=0.9 + 0.9 + 1.5 + 1.3, during=light)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "waves"))
-        self.play(*light_heat(1.5), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.08), run_time=1.5)
+        self.play(*light_heat(1.5), floor_patch.animate.set_fill(COLOR_HEAT, opacity=0.6), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.08), run_time=1.5)
         hold_for(self, self.NARRATION, "waves", during=light_heat)
 
         row, box, items = math_panel(_sum_parts(["p", "e", "l"]), edge_buff=FORMULA_EDGE_BUFF)
@@ -806,7 +825,7 @@ class Beat4_BeleuchtungPhiL(Scene):
 
 #region Beat5 — Sum Q̇_i and specific load density
 #region Beat5 layout
-B5_PLAN_C = np.array([-3.9, 0.60, 0.0])
+B5_PLAN_C = np.array([-4.4, 0.72, 0.0])
 B5_PLAN_UNIT = 0.66
 PLAN_WALL_M = 0.36
 
@@ -840,18 +859,19 @@ def _plan(unit: float):
 class Beat5_SummeUndDichte(Scene):
     NARRATION = [
         ("sources",
-         "Persons, equipment, and lighting are the three internal sources.",
-         "Personen, Geräte und Beleuchtung sind die drei internen Quellen."),
+         "Now we stack them up: first the people, then the equipment and last the lighting. These are the three internal sources.",
+         "Stapeln wir sie nun aufeinander: zuerst die Personen, dann die Geräte und zuletzt die Beleuchtung. Das sind die drei internen Quellen."),
         ("sum",
-         r"$\dot{Q}_{\mathrm{i}}$ equals $\dot{Q}_{\mathrm{i,p}} + \dot{Q}_{\mathrm{i,e}} + \dot{Q}_{\mathrm{i,l}}$ — the total free heat in watts.",
-         r"$\dot{Q}_{\mathrm{i}}$ ist $\dot{Q}_{\mathrm{i,p}} + \dot{Q}_{\mathrm{i,e}} + \dot{Q}_{\mathrm{i,l}}$ — die gesamte freie Wärme in Watt."),
+         r"If we add $\dot{Q}_{\mathrm{i,p}}$, $\dot{Q}_{\mathrm{i,e}}$ and $\dot{Q}_{\mathrm{i,l}}$, we get $\dot{Q}_{\mathrm{i}}$, the total free heat in watts.",
+         r"Addieren wir $\dot{Q}_{\mathrm{i,p}}$, $\dot{Q}_{\mathrm{i,e}}$ und $\dot{Q}_{\mathrm{i,l}}$, erhalten wir $\dot{Q}_{\mathrm{i}}$, also die gesamte freie Wärme in Watt."),
         ("density",
-         r"Divide by the net floor area $A_{\mathrm{N}}$ to get watts per square metre.",
-         r"Geteilt durch die Nettogrundfläche $A_{\mathrm{N}}$ ergibt Watt pro Quadratmeter."),
+         r"Now we look at the same room from above. We divide the sum by its net floor area $A_{\mathrm{N}}$ and get watts per square metre.",
+         r"Jetzt schauen wir von oben auf denselben Raum. Wir teilen die Summe durch seine Nettogrundfläche $A_{\mathrm{N}}$ und bekommen Watt pro Quadratmeter."),
         ("din",
-         r"Tabulated in DIN/TS 18599-10 — over the heating season it becomes $Q_{\mathrm{i}}$.",
-         r"Tabellarisch in DIN/TS 18599-10 — über die Heizperiode wird daraus $Q_{\mathrm{i}}$."),
+         r"Such values are tabulated in DIN/TS 18599-10. Over the whole heating season this heat flow then becomes the energy $Q_{\mathrm{i}}$.",
+         r"Solche Werte stehen in DIN TS 18599 Teil 10. Über die ganze Heizperiode wird aus diesem Wärmestrom dann die Energie $Q_{\mathrm{i}}$."),
     ]
+    TOPIC_ENDS = ("sum", "density")
 
     def construct(self):
         stage = _morph.stage(self, TRANSITIONS)
@@ -875,7 +895,7 @@ class Beat5_SummeUndDichte(Scene):
         def room_heat(rt):
             cyc = _cycles(rt)
             return [ripples(warm, r_max=0.45, color=COLOR_HEAT, cycles=cyc),
-                    ripples([bulb], r_max=0.45, color=PASTEL_RED, down=True, cycles=cyc)]
+                    ripples([bulb], r_max=0.45, color=COLOR_HEAT, down=True, cycles=cyc)]
 
         p_w, lap_w, dev_w, l_w = (ValueTracker(0.0) for _ in range(4))
         balance = _balance([("p", COLOR_PEOPLE, p_w, 0.78), ("l", COLOR_EQUIP, lap_w, 0.78), ("s", COLOR_EQUIP, dev_w, 0.5), ("lamp", COLOR_LIGHT, l_w, 0.78)])
@@ -884,9 +904,11 @@ class Beat5_SummeUndDichte(Scene):
         total_live = _sum_live(total, r"\dot{Q}_{\mathrm{i}}")
         tokens = VGroup(_token("p", 0.0, PHI_P_W), _token("e", PHI_P_W, PHI_P_W + PHI_E_W), _token("l", PHI_P_W + PHI_E_W, PHI_INT_W))
 
-        self.add(room["air"], total, *balance["bars"], balance["axis"], total_live)
+        self.add(room["air"])
         self.play(*[FadeIn(m) for m in _shell(office)], FadeIn(seated["group"]), FadeIn(office["shelf"]), FadeIn(server), FadeIn(lamp),
                   FadeIn(socket["glyph"]), FadeIn(balance["axis"]), run_time=1.2)
+        self.add(total, *balance["bars"], total_live)
+        self.play(*room_heat(0.7), run_time=0.7)
         steps = ((p_w, PHI_P_W, [seated["chest"]], COLOR_PEOPLE, tokens[0]),
                  (None, PHI_E_W, [seated["lap"], server_at], COLOR_EQUIP, tokens[1]),
                  (l_w, PHI_L_W, [bulb], COLOR_LIGHT, tokens[2]))
@@ -895,14 +917,14 @@ class Beat5_SummeUndDichte(Scene):
             moves = [tracker.animate.set_value(watts)] if tracker is not None else [lap_w.animate.set_value(PHI_E_LAPTOP_W), dev_w.animate.set_value(PHI_E_DEVICE_W)]
             self.play(*moves, FadeIn(token), *[Flash(p, color=color, flash_radius=0.35, line_length=0.14) for p in points],
                       *room_heat(1.0), run_time=1.0)
-        hold_for(self, self.NARRATION, "sources", used=1.2 + 3.0, during=room_heat)
+        hold_for(self, self.NARRATION, "sources", used=1.2 + 0.7 + 3.0, during=room_heat)
 
         row, box, items = math_panel(_sum_parts(["p", "e", "l"], lead="int"), edge_buff=FORMULA_EDGE_BUFF)
         targets = [items[f"phi_{k}"] for k in ("p", "e", "l")]
         rest = VGroup(*[m for m in row if all(m is not t for t in targets)])
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "sum"))
         self.play(
-            stage.transition("heating.internal-gains.sum.source-tokens-into-formula", source=tokens, target=targets),
+            in_place(stage.transition("heating.internal-gains.sum.source-tokens-into-formula", source=tokens.copy(), target=targets)),
             FadeIn(rest), Create(box), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.1),
             *room_heat(1.6), run_time=1.6,
         )
@@ -915,7 +937,7 @@ class Beat5_SummeUndDichte(Scene):
 
         density_sub = section_heading(tr("Specific load density (DIN/TS 18599-10:2025-10)", "Spezifische Lastdichte (DIN/TS 18599-10:2025-10)"))
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "density"))
-        self.play(stage.transition("heating.internal-gains.sum.subtitle-to-density", source=subtitle, target=density_sub), run_time=0.7)
+        self.play(in_place(stage.transition("heating.internal-gains.sum.subtitle-to-density", source=subtitle, target=density_sub)), run_time=0.7)
         subtitle = density_sub
 
         row2, box2, items2 = math_panel([
@@ -924,8 +946,6 @@ class Beat5_SummeUndDichte(Scene):
             ("frac", rf"\frac{{{_q_dot('int')}}}{{\textcolor{{{PASTEL_CYAN}}}{{A_{{\mathrm{{N}}}}}}}}", PASTEL_WHITE),
             (None, r"\quad[q_{\mathrm{i}}] = \frac{\mathrm{W}}{\mathrm{m^{2}}}", PASTEL_WHITE),
         ], edge_buff=FORMULA_EDGE_BUFF)
-        self.play(stage.transition("heating.internal-gains.sum.formula-to-density", source=row, target=row2), stage.transition("heating.internal-gains.sum.formula-box-to-density", source=box, target=box2), run_time=1.4)
-        row, box, items = row2, box2, {**items2, "a_n": items2["frac"][0][2]}
 
         plan = _plan(B5_PLAN_UNIT)
         plan["group"].move_to(B5_PLAN_C)
@@ -951,7 +971,7 @@ class Beat5_SummeUndDichte(Scene):
         )
         a_live = _live(
             lambda: rf"A_{{\mathrm{{N}}}} = {label_number(area())}\,\mathrm{{m^{{2}}}}",
-            np.array([floor_rect.get_center()[0], floor_rect.get_bottom()[1] + 0.42, 0.0]),
+            np.array([floor_rect.get_center()[0] - 0.35, floor_rect.get_bottom()[1] + 0.42, 0.0]),
             size=BODY_FONT_SIZE, color=PASTEL_CYAN, edge="center",
         )
         q_on = ValueTracker(0.0)
@@ -959,18 +979,28 @@ class Beat5_SummeUndDichte(Scene):
             lambda: (rf"q_{{\mathrm{{i}}}} = \frac{{{label_number(total.get_value())}\,\mathrm{{W}}}}"
                      rf"{{{label_number(area())}\,\mathrm{{m^{{2}}}}}}"
                      rf" = {label_number(q_on.get_value() * total.get_value() / max(area(), 1e-6), 1)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}"),
-            np.array([0.35, 0.75, 0.0]),
-            size=BODY_FONT_SIZE, color=COLOR_HEAT, edge="center",
+            np.array([0.2, 1.35, 0.0]),
+            size=BODY_FONT_SIZE + 2, color=COLOR_HEAT, edge="center",
         )
 
+        grid = VGroup(*[Line([floor_rect.get_left()[0] + k * B5_PLAN_UNIT, floor_rect.get_bottom()[1], 0], [floor_rect.get_left()[0] + k * B5_PLAN_UNIT, floor_rect.get_top()[1], 0], color=PASTEL_CYAN, stroke_width=1.0, stroke_opacity=0.4) for k in range(1, int(ROOM_W_M))],
+                      *[Line([floor_rect.get_left()[0], floor_rect.get_bottom()[1] + k * B5_PLAN_UNIT, 0], [floor_rect.get_right()[0], floor_rect.get_bottom()[1] + k * B5_PLAN_UNIT, 0], color=PASTEL_CYAN, stroke_width=1.0, stroke_opacity=0.4) for k in range(1, int(ROOM_D_M))])
+        tile = Square(side_length=B5_PLAN_UNIT, color=COLOR_HEAT, stroke_width=2.2, fill_color=COLOR_HEAT, fill_opacity=0.4).move_to(floor_rect.get_corner(DR) + np.array([-0.5, 0.5, 0.0]) * B5_PLAN_UNIT)
+        tile_at = np.array([0.2, 0.42, 0.0])
+        tile_tag = math_label(rf"\text{{{tr('per', 'je')}}}\;1\,\mathrm{{m^{{2}}}}\text{{:}}\;{label_number(PHI_INT_W / (ROOM_W_M * ROOM_D_M), 1)}\,\mathrm{{W}}", tile_at, size=BODY_FONT_SIZE, color=COLOR_HEAT)
+        season = math_label(rf"\dot{{Q}}_{{\mathrm{{i}}}} \;\to\; \text{{{tr('heating season', 'Heizperiode')}}} \;\to\; Q_{{\mathrm{{i}}}}\;\text{{in}}\;\frac{{\mathrm{{kWh}}}}{{\mathrm{{a}}}}", [0.15, -0.42, 0.0], size=LABEL_FONT_SIZE - 1, color=PASTEL_WHITE)
+
         gone = [room["air"], *_shell(office), seated["group"], office["shelf"], server, lamp, socket["glyph"]]
-        self.play(*[FadeOut(m) for m in gone], FadeIn(plan["group"]), FadeIn(plan_tag), run_time=1.1)
+        self.play(*[FadeOut(m) for m in gone], run_time=0.5)
+        self.play(FadeIn(plan["group"]), FadeIn(plan_tag), run_time=0.7)
         self.add(w_live, d_live, a_live)
         self.play(
             Create(w_dim), Create(d_dim),
             w_on.animate.set_value(1.0), d_on.animate.set_value(1.0),
             run_time=1.2,
         )
+        self.play(in_place(stage.transition("heating.internal-gains.sum.formula-to-density", source=row, target=row2)), stage.transition("heating.internal-gains.sum.formula-box-to-density", source=box, target=box2), run_time=1.4)
+        row, box, items = row2, box2, {**items2, "a_n": items2["frac"][0][2]}
         ring = highlight_param(items, "a_n", color=PASTEL_CYAN)
         self.play(Create(ring), run_time=0.45)
         hold_for(self, self.NARRATION, "density")
@@ -980,6 +1010,9 @@ class Beat5_SummeUndDichte(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "din"))
         self.add(q_live)
         self.play(Create(ring), q_on.animate.set_value(1.0), run_time=1.2)
+        self.play(FadeIn(grid), FadeIn(tile, scale=1.2), FadeIn(tile_tag), run_time=0.9)
+        self.wait(2.6)
+        self.play(FadeIn(season), run_time=1.4)
         hold_for(self, self.NARRATION, "din")
         self.play(FadeOut(ring), run_time=0.25)
 

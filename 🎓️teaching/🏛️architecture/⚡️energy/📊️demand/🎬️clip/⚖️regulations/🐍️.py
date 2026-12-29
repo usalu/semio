@@ -12,7 +12,6 @@ semio_color = _theme_module.color
 
 import numpy as np
 from manim import *
-_clock = importlib.import_module("🎓️teaching.🧰️interop.🕐️clock.🐍️")
 
 from pathlib import Path as _Path
 
@@ -53,6 +52,7 @@ math_panel = _manim_module.math_panel
 math_readout = _manim_module.math_readout
 label_number = _manim_module.label_number
 highlight_param = _manim_module.highlight_param
+in_place = _manim_module.in_place
 caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
 hold_for = _manim_module.hold_for
@@ -65,17 +65,20 @@ window_glyph = _manim_module.window_glyph
 emphasize_casement = _manim_module.emphasize_casement
 staffage = _manim_module.staffage
 furnish = _manim_module.furnish
+furnish_house = _manim_module.furnish_house
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 sun_glyph = _manim_module.sun_glyph
 sun_rays = _manim_module.sun_rays
 shine = _manim_module.shine
-ripples = _manim_module.ripples
 thermometer_glyph = _manim_module.thermometer_glyph
 clock_glyph = _manim_module.clock_glyph
 cloud_glyph = _manim_module.cloud_glyph
 weather_cloud = _manim_module.weather_cloud
 card_grid = _manim_module.card_grid
+stat_card = _manim_module.stat_card
+_scenery = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🏠️scenery.🐍️")
+daylight, glow, warm_top, border_pulse, ground_band = _scenery.daylight, _scenery.glow, _scenery.warm_top, _scenery.border_pulse, _scenery.ground_band
 
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
@@ -90,6 +93,7 @@ LOSS_BLUE = semio_color("secondary")
 SOLAR_YELLOW = semio_color("warning")
 ETA_GREEN = semio_color("success")
 DEMAND_RED = semio_color("primary")
+SURPLUS_TAN = semio_color("info")
 
 MONTHS = ("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
 
@@ -104,6 +108,14 @@ THETA_E = (0.75, 1.65, 5.15, 9.65, 13.85, 17.05, 18.65, 18.25, 14.45, 9.85, 5.05
 IRRADIATION = (0.10, 0.18, 0.33, 0.50, 0.66, 0.70, 0.68, 0.60, 0.42, 0.25, 0.12, 0.08)
 IRRADIATION_PEAK = 0.70
 IRRADIATION_FULL_KWH = 220.0
+# Irradiation of one heating period on a vertical façade in kWh/m², the reference
+# values of the heating-period method of DIN V 4108-6 (south 270, north 100).
+HEATING_PERIOD_SUN = {"south": 270.0, "north": 100.0}
+# Heating months October to April of the schematic year: the horizontal irradiation
+# scaled so that every façade reaches its heating-period value.
+FACADE_SHARE = {key: total / (IRRADIATION_FULL_KWH * sum(IRRADIATION[i] for i in (9, 10, 11, 0, 1, 2, 3))) for key, total in HEATING_PERIOD_SUN.items()}
+# Annual heating demand of the running example, the value the 🧮️calculation clip of the heating video arrives at.
+ANNUAL_DEMAND = 11500
 
 THETA_I = 20.0
 THETA_HG = 15.0
@@ -127,7 +139,7 @@ ETA_SHAPE = tuple(_eta_h(g, l) for g, l in zip(GAIN_SHAPE, LOSS_SHAPE))
 USABLE_SHAPE = tuple(e * g for e, g in zip(ETA_SHAPE, GAIN_SHAPE))
 REST_SHAPE = tuple(max(0.0, l - u) for l, u in zip(LOSS_SHAPE, USABLE_SHAPE))
 UNUSED_SHAPE = tuple(g - u for g, u in zip(GAIN_SHAPE, USABLE_SHAPE))
-REST_MONTHS = tuple(i for i, r in enumerate(REST_SHAPE) if r > 0.004)
+REST_MONTHS = tuple(i for i, r in enumerate(REST_SHAPE) if r > 0.01)
 
 
 def _catmull(series, m: float) -> float:
@@ -179,16 +191,21 @@ def _din_ref(text: str, title=None):
 #region Shared visual motifs
 
 CHART_ORIGIN = (-1.70, -0.95, 0.0)
-CHART_W, CHART_H = 7.00, 2.55
-HOUSE_C = np.array([-4.10, 0.05, 0.0])
-HOUSE_S = 0.78
-SUN_C = np.array([-6.45, 1.50, 0.0])
+CHART_W, CHART_H = 7.00, 3.05
+HOUSE_S = 0.84
+HOUSE_C = np.array([-3.95, CHART_ORIGIN[1] + 1.32 * HOUSE_S, 0.0])
+SUN_C = np.array([-6.45, 1.62, 0.0])
+SUN_LOW_X = -6.72
+LANE_OPACITY = 0.045
+SUN_LOW_ELEVATION = 20.0
 THERMO_X = -6.75
-CLOCK_C = np.array([-2.70, 1.74, 0.0])
+CLOCK_C = np.array([-2.62, 2.22, 0.0])
 CLOCK_R = 0.30
-LEGEND_Y = 1.88
-SUB_W = 0.27
-SUB_DX = 0.145
+LEGEND_Y = 2.34
+NOTE_Y = -1.85
+LAW_X, LAW_W = -3.38, 6.85
+SUB_W = 0.20
+SUB_DX = 0.105
 CHART_BAR_INSET = 0.10
 CHART_Y_SCALE = 0.90
 CENTER_DX = -1.8
@@ -196,16 +213,22 @@ CENTER_DX = -1.8
 
 #region Climate chart
 class BarPulse(Indicate):
-    """📶 ``Indicate`` for bars standing on an axis — the group swells upward from its own baseline, so no bar ever dips below the axis while it pulses.
+    """📶 ``Indicate`` for bars standing on an axis — the bars light up with a bright edge and a fuller colour while every corner stays on its month and on the baseline, so a pulse never changes a value.
 
     @see https://docs.manim.community/en/stable/reference/manim.animation.indication.Indicate.html
     """
 
     def create_target(self):
         target = self.mobject.copy()
-        target.scale(self.scale_factor, about_point=self.mobject.get_bottom())
-        target.set_color(self.color)
+        for bar in target.family_members_with_points():
+            bar.set_fill(self.color, opacity=max(0.6, float(bar.get_fill_opacity())))
+            bar.set_stroke(P_WHITE, width=3.0, opacity=1.0)
         return target
+
+
+def _credit(bar, goal):
+    """🏦 Credit an upright bar to another month: it goes out where it stands before ``goal`` lights up in its place, so nothing crosses the months between."""
+    return Succession(FadeOut(bar), FadeIn(goal))
 
 
 def _month_ticks(axes, *, color=P_WHITE, y_offset=-0.28):
@@ -227,6 +250,8 @@ def _chart(y_latex: str, *, ticks=(), color=P_WHITE, dx: float = 0.0):
     """
     axes = labeled_axes((CHART_ORIGIN[0] + dx, CHART_ORIGIN[1], 0.0), x_len=CHART_W, y_len=CHART_H, color=P_WHITE)
     months = _month_ticks(axes)
+    lanes = VGroup(*[Rectangle(width=0.94 * CHART_W * (_month_fx(1.0) - _month_fx(0.0)), height=CHART_H, stroke_width=0, fill_color=P_WHITE,
+                               fill_opacity=LANE_OPACITY).move_to(axes["pt"](_month_center_fx(i), 0.5)) for i in range(12)]).set_z_index(-3)
     numerals = VGroup()
     levels = VGroup()
     for frac, text in ticks:
@@ -235,24 +260,28 @@ def _chart(y_latex: str, *, ticks=(), color=P_WHITE, dx: float = 0.0):
         numerals.add(n)
         levels.add(DashedLine(axes["pt"](0.0, frac), axes["pt"](1.0, frac), color=P_WHITE, stroke_width=1.2,
                               stroke_opacity=0.16, dash_length=0.12))
-    unit = math_label(y_latex, size=LABEL_FONT_SIZE, color=color).rotate(PI / 2)
-    unit.next_to(numerals if len(numerals) else axes["y_axis"], LEFT, buff=0.12)
-    unit.set_y(CHART_ORIGIN[1] + 0.15 + unit.height / 2)
-    group = VGroup(axes["group"], levels, numerals, unit)
+    unit = math_label(y_latex, size=LABEL_FONT_SIZE, color=color)
+    unit.move_to(np.array([axes["origin"][0], LEGEND_Y, 0.0]), aligned_edge=LEFT)
+    group = VGroup(lanes, axes["group"], levels, numerals, unit)
     chart = {"axes": axes, "months": months, "group": group, "levels": levels, "numerals": numerals,
-             "unit": unit, "offset": np.zeros(3)}
+             "unit": unit, "lanes": lanes, "offset": np.zeros(3)}
     chart["pt"] = lambda fx, fy: axes["pt"](fx, fy) + chart["offset"]
     return chart
 
 
 def _slide(scene, chart, mobs, dx: float):
-    """↔️ Slide the chart and its finished marks sideways; marks not on screen yet are moved unseen, and marks built afterwards follow the new axes."""
+    """↔️ Slide the chart and all its finished marks sideways as one picture; marks not on screen yet are moved unseen, and marks built afterwards follow the new axes.
+
+    A group counts as on screen as soon as one of its parts is, because a highlight of single bars leaves the bars in the scene and their group out of it.
+    """
     chart["offset"] = chart["offset"] + RIGHT * dx
     present = set(map(id, scene.get_mobject_family_members()))
+    shown = [m for m in mobs if any(id(part) in present for part in m.get_family())]
     for m in mobs:
-        if id(m) not in present:
+        if all(m is not seen for seen in shown):
             m.shift(RIGHT * dx)
-    return [m.animate.shift(RIGHT * dx) for m in mobs if id(m) in present]
+    scene.add(*shown)
+    return [m.animate.shift(RIGHT * dx) for m in shown]
 
 
 def _right_axis(chart, y_latex: str, ticks, color):
@@ -261,17 +290,21 @@ def _right_axis(chart, y_latex: str, ticks, color):
     line = Line(pt(1.0, 0.0), pt(1.0, 1.0), color=color, stroke_width=2.0, stroke_opacity=0.7)
     numerals = VGroup(*[math_label(text, size=LABEL_FONT_SIZE, color=color).next_to(pt(1.0, frac), RIGHT, buff=0.12)
                         for frac, text in ticks])
-    unit = math_label(y_latex, size=LABEL_FONT_SIZE, color=color).rotate(-PI / 2)
-    unit.next_to(numerals, RIGHT, buff=0.12)
-    unit.set_y(CHART_ORIGIN[1] + 0.15 + unit.height / 2)
+    unit = math_label(y_latex, size=LABEL_FONT_SIZE, color=color)
+    unit.move_to(np.array([pt(1.0, 0.0)[0] + 0.55, LEGEND_Y, 0.0]), aligned_edge=RIGHT)
     return VGroup(line, numerals, unit)
+
+
+def _month_fx(x: float) -> float:
+    """📍 Axis fraction of month position ``x`` in 0…12 — bars, curve points, cursor and month letters all share this one inset time axis."""
+    half = max(SUB_DX + SUB_W / 2, 0.21)
+    pad = (half + CHART_BAR_INSET) / CHART_W
+    return pad + (1.0 - 2.0 * pad) * x / 12.0
 
 
 def _month_center_fx(i: int) -> float:
     """📍 Axis fraction of month ``i``'s column centre — inset so paired half-bars stay inside the axes."""
-    half = max(SUB_DX + SUB_W / 2, 0.21)
-    pad = (half + CHART_BAR_INSET) / CHART_W
-    return pad + (1.0 - 2.0 * pad) * (i + 0.5) / 12.0
+    return _month_fx(i + 0.5)
 
 
 def _cell(chart, i: int, side: int, lo: float, hi: float, color, *, opacity=0.85, fill=True, stroke=1.0):
@@ -312,12 +345,12 @@ def _trace(chart, month, base: float, fn, color, *, width=3.0, dots=False):
         if reach > 0.02:
             xs = np.linspace(0.0, reach, max(3, int(reach * 10) + 1))
             line = VMobject(color=color, stroke_width=width)
-            line.set_points_as_corners([chart["pt"](x / 12, fn(x)) for x in xs])
+            line.set_points_as_corners([chart["pt"](_month_fx(x), fn(x)) for x in xs])
             group.add(line)
         if dots:
             for i in range(12):
                 if reach >= i + 0.5:
-                    group.add(Dot(chart["pt"]((i + 0.5) / 12, fn(i + 0.5)), radius=0.055, color=color))
+                    group.add(Dot(chart["pt"](_month_center_fx(i), fn(i + 0.5)), radius=0.055, color=color))
         return group
 
     return always_redraw(build)
@@ -327,31 +360,42 @@ def _curve(chart, fn, color, *, width=3.0, opacity=1.0):
     """📈 Finished smooth curve ``fn(month position) → axis fraction`` over the whole year."""
     xs = np.linspace(0.0, 12.0, 121)
     line = VMobject(color=color, stroke_width=width, stroke_opacity=opacity)
-    line.set_points_as_corners([chart["pt"](x / 12, fn(x)) for x in xs])
+    line.set_points_as_corners([chart["pt"](_month_fx(x), fn(x)) for x in xs])
     return line
+
+
+def _shade(trace, level: float):
+    """🌗 Dim or restore a finished trace — its line by stroke, its month dots as a whole."""
+    return [part.animate.set_opacity(level) if isinstance(part, Dot) else part.animate.set_stroke(opacity=level) for part in trace]
 
 
 def _cursor(chart, month, base: float):
     """📍 Dashed year cursor on the chart, following the month tracker."""
     def build():
-        x = float(np.clip(month.get_value() - base, 0.0, 12.0)) / 12
+        x = _month_fx(float(np.clip(month.get_value() - base, 0.0, 12.0)))
         return DashedLine(chart["pt"](x, 0.0), chart["pt"](x, 1.0), color=P_WHITE, stroke_width=1.6,
                           stroke_opacity=0.5, dash_length=0.1)
 
     return always_redraw(build)
 
 
-def _legend(entries, dx: float = 0.0):
-    """🗝️ Colour swatch plus typeset symbol per entry, laid out on one row above the chart; shown entry by entry."""
+def _legend(entries, dx: float = 0.0, instead=None):
+    """🗝️ Colour swatch plus typeset symbol per entry, laid out on one row above the chart, right of the unit; shown entry by entry. ``instead`` maps an entry to the one whose place it takes over, so the row never shows a colour that is not in the chart."""
+    instead = instead or {}
     items = {}
+    shared = {}
     for key, color, latex, filled in entries:
         swatch = Square(side_length=0.17, color=color, stroke_width=2.0, fill_color=color,
                         fill_opacity=0.85 if filled else 0.10)
         label = body_text(latex[1:], font_size=LABEL_FONT_SIZE, color=color) if latex.startswith("=") \
             else math_label(latex, size=LABEL_FONT_SIZE, color=color)
         items[key] = VGroup(swatch, label.next_to(swatch, RIGHT, buff=0.10))
-    row = VGroup(*items.values()).arrange(RIGHT, buff=0.32, center=False)
-    row.move_to(np.array([CHART_ORIGIN[0] + dx, LEGEND_Y, 0.0]), aligned_edge=LEFT)
+        if key in instead:
+            shared[instead[key]] = key
+    slots = [VGroup(item, items[shared[key]].move_to(item, aligned_edge=LEFT)) if key in shared else item
+             for key, item in items.items() if key not in instead]
+    row = VGroup(*slots).arrange(RIGHT, buff=0.32, center=False)
+    row.move_to(np.array([CHART_ORIGIN[0] + dx + CHART_W, LEGEND_Y, 0.0]), aligned_edge=RIGHT)
     return items
 
 
@@ -384,23 +428,17 @@ def _lamp(top, height: float):
     return {"group": group, "bulb": Point(group.get_bottom() + UP * 0.2 * height)}
 
 
-def _level_flow(paths, color, level_fn, *, waves=7, speed=0.5, radius=0.06):
-    """💧 Particle stream whose density follows ``level_fn() ∈ [0, 1]`` — more flow, more particles."""
-    dots = VGroup(*[Dot(radius=radius, color=color, stroke_width=0).set_fill(color, opacity=0.0)
-                    for _ in range(waves * len(paths))])
-    watch = _clock.stopwatch(speed)
-
-    def update(group):
+def _loss_arrows(anchors, level_fn, *, reach: float = 0.8):
+    """🔵 Heat-loss arrows through the envelope — each starts just inside the element it crosses and its length follows ``level_fn() ∈ [0, 1]``, so a cold month reads as long arrows and a warm one as none."""
+    def build():
         level = float(np.clip(level_fn(), 0.0, 1.0))
-        for k, dot in enumerate(group):
-            p, w = divmod(k, waves)
-            t = (watch() + w / waves + 0.31 * p) % 1.0
-            dot.move_to(paths[p].point_from_proportion(t))
-            on = float(np.clip(level * waves - w, 0.0, 1.0))
-            dot.set_fill(color, opacity=max(0.0, min(1.0, t / 0.08, (1.0 - t) / 0.12) * on * 0.9))
+        if level < 0.06:
+            return VGroup()
+        return VGroup(*[Arrow(at - out * 0.24, at + out * (0.14 + reach * level), buff=0, color=LOSS_BLUE, stroke_width=4.0,
+                              tip_length=0.14, max_tip_length_to_length_ratio=1.0, max_stroke_width_to_length_ratio=100)
+                        for at, out in anchors])
 
-    dots.add_updater(update)
-    return dots
+    return always_redraw(build)
 
 
 def _north_window(hs):
@@ -423,6 +461,11 @@ def _north_window(hs):
     return glass
 
 
+def _ground(hs, reach: float = 0.34):
+    """🟫 Set the house on a strip of ground that is drawn and leaves together with it."""
+    hs["group"].add(ground_band(float(hs["bottom_left"][0]) - reach, float(hs["bottom_right"][0]) + reach, float(hs["floor"].get_bottom()[1]), 0.14))
+
+
 def _stage(*, north=False, with_radiator=False):
     """🏠 The Physical Fundamentals house with its weather: sun and straight rays, outdoor thermometer, loss streams,
     occupant, lamp and — for the heating limit — a radiator.
@@ -431,6 +474,7 @@ def _stage(*, north=False, with_radiator=False):
     the sun), so a beat brings in exactly the effect the current clause explains.
     """
     hs = detail_house_windows(house_section(HOUSE_C, HOUSE_S))
+    _ground(hs)
     bl = hs["bottom_left"]
     lo, up = hs["windows"]
     floor_y, level_y = float(bl[1]), float(hs["level_1"].get_center()[1])
@@ -446,48 +490,70 @@ def _stage(*, north=False, with_radiator=False):
     upstairs = VGroup(shelf, reader)
     sun = sun_glyph(SUN_C).scale(0.42)
     therm = thermometer_glyph(np.array([THERMO_X, -0.80, 0.0]), height=1.30, color=P_BLUE, level=0.4)
-    rays = [sun_rays(SUN_C, w["outer"], [w["center"][1] + dy for dy in (0.10, -0.10)], fy, gap=0.5)
-            for w, fy in zip((lo, up), (floor_y, level_y))]
+    target = np.mean([[w["outer"], w["center"][1], 0.0] for w in (lo, up)], axis=0)
+    beams = lambda sky: daylight(hs, _sun_at(target, sky)[1], (0.05, -0.05, -0.15), reach=float(np.linalg.norm(target - _sun_at(target, sky)[0])))
+    rays = [beams(1.0)]
 
-    def route(y, dy):
-        return smooth_path([np.array([x0 + 1.0, y - 0.03, 0.0]), np.array([x0 + 0.35, y, 0.0]),
-                            np.array([x0 - 0.35, y + dy / 2, 0.0]), np.array([x0 - 0.85, y + dy, 0.0])])
-
-    p_lo, p_up, p_wall = route(lo["center"][1], 0.08), route(up["center"][1], 0.08), route(0.22, 0.06)
+    left, up_out = np.array([-1.0, 0.0, 0.0]), np.array([hs["roof_peak"][1] - hs["eave_left"][1], hs["roof_peak"][0] - hs["eave_left"][0], 0.0])
+    out = np.array([-up_out[0], up_out[1], 0.0]) / np.linalg.norm(up_out)
+    slope = [hs["eave_left"] + (hs["roof_peak"] - hs["eave_left"]) * u for u in (0.45, 0.78)]
+    faces = [(np.array([x0, y, 0.0]), left) for y in (lo["center"][1], up["center"][1], HOUSE_C[1] - 0.19 * HOUSE_S)]
     lvl = {k: ValueTracker(v) for k, v in
-           (("loss", 0.0), ("sun", 0.0), ("heat", 0.0), ("eta", 1.0), ("k", 0.0), ("sk", 0.0))}
-    flows = [
-        _level_flow([p_lo], LOSS_BLUE, lambda: lvl["loss"].get_value()),
-        _level_flow([p_up, p_wall], LOSS_BLUE, lambda: lvl["loss"].get_value()),
-    ]
-    warm = [person.get_top() + UP * 0.05, lamp["bulb"].get_center() + UP * 0.1]
+           (("loss", 0.0), ("sun", 0.0), ("heat", 0.0), ("eta", 1.0), ("k", 0.0), ("sk", 0.0), ("sky", 1.0))}
+    flows = [_loss_arrows([*faces, *[(at, out) for at in slope]], lambda: lvl["loss"].get_value()),
+             glow(hs, [warm_top(person), warm_top(reader)], [lamp["bulb"].get_center() + DOWN * 0.04], reach=0.34)]
+
+    drawn = {"sun": 1.0, "rays": rays[0], "sky": 1.0}
 
     def sun_tick(g):
-        k = lvl["sun"].get_value()
-        g[0].set_fill(opacity=0.10 + 0.30 * k)
+        sky = lvl["sky"].get_value()
+        g.shift(_sun_at(target, sky)[0] - _sun_at(target, drawn["sun"])[0])
+        drawn["sun"] = sky
+        g[0].set_fill(opacity=0.35 + 0.65 * lvl["sun"].get_value())
+
+    def ray_tick(line, part, k, share):
+        sky = lvl["sky"].get_value()
+        if sky != drawn["sky"]:
+            drawn.update(rays=beams(sky), sky=sky)
+        line.set_points(drawn["rays"][part][k].points).set_stroke(opacity=share * (0.45 + 0.55 * lvl["sun"].get_value()))
 
     sun.add_updater(sun_tick)
-    for r in rays:
-        r["out"].add_updater(lambda g: [ln.set_stroke(opacity=0.95 * lvl["sun"].get_value()) for ln in g])
-        r["in"].add_updater(lambda g: [ln.set_stroke(opacity=0.5 * lvl["sun"].get_value()) for ln in g])
+    for part, share in (("out", 0.95), ("in", 0.5)):
+        for k, ray in enumerate(rays[0][part]):
+            ray.add_updater(lambda line, part=part, k=k, share=share: ray_tick(line, part, k, share))
 
     stage = {"hs": hs, "person": person, "upstairs": upstairs, "lamp": lamp, "sun": sun, "therm": therm, "rays": rays, "flows": flows,
-             "lvl": lvl, "warm": warm, "glass_n": glass_n, "x0": x0, "floor_y": floor_y, "level_y": level_y,
+             "lvl": lvl, "glass_n": glass_n, "x0": x0, "floor_y": floor_y, "level_y": level_y,
              "lo": lo, "up": up}
     if with_radiator:
         metre = room_metre(hs["w_height"] / 2)
         under_window = float(hs["x_l"]) + 0.03
         rad = staffage("shared-radiator-winter", unit=metre, anchor=np.array([under_window, floor_y, 0.0]))
-        rise = smooth_path([np.array([under_window, rad.get_top()[1] + 0.02, 0.0]), np.array([under_window + 0.16, -0.10, 0.0]),
-                            np.array([under_window + 0.38, 0.08, 0.0])])
-        flows.append(_level_flow([rise], P_RED, lambda: lvl["heat"].get_value(), waves=5, speed=0.4))
-
+        flows.append(glow(hs, [warm_top(rad)], reach=0.34, level=lambda: lvl["heat"].get_value()))
         stage["radiator"] = rad
     return stage
 
 
+def _sun_at(target, sky: float):
+    """🌄 Place and elevation in degrees of the sun over the window middle ``target``: ``sky`` = 0 is the low winter noon of about 20°, 1 the high summer noon at ``SUN_C``.
+
+    https://en.wikipedia.org/wiki/Solar_zenith_angle
+    """
+    if sky == 1.0:
+        aim = target - SUN_C
+        return SUN_C, float(np.degrees(np.arctan2(-aim[1], aim[0])))
+    x, top = SUN_LOW_X + (SUN_C[0] - SUN_LOW_X) * sky, _sun_at(target, 1.0)[1]
+    elevation = SUN_LOW_ELEVATION + (top - SUN_LOW_ELEVATION) * sky
+    return np.array([x, target[1] + (target[0] - x) * np.tan(np.radians(elevation)), 0.0]), elevation
+
+
+def _season(month: float) -> float:
+    """🗓️ Height of the sun over the year between its lowest noon in late December (0) and its highest in late June (1), ``month`` counted from January."""
+    return 0.5 - 0.5 * float(np.cos(TAU * (month + 0.8) / 12))
+
+
 def _enter_house(scene, st, run_time=1.4, extra=()):
-    """🏡 Draw the house section, then bring in its occupant, lamp and radiator; the loss streams idle at zero until ``k`` rises."""
+    """🏡 Draw the house section, then bring in its occupants, lamp and radiator, which start to ripple; the loss streams idle at zero until ``k`` rises."""
     scene.play(Create(st["hs"]["group"]), *extra, run_time=run_time)
     glyphs = [st["person"], st["upstairs"], st["lamp"]["group"], *([st["radiator"]] if "radiator" in st else [])]
     scene.play(*[FadeIn(g) for g in glyphs], run_time=0.8)
@@ -502,14 +568,17 @@ def _enter_therm(scene, st, run_time=0.8, extra=()):
 
 def _enter_sun(scene, st, run_time=0.8, extra=()):
     """🌞 Fade the sun in at full strength, then draw its rays through the glazing."""
+    st["sun"].update(0)
     st["sun"].suspend_updating()
+    for ray in (*st["rays"][0]["out"], *st["rays"][0]["in"]):
+        ray.update(0)
     scene.play(FadeIn(st["sun"]), *extra, run_time=run_time)
     st["sun"].resume_updating()
     scene.play(*[shine(r) for r in st["rays"]], run_time=1.4)
 
 
 def _leave_stage(scene, st, *extra, anims=(), run_time=1.0):
-    """🚪 Fade out whatever of the stage is on screen — house, sun, rays, thermometer, radiator — plus ``extra``.
+    """🚪 Fade out whatever of the stage is on screen — house, sun, rays, thermometer, radiator — plus ``extra``, then play ``anims`` on the cleared place.
 
     The caller removes the month driver first; the loss and heat streams fade with the picture.
     """
@@ -522,14 +591,11 @@ def _leave_stage(scene, st, *extra, anims=(), run_time=1.0):
     shown = [m for m in (*parts, *extra) if id(m) in present]
     for m in shown:
         m.clear_updaters()
-    scene.play(*[FadeOut(m) for m in shown], *anims, run_time=run_time)
+    scene.play(*[FadeOut(m) for m in shown], run_time=0.8)
+    if anims:
+        scene.play(*anims, run_time=run_time)
     for key in ("loss", "heat", "k", "sk", "sun"):
         lvl[key].set_value(0.0)
-
-
-def _warm(st, rt: float, r_max: float = 0.34, color=P_RED):
-    """♨️ Internal gains: heat rippling off the occupant and the lamp for ``rt`` seconds."""
-    return [ripples(st["warm"], r_max=r_max, cycles=max(1.0, rt / 1.5), color=color)]
 
 
 def _year_clock(month):
@@ -554,6 +620,7 @@ def _drive(st, month):
         theta = _catmull(THETA_E, m)
         lvl["loss"].set_value(float(np.clip(lvl["k"].get_value() * (THETA_I - theta) / (THETA_I - THETA_E[0]), 0, 1)))
         lvl["sun"].set_value(float(np.clip(lvl["sk"].get_value() * _catmull(IRRADIATION, m) / IRRADIATION_PEAK, 0, 1)))
+        lvl["sky"].set_value(_season(m))
         lvl["heat"].set_value(float(np.clip((THETA_HG - theta) / 3.0, 0, 1)))
         lvl["eta"].set_value(float(np.clip(_catmull(ETA_SHAPE, m), 0, 1)))
         therm["level"].set_value(float(np.clip(_theta_norm(theta), 0, 1)))
@@ -579,53 +646,55 @@ def _wrap_up(scene, keep, run_time=0.6):
 class Beat1_GEGundNormen(Scene):
     NARRATION = [
         ("intro",
-         r"Everything we just balanced is not a private calculation — in Germany it is prescribed by law.",
-         r"Alles, was wir gerade bilanziert haben, ist keine private Rechnung — in Deutschland ist sie gesetzlich vorgeschrieben."),
+         "We do not calculate this balance just for ourselves. In Germany it is required by law.",
+         "Diese Bilanz rechnen wir nicht nur für uns selbst. In Deutschland ist sie gesetzlich vorgeschrieben."),
         ("geg",
-         r"The Gebäudeenergiegesetz — continued since July 2026 as the Gebäudemodernisierungsgesetz — sets the target.",
-         r"Das Gebäudeenergiegesetz — seit Juli 2026 als Gebäudemodernisierungsgesetz fortgeführt — setzt das Ziel."),
+         "Since July 2026 the Buildings Energy Act has been continued as the Building Modernisation Act. It sets the goal.",
+         "Das Gebäudeenergiegesetz wird seit Juli 2026 als Gebäudemodernisierungsgesetz fortgeführt. Es setzt das Ziel."),
         ("grenze",
-         r"It caps a building's primary energy demand $Q_P$.",
-         r"Es begrenzt den Primärenergiebedarf $Q_P$ eines Gebäudes."),
+         "It limits the primary energy demand $Q_P$ of a building, which must not rise above this line.",
+         "Es begrenzt den Primärenergiebedarf $Q_P$ eines Gebäudes, über diese Linie darf er nicht steigen."),
         ("offen",
-         r"But it never says how to compute it.",
-         r"Wie man ihn berechnet, sagt es aber nicht."),
+         "How this demand is calculated, however, the act itself does not say.",
+         "Wie dieser Bedarf berechnet wird, steht im Gesetz selbst aber nicht."),
         ("din",
-         r"For that it points to DIN/TS 18599.",
-         r"Dafür verweist es auf DIN/TS 18599."),
+         "For that it refers to a standard, DIN TS 18599.",
+         "Dafür verweist es auf eine Norm, die DIN TS 18599."),
         ("methode",
-         r"That is the calculation method the law references; a revision followed in October 2025.",
-         r"Das ist die vom Gesetz referenzierte Berechnungsmethodik; im Oktober 2025 folgte eine Überarbeitung."),
+         "It supplies the calculation method: the energy flows of the building become the demand $Q_P$. In October 2025 it was revised.",
+         "Sie liefert die Berechnungsmethodik: Aus den Energieflüssen des Gebäudes wird der Bedarf $Q_P$. Im Oktober 2025 wurde sie überarbeitet."),
         ("nachbarn",
-         r"Beside it sit the standards from the earlier videos.",
-         r"Daneben stehen die Normen der früheren Videos."),
+         "Next to it stand the standards we already know from the earlier videos.",
+         "Neben ihr stehen die Normen, die wir aus den früheren Videos schon kennen."),
         ("heizlast",
-         r"The heating load $\dot{Q}_H$ is calculated to DIN EN 12831-1 — which calls it $\Phi_{HL}$.",
-         r"Die Heizlast $\dot{Q}_H$ wird nach DIN EN 12831-1 berechnet — dort heißt sie $\Phi_{HL}$."),
+         r"We calculate the heating load $\dot{Q}_H$ to DIN EN 12831-1. There it carries the symbol $\Phi_{HL}$.",
+         r"Die Heizlast $\dot{Q}_H$ berechnen wir nach DIN EN 12831 Teil 1. Dort trägt sie das Zeichen $\Phi_{HL}$."),
         ("kuehllast",
-         r"The cooling load $\dot{Q}_C$ is calculated to VDI 2078.",
-         r"Die Kühllast $\dot{Q}_C$ wird nach VDI 2078 berechnet."),
+         r"For the cooling load $\dot{Q}_C$ we calculate to VDI 2078.",
+         r"Für die Kühllast $\dot{Q}_C$ rechnen wir nach VDI 2078."),
         ("sommer",
-         r"And summer overheating protection is verified to DIN 4108-2.",
-         r"Und der sommerliche Wärmeschutz wird nach DIN 4108-2 nachgewiesen."),
+         "And summer heat protection we verify to DIN 4108-2.",
+         "Und den sommerlichen Wärmeschutz weisen wir nach DIN 4108 Teil 2 nach."),
     ]
+    TOPIC_ENDS = ("intro", "methode")
 
     @staticmethod
-    def _norm_card(lines, norm, color, size):
-        """🪧 Standard card — topic on one or two lines, the DIN number below, in the shared card frame."""
+    def _norm_card(lines, norm, picture, color, size):
+        """🪧 Standard card — topic in the cap, below it the quantity as a small picture and the number of the standard, all in one shared card frame."""
         topic = VGroup(*[line if isinstance(line, Mobject) else body_text(line, font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
                          for line in lines]).arrange(DOWN, buff=0.04)
-        value = body_text(norm, font_size=LABEL_FONT_SIZE, color=color)
+        topic.add(Rectangle(width=0.01, height=0.3, stroke_width=0, fill_opacity=0).move_to(topic))
+        value = VGroup(picture, body_text(norm, font_size=LABEL_FONT_SIZE, color=color)).arrange(DOWN, buff=0.18)
         return window_card(topic, value, color=color, width=size[0], height=size[1])
 
     @staticmethod
     def _law_card():
-        return card_grid([(tr("Law: Building Modernisation Act", "Gesetz: Gebäudemodernisierungsgesetz"), _references.cite("gmodg") + tr(" — formerly GEG", " — vormals GEG"), P_PRIMARY)], rows=1, value_size=LABEL_FONT_SIZE + 2)
+        return VGroup(stat_card(tr("Law: Building Modernisation Act", "Gesetz: Gebäudemodernisierungsgesetz"), _references.cite("gmodg") + tr(" — formerly GEG", " — vormals GEG"), color=P_PRIMARY, value_size=LABEL_FONT_SIZE, width=LAW_W))
 
     @staticmethod
     def _method_card():
-        return card_grid([(tr("Calculation method", "Rechenverfahren"), tr("DIN/TS 18599:2025-10 — Energy performance assessment", "DIN/TS 18599:2025-10 — Energetische Bewertung"), P_CYAN)], rows=1,
-                         value_size=LABEL_FONT_SIZE + 1)
+        return VGroup(stat_card(tr("Calculation method", "Rechenverfahren"), tr("DIN/TS 18599:2025-10 — Energy performance assessment", "DIN/TS 18599:2025-10 — Energetische Bewertung"),
+                                color=P_CYAN, value_size=LABEL_FONT_SIZE, width=LAW_W))
 
     @staticmethod
     def _topic(word, symbol):
@@ -643,72 +712,101 @@ class Beat1_GEGundNormen(Scene):
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
         self.play(FadeIn(caption), run_time=0.3)
 
-        law = self._law_card().scale(1.1).move_to(np.array([0.0, 0.3, 0.0]))
-        self.play(FadeIn(law, shift=DOWN * 0.15), run_time=1.4)
+        floor = CHART_ORIGIN[1]
+        home = detail_house_windows(house_section(np.array([2.45, floor + 1.32 * HOUSE_S, 0.0]), HOUSE_S))
+        _ground(home)
+        furnished = furnish_house(home)
+        people = furnished["group"]
+        y_mid, x_out, x_right = float(home["level_1"].get_center()[1]), float(home["bottom_left"][0]), float(home["bottom_right"][0])
+        balance = _loss_arrows([(np.array([x, y_mid + dy, 0.0]), np.array([side, 0.0, 0.0])) for x, side in ((x_out, -1.0), (x_right, 1.0)) for dy in ((-0.24,) if side < 0 else (-0.5, 0.5))], lambda: 0.5, reach=0.6)
+        warm = glow(home, [warm_top(piece) for piece in furnished["pieces"]], reach=0.34)
+        law = self._law_card().move_to(np.array([LAW_X, 1.35, 0.0]))
+        self.play(Create(home["group"]), run_time=1.4)
+        self.play(FadeIn(people), run_time=0.8)
+        self.add(warm)
+        self.play(FadeIn(balance), run_time=0.8)
+        self.wait(0.4)
+        self.play(FadeIn(law, shift=DOWN * 0.15), run_time=1.2)
         hold_for(self, self.NARRATION, "intro", used=self.renderer.time - t0)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "geg"))
-        goal = note_line(tr("Goal: limit the primary energy demand", "Ziel: den Primärenergiebedarf begrenzen"), color=P_PRIMARY)
-        self.play(law.animate.move_to(np.array([-2.6, 1.0, 0.0])), FadeIn(goal), run_time=1.4)
+        goal = body_text(tr("Goal: limit the primary energy demand", "Ziel: den Primärenergiebedarf begrenzen"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
+        goal.move_to(np.array([LAW_X, 0.45, 0.0]))
+        self.play(border_pulse(law), run_time=1.6)
+        self.wait(5.0)
+        self.play(FadeIn(goal, shift=DOWN * 0.1), run_time=0.8)
         hold_for(self, self.NARRATION, "geg")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "grenze"))
-        gauge = _gauge(r"Q_P", color=P_PRIMARY, length=2.2, thickness=0.5)
-        gauge["group"][0].move_to(np.array([3.0, -0.2, 0.0]))
+        gauge = _gauge(r"Q_P", color=P_PRIMARY, length=2.8, thickness=0.6)
+        gauge["group"][0].move_to(np.array([5.3, floor + 1.4, 0.0]))
         gauge["fill"].move_to(gauge["track"].get_center())
         gauge["tag"].next_to(gauge["track"], UP, buff=0.16)
         cap_y = gauge["track"].get_bottom()[1] + 0.04 + 0.8 * gauge["span"]
-        cap_line = DashedLine(np.array([3.0 - 0.45, cap_y, 0.0]), np.array([3.0 + 0.45, cap_y, 0.0]),
+        cap_line = DashedLine(np.array([5.3 - 0.45, cap_y, 0.0]), np.array([5.3 + 0.45, cap_y, 0.0]),
                               color=P_RED, stroke_width=3)
+        cap_name = body_text("max.", font_size=LABEL_FONT_SIZE, color=P_RED).next_to(cap_line, RIGHT, buff=0.1)
         self.play(Create(gauge["track"]), FadeIn(gauge["tag"]), FadeIn(gauge["fill"]), run_time=1.4)
-        self.play(Create(cap_line), run_time=1.2)
-        self.play(Indicate(cap_line, color=P_RED, scale_factor=1.15), run_time=1.0)
+        self.wait(2.0)
+        self.play(Create(cap_line), FadeIn(cap_name), run_time=1.2)
+        self.play(Indicate(VGroup(cap_line, cap_name), color=P_WHITE, scale_factor=1.0), run_time=1.0)
         hold_for(self, self.NARRATION, "grenze")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "offen"))
-        unknown = body_text("?", font_size=72, color=P_ORANGE).move_to(np.array([4.4, -0.2, 0.0]))
+        unknown = body_text("?", font_size=52, color=P_ORANGE).move_to(gauge["track"].get_center() + DOWN * 0.35)
         self.play(FadeIn(unknown, scale=0.6), run_time=1.2)
-        self.play(Indicate(unknown, color=P_ORANGE, scale_factor=1.2), run_time=1.0)
+        self.play(Indicate(unknown, color=P_ORANGE, scale_factor=1.15), run_time=1.0)
         hold_for(self, self.NARRATION, "offen")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "din"))
-        method = self._method_card().scale(1.1).move_to(np.array([-2.6, -0.7, 0.0]))
+        method = self._method_card().move_to(np.array([LAW_X, -0.55, 0.0]))
         link = Arrow(law.get_bottom(), method.get_top(), buff=0.10, color=P_WHITE, stroke_width=3,
                      max_tip_length_to_length_ratio=0.22)
-        self.play(FadeOut(unknown), FadeOut(goal), run_time=0.6)
+        self.play(FadeOut(goal), run_time=0.6)
+        self.wait(2.2)
         self.play(GrowArrow(link), FadeIn(method, shift=DOWN * 0.15), run_time=1.4)
         hold_for(self, self.NARRATION, "din")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "methode"))
-        revision = note_line(tr("The standard series was revised in 10/2025 as DIN/TS 18599:2025-10.", "Die Normenreihe wurde 10/2025 als DIN/TS 18599:2025-10 überarbeitet."), color=P_PRIMARY)
-        compute = Arrow(method.get_right(), gauge["track"].get_left() + LEFT * 0.05, buff=0.08, color=P_CYAN,
-                        stroke_width=3, max_tip_length_to_length_ratio=0.12)
-        self.play(GrowArrow(compute), FadeIn(revision), run_time=1.2)
+        revision = note_line(tr("The standard series was revised in 10/2025 as DIN/TS 18599:2025-10.", "Die Normenreihe wurde 10/2025 als DIN/TS 18599:2025-10 überarbeitet."), color=P_CYAN, y=NOTE_Y)
+        reach = np.array([method.get_right()[0], method[0].get_bottom()[1] + 0.25, 0.0])
+        compute = Arrow(reach, np.array([float(home["bottom_left"][0]), reach[1], 0.0]), buff=0.08, color=P_CYAN,
+                        stroke_width=3, max_tip_length_to_length_ratio=0.2)
+        result = Arrow(np.array([float(home["bottom_right"][0]), reach[1], 0.0]), np.array([float(gauge["track"].get_left()[0]), reach[1], 0.0]), buff=0.08,
+                       color=P_CYAN, stroke_width=3, max_tip_length_to_length_ratio=0.2)
+        self.wait(2.2)
+        self.play(FadeOut(unknown), GrowArrow(compute), run_time=0.9)
+        self.play(GrowArrow(result), run_time=0.7)
         self.play(gauge["tracker"].animate.set_value(0.62), run_time=2.4)
+        self.play(FadeIn(revision), run_time=0.8)
         hold_for(self, self.NARRATION, "methode")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "nachbarn"))
-        self.play(FadeOut(law), FadeOut(link), FadeOut(compute), FadeOut(gauge["track"]), FadeOut(gauge["fill"]),
-                  FadeOut(gauge["tag"]), FadeOut(cap_line), FadeOut(revision), run_time=0.8)
-        self.play(method.animate.move_to(np.array([0.0, 1.2, 0.0])), run_time=1.2)
+        self.remove(warm)
+        self.play(*[FadeOut(m) for m in (balance, law, link, compute, result, home["group"], people, gauge["track"], gauge["fill"],
+                                         gauge["tag"], cap_line, cap_name, revision)], run_time=0.8)
+        self.play(method.animate.move_to(np.array([0.0, 1.75, 0.0])), run_time=1.2)
+        size = (3.9, 2.35)
+        cold = thermometer_glyph(ORIGIN, height=0.95, color=LOSS_BLUE, level=0.12)
+        hot = thermometer_glyph(ORIGIN, height=0.95, color=P_RED, level=0.85)
+        for glyph in (cold, hot):
+            glyph["column"].clear_updaters()
+        glare = sun_glyph(ORIGIN).scale_to_fit_height(0.95)
+        cards = VGroup(
+            self._norm_card([self._topic(tr("Heating load", "Heizlast"), r"\dot{Q}_{H}")], "DIN EN 12831-1:2017-09", VGroup(cold["group"], cold["column"]), LOSS_BLUE, size),
+            self._norm_card([self._topic(tr("Cooling load", "Kühllast"), r"\dot{Q}_{C}")], "VDI 2078:2015-06", VGroup(hot["group"], hot["column"]), P_RED, size),
+            self._norm_card([tr("Summer thermal protection", "Sommerlicher Wärmeschutz")], "DIN 4108-2:2026-05", glare, SOLAR_YELLOW, size),
+        ).arrange(RIGHT, buff=0.35)
+        cards.move_to(np.array([0.0, -0.75, 0.0]))
+        places = VGroup(*[card[0].copy().set_fill(opacity=0.0).set_stroke(opacity=0.35) for card in cards])
+        self.play(LaggedStart(*[FadeIn(place) for place in places], lag_ratio=0.3), run_time=1.4)
         hold_for(self, self.NARRATION, "nachbarn")
 
-        size = (3.6, 1.5)
-        cards = VGroup(
-            self._norm_card([self._topic(tr("Heating load", "Heizlast"), r"\dot{Q}_{H}")], "DIN EN 12831-1:2017-09", LOSS_BLUE, size),
-            self._norm_card([self._topic(tr("Cooling load", "Kühllast"), r"\dot{Q}_{C}")], "VDI 2078:2015-06", P_RED, size),
-            self._norm_card([tr("Summer", "Sommerlicher"), tr("thermal protection", "Wärmeschutz")], "DIN 4108-2:2026-05", SOLAR_YELLOW, size),
-        ).arrange(RIGHT, buff=0.35)
-        cards.move_to(np.array([0.0, -1.1, 0.0]))
-        spokes = VGroup(*[
-            Arrow(method.get_bottom() + DOWN * 0.0, c.get_top(), buff=0.10, color=P_WHITE, stroke_width=2,
-                  stroke_opacity=0.7, max_tip_length_to_length_ratio=0.18)
-            for c in cards
-        ])
-        for key, card, spoke in zip(("heizlast", "kuehllast", "sommer"), cards, spokes):
+        for key, card in zip(("heizlast", "kuehllast", "sommer"), cards):
             caption = swap_caption(self, caption, subtitle_text(self.NARRATION, key))
-            self.play(GrowArrow(spoke), FadeIn(card, shift=DOWN * 0.12), run_time=1.4)
-            self.play(Indicate(card, color=card[0].get_color(), scale_factor=1.06), run_time=1.0)
+            self.play(FadeIn(card), run_time=1.4)
+            self.wait(1.6)
+            self.play(Indicate(card[1][1][1], color=P_WHITE, scale_factor=1.0), run_time=1.0)
             hold_for(self, self.NARRATION, key)
 
         _wrap_up(self, keep=[subtitle, din], run_time=0.6)
@@ -721,48 +819,49 @@ class Beat1_GEGundNormen(Scene):
 class Beat2_Monatsbilanz(Scene):
     NARRATION = [
         ("intro",
-         r"The standard balances month by month.",
-         r"Die Norm bilanziert Monat für Monat."),
+         "So how does the standard proceed? It sets up the balance for every single month, from January to December.",
+         "Wie geht die Norm nun vor? Sie stellt die Bilanz für jeden Monat einzeln auf, von Januar bis Dezember."),
         ("warum",
-         r"Here is why an annual average would be wrong.",
-         r"Hier ist der Grund, warum ein Jahresmittel falsch wäre."),
+         "Why is one mean value for the year not enough? Then every month would be the same, although the weather keeps changing. That would be wrong.",
+         "Warum genügt kein Mittelwert für das ganze Jahr? Dann wäre jeder Monat gleich, obwohl sich das Wetter draußen ständig ändert. Das wäre falsch."),
         ("verluste",
-         r"These are the monthly losses $Q_l$.",
-         r"Das sind die monatlichen Verluste $Q_l$."),
+         "If we calculate month by month, it looks different. The losses $Q_l$ follow the outdoor temperature: the colder it is, the higher the bar.",
+         "Rechnen wir Monat für Monat, sieht es anders aus. Die Verluste $Q_l$ folgen der Außentemperatur: Je kälter es ist, desto höher wird der Balken."),
         ("winter",
-         r"They are high in winter and small in summer, following the outdoor temperature.",
-         r"Im Winter sind sie hoch, im Sommer klein — sie folgen der Außentemperatur."),
+         "In winter, from December to February, they are therefore high. In summer, from June to August, they stay small.",
+         "Im Winter, von Dezember bis Februar, sind sie deshalb hoch. Im Sommer, von Juni bis August, bleiben sie klein."),
         ("gewinne",
-         r"First the available gains $Q_g$ from sun and internal loads.",
-         r"Zuerst die verfügbaren Gewinne $Q_g$ aus Sonne und internen Lasten."),
+         "Next to each loss we place the gains $Q_g$ from sun and internal loads. They are low in winter and grow far beyond the losses in summer.",
+         "Dazu kommen Gewinne $Q_g$ aus Sonne und internen Lasten. Im Winter sind sie niedrig, im Sommer wachsen sie weit über die Verluste hinaus."),
         ("nutzbar",
-         r"Only part of them is usable — the utilisation factor $\eta$ says how much.",
-         r"Nur ein Teil davon ist nutzbar — der Ausnutzungsgrad $\eta$ sagt, wie viel."),
+         r"Only a part of them is usable, and how much, the utilisation factor $\eta$ tells us. In winter it is almost one, in summer it drops sharply.",
+         r"Nur ein Teil davon ist nutzbar, und wie viel, sagt der Ausnutzungsgrad $\eta$. Im Winter ist er fast eins, im Sommer fällt er stark ab."),
         ("deckt",
-         r"Where green covers blue, sun and internal loads already pay the bill.",
-         r"Wo Grün das Blau deckt, zahlen Sonne und interne Lasten schon die Rechnung."),
+         "Where green covers the blue, sun and internal loads have already paid the bill.",
+         "Wo Grün das Blau deckt, haben Sonne und interne Lasten die Rechnung schon bezahlt."),
         ("rest",
-         r"Only the red remainder $Q_h$ has to be heated.",
-         r"Nur der rote Rest $Q_h$ muss beheizt werden."),
+         "Above it a red rest remains in winter, the heating demand $Q_h$. Only this is what we have to heat, month by month.",
+         "Darüber bleibt im Winter ein roter Rest, der Heizwärmebedarf $Q_h$. Nur ihn müssen wir beheizen, Monat für Monat."),
         ("sommer",
-         r"In summer there is no heating remainder.",
-         r"Im Sommer bleibt kein Heizrest."),
+         "In summer no heating rest remains, because there the gains are sufficient.",
+         "Im Sommer bleibt kein Heizrest, denn dort reichen die Gewinne aus."),
         ("ungenutzt",
-         r"Those unused gains sit in the cooling balance instead of paying January.",
-         r"Ungenutzte Gewinne gehören in die Kühlbilanz, nicht in den Januar."),
+         "What remains unused of the gains belongs in the cooling balance and not in January.",
+         "Was von den Gewinnen ungenutzt bleibt, gehört in die Kühlbilanz und nicht in den Januar."),
         ("jahr",
-         r"An annual average would credit that summer surplus against January.",
-         r"Ein Jahresmittel würde diesen Sommerüberschuss dem Januar gutschreiben."),
+         "But an annual mean would do exactly that: it would credit the summer surplus to January.",
+         "Ein Jahresmittel würde aber genau das tun: Es würde dem Januar den Überschuss aus dem Sommer gutschreiben."),
         ("klein",
-         r"The demand would then look far too small.",
-         r"Der Bedarf erschiene dann viel zu klein."),
+         "The red rest would shrink, and the demand would appear far too small.",
+         "Der rote Rest würde schrumpfen, und der Bedarf erschiene viel zu klein."),
         ("summe",
-         r"So the annual heating demand is the sum of twelve separate monthly balances, never one averaged one.",
-         r"Der Jahresheizwärmebedarf ist deshalb die Summe von zwölf getrennten Monatsbilanzen, nie eine gemittelte."),
+         "That is why we balance twelve months separately. Only their sum is the annual heating demand, never a mean value.",
+         "Deshalb bilanzieren wir zwölf Monate getrennt. Erst ihre Summe ist der Jahresheizwärmebedarf, niemals ein Mittelwert."),
         ("formel",
-         r"In formula form: for each month the losses $Q_l$ minus the usable gains $\eta \cdot Q_g$, added up.",
-         r"Als Formel: je Monat Verluste $Q_l$ minus nutzbare Gewinne $\eta \cdot Q_g$, aufsummiert."),
+         r"So the annual demand is a sum over twelve months: each time the losses $Q_l$, and from them we subtract the usable gains $\eta \cdot Q_g$.",
+         r"Der Jahresbedarf ist also eine Summe über zwölf Monate: jedes Mal die Verluste $Q_l$, und davon ziehen wir die nutzbaren Gewinne $\eta \cdot Q_g$ ab."),
     ]
+    TOPIC_ENDS = ("warum", "nutzbar", "klein")
 
     def construct(self):
         apply_scene_style(self)
@@ -787,26 +886,41 @@ class Beat2_Monatsbilanz(Scene):
             ("src", SOLAR_YELLOW, r"Q_{g}", True),
             ("use", ETA_GREEN, r"\eta\cdot Q_{g}", True),
             ("rest", DEMAND_RED, r"Q_h", True),
-            ("unused", P_TEAL, tr(r"=unused", r"=ungenutzt"), True),
-        ], dx=CENTER_DX)
+            ("unused", SURPLUS_TAN, tr(r"=unused", r"=ungenutzt"), True),
+        ], dx=CENTER_DX, instead={"unused": "src"})
         frame = [chart["group"], chart["months"], *legend.values()]
+        lanes = chart["lanes"]
+        chart["group"].remove(lanes)
+        schematic = body_text(tr("schematic diagram", "schematische Darstellung"), font_size=LABEL_FONT_SIZE - 4, color=P_PRIMARY)
+        chart["group"].add(schematic.next_to(chart["unit"], UP, buff=0.1, aligned_edge=LEFT))
 
-        self.play(Create(chart["group"]), FadeIn(chart["months"]), run_time=1.8, rate_func=smooth)
+        self.play(Create(chart["group"]), run_time=1.8, rate_func=smooth)
+        lanes.set_fill(opacity=0.0)
+        light = lambda lane, alpha: lane.set_fill(opacity=LANE_OPACITY * min(1.0, 2.0 * alpha) + 0.3 * there_and_back(alpha))
+        self.play(LaggedStart(*[AnimationGroup(UpdateFromAlphaFunc(lane, light, introducer=True), FadeIn(letter)) for lane, letter in zip(lanes, chart["months"])], lag_ratio=0.35), run_time=3.6)
+        chart["group"].add_to_back(lanes)
+        self.add(chart["group"], chart["months"])
         hold_for(self, self.NARRATION, "intro", used=self.renderer.time - t0)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "warum"))
-        _enter_house(self, st, 1.6, extra=_slide(self, chart, frame, -CENTER_DX))
-        _enter_therm(self, st, 1.0, extra=[FadeIn(dial)])
+        self.play(*_slide(self, chart, frame, -CENTER_DX), run_time=1.0)
+        _enter_house(self, st, 1.0)
+        _enter_therm(self, st, 0.8, extra=[FadeIn(dial)])
+        mean_loss = sum(LOSS_SHAPE) / 12
+        flat = VGroup(*[_cell(chart, i, 0, 0.0, mean_loss, P_WHITE, opacity=0.24) for i in range(12)])
+        flat_tag = body_text(tr("Annual average: every month alike", "Jahresmittel: jeder Monat gleich"), font_size=LABEL_FONT_SIZE, color=P_WHITE)
+        flat_tag.move_to(chart["pt"](0.5, mean_loss * CHART_Y_SCALE) + UP * 0.25)
         self.add(driver, hand)
-        self.play(month.animate.set_value(12.0), run_time=4.5, rate_func=smooth)
+        self.play(LaggedStart(*[GrowFromEdge(bar, DOWN) for bar in flat], lag_ratio=0.08), FadeIn(flat_tag), run_time=1.4)
+        self.play(month.animate.set_value(12.0), run_time=3.2, rate_func=smooth)
         hold_for(self, self.NARRATION, "warum")
 
         base = month.get_value()
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "verluste"))
         sink = _layer(chart, month, base, [(0.0, v) for v in LOSS_SHAPE], side=-1, color=LOSS_BLUE, fill=False, stroke=2.0)
         cursor = _cursor(chart, month, base)
+        self.play(FadeOut(flat), FadeOut(flat_tag), lvl["k"].animate.set_value(1.0), FadeIn(legend["sink"]), run_time=1.2, rate_func=smooth)
         self.add(sink, cursor)
-        self.play(lvl["k"].animate.set_value(1.0), FadeIn(legend["sink"]), run_time=1.2, rate_func=smooth)
         self.play(month.animate.set_value(base + 12), run_time=6.5, rate_func=linear)
         sink.clear_updaters()
         self.remove(cursor)
@@ -815,8 +929,10 @@ class Beat2_Monatsbilanz(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "winter"))
         self.remove(driver)
         cells = list(sink)
-        self.play(BarPulse(VGroup(cells[11], cells[0], cells[1]), color=LOSS_BLUE, scale_factor=1.12), run_time=1.8)
-        self.play(BarPulse(VGroup(cells[5], cells[6], cells[7]), color=LOSS_BLUE, scale_factor=1.12),
+        self.wait(0.6)
+        self.play(BarPulse(VGroup(cells[11], cells[0], cells[1]), color=LOSS_BLUE), run_time=1.8)
+        self.wait(1.4)
+        self.play(BarPulse(VGroup(cells[5], cells[6], cells[7]), color=LOSS_BLUE),
                   lvl["loss"].animate.set_value(0.2), therm["level"].animate.set_value(_theta_norm(THETA_E[6])),
                   run_time=2.0)
         self.play(lvl["loss"].animate.set_value(0.0), run_time=1.2)
@@ -827,35 +943,36 @@ class Beat2_Monatsbilanz(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "gewinne"))
         therm["column"].clear_updaters()
         lvl["sk"].set_value(1.0)
-        lvl["sun"].set_value(1.0)
-        self.play(FadeOut(therm["group"]), FadeOut(therm["column"]), run_time=1.0, rate_func=smooth)
+        lvl["sun"].set_value(_catmull(IRRADIATION, 0.0) / IRRADIATION_PEAK)
+        lvl["sky"].set_value(_season(0.0))
+        self.play(FadeOut(therm["group"]), FadeOut(therm["column"]), run_time=0.6, rate_func=smooth)
         _enter_sun(self, st)
         src = _layer(chart, month, base, [(0.0, v) for v in GAIN_SHAPE], side=1, color=SOLAR_YELLOW, opacity=0.6)
         cursor = _cursor(chart, month, base)
         self.add(src, cursor, driver)
-        self.play(month.animate.set_value(base + 12), FadeIn(legend["src"]), *_warm(st, 7.0), run_time=7.0,
-                  rate_func=linear)
+        self.play(FadeIn(legend["src"]), run_time=0.6)
+        self.play(month.animate.set_value(base + 12), run_time=5.0, rate_func=linear)
         src.clear_updaters()
         self.remove(cursor)
-        hold_for(self, self.NARRATION, "gewinne", during=lambda rt: _warm(st, rt))
+        hold_for(self, self.NARRATION, "gewinne")
 
         base = month.get_value()
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "nutzbar"))
         use_src = _layer(chart, month, base, [(0.0, v) for v in USABLE_SHAPE], side=1, color=ETA_GREEN, opacity=0.95)
         use_snk = _layer(chart, month, base, [(0.0, v) for v in USABLE_SHAPE], side=-1, color=ETA_GREEN, opacity=0.95)
         cursor = _cursor(chart, month, base)
-        eta = _gauge(r"\eta", color=ETA_GREEN, length=1.9, thickness=0.30)
-        eta["group"][0].move_to(np.array([6.1, -0.10, 0.0]))
+        eta = _gauge(r"\eta", color=ETA_GREEN, length=2.6, thickness=0.30)
+        eta["group"][0].move_to(np.array([6.1, CHART_ORIGIN[1] + 1.3, 0.0]))
         eta["fill"].move_to(eta["track"].get_center())
         eta["tag"].next_to(eta["track"], UP, buff=0.14)
         eta["fill"].add_updater(lambda _f: eta["tracker"].set_value(lvl["eta"].get_value()))
         self.add(use_src, use_snk, cursor)
         self.play(FadeIn(eta["track"]), FadeIn(eta["fill"]), FadeIn(eta["tag"]), FadeIn(legend["use"]), run_time=1.4, rate_func=smooth)
-        self.play(month.animate.set_value(base + 12), *_warm(st, 7.0), run_time=7.0, rate_func=linear)
+        self.play(month.animate.set_value(base + 12), run_time=7.0, rate_func=linear)
         for layer in (use_src, use_snk):
             layer.clear_updaters()
         self.remove(cursor)
-        hold_for(self, self.NARRATION, "nutzbar", during=lambda rt: _warm(st, rt))
+        hold_for(self, self.NARRATION, "nutzbar")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "deckt"))
         self.remove(driver)
@@ -863,7 +980,7 @@ class Beat2_Monatsbilanz(Scene):
         _leave_stage(self, st, eta["track"], eta["fill"], eta["tag"], dial, hand,
                      anims=_slide(self, chart, [*frame, sink, src, use_src, use_snk], CENTER_DX), run_time=1.8)
         summer_pairs = VGroup(*[m[i] for m in (sink, use_snk) for i in range(4, 9)])
-        self.play(BarPulse(summer_pairs, color=ETA_GREEN, scale_factor=1.06), run_time=2.0)
+        self.play(BarPulse(summer_pairs, color=ETA_GREEN), run_time=2.0)
         hold_for(self, self.NARRATION, "deckt")
 
         base = month.get_value()
@@ -871,72 +988,88 @@ class Beat2_Monatsbilanz(Scene):
         rest = _layer(chart, month, base, [(USABLE_SHAPE[i], LOSS_SHAPE[i]) if i in REST_MONTHS else None
                                            for i in range(12)], side=-1, color=DEMAND_RED, opacity=0.92)
         cursor = _cursor(chart, month, base)
-        sink.set_z_index(0)
+        sink.set_z_index(3)
+        for cell in sink:
+            cell.set_fill(opacity=0.0)
         use_snk.set_z_index(1)
         rest.set_z_index(2)
+        self.play(FadeIn(legend["rest"]), run_time=0.5)
         self.add(rest, cursor)
-        self.play(month.animate.set_value(base + 12), FadeIn(legend["rest"]), run_time=6.0, rate_func=linear)
+        self.play(month.animate.set_value(base + 12), run_time=6.0, rate_func=linear)
         rest.clear_updaters()
         self.remove(cursor)
         hold_for(self, self.NARRATION, "rest")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "sommer"))
         dry = [i for i in range(12) if i not in REST_MONTHS]
-        half = max(SUB_DX + SUB_W / 2, 0.21)
-        pad = (half + CHART_BAR_INSET) / CHART_W
-        inner = 1.0 - 2.0 * pad
-        lo_pt = chart["pt"](pad + inner * dry[0] / 12, 0.0)
-        hi_pt = chart["pt"](pad + inner * (dry[-1] + 1) / 12, CHART_Y_SCALE)
+        lo_pt = chart["pt"](_month_fx(dry[0]), 0.0)
+        hi_pt = chart["pt"](_month_fx(dry[-1] + 1), CHART_Y_SCALE)
         zone = Rectangle(width=hi_pt[0] - lo_pt[0], height=hi_pt[1] - lo_pt[1], color=P_TEAL, stroke_width=1.6,
                          stroke_opacity=0.55, fill_color=P_TEAL, fill_opacity=0.06).move_to((lo_pt + hi_pt) / 2)
         zone.set_z_index(-1)
         none_tag = body_text(tr("no residual heating", "kein Heizrest"), font_size=LABEL_FONT_SIZE, color=P_TEAL).move_to(
-            chart["pt"](pad + inner * (dry[0] + dry[-1] + 1) / 24, CHART_Y_SCALE + 0.06))
+            chart["pt"](_month_fx((dry[0] + dry[-1] + 1) / 2), CHART_Y_SCALE + 0.06))
         self.play(FadeIn(zone), FadeIn(none_tag), run_time=1.8, rate_func=smooth)
         hold_for(self, self.NARRATION, "sommer")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "ungenutzt"))
-        unused = VGroup(*[_cell(chart, i, 1, USABLE_SHAPE[i], GAIN_SHAPE[i], P_TEAL, opacity=0.78)
-                          for i in range(12) if UNUSED_SHAPE[i] > 0.02])
-        unused.set_z_index(1)
+        idle = [i for i in range(12) if UNUSED_SHAPE[i] > 0.02]
+        surplus = lambda: VGroup(*[_cell(chart, i, 1, USABLE_SHAPE[i], GAIN_SHAPE[i], SURPLUS_TAN, opacity=0.8) for i in idle]).set_z_index(1)
+        unused = surplus()
         use_src.set_z_index(2)
-        self.play(FadeOut(src), FadeIn(unused), FadeIn(legend["unused"]), run_time=1.8, rate_func=smooth)
+        cool_tag = body_text(tr("counts for cooling", "zählt zur Kühlbilanz"), font_size=LABEL_FONT_SIZE, color=SURPLUS_TAN).move_to(none_tag)
+        self.play(FadeOut(zone), FadeOut(none_tag), FadeOut(legend["src"]), run_time=0.6)
+        self.play(FadeOut(src), FadeIn(unused), FadeIn(legend["unused"]), FadeIn(cool_tag), run_time=1.8, rate_func=smooth)
+        self.play(BarPulse(unused, color=SURPLUS_TAN), run_time=1.6)
         hold_for(self, self.NARRATION, "ungenutzt")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "jahr"))
-        warn = note_line(tr("Summer surplus does not count for the heating balance.", "Sommerüberschuss zählt nicht für die Heizbilanz."), color=P_RED)
-        rest_cells = list(rest)
-        credit = 1.04 / sum(REST_SHAPE)
-        shrunk = VGroup(*[_cell(chart, i, -1, USABLE_SHAPE[i], USABLE_SHAPE[i] + REST_SHAPE[i] * credit, DEMAND_RED,
+        kept = max(0.0, sum(REST_SHAPE) - sum(UNUSED_SHAPE)) / sum(REST_SHAPE)
+        shrunk = VGroup(*[_cell(chart, i, -1, USABLE_SHAPE[i], USABLE_SHAPE[i] + REST_SHAPE[i] * kept, DEMAND_RED,
                                 opacity=0.92) for i in REST_MONTHS])
-        surplus = [i for i in range(12) if UNUSED_SHAPE[i] > 0.1]
-        winter = [0, 11, 1, 10, 2, 9]
-        unused_by_month = {i: cell for i, cell in zip(
-            [i for i in range(12) if UNUSED_SHAPE[i] > 0.02], unused)}
-        chunks = VGroup(*[unused_by_month[i] for i in surplus if i in unused_by_month])
-        targets = [rest_cells[REST_MONTHS.index(j)].get_top() for j in winter[:len(chunks)]]
-        self.play(FadeOut(zone), FadeOut(none_tag), FadeIn(warn), run_time=1.6, rate_func=smooth)
-        self.play(*[c.animate.move_to(t).scale(0.25).set_opacity(0.0) for c, t in zip(chunks, targets)],
-                  run_time=2.6, rate_func=smooth)
+        credit = [_cell(chart, i, -1, USABLE_SHAPE[i] + REST_SHAPE[i] * kept, LOSS_SHAPE[i], SURPLUS_TAN, opacity=1.0)
+                  for i in REST_MONTHS]
+        for block in credit:
+            block.set_z_index(4)
+        unused.set_z_index(4)
+        order = sorted(range(len(idle)), key=lambda k: idle[k])
+        late = sorted(range(len(credit)), key=lambda k: (REST_MONTHS[k] + 6) % 12)
+        landing = {k: credit[late[len(late) - 1 - j]] for j, k in enumerate(order)}
+        extra = VGroup(*[block for block in credit if all(block is not used for used in landing.values())])
+        summer = dict(zip(range(len(idle)), list(unused)))
+        self.play(FadeOut(cool_tag), run_time=0.5)
+        self.wait(1.4)
+        self.play(LaggedStart(*[_credit(summer[k], landing[k]) for k in order], lag_ratio=0.12), run_time=3.4)
+        self.play(FadeIn(extra), run_time=0.5)
         hold_for(self, self.NARRATION, "jahr")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "klein"))
-        wrong = cross_mark(P_RED, 0.28).move_to(chart["pt"](0.42, 0.78))
-        self.play(stage.transition("demand.regulations.balance.rest-shrinks-by-credit", source=rest, target=shrunk), run_time=2.2)
-        self.play(FadeIn(wrong, scale=0.6), run_time=1.0, rate_func=smooth)
+        wrong = VGroup(cross_mark(P_RED, 0.24), body_text(tr("far too small", "viel zu klein"), font_size=BODY_FONT_SIZE, color=P_RED)).arrange(RIGHT, buff=0.2)
+        wrong.move_to(chart["pt"](_month_fx(6.5), 0.55))
+        self.play(stage.transition("demand.regulations.balance.rest-shrinks-by-credit", source=rest, target=shrunk), run_time=1.6)
+        self.play(*[FadeOut(block) for block in landing.values()], FadeOut(extra), FadeOut(legend["unused"]), run_time=1.0)
+        self.play(FadeIn(wrong, scale=0.8), run_time=0.8, rate_func=smooth)
         hold_for(self, self.NARRATION, "klein")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "summe"))
         full = VGroup(*[_cell(chart, i, -1, USABLE_SHAPE[i], LOSS_SHAPE[i], DEMAND_RED, opacity=0.92)
-                        for i in REST_MONTHS])
+                        for i in REST_MONTHS]).set_z_index(2)
+        months_rest = VGroup(*[_cell(chart, i, -1, USABLE_SHAPE[i], LOSS_SHAPE[i], DEMAND_RED, opacity=0.4)
+                               for i in REST_MONTHS]).set_z_index(2)
+        unused = surplus()
         bar_x = 6.1 + CENTER_DX
         bar = stacked_bar([(None, REST_SHAPE[i], DEMAND_RED) for i in REST_MONTHS],
                           base=np.array([bar_x, CHART_ORIGIN[1], 0.0]),
-                          width=0.5, unit=0.5)
-        total = math_label(r"Q_{h,a}", size=BODY_FONT_SIZE, color=DEMAND_RED).next_to(bar["top"], UP, buff=0.16)
-        self.play(FadeOut(wrong), FadeOut(warn), stage.transition("demand.regulations.balance.rest-restores-full", source=shrunk, target=full), run_time=1.4)
-        self.play(stage.transition("demand.regulations.balance.months-into-annual-bar", source=full, target=bar["bars"]),
-                  FadeIn(total), run_time=2.4)
+                          width=0.6, unit=0.6)
+        total = VGroup(math_label(r"Q_{h,a}", size=BODY_FONT_SIZE, color=DEMAND_RED), math_label(rf"\approx {label_number(ANNUAL_DEMAND)}\,\mathrm{{kWh/a}}", size=LABEL_FONT_SIZE, color=DEMAND_RED)).arrange(DOWN, buff=0.12)
+        total.next_to(bar["top"], UP, buff=0.14)
+        own_scale = body_text(tr("own scale", "eigener Maßstab"), font_size=LABEL_FONT_SIZE - 4, color=P_PRIMARY).move_to(np.array([bar_x, CHART_ORIGIN[1] - 0.28, 0.0]))
+        self.play(FadeOut(wrong), run_time=0.4)
+        self.play(FadeIn(unused), FadeIn(legend["unused"]), stage.transition("demand.regulations.balance.rest-restores-full", source=shrunk, target=full), run_time=1.4)
+        self.wait(0.8)
+        self.play(in_place(stage.transition("demand.regulations.balance.months-into-annual-bar", source=full, target=bar["bars"])),
+                  FadeIn(VGroup(total, own_scale), rate_func=lambda t: smooth(max(0.0, 3.0 * t - 2.0))), run_time=3.2)
+        self.play(FadeIn(months_rest), run_time=0.6)
         hold_for(self, self.NARRATION, "summe")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "formel"))
@@ -946,19 +1079,17 @@ class Beat2_Monatsbilanz(Scene):
             (None, "(", P_WHITE), ("sink", r"Q_{l}", LOSS_BLUE), (None, "-", P_WHITE),
             ("eta", r"\eta", ETA_GREEN), (None, r"\cdot", P_WHITE), ("src", r"Q_{g}", SOLAR_YELLOW),
             (None, ")", P_WHITE), (None, r"\quad Q\;\mathrm{in}\;\frac{\mathrm{kWh}}{\mathrm{a}}", P_PRIMARY),
-        ], size=FORMULA_FONT_SIZE - 3, buff=0.12)
+        ], size=FORMULA_FONT_SIZE - 3, buff=0.2)
+        items["usable"] = VGroup(items["eta"], items["src"])
         self.play(Create(box), FadeIn(row), run_time=1.8, rate_func=smooth)
-        ring = highlight_param(items, "qh", color=P_ORANGE)
-        self.play(Create(ring), BarPulse(bar["bars"], color=DEMAND_RED, scale_factor=1.04), run_time=1.5)
-        ring2 = highlight_param(items, "sum", color=P_ORANGE)
-        self.play(stage.transition("demand.regulations.balance.ring-to-sum", source=ring, target=ring2), BarPulse(bar["bars"], color=P_ORANGE, scale_factor=1.04), run_time=1.5)
-        ring3 = highlight_param(items, "sink", color=P_ORANGE)
-        self.play(stage.transition("demand.regulations.balance.ring-to-sink", source=ring2, target=ring3), BarPulse(sink, color=LOSS_BLUE, scale_factor=1.08), run_time=1.5)
-        ring4 = highlight_param(items, "eta", color=P_ORANGE)
-        self.play(stage.transition("demand.regulations.balance.ring-to-eta", source=ring3, target=ring4), BarPulse(use_snk, color=ETA_GREEN, scale_factor=1.08), run_time=1.5)
-        hold_for(self, self.NARRATION, "formel")
+        rings = [highlight_param(items, key, color=P_ORANGE) for key in ("qh", "sum", "sink", "usable")]
+        self.play(Create(rings[0]), BarPulse(bar["bars"], color=DEMAND_RED), run_time=1.5)
+        self.play(in_place(stage.transition("demand.regulations.balance.ring-to-sum", source=rings[0], target=rings[1])), BarPulse(months_rest, color=DEMAND_RED), run_time=1.5)
+        self.play(in_place(stage.transition("demand.regulations.balance.ring-to-sink", source=rings[1], target=rings[2])), BarPulse(sink, color=LOSS_BLUE), run_time=1.5)
+        self.play(in_place(stage.transition("demand.regulations.balance.ring-to-eta", source=rings[2], target=rings[3])), BarPulse(use_snk, color=ETA_GREEN), run_time=1.5)
+        hold_for(self, self.NARRATION, "formel", min_wait=1.6)
 
-        self.play(FadeOut(box), FadeOut(row), FadeOut(ring4), run_time=0.8, rate_func=smooth)
+        self.play(FadeOut(box), FadeOut(row), FadeOut(rings[-1]), run_time=0.8, rate_func=smooth)
         _wrap_up(self, keep=[subtitle, din])
 
 #endregion
@@ -969,33 +1100,34 @@ class Beat2_Monatsbilanz(Scene):
 class Beat3_Klimadaten(Scene):
     NARRATION = [
         ("intro",
-         r"Every one of those twelve balances needs two inputs from outside the building: temperature and sun.",
-         r"Jede dieser zwölf Bilanzen braucht zwei Eingangsgrößen von außen: Temperatur und Sonne."),
+         "For each of these twelve balances we need two quantities from outside: the temperature and the sun.",
+         "Für jede dieser zwölf Bilanzen brauchen wir zwei Größen von draußen: die Temperatur und die Sonne."),
         ("temperatur",
-         r"The monthly mean outdoor temperature $\theta_e$ drives the losses.",
-         r"Die mittlere monatliche Außentemperatur $\theta_e$ treibt die Verluste."),
+         r"The mean outdoor temperature $\theta_e$ of each month drives the losses. From January it rises into summer, then it falls again.",
+         r"Die mittlere Außentemperatur $\theta_e$ jedes Monats treibt die Verluste. Vom Januar an steigt sie bis in den Sommer, dann fällt sie wieder."),
         ("delta",
-         r"It enters every transmission term through the temperature difference $\Delta\theta = \theta_i - \theta_e$ to the indoor temperature $\theta_i$.",
-         r"Sie geht über die Temperaturdifferenz $\Delta\theta = \theta_i - \theta_e$ zur Innentemperatur $\theta_i$ in jeden Transmissionsterm ein."),
+         r"What matters is its distance to the indoor temperature $\theta_i$. This difference $\Delta\theta = \theta_i - \theta_e$ enters every transmission term.",
+         r"Entscheidend ist ihr Abstand zur Innentemperatur $\theta_i$. Diese Differenz $\Delta\theta = \theta_i - \theta_e$ geht in jeden Transmissionsterm ein."),
         ("strahlung",
-         r"The monthly irradiation $I_s$ per orientation drives the solar gains.",
-         r"Die monatliche Einstrahlung $I_s$ je Orientierung treibt die solaren Gewinne."),
+         "The second quantity is the sun. The monthly irradiation $I_s$ drives the solar gains, and we need it for every orientation, here for south and for north.",
+         "Die zweite Größe ist die Sonne. Ihre monatliche Einstrahlung $I_s$ treibt die solaren Gewinne, und zwar je nach Orientierung, hier für Süd und für Nord."),
         ("orientierung",
-         r"That is why a south window counts more than a north one.",
-         r"Deshalb zählt ein Südfenster mehr als ein Nordfenster."),
+         r"That is why a south window counts more than a north window, which gets hardly any direct sun. In the heating period it is $270$ against $100\,\mathrm{kWh/m^2}$.",
+         r"Deshalb zählt ein Südfenster mehr als ein Nordfenster, das kaum direkte Sonne bekommt. In der Heizperiode sind es $270$ gegen $100\,\mathrm{kWh/m^2}$."),
         ("try",
-         r"Both come from the German weather service as a test reference year.",
-         r"Beides liefert der Deutsche Wetterdienst als Testreferenzjahr."),
+         "Temperature and radiation are supplied by the German Weather Service, as a test reference year.",
+         "Temperatur und Strahlung liefert uns der Deutsche Wetterdienst, und zwar als Testreferenzjahr."),
         ("zwoelf",
-         r"That is twelve synthetic but representative months.",
-         r"Das sind zwölf synthetische, aber repräsentative Monate."),
+         "Out of many measured years come twelve months that are synthetic, but representative.",
+         "Aus vielen gemessenen Jahren entstehen dabei zwölf Monate, die synthetisch sind, aber repräsentativ."),
         ("geg",
-         r"For certain proofs under the building energy law a standardised reference climate is fixed.",
-         r"Für bestimmte Nachweise nach dem Gebäudeenergiegesetz ist ein standardisiertes Referenzklima festgelegt."),
+         "For certain verifications under the Buildings Energy Act it is even laid down which climate applies: a standardised reference climate.",
+         "Für bestimmte Nachweise nach dem Gebäudeenergiegesetz ist sogar festgelegt, welches Klima gilt: ein standardisiertes Referenzklima."),
         ("potsdam",
-         r"The Potsdam reference climate zone plays the central role in it.",
-         r"Die Referenzklimazone Potsdam spielt dabei die zentrale Rolle."),
+         "The central role is played by the reference climate zone Potsdam.",
+         "Die zentrale Rolle spielt dabei die Referenzklimazone Potsdam."),
     ]
+    TOPIC_ENDS = ("intro", "delta", "orientierung")
 
     @staticmethod
     def _source_card():
@@ -1004,12 +1136,12 @@ class Beat3_Klimadaten(Scene):
     @staticmethod
     def _delta(chart, month, base, theta_fn):
         """🔺 Δθ between the indoor line and the outdoor curve at the year cursor."""
-        x = float(np.clip(month.get_value() - base, 0.0, 12.0)) / 12
-        lo_pt = chart["pt"](x, theta_fn(x * 12))
-        hi_pt = chart["pt"](x, _theta_norm(THETA_I))
+        x = float(np.clip(month.get_value() - base, 0.0, 12.0))
+        lo_pt = chart["pt"](_month_fx(x), theta_fn(x))
+        hi_pt = chart["pt"](_month_fx(x), _theta_norm(THETA_I))
         arrow = dim_arrow(lo_pt, hi_pt, P_ORANGE) if hi_pt[1] - lo_pt[1] > 0.3 else VGroup()
         tag = math_label(r"\Delta\theta", size=LABEL_FONT_SIZE, color=P_ORANGE)
-        tag.next_to(hi_pt, RIGHT, buff=0.12)
+        tag.next_to(hi_pt, RIGHT if x < 10.5 else LEFT, buff=0.12)
         tag.set_y(hi_pt[1] + 0.22)
         return VGroup(arrow, tag)
 
@@ -1031,34 +1163,38 @@ class Beat3_Klimadaten(Scene):
         theta_fn = lambda x: _theta_norm(_catmull(THETA_E, x))
         chart = _chart(r"\theta_e\;\mathrm{in}\;\mathrm{°C}", ticks=[(_theta_norm(v), str(v)) for v in (0, 10, 20)], color=P_BLUE)
         right = _right_axis(chart, r"I_s\;\mathrm{in}\;\mathrm{kWh/m^2}",
-                            [(v / IRRADIATION_FULL_KWH, str(v)) for v in (0, 100, 200)], SOLAR_YELLOW)
+                            [(v / IRRADIATION_FULL_KWH * CHART_Y_SCALE, str(v)) for v in (0, 100, 200)], SOLAR_YELLOW)
         dial, hand = _year_clock(month)
         driver = _drive(st, month)
-        theta_tag = math_label(r"\theta_e", size=BODY_FONT_SIZE, color=P_BLUE).move_to(np.array([THERMO_X, 0.82, 0.0]))
-        sun_tag = math_label(r"I_s", size=BODY_FONT_SIZE, color=SOLAR_YELLOW).move_to(np.array([-5.85, 1.82, 0.0]))
+        theta_tag = math_label(r"\theta_e", size=BODY_FONT_SIZE, color=P_BLUE).move_to(np.array([THERMO_X + 0.02, 0.80, 0.0]))
+        sun_tag = math_label(r"I_s", size=BODY_FONT_SIZE, color=SOLAR_YELLOW).move_to(np.array([SUN_C[0], SUN_C[1] + 0.58, 0.0]))
         lvl["sk"].set_value(1.0)
-        lvl["sun"].set_value(1.0)
+        lvl["sun"].set_value(_catmull(IRRADIATION, 0.0) / IRRADIATION_PEAK)
 
-        self.play(Create(chart["group"]), FadeIn(chart["months"]), FadeIn(dial), run_time=1.2)
-        self.add(hand)
-        _enter_therm(self, st, 1.2, extra=[FadeIn(theta_tag, shift=DOWN * 0.1)])
+        _enter_house(self, st, 1.4)
+        _enter_therm(self, st, 1.2, extra=[FadeIn(theta_tag, shift=DOWN * 0.1), Create(chart["group"]), FadeIn(chart["months"])])
+        lvl["sun"].set_value(1.0)
+        sun.update(0)
         sun.suspend_updating()
-        self.play(FadeIn(sun), FadeIn(sun_tag, shift=DOWN * 0.1), run_time=1.2)
+        self.play(FadeIn(sun), FadeIn(sun_tag, shift=DOWN * 0.1), FadeIn(right), run_time=1.2)
         sun.resume_updating()
+        self.play(*[shine(r) for r in st["rays"]], run_time=1.0)
         hold_for(self, self.NARRATION, "intro", used=self.renderer.time - t0)
 
         base = month.get_value()
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "temperatur"))
-        lvl["sk"].set_value(0.0)
+        beams = [ray for r in st["rays"] for ray in (*r["out"], *r["in"])]
         sun.suspend_updating()
-        self.play(FadeOut(sun), FadeOut(sun_tag), run_time=0.6)
+        self.play(FadeOut(sun), FadeOut(sun_tag), FadeOut(right), *[FadeOut(ray) for ray in beams], run_time=0.8)
         sun.resume_updating()
-        _enter_house(self, st, 1.4)
+        lvl["sk"].set_value(0.0)
+        self.play(FadeIn(dial), run_time=0.6)
         theta = _trace(chart, month, base, theta_fn, P_BLUE, dots=True)
         cursor = _cursor(chart, month, base)
         self.add(theta, cursor, driver, hand)
         self.play(lvl["k"].animate.set_value(1.0), run_time=0.8)
-        self.play(month.animate.set_value(base + 12), run_time=6.5, rate_func=linear)
+        self.wait(1.6)
+        self.play(month.animate.set_value(base + 12), run_time=4.4, rate_func=linear)
         theta.clear_updaters()
         self.remove(cursor)
         hold_for(self, self.NARRATION, "temperatur")
@@ -1067,8 +1203,8 @@ class Beat3_Klimadaten(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "delta"))
         indoor = DashedLine(chart["pt"](0.0, _theta_norm(THETA_I)), chart["pt"](1.0, _theta_norm(THETA_I)),
                             color=P_ORANGE, stroke_width=2.0, stroke_opacity=0.8)
-        indoor_tag = math_label(r"\theta_i", size=LABEL_FONT_SIZE, color=P_ORANGE).next_to(indoor, UP, buff=0.04).align_to(
-            indoor, RIGHT)
+        indoor_tag = math_label(r"\theta_i", size=BODY_FONT_SIZE, color=P_ORANGE).next_to(indoor, RIGHT, buff=0.14)
+        self.wait(1.0)
         self.play(Create(indoor), FadeIn(indoor_tag), run_time=1.2)
         spread = always_redraw(lambda: self._delta(chart, month, base, theta_fn))
         cursor = _cursor(chart, month, base)
@@ -1082,87 +1218,135 @@ class Beat3_Klimadaten(Scene):
         therm["column"].clear_updaters()
         lvl["k"].set_value(0.0)
         self.play(FadeOut(indoor), FadeOut(indoor_tag), FadeOut(theta_tag), FadeOut(therm["group"]),
-                  FadeOut(therm["column"]), lvl["loss"].animate.set_value(0.0), FadeIn(right), run_time=1.0)
+                  FadeOut(therm["column"]), lvl["loss"].animate.set_value(0.0), *_shade(theta, 0.3), run_time=1.0)
+        self.play(FadeIn(right), run_time=0.6)
         lvl["sk"].set_value(1.0)
-        lvl["sun"].set_value(1.0)
+        lvl["sun"].set_value(_catmull(IRRADIATION, 0.0) / IRRADIATION_PEAK)
+        lvl["sky"].set_value(_season(0.0))
+        for mob in (sun, *beams):
+            mob.update(0)
+        sun_tag.next_to(sun, UP, buff=0.12)
         sun.suspend_updating()
         self.play(FadeIn(sun), FadeIn(sun_tag, shift=DOWN * 0.1), run_time=0.8)
         sun.resume_updating()
+        sun_tag.add_updater(lambda tag: tag.next_to(sun, UP, buff=0.12))
         self.play(*[shine(r) for r in st["rays"]], run_time=1.4)
-        sun_cols = _layer(chart, month, base, [(0.0, v) for v in IRRADIATION], side=0, color=SOLAR_YELLOW, opacity=0.55)
+        sun_cols = VGroup(*[_layer(chart, month, base, [(0.0, FACADE_SHARE[key] * v) for v in IRRADIATION], side=side, color=color, opacity=0.7)
+                            for key, side, color in (("south", -1, SOLAR_YELLOW), ("north", 1, P_BLUE))])
         cursor = _cursor(chart, month, base)
+        facade_key = VGroup(*[VGroup(Square(side_length=0.17, color=color, stroke_width=2.0, fill_color=color, fill_opacity=0.85), body_text(name, font_size=LABEL_FONT_SIZE, color=color)).arrange(RIGHT, buff=0.10)
+                              for name, color in ((tr("South", "Süd"), SOLAR_YELLOW), (tr("North", "Nord"), P_BLUE))],
+                            body_text(tr("(schematic)", "(schematisch)"), font_size=LABEL_FONT_SIZE - 3, color=P_PRIMARY)).arrange(RIGHT, buff=0.3)
+        facade_key.move_to(np.array([chart["pt"](0.5, 0.0)[0], LEGEND_Y, 0.0]))
         self.add(sun_cols, cursor, driver)
-        self.play(month.animate.set_value(base + 12), run_time=6.5, rate_func=linear)
-        sun_cols.clear_updaters()
+        self.play(FadeIn(facade_key), run_time=0.6)
+        self.play(month.animate.set_value(base + 12), run_time=4.9, rate_func=linear)
+        for layer in sun_cols:
+            layer.clear_updaters()
         self.remove(cursor)
         hold_for(self, self.NARRATION, "strahlung")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "orientierung"))
         self.remove(hand)
-        orient = self._orientation(st, month, month.get_value() + 6.5,
-                                   [chart["group"], chart["months"], right, theta, sun_cols, dial])
+        orient = self._orientation(st, month, month.get_value() + 1.0,
+                                   [chart["group"], chart["months"], right, theta, sun_cols, facade_key, dial])
         hold_for(self, self.NARRATION, "orientierung")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "try"))
         self.remove(driver, hand)
-        source = self._source_card().scale(0.85).move_to(np.array([0.0, 1.92, 0.0]))
-        frame = [chart["group"], chart["months"], right, theta, sun_cols]
+        source = self._source_card().move_to(np.array([0.0, -1.95, 0.0]))
+        frame = [chart["group"], chart["months"], right, theta, sun_cols, facade_key]
         _leave_stage(self, st, sun_tag, *orient,
                      anims=[*_slide(self, chart, frame, CENTER_DX), *[FadeIn(m) for m in frame]], run_time=1.4)
-        self.play(FadeIn(source, shift=DOWN * 0.12), run_time=1.0)
+        self.play(FadeIn(source, shift=UP * 0.12), *_shade(theta, 1.0), run_time=1.0)
         hold_for(self, self.NARRATION, "try")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "zwoelf"))
         years = VGroup(*[
-            _curve(chart, lambda x, k=k: _theta_norm(_catmull(THETA_E, x) + 1.2 * np.sin(1.7 * x + 1.9 * k)),
-                   P_BLUE, width=2.0, opacity=0.4)
+            _curve(chart, lambda x, k=k: _theta_norm(_catmull(THETA_E, x) + 2.6 * np.sin(1.7 * x + 1.9 * k)),
+                   P_BLUE, width=2.0, opacity=0.55)
             for k in range(4)
         ])
         mean = VGroup(*[_curve(chart, theta_fn, P_BLUE, width=3.0) for _ in range(4)])
-        self.play(FadeOut(source), FadeOut(sun_cols), FadeOut(right), run_time=0.8)
+        self.play(FadeOut(source), FadeOut(sun_cols), FadeOut(facade_key), FadeOut(right), run_time=0.8)
         self.play(FadeIn(years), run_time=1.2)
         self.play(stage.transition("demand.regulations.climate.years-to-mean", source=years, target=mean), run_time=3.0)
         self.remove(mean)
         hold_for(self, self.NARRATION, "zwoelf")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "geg"))
-        ref_note = note_line(tr("GModG proof: standardised reference climate", "GModG-Nachweis: standardisiertes Referenzklima"), color=P_CYAN)
+        ref_note = note_line(tr("GModG proof: standardised reference climate", "GModG-Nachweis: standardisiertes Referenzklima"), color=P_CYAN, y=NOTE_Y)
+        self.wait(2.0)
         self.play(FadeIn(ref_note), run_time=1.2)
+        self.wait(2.2)
+        self.play(Indicate(theta, color=P_WHITE, scale_factor=1.0), run_time=1.6)
         hold_for(self, self.NARRATION, "geg")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "potsdam"))
-        peak = chart["pt"](6.5 / 12, theta_fn(6.5))
-        pin = chip("Potsdam", P_CYAN, font_size=LABEL_FONT_SIZE).move_to(np.array([peak[0], 1.62, 0.0]))
-        leader = Line(pin.get_bottom(), peak, color=P_CYAN, stroke_width=1.6, stroke_opacity=0.8)
+        peak = chart["pt"](_month_fx(6.5), theta_fn(6.5))
+        pin = chip("Potsdam", P_CYAN, font_size=BODY_FONT_SIZE).move_to(np.array([peak[0], 0.55, 0.0]))
+        leader = Line(pin.get_top(), peak + DOWN * 0.08, color=P_CYAN, stroke_width=1.6, stroke_opacity=0.8)
+        self.wait(1.6)
         self.play(FadeIn(pin), Create(leader), run_time=1.2)
-        self.play(Indicate(theta, color=P_CYAN, scale_factor=1.03), run_time=1.4)
+        self.play(Indicate(theta, color=P_WHITE, scale_factor=1.0), run_time=1.4)
         hold_for(self, self.NARRATION, "potsdam")
 
         self.play(FadeOut(ref_note), FadeOut(pin), FadeOut(leader), run_time=0.4)
         _wrap_up(self, keep=[subtitle, din])
 
     def _orientation(self, st, month, target, clear):
-        """🌇 Same summer sun, two façades: the south window takes the rays, the north one only the diffuse sky."""
+        """🌇 The low sun of the heating period on two façades: the south window takes the rays, the north one only the diffuse sky."""
         hs = st["hs"]
         br = hs["bottom_right"]
         glass_n = st["glass_n"]
-        sky_c = np.array([float(br[0]) + 0.85, float(glass_n["center"][1]) + 0.35, 0.0])
+        sky_c = np.array([float(br[0]) + 1.05, float(glass_n["center"][1]) + 0.35, 0.0])
         sky = weather_cloud(sky_c, width=0.95, color=P_WHITE)
         diffuse = sun_rays(sky_c, float(glass_n["outer"]),
                            [float(glass_n["center"][1]) + 0.08, float(glass_n["center"][1]) - 0.08],
                            st["level_y"], gap=0.35)
+        shelf = float(st["upstairs"][0].get_right()[0])
+        for ray, hit, land in zip(diffuse["in"], diffuse["hits"], diffuse["lands"]):
+            ray.scale(min(1.0, (hit[0] - shelf) / (hit[0] - land[0])), about_point=hit)
         diffuse["out"].set_stroke(opacity=0.38)
-        diffuse["in"].set_stroke(opacity=0.2)
+        diffuse["in"].set_stroke(opacity=0.3)
         south = body_text(tr("South", "Süd"), font_size=LABEL_FONT_SIZE, color=SOLAR_YELLOW).move_to(
-            np.array([float(hs["bottom_left"][0]) + 0.1, -1.38, 0.0]))
+            np.array([float(hs["bottom_left"][0]) + 0.1, CHART_ORIGIN[1] - 0.3, 0.0]))
         north = body_text(tr("North", "Nord"), font_size=LABEL_FONT_SIZE, color=P_BLUE).move_to(
-            np.array([float(br[0]) - 0.1, -1.38, 0.0]))
-        self.play(month.animate.set_value(target), *[FadeOut(m) for m in clear], run_time=1.4, rate_func=linear)
+            np.array([float(br[0]) - 0.1, CHART_ORIGIN[1] - 0.3, 0.0]))
+        self.play(month.animate.set_value(target), st["lvl"]["sk"].animate.set_value(4.0), *[FadeOut(m) for m in clear], run_time=1.4, rate_func=linear)
         self.play(FadeIn(south), run_time=1.0)
         self.play(FadeIn(north), FadeIn(sky), run_time=1.0)
         self.play(Create(diffuse["out"]), run_time=1.2)
         self.play(Create(diffuse["in"]), *[shine(r) for r in st["rays"]], run_time=1.2)
-        return [sky, south, north, diffuse["out"], diffuse["in"]]
+        compare = self._facades()
+        self.play(FadeIn(compare["frame"]), run_time=0.6)
+        self.wait(0.4)
+        for key, bar, read, seconds in zip(("south", "north"), compare["bars"], compare["reads"], (1.4, 1.0)):
+            self.add(bar, read)
+            self.play(compare[key].animate.set_value(HEATING_PERIOD_SUN[key]), run_time=seconds)
+        return [sky, south, north, diffuse["out"], diffuse["in"], compare["frame"], *compare["bars"], *compare["reads"]]
+
+    @staticmethod
+    def _facades():
+        """🧭 One square metre of south glazing beside one of north glazing: the irradiation of a heating period counted up as two bars on one baseline."""
+        floor, unit = CHART_ORIGIN[1], 2.5 / HEATING_PERIOD_SUN["south"]
+        spots = {"south": (2.1, SOLAR_YELLOW, tr("South", "Süd")), "north": (4.3, P_BLUE, tr("North", "Nord"))}
+        trackers = {key: ValueTracker(0.0) for key in spots}
+        base = Line(np.array([1.2, floor, 0.0]), np.array([5.2, floor, 0.0]), color=P_WHITE, stroke_width=2.0)
+        head = VGroup(math_label(r"I_s", size=BODY_FONT_SIZE, color=SOLAR_YELLOW), body_text(tr("per heating period", "je Heizperiode"), font_size=BODY_FONT_SIZE, color=P_WHITE)).arrange(RIGHT, buff=0.15)
+        head.move_to(np.array([3.2, LEGEND_Y, 0.0]))
+        names = VGroup(*[body_text(name, font_size=BODY_FONT_SIZE, color=color).move_to(np.array([x, floor - 0.3, 0.0])) for x, color, name in spots.values()])
+
+        def column(key):
+            x, color, _name = spots[key]
+            height = max(0.02, trackers[key].get_value() * unit)
+            return Rectangle(width=1.0, height=height, color=color, fill_color=color, fill_opacity=0.75, stroke_width=1.2).move_to(np.array([x, floor + height / 2, 0.0]))
+
+        bars = [always_redraw(lambda key=key: column(key)) for key in spots]
+        reads = [math_readout(lambda key=key: rf"{label_number(trackers[key].get_value())}\,\mathrm{{kWh/m^{{2}}}}",
+                              lambda key=key: np.array([spots[key][0], floor + trackers[key].get_value() * unit + 0.18, 0.0]),
+                              size=BODY_FONT_SIZE, color=spots[key][1], edge="center") for key in spots]
+        return {"frame": VGroup(base, head, names), "bars": bars, "reads": reads, **trackers}
 
 #endregion
 
@@ -1172,36 +1356,37 @@ class Beat3_Klimadaten(Scene):
 class Beat4_Gradtagszahl(Scene):
     NARRATION = [
         ("intro",
-         r"The weather year is a whole curve of twelve monthly values.",
-         r"Das Wetterjahr ist eine ganze Kurve aus zwölf Monatswerten."),
+         "The twelve monthly values become one whole curve. It starts in cold January, rises into summer and falls again towards winter.",
+         "Aus den zwölf Monatswerten wird eine ganze Kurve. Sie beginnt im kalten Januar, steigt bis in den Sommer und fällt zum Winter hin wieder ab."),
         ("kennzahl",
-         r"One number compresses it: the degree-day figure $G_{t,20/15}$ — always stated for an indoor temperature $\theta_i$.",
-         r"Eine Zahl verdichtet sie: die Gradtagszahl $G_{t,20/15}$ — stets bezogen auf eine Innentemperatur $\theta_i$."),
+         r"A single number can sum up this year: the degree-day figure $G_{t,20/15}$. It always refers to an indoor temperature $\theta_i$.",
+         r"Eine einzige Zahl kann dieses Jahr zusammenfassen: die Gradtagszahl $G_{t,20/15}$. Sie bezieht sich immer auf eine Innentemperatur $\theta_i$."),
         ("heizgrenze",
-         r"Above the heating limit $\theta_{HG} = 15\;^{\circ}\mathrm{C}$ the free gains cover the losses.",
-         r"Oberhalb der Heizgrenze $\theta_{HG} = 15\;^{\circ}\mathrm{C}$ decken die freien Gewinne die Verluste."),
+         r"Only heating days count. Above the heating limit $\theta_{HG} = 15\;^{\circ}\mathrm{C}$ the free gains cover the losses, and the heating stays off.",
+         r"Dabei zählen nur Heiztage. Oberhalb der Heizgrenze $\theta_{HG} = 15\;^{\circ}\mathrm{C}$ decken die freien Gewinne die Verluste, und die Heizung bleibt aus."),
         ("konvention",
-         r"That is a calculation convention, not a physical limit.",
-         r"Das ist eine Rechenkonvention, keine physikalische Grenze."),
+         "This limit is a convention for the calculation, not a physical limit.",
+         "Diese Grenze ist eine Rechenkonvention, keine physikalische Grenze."),
         ("flaeche",
-         r"Below it, on every heating day the difference from the indoor temperature $\theta_i = 20\;^{\circ}\mathrm{C}$ counts.",
-         r"Darunter zählt an jedem Heiztag die Differenz zur Innentemperatur $\theta_i = 20\;^{\circ}\mathrm{C}$."),
+         r"Below it, the distance to the indoor temperature $\theta_i = 20\;^{\circ}\mathrm{C}$ counts on every heating day. So the area grows, rests in summer and grows on in autumn.",
+         r"Darunter zählt an jedem Heiztag der Abstand zu $\theta_i = 20\;^{\circ}\mathrm{C}$ innen. So wächst die Fläche, ruht im Sommer und wächst im Herbst weiter."),
         ("prinzip",
-         r"The area between $\theta_i$ and the outdoor curve shows the principle: $G_{t,20/15}$ for $\theta_i = 20$ and $\theta_{HG} = 15$.",
-         r"Die Fläche zwischen $\theta_i$ und der Außenkurve zeigt das Prinzip: $G_{t,20/15}$ für $\theta_i = 20$ und $\theta_{HG} = 15$."),
+         r"The area shows the principle of $G_{t,20/15}$: the 20 stands for the indoor temperature $\theta_i$, the 15 for the heating limit $\theta_{HG}$.",
+         r"Die Fläche zeigt das Prinzip von $G_{t,20/15}$: Die 20 steht für die Innentemperatur $\theta_i$, die 15 für die Heizgrenze $\theta_{HG}$."),
         ("tageswerte",
-         r"The real figure sums the daily differences $\theta_i - \theta_e$ over the heating days.",
-         r"Real wird die Gradtagszahl als Summe der Tagesdifferenzen $\theta_i - \theta_e$ über die Heiztage berechnet."),
+         r"In reality the weather changes from day to day. That is why we sum the daily differences $\theta_i - \theta_e$ over all heating days.",
+         r"In Wirklichkeit schwankt das Wetter von Tag zu Tag. Darum summieren wir die Tagesdifferenzen $\theta_i - \theta_e$ über alle Heiztage."),
         ("kalt",
-         r"A cold winter gives a large degree-day number.",
-         r"Ein kalter Winter ergibt eine große Gradtagszahl."),
+         "If the winter is cold, the area grows and with it the degree-day figure.",
+         "Ist der Winter kalt, wird die Fläche größer und damit auch die Gradtagszahl."),
         ("mild",
-         r"A mild winter gives a small one.",
-         r"Ein milder Winter ergibt eine kleine."),
+         "If it is mild, both stay small.",
+         "Ist er mild, bleiben beide klein."),
         ("nutzen",
-         r"It makes winters comparable, and $F_{Gt} = 0.024 \cdot G_{t,20/15}$ gives the transmission loss $Q_T = F_{Gt} \cdot H_T$.",
-         r"Sie macht Winter vergleichbar, und $F_{Gt} = 0{,}024 \cdot G_{t,20/15}$ liefert den Transmissionsverlust $Q_T = F_{Gt} \cdot H_T$."),
+         r"This makes winters comparable. And with $F_{Gt} = 0.024 \cdot G_{t,20/15}$ we get the transmission loss $Q_T = F_{Gt} \cdot H_T$.",
+         r"So werden Winter vergleichbar. Und mit $F_{Gt} = 0{,}024 \cdot G_{t,20/15}$ erhalten wir den Transmissionsverlust $Q_T = F_{Gt} \cdot H_T$."),
     ]
+    TOPIC_ENDS = ("kennzahl", "prinzip", "mild")
 
     def construct(self):
         apply_scene_style(self)
@@ -1226,33 +1411,39 @@ class Beat4_Gradtagszahl(Scene):
         readout_x = 0.85 + CENTER_DX
         indoor_f = _theta_norm(THETA_I)
         indoor = DashedLine(chart["pt"](0.0, indoor_f), chart["pt"](1.0, indoor_f), color=P_RED, stroke_width=2.4)
-        indoor_tag = math_label(r"\theta_i=20\,\mathrm{°C}", size=BODY_FONT_SIZE, color=P_RED)
-        indoor_tag.next_to(chart["pt"](1.0, indoor_f), UP, buff=0.08).align_to(chart["pt"](1.0, indoor_f), RIGHT)
+        indoor_tag = math_label(r"\theta_i=20\,\mathrm{°C}", size=LABEL_FONT_SIZE, color=P_RED)
+        indoor_tag.next_to(chart["pt"](1.0, indoor_f), RIGHT, buff=0.12)
 
-        self.play(Create(chart["group"]), FadeIn(chart["months"]), FadeIn(dial), run_time=1.2)
+        self.play(Create(chart["group"]), FadeIn(chart["months"]), run_time=1.2)
         base = month.get_value()
         theta = _trace(chart, month, base, theta_fn, P_BLUE, dots=True)
         cursor = _cursor(chart, month, base)
-        self.add(theta, cursor, hand)
-        self.play(month.animate.set_value(base + 12), run_time=6.5, rate_func=linear)
+        self.add(theta, cursor)
+        self.wait(0.8)
+        self.play(month.animate.set_value(base + 12), run_time=5.7, rate_func=linear)
         theta.clear_updaters()
         self.remove(cursor)
         hold_for(self, self.NARRATION, "intro", used=self.renderer.time - t0)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "kennzahl"))
         teaser = math_label(r"G_{t,20/15}=\,?", size=BODY_FONT_SIZE + 4, color=P_ORANGE).move_to(
-            np.array([readout_x + 0.9, LEGEND_Y - 0.1, 0.0]))
-        self.play(FadeIn(teaser, shift=DOWN * 0.1), Create(indoor), FadeIn(indoor_tag), run_time=1.4)
+            np.array([readout_x + 0.9, LEGEND_Y, 0.0]))
+        self.play(self._day_sweep(chart), run_time=2.8)
+        self.play(FadeIn(teaser, shift=DOWN * 0.1), run_time=1.0)
         self.play(Indicate(teaser, color=P_ORANGE, scale_factor=1.15), run_time=1.0)
+        self.wait(1.8)
+        self.play(Create(indoor), FadeIn(indoor_tag), run_time=1.4)
         hold_for(self, self.NARRATION, "kennzahl")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "heizgrenze"))
         frame = [chart["group"], chart["months"], theta, indoor, indoor_tag]
-        _enter_house(self, st, 1.4, extra=[*_slide(self, chart, frame, -CENTER_DX), FadeOut(teaser)])
-        _enter_therm(self, st, 0.8)
+        self.play(*_slide(self, chart, frame, -CENTER_DX), FadeOut(teaser), run_time=1.0)
+        _enter_house(self, st, 1.0)
+        _enter_therm(self, st, 0.8, extra=[FadeIn(dial)])
+        self.add(hand)
         limit = DashedLine(chart["pt"](0.0, limit_f), chart["pt"](1.0, limit_f), color=P_ORANGE, stroke_width=2.5)
-        limit_tag = math_label(r"\theta_{HG}=15\,\mathrm{°C}", size=BODY_FONT_SIZE, color=P_ORANGE)
-        limit_tag.next_to(chart["pt"](0.0, limit_f), UP, buff=0.16).align_to(chart["pt"](0.0, limit_f), LEFT).shift(RIGHT * 0.1)
+        limit_tag = math_label(r"\theta_{HG}=15\,\mathrm{°C}", size=LABEL_FONT_SIZE, color=P_ORANGE)
+        limit_tag.next_to(chart["pt"](1.0, limit_f), RIGHT, buff=0.12)
         mark_y = therm["top"][1] - 1.30 + 0.05 + (1.30 - 0.12) * limit_f
         therm_mark = Line(np.array([THERMO_X - 0.2, mark_y, 0.0]), np.array([THERMO_X + 0.2, mark_y, 0.0]),
                           color=P_ORANGE, stroke_width=3)
@@ -1261,56 +1452,64 @@ class Beat4_Gradtagszahl(Scene):
         strips = always_redraw(lambda: self._heating_strips(chart, month, base))
         cursor = _cursor(chart, month, base)
         self.add(strips, cursor, driver)
-        self.play(month.animate.set_value(base + 12), run_time=7.0, rate_func=linear)
+        self.play(month.animate.set_value(base + 12), run_time=3.8, rate_func=linear)
         strips.clear_updaters()
         self.remove(cursor, driver)
+        warm = [x for x in np.linspace(0.0, 12.0, 241) if _catmull(THETA_E, x) >= THETA_HG]
+        free = body_text(tr("heating off", "Heizung aus"), font_size=LABEL_FONT_SIZE, color=SOLAR_YELLOW).move_to(
+            chart["pt"](_month_fx((warm[0] + warm[-1]) / 2), 0.0) + UP * 0.28)
+        self.play(FadeIn(free), run_time=0.6)
         hold_for(self, self.NARRATION, "heizgrenze")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "konvention"))
-        self.play(Indicate(limit, color=P_ORANGE, scale_factor=1.04), Indicate(limit_tag, color=P_ORANGE),
+        self.play(Indicate(limit, color=P_WHITE, scale_factor=1.0), Indicate(limit_tag, color=P_WHITE, scale_factor=1.0),
                   lvl["heat"].animate.set_value(0.0), run_time=1.6)
         hold_for(self, self.NARRATION, "konvention")
 
         base = month.get_value()
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "flaeche"))
         area = self._degree_area(chart, month, base, shift=0.0, color=P_ORANGE, opacity=0.34)
-        gt = math_readout(lambda: rf"G_{{t,20/15}}={label_number(_degree_days(float(np.clip(month.get_value() - base, 0, 12))), 0)}"
+        gt = math_readout(lambda: rf"G_{{t,20/15}}={label_number(round(_degree_days(float(np.clip(month.get_value() - base, 0, 12))), -1))}"
                                   r"\;\frac{\mathrm{Kd}}{\mathrm{a}}",
-                          np.array([readout_x, LEGEND_Y - 0.1, 0.0]), size=BODY_FONT_SIZE, color=P_ORANGE, edge="left")
+                          np.array([readout_x, LEGEND_Y - 0.08, 0.0]), size=BODY_FONT_SIZE, color=P_ORANGE, edge="left")
         cursor = _cursor(chart, month, base)
-        _leave_stage(self, st, therm_mark, strips, dial, hand,
+        _leave_stage(self, st, therm_mark, strips, free, dial, hand,
                      anims=_slide(self, chart, [*frame, limit, limit_tag], CENTER_DX), run_time=1.4)
+        self.wait(1.4)
         self.add(area, cursor, gt)
-        self.play(month.animate.set_value(base + 12), run_time=7.0, rate_func=linear)
+        self.play(month.animate.set_value(base + 12), run_time=5.4, rate_func=linear)
         area.clear_updaters()
         self.remove(cursor)
         hold_for(self, self.NARRATION, "flaeche")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "prinzip"))
-        self.play(Indicate(area, color=P_ORANGE, scale_factor=1.03), run_time=1.6)
+        self.play(Indicate(area, color=P_WHITE, scale_factor=1.0), run_time=1.6)
+        self.play(self._day_sweep(chart), run_time=2.4)
+        self.play(Indicate(VGroup(indoor, indoor_tag), color=P_WHITE, scale_factor=1.0), run_time=1.4)
+        self.wait(1.4)
+        self.play(Indicate(VGroup(limit, limit_tag), color=P_WHITE, scale_factor=1.0), run_time=1.4)
         hold_for(self, self.NARRATION, "prinzip")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "tageswerte"))
         daily = self._daily_values(chart)
-        daily_note = note_line(tr("Principle diagram — real degree-day figures come from daily values", "Prinzipdarstellung — reale Gradtagszahlen aus Tageswerten"), color=P_ORANGE)
+        daily_note = note_line(tr("Principle diagram — real degree-day figures come from daily values", "Prinzipdarstellung — reale Gradtagszahlen aus Tageswerten"), color=P_ORANGE, y=NOTE_Y)
         self.play(Create(daily, run_time=1.6, rate_func=linear), FadeIn(daily_note), run_time=1.6)
-        hold_for(self, self.NARRATION, "tageswerte")
+        hold_for(self, self.NARRATION, "tageswerte", during=lambda rt: [self._day_sweep(chart)])
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "kalt"))
-        g_cold, g_mild = _degree_days(12.0, -2.0), _degree_days(12.0, 2.0)
+        g_cold, g_mild = (round(_degree_days(12.0, shift), -1) for shift in (-2.0, 2.0))
         cold = _curve(chart, lambda x: _theta_norm(_catmull(THETA_E, x) - 2.0), P_BLUE, width=3.0)
-        mild = _curve(chart, lambda x: _theta_norm(_catmull(THETA_E, x) + 2.0), P_CYAN, width=3.0)
+        mild = _curve(chart, lambda x: _theta_norm(_catmull(THETA_E, x) + 2.0), P_ORANGE, width=3.0)
         cold_area = self._degree_area(chart, ValueTracker(12.0), 0.0, shift=-2.0, color=P_BLUE, opacity=0.22)
-        mild_area = self._degree_area(chart, ValueTracker(12.0), 0.0, shift=2.0, color=P_CYAN, opacity=0.22)
+        mild_area = self._degree_area(chart, ValueTracker(12.0), 0.0, shift=2.0, color=P_ORANGE, opacity=0.45)
         cold_area.clear_updaters()
         mild_area.clear_updaters()
         cold_gt = math_label(tr(rf"G_{{t,\mathrm{{cold}}}}={label_number(g_cold, 0)}\,\frac{{\mathrm{{Kd}}}}{{\mathrm{{a}}}}", rf"G_{{t,\mathrm{{kalt}}}}={label_number(g_cold, 0)}\,\frac{{\mathrm{{Kd}}}}{{\mathrm{{a}}}}"), size=BODY_FONT_SIZE,
-                             color=P_BLUE).move_to(np.array([-0.2 + CENTER_DX, LEGEND_Y - 0.1, 0.0]))
+                             color=P_BLUE).move_to(np.array([-0.7, LEGEND_Y, 0.0]))
         mild_gt = math_label(rf"G_{{t,\mathrm{{mild}}}}={label_number(g_mild, 0)}\,\frac{{\mathrm{{Kd}}}}{{\mathrm{{a}}}}", size=BODY_FONT_SIZE,
-                             color=P_CYAN).move_to(np.array([3.6 + CENTER_DX, LEGEND_Y - 0.1, 0.0]))
+                             color=P_ORANGE).move_to(np.array([2.5, LEGEND_Y, 0.0]))
         self.remove(gt)
-        self.play(FadeOut(daily), FadeOut(daily_note), FadeOut(area), FadeOut(gt), FadeOut(limit_tag), FadeOut(indoor_tag),
-                  theta.animate.set_stroke(opacity=0.35), run_time=0.8)
+        self.play(FadeOut(daily), FadeOut(daily_note), FadeOut(area), FadeOut(gt), *_shade(theta, 0.3), run_time=0.8)
         self.play(Create(cold), FadeIn(cold_area), FadeIn(cold_gt), run_time=2.0)
         hold_for(self, self.NARRATION, "kalt")
 
@@ -1325,15 +1524,34 @@ class Beat4_Gradtagszahl(Scene):
             (None, rf"{label_number(0.024, 3)}\,\frac{{\mathrm{{kKh}}}}{{\mathrm{{Kd}}}}", P_WHITE), (None, r"\cdot", P_WHITE),
             ("gt", rf"G_{{t,20/15}}={label_number(g_year)}\,\frac{{\mathrm{{Kd}}}}{{\mathrm{{a}}}}", P_ORANGE), (None, "=", P_WHITE),
             (None, rf"{label_number(0.024 * g_year)}\,\frac{{\mathrm{{kKh}}}}{{\mathrm{{a}}}}", P_WHITE),
-            (None, r"\quad Q_{T}=F_{Gt}\cdot H_{T}", P_PRIMARY),
-        ], size=FORMULA_FONT_SIZE - 6)
-        self.play(Create(box), FadeIn(row), FadeOut(chart["months"]), run_time=1.2)
+            ("qt", r"\quad Q_{T}=F_{Gt}\cdot H_{T}", P_PRIMARY),
+        ], size=FORMULA_FONT_SIZE - 8, edge_buff=1.76)
+        self.wait(1.6)
+        self.play(Create(box), FadeIn(VGroup(*[part for part in row if part is not items["qt"]])), run_time=1.2)
         ring = highlight_param(items, "gt", color=P_ORANGE)
-        self.play(Create(ring), Indicate(VGroup(cold_area, mild_area), color=P_ORANGE, scale_factor=1.02), run_time=1.2)
+        self.wait(1.2)
+        self.play(Create(ring), Indicate(VGroup(cold_gt, mild_gt), color=P_WHITE, scale_factor=1.0), run_time=1.2)
+        self.wait(1.0)
+        self.play(FadeIn(items["qt"]), run_time=1.0)
         hold_for(self, self.NARRATION, "nutzen")
 
         self.play(FadeOut(box), FadeOut(row), FadeOut(ring), run_time=0.4)
         _wrap_up(self, keep=[subtitle, din])
+
+    @staticmethod
+    def _day_sweep(chart):
+        """📏 The daily difference θ_i − θ_e as a white gauge line that runs over the heating days of the year and skips the days without heating."""
+        days = [x for x in np.linspace(0.0, 12.0, 241) if _catmull(THETA_E, x) < THETA_HG]
+        ends = lambda x: (chart["pt"](_month_fx(x), _theta_norm(_catmull(THETA_E, x))), chart["pt"](_month_fx(x), _theta_norm(THETA_I)))
+        gauge = VGroup(Line(*ends(days[0]), color=P_WHITE, stroke_width=4), Dot(ends(days[0])[0], radius=0.07, color=P_WHITE), Dot(ends(days[0])[1], radius=0.07, color=P_WHITE))
+
+        def step(mob, alpha):
+            low, high = ends(days[min(len(days) - 1, int(alpha * len(days)))])
+            mob[0].put_start_and_end_on(low, high)
+            mob[1].move_to(low)
+            mob[2].move_to(high)
+
+        return UpdateFromAlphaFunc(gauge, step, rate_func=linear, remover=True)
 
     @staticmethod
     def _degree_area(chart, month, base, *, shift, color, opacity):
@@ -1349,8 +1567,8 @@ class Beat4_Gradtagszahl(Scene):
 
             def flush():
                 if len(run) > 1:
-                    pts = [chart["pt"](x / 12, _theta_norm(t)) for x, t in run]
-                    pts += [chart["pt"](x / 12, indoor_f) for x, _t in reversed(run)]
+                    pts = [chart["pt"](_month_fx(x), _theta_norm(t)) for x, t in run]
+                    pts += [chart["pt"](_month_fx(x), indoor_f) for x, _t in reversed(run)]
                     group.add(Polygon(*pts, fill_color=color, fill_opacity=opacity, stroke_width=0))
                 run.clear()
 
@@ -1374,7 +1592,7 @@ class Beat4_Gradtagszahl(Scene):
 
         def flush():
             if len(run) > 1:
-                line = Line(chart["pt"](run[0] / 12, 0.0), chart["pt"](run[-1] / 12, 0.0), color=P_ORANGE,
+                line = Line(chart["pt"](_month_fx(run[0]), 0.0), chart["pt"](_month_fx(run[-1]), 0.0), color=P_ORANGE,
                             stroke_width=7, stroke_opacity=0.85)
                 group.add(line.set_cap_style(CapStyleType.ROUND))
             run.clear()
@@ -1395,8 +1613,10 @@ class Beat4_Gradtagszahl(Scene):
         walk = np.cumsum(rng.normal(0.0, 1.0, xs.size))
         walk -= np.linspace(walk[0], walk[-1], xs.size)
         walk = 2.2 * walk / max(1e-6, float(np.abs(walk).max())) + rng.normal(0.0, 0.9, xs.size)
+        month_of = np.minimum(xs.astype(int), 11)
+        walk -= np.array([walk[month_of == i].mean() for i in range(12)])[month_of]
         line = VMobject(color=P_BLUE, stroke_width=1.3, stroke_opacity=0.5)
-        line.set_points_as_corners([chart["pt"](x / 12, float(np.clip(_theta_norm(_catmull(THETA_E, x) + w), 0.0, 1.0)))
+        line.set_points_as_corners([chart["pt"](_month_fx(x), float(np.clip(_theta_norm(_catmull(THETA_E, x) + w), 0.0, 1.0)))
                                     for x, w in zip(xs, walk)])
         return line
 
