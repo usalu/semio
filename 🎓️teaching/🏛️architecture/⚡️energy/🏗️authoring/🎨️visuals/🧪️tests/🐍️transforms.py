@@ -13,6 +13,23 @@ VISUALS = importlib.import_module("🎓️teaching.🏛️architecture.⚡️ene
 CASES = json.loads(Path(__file__).with_name("🔣️transforms.json").read_text(encoding="utf-8"))
 
 
+class DimensionLineTest(unittest.TestCase):
+    def test_end_strokes_stand_upright_on_every_span(self):
+        case = CASES["dimension_line"]
+        for span in case["spans"]:
+            start, end = (np.array(span[key], dtype=float) for key in ("start", "end"))
+            _shaft, ticks = VISUALS.dim_arrow(start, end)
+            for tick, mark in zip(ticks, (start, end), strict=True):
+                with self.subTest(span=span, mark=mark.tolist()):
+                    stroke = tick.get_end() - tick.get_start()
+                    self.assertAlmostEqual(float(np.dot(stroke, end - start)), 0.0, places=9)
+                    self.assertAlmostEqual(float(np.linalg.norm(stroke)), case["tick"], places=9)
+                    np.testing.assert_allclose(tick.get_center(), mark, atol=1e-9)
+
+    def test_a_span_without_length_still_draws(self):
+        VISUALS.dim_arrow([0, 0, 0], [0, 0, 0])
+
+
 class TransformTest(unittest.TestCase):
     def test_tank_fill_follows_scaled_moved_and_stretched_frame(self):
         from manim import Rectangle, UP

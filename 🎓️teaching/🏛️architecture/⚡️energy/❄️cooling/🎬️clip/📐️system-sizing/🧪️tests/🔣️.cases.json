@@ -50,9 +50,9 @@
     "captionTopY": -2.4
   },
   "duct": {
-    "hygieneAreaM2": 0.0244,
+    "outdoorAreaM2": 0.0244,
     "solarAreaM2": 0.0629,
-    "hygieneDiameterMm": 176,
+    "outdoorDiameterMm": 176,
     "solarDiameterMm": 283,
     "countTolerance": 0.1
   },
@@ -80,5 +80,14 @@
   },
   "rings": {
     "minGap": 0.02
+  },
+  "outdoorAir": {
+    "volumeM3": 440,
+    "airChangePerH": 0.5,
+    "flowM3H": 220,
+    "flowM3S": 0.061,
+    "nameDe": "Außenluft",
+    "narrationDe": "Außenluftstrom von $0{,}061",
+    "forbidden": ["Hygiene", "hygiene"]
   }
 }

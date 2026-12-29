@@ -244,3 +244,189 @@ Only the listed spots, on the renders of 29 December (Heating 01:58, Energy Bala
 | Flashes | 14 spots in Heating, 11 in Energy Balance | No real fault. All are intended movements: bars filling, sun moving, columns lighting up, panels being drawn. |
 
 At Heating 24:37 the brace is a solid white strip for about 0.2 s while it is being drawn. This is not disturbing and is not counted as a finding.
+
+# Content corrections 2027, Heating (render of 29 December, 13:45)
+
+Only the seven changed scenes were looked at closely (one frame every 1 to 3 s, full-size stills at the critical places). The rest was skimmed once, one small frame every 4 s; nothing broken was seen there. The voice cannot be heard here.
+
+| Scene | Time | Result |
+|---|---|---|
+| Conduction `Beat4_WattVergleich` | 11:05-12:03 | Texts and numbers agree (900, 100, 40 W; 0.8, 1.2 and 1.4 times). Reader sits on the floor line and matches toaster and tealight in colour. One small point, H33. |
+| Convection `Beat1_LueftungImWinter` | 14:33-15:37 | Fine. "Transmission" label clear of the bar and its values; 2300 + 1500 = 3800 W, with heat recovery 2600 W. |
+| Internal gains `Beat2_PersonenPhiP` | 16:07-16:34 | Fine. 80 W + 40 W = 120 W, "leichte Arbeit im Sitzen" in voice and label. |
+| Internal gains `Beat5_SummeUndDichte` | 17:22-18:01 | Section, stack and numbers fine (290 W, 20 m², 14.5 W/m²). In the plan H30, H31, H32. |
+| Solar gains `Beat2_BestrahlungUndFlaeche` | 18:25-19:02 | Texts and numbers fine (400 W/m², 1.92 m², 0.70). H32. |
+| Solar gains `Beat8_Hauptgleichung` | 21:50-22:49 | Fine. 0.1 m, 4800 kg, 9.6 MJ, 2.7 kWh; the marked strip is the upper part of the slab. |
+| Calculation `AnlagenVerluste` | 26:23-27:49 | Fine. Boiler label complete and clear of its neighbours; 14100 kWh/a in voice, label and formula. |
+
+| No. | Time | Scene | What is wrong | How serious | Suggested fix |
+|---|---|---|---|---|---|
+| H30 | 17:41-18:01 | Internal gains 5, floor plan | The bookshelf (top right) stands with almost half its width inside the right-hand wall, up to its outer face. In the section it stands correctly in front of the wall. | must fix | In `_plan` move the shelf 0.35 m to the left (`left + 4.55 * unit` to `left + 4.20 * unit`), so that it ends at the inner wall face. |
+| H31 | 17:49-18:01 | Internal gains 5, floor plan | The square-metre grid runs through "A_N = 20 m²" (correction 14). | small | Leave the grid out behind the label, or put the label beside the plan. |
+| H32 | 17:42-18:01, 18:47-19:02 | Internal gains 5 ("5 m"), solar 2 ("1,2 m") | The end strokes of the horizontal dimension lines lie along the arrow instead of upright, so the line looks longer than the room and the window. The vertical dimensions are right. | small | Turn the end strokes by 90 degrees for horizontal dimensions (`dim_arrow`). |
+| H33 | 11:55-11:56 | Conduction 4 | The reader, toaster and tealight fade in while the three wall sections are still fading out; for about 1 s they lie over each other, and the insulation pores change their look at once. | small | Fade the walls out first, then bring in the comparison. |
+
+# Content corrections 2027, Ventilation (render of 29 December, 14:30)
+
+One finding: V37, must fix. The other changed scenes and all dimension lines are fine.
+
+| Nr | Time | Scene | What is wrong | Severity | Suggested fix |
+|---|---|---|---|---|---|
+| V37 | 23:01.6–23:03.2 | handoff Beat1_Zusammenfassung | The counter "220 m³/h" in the attic is too wide: the superscript 3 lies on the right roof slope while the value is counted up and held. | must fix (about 1.5 s) | Set the counter lower or smaller. The "440 m³" before it (22:46.5) stays clear, but only by a few pixels, so move both together. |
+
+| Changed scene | Time | Result |
+|---|---|---|
+| volume Beat1_Innenvolumen | 2:41–3:51 | fine |
+| heat flow Beat2_SensibleWaerme | 7:38–8:50 | fine |
+| mechanical Beat2_Waermerueckgewinnung | 19:09–20:39 | fine |
+| mechanical Beat4_Kanalquerschnitt | 21:31–22:37 | fine |
+| handoff Beat1_Zusammenfassung | 22:38–25:07 | V37, otherwise fine |
+| handoff Beat2_UebergabeHeizungKuehlung | 25:07–26:21 | fine |
+
+Dimension lines, checked in full-size stills, end strokes at right angles and no stroke on a label: need 2 (2:16, 2:25), volume 1 (3:04, 3:26), volume 3 (5:28, 6:10), heat flow 3 (9:14), Stoß oder Kipp (12:10), natural 4 (15:24, 15:58, 16:10), natural 5 (17:10), mechanical 4 (22:20).
+
+Checked and not a finding: at 5:52–5:56 (volume 3) teal boxes pass over "220 m³/h" and the four people. This is the intended change of each value into its bar, each well under a second.
+
+How closely: the six changed scenes at one frame every 2.5–3 s plus stills; the attic of both handoff scenes at one frame per second. The rest was skimmed once at one small frame every 4 s, so short faults there can be missed. Not checked: the voice itself and the English version.
+
+# Content corrections 2027, Cooling (render of 29 December, 14:52)
+
+No must fix, four small findings, all in the solar clip. The other changed scenes and the dimension lines are fine.
+
+| Nr | Time | Scene | What is wrong | Severity | Suggested fix |
+|---|---|---|---|---|---|
+| C24 | 9:45–10:07 | solar Beat1 | The label "Süd" stands above and behind the cube, on the same side as the N arrow, while the south face S is at the front. The sun itself is right (high in the south, seen from the south), but the label reads as if south were behind the house. | small | Put "Süd" on the ground in front of the S face, like "West" and "Ost". |
+| C25 | 9:50–10:07 | solar Beat1 | The curve label "Dach" almost touches the roof curve (2 to 3 px); most visible at 9:54–9:58, when the curve is drawn thick. "N" stands just as close to the time axis. | small | Move "Dach" up by about 0.05 units and "N" slightly off the axis. |
+| C26 | 9:43.8–9:44.5 | solar Beat1 | The house changes into the cube by breaking into pieces: walls swell into yellow blocks, parts of the windows fly over each other (about 0.7 s). | small | Fade the house out and the cube in. |
+| C27 | 10:30–10:57 | solar Beat5 | With the Raffstore down, the uppermost sun ray starts above the sun and runs over the edge of its disc. | small | Start this ray at the edge of the disc, as before 10:28. |
+
+| Changed scene | Time | Result |
+|---|---|---|
+| heating comparison Beat1 | 0:49–1:22 | fine, 120 W card clear |
+| heating comparison Beat3 | 1:47–2:58 | fine, longer caption fits two lines |
+| internal gains Beat2 | 3:23–4:34 | fine |
+| transmission Beat1 | 7:02–7:54 | fine, 906 W/m² gives 65 °C |
+| transmission Beat3 | 8:18–9:20 | fine, 26 °C line and dew point 20.3 °C clear |
+| solar Beat1 | 9:20–10:07 | C24, C25, C26 |
+| solar Beat5 | 10:07–10:58 | C27 |
+| system sizing Beat3 | 11:43–13:11 | fine |
+| summer strategy Beat2 | 13:55–14:43 | fine, hygiene picture comes with its words |
+
+Dimension lines, strokes at right angles and none on a label. In full-size stills: person bar 3:42, workplaces 5:39, temperatures 7:53, ventilation load 9:03, window 10:24, ducts 13:09. Only on the small frames: the phase shift bracket 8:08 and the 0.5 m scale 11:20.
+
+How closely: the nine changed scenes at one frame every 1.5–3 s plus stills; the rest skimmed once at one small frame every 4 s, so short faults there can be missed. Not checked: the voice itself and the English version. Left out as known: the high sun in solar Beat5.
+
+# Content corrections 2027, Energy Balance (render of 29 December, 15:32)
+
+Full_EnergyBalance_speaker_de_1080p30.mp4, 41:18. No must-fix finding, five small ones. The numbers agree across the scenes and no old value was found. Times are read from sheets, accurate to about 2 s.
+
+| Nr | Time | Scene | What is wrong | Severity | Suggested fix |
+|---|---|---|---|---|---|
+| E25 | 23:32–23:46 | system-losses Beat3 | The gauge says only "Gaskessel e_g = 1,18". That is the older boiler of the sentence before. From 25:20 the same word "Gaskessel" stands for 1,05. | small | Label the first gauge "älterer Kessel". |
+| E26 | 2:52–2:57 | recap Beat2 | The dimension line for Δθ = 10 K stands beside the wrong heights: it begins and ends clearly above the two liquid levels (about 25 px at full size). Its label stands on the far side of the outdoor thermometer. | small | Take both ends from the liquid levels. |
+| E27 | 16:36–16:42 | demand-power, design heat load (not on the list of changed scenes) | Same kind of fault for Δθ = 32 K: the upper dashed line lies above the red level, the lower one at the bulb of the outdoor thermometer, far below its level. The line is almost three times as long as the difference of the levels. | small | Take both ends from the liquid levels. |
+| E28 | 30:34–30:44 | primary-energy Beat4 | The upper end stroke of the height line at the reference building almost touches the eave, and the red outline narrows the gap further (a few px). | small | Move the height line a little to the left. |
+| E29 | 35:34–35:46 | certificate Beat3 | The advertisement gives "Baujahr 1996" and class D for "unser Haus". At 34:00 and 30:30 the same house is "unser Entwurf", and the limit for new buildings is applied to it. The year is known as an invented example, but it contradicts the story. | small | Use 2027, or leave it on purpose. |
+
+| Changed scene | Time | Result |
+|---|---|---|
+| recap Beat2 | 2:16–5:20 | E26, otherwise fine |
+| recap Beat3 | 5:20–7:58 | fine: 45, 160 m², 31 days, 223, 590, 813, 0,86, 698 |
+| recap Beat4 | 7:58–9:18 | fine: 6 K, 20 and 26 °C, 560 against 713 |
+| regulations Beat1 | 9:18–10:30 | fine, GEG only as "vormals GEG" |
+| regulations Beat2 | 10:30–12:14 | fine, no heating rest June to August |
+| regulations Beat3, Beat4 | 12:14–14:50 | fine |
+| demand-power Beat3 | 18:02–19:26 | fine |
+| AnlagenVerluste | 20:54–21:56 | fine: 11 500, 600, 900, 360, 703, 14 100 |
+| system-losses Beat3 | 23:02–24:42 | E25, otherwise fine |
+| system-losses Beat4 | 24:42–26:02 | fine: 1,05, 1,25, 125, 0,31, 31 |
+| primary-energy Beat1, Beat2 | 26:02–28:34 | fine: 1,5, 1,1, 0,7, 0 |
+| primary-energy Beat3 | 28:34–30:22 | fine: 138, 47, 1,38, 0,47 |
+| primary-energy Beat4 | 30:22–32:08 | E28, otherwise fine: 119, 89, +55 %, red outline directly on the house |
+| certificate Beat1 | 32:08–33:26 | fine, 24 months, digital certificate |
+| certificate Beat2 | 33:26–35:06 | fine, D at 125, A at 31 |
+| certificate Beat3 | 35:06–36:10 | E29, otherwise fine: type and date stay visible together |
+| practice Beat2, Beat3 | 37:58–41:16 | fine |
+
+**Dimension lines:** in stills 2:54, 8:26, 8:54, 14:26, 16:36, 30:42 and 31:38. Strokes at right angles, no label is touched. Faults only E26, E27, E28.
+**Air arrows:** none seen. The teal arrows at the house in regulations 1 to 3 are heat-loss arrows, which correction 11 allows.
+**How closely:** changed scenes with one frame about every 2 s and 24 enlarged stills; the rest skimmed once with one small frame every 4 s, so short faults there may be missed. Not checked: the voice and the English version.
+
+# Confirmation, Heating (render of 29 December, file time 16:11)
+
+Only H30 to H33 were checked. All four are fixed, nothing new found in the places looked at.
+
+| Nr | Result | Seen at |
+|---|---|---|
+| H30 | Fixed. The shelf ends at the inner face of the right-hand wall. | 17:46, 17:52, 17:59 |
+| H31 | Fixed. The grid leaves out "A_N = 20 m²". | 17:52, 17:59 |
+| H32 | Fixed. All end strokes stand at right angles to their line, no label is touched. | fundamentals 7 to 9: 5:52, 6:07, 6:52, 7:40, 8:00; conduction 2, 3 and 6: 9:36, 9:57, 10:09, 10:28, 10:45, 10:51, 11:02, 13:14, 13:42, 13:52; internal gains 5: 17:46, 17:52, 17:59; solar 2 and 4: 18:52, 18:59, 19:44, 19:47 |
+| H33 | Fixed. The walls are gone before reader, toaster and tealight appear; the toaster is warm from its first visible frame. | 11:53 to 11:58, four frames a second |
+
+Looked at: 22 stills at half size, the six tightest spots at full size, and the transition of H33. The rest of the video was not reviewed again.
+
+# Confirmation, Physics (render of 29 December, file time 16:24)
+
+All dimension lines are right: end strokes at right angles to their line, no label touched, ends on the thing they measure. One small finding about time, not about the lines.
+
+| Nr | Time | Scene | What is wrong | Severity | Suggested fix |
+|---|---|---|---|---|---|
+| P14 | 11:43–11:45 | Thermal mass, day curve | The spans "16 K" and "4 K" show the "kleinerer Schwankung" of the sentence, but they stand complete for only about 1 s before the chart fades out. | small | Let the moon-to-morning run of 4 s end earlier, or start the two spans together with the phase shift. |
+
+| Dimension line | Seen at |
+|---|---|
+| Ladder spans 2·10¹¹ and 10¹⁵ | 2:46, 5:21 |
+| Shower, 28 K from 10 to 38 °C | 4:12 |
+| Window 1.2 m and 1.6 m | 9:31, 9:32 |
+| Wavelength, short and long | 9:55, 10:00 |
+| Concrete slab: 100 cm, slanted 100 cm, 10 cm | 11:04 |
+| Grid 5 m and 4 m | 11:24 |
+| Phase shift 6 h, spans 16 K and 4 K | 11:41–11:45, four frames a second |
+| 419 kJ and 2257 kJ | 12:43, 12:47, 12:49 |
+
+A dimension line for the person's height does not exist in this video, neither in the picture (13:49) nor in the scene code.
+Looked at: the lines above in full-size crops; the whole video once with one small frame every 4 s, nothing broken seen. Short faults there may be missed. Not checked: the voice and the English version.
+
+# Confirmation, Ventilation, Cooling and Energy Balance (renders of 29 December, file times 16:33, 16:41, 17:14)
+
+**Ventilation:** V37 is fixed. 440 m³, 0,5 h⁻¹ and 220 m³/h all stand clear of the roof (22:44–23:04).
+
+**Cooling:** C24 to C27 are fixed. "Süd" stands in front of the cube, "Dach" and "N" stand free, the house fades out before the cube comes, the uppermost ray starts at the edge of the sun. Thermal mass excerpt: "16 K" and "4 K" stand complete for just under 2 s (8:08–8:09.7). The shorter clock run is still easy to follow: the three curves draw evenly and stay on screen afterwards.
+
+**Energy Balance:** E25 to E29 are fixed. The ends of the Δθ lines lie on the liquid levels at 10, 32 and 20 K, and the outdoor thermometer moves with its number. From the limit of 89 on, voice and numbers tell one story: 47 under 89, "Deshalb bauen wir mit Wärmepumpe", 31 and class A in certificate and advertisement, gas only as a comparison. Four small points are left, three of them pictures that still show the old variant:
+
+| Nr | Time | Scene | What is wrong | Severity | Suggested fix |
+|---|---|---|---|---|---|
+| E30 | 40:47–41:07 | practice Beat3 | The heading changes to "Unser Haus mit Wärmepumpe", but the two large bars below it with Q_E = 125 and Q_P = 138 are still the gas boiler and carry no name. Only the small bars say "Wärmepumpe". It reads as if 125 and 138 belonged to our house. | small | Name the large bars "Gaskessel" (or dim them), or use the heading "Unser Haus mit Wärmepumpe neben dem Gaskessel". |
+| E31 | 39:57–40:05 | practice Beat3 | The house now has an outdoor unit and an electricity meter, but at "Quelle" the line still ends in a fuel tank. | small | Show the power station of primary-energy Beat2 there. |
+| E32 | 41:08–41:19 | practice Beat3 | The house in the closing picture has no outdoor unit, although the landlord beside it shows its class A. | small | Add the outdoor unit as at 39:54. |
+| E33 | 23:46 and 25:18 | system-losses Beat3 and Beat4 | Before the limit the voice still says "Unserem neuen Kessel" and "unseren Gas-Brennwertkessel". Later our house gets the heat pump. | small | "Einem neuen Kessel" and "einen Gas-Brennwertkessel". This needs two new recordings, so it can also stay on purpose. |
+
+How closely: the changed scenes of Energy Balance with one frame every 2.5 to 4 s, the Δθ passage of recap Beat2 with two frames a second, and enlarged stills. Of recap Beat2 and system-losses Beat3 only the changed passages. The rest of Energy Balance once with one very small frame every 8 s, so short faults there may be missed. Ventilation and Cooling only at the places named. Not checked: the voice, also not the seven new recordings, and the English version.
+
+# Confirmation, P14 in Physics and Heating (renders of 29 December, file times 17:39 and 17:42)
+
+**Physics:** P14 is fixed. "16 K" and "4 K" stand complete for about 2 s (11:42.4–11:44.4). Nothing broken in the thermal mass scene (10:56–12:14).
+
+**Heating:** the excerpt (21:03–21:49) does not contain the day curve, so "16 K" and "4 K" do not appear in this video. Nothing broken in the excerpt. The cut into it (21:03) and out of it (21:49) are clean, nothing is left over. One small point at the cut inside the excerpt:
+
+| Nr | Time | Scene | What is wrong | Severity | Suggested fix |
+|---|---|---|---|---|---|
+| H34 | 21:41.7–21:42.2 | Thermal mass, winter | The picture jumps from the 20 m² grid straight into the last picture of the summer night, which this video does not show: moon and open window stand for about 0.3 s under "Im Winter nimmt sie am Tag die Sonnengewinne auf" and then change into sun and closed window. | small | Start this part about 0.6 s later in the picture, or fade the room in with sun and closed window. |
+
+How closely: Physics scene one frame every 2 s, 11:39–11:46 five frames a second. Heating excerpt one frame every 4 s, all three cuts six frames a second or more. Nothing else was looked at, and not the voice.
+
+# Confirmation, E30 to E33 in Energy Balance (render of 29 December, file time 18:00)
+
+All four are fixed, and nothing in the three scenes broke.
+
+| Nr | Result | Seen at |
+|---|---|---|
+| E30 | Fixed. The large bars are named "Gaskessel (Vergleich)", the small ones "Unser Haus". No label touches a bar or a line. | 40:35, 41:04 |
+| E31 | Fixed. The line ends at the power station. | 40:02 |
+| E32 | Fixed. The closing house has the outdoor unit, standing on the ground line. | 41:18 |
+| E33 | Fixed in the subtitle: "Einem neuen Kessel", "einen Gas-Brennwertkessel". | 23:49, 25:19 |
+
+**H34** (Heating, 21:41.7) stays as it is, by decision of the coordinator on 29 December.
+
+How closely: system-losses Beat3 and Beat4 one frame every 3 s, practice Beat3 one frame every 2 s, six enlarged stills. The rest of this render was not looked at again. Not checked: the voice, also not the two new recordings, and the English version.

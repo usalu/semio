@@ -500,8 +500,8 @@ class Beat2_SensibleWaerme(Scene):
 
     NARRATION = [
         ("intro",
-         "Heat that changes the air temperature like this is called sensible. In winter the exhaust air carries it out, in summer the supply air brings it in.",
-         "Wärme, die so die Lufttemperatur ändert, heißt sensibel. Im Winter trägt die Abluft sie hinaus, im Sommer bringt die Zuluft sie herein."),
+         "This sensible heat, the heat we can feel, changes the air temperature. In winter the exhaust air carries it out, in summer the supply air brings it in.",
+         "Diese sensible, also fühlbare Wärme ändert die Lufttemperatur. Im Winter trägt die Abluft sie hinaus, im Sommer die Zuluft herein."),
         ("delta",
          r"The driver is the temperature difference $\Delta\theta$, indoor minus outdoor. On the example winter day with $\theta_e = 0\,°\mathrm{C}$ that is $20\,\mathrm{K}$.",
          r"Treiber ist die Temperaturdifferenz $\Delta\theta$, innen minus außen. Am Beispiel-Wintertag mit $\theta_e = 0\,°\mathrm{C}$ sind das $20\,\mathrm{K}$."),
@@ -563,9 +563,9 @@ class Beat2_SensibleWaerme(Scene):
             season["now"] = now
             return [FadeOut(old, rate_func=squish_rate_func(smooth, 0.0, 0.45)), FadeIn(new, rate_func=squish_rate_func(smooth, 0.55, 1.0)), FadeOut(ground[0]), FadeIn(ground[1])]
 
-        self.play(*air(2.5), run_time=2.5)
+        self.play(*air(3.2), run_time=3.2)
         self.play(*swap_day("summer", VGroup(chip_w, guides), summer_day, house["ground"], ground_summer), *air(0.8), run_time=0.8)
-        hold_for(self, N, "intro", used=0.3 + 1.5 + 0.9 + 2.5 + 0.8, during=air)
+        hold_for(self, N, "intro", used=0.3 + 1.5 + 0.9 + 3.2 + 0.8, during=air)
 
         caption = carry_caption(self, caption, subtitle_text(N, "delta"), air)
         tx_i, tx_e, ty = -1.25, -0.3, 0.1

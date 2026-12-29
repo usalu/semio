@@ -102,7 +102,9 @@
       "Available thermal mass",
       "External shading",
       "subtitle_text(self.NARRATION, \"free\")",
-      "subtitle_text(self.NARRATION, \"free_arch\")"
+      "subtitle_text(self.NARRATION, \"free_arch\")",
+      "die sensible, also fühlbare Wärme",
+      "\\text{leichte Arbeit}\"), 0.12), (r\"120"
     ],
     "forbid": [
       "stacking heat",

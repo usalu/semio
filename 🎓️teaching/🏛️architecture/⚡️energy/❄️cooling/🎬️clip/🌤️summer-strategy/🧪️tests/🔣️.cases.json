@@ -65,9 +65,15 @@
       "Side note: sorption",
       "Nebenbemerkung",
       "Plate heat\\nexchanger",
-      "Plattenwärmetauscher"
+      "Plattenwärmetauscher",
+      "In den feuchten Teilen können sich aber Keime sammeln",
+      "Darum verlangt die VDI 6022 regelmäßige Kontrolle und Reinigung",
+      "VDI 6022 asks for regular checks and cleaning"
     ],
     "forbid": [
+      "mutieren",
+      "mutate",
+      "Mutation",
       "tools of the ventilation",
       "Werkzeuge aus dem Lüftungsvideo",
       "Supply/extract air with HRV",

@@ -2,6 +2,7 @@
 
 import functools
 import importlib
+import json
 import sys
 from pathlib import Path
 
@@ -218,18 +219,18 @@ TAG_CLEAR = 0.48
 
 
 def irradiance_panel(beams: dict, metre: float) -> dict:
-    """📐 A 1 m² receiver square to the beam, halfway down one ray, with the 1 m dimension and the beam tube it collects — the picture of "W per m²"."""
-    ray = next(r for r in beams["rays"] if r["kind"] == "wall")
+    """📐 One square metre of the façade, upright on the wall between the windows, with the beam tube that falls on it — the picture of "W per m²"."""
+    walls = [r for r in beams["rays"] if r["kind"] == "wall"]
     aim = beams["direction"]
+    mid = sum(r["hit"] for r in walls) / len(walls)
+    a, b = mid + DOWN * metre / 2, mid + UP * metre / 2
+    reach = 0.8 * min(float(np.linalg.norm(r["hit"] - r["start"])) for r in walls)
+    tube = Polygon(a, b, b - aim * reach, a - aim * reach, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.14).set_z_index(0)
+    plate = Line(a, b, color=P_YELLOW, stroke_width=6).set_z_index(6)
     across = np.array([-aim[1], aim[0], 0.0])
     across = across if across[1] > 0 else -across
-    mid = ray["start"] + (ray["hit"] - ray["start"]) * 0.5
-    a, b = mid - across * metre / 2, mid + across * metre / 2
-    reach = [float((ray["hit"][0] - p[0]) / aim[0]) for p in (a, b)]
-    tube = Polygon(a, b, b + aim * reach[1], a + aim * reach[0], stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.14).set_z_index(0)
-    plate = Line(a, b, color=P_YELLOW, stroke_width=6).set_z_index(6)
     lowest = min(float(np.dot(r["hit"] - mid, across)) for r in beams["rays"])
-    tag = math_label(r"1\,\mathrm{m^2}", mid + across * (lowest - TAG_CLEAR), size=LABEL_FONT_SIZE, color=P_YELLOW).set_z_index(8)
+    tag = math_label(r"1\,\mathrm{m^2}", mid - aim * reach * 0.5 + across * (lowest - TAG_CLEAR), size=LABEL_FONT_SIZE, color=P_YELLOW).set_z_index(8)
     return {"group": VGroup(tube, plate, tag), "anchor": mid, "plate": plate, "tube": tube}
 #endregion
 
@@ -251,9 +252,9 @@ GLASS_SPLIT = (("direct", _heating_solar.SHARE_T, P_YELLOW), ("inward", _heating
 
 
 def irradiance_card(center, *, width: float, size: float = FORMULA_FONT_SIZE):
-    """🌞 Readable card of the design irradiance: its symbol, the value and a note — square to the sun on the wide card, the design peak on the narrow one."""
+    """🌞 Readable card of the design irradiance: its symbol, the value and a note — per square metre of façade on the wide card, the peak of the west façade on the narrow one."""
     value = VGroup(math_label(r"I_{\mathrm{s,max}}", size=size, color=P_YELLOW), math_label(rf"=\;800\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", size=size, color=P_YELLOW)).arrange(DOWN if width < 3 else RIGHT, buff=0.12 if width < 3 else 0.2)
-    note = Text(tr("design value:\nhighest peak", "Bemessungswert:\nhöchste Spitze") if width < 3 else tr("on every square metre facing the sun", "je Quadratmeter quer zur Sonne"),
+    note = Text(tr("design value:\npeak of the\nwest façade", "Bemessungswert:\nhöchste Spitze\nder Westfassade") if width < 3 else tr("on every square metre of façade", "auf jeden Quadratmeter Fassade"),
                 font_size=LABEL_FONT_SIZE - 2, color=P_WHITE, line_spacing=0.8)
     body = VGroup(value, note).arrange(DOWN, buff=0.16)
     return VGroup(window_frame(width, body.height + 0.4, color=P_YELLOW), body).move_to(np.array(center, dtype=float))
@@ -279,6 +280,14 @@ def lit_band(low: float, high: float, wall: float, aim, margin: float = 0.05) ->
     return low + margin - wall * float(aim[1] / aim[0]), high - margin
 
 
+def reach_short_of_sun(start, heading, length: float, sun_c, gap: float = 0.62) -> float:
+    """↗️ Length of a reflected ray from ``start`` along the unit ``heading``, at most ``length``, that ends before it comes nearer than ``gap`` to the sun's centre."""
+    to_sun = np.asarray(sun_c, dtype=float) - np.asarray(start, dtype=float)
+    along = float(np.dot(to_sun, heading))
+    inside = gap ** 2 - (float(np.dot(to_sun, to_sun)) - along ** 2)
+    return length if along <= 0 or inside <= 0 else min(length, along - float(np.sqrt(inside)))
+
+
 def floor_patch_m(built: dict) -> tuple[float, float]:
     """🟨 Where the sun lands on the floor, in metres from the window's inner face: the near end belongs to the ray over the inner sill edge, the far end to the ray under the head."""
     room, aim, metre, wall = built["room"], built["direction"], built["metre"], built["window"]["wall"]
@@ -294,51 +303,72 @@ def cascade_levels(example: dict) -> list[float]:
 
 #region 3D sun path
 # One solar model drives both halves of Beat 1: the sun's 3D position over the
-# cube house AND the orientation power curves on the chart — the curves are
-# literally drawn by the moving sun, never hand-tuned bells.
+# cube house AND the time cursor of the orientation curves on the chart, whose
+# values come from the clear-day table, never from hand-tuned bells.
 def _cav_proj(x, y, z):
-    """📐 Cavalier projection — south face true, north depth recedes up-right."""
-    return np.array([x + 0.42 * y, z + 0.26 * y, 0.0])
+    """📐 Cavalier projection — south face true, north depth recedes up-left, so that the west face is visible."""
+    return np.array([x - 0.42 * y, z + 0.26 * y, 0.0])
 
 
-NOON_ELEVATION_DEG = 62.0
+CLEAR_DAY = json.loads((Path(__file__).resolve().parent / "📈️clear-day" / "🔣️.json").read_text(encoding="utf-8"))
+SUNRISE_H, SUNSET_H = (int(clock[:2]) + int(clock[3:]) / 60 for clock in (CLEAR_DAY["sunrise"], CLEAR_DAY["sunset"]))
+LATITUDE = np.radians(CLEAR_DAY["latitudeDeg"])
+DECLINATION = np.arctan(-np.cos(np.radians(15.0 * (SUNSET_H - 12.0))) / np.tan(LATITUDE))
+DESIGN_FACADE = "west"
 
 
 def _sun_angles(h: float):
-    """🧭 Solar elevation α and azimuth φ (0 = Süd, −Ost/+West) for hour ``h``: the sun moves evenly on a great circle from due east at 6 h to due west at 18 h."""
-    t = np.clip((h - 6.0) / 12.0, 0.0, 1.0)
-    east, up, south = np.cos(np.pi * t), np.sin(np.radians(NOON_ELEVATION_DEG)) * np.sin(np.pi * t), np.cos(np.radians(NOON_ELEVATION_DEG)) * np.sin(np.pi * t)
-    return float(np.arcsin(up)), float(np.arctan2(-east, south))
+    """🧭 Solar elevation α and azimuth φ (0 = south, −east/+west) at solar time ``h`` on the clear day; the declination follows from the time of sunset.
+
+    https://en.wikipedia.org/wiki/Solar_zenith_angle
+    """
+    turn = np.radians(15.0 * (np.clip(h, SUNRISE_H, SUNSET_H) - 12.0))
+    up = np.sin(LATITUDE) * np.sin(DECLINATION) + np.cos(LATITUDE) * np.cos(DECLINATION) * np.cos(turn)
+    west, south = np.cos(DECLINATION) * np.sin(turn), np.sin(LATITUDE) * np.cos(DECLINATION) * np.cos(turn) - np.cos(LATITUDE) * np.sin(DECLINATION)
+    return float(np.arcsin(up)), float(np.arctan2(west, south))
 
 
-def _facade_direct(name: str, h: float) -> float:
-    """🧮 Direct-beam share (0–1) on one orientation at hour ``h``."""
-    if h <= 6.0 or h >= 18.0:
+def monotone_slopes(xs, ys):
+    """📐 Knot slopes of the monotone cubic through ``ys``: flat at every local extreme, a weighted harmonic mean elsewhere, so the curve never overshoots a table value.
+
+    https://en.wikipedia.org/wiki/Monotone_cubic_interpolation
+    """
+    step, rise = np.diff(xs), np.diff(ys) / np.diff(xs)
+    slopes = np.zeros(len(xs))
+    for k in range(1, len(xs) - 1):
+        if rise[k - 1] * rise[k] > 0:
+            a, b = 2 * step[k] + step[k - 1], step[k] + 2 * step[k - 1]
+            slopes[k] = (a + b) / (a / rise[k - 1] + b / rise[k])
+    return slopes
+
+
+@functools.cache
+def _clear_day_knots(name: str, part: str):
+    """🪢 Table hours, values in W/m² and slopes of one orientation, closed with zero at sunrise and sunset; ``part`` is ``beam`` or ``total`` (beam plus diffuse)."""
+    row = CLEAR_DAY["orientations"][name]
+    values = np.array(row["beam"], dtype=float) + (np.array(row["diffuse"], dtype=float) if part == "total" else 0.0)
+    hours = np.array(CLEAR_DAY["solarTimeH"], dtype=float)
+    lit = (hours > SUNRISE_H) & (hours < SUNSET_H)
+    xs, ys = np.concatenate([[SUNRISE_H], hours[lit], [SUNSET_H]]), np.concatenate([[0.0], values[lit], [0.0]])
+    return xs, ys, monotone_slopes(xs, ys)
+
+
+def clear_day_irradiance(name: str, h: float, part: str = "total") -> float:
+    """📈 Irradiance in W/m² on one orientation at solar time ``h``, read from the clear-day table of 4 July at 50° N."""
+    if not SUNRISE_H < h < SUNSET_H:
         return 0.0
-    a, p = _sun_angles(h)
-    direct = {
-        "Horiz": np.sin(a),
-        "S": np.cos(a) * np.cos(p),
-        "O": np.cos(a) * -np.sin(p),
-        "W": np.cos(a) * np.sin(p),
-        "N": 0.0,
-    }[name]
-    return max(0.0, float(direct))
+    xs, ys, slopes = _clear_day_knots(name, part)
+    k = int(np.searchsorted(xs, h, side="right")) - 1
+    step = xs[k + 1] - xs[k]
+    t = (h - xs[k]) / step
+    return float((1 + 2 * t) * (1 - t) ** 2 * ys[k] + t * (1 - t) ** 2 * step * slopes[k] + t * t * (3 - 2 * t) * ys[k + 1] + t * t * (t - 1) * step * slopes[k + 1])
 
 
-def _sun_atten(h: float) -> float:
-    """🌫️ Air-mass attenuation of the direct beam — kills the sunrise spike a
-    pure cosine model would paint onto the east facade."""
-    a, _ = _sun_angles(h)
-    return float(np.exp(-0.18 / max(np.sin(a), 0.02)))
-
-
-def _facade_irradiance(name: str, h: float) -> float:
-    """📈 I in W/m² on one orientation: attenuated direct beam plus diffuse share."""
-    if h <= 6.0 or h >= 18.0:
-        return 0.0
-    a, _ = _sun_angles(h)
-    return 976.0 * _sun_atten(h) * _facade_direct(name, h) + 110.0 * float(np.sin(a))
+def clear_day_peak(name: str) -> tuple[float, float]:
+    """⛰️ Solar time and value in W/m² of the highest table entry of one orientation."""
+    xs, ys, _ = _clear_day_knots(name, "total")
+    top = int(np.argmax(ys))
+    return float(xs[top]), float(ys[top])
 #endregion
 
 #endregion
@@ -357,11 +387,14 @@ class Beat1_SolarIrradiance(Scene):
          r"How much of it arrives is described by the irradiance. Everything starts with its maximum $I_{\mathrm{s,max}}$, in watts per square metre.",
          r"Wie viel davon ankommt, beschreibt die Bestrahlungsstärke. Alles beginnt mit ihrem Maximum $I_{\mathrm{s,max}}$, in Watt pro Quadratmeter."),
         ("chart",
-         "The sun moves from east through south to west and draws curves: east in the morning, south at noon, west in the afternoon. North stays low.",
-         "Die Sonne wandert von Ost über Süd nach West und zeichnet Kurven: Ost am Morgen, Süd am Mittag, West am Nachmittag. Nord bleibt niedrig."),
+         "On a clear day in July the sun moves across the sky and draws curves: east in the morning, south at noon, west in the afternoon.",
+         "An einem klaren Julitag wandert die Sonne über den Himmel und zeichnet Kurven: Ost am Morgen, Süd am Mittag, West am Nachmittag."),
+        ("roof",
+         "North stays low, and the roof gets the most. For a window, however, the façade it sits in is what counts.",
+         "Nord bleibt niedrig, und am meisten bekommt das Dach. Für ein Fenster zählt aber die Fassade, in der es sitzt."),
         ("imax",
-         r"As the design value we take the peak $I_{\mathrm{s,max}}$. On a summer day this is about $800\,\mathrm{W/m^2}$.",
-         r"Als Bemessungswert nehmen wir die Spitze $I_{\mathrm{s,max}}$. An einem Sommertag sind das rund $800\,\mathrm{W/m^2}$."),
+         r"Our window faces west. As the design value $I_{\mathrm{s,max}}$ we take its peak in the afternoon, about $800\,\mathrm{W/m^2}$.",
+         r"Unser Fenster liegt im Westen. Als Bemessungswert $I_{\mathrm{s,max}}$ nehmen wir seine Spitze am Nachmittag, rund $800\,\mathrm{W/m^2}$."),
     ]
     TOPIC_ENDS = ("em", "imax")
 
@@ -370,7 +403,7 @@ class Beat1_SolarIrradiance(Scene):
         apply_scene_style(self)
 
         subtitle = section_heading(tr("Direct solar radiation", "Direkte Sonnenstrahlung"))
-        din = _din_ref(_references.cite(("vdi-2078", "solar")))
+        din = _din_ref(_references.cite(("vdi-2078", "solar"), CLEAR_DAY["source"]["referenceId"]))
         self.play(FadeIn(subtitle), FadeIn(din), run_time=BEAT_SUBTITLE_FADE)
 
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
@@ -419,30 +452,30 @@ class Beat1_SolarIrradiance(Scene):
         irr_anchor = irradiance_card(np.array([3.5, 0.5, 0.0]), width=4.2)
 
         axes = Axes(
-            x_range=[6, 18, 3],
-            y_range=[0, 900, 300],
+            x_range=[4, 20, 4],
+            y_range=[0, 1000, 200],
             x_length=5.0,
             y_length=3.0,
             axis_config={"color": P_WHITE, "stroke_width": 2},
             tips=False,
-        ).move_to(RIGHT * 3.7 + CONTENT_CENTER + UP * 0.08)
+        ).move_to(RIGHT * 3.7 + CONTENT_CENTER + UP * 0.14)
 
         x_labels = VGroup(*[
             Text(str(h), font_size=LABEL_FONT_SIZE, color=P_WHITE).next_to(axes.c2p(h, 0), DOWN, buff=0.14)
-            for h in (6, 9, 12, 15, 18)
+            for h in (4, 8, 12, 16, 20)
         ])
         y_labels = VGroup(*[
-            Text(str(v), font_size=LABEL_FONT_SIZE, color=P_WHITE).next_to(axes.c2p(6, v), LEFT, buff=0.14)
-            for v in (300, 600, 900)
+            Text(str(v), font_size=LABEL_FONT_SIZE, color=P_WHITE).next_to(axes.c2p(4, v), LEFT, buff=0.14)
+            for v in (200, 400, 600, 800, 1000)
         ])
         y_axis_name = math_label(tr(r"\text{Irradiance}\;\text{in}\;\mathrm{W/m^{2}}", r"\text{Bestrahlungsstärke}\;\text{in}\;\mathrm{W/m^{2}}"),
                                  size=LABEL_FONT_SIZE + 2, color=P_PRIMARY)
-        y_axis_name.next_to(axes.c2p(6, 900), UP, buff=0.62, aligned_edge=LEFT).shift(LEFT * 0.4)
-        x_axis_name = Text(tr("Solar time in h, simplified day", "Sonnenzeit in h, vereinfachter Tag"), font_size=BODY_FONT_SIZE, color=P_PRIMARY)
-        x_axis_name.next_to(axes.c2p(12, 0), DOWN, buff=0.44)
+        y_axis_name.next_to(axes.c2p(4, 1000), UP, buff=0.62, aligned_edge=LEFT).shift(LEFT * 0.4)
+        x_axis_name = Text(tr("Solar time in h (clear day, 4 July, 50° north)", "Sonnenzeit in h (klarer Tag, 4. Juli, 50° Nord)"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
+        x_axis_name.next_to(axes.c2p(12, 0), DOWN, buff=0.4)
 
-        cube_c = np.array([-4.2, -1.3, 0.0])
-        cs, ch = 0.95, 1.15
+        cube_c = np.array([-3.85, -1.1, 0.0])
+        cs, ch, orbit = 0.68, 0.84, 2.5
 
         def CV(x, y, z):
             return cube_c + _cav_proj(x, y, z)
@@ -450,28 +483,28 @@ class Beat1_SolarIrradiance(Scene):
         a0, b0, c0, d0 = CV(-cs, -cs, 0), CV(cs, -cs, 0), CV(cs, cs, 0), CV(-cs, cs, 0)
         a1, b1, c1, d1 = CV(-cs, -cs, ch), CV(cs, -cs, ch), CV(cs, cs, ch), CV(-cs, cs, ch)
         faces = {
-            "S": Polygon(a0, b0, b1, a1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
-            "O": Polygon(b0, c0, c1, b1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
-            "W": Polygon(d0, a0, a1, d1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
-            "N": Polygon(c0, d0, d1, c1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
-            "Horiz": Polygon(a1, b1, c1, d1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
+            "south": Polygon(a0, b0, b1, a1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
+            "east": Polygon(b0, c0, c1, b1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
+            "west": Polygon(d0, a0, a1, d1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
+            "north": Polygon(c0, d0, d1, c1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
+            "roof": Polygon(a1, b1, c1, d1, stroke_width=0, fill_color=P_YELLOW, fill_opacity=0.0),
         }
         solid_edges = VGroup(*[
             Line(p, q, color=P_WHITE, stroke_width=2.4)
-            for p, q in ((a0, b0), (b0, c0), (a0, a1), (b0, b1), (c0, c1),
+            for p, q in ((a0, b0), (a0, d0), (a0, a1), (b0, b1), (d0, d1),
                          (a1, b1), (b1, c1), (c1, d1), (d1, a1))
         ])
         hidden_edges = VGroup(*[
             DashedLine(p, q, color=P_WHITE, stroke_width=1.4, dash_length=0.1, stroke_opacity=0.45)
-            for p, q in ((c0, d0), (d0, a0), (d0, d1))
+            for p, q in ((c0, d0), (c0, b0), (c0, c1))
         ])
         face_tags = VGroup(
-            Text("S", font_size=BODY_FONT_SIZE, color=P_CYAN).move_to((a0 + b0) / 2 + RIGHT * 0.45 + UP * 0.24),
-            Text(tr("E", "O"), font_size=BODY_FONT_SIZE, color=P_ORANGE).move_to((b0 + c0 + c1 + b1) / 4),
+            Text("S", font_size=BODY_FONT_SIZE, color=P_CYAN).move_to((a0 + b0) / 2 + LEFT * 0.4 + UP * 0.17),
+            Text("W", font_size=BODY_FONT_SIZE, color=P_GREEN).move_to((a0 + d0 + d1 + a1) / 4),
         )
         north_dir = _cav_proj(0, 1, 0)
         north_dir = north_dir / np.linalg.norm(north_dir)
-        compass_base = np.array([-6.55, 1.05, 0.0])
+        compass_base = np.array([-5.85, 1.25, 0.0])
         compass = VGroup(
             Arrow(compass_base, compass_base + north_dir * 0.75, buff=0,
                   color=P_TEAL, stroke_width=2.5, max_tip_length_to_length_ratio=0.22),
@@ -481,62 +514,57 @@ class Beat1_SolarIrradiance(Scene):
 
         def sun_screen(h):
             a, p = _sun_angles(h)
-            r = 2.5
-            pos3 = (r * np.cos(a) * -np.sin(p), r * np.cos(a) * -np.cos(p), r * np.sin(a))
-            return cube_c + _cav_proj(*pos3)
+            return cube_c + orbit * _cav_proj(-np.cos(a) * np.sin(p), -np.cos(a) * np.cos(p), np.sin(a))
 
         horizon = VMobject(stroke_width=0, fill_color=P_WHITE, fill_opacity=0.05).set_points_smoothly(
-            [cube_c + _cav_proj(2.5 * np.sin(t), 2.5 * np.cos(t), 0.0) for t in np.linspace(0, TAU, 49)])
+            [cube_c + orbit * _cav_proj(np.sin(t), np.cos(t), 0.0) for t in np.linspace(0, TAU, 49)])
         sun_path = DashedVMobject(
             VMobject(color=P_YELLOW, stroke_width=1.6, stroke_opacity=0.5).set_points_smoothly(
-                [sun_screen(h) for h in np.linspace(6.0, 18.0, 25)]
+                [sun_screen(h) for h in np.linspace(SUNRISE_H, SUNSET_H, 33)]
             ),
             num_dashes=40,
         )
         path_tags = VGroup(
-            Text(tr("East", "Ost"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).next_to(sun_screen(6.0), DOWN, buff=0.48),
-            Text(tr("South", "Süd"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).next_to(sun_screen(12.0), UP, buff=0.48),
-            Text("West", font_size=LABEL_FONT_SIZE, color=P_YELLOW).next_to(sun_screen(18.0), DOWN, buff=0.48),
+            Text(tr("East", "Ost"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).next_to(cube_c + orbit * RIGHT, RIGHT, buff=0.2).shift(UP * 0.1),
+            Text(tr("South", "Süd"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).move_to(cube_c + 0.62 * orbit * _cav_proj(0, -1, 0)),
+            Text("West", font_size=LABEL_FONT_SIZE, color=P_YELLOW).next_to(cube_c + orbit * LEFT, DOWN, buff=0.14),
         )
 
-        h_tr = ValueTracker(6.0)
+        h_tr = ValueTracker(SUNRISE_H)
+        roof_beam = max(CLEAR_DAY["orientations"]["roof"]["beam"])
         for name, face in faces.items():
             face.add_updater(lambda m, name=name: m.set_fill(
                 P_YELLOW,
-                opacity=0.75 * _sun_atten(h_tr.get_value()) * _facade_direct(name, h_tr.get_value()),
+                opacity=0.75 * clear_day_irradiance(name, h_tr.get_value(), "beam") / roof_beam,
             ))
 
-        colors = {"Horiz": P_YELLOW, "O": P_ORANGE, "S": P_CYAN, "W": P_GREEN, "N": P_WHITE}
+        colors = {"roof": P_YELLOW, "east": P_ORANGE, "south": P_CYAN, "west": P_GREEN, "north": P_WHITE}
         live_curves = VGroup(*[
             always_redraw(lambda n=n: axes.plot(
-                lambda x: _facade_irradiance(n, x),
-                x_range=[6.0, max(6.06, min(18.0, h_tr.get_value()))],
+                lambda x: clear_day_irradiance(n, x),
+                x_range=[4.0, float(np.clip(h_tr.get_value(), 4.06, 20.0))],
                 color=colors[n], stroke_width=2.8,
             ))
             for n in colors
         ])
         time_cursor = always_redraw(lambda: DashedLine(
-            axes.c2p(np.clip(h_tr.get_value(), 6.0, 18.0), 0),
-            axes.c2p(np.clip(h_tr.get_value(), 6.0, 18.0), 900),
+            axes.c2p(np.clip(h_tr.get_value(), 4.0, 20.0), 0),
+            axes.c2p(np.clip(h_tr.get_value(), 4.0, 20.0), 1000),
             color=P_WHITE, stroke_width=1.2, dash_length=0.08, stroke_opacity=0.35,
         ))
-        label_spots = {"Horiz": (12, 885), "O": (6.6, 650), "S": (12, 540), "W": (17.4, 650), "N": (9.0, 210)}
-        curve_labels = VGroup(*[
-            Text({"O": tr("E", "O"), "Horiz": tr("roof", "Dach")}.get(n, n), font_size=BODY_FONT_SIZE, color=colors[n]).move_to(axes.c2p(*label_spots[n]))
-            for n in colors
-        ])
+        label_spots = {"roof": (12, 986), "east": (5.3, 700), "south": (12, 660), "west": (18.7, 700), "north": (10.0, 215)}
+        letters = {"roof": tr("roof", "Dach"), "east": tr("E", "O"), "south": "S", "west": "W", "north": "N"}
+        curve_labels = VGroup(*[Text(letters[n], font_size=BODY_FONT_SIZE, color=colors[n]).move_to(axes.c2p(*label_spots[n])) for n in colors])
 
-        samples = [(n, h, float(_facade_irradiance(n, h))) for n in colors for h in np.linspace(6.0, 18.0, 181)]
-        peak_name, peak_hour, peak_value = max(samples, key=lambda item: item[2])
-        peak = int(round(peak_value))
-        peak_tr = ValueTracker(0.0)
-        peak_line = DashedLine(axes.c2p(6, peak_value), axes.c2p(18, peak_value), color=P_YELLOW, stroke_width=1.6, dash_length=0.1, stroke_opacity=0.75)
+        design = solar_cooling_example()["irradiance"]
+        peak_hour, peak_value = clear_day_peak(DESIGN_FACADE)
+        peak_line = DashedLine(axes.c2p(4, design), axes.c2p(20, design), color=P_YELLOW, stroke_width=1.6, dash_length=0.1, stroke_opacity=0.75)
         peak_dot = Dot(axes.c2p(peak_hour, peak_value), radius=0.07, color=P_YELLOW)
         eq_row, eq_box, eq_items = math_panel([
-            ("i", r"I_{\mathrm{s,max}}", P_YELLOW), (None, "=", P_WHITE),
-            (None, rf"{label_number(peak)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", P_YELLOW),
+            ("i", r"I_{\mathrm{s,max}}", P_YELLOW), (None, r"\approx", P_WHITE),
+            (None, rf"{label_number(design)}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}", P_YELLOW),
         ], size=BODY_FONT_SIZE, color=P_YELLOW)
-        VGroup(eq_row, eq_box).shift(LEFT * 1.2)
+        VGroup(eq_row, eq_box).shift(LEFT * 0.75)
 
         self.play(Create(building), FadeIn(ground), FadeIn(occupants), run_time=1.6)
         self.play(FadeIn(sun, scale=0.7), run_time=1.0)
@@ -560,61 +588,64 @@ class Beat1_SolarIrradiance(Scene):
         )
         freeze_drawables(building)
         self.play(
-            stage.transition("cooling.solar-radiation.geometry.building-to-cube", source=building, target=cube), Create(sun_path), FadeIn(horizon),
-            sun.animate.scale(0.55).move_to(sun_screen(6.0)),
+            in_place(stage.transition("cooling.solar-radiation.geometry.building-to-cube", source=building, target=cube)),
+            AnimationGroup(Create(sun_path), rate_func=squish_rate_func(smooth, 0.5, 1.0)), FadeIn(horizon, rate_func=squish_rate_func(smooth, 0.5, 1.0)),
+            in_place(sun.animate.scale(0.55).move_to(sun_screen(SUNRISE_H)).build()),
             run_time=1.4,
         )
         key = VGroup(*[VGroup(Line(ORIGIN, RIGHT * 0.3, color=colors[n], stroke_width=3), Text(name, font_size=LABEL_FONT_SIZE - 1, color=colors[n])).arrange(RIGHT, buff=0.08)
-                       for n, name in (("Horiz", tr("roof", "Dach")), ("O", tr("east", "Ost")), ("S", tr("south", "Süd")), ("W", tr("west", "West")), ("N", tr("north", "Nord")))]).arrange(RIGHT, buff=0.24)
-        key.move_to(np.array([axes.c2p(12, 0)[0], axes.c2p(6, 900)[1] + 0.3, 0.0]))
+                       for n, name in (("roof", tr("roof", "Dach")), ("east", tr("east", "Ost")), ("south", tr("south", "Süd")), ("west", tr("west", "West")), ("north", tr("north", "Nord")))]).arrange(RIGHT, buff=0.24)
+        key.move_to(np.array([axes.c2p(12, 0)[0], axes.c2p(4, 1000)[1] + 0.3, 0.0]))
         self.play(FadeIn(path_tags), FadeIn(compass), FadeIn(key), run_time=0.4)
         sun.add_updater(lambda m: m.move_to(sun_screen(h_tr.get_value())))
-        i_read = math_readout(
-            lambda: rf"I_{{\mathrm{{s,max}}}} = {label_number(peak_tr.get_value())}\,\frac{{\mathrm{{W}}}}{{\mathrm{{m^{{2}}}}}}",
-            np.array([6.75, y_axis_name.get_center()[1] - 0.05, 0.0]),
-            size=LABEL_FONT_SIZE, color=P_YELLOW, edge="right",
-        )
+
+        def clock():
+            quarters = int(round(h_tr.get_value() * 4))
+            return rf"{quarters // 4}{{\,:\,}}{quarters % 4 * 15:02d}"
+
         sun_read = math_readout(
-            lambda: tr(rf"\text{{solar time}}\;{label_number(h_tr.get_value())}\,\mathrm{{h}}\quad\alpha = {label_number(np.degrees(_sun_angles(h_tr.get_value())[0]))}°",
-                       rf"\text{{Sonnenzeit}}\;{label_number(h_tr.get_value())}\,\mathrm{{h}}\quad\alpha = {label_number(np.degrees(_sun_angles(h_tr.get_value())[0]))}°"),
-            np.array([-4.2, 2.0, 0.0]), size=LABEL_FONT_SIZE, color=P_YELLOW, edge="center",
+            lambda: tr(rf"\text{{solar time}}\;{clock()}\quad\alpha = {label_number(np.degrees(_sun_angles(h_tr.get_value())[0]))}°",
+                       rf"\text{{Sonnenzeit}}\;{clock()}\quad\alpha = {label_number(np.degrees(_sun_angles(h_tr.get_value())[0]))}°"),
+            np.array([cube_c[0], 2.05, 0.0]), size=LABEL_FONT_SIZE, color=P_YELLOW, edge="center",
         )
+        self.add(live_curves, time_cursor, sun_read)
+        self.play(h_tr.animate(rate_func=linear).set_value(SUNSET_H), run_time=4.2)
 
-        def _raise_peak(_mob):
-            peak_tr.set_value(max(peak_tr.get_value(), *(_facade_irradiance(n, h_tr.get_value()) for n in colors)))
+        static_curves = VGroup(*[
+            axes.plot(lambda x, n=n: clear_day_irradiance(n, x), x_range=[4.0, 20.0], color=colors[n], stroke_width=2.8)
+            for n in colors
+        ])
+        curve_of = dict(zip(colors, static_curves))
 
-        i_read.add_updater(_raise_peak)
-        self.add(live_curves, time_cursor, i_read, sun_read)
-        self.play(h_tr.animate(rate_func=linear).set_value(18.0), run_time=4.2)
-        i_read.remove_updater(_raise_peak)
-        peak_tr.set_value(peak)
+        def stress(*names):
+            return [mob.animate.set_stroke(opacity=1.0 if n in names else 0.3, width=4.5 if n in names else 2.8) for n, mob in curve_of.items()]
+
+        self.remove(live_curves, time_cursor)
+        self.add(static_curves)
+        self.play(LaggedStart(*[FadeIn(lbl) for lbl in curve_labels], lag_ratio=0.12), run_time=0.9)
+        hold_for(self, self.NARRATION, "chart")
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "roof"))
+        self.play(*stress("north"), run_time=0.6)
+        _until(self, 1.9)
+        self.play(*stress("roof"), h_tr.animate.set_value(12.0), run_time=1.2)
+        hold_for(self, self.NARRATION, "roof")
+
+        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "imax"))
+        self.play(*stress("west"), h_tr.animate.set_value(peak_hour), run_time=1.4)
         sun.clear_updaters()
         for face in faces.values():
             face.clear_updaters()
-
-        static_curves = VGroup(*[
-            axes.plot(lambda x, n=n: _facade_irradiance(n, x), x_range=[6.0, 18.0],
-                      color=colors[n], stroke_width=2.8)
-            for n in colors
-        ])
-        self.remove(live_curves, time_cursor, i_read, sun_read)
-        self.add(static_curves)
-        self.play(
-            LaggedStart(*[FadeIn(lbl) for lbl in curve_labels], lag_ratio=0.12),
-            FadeOut(path_tags), FadeOut(sun_read),
-            run_time=0.9,
-        )
-        hold_for(self, self.NARRATION, "chart")
-
-        caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "imax"))
-        _until(self, 1.2)
-        self.play(Create(eq_box), Create(peak_line), FadeIn(peak_dot), run_time=0.9)
-        self.play(in_place(stage.transition("cooling.solar-radiation.equation.sun-to-irradiance", source=sun, target=eq_items["i"])), run_time=1.2)
+        _until(self, 2.4)
+        self.play(Create(eq_box), run_time=0.5)
+        self.play(in_place(stage.transition("cooling.solar-radiation.equation.sun-to-irradiance", source=sun, target=eq_items["i"])), run_time=1.0)
 
         ring = highlight_param(eq_items, "i", color=P_YELLOW)
         self.play(Create(ring), run_time=0.5)
-        _until(self, 4.9)
-        self.play(FadeIn(eq_row[1]), FadeIn(eq_row[2]), run_time=0.7)
+        _until(self, 4.4)
+        self.play(FadeIn(peak_dot), Flash(peak_dot.get_center(), color=P_YELLOW, line_length=0.14, flash_radius=0.16), run_time=0.7)
+        _until(self, 6.2)
+        self.play(Create(peak_line), FadeIn(eq_row[1]), FadeIn(eq_row[2]), run_time=0.8)
         hold_for(self, self.NARRATION, "imax")
         self.play(FadeOut(ring), FadeOut(caption), run_time=0.3)
         self.wait(0.5)
@@ -640,8 +671,8 @@ class Beat5_SolarCoolingLoad(Scene):
          r"Of the remaining radiation the glazing lets only the share $g_\perp$ into the room.",
          r"Von der übrigen Strahlung lässt die Verglasung nur den Anteil $g_\perp$ in den Raum."),
         ("irr",
-         r"Finally we multiply everything by the design irradiance $I_{\mathrm{s,max}}$.",
-         r"Zuletzt nehmen wir alles mal mit der Bestrahlungsstärke $I_{\mathrm{s,max}}$ für die Bemessung."),
+         r"Finally we multiply everything by the irradiance $I_{\mathrm{s,max}}$, the peak on the west façade.",
+         r"Zuletzt nehmen wir alles mal mit der Bestrahlungsstärke $I_{\mathrm{s,max}}$, der Spitze an der Westfassade."),
         ("result",
          r"Together this gives the solar cooling load $\dot{Q}_{\mathrm{S}}$, about $97\,\mathrm{W}$ for this window.",
          r"Zusammen ergibt das die solare Kühllast $\dot{Q}_{\mathrm{S}}$, für dieses Fenster etwa $97\,\mathrm{W}$."),
@@ -843,8 +874,10 @@ class Beat5_SolarCoolingLoad(Scene):
             normal = np.array([-axis_dir[1], axis_dir[0], 0.0])
             return normal if float(np.dot(normal, -aim)) > 0 else -normal
 
-        bounced = VGroup(*[radiation_ray(q, q + (aim - 2 * float(np.dot(aim, face_normal(i))) * face_normal(i)) * 1.3, color=P_YELLOW, stroke_width=2.2)
-                           .set_stroke(opacity=0.55).set_z_index(5) for _, q, i in strikes])
+        away = [aim - 2 * float(np.dot(aim, face_normal(i))) * face_normal(i) for _, _, i in strikes]
+        reach = min(reach_short_of_sun(q, heading, 1.3, SUN_ROOM) for (_, q, _), heading in zip(strikes, away))
+        bounced = VGroup(*[radiation_ray(q, q + heading * reach, color=P_YELLOW, stroke_width=2.2)
+                           .set_stroke(opacity=0.55).set_z_index(5) for (_, q, _), heading in zip(strikes, away)])
         bounce_paths = [[b.get_start(), b.get_end(), r.get_end()] for b, r in zip(blocked, bounced)]
         residual_rays = []
         for _, _, i in strikes:

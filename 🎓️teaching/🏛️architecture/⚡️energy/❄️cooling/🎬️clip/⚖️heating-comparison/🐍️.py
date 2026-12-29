@@ -574,15 +574,16 @@ def _balance_column(origin_y: float):
 
 
 def _watt_card(center):
-    """👤 One readable card with the two everyday watt anchors of the narration: a standing person and a laptop, each with its heat output.
+    """👤 One readable card with the two everyday watt anchors of the narration: a standing person doing light work and a laptop, each with its heat output.
 
     @see ../../../🏗️authoring/🎨️visuals/🧍️staffage/🗂️catalog — the person and laptop assets
     """
     frame = window_frame(2.75, 1.5, color=P_ORANGE).move_to(center)
     rows = VGroup()
-    for cast, name, watts, dy, size in (("shared-person-winter", tr("Person", "Person"), 120, 0.33, 0.6), ("shared-laptop-winter", tr("Laptop", "Laptop"), 60, -0.37, 0.4)):
+    for cast, lines, dy, size in (("shared-person-winter", ((tr(r"\text{light work}", r"\text{leichte Arbeit}"), 0.12), (r"120\,\mathrm{W}", -0.2)), 0.33, 0.6),
+                                  ("shared-laptop-winter", ((r"\text{Laptop}\;\;60\,\mathrm{W}", 0.0),), -0.4, 0.4)):
         icon = fitted_staffage(cast, width=0.55, height=size).move_to(center + np.array([-0.95, dy, 0.0]))
-        rows.add(icon, math_label(rf"\text{{{name}}}\;\;{watts}\,\mathrm{{W}}", at=center + np.array([-0.52, dy - 0.07, 0.0]), size=LABEL_FONT_SIZE, color=P_ORANGE, edge="left"))
+        rows.add(icon, *[math_label(src, at=center + np.array([-0.52, dy + shift, 0.0]), size=LABEL_FONT_SIZE, color=P_ORANGE, edge="left") for src, shift in lines])
     return VGroup(frame, rows)
 
 
@@ -796,8 +797,8 @@ class Beat3_CoolingSystem(Scene):
          r"At the cooling coil the hot outdoor air is cooled from $32\,\mathrm{°C}$ to a supply temperature of $18\,\mathrm{°C}$, which is a $\Delta\theta$ of $14\,\mathrm{K}$.",
          r"Am Kühlregister wird die heiße Außenluft von $32\,\mathrm{°C}$ auf eine Zulufttemperatur von $18\,\mathrm{°C}$ gekühlt, das ist ein $\Delta\theta$ von $14\,\mathrm{K}$."),
         ("latent",
-         r"This $\Delta\theta$ stands for the sensible heat. If moisture condenses along the way, latent heat is added.",
-         r"Dieses $\Delta\theta$ steht für die sensible Wärme. Kondensiert dabei Feuchte, kommt latente Wärme dazu."),
+         r"This $\Delta\theta$ stands for the sensible heat, the heat we can feel. If moisture condenses along the way, latent heat is added.",
+         r"Dieses $\Delta\theta$ steht für die sensible, also fühlbare Wärme. Kondensiert dabei Feuchte, kommt latente Wärme dazu."),
         ("free",
          r"If the outdoor air were already about $18\,\mathrm{°C}$, we would not need this chiller. Free ventilation would be enough then.",
          r"Wäre die Außenluft schon etwa $18\,\mathrm{°C}$ warm, brauchten wir diese Kühlmaschine nicht. Dann würde freie Lüftung reichen."),

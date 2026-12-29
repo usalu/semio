@@ -128,13 +128,13 @@ def _din_ref(text: str):
 
 
 #region Running example
-# 🧮 The hygiene airflow q_v,R and the duct velocity v_m belong to the Lüftung video (chapter 2 ``2_ventilation/2_luftmenge``,
+# 🧮 The outdoor airflow q_v,R (minimum air change 0.5 1/h) and the duct velocity v_m belong to the Lüftung video (chapter 2 ``2_ventilation/2_luftmenge``,
 # chapter 5 ``2_ventilation/5_mechanische_lueftung``). The solar load is part 4's ``A · F_F · F_C · g_⊥ · I_s,max`` with
 # the factors of ``☀️solar-radiation`` Beat 5 on the 30 m² of glazing of the running example house; the room is the
 # running example's summer indoor temperature, the supply air leaves the coil at 18 °C.
 _example = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📏️running-example.🐍️")
 _solar = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️")
-Q_V_R_HYGIENE = _example.V_DOT_M3_S
+Q_V_R_OUTDOOR = _example.V_DOT_M3_S
 V_M = 2.5
 RHO_AIR, CP_AIR = _example.RHO_AIR_KG_M3, 1.0
 THETA_ROOM, THETA_SUPPLY = _example.THETA_I_SUMMER_C, 18.0
@@ -144,9 +144,9 @@ _SOLAR_LOAD = _solar.solar_cooling_example(A_GLAZING)
 F_F, F_C, G_TOT, I_S_MAX = (_SOLAR_LOAD[k] for k in ("glass_share", "shading", "glass_transmittance", "irradiance"))
 W_SOLAR = round(_SOLAR_LOAD["load"], -1)
 Q_V_R_SOLAR = W_SOLAR / 1000.0 / (RHO_AIR * CP_AIR * D_THETA)
-FACTOR = Q_V_R_SOLAR / Q_V_R_HYGIENE
-A_HYGIENE, A_SOLAR = Q_V_R_HYGIENE / V_M, Q_V_R_SOLAR / V_M
-R_HYGIENE, R_SOLAR = (float(np.sqrt(a / np.pi)) for a in (A_HYGIENE, A_SOLAR))
+FACTOR = Q_V_R_SOLAR / Q_V_R_OUTDOOR
+A_OUTDOOR, A_SOLAR = Q_V_R_OUTDOOR / V_M, Q_V_R_SOLAR / V_M
+R_OUTDOOR, R_SOLAR = (float(np.sqrt(a / np.pi)) for a in (A_OUTDOOR, A_SOLAR))
 
 AIR = semio_color("secondary")
 #endregion
@@ -558,8 +558,8 @@ class Beat3_IsolateAirflow(Scene):
          r"Now we insert the load from part 4 for all windows of the house: after glass share, shading and glazing, about $1510\,\mathrm{W}$ remain from $30\,\mathrm{m^2}$.",
          r"Nun setzen wir die Last aus Teil 4 ein, für alle Fenster des Hauses: Nach Glasanteil, Sonnenschutz und Verglasung liefern $30\,\mathrm{m^2}$ noch rund $1510\,\mathrm{W}$."),
         ("compare",
-         r"This takes $0.157\,\mathrm{m^3/s}$, a good two and a half times the $0.061\,\mathrm{m^3/s}$ hygiene airflow from the ventilation video.",
-         r"Dafür sind $0{,}157\,\mathrm{m^3/s}$ nötig, gut zweieinhalbmal so viel wie die $0{,}061\,\mathrm{m^3/s}$ Hygieneluftstrom aus dem Lüftungsvideo."),
+         r"This takes $0.157\,\mathrm{m^3/s}$, a good two and a half times the outdoor airflow of $0.061\,\mathrm{m^3/s}$ from the ventilation video.",
+         r"Dafür sind $0{,}157\,\mathrm{m^3/s}$ nötig, gut zweieinhalbmal so viel wie der Außenluftstrom von $0{,}061\,\mathrm{m^3/s}$ aus dem Lüftungsvideo."),
         ("duct",
          r"As in chapter 5 the duct follows from airflow divided by velocity. It only gets larger: $0.0629\,\mathrm{m^2}$ instead of $0.0244\,\mathrm{m^2}$.",
          r"Der Kanal folgt wie in Kapitel 5 aus Luftstrom durch Geschwindigkeit. Er wird nur größer: $0{,}0629\,\mathrm{m^2}$ statt $0{,}0244\,\mathrm{m^2}$."),
@@ -720,7 +720,7 @@ class Beat3_IsolateAirflow(Scene):
 
         self.play(FadeOut(start_panel), FadeOut(bridge), FadeOut(office), run_time=0.4)
         self.play(FadeIn(solar_chip), run_time=0.3)
-        self.play(FadeIn(load_line), FadeIn(load_frame), FadeIn(load_bar), *name_step(tr("sun on all windows", "Sonne auf alle Fenster")), run_time=0.7)
+        self.play(FadeIn(load_line), FadeIn(load_frame), FadeIn(load_bar), *name_step(tr("all windows, calculated with the peak of the west façade", "alle Fenster, gerechnet mit der Spitze der Westfassade")), run_time=0.7)
         for second, tracker, target, text in ((3.6, ff, F_F, tr("only the glass, not the frame", "nur das Glas, nicht der Rahmen")), (4.7, fv, F_C, tr("external blind", "außenliegender Sonnenschutz")),
                                               (5.8, g, G_TOT, tr("share that passes the glazing", "Anteil, den die Verglasung durchlässt"))):
             _until(self, second)
@@ -731,16 +731,16 @@ class Beat3_IsolateAirflow(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "compare"))
         x0, y_h, y_s, length, full = -6.2, 0.55, -0.36, 3.6, 0.18
         k_h, k_s = ValueTracker(0.0), ValueTracker(0.0)
-        h_row = _row(_name(r"q_{v,\mathrm{R}}", "Hygiene", AIR), x0, y_h, length, AIR, lambda: k_h.get_value() * Q_V_R_HYGIENE / full)
+        h_row = _row(_name(r"q_{v,\mathrm{R}}", tr("Outdoor air", "Außenluft"), AIR), x0, y_h, length, AIR, lambda: k_h.get_value() * Q_V_R_OUTDOOR / full)
         s_row = _row(_name(r"q_{v,\mathrm{R}}", tr("Solar load", "Solarlast"), P_YELLOW), x0, y_s, length, P_YELLOW,
                      lambda: k_s.get_value() * Q_V_R_SOLAR / full)
-        h_read = math_readout(lambda: rf"{label_number(Q_V_R_HYGIENE * k_h.get_value(), 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}",
+        h_read = math_readout(lambda: rf"{label_number(Q_V_R_OUTDOOR * k_h.get_value(), 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}",
                               np.array([h_row["x_end"] + 0.25, y_h, 0.0]), size=BODY_FONT_SIZE, color=AIR)
         s_read = math_readout(lambda: rf"{label_number(Q_V_R_SOLAR * k_s.get_value(), 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}",
                               np.array([s_row["x_end"] + 0.25, y_s, 0.0]), size=BODY_FONT_SIZE, color=P_YELLOW)
-        hygiene_chip = _back_chip(tr("← Ventilation · Chapter 2:", "← Lüftung · Kapitel 2:"), r"q_{v,\mathrm{R}}").move_to(np.array([-4.2, 2.3, 0.0]))
+        outdoor_chip = _back_chip(tr("← Ventilation · Chapter 2:", "← Lüftung · Kapitel 2:"), r"q_{v,\mathrm{R}}").move_to(np.array([-4.2, 2.3, 0.0]))
         factor = VGroup(
-            math_label(rf"\frac{{{label_number(Q_V_R_SOLAR, 3)}}}{{{label_number(Q_V_R_HYGIENE, 3)}}} \approx {label_number(FACTOR, 1)}",
+            math_label(rf"\frac{{{label_number(Q_V_R_SOLAR, 3)}}}{{{label_number(Q_V_R_OUTDOOR, 3)}}} \approx {label_number(FACTOR, 1)}",
                        size=BODY_FONT_SIZE, color=P_ORANGE),
         )
         factor_box = SurroundingRectangle(factor, color=P_ORANGE, corner_radius=0, buff=_theme_module.UI_SPACING, stroke_width=_theme_module.CHROME_BORDER)
@@ -752,14 +752,14 @@ class Beat3_IsolateAirflow(Scene):
              P_WHITE),
             (None, "=", P_WHITE), (None, rf"{label_number(Q_V_R_SOLAR, 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}", P_CYAN),
         ], color=P_CYAN)
-        self.play(FadeOut(load_line), in_place(stage.transition("cooling.system-sizing.airflow.solar-to-hygiene-chip", source=solar_chip, target=hygiene_chip)),
+        self.play(FadeOut(load_line), in_place(stage.transition("cooling.system-sizing.airflow.solar-to-outdoor-chip", source=solar_chip, target=outdoor_chip)),
                   in_place(stage.transition("cooling.system-sizing.airflow.final-to-numeric-equation", source=final_eq, target=num_eq)), stage.transition("cooling.system-sizing.airflow.final-to-numeric-box", source=final_box, target=num_box), run_time=0.9)
         self.play(FadeIn(h_row["group"], shift=UP * 0.1), FadeIn(s_row["group"], shift=UP * 0.1), run_time=0.6)
         self.add(h_read, s_read)
         self.play(_ramp(k_s, 1.0), run_time=1.4)
         self.play(_ramp(k_h, 1.0), run_time=1.2)
         self.play(FadeIn(factor_group, shift=LEFT * 0.2), run_time=0.7)
-        for second, named, color in ((6.2, h_read, AIR), (8.3, h_row["name"], AIR), (9.8, hygiene_chip, AIR)):
+        for second, named, color in ((5.9, h_row["name"], AIR), (7.6, h_read, AIR), (10.2, outdoor_chip, AIR)):
             _until(self, second)
             self.play(ShowPassingFlash(SurroundingRectangle(named, buff=0.08, color=color, stroke_width=3), time_width=1.6), run_time=0.9)
         hold_for(self, self.NARRATION, "compare")
@@ -769,7 +769,7 @@ class Beat3_IsolateAirflow(Scene):
         cy, cx_h, cx_s = 1.05, 1.5, 5.3
         clock = ValueTracker(0.0)
         clock.add_updater(lambda m, dt: m.increment_value(dt))
-        disc_h = always_redraw(lambda: Circle(radius=max(0.01, R_HYGIENE * units_per_m * k_c.get_value()), color=AIR, stroke_width=3,
+        disc_h = always_redraw(lambda: Circle(radius=max(0.01, R_OUTDOOR * units_per_m * k_c.get_value()), color=AIR, stroke_width=3,
                                               fill_color=AIR, fill_opacity=0.18).move_to(np.array([cx_h, cy, 0.0])))
         disc_s = always_redraw(lambda: Circle(radius=max(0.01, R_SOLAR * units_per_m * k_c.get_value()), color=P_YELLOW,
                                               stroke_width=3, fill_color=P_YELLOW, fill_opacity=0.18).move_to(np.array([cx_s, cy, 0.0])))
@@ -790,13 +790,13 @@ class Beat3_IsolateAirflow(Scene):
 
             return always_redraw(draw)
 
-        dots_h, dots_s = flow_dots(cx_h, R_HYGIENE, AIR), flow_dots(cx_s, R_SOLAR, P_YELLOW)
-        diameters = [2 * r * units_per_m for r in (R_HYGIENE, R_SOLAR)]
+        dots_h, dots_s = flow_dots(cx_h, R_OUTDOOR, AIR), flow_dots(cx_s, R_SOLAR, P_YELLOW)
+        diameters = [2 * r * units_per_m for r in (R_OUTDOOR, R_SOLAR)]
         dims = VGroup(*[VGroup(dim_arrow([cx - d / 2, cy + d / 2 + 0.25, 0], [cx + d / 2, cy + d / 2 + 0.25, 0], color=c),
                                Text(f"Ø {label_number(2000 * r)} mm", font_size=LABEL_FONT_SIZE, color=c).move_to(np.array([cx, cy + d / 2 + 0.55, 0.0])))
-                        for cx, r, d, c in ((cx_h, R_HYGIENE, diameters[0], AIR), (cx_s, R_SOLAR, diameters[1], P_YELLOW))])
-        tag_h = VGroup(body_text("Hygiene", font_size=LABEL_FONT_SIZE, color=AIR),
-                       math_readout(lambda: rf"A = {label_number(A_HYGIENE * k_c.get_value(), 4)}\,\mathrm{{m^{{2}}}}",
+                        for cx, r, d, c in ((cx_h, R_OUTDOOR, diameters[0], AIR), (cx_s, R_SOLAR, diameters[1], P_YELLOW))])
+        tag_h = VGroup(body_text(tr("Outdoor air", "Außenluft"), font_size=LABEL_FONT_SIZE, color=AIR),
+                       math_readout(lambda: rf"A = {label_number(A_OUTDOOR * k_c.get_value(), 4)}\,\mathrm{{m^{{2}}}}",
                                     np.array([cx_h, -0.48, 0.0]), size=LABEL_FONT_SIZE + 1, color=AIR, edge="center"))
         tag_h[0].move_to(np.array([cx_h, -0.1, 0.0]))
         tag_s = VGroup(body_text(tr("Solar load", "Solarlast"), font_size=LABEL_FONT_SIZE, color=P_YELLOW),
@@ -813,7 +813,7 @@ class Beat3_IsolateAirflow(Scene):
             ("val", rf"\frac{{{label_number(Q_V_R_SOLAR, 3)}\,\frac{{\mathrm{{m^{{3}}}}}}{{\mathrm{{s}}}}}}{{{label_number(V_M, 1)}\,\frac{{\mathrm{{m}}}}{{\mathrm{{s}}}}}} \approx {label_number(A_SOLAR, 4)}\,\mathrm{{m^{{2}}}}",
              P_BLUE),
         ], color=P_BLUE)
-        self.play(in_place(stage.transition("cooling.system-sizing.airflow.hygiene-to-duct-chip", source=hygiene_chip, target=duct_chip)), in_place(stage.transition("cooling.system-sizing.airflow.numeric-to-area-equation", source=num_eq, target=area_eq)),
+        self.play(in_place(stage.transition("cooling.system-sizing.airflow.outdoor-to-duct-chip", source=outdoor_chip, target=duct_chip)), in_place(stage.transition("cooling.system-sizing.airflow.numeric-to-area-equation", source=num_eq, target=area_eq)),
                   stage.transition("cooling.system-sizing.airflow.numeric-to-area-box", source=num_box, target=area_box), FadeOut(factor_group), run_time=0.9)
         _until(self, 2.4)
         self.play(FadeIn(same_v), run_time=0.7)

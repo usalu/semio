@@ -82,7 +82,7 @@ TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.
 # 🗣️ Timing follows German captions (reading floor in hold_for).
 
 # 🏔️ Persistent module title — written once on Beat1, self.add()'ed on later beats.
-TITLE_DE = "Modul 1: Die Grundlagen der Bauphysik"
+TITLE_DE = "Die Grundlagen der Bauphysik"
 
 
 #region The through-line: one exterior wall between a heated room and a winter night
@@ -704,7 +704,7 @@ DIN_REF_MAX_WIDTH = 6.4
 def _din_ref(text: str):
     """📖 Standards citation for the beat, pinned to the same empty top-right corner.
 
-    Every section of Module 1 names the norm it is built on (mostly
+    Every section of this clip names the norm it is built on (mostly
     DIN EN ISO 6946 for building-component heat transfer; DIN EN 12831-1 where
     the beat is really about the heating load). Dim so it reads as a footnote,
     never competing with the diagram.

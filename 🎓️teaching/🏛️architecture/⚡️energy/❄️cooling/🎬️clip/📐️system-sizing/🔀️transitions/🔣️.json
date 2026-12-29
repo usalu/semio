@@ -3,7 +3,7 @@
   "version": 1,
   "transitions": [
     {
-      "id": "cooling.system-sizing.airflow.solar-to-hygiene-chip",
+      "id": "cooling.system-sizing.airflow.solar-to-outdoor-chip",
       "intent": "transformation",
       "source": {
         "entity": "cooling.system-sizing.airflow.solar-chip",
@@ -15,7 +15,7 @@
         "scenario": null
       },
       "target": {
-        "entity": "cooling.system-sizing.airflow.hygiene-chip",
+        "entity": "cooling.system-sizing.airflow.outdoor-chip",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,
@@ -138,10 +138,10 @@
       }
     },
     {
-      "id": "cooling.system-sizing.airflow.hygiene-to-duct-chip",
+      "id": "cooling.system-sizing.airflow.outdoor-to-duct-chip",
       "intent": "transformation",
       "source": {
-        "entity": "cooling.system-sizing.airflow.hygiene-chip",
+        "entity": "cooling.system-sizing.airflow.outdoor-chip",
         "revision": 1,
         "sampling": "snapshot",
         "view": null,

@@ -7,13 +7,13 @@ The author asked to answer the questions with the newest sources and to correct 
 | 1 Air flow | 120 m³/h stays the hygiene demand of four people (30 m³/h each). 220 m³/h is never called "Hygieneluftstrom" again. It is the "Außenluftstrom" of the house from the minimum air change 0.5 1/h | Volume scene of the video; reference building in GModG Annex 1 No. 9: 0.5 1/h |
 | 2 Reference area | From 2027 the law uses the "Nutzfläche" (net room area, DIN 277). Our house: 440 m³ / 2.75 m = **160 m²**, two storeys. Internal gains **45 Wh/(m²·d)** for a single-family house. 45 · 160 · 31 d = **223 kWh** a month, exactly as before; all later numbers stay | GModG § 3 No. 26 (2027); dena guide to DIN V 18599 (2023), residential table: 45 / 90 Wh/(m²·d) |
 | 3 Gas boiler | New condensing boiler, efficiency 0.95 (gross calorific value) in both videos, so **e_g = 1.05** instead of 1.18. Final energy **125** instead of 140 kWh/(m²·a), plant losses 25, **class D** instead of E | 1/0.95 = 1.05; condensing boilers 95 to 98 % of the gross calorific value (Baunetz Wissen); Annex 10 |
-| 4 July gains | The monthly chart must show the same relation between losses and gains as recap 4 (July gains 713 kWh), only the scale may be schematic | own calculation in recap |
+| 4 July gains | The monthly chart is the heating balance at 20 °C inside. Gains as in recap 4 (January 459, July 713 kWh), January losses 3097 kWh at 20 K, July losses 376 kWh at 20 °C inside (240 W of it to the ground, which stays 10 K colder), all on one scale. July keeps no heating rest. The 1054 kWh of recap 4 belong only to the cooling case: 6 K from 20 °C outside to 26 °C inside | own calculation in recap (`loss_kwh`) |
 | 5 Law | **GModG**, in force since 29 July 2026; formerly GEG. Nowhere GEG as the present law | BGBl. 2026 I Nr. 226; gmodg.bund.de |
 | 6 F_F | "Abminderungsfaktor für den Rahmen F_F = 0,70": 70 % glass, 30 % frame | technical report on DIN V 18599-2: 0.7 = 70 % glass share |
 | 7 Persons | Resting, seated: about 100 W. Light work, seated at a desk or standing: about 120 W. Both numbers always with the activity | DIN EN ISO 7730: 1.0 met and 1.2 met, 58 W/m² per met, 1.8 m² body surface: 104 W and 125 W |
 | 8 Concrete | In one day only the inner **10 cm** count: 2.7 kWh for 20 m², as in Physics. No 5.3 kWh for a day | 10 cm rule, DIN 4108-2 / DIN EN ISO 13786; Kalksandstein chapter 11, Xella |
 | 9 Germs | The sentence about mutating germs goes. Instead: moist parts can gather germs, therefore VDI 6022 asks for regular checks and cleaning | VDI 6022 |
-| 10 Radiation | 800 W/m² is right for a **west façade** on a July afternoon (east in the morning). The curves were wrong. Peaks: roof 906, east and west 797, south 574 W/m² | CIBSE Guide J, table 2.33(f), clear day, 50° N, 4 July, beam plus diffuse |
+| 10 Radiation | 800 W/m² is right for a **west façade** on a July afternoon (east in the morning). The curves were wrong. Peaks: roof 906, east and west 797, south 574 W/m² | CIBSE Guide A (2015), Table 2.33(f), clear day, 50° N, 4 July, beam plus diffuse |
 | 11 Condensation | With 26 °C the extract air is warmer than the dew point of 20.3 °C, nothing condenses. The plate exchanger recovers only sensible heat here | own calculation |
 | 12 Triple glazing | Correct as it is: g about 0.5 is half of the radiation; double glazing about 0.6 | Glaswelt: about 0.50 for a standard triple glazing |
 | 13 Term | "sensibel" in Ventilation and Cooling, introduced once as "sensible, also fühlbare Wärme". Heating keeps "fühlbar" and names "sensibel" once | formula index sens |
@@ -22,6 +22,7 @@ The author asked to answer the questions with the newest sources and to correct 
 | 16 "Volllast" | Full-load hours = annual demand divided by the design heating load. The scene says that in words | definition |
 | 17 "folgen" | "kennen wir aus dem Lüftungsvideo" | order of the videos |
 | 18 Labels | No "Modul 1–5" on screen; name the topic. Chapter numbers may stay where the other video really has that chapter | consistency |
+| 19 Built house | The example house of 2027 is **built, certified and advertised with the heat pump**: final energy 31, primary energy 47, class A, Bedarfsausweis of 15.11.2027. The gas boiler (125, 138, class D) appears only as a comparison and is called that, because it misses the limit of 89 for a new building | § 15 (1), Annex 1 No. 6, § 80, § 87; the date is an invented example |
 
 ## Further corrections the new law requires (Energy Balance)
 
@@ -56,7 +57,7 @@ The wood factor 0.7 has no "four fifths are renewable" any more: it is a value s
 - GModG portal of the federal building authority: https://www.gmodg.bund.de/GModG/DE/GModGRegelungen/GModG_neu/GModG2026/GModG2026-node.html
 - Present annexes: https://www.gesetze-im-internet.de/geg/anlage_4.html, https://www.gesetze-im-internet.de/geg/anlage_10.html
 - dena guide to DIN V 18599: https://www.dena.de/fileadmin/dena/Publikationen/PDFs/2023/LEITFADEN_ENERGETISCHE_GEBAEUDEBILANZIERUNG_NACH_DIN_V_18599.pdf
-- CIBSE Guide J, 50° N: https://www.cibse.org/media/bygkwcnb/latitude-50.pdf
+- CIBSE Guide A (2015), Table 2.33(f), 50° N: https://www.cibse.org/media/bygkwcnb/latitude-50.pdf
 - Frame factor: https://www.din.de/resource/blob/66078/37ad3d4f7c4180d4085ae16d808a0f0b/fachbericht-softwareloesung-zur-anwendung-von-din-v-18599-data.pdf
 - 10 cm rule: https://www.kalksandstein.de/media/08_downloadcenter/12_pka_7_kap11_sommerlicher-waermeschutz_de.pdf, https://bauakademie.xella.de/bauphysik/waermedaemmung/sommerlicher-waermeschutz/
 - Boiler efficiency: https://www.baunetzwissen.de/heizung/fachwissen/heizkessel/wirkungs--und-nutzungsgrade-von-heizkesseln-161184

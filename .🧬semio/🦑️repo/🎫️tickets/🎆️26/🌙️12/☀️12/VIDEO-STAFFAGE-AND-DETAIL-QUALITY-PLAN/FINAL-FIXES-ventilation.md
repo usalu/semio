@@ -73,3 +73,36 @@ Need 1; Volume 1, 2; Heat flow 1, 2, 3, 4; Natural 1 to 6; Mechanical 1 to 4; Ha
 Scenes to render again after the second look: Volume 1 `Beat1_Innenvolumen`, Heat flow 2 `Beat2_SensibleWaerme`, Handoff 1 `Beat1_Zusammenfassung`, Handoff 2 `Beat2_UebergabeHeizungKuehlung`.
 
 Checks after the second look: the four scenes rendered in German preview and looked at; the end of the roof fade (V7) and all nine flights (V34) with 6 frames per second. Longest pause 1.4 s, speech 89 to 91 %. Layout check: only the intended "V" on the air fill in Volume 1. Tests: transitions 7/7, numbers 5/5, architecture 30/30, volume 2/2, mechanical 1/1, narration guard 3/3, caption layout 8/8, spoken formulas 9 run, 1 skipped. No text, number, formula or test changed. Not checked: English pictures, final quality, listening.
+
+## Correct content, 2027
+
+Basis: `ANSWERS-AND-DECISIONS.md`. Only files under `🌬️ventilation` were changed.
+
+**Changed**
+
+- No. 1: Mechanical 4 `intro`, docstring and region name now say "Außenluftstrom des Hauses" for 220 m³/h (0,061 m³/s). 120 m³/h stays the hygiene demand of four people. README likewise.
+- No. 11: Mechanical 2 `latent` says that the exchanger transfers only sensible heat and no moisture; 810 W in summer and 770 W in winter remain.
+- No. 13: "sensible, also fühlbare Wärme" is introduced once, in Heat flow 2; after that "sensibel" in Mechanical 2, in ten clauses of the Handoff, in README and in the quiz.
+- No. 14: "Kältebedarf" in the quiz. No. 15: no Φ in the README.
+- Law: Volume 1 `ratio` now names DIN TS 18599 Teil 1 as the source of 0,76 and the GModG only as referring to it.
+- Pictures moved to their changed words in Heat flow 2, Mechanical 2 and Mechanical 4.
+
+**Already correct:** No. 7 (no total heat of 100 W or 120 W per person occurs; 30 W is the latent part of a resting person, 4 × 30 = 120 W), No. 17 and 18, no GEG, no primary energy factors.
+
+**Render again:** `Beat1_Innenvolumen` (Volume), `Beat2_SensibleWaerme` (Heat flow), `Beat2_Waermerueckgewinnung` and `Beat4_Kanalquerschnitt` (Mechanical), `Beat1_Zusammenfassung` and `Beat2_UebergabeHeizungKuehlung` (Handoff).
+
+**Checks**
+
+- New test `🧪️architecture/🐍️terms.py` with `🔣️.terms.json`, written first: 12 failures before the edits, 5/5 afterwards.
+- Run individually: transitions 7/7, numbers 5/5, architecture 30/30, mechanical 1/1, volume 2/2, narration guard 3/3, caption layout 8/8, tex 9 run of which 1 skipped (pylatexenc missing).
+- Pacing with voice: Heat flow 2 72 s, Volume 1 69 s, Mechanical 2 91 s, Mechanical 4 66 s, Handoff 1 150 s, Handoff 2 74 s; longest pause 1.5 s.
+- Low-quality German previews with the real voice timing: changed passages looked at, captions two lines at most, no overlaps. Layout checker reports only the intended "V" on the air fill in Volume 1.
+
+**Sources for the law check:** current act https://www.gesetze-im-internet.de/geg/BJNR172810020.html and the amending act BGBl. 2026 I Nr. 226. Neither contains a flat 0,76 for the air volume. Annex 1 (2027) names a use-related minimum outdoor air change of 0,5 1/h.
+
+**Open**
+
+- The text of DIN/TS 18599-1 was not available. The 0,76 (up to three full storeys) is backed only by Baunetz Wissen, https://www.baunetzwissen.de/glossar/b/beheiztes-luftvolumen-664154, which dates from the EnEV.
+- In winter the extract air cools to about 4 °C in the exchanger, so some of its moisture could condense. The video keeps "770 W latent" as a simplification; decision No. 11 covers only summer.
+
+**Not checked:** nobody listened to the new recordings; no English pictures and no full quality; Heat flow 2 and Mechanical 4 beyond the changed beginning; the whole-app quiz test was not run, the quiz file was only checked as valid JSON.

@@ -1,8 +1,8 @@
-"""🔥 Heating Module 3 — Lüftung im Winter (bridge to the Lüftung video).
+"""🔥 Heating — Lüftung im Winter (bridge to the Lüftung video).
 
 Ventilation is explained once, season-neutral, in ``tutorial/energy/demand/2_ventilation``. This module plugs the
 winter into it with one short reminder: the airflow V · n (Lüftung Kapitel 2), c_Luft and Δθ = 20 K (Kapitel 3) give
-the ventilation load Q̇_V = V · n · c_Luft · Δθ ≈ 1500 W, which stands next to the transmission load Q̇_T ≈ 2300 W of Modul 2; a heat
+the ventilation load Q̇_V = V · n · c_Luft · Δθ ≈ 1500 W, which stands next to the transmission load Q̇_T ≈ 2300 W of the transmission clip; a heat
 exchanger (Kapitel 5) leaves Q̇_V · (1 − η_WRG) ≈ 300 W. Every shown quantity counts up from 0 and every result is
 read from the drawn bar.
 """
@@ -78,7 +78,7 @@ TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.
 # 🗣️ Timing follows German captions (reading floor in hold_for).
 
 # 🏔️ Persistent topic title — written once on Beat1.
-TITLE_DE = "Modul 3: Lüftung im Winter"
+TITLE_DE = "Lüftung im Winter"
 
 
 #region Beat helpers
@@ -155,7 +155,7 @@ def _arrow_guides(lanes, color: str):
 
 #region Running example
 # 🧮 One house, one set of numbers. V, n and V̇ come from the Lüftung video (Kapitel 2), c_Luft and Δθ from Kapitel 3,
-# η_WRG from Kapitel 5; Q̇_T is the transmission load of Modul 2. All values come from the shared running example.
+# η_WRG from Kapitel 5; Q̇_T is the transmission load of the conduction clip. All values come from the shared running example.
 _example = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📏️running-example.🐍️")
 C_LUFT = _example.C_LUFT_WH_M3_K
 V_NET, N_RATE, D_THETA = _example.V_NET_M3, _example.N_AIR_PER_H, _example.D_THETA_WINTER_K
@@ -179,7 +179,7 @@ CARD_X, CARD_Y, CARD_W, CARD_H, CARD_GAP = -0.02, 1.25, 2.4, 1.85, 0.15
 
 #region Back-link chip
 def _backlink(origin: str, src: str | None = None, *, color: str = VENT_BLUE):
-    """🔗 Chip that names where a reused value comes from — a Lüftung chapter or Modul 2; a typeset quantity is optional."""
+    """🔗 Chip that names where a reused value comes from — a Lüftung chapter or the transmission clip; a typeset quantity is optional."""
     parts = VGroup(body_text(f"← {origin}" + (":" if src else ""), font_size=LABEL_FONT_SIZE, color=color))
     if src:
         parts.add(math_label(src, size=LABEL_FONT_SIZE + 1, color=color))
@@ -443,7 +443,7 @@ class Beat1_LueftungImWinter(Scene):
                     rf"{label_number(round(Q_T_W * k_t.get_value() + cut() * k_v.get_value(), -1))}\,\mathrm{{W}}",
             [bar_x + 0.25, 2.08, 0.0],
             size=BODY_FONT_SIZE, color=PASTEL_WHITE, edge="center")
-        t_link = _backlink(tr("Module 2", "Modul 2"), color=PASTEL_ORANGE)
+        t_link = _backlink("Transmission", color=PASTEL_ORANGE)
         v_link = _backlink(tr("Vent. · Ch. 3", "Lüftung · Kap. 3"))
         sheet = Line(np.array([bar_x - 0.9, base_y, 0]), np.array([bar_x + 0.9, base_y, 0]), color=PASTEL_WHITE, stroke_width=2)
         self.add(seg_t, t_read)

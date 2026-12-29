@@ -70,7 +70,7 @@ class CoolingAnimationTest(unittest.TestCase):
         """☀️ Execute the actual authored cube definitions and face updater registrations."""
         module = importlib.import_module(PACKAGE + ".❄️cooling.🎬️clip.☀️solar-radiation.🐍️")
         body = self.construct(module, "Beat1_SolarIrradiance")
-        wanted = {"cube_c", "cs", "ch", "a0", "b0", "c0", "d0", "a1", "b1", "c1", "d1", "faces", "solid_edges", "hidden_edges", "face_tags", "cube", "h_tr"}
+        wanted = {"cube_c", "cs", "ch", "a0", "b0", "c0", "d0", "a1", "b1", "c1", "d1", "faces", "solid_edges", "hidden_edges", "face_tags", "cube", "h_tr", "orbit", "roof_beam"}
         nodes = []
         for node in body.body:
             if isinstance(node, ast.FunctionDef) and node.name == "CV":
@@ -150,7 +150,7 @@ class CoolingAnimationTest(unittest.TestCase):
         self.assertTrue(all(face.updaters for face in scope["faces"].values()))
         scope["h_tr"].set_value(12)
         scope["cube"].update(0)
-        self.assertGreater(scope["faces"]["S"].get_fill_opacity(), 0)
+        self.assertGreater(scope["faces"]["south"].get_fill_opacity(), 0)
         module, source, scope = self.solar()
         self.boundary(module, "Beat1_SolarIrradiance", "building", {**scope, "building": source,
                       "sun_path": Dot(), "horizon": Dot(), "sun": Dot(), "sun_screen": lambda hour: np.zeros(3)})
@@ -167,14 +167,14 @@ class CoolingAnimationTest(unittest.TestCase):
         for point in CASES["microbes"]["points"]:
             np.testing.assert_allclose(scope["_microbe"](point, module.P_TEAL).get_center(), point, atol=1e-8)
         calls = sorted((node for node in ast.walk(body) if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "_microbe"), key=lambda node: (node.lineno, node.col_offset))
-        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls), 1)
         observed = []
         for call in calls:
             self.assertIsInstance(call.args[0], ast.List)
             self.assertEqual(len(call.args[0].elts), CASES["microbes"]["dimensions"])
             repeated = any(isinstance(node, ast.Name) and node.id == "i" for node in ast.walk(call.args[0]))
-            for i in range(4) if repeated else (0,):
-                point = eval(compile(ast.fix_missing_locations(ast.Expression(copy.deepcopy(call.args[0]))), str(module.__file__), "eval"), {**scope, "i": i, "strip_y": CASES["microbes"]["stripY"]})
+            for i in range(len(CASES["microbes"]["points"])) if repeated else (0,):
+                point = eval(compile(ast.fix_missing_locations(ast.Expression(copy.deepcopy(call.args[0]))), str(module.__file__), "eval"), {**scope, "i": i, "strip_y": CASES["microbes"]["stripY"], "slot": CASES["microbes"]["slot"]})
                 self.assertEqual(point[2], CASES["microbes"]["z"])
                 observed.append(point)
         np.testing.assert_allclose(observed, CASES["microbes"]["points"], atol=1e-8)

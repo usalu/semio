@@ -55,9 +55,18 @@
       "Night ventilation",
       "tr(\"Devices\", \"Geräte\")",
       "subtitle_text(self.NARRATION, \"shade\")",
-      "subtitle_text(self.NARRATION, \"arch\")"
+      "subtitle_text(self.NARRATION, \"arch\")",
+      "Bei leichter Arbeit am Schreibtisch gibt die Person etwa $120",
+      "Fünfzig Personen bei leichter Arbeit, je $120",
+      "Eine Person, leichte Arbeit",
+      "Person, leichte Arbeit",
+      "tr(\"sensible\", \"sensibel\")",
+      "Ihr Wärmestrom $\\dot{Q}_{\\mathrm{i,p}}$"
     ],
     "forbid": [
+      "\\Phi",
+      "fühlbar",
+      "Einzelperson",
       "Plug loads",
       "Steckerlasten",
       "tr(\"Plug\", \"Stecker\")"

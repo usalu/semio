@@ -43,9 +43,10 @@
       "em",
       "irradiance",
       "chart",
+      "roof",
       "imax"
     ],
-    "beat1ChartDuring": "self.play(h_tr.animate(rate_func=linear).set_value(18.0), run_time=4.2)",
+    "beat1ChartDuring": "self.play(h_tr.animate(rate_func=linear).set_value(SUNSET_H), run_time=4.2)",
     "beat1Settle": "self.wait(0.5)",
     "beat5Holds": [
       "intro",
@@ -149,10 +150,38 @@
       "_Path"
     ]
   },
-  "sunPath": {
-    "noonElevationDeg": 62,
-    "southNoonWM2": 471,
-    "roofNoonWM2": 800,
-    "toleranceWM2": 1
+  "clearDay": {
+    "latitudeDeg": 50,
+    "date": "07-04",
+    "peaksWM2": { "roof": 906, "east": 797, "south": 574, "west": 797 },
+    "peakHours": { "east": [7.5], "south": [11.5, 12.5], "west": [16.5], "roof": [11.5, 12.5] },
+    "designFacade": "west",
+    "designWM2": 800,
+    "designToleranceWM2": 5,
+    "northMaxWM2": 230,
+    "dayTotalKWhM2": { "roof": 8.376, "south": 4.16, "east": 5.184, "west": 5.184 },
+    "noonElevationDeg": 62.9,
+    "peakElevationDeg": 31.6,
+    "narration": {
+      "en": ["west", "peak", "800"],
+      "de": ["Westen", "Spitze am Nachmittag", "800"]
+    },
+    "card": ["Bemessungswert:\\nhöchste Spitze\\nder Westfassade", "auf jeden Quadratmeter Fassade"],
+    "forbidden": ["quer zur Sonne", "vereinfachter Tag", "Südfenster"]
+  },
+  "motion": {
+    "framesPerSecond": 8,
+    "labelClearance": 0.1,
+    "panelClearance": 0.2,
+    "sunClearance": 0.1,
+    "standstill": 0.02,
+    "curveLabels": ["Dach", "O", "S", "W", "N"],
+    "reach": [
+      {"start": [0, 0, 0], "heading": [0, 1, 0], "length": 5.0, "sun": [0, 3, 0], "gap": 1.0, "expected": 2.0},
+      {"start": [0, 0, 0], "heading": [0, 1, 0], "length": 5.0, "sun": [0.6, 3, 0], "gap": 1.0, "expected": 2.2},
+      {"start": [0, 0, 0], "heading": [0, 1, 0], "length": 5.0, "sun": [2, 3, 0], "gap": 1.0, "expected": 5.0},
+      {"start": [0, 0, 0], "heading": [0, 1, 0], "length": 1.5, "sun": [0, 3, 0], "gap": 1.0, "expected": 1.5},
+      {"start": [0, 0, 0], "heading": [0, -1, 0], "length": 5.0, "sun": [0, 3, 0], "gap": 1.0, "expected": 5.0}
+    ]
   }
 }

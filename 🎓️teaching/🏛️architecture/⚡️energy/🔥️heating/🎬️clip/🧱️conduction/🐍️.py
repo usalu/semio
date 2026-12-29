@@ -1,4 +1,4 @@
-"""🔥 Heating Module 2 — Transmission (opaque envelope).
+"""🔥 Heating — Transmission (opaque envelope).
 
 Six beats on the generate-manim-tutorial template: two bricks reaching
 equilibrium, the R-value read off a stretching insulation slab, the U-value as
@@ -68,6 +68,7 @@ fitted_staffage = _manim_module.fitted_staffage
 thermometer_glyph = _manim_module.thermometer_glyph
 caption_bar = _manim_module.caption_bar
 swap_caption = _manim_module.swap_caption
+in_place = _manim_module.in_place
 hold_for = _manim_module.hold_for
 subtitle_text = _manim_module.subtitle_text
 load_vo_timing = _manim_module.load_vo_timing
@@ -80,11 +81,12 @@ _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️mor
 TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
 label_number = _manim_module.label_number
 TOASTER_RATE = 8.0
+TOASTER_WARM_S = 60.0
 
 # 🗣️ Timing follows German captions (reading floor in hold_for).
 
 # 🏔️ Persistent topic title — Write once on Beat1, self.add() on later beats.
-TITLE_DE = "Modul 2: Transmission"
+TITLE_DE = "Transmission"
 
 
 #region Shared numbers
@@ -165,7 +167,7 @@ DU_WB = (0.10, 0.05)
 def _din_ref(text: str):
     """📖 Standards citation for the beat, pinned to the empty top-right corner.
 
-    Part 2 rests on the same norms Module 1's conduction beats cite, so this
+    Part 2 rests on the same norms the conduction beats of the fundamentals clip cite, so this
     mirrors ``_din_ref`` in ``1_introduction/scene_1.py`` exactly (same size,
     colour, opacity, corner): DIN EN ISO 6946 for the R- and U-value of a
     building component, DIN EN ISO 13789 for the envelope-wide transmission
@@ -415,9 +417,12 @@ ZOOM_RADIUS = 0.7
 ZOOM = {"toaster": 3.0, "tealight": 14.0}
 
 
-def _person_breathing(metre: float):
-    """🫁 Standing adult in the animated thermal view at true scale — body heat shows while the clip breathes."""
-    return staffage_motion("shared-person-winter", unit=metre)
+def _person_at_rest(metre: float):
+    """📖 Adult sitting at rest with a book in the animated thermal view at true scale — the 1.0 met person whose body gives off about 100 W.
+
+    https://de.wikipedia.org/wiki/Metabolisches_%C3%84quivalent
+    """
+    return staffage_motion("ventilation-need-reader-upright", unit=metre)
 
 
 def _toaster(color: str = PASTEL_ORANGE, fill: float = 0.0, metre: float = TRUE_METRE):
@@ -455,7 +460,7 @@ def _devices(kind: str, count: int, x: float, ground_y: float, fill: float = 1.0
     if kind == "toaster":
         items = [_toaster(PASTEL_ORANGE, fill)]
     elif kind == "person":
-        items = [_person_breathing(TRUE_METRE) for _ in range(count)]
+        items = [_person_at_rest(TRUE_METRE) for _ in range(count)]
     else:
         items = [_tealight() for _ in range(count)]
     real = VGroup(*items).arrange(RIGHT, buff=0.14 if kind == "tealight" else 0.3, aligned_edge=DOWN)
@@ -469,6 +474,18 @@ def _devices(kind: str, count: int, x: float, ground_y: float, fill: float = 1.0
 def _ground_line(y: float):
     """🟫 Shared ground line every true-scale device stands on."""
     return Line(np.array([-6.3, y, 0.0]), np.array([6.3, y, 0.0]), color=PASTEL_WHITE, stroke_width=1.6, stroke_opacity=0.7)
+
+
+def _sections_to_devices(stage, sections, details, reads, devices, ground):
+    """🔁 The wall sections with their pores and readouts fade out where they stand, and only then the devices and their ground line fade in — both halves within one registered transition. The toasters arrive already warm."""
+    for motion in devices.get_family():
+        if getattr(motion, "duration", 0.0) > TOASTER_WARM_S:
+            motion.seek(TOASTER_WARM_S)
+    walls = [VGroup(rects, detail) for rects, detail in zip(sections, details)]
+    stage.scene.add(*walls)
+    swap = in_place(stage.transition("heating.conduction.compare.sections-to-devices", source=walls, target=devices))
+    leave, arrive = squish_rate_func(smooth, 0.0, 0.5), squish_rate_func(smooth, 0.5, 1.0)
+    return [swap, FadeIn(ground, rate_func=arrive, run_time=swap.run_time), *[FadeOut(read, rate_func=leave, run_time=swap.run_time) for read in reads]]
 
 
 def _emitters(kind: str, group) -> list:
@@ -1289,8 +1306,8 @@ class Beat3_UWertUndGradient(Scene):
 class Beat4_WattVergleich(Scene):
     NARRATION = [
         ("intro",
-         "From the last video we know some values to compare: a toaster gives about 900 W, a resting person about 100 W, a tealight about 40 W.",
-         "Aus dem letzten Video kennen wir Vergleichswerte: Ein Toaster leistet rund 900 W, ein ruhender Mensch rund 100 W, ein Teelicht rund 40 W."),
+         "From the last video we know some values to compare: a toaster gives about 900 W, a person sitting at rest about 100 W, a tealight about 40 W.",
+         "Zum Vergleich aus dem letzten Video: Ein Toaster leistet rund 900 W, ein ruhig sitzender Mensch rund 100 W, ein Teelicht rund 40 W."),
         ("walls",
          "Now we build the same wall three times: uninsulated, with 12 cm and 30 cm of insulation. It has 25 m², 20 °C inside and 0 °C outside.",
          "Nun bauen wir dreimal dieselbe Wand: ungedämmt, mit 12 cm und mit 30 cm Dämmung. Sie hat 25 m², innen sind es 20 °C, außen 0 °C."),
@@ -1301,8 +1318,8 @@ class Beat4_WattVergleich(Scene):
          r"Times $25\,\mathrm{m^{2}}$ and $20\,\mathrm{K}$, about $715\,\mathrm{W}$ flow through the first wall, about $120\,\mathrm{W}$ through the second and only about $55\,\mathrm{W}$ through the third.",
          r"Mal $25\,\mathrm{m^{2}}$ und $20\,\mathrm{K}$ fließen durch die erste Wand rund $715\,\mathrm{W}$, durch die zweite rund $120\,\mathrm{W}$ und durch die dritte nur rund $55\,\mathrm{W}$."),
         ("compare",
-         "Uninsulated the wall loses 0.8 toasters, insulated about one resting person, highly insulated just under one and a half tealights.",
-         "Ungedämmt verliert die Wand so viel wie 0,8 Toaster, gedämmt etwa wie ein ruhender Mensch, hochgedämmt wie knapp eineinhalb Teelichter."),
+         "Uninsulated the wall loses 0.8 toasters, insulated about one person sitting at rest, highly insulated just under one and a half tealights.",
+         "Ungedämmt verliert die Wand so viel wie 0,8 Toaster, gedämmt etwa wie ein ruhig sitzender Mensch, hochgedämmt wie 1,4 Teelichter."),
     ]
     TOPIC_ENDS = ("intro", "q")
 
@@ -1320,7 +1337,7 @@ class Beat4_WattVergleich(Scene):
 
         xs = (-4.5, 0.0, 4.5)
         refs = [("toaster", 900.0, r"\text{Toaster} \approx 900\,\mathrm{W}", PASTEL_ORANGE),
-                ("person", 100.0, rf"\text{{{tr('Person at rest', 'Mensch in Ruhe')}}} \approx 100\,\mathrm{{W}}", PASTEL_RED),
+                ("person", 100.0, rf"\text{{{tr('Person sitting at rest', 'Mensch, ruhig sitzend')}}} \approx 100\,\mathrm{{W}}", PASTEL_RED),
                 ("tealight", 40.0, rf"\text{{{tr('Tealight', 'Teelicht')}}} \approx 40\,\mathrm{{W}}", PASTEL_ORANGE)]
         intro, watts, intro_heat = VGroup(), VGroup(), []
         ground = -0.9
@@ -1330,12 +1347,6 @@ class Beat4_WattVergleich(Scene):
             intro.add(glyph)
             watts.add(label)
             intro_heat += _emitters(kind, glyph)
-            if kind == "person":
-                px = glyph[0].get_left()[0] - 0.4
-                height = dim_arrow([px, ground, 0.0], [px, ground + glyph[0].height, 0.0], color=PASTEL_YELLOW)
-                height_lbl = math_label(rf"{label_number(1.75, 2)}\,\mathrm{{m}}", np.array([px - 0.1, ground + glyph[0].height / 2, 0.0]),
-                                        size=LABEL_FONT_SIZE, color=PASTEL_YELLOW, edge="right")
-                intro.add(VGroup(height, height_lbl))
         intro.add(_ground_line(ground))
         self.play(LaggedStart(*[FadeIn(g, shift=UP * 0.2) for g in intro], lag_ratio=0.25), run_time=1.4)
         for idle, label in zip((1.4, 1.7, 1.5), watts):
@@ -1434,7 +1445,7 @@ class Beat4_WattVergleich(Scene):
         caption = swap_caption(self, caption, subtitle_text(N, "compare"))
         for read in (*r_reads, *q_reads):
             read.clear_updaters()
-        kinds = [("toaster", 900.0, "Toaster", PASTEL_ORANGE), ("person", 100.0, tr("Person at rest", "Mensch in Ruhe"), PASTEL_RED),
+        kinds = [("toaster", 900.0, "Toaster", PASTEL_ORANGE), ("person", 100.0, tr("person sitting at rest", "Mensch, ruhig sitzend"), PASTEL_RED),
                  ("tealight", 40.0, tr("Tealight", "Teelicht"), PASTEL_ORANGE)]
         devices, hints, device_heat = VGroup(), VGroup(), []
         for d, (kind, watts, name, color) in zip(data, kinds):
@@ -1449,8 +1460,7 @@ class Beat4_WattVergleich(Scene):
             return [_warmth(device_heat, rt, r_max=0.32)]
 
         ground = _ground_line(y0)
-        self.play(stage.transition("heating.conduction.compare.sections-to-devices", source=sections, target=devices),
-                  FadeIn(ground), FadeOut(details), *[FadeOut(r) for r in r_reads], *[FadeOut(rects) for rects in sections], run_time=1.4)
+        self.play(*_sections_to_devices(stage, sections, details, r_reads, devices, ground))
         devices.add(ground)
         for idle, hint in zip((0.1, 0.1, 0.8), hints):
             self.play(*device_warmth(idle), run_time=idle)

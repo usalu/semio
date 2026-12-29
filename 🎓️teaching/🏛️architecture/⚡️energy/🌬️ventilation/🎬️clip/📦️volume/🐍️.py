@@ -106,10 +106,8 @@ TITLE_DE = "Wie viel Luft?"
 def _din_ref(text: str):
     """📖 Standards citation for the beat, pinned to the empty top-right corner.
 
-    Same size, colour, opacity and corner as ``_din_ref`` in
-    ``1_introduction/scene_1.py`` and ``2_conduction/scene_2.py`` so every module
-    footnotes its norm identically. Module 3 is the ventilation-loss chain of
-    DIN EN 12831-1 (Q̇_V = V̇ · c_Luft · Δθ); the systems beat cites DIN 1946-6.
+    Same size, colour, opacity and corner as ``_din_ref`` of every other chapter,
+    so each scene footnotes its norm identically.
     Beats whose diagram already prints the standard in full get no corner chip.
     """
     ref = Text(text, font_size=LABEL_FONT_SIZE - 3, color=P_PRIMARY)
@@ -489,8 +487,8 @@ class Beat1_Innenvolumen(Scene):
          r"We fill these two spaces with air. Together they give the net volume $V$ of about $440\,\mathrm{m^3}$.",
          r"In diese beiden Räume füllen wir die Luft ein. Zusammen ergeben sie das Nettovolumen $V$, rund $440\,\mathrm{m^3}$."),
         ("ratio",
-         r"Comparing the two bars, $V$ is about $0.76$ times $V_{\mathrm{e}}$. This is the flat rate of DIN TS 18599 part 1 and the GModG.",
-         r"Vergleichen wir die beiden Balken, dann ist $V$ rund $0{,}76$ mal $V_{\mathrm{e}}$. So setzen es DIN TS 18599 Teil 1 und GModG pauschal an."),
+         r"Comparing the two bars, $V$ is about $0.76$ times $V_{\mathrm{e}}$. This is the flat rate of DIN TS 18599 part 1, the standard the GModG refers to.",
+         r"Vergleichen wir die beiden Balken, dann ist $V$ rund $0{,}76$ mal $V_{\mathrm{e}}$. So setzt es DIN TS 18599 Teil 1 pauschal an, auf die das GModG verweist."),
         ("label",
          "Every calculation of a ventilation heat flow starts with this net volume $V$, in winter and in summer.",
          "Mit diesem Nettovolumen $V$ beginnt jede Rechnung zum Lüftungswärmestrom, im Winter wie im Sommer."),

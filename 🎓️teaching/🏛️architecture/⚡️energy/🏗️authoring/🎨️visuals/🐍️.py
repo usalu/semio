@@ -667,18 +667,20 @@ def cross_mark(color: str = P_RED, size: float = 0.13):
 
 
 def dim_arrow(start, end, color: str = P_YELLOW):
-    """📐 Dimension line with end ticks — reads as a measured span, not a stray line."""
-    from manim import DoubleArrow, LEFT, Line, RIGHT, VGroup
+    """📐 Dimension line whose end ticks stand at right angles to it — reads as a measured span that ends exactly at its two marks."""
+    from manim import DoubleArrow, Line, VGroup
 
+    start, end = np.array(start, dtype=float), np.array(end, dtype=float)
+    dx, dy = (end - start)[:2]
+    length = np.hypot(dx, dy)
+    half = 0.13 * np.array([dy, -dx, 0.0]) / length if length else np.array([0.13, 0.0, 0.0])
     shaft = DoubleArrow(
-        np.array(start, dtype=float), np.array(end, dtype=float),
+        start, end,
         buff=0, color=color, stroke_width=3,
         max_tip_length_to_length_ratio=0.07, tip_length=0.16,
     )
     ticks = VGroup(*[
-        Line(np.array(p, dtype=float) + LEFT * 0.13, np.array(p, dtype=float) + RIGHT * 0.13,
-             color=color, stroke_width=2)
-        for p in (start, end)
+        Line(mark - half, mark + half, color=color, stroke_width=2) for mark in (start, end)
     ])
     return VGroup(shaft, ticks)
 #endregion

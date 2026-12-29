@@ -2,6 +2,7 @@
 
 import importlib
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -209,6 +210,56 @@ class HeatingStaffage(unittest.TestCase):
         ref = fundamentals._din_ref(fundamentals._references.cite(("din-en-iso-6946", "rse")))
         self.assertLessEqual(ref.width, case["dinRefMaxWidth"] + 1e-6)
         self.assertGreaterEqual(ref.get_left()[0], case["refMinLeftX"])
+
+
+class ContentOf2027(unittest.TestCase):
+    """⚖️ The decided content of 29 December 2026 holds in every heating chapter."""
+
+    case = CASES["content_2027"]
+
+    def clause(self, chapter, scene, key):
+        """🗣️ English and German text of one narration clause."""
+        return dict(zip(("en", "de"), next(row[1:] for row in getattr(clip(chapter), scene).NARRATION if row[0] == key)))
+
+    def test_no_outdated_wording_is_left(self):
+        for chapter in self.case["chapters"]:
+            for pattern in self.case["forbiddenPatterns"]:
+                with self.subTest(chapter=chapter, pattern=pattern):
+                    self.assertIsNone(re.search(pattern, source(chapter)))
+
+    def test_sensible_heat_is_named_once_in_german(self):
+        spoken = []
+        for chapter in self.case["chapters"]:
+            module = clip(chapter)
+            spoken += [row[2] for value in vars(module).values() if isinstance(value, type) and value.__module__ == module.__name__ for row in getattr(value, "NARRATION", [])]
+        self.assertEqual(len(re.findall(self.case["sensibleGerman"]["pattern"], " ".join(spoken))), self.case["sensibleGerman"]["count"])
+
+    def test_heat_of_a_person_is_named_with_its_activity(self):
+        for row in self.case["spokenWatts"]:
+            for language, text in self.clause(row["chapter"], row["scene"], row["clause"]).items():
+                with self.subTest(clause=row["clause"], language=language):
+                    self.assertIn(row["watts"], text)
+                    self.assertIn(row["activity"][language], text)
+
+    def test_facade_irradiance_names_its_orientation(self):
+        row = self.case["facade"]
+        for language, text in self.clause(row["chapter"], row["scene"], row["clause"]).items():
+            self.assertIn(row["names"][language], text)
+
+    def test_one_boiler_and_one_final_energy_in_voice_and_picture(self):
+        row, calculation = self.case["boiler"], clip("🧮️calculation")
+        self.assertEqual(calculation._ETA_G, row["efficiency"])
+        self.assertEqual(round(1.0 / calculation._ETA_G, 2), row["expenditureFactor"])
+        shown = f"{round(calculation._Q_E, -2):,.0f}".replace(",", r"\,")
+        for text in self.clause("🧮️calculation", row["scene"], row["clause"]).values():
+            self.assertIn(shown, text)
+
+    def test_changed_captions_keep_two_lines(self):
+        for row in self.case["twoLineCaptions"]:
+            for key in row["clauses"]:
+                for language, text in self.clause(row["chapter"], row["scene"], key).items():
+                    with self.subTest(scene=row["scene"], clause=key, language=language):
+                        self.assertGreater(VISUALS.caption_bar(text).width, 0)
 
 
 if __name__ == "__main__":

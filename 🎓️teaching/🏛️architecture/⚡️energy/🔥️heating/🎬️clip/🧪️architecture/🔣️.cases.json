@@ -157,5 +157,79 @@
         }
       ]
     }
+  },
+  "content_2027": {
+    "description": "Decisions of 29 December 2026: law from 1 January 2027, one boiler, persons with their activity, 10 cm of active concrete, topic names instead of module numbers.",
+    "chapters": [
+      "🧲️fundamentals",
+      "🧱️conduction",
+      "🌬️convection",
+      "👥️internal-gains",
+      "☀️solar-gains",
+      "🧮️calculation",
+      "🗺️roadmap"
+    ],
+    "forbiddenPatterns": [
+      "Modul(e|)[ ]?[0-9]",
+      "\\bGEG\\b",
+      "Guide J",
+      "Hygieneluftstrom",
+      "Nettogrundfläche",
+      "net floor area",
+      "14\\\\,000",
+      "Person at rest",
+      "Mensch in Ruhe",
+      "ruhender Mensch",
+      "resting person"
+    ],
+    "sensibleGerman": {
+      "pattern": "\\bsensible[rn]?\\b",
+      "count": 1
+    },
+    "spokenWatts": [
+      {
+        "chapter": "🧱️conduction",
+        "scene": "Beat4_WattVergleich",
+        "clause": "intro",
+        "watts": "100",
+        "activity": {
+          "en": "sitting at rest",
+          "de": "ruhig sitzender"
+        }
+      },
+      {
+        "chapter": "👥️internal-gains",
+        "scene": "Beat2_PersonenPhiP",
+        "clause": "power",
+        "watts": "120",
+        "activity": {
+          "en": "light work",
+          "de": "leichter Arbeit"
+        }
+      }
+    ],
+    "facade": {
+      "chapter": "☀️solar-gains",
+      "scene": "Beat2_BestrahlungUndFlaeche",
+      "clause": "g",
+      "names": {
+        "en": "south facade",
+        "de": "Südfassade"
+      }
+    },
+    "boiler": {
+      "efficiency": 0.95,
+      "expenditureFactor": 1.05,
+      "scene": "AnlagenVerluste",
+      "clause": "sum"
+    },
+    "twoLineCaptions": [
+      {"chapter": "🧱️conduction", "scene": "Beat4_WattVergleich", "clauses": ["intro", "compare"]},
+      {"chapter": "👥️internal-gains", "scene": "Beat2_PersonenPhiP", "clauses": ["person", "power"]},
+      {"chapter": "👥️internal-gains", "scene": "Beat5_SummeUndDichte", "clauses": ["density"]},
+      {"chapter": "☀️solar-gains", "scene": "Beat2_BestrahlungUndFlaeche", "clauses": ["g", "ff"]},
+      {"chapter": "☀️solar-gains", "scene": "Beat8_Hauptgleichung", "clauses": ["mass"]},
+      {"chapter": "🧮️calculation", "scene": "AnlagenVerluste", "clauses": ["sum"]}
+    ]
   }
 }

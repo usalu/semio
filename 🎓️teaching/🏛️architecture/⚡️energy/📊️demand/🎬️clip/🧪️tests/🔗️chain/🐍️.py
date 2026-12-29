@@ -1,4 +1,4 @@
-"""🔗 Energy-chain contract of the certificate and practice chapters: shared numbers, GEG Anlage 10 classes, notation, narration values."""
+"""🔗 Energy-chain contract of the certificate and practice chapters: shared numbers, GModG Anlage 10 classes, notation, narration values."""
 
 from __future__ import annotations
 
@@ -21,6 +21,8 @@ DEMAND = next(path for path in Path(__file__).resolve().parents if path.name == 
 PREFIX = "🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip"
 certificate = importlib.import_module(f"{PREFIX}.🏷️certificate.🐍️")
 practice = importlib.import_module(f"{PREFIX}.🧪️practice.🐍️")
+primary = importlib.import_module(f"{PREFIX}.🏭️primary-energy.🐍️")
+losses = importlib.import_module(f"{PREFIX}.♨️system-losses.🐍️")
 
 
 def narration(clip_module):
@@ -61,6 +63,57 @@ class ChainContract(unittest.TestCase):
                 joined = " ".join(" ".join(lines[k]) for k in keys)
                 for snippet in snippets:
                     self.assertIn(snippet, joined, (clip, key, snippet))
+
+    def test_the_certified_house_is_the_variant_below_the_limit(self):
+        """🏠 The advertisement shows the heat pump house, and the gas boiler is announced as a comparison wherever it appears."""
+        built, wp, gas = FIXTURE["built_house"], FIXTURE["heat_pump"], FIXTURE["gas"]
+        self.assertEqual((certificate.WP_PRIM, primary.Q_REF), (wp["primary"], built["limit"]))
+        self.assertTrue(wp["primary"] <= built["limit"] < gas["primary"])
+        details = {key: f"{en} {de}" for key, en, de in certificate.Beat3_PflichtangabenUndFolgen.NARRATION}
+        for key, snippets in built["mandatory_details"].items():
+            for snippet in snippets:
+                self.assertIn(snippet, details[key], key)
+        for token in built["forbidden_in_mandatory_details"]:
+            self.assertNotIn(token, " ".join(details.values()))
+        modules = {"🏭️primary-energy": primary, "🏷️certificate": certificate, "🧪️practice": practice}
+        for clip, cases in built["announced"].items():
+            lines = narration(modules[clip])
+            for key, snippets in cases.items():
+                for snippet in snippets:
+                    self.assertIn(snippet, " ".join(lines[key]), (clip, key))
+
+    def test_pictures_of_the_certified_house_use_the_heat_pump_values(self):
+        """🖼️ Date, year, carrier, pointer and letters in the pictures belong to the built variant."""
+        beat = (DEMAND / "🏷️certificate/🐍️.py").read_text(encoding="utf-8").split("class Beat3_PflichtangabenUndFolgen")[1]
+        for source in FIXTURE["built_house"]["advertisement_source"]:
+            self.assertIn(source, beat)
+        closing = (DEMAND / "🧪️practice/🐍️.py").read_text(encoding="utf-8").split("class Beat3_SerienAbschluss")
+        for source in FIXTURE["built_house"]["closing_source"]:
+            self.assertIn(source, "".join(closing))
+        for source in FIXTURE["built_house"]["closing_forbidden"]:
+            self.assertNotIn(source, "".join(closing))
+
+    def test_closing_scene_shows_one_house_with_one_plant(self):
+        """🏡 Both houses of the closing scene have the outdoor unit, the line ends at the station of the factor scene and the comparison bars carry their name."""
+        built = FIXTURE["built_house"]
+        closing = (DEMAND / "🧪️practice/🐍️.py").read_text(encoding="utf-8").split("class Beat3_SerienAbschluss")[1]
+        for source, count in built["closing_scene"].items():
+            self.assertEqual(closing.count(source), count, source)
+        factor = (DEMAND / "🏭️primary-energy/🐍️.py").read_text(encoding="utf-8").split(f"class {built['source_glyph_scene']}")[1].split("\nclass ")[0]
+        self.assertIn('fitted_staffage("shared-diesel-generator-rated"', factor)
+
+    def test_no_text_calls_the_gas_boiler_ours(self):
+        """🔥 The gas boiler stays an option or a comparison in every sentence, label and heading."""
+        built = FIXTURE["built_house"]
+        for text, expected in built["not_ours_examples"].items():
+            self.assertEqual(bool(re.search(built["not_ours"], text)), expected, text)
+        for script in sorted(DEMAND.glob("*/🐍️.py")):
+            for literal in re.findall(r'"([^"\n]*)"', script.read_text(encoding="utf-8")):
+                self.assertNotRegex(literal, built["not_ours"], script.parent.name)
+        lines = narration(losses)
+        for key, snippets in built["option_clauses"].items():
+            for snippet in snippets:
+                self.assertIn(snippet, " ".join(lines[key]), key)
 
     def test_notation_rules_hold_in_both_chapters(self):
         for clip in FIXTURE["chapters"]:

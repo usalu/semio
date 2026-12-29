@@ -140,8 +140,15 @@ class CoolingWallCardTest(unittest.TestCase):
 
     def test_sol_air_roof_temperature(self):
         module, n = clip(), CASES["numbers"]
+        self.assertEqual(module.IRRADIANCE, n["roofNoonWM2"])
         self.assertAlmostEqual(module.THETA_ROOF, n["roofSurface"], places=6)
         self.assertAlmostEqual(module.THETA_ROOF - module.THETA_E, module.ABSORPTION * module.IRRADIANCE / module.H_EXTERNAL, places=9)
+
+    def test_extract_air_stays_above_the_dew_point_so_nothing_condenses(self):
+        module, n = clip(), CASES["numbers"]
+        self.assertAlmostEqual(module.THETA_DEW, n["dewPoint"], delta=0.05)
+        self.assertGreater(module.THETA_I, module.THETA_DEW)
+        self.assertGreater(module.THETA_WRG, module.THETA_DEW)
 
     def test_card_stays_left_of_the_house_and_inside_the_frame_for_both_insulation_thicknesses(self):
         visuals = importlib.import_module(VISUALS)

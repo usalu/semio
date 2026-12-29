@@ -1,4 +1,4 @@
-"""☀️ Heating Module 5 — Solarer Wärmegewinn.
+"""☀️ Heating — Solarer Wärmegewinn.
 
 One south window carries the whole chain Q̇_S = I_s · A · g_⊥ · F_F · F_W · F_S · F_C
 (DIN V 4108-6, 6.4): every factor is read from the drawing (dimension arrows, frame
@@ -100,7 +100,7 @@ flow_animation = _manim_module.flow_animation
 # 🗣️ Timing follows German captions (reading floor in hold_for).
 
 # 🏔️ Persistent topic title — Write once on Beat1, self.add() on later beats.
-TITLE_DE = "Modul 5: Solarer Wärmegewinn"
+TITLE_DE = "Solarer Wärmegewinn"
 
 COLOR_G = PASTEL_YELLOW
 COLOR_A = PASTEL_CYAN
@@ -131,7 +131,7 @@ OPENING_PANEL_BUFF = 1.73
 UNIT_TAIL = rf"\quad[{SYM_QS}] = \mathrm{{W}}"
 
 #region Example window
-# The one south window of the shared example house (Modul 2/3/5, final):
+# The one south window of the shared example house:
 # 1,2 m × 1,6 m, clear winter day I_s = 400 W/m², glass share F_F = 0,70 from the
 # frame face width, g_⊥ = 0,60 from the energy split at the glass, F_S from the sunlit
 # glass height under an overhang sized for 0,80 at the winter sun, F_C = 0,15 with the
@@ -155,7 +155,7 @@ AWNING_DEPTH = (1 - FS_WINTER) * WIN_H / np.tan(np.radians(ELEV_WINTER))
 FS_SUMMER = max(0.0, 1 - AWNING_DEPTH * np.tan(np.radians(ELEV_SUMMER)) / WIN_H)
 PHI_GA = G_WINTER * WIN_A
 PHI_SOLAR = PHI_GA * G_VALUE * FF_GLASS * FW_INCIDENCE * FS_WINTER * FC_WINTER
-SLAB_L, SLAB_B, SLAB_D = 5.0, 4.0, 0.20
+SLAB_L, SLAB_B, SLAB_D = 5.0, 4.0, 0.10
 RHO_BETON, C_BETON, DT_SLAB = 2400.0, 1000.0, 2.0
 #endregion
 
@@ -165,7 +165,7 @@ def _din_ref(text: str):
     """📖 Standards citation for the beat, pinned to the empty top-right corner.
 
     Same size, colour, opacity and corner as ``_din_ref`` in the other Heating
-    modules. Module 5's solar-gain chain — Q̇_S = I_s · A · g_⊥ · F_F · F_W · F_S · F_C —
+    clips. The solar-gain chain — Q̇_S = I_s · A · g_⊥ · F_F · F_W · F_S · F_C —
     is the DIN V 4108-6 method (6.4 Solare Wärmegewinne, Anhang B.4 for F_C); the g-value beat
     cites DIN EN 410 next to it. Added in absolute frame coordinates.
     """
@@ -680,14 +680,14 @@ class Beat2_BestrahlungUndFlaeche(Scene):
          "How much sun gets into the room we work out for one window. We start from the full opening in the wall.",
          "Wie viel Sonne in den Raum gelangt, rechnen wir an einem Fenster aus. Wir beginnen mit der gesamten Öffnung in der Wand."),
         ("g",
-         r"Solar power hits every square metre of the facade, here it is 400 W. This is the irradiance $I_{\mathrm{s}}$ in watts per square metre.",
-         r"Auf jeden Quadratmeter der Fassade trifft Sonnenleistung, hier sind es 400 W. Das ist die Strahlungsintensität $I_{\mathrm{s}}$ in Watt pro Quadratmeter."),
+         r"In winter solar power hits every square metre of the south facade, here it is 400 W. This is the irradiance $I_{\mathrm{s}}$ in watts per square metre.",
+         r"Auf jeden Quadratmeter der Südfassade treffen hier im Winter 400 W von der Sonne. Das ist die Strahlungsintensität $I_{\mathrm{s}}$ in Watt pro Quadratmeter."),
         ("a",
          "We also need the area $A$ that this radiation can hit. Width times height of the opening gives it in square metres.",
          "Dazu brauchen wir die Fläche $A$, auf die diese Strahlung trifft. Breite mal Höhe der Öffnung ergibt sie in Quadratmetern."),
         ("ff",
-         r"The frame, however, blocks a part of it. Only the glazed fraction $F_{\mathrm{F}}$ lets the radiation through, so it belongs in the equation too.",
-         r"Einen Teil davon versperrt allerdings der Rahmen. Nur der Glasanteil $F_{\mathrm{F}}$ lässt die Strahlung durch, also gehört auch er in die Gleichung."),
+         r"The frame, however, blocks a part of it, only 70 % is glass. That is why the reduction factor for the frame $F_{\mathrm{F}}$ belongs in the equation too.",
+         r"Einen Teil davon versperrt der Rahmen, nur 70 % sind Glas. Darum gehört auch der Abminderungsfaktor für den Rahmen $F_{\mathrm{F}}$ in die Gleichung."),
     ]
     TOPIC_ENDS = ("a",)
 
@@ -717,7 +717,8 @@ class Beat2_BestrahlungUndFlaeche(Scene):
         h_dim = dim_arrow([ox0 - 0.22, oy0, 0], [ox0 - 0.22, oy1, 0], color=COLOR_A)
         w_lbl = math_label(rf"{label_number(WIN_W, 1)}\,\mathrm{{m}}", np.array([oc[0], oy1 + 0.36, 0.0]), size=LABEL_FONT_SIZE, color=COLOR_A)
         h_lbl = math_label(rf"{label_number(WIN_H, 1)}\,\mathrm{{m}}", np.array([ox0 - 0.36, oc[1] - 0.07, 0.0]), size=LABEL_FONT_SIZE, color=COLOR_A, edge="right")
-        self.play(FadeIn(wall), run_time=0.7)
+        facade_lbl = Text(tr("south facade", "Südfassade"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE).move_to([oc[0], wall_bottom + 0.32, 0.0])
+        self.play(FadeIn(wall), FadeIn(facade_lbl), run_time=0.7)
         self.play(Create(opening), run_time=0.8)
         self.play(opening.animate(rate_func=there_and_back).set_fill(COLOR_A, opacity=0.35), run_time=1.2)
         hold_for(self, N, "aperture", used=2.7 + 0.3)
@@ -748,7 +749,9 @@ class Beat2_BestrahlungUndFlaeche(Scene):
 
         self.play(FadeIn(sun, scale=0.7), run_time=0.7)
         self.play(LaggedStart(*[Create(r, rate_func=linear) for r in rays], lag_ratio=0.08), run_time=1.3)
-        self.play(FadeIn(tile, scale=0.9), FadeIn(tile_lbl), *sunshine(1.0), run_time=1.0)
+        self.play(FadeIn(tile, scale=0.9), *sunshine(1.0), run_time=1.0)
+        self.play(FadeIn(tile_lbl), *sunshine(1.2), run_time=1.2)
+        self.play(*sunshine(1.4), run_time=1.4)
         self.add(g_read)
         self.play(FadeIn(g_lbl), g_on.animate.set_value(G_WINTER), *sunshine(1.6), run_time=1.6)
         hold_for(self, N, "g", during=sunshine)
@@ -780,12 +783,12 @@ class Beat2_BestrahlungUndFlaeche(Scene):
         ff_read = math_readout(
             lambda: rf"F_{{\mathrm{{F}}}} = \frac{{A_{{\mathrm{{Glas}}}}}}{{A}} = \frac{{{label_number(share.get_value() * WIN_A, 2)}\,\mathrm{{m^{{2}}}}}}{{{label_number(WIN_A, 2)}\,\mathrm{{m^{{2}}}}}} = {label_number(share.get_value(), 2)}",
             np.array([read_x, rows_y[2], 0.0]), size=BODY_FONT_SIZE, color=COLOR_FF)
-        self.play(FadeOut(area), FadeIn(frame), frame_rays.animate.set_stroke(color=GREY_C, opacity=0.3), run_time=0.9)
+        self.play(FadeOut(area), FadeIn(frame), frame_rays.animate.set_stroke(color=GREY_C, opacity=0.3), run_time=1.5)
         self.add(ff_read)
         a_side = math_label("A", np.array([ox0 - 0.62, oy0 + 0.12, 0.0]), size=FORMULA_FONT_SIZE, color=COLOR_A)
         self.play(stage.transition("heating.solar-gains.ff.glass-from-opening", source=opening, target=glass), FadeIn(a_side),
                   in_place(stage.transition("heating.solar-gains.ff.area-label-to-frame-factor", source=a_lbl, target=ff_lbl)),
-                  share.animate.set_value(FF_GLASS), FadeIn(details), run_time=1.4)
+                  share.animate.set_value(FF_GLASS), FadeIn(details), run_time=2.3)
         self.add(frame_rays, frame, glass, details, glass_rays)
         self.bring_to_front(ff_lbl)
 
@@ -1487,7 +1490,7 @@ def _factor_section() -> dict:
     return {"group": VGroup(ground, shell, layers, window["group"], canopy, blind["group"]), "air": air, "blind": blind, "outer": outer, "inner": inner, "patch": patch,
             "sun_c": sun_c, "paths": [[a, b, c] for a, b, c in zip(starts, stops, lands)], "mark": marks, "spot": spots,
             "slab": (x_o, x_b + wall, y_f - slab, y_f), "warm": [np.array([x, y_f + 0.04, 0.0]) for x in (on_floor[0] + 0.25, 0.5 * (on_floor[0] + x_b) + 0.2)],
-            "room": (x_i, x_b, y_f, y_c)}
+            "room": (x_i, x_b, y_f, y_c), "storing": (x_i, x_b, y_f - SLAB_D * s, y_f)}
 #endregion
 
 
@@ -1533,8 +1536,8 @@ class Beat8_Hauptgleichung(Scene):
          r"Mass in the room only delays this power. Too much sun still overheats it, so at the end the utilisation factor $\eta$ follows.",
          r"Masse im Raum verzögert diese Leistung nur. Zu viel Sonne überhitzt ihn trotzdem, darum folgt am Ende noch der Ausnutzungsgrad $\eta$."),
         ("mass",
-         r"What the concrete floor stores is the product of its mass $m$, the heat capacity $c$ and the temperature rise $\Delta\theta$, measured in joules.",
-         r"Was der Betonboden speichert, ist das Produkt aus seiner Masse $m$, der Wärmekapazität $c$ und dem Temperaturanstieg $\Delta\theta$, gemessen in Joule."),
+         r"In one day only the top 10 cm of the concrete floor store heat: their mass $m$ times heat capacity $c$ times temperature rise $\Delta\theta$, in joules.",
+         r"An einem Tag speichern im Betonboden nur die oberen 10 cm: Masse $m$ mal Wärmekapazität $c$ mal Temperaturanstieg $\Delta\theta$, gemessen in Joule."),
         ("release",
          "With much mass the room temperature therefore swings less during the day. And after sunset the floor gives the stored heat back.",
          "Viel Masse glättet deshalb den Tagesgang der Temperatur. Nach Sonnenuntergang gibt der Boden die gespeicherte Wärme zurück."),
@@ -1548,10 +1551,10 @@ class Beat8_Hauptgleichung(Scene):
 
         subtitle = section_heading(tr("Main equation of solar gains", "Hauptgleichung der solaren Gewinne"))
         din = _din_ref(_references.cite(("din-v-4108-6", "solar")))
-        token_src = [("g", SYM_IS, COLOR_G, tr("solar irradiance", "Strahlungsintensität der Sonne"), r"\frac{\mathrm{W}}{\mathrm{m^{2}}}"),
+        token_src = [("g", SYM_IS, COLOR_G, tr("irradiance on the south facade", "Strahlungsintensität, Südfassade"), r"\frac{\mathrm{W}}{\mathrm{m^{2}}}"),
                      ("a", "A", COLOR_A, tr("area of the opening", "Fläche der Öffnung"), r"\mathrm{m^{2}}"),
                      ("gval", SYM_G, COLOR_GVAL, tr("what the glazing lets in", "Durchlass der Verglasung"), r"\text{–}"),
-                     ("ff", SYM_FF, COLOR_FF, tr("glass without the frame", "Glasanteil ohne Rahmen"), r"\text{–}"),
+                     ("ff", SYM_FF, COLOR_FF, tr("reduction by the frame", "Abminderung durch den Rahmen"), r"\text{–}"),
                      ("fw", SYM_FW, COLOR_FW, tr("slanting incidence", "schräger Einfall"), r"\text{–}"),
                      ("fs", SYM_FS, COLOR_FSH, tr("shading by the overhang", "Verschattung durch den Überstand"), r"\text{–}"),
                      ("fsh", SYM_FC, COLOR_FC, tr("sun protection", "Sonnenschutz"), r"\text{–}")]
@@ -1726,20 +1729,21 @@ class Beat8_Hauptgleichung(Scene):
         row2.move_to(row.get_center())
         box2 = SurroundingRectangle(row2, color=COLOR_HEAT, buff=_theme_module.UI_SPACING * 2, corner_radius=0, stroke_width=2)
         self.play(FadeOut(chart), FadeOut(row), FadeOut(box), scene["air"].animate.set_fill(PASTEL_ORANGE, opacity=0.1), run_time=0.5)
-        x0, x1, y0, y1 = scene["slab"]
+        x0, x1, y0, y1 = scene["storing"]
         store_glow = Rectangle(width=x1 - x0, height=y1 - y0, stroke_width=3, stroke_color=COLOR_MASS, fill_color=PASTEL_ORANGE, fill_opacity=0.0).move_to([(x0 + x1) / 2, (y0 + y1) / 2, 0]).set_z_index(6)
-        store_note = Text(tr("concrete slab", "Betonboden"), font_size=LABEL_FONT_SIZE - 1, color=COLOR_MASS).move_to([(x0 + x1) / 2, y0 - 0.24, 0])
+        store_note = Text(tr("concrete, top 10 cm", "Beton, obere 10 cm"), font_size=LABEL_FONT_SIZE - 1, color=COLOR_MASS).move_to([(x0 + x1) / 2, scene["slab"][2] - 0.24, 0])
         slab_kg = SLAB_L * SLAB_B * SLAB_D * RHO_BETON
         slab_mj = slab_kg * C_BETON * DT_SLAB / 1e6
         rows = (("m", r"m", COLOR_MASS, rf"= {label_number(SLAB_L, 0)}\,\mathrm{{m}} \cdot {label_number(SLAB_B, 0)}\,\mathrm{{m}} \cdot {label_number(SLAB_D, 1)}\,\mathrm{{m}} \cdot {label_number(RHO_BETON)}\,\frac{{\mathrm{{kg}}}}{{\mathrm{{m^{{3}}}}}} = {label_number(slab_kg)}\,\mathrm{{kg}}",
-                 tr("whole slab, during one day about the top 10 cm take part", "ganze Platte, am Tag wirken etwa die oberen 10 cm")),
+                 tr("only the top 10 cm, which take part during one day", "nur die oberen 10 cm, die an einem Tag mitwirken")),
                 ("c", r"c", COLOR_C, rf"= {label_number(C_BETON)}\,\frac{{\mathrm{{J}}}}{{\mathrm{{kg\,K}}}}", tr("specific heat capacity", "spezifische Wärmekapazität")),
-                ("dt", r"\Delta\theta", COLOR_G, rf"= {label_number(DT_SLAB)}\,\mathrm{{K}}", tr("temperature rise of the slab", "Temperaturanstieg des Bodens")))
+                ("dt", r"\Delta\theta", COLOR_G, rf"= {label_number(DT_SLAB)}\,\mathrm{{K}}", tr("temperature rise of this layer", "Temperaturanstieg dieser Schicht")))
         legend = VGroup(*[VGroup(math_label(rf"{sym} {value}", [-0.7, 1.2 - 1.0 * k, 0], size=BODY_FONT_SIZE, color=color, edge="left"),
                                  Text(word, font_size=LABEL_FONT_SIZE - 3, color=PASTEL_WHITE).move_to([-0.7, 0.77 - 1.0 * k, 0], aligned_edge=LEFT))
                           for k, (_key, sym, color, value, word) in enumerate(rows)])
         mass_block = VGroup(row2, box2, legend)
-        self.play(FadeIn(row2), Create(box2), Create(store_glow), FadeIn(store_note), run_time=0.9)
+        self.play(Create(store_glow), FadeIn(store_note), *sunshine(1.8), run_time=1.8)
+        self.play(FadeIn(row2), Create(box2), *sunshine(0.9), run_time=0.9)
         for (key, _sym, color, _value, _word), entry in zip(rows, legend):
             ring = highlight_param(items2, key, color=color)
             warming = [store_glow.animate.set_fill(PASTEL_ORANGE, opacity=0.6)] if key == "dt" else []

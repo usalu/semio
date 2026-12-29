@@ -1,5 +1,18 @@
 {
-  "caption": "Uninsulated the wall loses 0.8 toasters, insulated about one resting person, highly insulated just under one and a half tealights.",
+  "caption": "Uninsulated the wall loses 0.8 toasters, insulated about one person sitting at rest, highly insulated just under one and a half tealights.",
+  "personReference": {
+    "description": "100 W belong to a person sitting at rest (1.0 met): the drawn figure sits, so it is clearly lower than a standing adult and at least as deep as a chair.",
+    "maxHeightM": 1.5,
+    "minWidthM": 0.8
+  },
+  "sectionsToDevices": {
+    "description": "The wall sections with their pores and readouts are gone before the first device shows; the total time stays, so the voice stays in step.",
+    "transition": "heating.conduction.compare.sections-to-devices",
+    "runTime": 1.4,
+    "alphas": [0.05, 0.2, 0.35, 0.45, 0.55, 0.65, 0.8, 0.95],
+    "invisible": 0.001,
+    "arrivesWarm": "the running toaster arrives warm and does not jump from cold blue to warm orange at the end of the fade"
+  },
   "bridgeNames": {
     "en": [
       "Outside",

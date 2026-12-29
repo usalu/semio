@@ -611,10 +611,10 @@ class Beat2_HumanFactor(Scene):
          "Fangen wir bei den Menschen an: Schon eine Person am Schreibtisch ist eine Wärmequelle im Raum."),
         ("modes",
          "This heat leaves as radiation, by convection and with the breath, partly sensible and partly latent.",
-         "Ihre Wärme geht als Strahlung, über Konvektion und mit der Atmung ab, teils fühlbar und teils latent."),
+         "Ihre Wärme geht als Strahlung, über Konvektion und mit der Atmung ab, teils sensibel und teils latent."),
         ("anchor",
-         r"When seated, the person gives off about $120\,\mathrm{W}$, sensible and latent heat together.",
-         r"Sitzt die Person, gibt sie etwa $120\,\mathrm{W}$ ab, fühlbare und latente Wärme zusammen."),
+         r"Seated at the desk with light work, the person gives off about $120\,\mathrm{W}$, sensible and latent heat together.",
+         r"Bei leichter Arbeit am Schreibtisch gibt die Person etwa $120\,\mathrm{W}$ ab, sensible und latente Wärme zusammen."),
         ("activities",
          "How much it is exactly depends on the activity: the heat rises from sleeping through office work and walking to high-performance sport.",
          "Wie viel es genau ist, hängt von der Aktivität ab: Die Wärme steigt vom Schlafen über Büroarbeit und Gehen bis zum Hochleistungssport."),
@@ -622,8 +622,8 @@ class Beat2_HumanFactor(Scene):
          r"In numbers this is about $70\,\mathrm{W}$ asleep, $120\,\mathrm{W}$ at the desk, $300\,\mathrm{W}$ walking and up to $900\,\mathrm{W}$ in sport.",
          r"In Zahlen sind das rund $70\,\mathrm{W}$ im Schlaf, $120\,\mathrm{W}$ am Schreibtisch, $300\,\mathrm{W}$ beim Gehen und bis zu $900\,\mathrm{W}$ beim Sport."),
         ("formula",
-         r"For all people together: their heat flow $\Phi$, as a load on the room $\dot{Q}_{\mathrm{i,p}}$, is the number of people times the specific output per person, in watts.",
-         r"Für alle Personen zusammen gilt: Ihr Wärmestrom $\Phi$, als Last am Raum $\dot{Q}_{\mathrm{i,p}}$, ist die Personenzahl mal die spezifische Abgabe je Person, in Watt."),
+         r"For all people together: their heat flow $\dot{Q}_{\mathrm{i,p}}$, a load on the room, is the number of people times the specific output per person, in watts.",
+         r"Für alle Personen zusammen gilt: Ihr Wärmestrom $\dot{Q}_{\mathrm{i,p}}$, eine Last am Raum, ist die Personenzahl mal die spezifische Abgabe je Person, in Watt."),
         ("n",
          "Here $n$ is the number of people in the room.",
          "Dabei ist $n$ die Anzahl der Personen im Raum."),
@@ -631,8 +631,8 @@ class Beat2_HumanFactor(Scene):
          r"The output $\dot{q}_{\mathrm{p}}$ is about $120\,\mathrm{W}$ per person for office work.",
          r"Die Abgabe $\dot{q}_{\mathrm{p}}$ liegt bei Büroarbeit bei etwa $120\,\mathrm{W}$ pro Person."),
         ("scale",
-         r"In a lecture hall this adds up to a lot: fifty people times $120\,\mathrm{W}$ are a constant $6000\,\mathrm{W}$.",
-         r"In einem Hörsaal kommt so viel zusammen: Fünfzig Personen mal $120\,\mathrm{W}$ sind dauerhaft $6000\,\mathrm{W}$."),
+         r"In a lecture hall this adds up to a lot: fifty people doing light work, $120\,\mathrm{W}$ each, are a constant $6000\,\mathrm{W}$.",
+         r"In einem Hörsaal kommt so viel zusammen: Fünfzig Personen bei leichter Arbeit, je $120\,\mathrm{W}$, sind dauerhaft $6000\,\mathrm{W}$."),
     ]
     TOPIC_ENDS = ("activity_scale", "scale")
 
@@ -666,7 +666,7 @@ class Beat2_HumanFactor(Scene):
         tag_rad = _tag(tr("Radiation", "Strahlung"), P_ORANGE, (chest[0] - 1.35, chest[1] - 0.15), [chest + LEFT * 0.1])
         tag_conv = _tag(tr("Convection", "Konvektion"), P_ORANGE, (head[0] - 1.35, head_top[1] + 0.55), [head_top + UP * 0.35])
         tag_resp = _tag(tr("Respiration", "Atmung"), P_RED, (mouth[0] + 2.0, mouth[1] + 0.85), [mouth + RIGHT * 0.7 + UP * 0.1])
-        lbl_sens = Text(tr("sensible", "fühlbar"), font_size=LABEL_FONT_SIZE, color=P_RED).next_to(breath_warm[0].get_end(), RIGHT, buff=0.12)
+        lbl_sens = Text(tr("sensible", "sensibel"), font_size=LABEL_FONT_SIZE, color=P_RED).next_to(breath_warm[0].get_end(), RIGHT, buff=0.12)
         lbl_lat = Text("latent", font_size=LABEL_FONT_SIZE, color=P_BLUE).next_to(breath_wet[0].get_end(), RIGHT, buff=0.12)
 
         def body_heat(rt):
@@ -677,12 +677,12 @@ class Beat2_HumanFactor(Scene):
                     flow_animation([(breath_wet, P_BLUE)], waves=3, radius=0.045, cycles=cyc, streak=False)]
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "modes"))
-        self.play(ripples([chest], r_max=0.7, color=P_ORANGE, cycles=1), run_time=1.0)
-        self.play(ripples([chest], r_max=0.7, color=P_ORANGE, cycles=1), FadeIn(tag_rad), run_time=1.2)
-        self.play(*body_heat(1.2)[:2], FadeIn(tag_conv), run_time=1.2)
-        self.play(*body_heat(1.2), FadeIn(tag_resp), run_time=1.2)
+        self.play(ripples([chest], r_max=0.7, color=P_ORANGE, cycles=1), run_time=0.9)
+        self.play(ripples([chest], r_max=0.7, color=P_ORANGE, cycles=1), FadeIn(tag_rad), run_time=1.1)
+        self.play(*body_heat(1.1)[:2], FadeIn(tag_conv), run_time=1.1)
+        self.play(*body_heat(1.1), FadeIn(tag_resp), run_time=1.1)
         self.play(*body_heat(1.1), FadeIn(lbl_sens), run_time=1.1)
-        self.play(*body_heat(1.2), FadeIn(lbl_lat), FadeIn(drops, lag_ratio=0.2), run_time=1.2)
+        self.play(*body_heat(1.1), FadeIn(lbl_lat), FadeIn(drops, lag_ratio=0.2), run_time=1.1)
         hold_for(self, self.NARRATION, "modes", during=body_heat)
 
         sens, lat = ValueTracker(0.0), ValueTracker(0.0)
@@ -693,12 +693,12 @@ class Beat2_HumanFactor(Scene):
         lat_bar.add_updater(lambda m: m.stretch_to_fit_width(max(0.002, bar_unit * lat.get_value())).move_to(np.array([bar_x0 + bar_unit * (sens.get_value() + lat.get_value() / 2), bar_y, 0.0])))
         sens_live = math_readout(lambda: rf"{label_number(sens.get_value())}\,\mathrm{{W}}", np.array([bar_x0 + bar_unit * SENS_W / 2, bar_y - 0.07, 0.0]), size=BODY_FONT_SIZE, color=P_WHITE, edge="center")
         lat_live = math_readout(lambda: rf"{label_number(lat.get_value())}\,\mathrm{{W}}", np.array([bar_x0 + bar_unit * (SENS_W + LAT_W / 2), bar_y - 0.07, 0.0]), size=BODY_FONT_SIZE, color=P_WHITE, edge="center")
-        sens_name = Text(tr("sensible", "fühlbar"), font_size=LABEL_FONT_SIZE, color=P_RED).move_to(np.array([bar_x0 + bar_unit * SENS_W / 2, bar_y + 0.52, 0.0]))
+        sens_name = Text(tr("sensible", "sensibel"), font_size=LABEL_FONT_SIZE, color=P_RED).move_to(np.array([bar_x0 + bar_unit * SENS_W / 2, bar_y + 0.52, 0.0]))
         lat_name = Text("latent", font_size=LABEL_FONT_SIZE, color=P_BLUE).move_to(np.array([bar_x0 + bar_unit * (SENS_W + LAT_W / 2), bar_y + 0.52, 0.0]))
         total_brace = dim_arrow(np.array([bar_x0, bar_y - 0.6, 0.0]), np.array([bar_x0 + bar_unit * PERSON_W, bar_y - 0.6, 0.0]), color=P_WHITE)
         total_live = math_readout(lambda: rf"\dot{{Q}} = {label_number(sens.get_value() + lat.get_value())}\,\mathrm{{W}}",
                                   np.array([bar_x0 + bar_unit * PERSON_W / 2, bar_y - 1.1, 0.0]), size=BODY_FONT_SIZE, color=P_ORANGE, edge="center")
-        badge = Text(tr("Body heat of one person", "Körperwärme einer Person"), font_size=BODY_FONT_SIZE, color=P_ORANGE).move_to(np.array([bar_x0 + bar_unit * PERSON_W / 2, 1.85, 0.0]))
+        badge = Text(tr("One person, light work", "Eine Person, leichte Arbeit"), font_size=BODY_FONT_SIZE, color=P_ORANGE).move_to(np.array([bar_x0 + bar_unit * PERSON_W / 2, 1.85, 0.0]))
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "anchor"))
         for live in (sens_live, lat_live, total_live):
             _with_bar(live, lambda: 0.02 + 0.6 * sens.get_value() / SENS_W)
@@ -856,7 +856,7 @@ class Beat2_HumanFactor(Scene):
         self.play(FadeOut(scale_assembly), FadeOut(row), FadeOut(box), FadeOut(n_people), FadeOut(n_read), FadeOut(row_floor), run_time=0.5)
 
         single = _figure("standing", unit=SINGLE_METRE, at=(0.0, -0.75), moving=False)
-        single_label = Text(f"{tr('Single person', 'Einzelperson')} ({unit_text('120', 'W')})", font_size=BODY_FONT_SIZE, color=P_ORANGE)
+        single_label = Text(f"{tr('Person, light work', 'Person, leichte Arbeit')} ({unit_text('120', 'W')})", font_size=BODY_FONT_SIZE, color=P_ORANGE)
         single_label.next_to(single, DOWN, buff=0.28)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "scale"))
         self.play(FadeIn(single), FadeIn(single_label), run_time=0.5)

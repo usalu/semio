@@ -526,7 +526,7 @@
           "scene": "EnergyBalance_02_RegelwerkKlima",
           "poster": {
             "segment": 1,
-            "animation": 32
+            "animation": 38
           },
           "segments": [
             {
@@ -576,7 +576,7 @@
           "scene": "EnergyBalance_04_NutzZuEndenergie",
           "poster": {
             "segment": 2,
-            "animation": 28
+            "animation": 35
           },
           "segments": [
             {

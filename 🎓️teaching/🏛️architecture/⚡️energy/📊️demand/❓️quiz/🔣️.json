@@ -25,7 +25,7 @@
       },
       "prompt": {
         "en": "Each spider diagram shows the typical profile of one residential energy standard per m² of floor area and year: heating demand, cooling demand, ventilation heat loss and net energy costs. Assign each standard to its profile. Allow about five minutes: compare every item, check units, and review your answer. New design examples use representative teaching estimates rather than universal limits.",
-        "de": "Jedes Netzdiagramm zeigt das typische Profil eines Wohngebäude-Energiestandards je m² Fläche und Jahr: Heizwärmebedarf, Kühlbedarf, Lüftungswärmeverlust und Netto-Energiekosten. Ordne jedem Standard sein Profil zu. Plane etwa fünf Minuten ein: Vergleiche alle Beispiele, prüfe die Einheiten und kontrolliere deine Antwort. Neue Auslegungsbeispiele verwenden typische Lehrannahmen statt allgemeingültiger Grenzwerte."
+        "de": "Jedes Netzdiagramm zeigt das typische Profil eines Wohngebäude-Energiestandards je m² Fläche und Jahr: Heizwärmebedarf, Kältebedarf, Lüftungswärmeverlust und Netto-Energiekosten. Ordne jedem Standard sein Profil zu. Plane etwa fünf Minuten ein: Vergleiche alle Beispiele, prüfe die Einheiten und kontrolliere deine Antwort. Neue Auslegungsbeispiele verwenden typische Lehrannahmen statt allgemeingültiger Grenzwerte."
       },
       "axes": [
         {
@@ -42,11 +42,11 @@
           "id": "cooling",
           "label": {
             "en": "Cooling demand to keep 26 °C",
-            "de": "Kühlbedarf für 26 °C"
+            "de": "Kältebedarf für 26 °C"
           },
           "short": {
             "en": "Cooling demand",
-            "de": "Kühlbedarf"
+            "de": "Kältebedarf"
           },
           "unit": "kWh/(m²·a)",
           "min": 0,
@@ -271,7 +271,7 @@
           "category": "profile-e",
           "explanation": {
             "en": "Profile E: at most 15 kWh/(m²·a) heating and n50 ≤ 0.6 1/h with at least 75% heat recovery (Passive House Institute), about 6.5 kWh/(m²·a) ventilation loss, the lowest cooling demand thanks to planned shading, and about 4 €/(m²·a) with a compact heat pump.",
-            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kühlbedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe."
+            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kältebedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe."
           }
         },
         {
@@ -287,7 +287,7 @@
           "category": "profile-c",
           "explanation": {
             "en": "Profile C: a passive-house-like envelope with heat pump and a large PV roof that exports more electricity than the building buys, so the net costs are negative (about −2 €/(m²·a) at 30 ct purchase and 8 ct feed-in); larger glazing raises the cooling demand.",
-            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kühlbedarf."
+            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kältebedarf."
           }
         },
         {
@@ -623,7 +623,7 @@
           "category": "profile-e",
           "explanation": {
             "en": "Profile E: at most 15 kWh/(m²·a) heating and n50 ≤ 0.6 1/h with at least 75% heat recovery (Passive House Institute), about 6.5 kWh/(m²·a) ventilation loss, the lowest cooling demand thanks to planned shading, and about 4 €/(m²·a) with a compact heat pump. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kühlbedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kältebedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Heat-recovery passive terrace",
@@ -643,7 +643,7 @@
           "category": "profile-e",
           "explanation": {
             "en": "Profile E: at most 15 kWh/(m²·a) heating and n50 ≤ 0.6 1/h with at least 75% heat recovery (Passive House Institute), about 6.5 kWh/(m²·a) ventilation loss, the lowest cooling demand thanks to planned shading, and about 4 €/(m²·a) with a compact heat pump. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kühlbedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kältebedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Low-demand passive flat",
@@ -663,7 +663,7 @@
           "category": "profile-e",
           "explanation": {
             "en": "Profile E: at most 15 kWh/(m²·a) heating and n50 ≤ 0.6 1/h with at least 75% heat recovery (Passive House Institute), about 6.5 kWh/(m²·a) ventilation loss, the lowest cooling demand thanks to planned shading, and about 4 €/(m²·a) with a compact heat pump. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kühlbedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kältebedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Airtight passive timber house",
@@ -683,7 +683,7 @@
           "category": "profile-e",
           "explanation": {
             "en": "Profile E: at most 15 kWh/(m²·a) heating and n50 ≤ 0.6 1/h with at least 75% heat recovery (Passive House Institute), about 6.5 kWh/(m²·a) ventilation loss, the lowest cooling demand thanks to planned shading, and about 4 €/(m²·a) with a compact heat pump. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kühlbedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil E: höchstens 15 kWh/(m²·a) Heizwärme und n50 ≤ 0,6 1/h mit mindestens 75 % Wärmerückgewinnung (Passivhaus Institut), rund 6,5 kWh/(m²·a) Lüftungswärmeverlust, der kleinste Kältebedarf dank geplanter Verschattung und rund 4 €/(m²·a) mit einem Kompaktgerät mit Wärmepumpe. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Deep passive-envelope retrofit",
@@ -703,7 +703,7 @@
           "category": "profile-c",
           "explanation": {
             "en": "Profile C: a passive-house-like envelope with heat pump and a large PV roof that exports more electricity than the building buys, so the net costs are negative (about −2 €/(m²·a) at 30 ct purchase and 8 ct feed-in); larger glazing raises the cooling demand. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kühlbedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kältebedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Solar-surplus efficient terrace",
@@ -723,7 +723,7 @@
           "category": "profile-c",
           "explanation": {
             "en": "Profile C: a passive-house-like envelope with heat pump and a large PV roof that exports more electricity than the building buys, so the net costs are negative (about −2 €/(m²·a) at 30 ct purchase and 8 ct feed-in); larger glazing raises the cooling demand. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kühlbedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kältebedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Solar-surplus efficient flat",
@@ -743,7 +743,7 @@
           "category": "profile-c",
           "explanation": {
             "en": "Profile C: a passive-house-like envelope with heat pump and a large PV roof that exports more electricity than the building buys, so the net costs are negative (about −2 €/(m²·a) at 30 ct purchase and 8 ct feed-in); larger glazing raises the cooling demand. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kühlbedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kältebedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Solar-surplus efficient timber home",
@@ -763,7 +763,7 @@
           "category": "profile-c",
           "explanation": {
             "en": "Profile C: a passive-house-like envelope with heat pump and a large PV roof that exports more electricity than the building buys, so the net costs are negative (about −2 €/(m²·a) at 30 ct purchase and 8 ct feed-in); larger glazing raises the cooling demand. New examples represent the same teaching envelope and supply profile, not a certification claim.",
-            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kühlbedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
+            "de": "Profil C: eine passivhausähnliche Hülle mit Wärmepumpe und einem großen PV-Dach, das mehr Strom einspeist, als das Gebäude bezieht, daher sind die Nettokosten negativ (rund −2 €/(m²·a) bei 30 ct Bezug und 8 ct Einspeisung); größere Verglasung erhöht den Kältebedarf. Neue Beispiele stehen für dasselbe Lehrprofil von Hülle und Versorgung, nicht für eine Zertifizierung."
           },
           "short": {
             "en": "Net-surplus efficient duplex",

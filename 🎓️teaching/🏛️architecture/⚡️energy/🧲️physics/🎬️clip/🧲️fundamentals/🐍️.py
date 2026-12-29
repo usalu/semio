@@ -183,14 +183,6 @@ def _glow(mob, color: str = P_WHITE):
     return Indicate(mob, color=color, scale_factor=1.0)
 
 
-def _dim_across(start, end, color: str = P_YELLOW):
-    """↔️ Horizontal ``dim_arrow`` with upright end ticks, so the span ends exactly at its two marks instead of overshooting them."""
-    span = dim_arrow(start, end, color=color)
-    for tick in span[1]:
-        tick.rotate(PI / 2)
-    return span
-
-
 def _swap_panel(scene, old, new, *, run_time: float = 0.8):
     """🔁 Replace one formula panel with the next."""
     scene.play(FadeOut(old[0]), FadeOut(old[1]), run_time=run_time / 2)
@@ -2728,7 +2720,7 @@ class Beat5_Strahlung(Scene):
         pane_fill = always_redraw(lambda: Rectangle(
             width=pane_w, height=max(0.002, pane_h * a_frac.get_value()), stroke_width=0, fill_color=P_CYAN,
             fill_opacity=0.35).move_to(pane.get_bottom() + UP * pane_h * a_frac.get_value() / 2))
-        w_dim = _dim_across(pane.get_corner(DL) + DOWN * 0.18, pane.get_corner(DR) + DOWN * 0.18, color=P_WHITE)
+        w_dim = dim_arrow(pane.get_corner(DL) + DOWN * 0.18, pane.get_corner(DR) + DOWN * 0.18, color=P_WHITE)
         h_dim = dim_arrow(pane.get_corner(DL) + LEFT * 0.18, pane.get_corner(UL) + LEFT * 0.18, color=P_WHITE)
         w_lbl = _m(rf"{label_number(_example.WINDOW_W_M, 1)}\,\mathrm{{m}}", w_dim.get_center() + DOWN * 0.32, size=LABEL_FONT_SIZE)
         h_lbl = _m(rf"{label_number(_example.WINDOW_H_M, 1)}\,\mathrm{{m}}", size=LABEL_FONT_SIZE).next_to(h_dim, LEFT, buff=0.08)
@@ -2814,7 +2806,7 @@ class Beat5_Strahlung(Scene):
             return _wave([lens_row(dy) + LEFT * 1.1, lens_row(dy) + RIGHT * 1.1], wavelength, color)
 
         def lens_lambda(dy, wavelength, color):
-            arrow = _dim_across(lens_row(dy) + LEFT * wavelength / 2, lens_row(dy) + RIGHT * wavelength / 2, color=color)
+            arrow = dim_arrow(lens_row(dy) + LEFT * wavelength / 2, lens_row(dy) + RIGHT * wavelength / 2, color=color)
             tag = _m(r"\lambda", lens_row(dy) + RIGHT * (wavelength / 2 + 0.25), size=LABEL_FONT_SIZE, color=color)
             return VGroup(arrow, tag)
 
@@ -3018,7 +3010,7 @@ class Beat6_ThermischeMasse(Scene):
                        color=P_WHITE, stroke_width=2.5, fill_color=P_WHITE, fill_opacity=0.1)
         slab = VGroup(front, top, side)
         concrete = Text(tr("Concrete", "Beton"), font_size=LABEL_FONT_SIZE, color=P_WHITE).move_to(fl + RIGHT * W / 2 + UP * D / 2)
-        d_w = _dim_across(fl + DOWN * 0.24, fl + RIGHT * W + DOWN * 0.24, color=P_WHITE)
+        d_w = dim_arrow(fl + DOWN * 0.24, fl + RIGHT * W + DOWN * 0.24, color=P_WHITE)
         d_w_lbl = _m(r"100\,\mathrm{cm}", d_w.get_center() + DOWN * 0.36, size=LABEL_FONT_SIZE)
         d_d = dim_arrow(fl + RIGHT * W + RIGHT * 0.25, fl + RIGHT * W + RIGHT * 0.25 + depth, color=P_WHITE)
         d_d_lbl = _m(r"100\,\mathrm{cm}", size=LABEL_FONT_SIZE).next_to(d_d, RIGHT, buff=0.06)
@@ -3100,7 +3092,7 @@ class Beat6_ThermischeMasse(Scene):
             .move_to(grid_origin + RIGHT * tile * (c + 0.5) + UP * tile * (r + 0.5))
             for r in range(4) for c in range(5)
         ])
-        g_w = _dim_across(grid_origin + UP * 4 * tile + UP * 0.22,
+        g_w = dim_arrow(grid_origin + UP * 4 * tile + UP * 0.22,
                         grid_origin + RIGHT * 5 * tile + UP * 4 * tile + UP * 0.22, color=P_WHITE)
         g_w_lbl = _m(r"5\,\mathrm{m}", g_w.get_center() + UP * 0.32, size=LABEL_FONT_SIZE)
         g_h = dim_arrow(grid_origin + LEFT * 0.2, grid_origin + UP * 4 * tile + LEFT * 0.2, color=P_WHITE)
@@ -3216,7 +3208,7 @@ class Beat6_ThermischeMasse(Scene):
         p_out, p_heavy = cpt(15, 32), cpt(21, 27)
         v1 = DashedLine(p_out, cpt(15, 14), color=P_YELLOW, stroke_width=1.6, dash_length=0.08)
         v2 = DashedLine(p_heavy, cpt(21, 14), color=P_CYAN, stroke_width=1.6, dash_length=0.08)
-        shift_arrow = _dim_across(cpt(15, 33.3), cpt(21, 33.3), color=P_PRIMARY)
+        shift_arrow = dim_arrow(cpt(15, 33.3), cpt(21, 33.3), color=P_PRIMARY)
         phi = ValueTracker(0.0)
         phi_read = _readout(lambda: tr(rf"\text{{phase shift}}\; \Delta t \approx {label_number(phi.get_value())}\,\mathrm{{h}}", rf"\text{{Phasenverschiebung}}\; \Delta t \approx {label_number(phi.get_value())}\,\mathrm{{h}}"), cpt(14.3, 35.1),
                             size=LABEL_FONT_SIZE, color=P_PRIMARY, edge="left")
@@ -3224,7 +3216,7 @@ class Beat6_ThermischeMasse(Scene):
         amp_heavy = dim_arrow(cpt(20.5, 23), cpt(20.5, 27), color=P_CYAN)
         amp_lbl = VGroup(_m(r"16\,\mathrm{K}", cpt(14.2, 19.0), size=LABEL_FONT_SIZE, color=P_YELLOW, edge="right"),
                          _m(r"4\,\mathrm{K}", cpt(20.2, 20.5), size=LABEL_FONT_SIZE, color=P_CYAN, edge="right"))
-        self.play(clock_h.animate.set_value(33.0), run_time=4.0, rate_func=linear)
+        self.play(clock_h.animate.set_value(33.0), run_time=2.7, rate_func=linear)
         self.play(FadeOut(cursor), Create(v1), Create(v2), run_time=0.7)
         _reveal(self, phi_read)
         self.play(GrowFromCenter(shift_arrow), phi.animate.set_value(6.0), run_time=1.4)
@@ -3536,8 +3528,8 @@ class Beat7_SensibelLatent(Scene):
         hob.rate = 0.0
 
         caption = swap_caption(self, caption, subtitle_text(N, "ratio"))
-        sens = _dim_across(qpt(0, 108), qpt(419, 108), color=P_ORANGE)
-        lat = _dim_across(qpt(419, 108), qpt(2676, 108), color=P_BLUE)
+        sens = dim_arrow(qpt(0, 108), qpt(419, 108), color=P_ORANGE)
+        lat = dim_arrow(qpt(419, 108), qpt(2676, 108), color=P_BLUE)
         sens_lbl = _m(r"419\,\mathrm{kJ}", qpt(210, 113), size=LABEL_FONT_SIZE, color=P_ORANGE)
         lat_lbl = _m(r"2\,257\,\mathrm{kJ}", qpt(1550, 113), size=LABEL_FONT_SIZE, color=P_BLUE)
         ratio = ValueTracker(0.0)

@@ -577,7 +577,7 @@
           "category": "false",
           "explanation": {
             "en": "Hotter incoming air adds sensible heat; ventilation cooling needs appropriate outdoor conditions.",
-            "de": "Wärmere einströmende Luft führt fühlbare Wärme zu; Lüftungskühlung braucht passende Außenbedingungen."
+            "de": "Wärmere einströmende Luft führt sensible Wärme zu; Lüftungskühlung braucht passende Außenbedingungen."
           }
         },
         {
@@ -604,7 +604,7 @@
           "id": "bypass-summer",
           "label": {
             "en": "A summer bypass can prevent heat recovery from warming cool supply air when cooling is desired.",
-            "de": "Ein Sommerbypass kann verhindern, dass Wärmerückgewinnung kühle Zuluft bei Kühlbedarf erwärmt."
+            "de": "Ein Sommerbypass kann verhindern, dass Wärmerückgewinnung kühle Zuluft bei Kältebedarf erwärmt."
           },
           "short": {
             "en": "Summer heat-recovery bypass",
@@ -637,7 +637,7 @@
           "category": "false",
           "explanation": {
             "en": "Incoming heat and moisture can add sensible and latent loads to conditioned rooms.",
-            "de": "Einströmende Wärme und Feuchte können fühlbare und latente Lasten klimatisierter Räume erhöhen."
+            "de": "Einströmende Wärme und Feuchte können sensible und latente Lasten klimatisierter Räume erhöhen."
           }
         },
         {

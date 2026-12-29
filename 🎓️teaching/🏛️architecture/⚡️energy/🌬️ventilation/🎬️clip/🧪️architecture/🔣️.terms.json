@@ -1,0 +1,24 @@
+{
+  "sources": ["🗺️roadmap/🐍️.py", "❓️need/🐍️.py", "📦️volume/🐍️.py", "🌡️heat-flow/🐍️.py", "🪟️natural/🐍️.py", "⚙️mechanical/🐍️.py", "🤝️handoff/🐍️.py", "README.md", "../❓️quiz/🔣️.json"],
+  "forbidden": {
+    "house air flow is no hygiene air flow": "Hygieneluftstrom|hygiene airflow|hygienischen Volumenstrom",
+    "law of 2027": "\\bGEG\\b|Gebäudeenergiegesetz",
+    "one symbol for heat flow": "Φ|\\\\Phi\\b",
+    "topics instead of module numbers": "\\bModule? ?[1-9]",
+    "demand of cooling": "Kühlbedarf"
+  },
+  "introduction": {
+    "word": "fühlbar",
+    "chapter": "🌡️heat-flow",
+    "scene": "Beat2_SensibleWaerme",
+    "clause": "intro",
+    "text": "sensible, also fühlbare Wärme"
+  },
+  "clauses": [
+    {"chapter": "⚙️mechanical", "scene": "Beat4_Kanalquerschnitt", "clause": "intro", "de": "Außenluftstrom des Hauses", "en": "outdoor airflow of the house"},
+    {"chapter": "⚙️mechanical", "scene": "Beat2_Waermerueckgewinnung", "clause": "latent", "de": "nur sensible Wärme, keine Feuchte", "en": "sensible heat only, no moisture"},
+    {"chapter": "📦️volume", "scene": "Beat1_Innenvolumen", "clause": "ratio", "de": "auf die das GModG verweist", "en": "the GModG refers to"}
+  ],
+  "airflow": {"persons": 4, "perPersonM3H": 30, "hygieneM3H": 120, "volumeM3": 440, "minimumPerHour": 0.5, "houseM3H": 220},
+  "dewPoint": {"humidityGKg": 15.0, "pressurePa": 101325, "extractC": 26.0, "expectedC": 20.3, "toleranceK": 0.2}
+}

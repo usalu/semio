@@ -1,0 +1,39 @@
+{
+  "schema": "clear-day-irradiance/v1",
+  "source": {
+    "referenceId": "cibse-guide-a",
+    "title": "CIBSE Guide A (2015), Table 2.33(f): predicted clear day beam and diffuse irradiances on vertical and horizontal surfaces, latitude 50° N",
+    "publisher": "Chartered Institution of Building Services Engineers",
+    "copyright": "J K Page",
+    "conditions": "Linke turbidity 3.5, ground albedo 0.20, altitude 0 m, mean hourly values at solar time",
+    "url": "https://www.cibse.org/media/bygkwcnb/latitude-50.pdf"
+  },
+  "latitudeDeg": 50,
+  "date": "07-04",
+  "sunrise": "03:59",
+  "sunset": "20:01",
+  "unit": "W/m²",
+  "solarTimeH": [3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5, 14.5, 15.5, 16.5, 17.5, 18.5, 19.5, 20.5],
+  "orientations": {
+    "roof": {
+      "beam": [0, 14, 99, 231, 380, 523, 646, 734, 780, 780, 734, 646, 523, 380, 231, 99, 14, 0],
+      "diffuse": [11, 28, 59, 86, 105, 117, 123, 126, 126, 126, 126, 123, 117, 105, 86, 59, 28, 11]
+    },
+    "east": {
+      "beam": [50, 163, 412, 564, 616, 580, 472, 306, 106, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "diffuse": [16, 44, 102, 153, 181, 188, 180, 168, 156, 143, 131, 117, 103, 88, 69, 47, 21, 8]
+    },
+    "south": {
+      "beam": [0, 0, 0, 0, 15, 143, 260, 350, 397, 397, 350, 260, 143, 15, 0, 0, 0, 0],
+      "diffuse": [8, 21, 49, 80, 111, 138, 159, 172, 177, 177, 172, 159, 138, 111, 80, 49, 21, 8]
+    },
+    "west": {
+      "beam": [0, 0, 0, 0, 0, 0, 0, 0, 0, 106, 306, 472, 580, 616, 564, 412, 163, 50],
+      "diffuse": [8, 21, 47, 69, 88, 103, 117, 131, 143, 156, 168, 180, 188, 181, 153, 102, 44, 16]
+    },
+    "north": {
+      "beam": [38, 99, 154, 97, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 97, 154, 99, 38],
+      "diffuse": [14, 35, 70, 95, 109, 117, 124, 129, 131, 131, 129, 124, 117, 109, 95, 70, 35, 14]
+    }
+  }
+}

@@ -46,7 +46,7 @@ Each clip has the helper `_until(scene, second)` (keeps the picture until this s
 
 ## Open
 
-Questions for the author, statements left as they are:
+Questions for the author. All five were answered on 29 December 2026 in ANSWERS-AND-DECISIONS.md and are built in, see "Correct content, 2027" in FINAL-FIXES-physics-cooling.md:
 
 - C18: the caption says Φ for the heat flow of the people, the formula Q̇. Which symbol?
 - C29: transmission scene 3 says that condensation at the dew point also exchanges latent heat. With extract air of 26 °C the outdoor air never gets down to its dew point of 20.3 °C, so nothing condenses in this example.

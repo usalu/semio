@@ -5,5 +5,5 @@
   "topologyError": "zip",
   "office": {"origin": [0, -0.55, 0], "scaleAfter": 1.35, "centerAfter": [0, -0.15, 0], "roomCenter": [0, -0.2, 0]},
   "solar": {"origin": [-3.75, -0.3, 0], "scale": 0.78, "keepTargetUpdaters": true},
-  "microbes": {"scene": "Beat2_SorptionsKuehlung", "stripY": -1.86, "dimensions": 3, "z": 0, "points": [[-3.3, -1.94, 0], [-2.75, -1.94, 0], [-2.2, -1.94, 0], [-1.65, -1.94, 0], [0.1, -1.94, 0], [0.65, -1.94, 0]]}
+  "microbes": {"scene": "Beat2_SorptionsKuehlung", "stripY": -2.04, "slot": 0.55, "dimensions": 3, "z": 0, "points": [[-2.4, -2.04, 0], [-1.85, -2.04, 0], [-1.3, -2.04, 0], [-0.75, -2.04, 0], [-0.2, -2.04, 0], [0.35, -2.04, 0]]}
 }

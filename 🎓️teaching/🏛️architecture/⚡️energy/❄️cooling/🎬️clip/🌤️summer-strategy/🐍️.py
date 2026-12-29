@@ -658,7 +658,7 @@ class Beat1_LastZuerstSenken(Scene):
 #region Beat2 – Sorption-assisted cooling: engineering with material physics
 class Beat2_SorptionsKuehlung(Scene):
     """🌞 Sorptionsgestützte Kühlung (DEC): Entfeuchten → Wärmetausch →
-    Verdunsten, solar regeneriert — und ihr mikrobieller Preis.
+    Verdunsten, solar regeneriert — und die Hygiene ihrer feuchten Teile.
 
     https://de.wikipedia.org/wiki/Sorptionsgestützte_Klimatisierung
     """
@@ -680,8 +680,8 @@ class Beat2_SorptionsKuehlung(Scene):
          "Finally solar heat regenerates the wheel: it drives the stored moisture out into the exhaust air. So the sun drives the cycle.",
          "Zuletzt regeneriert Solarwärme das Rad: Sie treibt die gespeicherte Feuchte in die Fortluft aus. So treibt die Sonne den Kreislauf an."),
         ("nachteil",
-         "There is one drawback: strong changes of temperature and humidity stress germs. They mutate, and the harmful ones survive preferentially.",
-         "Einen Nachteil gibt es: Starke Wechsel von Temperatur und Feuchte stressen Keime. Sie mutieren, und bevorzugt überleben die schädlichen."),
+         "In the moist parts, however, germs can gather. That is why VDI 6022 asks for regular checks and cleaning.",
+         "In den feuchten Teilen können sich aber Keime sammeln. Darum verlangt die VDI 6022 regelmäßige Kontrolle und Reinigung."),
     ]
     TOPIC_ENDS = ("intro", "regeneration")
 
@@ -839,39 +839,32 @@ class Beat2_SorptionsKuehlung(Scene):
             return VGroup(_manim_module.icon_glyph("microbe", color=color, width=0.3)).move_to(pos)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "nachteil"))
-        strip_y = -2.04
-        panel = RoundedRectangle(
-            width=10.0, height=0.82, corner_radius=0,
-            color=P_RED, stroke_width=_theme_module.CHROME_BORDER, fill_color=_theme_module.CHROME_FILL, fill_opacity=0.94,
+        strip_y, slot = -2.04, 0.55
+        panel = Rectangle(
+            width=10.0, height=0.82,
+            color=P_BLUE, stroke_width=_theme_module.CHROME_BORDER, fill_color=_theme_module.CHROME_FILL, fill_opacity=0.94,
         ).move_to(np.array([0.0, strip_y, 0.0]))
-        normal = VGroup(*[
-            _microbe([-3.3 + i * 0.55, strip_y - 0.08, 0.0], P_TEAL) for i in range(4)
-        ])
-        survivors = (normal[2], normal[3])
-        cycle_tag = math_label(r"\Delta\theta\!\uparrow\;\;\Delta x\!\uparrow", at=np.array([-4.75, strip_y - 0.08, 0.0]),
-                               size=LABEL_FONT_SIZE, color=P_ORANGE, edge="left")
-        verdict = Text(tr("Mutation:\nthe harmful survive", "Mutation:\ndie Schädlichen überleben"),
-                       font_size=LABEL_FONT_SIZE, color=P_RED, line_spacing=0.8)
-        verdict.move_to(np.array([2.9, strip_y, 0.0]))
+        place_tag = Text(tr("moist parts:", "feuchte Teile:"), font_size=LABEL_FONT_SIZE, color=P_BLUE).move_to(np.array([-4.75, strip_y, 0.0]), aligned_edge=LEFT)
+        germs = VGroup(*[_microbe([-2.4 + i * slot, strip_y, 0.0], P_TEAL) for i in range(6)])
+        duty = Text(tr("VDI 6022: check regularly\nand clean", "VDI 6022: regelmäßig prüfen\nund reinigen"),
+                    font_size=LABEL_FONT_SIZE, color=P_CYAN, line_spacing=0.8).move_to(np.array([2.9, strip_y, 0.0]))
+        wiper = Line(DOWN * 0.3, UP * 0.3, color=P_CYAN, stroke_width=4).move_to(np.array([germs.get_left()[0] - 0.25, strip_y, 0.0]))
+        way = germs.width + 0.5
         running[:] = [stream for stream in running if stream[0] != [solar_flow]]
         self.play(FadeOut(solar_all), *dec(0.4), run_time=0.4)
-        self.play(FadeIn(panel), FadeIn(normal), FadeIn(cycle_tag), *dec(0.9), run_time=0.9)
-        _until(self, 2.0, dec)
-        for flash in (P_RED, P_CYAN):
-            self.play(panel.animate.set_stroke(color=flash), *dec(0.7), run_time=0.7)
-        _until(self, 4.8, dec)
-        self.play(
-            *[m.animate.scale(1.2).set_color(P_RED) for m in normal],
-            *dec(1.0),
-            run_time=1.0,
-        )
-        self.play(
-            LaggedStart(*[FadeOut(m, scale=0.4) for m in normal[:2]], lag_ratio=0.15),
-            *[m[0].animate.set_fill(opacity=0.65) for m in survivors], *dec(1.0),
-            run_time=1.0,
-        )
-        clones = VGroup(_microbe([0.1, strip_y - 0.08, 0.0], P_RED), _microbe([0.65, strip_y - 0.08, 0.0], P_RED))
-        self.play(FadeIn(clones, scale=0.5), FadeIn(verdict), *dec(1.0), run_time=1.0)
+        self.play(FadeIn(panel), *dec(0.6), run_time=0.6)
+        _until(self, 1.9, dec)
+        moist = [SurroundingRectangle(hum, buff=(0.1, 0.04), color=P_BLUE, stroke_width=3).set_z_index(8) for hum in (hum_sup, hum_exh)]
+        self.play(FadeIn(place_tag), *[Create(ring) for ring in moist], *dec(0.8), run_time=0.8)
+        self.play(LaggedStart(*[FadeIn(germ, scale=0.5) for germ in germs], lag_ratio=0.35), *dec(1.8), run_time=1.8)
+        _until(self, 5.2, dec)
+        self.play(FadeIn(duty), *dec(0.8), run_time=0.8)
+        self.play(FadeIn(wiper), *dec(0.3), run_time=0.3)
+        self.play(LaggedStart(*[Indicate(germ, color=P_ORANGE, scale_factor=1.15) for germ in germs], lag_ratio=0.2), *dec(1.4), run_time=1.4)
+        self.play(wiper.animate(rate_func=linear).shift(RIGHT * way),
+                  LaggedStart(*[FadeOut(germ, run_time=0.25) for germ in germs], lag_ratio=0.8), *dec(1.4), run_time=1.4)
+        clean = Text(tr("clean", "sauber"), font_size=LABEL_FONT_SIZE, color=P_TEAL).next_to(place_tag, RIGHT, buff=0.2)
+        self.play(FadeOut(wiper), FadeIn(clean), *[FadeOut(ring) for ring in moist], *dec(0.4), run_time=0.4)
         hold_for(self, self.NARRATION, "nachteil", during=dec)
 
         self.play(FadeOut(caption), run_time=0.3)

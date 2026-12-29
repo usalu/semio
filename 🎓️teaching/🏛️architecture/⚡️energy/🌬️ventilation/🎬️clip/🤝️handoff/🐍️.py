@@ -308,7 +308,7 @@ class Beat1_Zusammenfassung(Scene):
          r"Damit diese Wärme strömt, braucht es eine Temperaturdifferenz $\Delta\theta$: $20\,\mathrm{K}$ am Beispiel-Wintertag, $6\,\mathrm{K}$ am Beispiel-Sommertag."),
         ("sens",
          r"Volume flow, heat capacity and $\Delta\theta$ give the sensible heat flow $\dot{Q}_{V,sens}$: $1500\,\mathrm{W}$ in winter, $450\,\mathrm{W}$ in summer.",
-         r"Aus Volumenstrom, Wärmekapazität und $\Delta\theta$ folgt der fühlbare Wärmestrom $\dot{Q}_{V,sens}$: $1500\,\mathrm{W}$ im Winter, $450\,\mathrm{W}$ im Sommer."),
+         r"Aus Volumenstrom, Wärmekapazität und $\Delta\theta$ folgt der sensible Wärmestrom $\dot{Q}_{V,sens}$: $1500\,\mathrm{W}$ im Winter, $450\,\mathrm{W}$ im Sommer."),
         ("dx",
          r"But the same air also carries moisture. The humidity difference $\Delta x$ is $4.3\,\mathrm{g/kg}$ in winter and $4.5\,\mathrm{g/kg}$ in summer.",
          r"Dieselbe Luft trägt aber auch Feuchte. Die Feuchtedifferenz $\Delta x$ beträgt $4{,}3\,\mathrm{g/kg}$ im Winter und $4{,}5\,\mathrm{g/kg}$ im Sommer."),
@@ -320,19 +320,19 @@ class Beat1_Zusammenfassung(Scene):
          r"Zusammen mit Volumenstrom und Dichte wird daraus der latente Wärmestrom $\dot{Q}_{V,lat}$: $770\,\mathrm{W}$ im Winter, $810\,\mathrm{W}$ im Sommer."),
         ("sum",
          r"Adding the sensible and the latent part we get $\dot{Q}_V$: $2270\,\mathrm{W}$ in winter and $1260\,\mathrm{W}$ in summer.",
-         r"Zählen wir den fühlbaren und den latenten Teil zusammen, erhalten wir $\dot{Q}_V$: $2270\,\mathrm{W}$ im Winter und $1260\,\mathrm{W}$ im Sommer."),
+         r"Zählen wir den sensiblen und den latenten Teil zusammen, erhalten wir $\dot{Q}_V$: $2270\,\mathrm{W}$ im Winter und $1260\,\mathrm{W}$ im Sommer."),
         ("eta",
          r"We recover a part of it: the plate exchanger with $\eta = 0.8$ returns four fifths of the sensible part, but only of that.",
-         r"Einen Teil davon holen wir zurück: Der Plattenübertrager mit $\eta = 0{,}8$ liefert vier Fünftel des fühlbaren Anteils, aber nur diesen."),
+         r"Einen Teil davon holen wir zurück: Der Plattenübertrager mit $\eta = 0{,}8$ liefert vier Fünftel des sensiblen Anteils, aber nur diesen."),
         ("wrg",
          r"So in winter $300\,\mathrm{W}$ plus $770\,\mathrm{W}$ remain, which is $1070\,\mathrm{W}$. In summer it is $90\,\mathrm{W}$ plus $810\,\mathrm{W}$, together $900\,\mathrm{W}$.",
          r"Im Winter bleiben also $300\,\mathrm{W}$ plus $770\,\mathrm{W}$, das sind $1070\,\mathrm{W}$. Im Sommer sind es $90\,\mathrm{W}$ plus $810\,\mathrm{W}$, zusammen $900\,\mathrm{W}$."),
         ("conv",
          r"By convention only the sensible part $\dot{Q}_{V,sens}$ counts for the heating load. The latent one costs energy only when we humidify.",
-         r"Für die Heizlast zählt nach Konvention nur der fühlbare Teil $\dot{Q}_{V,sens}$. Der latente kostet erst Energie, wenn wir befeuchten."),
+         r"Für die Heizlast zählt nach Konvention nur der sensible Teil $\dot{Q}_{V,sens}$. Der latente kostet erst Energie, wenn wir befeuchten."),
         ("close",
          r"This completes the board: heating takes the sensible winter values, cooling technology the sums $\dot{Q}_V$ of the summer values.",
-         r"Damit ist die Tafel vollständig: Die Heizung übernimmt die fühlbaren Winterwerte, die Kühltechnik die Summen $\dot{Q}_V$ der Sommerwerte."),
+         r"Damit ist die Tafel vollständig: Die Heizung übernimmt die sensiblen Winterwerte, die Kühltechnik die Summen $\dot{Q}_V$ der Sommerwerte."),
     ]
     TOPIC_ENDS = ("vdot", "sens", "lat", "wrg")
 
@@ -386,7 +386,7 @@ class Beat1_Zusammenfassung(Scene):
         hs = house_section(STAGE_AT, scale=s)
         hs["group"].add(furnish_house(hs)["group"])
         cx, y_c, x_l, x_r = float(STAGE_AT[0]), float(hs["y_c"]), float(hs["x_l"]), float(hs["x_r"])
-        spot, side = np.array([cx, y_c + 0.24 * s, 0.0]), np.array([cx + 2.72 * s, y_c - 0.62 * s, 0.0])
+        spot, side = np.array([cx, y_c - 0.04 * s, 0.0]), np.array([cx + 2.72 * s, y_c - 0.62 * s, 0.0])
         band = {"left": cx - 2.95 * s, "right": cx + 2.2 * s}
         grounds = {"neutral": house_ground(hs, summer=False, snow=False, **band), "winter": house_ground(hs, summer=False, **band), "summer": house_ground(hs, summer=True, **band)}
         circuit, recovery = _airing(hs, s), _recovery_unit(hs, s)
@@ -749,22 +749,22 @@ class Beat2_UebergabeHeizungKuehlung(Scene):
          "Sehen wir uns die Übergabe am Haus an. Gelüftet wird das ganze Jahr, mit einem Luftstrom, aber zwei verschiedenen Rechnungen."),
         ("winter",
          r"On the example winter day $\Delta\theta = 20\,\mathrm{K}$. The exhaust air carries out $1500\,\mathrm{W}$ of sensible heat, and with the moisture another $770\,\mathrm{W}$ latent.",
-         r"Am Beispiel-Wintertag ist $\Delta\theta = 20\,\mathrm{K}$. Die Abluft trägt $1500\,\mathrm{W}$ fühlbare Wärme hinaus, und mit der Feuchte noch $770\,\mathrm{W}$ latent."),
+         r"Am Beispiel-Wintertag ist $\Delta\theta = 20\,\mathrm{K}$. Die Abluft trägt $1500\,\mathrm{W}$ sensible Wärme hinaus, und mit der Feuchte noch $770\,\mathrm{W}$ latent."),
         ("heizung",
          r"Heating takes the sensible flow of this as the ventilation term $\dot{Q}_V$ of its load. By convention the latent one does not count.",
-         r"Die Heizung übernimmt davon den fühlbaren Strom als Lüftungsterm $\dot{Q}_V$ ihrer Heizlast. Der latente zählt nach Konvention nicht."),
+         r"Die Heizung übernimmt davon den sensiblen Strom als Lüftungsterm $\dot{Q}_V$ ihrer Heizlast. Der latente zählt nach Konvention nicht."),
         ("wrg_winter",
          r"If we recover heat, this bar shrinks: of the sensible part only $300\,\mathrm{W}$ then remain to be covered.",
-         r"Gewinnen wir Wärme zurück, schrumpft dieser Balken: Vom fühlbaren Teil sind dann nur noch $300\,\mathrm{W}$ zu decken."),
+         r"Gewinnen wir Wärme zurück, schrumpft dieser Balken: Vom sensiblen Teil sind dann nur noch $300\,\mathrm{W}$ zu decken."),
         ("summer",
          r"In summer the direction reverses: $450\,\mathrm{W}$ of sensible heat come in, and with the moisture another $810\,\mathrm{W}$ latent.",
-         r"Im Sommer kehrt sich die Richtung um: $450\,\mathrm{W}$ fühlbare Wärme kommen herein, und mit der Feuchte zusätzlich $810\,\mathrm{W}$ latent."),
+         r"Im Sommer kehrt sich die Richtung um: $450\,\mathrm{W}$ sensible Wärme kommen herein, und mit der Feuchte zusätzlich $810\,\mathrm{W}$ latent."),
         ("kuehlung",
          r"Cooling technology takes both parts as ventilation load, together $\dot{Q}_V = 1260\,\mathrm{W}$. The airflow also sizes its system.",
          r"Die Kühltechnik übernimmt beide Anteile als Lüftungslast, zusammen $\dot{Q}_V = 1260\,\mathrm{W}$. Außerdem dimensioniert der Luftstrom ihre Anlage."),
         ("extras",
          r"Two things relieve it: night ventilation discharges the storage mass, and cold recovery cuts the sensible part from $450\,\mathrm{W}$ to $90\,\mathrm{W}$.",
-         r"Zwei Dinge entlasten sie dabei: Nachtlüftung entlädt die Speichermasse, und Kälterückgewinnung senkt den fühlbaren Anteil von $450\,\mathrm{W}$ auf $90\,\mathrm{W}$."),
+         r"Zwei Dinge entlasten sie dabei: Nachtlüftung entlädt die Speichermasse, und Kälterückgewinnung senkt den sensiblen Anteil von $450\,\mathrm{W}$ auf $90\,\mathrm{W}$."),
         ("serie",
          "That completes ventilation. Heating and cooling technology follow, and in the end the energy balance closes the series.",
          "Damit ist die Lüftung erklärt. Es folgen die Heizung und die Kühltechnik, und am Ende schließt die Energiebilanz die Serie."),

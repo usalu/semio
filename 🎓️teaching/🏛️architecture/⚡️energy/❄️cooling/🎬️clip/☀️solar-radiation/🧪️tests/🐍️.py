@@ -285,22 +285,242 @@ class SolarTextCollisionTest(unittest.TestCase):
         self.assertEqual(self.collisions("Beat5_SolarCoolingLoad"), [])
 
 
-class SolarDayCurveTest(unittest.TestCase):
-    """🌞 The orientation curves follow one smooth sun path: south rises to noon and falls after it, the roof peaks at the design value."""
+class SolarMotionTest(unittest.TestCase):
+    """🎞️ Compass words, curve labels, the change from house to cube and the rays around the sun, measured on every frame of the played scenes."""
 
-    def test_curves_rise_and_fall_once(self):
+    MODULE = "🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️"
+
+    @classmethod
+    def watch(cls, class_name: str, look) -> None:
+        import importlib
+        import sys
+        import tempfile
+
+        from manim import tempconfig
+
+        module = importlib.import_module(cls.MODULE)
+
+        class Watched(getattr(module, class_name)):
+            def update_to_time(self, t):
+                super().update_to_time(t)
+                frame = sys._getframe()
+                while frame is not None and frame.f_code.co_name != "construct":
+                    frame = frame.f_back
+                look(self, frame.f_locals)
+
+        with tempfile.TemporaryDirectory() as media, tempconfig({"quality": "low_quality", "frame_rate": CASES["motion"]["framesPerSecond"], "write_to_movie": False,
+                                                                 "dry_run": True, "media_dir": media, "disable_caching": True, "verbosity": "ERROR", "progress_bar": "none"}):
+            Watched().render()
+
+    @staticmethod
+    def on_screen(scene, mob) -> bool:
+        shown = {id(part) for root in scene.mobjects for part in root.get_family()}
+        return any(id(part) in shown and max(rgbas[:, 3].max(initial=0.0) for rgbas in (part.fill_rgbas, part.stroke_rgbas)) > 0.02 for part in mob.get_family() if len(part.points) and (part.points.max(axis=0) - part.points.min(axis=0)).max() > 1e-6)
+
+    @staticmethod
+    def box(mob):
+        return mob.get_left()[0], mob.get_bottom()[1], mob.get_right()[0], mob.get_top()[1]
+
+    @classmethod
+    def gap(cls, mob, points, stroke: float = 0.0) -> float:
+        import numpy as np
+
+        left, low, right, high = cls.box(mob)
+        beside = np.maximum(np.maximum(left - points[:, 0], points[:, 0] - right), 0.0)
+        above = np.maximum(np.maximum(low - points[:, 1], points[:, 1] - high), 0.0)
+        return float(np.hypot(beside, above).min()) - stroke / 200
+
+    @staticmethod
+    def trace(mob):
+        import numpy as np
+
+        curves = np.concatenate([piece.points[:len(piece.points) // 4 * 4].reshape(-1, 4, 3) for piece in mob.family_members_with_points()])
+        a = np.linspace(0, 1, 40)[:, None, None]
+        weights = ((1 - a) ** 3, 3 * a * (1 - a) ** 2, 3 * a ** 2 * (1 - a), a ** 3)
+        return sum(weight * curves[None, :, k] for k, weight in enumerate(weights)).reshape(-1, 3)
+
+    @classmethod
+    def beat1(cls) -> dict:
+        if not hasattr(cls, "_beat1"):
+            import importlib
+
+            import numpy as np
+
+            visuals = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎨️visuals.🐍️")
+
+            seen = {"tags": [], "labels": {}, "bodies": [], "suns": []}
+
+            def look(scene, names):
+                if "path_tags" in names and cls.on_screen(scene, names["path_tags"]):
+                    east, south, west = names["path_tags"]
+                    north, cube = names["north_dir"], names["cube_c"]
+                    face = cls.trace(names["solid_edges"])
+                    panel = [cls.gap(south, cls.trace(names["eq_box"]))] if cls.on_screen(scene, names["eq_box"]) else []
+                    seen["tags"].append({"below": float(names["a0"][1] - south.get_top()[1]), "north": float(np.dot(south.get_center() - cube, north)),
+                                         "compass": float(np.dot(names["compass"][1].get_center() - names["compass_base"], north)),
+                                         "east": float(east.get_center()[0] - cube[0]), "west": float(west.get_center()[0] - cube[0]),
+                                         "sunrise": float(names["sun_screen"](6.0)[0] - cube[0]), "sunset": float(names["sun_screen"](18.0)[0] - cube[0]),
+                                         "cube": cls.gap(south, face), "panel": min(panel, default=9.0)})
+                if "static_curves" in names and cls.on_screen(scene, names["curve_labels"]):
+                    axis = cls.trace(names["axes"].x_axis)
+                    legend = np.concatenate([cls.trace(row) for row in names["key"]])
+                    curves = [(cls.trace(curve), float(curve.get_stroke_width())) for curve in names["static_curves"]]
+                    for label in names["curve_labels"]:
+                        near = min(cls.gap(label, axis), cls.gap(label, legend), *(cls.gap(label, line, width) for line, width in curves))
+                        seen["labels"][label.text] = min(near, seen["labels"].get(label.text, 9.0))
+                if "sun_path" in names and "key" not in names and cls.on_screen(scene, names["axes"]):
+                    seen.setdefault("house", cls.box(names["building"]))
+                    seen.setdefault("cube", cls.box(names["cube"]))
+                    moving = [mob for animation in scene.animations or [] for mob in visuals._travellers(animation)]
+                    if not any(mob is names["sun"] for mob in moving):
+                        return
+                    seen["bodies"].extend((cls.box(mob), cls.on_screen(scene, names["horizon"]), cls.on_screen(scene, names["sun_path"]))
+                                          for mob in {id(m): m for m in (*moving, names["building"], names["cube"])}.values()
+                                          if cls.on_screen(scene, mob) and not any(part is mob for name in ("horizon", "sun_path", "sun") for part in names[name].get_family()))
+                    if cls.on_screen(scene, names["sun"]):
+                        seen["suns"].append(names["sun"].get_center().copy())
+                    seen["sunrise"] = names["sun_screen"](names["h_tr"].get_value())
+
+            cls.watch("Beat1_SolarIrradiance", look)
+            cls._beat1 = seen
+        return cls._beat1
+
+    def test_south_lies_on_the_ground_in_front_of_the_south_face(self):
+        rules, seen = CASES["motion"], self.beat1()["tags"]
+        self.assertTrue(seen)
+        for tag in seen:
+            self.assertGreaterEqual(tag["below"], rules["labelClearance"])
+            self.assertGreaterEqual(tag["cube"], rules["labelClearance"])
+            self.assertGreaterEqual(tag["panel"], rules["panelClearance"])
+            self.assertLess(tag["north"], 0)
+            self.assertGreater(tag["compass"], 0)
+            self.assertGreater(min(tag["east"], tag["sunrise"]), 0)
+            self.assertLess(max(tag["west"], tag["sunset"]), 0)
+
+    def test_curve_labels_keep_clear_of_curves_axis_and_legend(self):
+        seen = self.beat1()["labels"]
+        self.assertEqual(sorted(seen), sorted(CASES["motion"]["curveLabels"]))
+        for text, near in seen.items():
+            self.assertGreaterEqual(near, CASES["motion"]["labelClearance"], text)
+
+    def test_house_goes_before_the_cube_comes_and_nothing_flies(self):
+        import numpy as np
+
+        rules, seen = CASES["motion"], self.beat1()
+        self.assertTrue(seen["bodies"])
+        kinds = set()
+        for box, horizon, path in seen["bodies"]:
+            kind = next((name for name in ("house", "cube") if np.allclose(box, seen[name], atol=rules["standstill"])), None)
+            self.assertIsNotNone(kind, box)
+            kinds.add(kind)
+            if kind == "house":
+                self.assertFalse(horizon or path)
+        self.assertEqual(kinds, {"house", "cube"})
+        for centre in seen["suns"]:
+            self.assertLess(min(np.linalg.norm(centre - place) for place in (seen["suns"][0], seen["sunrise"])), rules["standstill"])
+
+    def test_no_ray_in_the_shaded_room_touches_the_sun(self):
+        import numpy as np
+
+        rules, near = CASES["motion"], {}
+
+        def look(scene, names):
+            for group in ("outside", "blocked", "bounced"):
+                if group in names and self.on_screen(scene, names[group]):
+                    sun = names["sun"]
+                    gap = min(np.linalg.norm(self.trace(ray) - sun.disc.get_center(), axis=1).min() for ray in names[group] if ray.family_members_with_points()) - sun.disc.width / 2
+                    near[group] = min(float(gap), near.get(group, 9.0))
+
+        self.watch("Beat5_SolarCoolingLoad", look)
+        self.assertEqual(sorted(near), ["blocked", "bounced", "outside"])
+        for group, gap in near.items():
+            self.assertGreaterEqual(gap, rules["sunClearance"], group)
+
+    def test_reflected_rays_end_short_of_the_sun(self):
         import importlib
 
         import numpy as np
 
-        solar, case = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️"), CASES["sunPath"]
-        hours = np.linspace(6.0, 18.0, 241)
-        for name, noon in (("S", case["southNoonWM2"]), ("Horiz", case["roofNoonWM2"])):
-            curve = np.array([solar._facade_irradiance(name, h) for h in hours])
-            self.assertAlmostEqual(hours[int(np.argmax(curve))], 12.0, places=6)
-            self.assertAlmostEqual(float(curve.max()), noon, delta=case["toleranceWM2"])
-            self.assertTrue(np.all(np.diff(curve[:121]) >= -1e-9) and np.all(np.diff(curve[120:]) <= 1e-9), name)
-        self.assertAlmostEqual(float(np.degrees(solar._sun_angles(12.0)[0])), case["noonElevationDeg"], places=6)
+        module = importlib.import_module(self.MODULE)
+        for case in CASES["motion"]["reach"]:
+            heading = np.array(case["heading"], dtype=float)
+            reach = module.reach_short_of_sun(case["start"], heading / np.linalg.norm(heading), case["length"], case["sun"], case["gap"])
+            self.assertAlmostEqual(reach, case["expected"], places=6)
+
+
+class SolarDayCurveTest(unittest.TestCase):
+    """🌞 The orientation curves are the clear-day table of 4 July at 50° N, and the design value is the afternoon peak of the west façade."""
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib
+
+        cls.solar = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️")
+        cls.table = json.loads((SOURCE.parent / "📈️clear-day" / "🔣️.json").read_text(encoding="utf-8"))
+
+    def total(self, name):
+        row = self.table["orientations"][name]
+        return [beam + diffuse for beam, diffuse in zip(row["beam"], row["diffuse"], strict=True)]
+
+    def test_table_belongs_to_the_day_and_peaks_as_published(self):
+        case = CASES["clearDay"]
+        self.assertEqual((self.table["latitudeDeg"], self.table["date"]), (case["latitudeDeg"], case["date"]))
+        hours = self.table["solarTimeH"]
+        for name, peak in case["peaksWM2"].items():
+            values = self.total(name)
+            self.assertEqual(max(values), peak, name)
+            self.assertEqual([h for h, v in zip(hours, values, strict=True) if v == peak], case["peakHours"][name], name)
+        self.assertLess(max(self.total("north")), case["northMaxWM2"])
+        self.assertEqual(self.total("east"), self.total("west")[::-1])
+
+    def test_curves_run_through_every_table_value_without_overshoot(self):
+        import numpy as np
+        from scipy.interpolate import PchipInterpolator
+
+        solar = self.solar
+        for name in self.table["orientations"]:
+            values = self.total(name)
+            for hour, value in zip(self.table["solarTimeH"], values, strict=True):
+                if solar.SUNRISE_H < hour < solar.SUNSET_H:
+                    self.assertAlmostEqual(solar.clear_day_irradiance(name, hour), value, places=9)
+            xs, ys, _ = solar._clear_day_knots(name, "total")
+            grid = np.linspace(xs[1], xs[-2], 400)
+            np.testing.assert_allclose([solar.clear_day_irradiance(name, h) for h in grid], PchipInterpolator(xs, ys)(grid), atol=1e-6)
+            self.assertLessEqual(max(solar.clear_day_irradiance(name, h) for h in grid), max(values) + 1e-9)
+
+    def test_day_totals_match_the_table(self):
+        from scipy.integrate import quad
+
+        for name, expected in CASES["clearDay"]["dayTotalKWhM2"].items():
+            area = quad(lambda h: self.solar.clear_day_irradiance(name, h), 4.0, 20.0, limit=200)[0] / 1000
+            self.assertAlmostEqual(sum(self.total(name)) / 1000, expected, delta=0.01)
+            self.assertAlmostEqual(area / expected, 1.0, delta=0.025)
+
+    def test_design_value_is_the_afternoon_peak_of_the_west_facade(self):
+        import numpy as np
+
+        case, solar = CASES["clearDay"], self.solar
+        self.assertEqual(solar.DESIGN_FACADE, case["designFacade"])
+        hour, value = solar.clear_day_peak(solar.DESIGN_FACADE)
+        design = solar.solar_cooling_example()["irradiance"]
+        self.assertEqual(design, case["designWM2"])
+        self.assertAlmostEqual(value, design, delta=case["designToleranceWM2"])
+        self.assertGreater(hour, 12.0)
+        self.assertGreater(solar.clear_day_peak("roof")[1], design)
+        self.assertLess(solar.clear_day_peak("south")[1], design)
+        self.assertAlmostEqual(float(np.degrees(solar._sun_angles(12.0)[0])), case["noonElevationDeg"], delta=0.1)
+        elevation, azimuth = np.degrees(solar._sun_angles(hour))
+        self.assertAlmostEqual(float(elevation), case["peakElevationDeg"], delta=0.1)
+        self.assertAlmostEqual(float(azimuth), 90.0, delta=3.0)
+        text = SOURCE.read_text(encoding="utf-8")
+        _, english, german = next(entry for entry in solar.Beat1_SolarIrradiance.NARRATION if entry[0] == "imax")
+        for language, sentence in (("en", english), ("de", german)):
+            for word in case["narration"][language]:
+                self.assertIn(word, sentence)
+        for note in case["card"]:
+            self.assertIn(note, text)
+        for word in case["forbidden"]:
+            self.assertNotIn(word, text)
 
     def test_window_rays_stay_inside_the_opening_through_the_wall(self):
         import importlib

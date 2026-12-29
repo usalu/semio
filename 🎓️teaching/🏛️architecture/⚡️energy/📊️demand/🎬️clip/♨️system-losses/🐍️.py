@@ -85,18 +85,18 @@ Q_NUTZ = 100.0
 
 # —— The Anlagenaufwandszahl chain (Beats 2–4) — one set of factors used
 # everywhere, so the multiplication a viewer reproduces by hand always matches
-# what is on screen. Erzeugung is kept separate for the plain and the
-# condensing boiler, since Beat 3 shows both and they must not share a label.
+# what is on screen. The chain uses the condensing boiler; the
+# older boiler without condensation is only the contrast in Beat 3.
 E_UEBERGABE = 1.04
 E_VERTEILUNG = 1.08
 E_SPEICHERUNG = 1.06
-E_ERZEUGUNG_GAS = 1.18            # Gaskessel: 118 kWh Erdgas → 100 kWh Wärme
-E_ERZEUGUNG_GAS_BRENNWERT = 1.07  # nach Kondensation: 107 kWh → 100 kWh
+E_ERZEUGUNG_GAS = 1.05            # Gas-Brennwertkessel, 95 % (Brennwert): 105 kWh Erdgas → 100 kWh Wärme
+E_ERZEUGUNG_GAS_ALT = 1.18        # älterer Kessel ohne Kondensation: 118 kWh → 100 kWh
 E_ERZEUGUNG_WP = 0.26             # Wärmepumpe: 26 kWh Strom → 100 kWh Wärme
 
-E_E_GAS = E_UEBERGABE * E_VERTEILUNG * E_SPEICHERUNG * E_ERZEUGUNG_GAS  # ≈ 1.40
+E_E_GAS = E_UEBERGABE * E_VERTEILUNG * E_SPEICHERUNG * E_ERZEUGUNG_GAS  # ≈ 1.25
 E_E_WP = E_UEBERGABE * E_VERTEILUNG * E_SPEICHERUNG * E_ERZEUGUNG_WP    # ≈ 0.31
-Q_E_GAS = Q_NUTZ * E_E_GAS  # ≈ 140 kWh/(m²·a)
+Q_E_GAS = Q_NUTZ * E_E_GAS  # ≈ 125 kWh/(m²·a)
 Q_E_WP = Q_NUTZ * E_E_WP    # ≈ 31 kWh/(m²·a)
 
 UNIT = r"\frac{\mathrm{kWh}}{\mathrm{m^{2}\,a}}"
@@ -114,15 +114,15 @@ def _cascade(factors) -> tuple[float, ...]:
 
 # Beat 1's staircase is the same multiplication Beat 4 shows as e_E, so its
 # segments are derived from the factors rather than typed — typed values once
-# summed to 135 while Beat 4 printed 140 for the very same boiler.
+# once summed to another total than Beat 4 printed for the very same boiler.
 STAGES = tuple(zip(
     ("Übergabe", "Verteilung", "Speicherung", "Erzeugung"),
     _cascade((E_UEBERGABE, E_VERTEILUNG, E_SPEICHERUNG, E_ERZEUGUNG_GAS)),
     (UEBER_RED, VERT_ORANGE, SPEI_YELLOW, ERZ_AMBER),
-))  # ≈ +4, +8, +7, +21 kWh → Q_E_GAS
+))  # ≈ +4, +8, +7, +6 kWh → Q_E_GAS
 
 LOSS = tuple(value for _name, value, _colour in STAGES)
-LEVELS = tuple(Q_NUTZ + sum(LOSS[:k]) for k in range(5))  # 100, 104, 112, 119, 140 kWh
+LEVELS = tuple(Q_NUTZ + sum(LOSS[:k]) for k in range(5))  # 100, 104, 112, 119, 125 kWh
 
 
 #region DIN citation
@@ -798,8 +798,8 @@ class Beat2_UebergabeVerteilungSpeicherung(Scene):
 class Beat3_Erzeugung(Scene):
     NARRATION = [
         ("intro",
-         "Now only the generation is missing. It is the last stage of our chain and also the largest.",
-         "Jetzt fehlt noch die Erzeugung. Sie ist die letzte Stufe unserer Kette und zugleich die größte."),
+         "Now only the generation is missing. With this last stage our chain is complete.",
+         "Jetzt fehlt noch die Erzeugung. Mit dieser letzten Stufe ist unsere Kette vollständig."),
         ("unterschied",
          "It is here that a combustion boiler and a heat pump differ fundamentally.",
          "Gerade hier unterscheiden sich Verbrennungskessel und Wärmepumpe grundlegend."),
@@ -807,8 +807,8 @@ class Beat3_Erzeugung(Scene):
          "Let us look at the boiler first. It burns fuel, and the natural gas it takes in is final energy.",
          "Sehen wir uns zuerst den Kessel an. Er verbrennt Brennstoff, und das Erdgas, das er aufnimmt, ist Endenergie."),
         ("abgas",
-         r"Not all of it becomes usable: a further $18\,\mathrm{kWh}$ leave through the chimney as flue gas.",
-         r"Nicht alles davon wird nutzbar: Weitere $18\,\mathrm{kWh}$ gehen als Abgas durch den Schornstein."),
+         r"Not all of it becomes usable: in an older boiler a further $18\,\mathrm{kWh}$ leave through the chimney as flue gas.",
+         r"Nicht alles davon wird nutzbar: Bei einem älteren Kessel gehen weitere $18\,\mathrm{kWh}$ als Abgas durch den Schornstein."),
         ("mehr",
          r"So more final energy always has to go in than heat comes out: $118\,\mathrm{kWh}$ of gas for $100\,\mathrm{kWh}$ of heat.",
          r"Es muss also immer mehr Endenergie hinein, als Wärme herauskommt: $118\,\mathrm{kWh}$ Gas für $100\,\mathrm{kWh}$ Wärme."),
@@ -816,8 +816,8 @@ class Beat3_Erzeugung(Scene):
          "A condensing boiler recovers part of that. It cools the flue gas until the water vapour in it condenses.",
          "Ein Brennwertkessel holt einen Teil davon zurück. Er kühlt das Abgas, bis der Wasserdampf darin kondensiert."),
         ("latent",
-         r"This makes the latent heat usable that we know from the fundamentals. Now $107\,\mathrm{kWh}$ of gas are enough.",
-         r"So wird die latente Wärme nutzbar, die wir aus den Grundlagen kennen. Nun genügen $107\,\mathrm{kWh}$ Gas."),
+         r"This makes the latent heat usable that we know from the fundamentals. So $105\,\mathrm{kWh}$ of gas are enough for a new boiler.",
+         r"So wird die latente Wärme nutzbar, die wir aus den Grundlagen kennen. Einem neuen Kessel genügen deshalb $105\,\mathrm{kWh}$ Gas."),
         ("waermepumpe",
          "A heat pump works quite differently, because it burns nothing.",
          "Eine Wärmepumpe arbeitet ganz anders, denn sie verbrennt nichts."),
@@ -871,7 +871,7 @@ class Beat3_Erzeugung(Scene):
         flue = _Stream([at(0.0, Y + 0.90), at(0.0, 2.12)], [(t["loss"], P_RED, False)],
                        start=-0.5 * 18 * UNIT, cap=18, seed=13, unit=UNIT)
         recov = _Stream([at(0.0, 1.86), at(0.45, 1.86), at(0.45, Y + 0.80)], [(t["recov"], P_CYAN, False)],
-                        start=-0.5 * 11 * UNIT, cap=11, seed=14, radius=0.18, unit=UNIT)
+                        start=-0.5 * 13 * UNIT, cap=13, seed=14, radius=0.18, unit=UNIT)
         env_in = _Stream([at(-4.6, Y - 0.42), at(-casing, Y - 0.42)], [(t["env"], AMBIENT_GREEN, False)],
                          start=-0.5 * 74 * UNIT, cap=74, seed=15, unit=UNIT)
         el_in = _Stream([at(-4.6, Y + 0.25), at(-casing, Y + 0.25)], [(t["el"], P_YELLOW, False)],
@@ -903,7 +903,7 @@ class Beat3_Erzeugung(Scene):
         env_lbl = label(lambda: tr(rf"\text{{Ambient heat}}\;{label_number(t['env'].get_value())}\,\mathrm{{kWh}}", rf"\text{{Umweltwärme}}\;{label_number(t['env'].get_value())}\,\mathrm{{kWh}}"),
                         at(-4.6, Y - 1.35), AMBIENT_GREEN)
 
-        gas_row = _ratio_row(tr("Gas boiler", "Gaskessel"), r"e_{g}", ERZ_AMBER, ROW_Y, out=Q_NUTZ,
+        gas_row = _ratio_row(tr("Older boiler", "Älterer Kessel"), r"e_{g}", ERZ_AMBER, ROW_Y, out=Q_NUTZ,
                              value=lambda: (t["gas"].get_value() + t["loss"].get_value()) / Q_NUTZ,
                              shown=lambda: t["gas"].get_value() > 99.0 and t["heat"].get_value() > 99.0,
                              x0=-4.05, name_w=2.45, length=2.0)
@@ -961,8 +961,8 @@ class Beat3_Erzeugung(Scene):
         self.play(*live(2.6), run_time=2.6)
         self.add(recov.ribbons)
         active[:] = [gas_in, flue, heat_l, recov]
-        self.play(in_place(stage.transition("demand.system-losses.generation.gas-label-to-condensing", source=gas_row["label"], target=cond_label)), t["loss"].animate.set_value(7.0),
-                  t["recov"].animate.set_value(11.0), *live(2.4), run_time=2.4)
+        self.play(in_place(stage.transition("demand.system-losses.generation.gas-label-to-condensing", source=gas_row["label"], target=cond_label)), t["loss"].animate.set_value(5.0),
+                  t["recov"].animate.set_value(13.0), *live(2.4), run_time=2.4)
         hold_for(self, self.NARRATION, "latent", during=live)
 
         caption = step(caption, "waermepumpe")
@@ -1065,11 +1065,11 @@ class Beat4_Anlagenaufwandszahl(Scene):
          r"It says how much final energy we need for every unit of useful energy. That is why $Q_{E} = Q_{h} \cdot e_{E}$ holds.",
          r"Sie sagt, wie viel Endenergie wir für jede Einheit Nutzenergie brauchen. Deshalb gilt $Q_{E} = Q_{h} \cdot e_{E}$."),
         ("gas",
-         "If we calculate this for the gas boiler, $e_{E}$ is about $1.4$.",
-         "Rechnen wir das für den Gaskessel, liegt $e_{E}$ bei rund $1{,}4$."),
+         "If we calculate this for a condensing gas boiler, $e_{E}$ is about $1.25$.",
+         "Rechnen wir das für einen Gas-Brennwertkessel, liegt $e_{E}$ bei rund $1{,}25$."),
         ("gas_kwh",
-         r"In this way $100\,\mathrm{kWh/(m^2\,a)}$ of useful energy become about $140\,\mathrm{kWh/(m^2\,a)}$ of final energy.",
-         r"Aus $100\,\mathrm{kWh/(m^2\,a)}$ Nutzenergie werden so etwa $140\,\mathrm{kWh/(m^2\,a)}$ Endenergie."),
+         r"In this way $100\,\mathrm{kWh/(m^2\,a)}$ of useful energy become about $125\,\mathrm{kWh/(m^2\,a)}$ of final energy.",
+         r"Aus $100\,\mathrm{kWh/(m^2\,a)}$ Nutzenergie werden so etwa $125\,\mathrm{kWh/(m^2\,a)}$ Endenergie."),
         ("wp",
          "If we put in the heat pump for the generation, the number drops below one. Now $e_{E}$ is about $0.31$.",
          "Setzen wir für die Erzeugung die Wärmepumpe ein, fällt die Zahl unter eins. Nun liegt $e_{E}$ bei rund $0{,}31$."),
@@ -1077,8 +1077,8 @@ class Beat4_Anlagenaufwandszahl(Scene):
          "For three quarters of the heat the generator delivers came from the environment. They are not purchased final energy.",
          "Denn drei Viertel der Wärme, die der Erzeuger liefert, kamen aus der Umwelt. Sie sind keine zugekaufte Endenergie."),
         ("brueck",
-         r"But we cannot yet compare the $31$ and the $140\,\mathrm{kWh/(m^2\,a)}$ directly. Both are final energy, yet one is electricity and the other gas.",
-         r"Direkt vergleichen können wir $31$ und $140\,\mathrm{kWh/(m^2\,a)}$ aber noch nicht, denn das eine ist Strom und das andere Gas."),
+         r"But we cannot yet compare the $31$ and the $125\,\mathrm{kWh/(m^2\,a)}$ directly. Both are final energy, yet one is electricity and the other gas.",
+         r"Direkt vergleichen können wir $31$ und $125\,\mathrm{kWh/(m^2\,a)}$ aber noch nicht, denn das eine ist Strom und das andere Gas."),
         ("weiter",
          "They only become comparable with primary energy, and that is where we go now.",
          "Vergleichbar werden sie erst mit der Primärenergie, und zu ihr kommen wir jetzt."),
@@ -1206,7 +1206,7 @@ class Beat4_Anlagenaufwandszahl(Scene):
             ("eu", tr(r"1.04", r"1{,}04"), UEBER_RED), (None, r"\cdot", P_WHITE),
             ("ed", tr(r"1.08", r"1{,}08"), VERT_ORANGE), (None, r"\cdot", P_WHITE),
             ("es", tr(r"1.06", r"1{,}06"), SPEI_YELLOW), (None, r"\cdot", P_WHITE),
-            ("eg", tr(r"1.18", r"1{,}18"), ERZ_AMBER), (None, tr(r"\approx\;1.40", r"\approx\;1{,}40"), P_WHITE),
+            ("eg", tr(r"1.05", r"1{,}05"), ERZ_AMBER), (None, tr(r"\approx\;1.25", r"\approx\;1{,}25"), P_WHITE),
         ], edge_buff=EQ_BUFF)
         self.play(FadeOut(schematic_note), in_place(stage.transition("demand.system-losses.chain.generator-label-to-gas-boiler", source=rows["eg"]["label"], target=gas_label)),
                   stage.transition("demand.system-losses.chain.formula-box-to-gas-numbers", source=eq_box, target=eq2_box),
@@ -1220,7 +1220,7 @@ class Beat4_Anlagenaufwandszahl(Scene):
         out_e = _tagged(word_e, rf"Q_{{E}}\approx {label_number(round(Q_E_GAS))}{unit_tex}", END_TXT, np.array([4.75, 0.0, 0.0]))
         out_arrow = Arrow(np.array([3.2, 1.05, 0.0]), np.array([3.2, 0.5, 0.0]), buff=0, color=P_WHITE, stroke_width=3,
                           max_tip_length_to_length_ratio=0.3)
-        out_x = math_label(tr(r"\cdot\,e_{E}\approx 1.40", r"\cdot\,e_{E}\approx 1{,}40"), np.array([3.5, 0.78, 0.0]), size=LABEL_FONT_SIZE,
+        out_x = math_label(tr(r"\cdot\,e_{E}\approx 1.25", r"\cdot\,e_{E}\approx 1{,}25"), np.array([3.5, 0.78, 0.0]), size=LABEL_FONT_SIZE,
                            color=P_WHITE, edge="left")
         self.play(*[FadeOut(icon) for icon in icons.values()], run_time=0.5)
         self.play(FadeIn(out_h), run_time=1.0)

@@ -83,6 +83,7 @@ daylight, glow, warm_top, border_pulse, ground_band = _scenery.daylight, _scener
 _morph = importlib.import_module("🎓️teaching.🏛️architecture.🔀️morph.🐍️")
 _references = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.📚️references.🐍️")
 TRANSITIONS = Path(__file__).resolve().parent / "🔀️transitions" / "🔣️.json"
+_recap = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.📊️demand.🎬️clip.🔁️recap.🐍️")
 _VO_TIMING = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.🏗️authoring.🎬️clip.📁️output.🐍️").speech_root(_Path(__file__).resolve().parent) / "timing.json"
 if _VO_TIMING.is_file():
     load_vo_timing(_VO_TIMING)
@@ -104,7 +105,7 @@ MONTHS = ("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
 # Monthly mean outdoor temperature and relative global irradiation, DWD
 # test-reference-year shape for a central-German site — the shape, not a
 # certified data row; it reproduces G_{t,20/15} = 3500 Kd/a of the running example.
-THETA_E = (0.75, 1.65, 5.15, 9.65, 13.85, 17.05, 18.65, 18.25, 14.45, 9.85, 5.05, 1.85)
+THETA_E = (0.00, 2.40, 5.15, 9.65, 13.85, 17.05, 18.65, 18.25, 14.45, 9.85, 5.05, 1.85)
 IRRADIATION = (0.10, 0.18, 0.33, 0.50, 0.66, 0.70, 0.68, 0.60, 0.42, 0.25, 0.12, 0.08)
 IRRADIATION_PEAK = 0.70
 IRRADIATION_FULL_KWH = 220.0
@@ -120,26 +121,26 @@ ANNUAL_DEMAND = 11500
 THETA_I = 20.0
 THETA_HG = 15.0
 THETA_LO, THETA_HI = -4.0, 22.0
-INTERNAL_GAIN = 0.07
 DAYS_PER_MONTH = 365.0 / 12.0
 
-LOSS_SHAPE = tuple((THETA_I - t) / (THETA_I - THETA_E[0]) for t in THETA_E)
-GAIN_SHAPE = tuple(INTERNAL_GAIN + s for s in IRRADIATION)
+# Monthly irradiation on the example façade in kWh/m²: January, April and July are the
+# values of the recap clip, the months between them are schematic.
+FACADE_SUN = (_recap.I_S_JAN, 38.0, 55.0, _recap.I_S, 66.0, 64.0, _recap.I_S_JUL, 52.0, 50.0, 42.0, 28.0, 20.0)
+# Losses and gains of the recap house at 20 °C indoors, all relative to the losses of January.
+LOSS_SHAPE = tuple(_recap.loss_kwh(THETA_I - t) / _recap.Q_L_JAN for t in THETA_E)
+GAIN_SHAPE = tuple((_recap.solar_kwh(i) + _recap.Q_INTERN) / _recap.Q_L_JAN for i in FACADE_SUN)
 
 
-def _eta_h(gain: float, loss: float, a: float = 2.0) -> float:
-    """🔋 Monthly utilisation factor η = (1 − γᵃ) / (1 − γᵃ⁺¹) with γ = Q_g / Q_l (DIN V 4108-6, 6.5)."""
-    gamma = gain / loss
-    if abs(gamma - 1.0) < 1e-6:
-        return a / (a + 1.0)
-    return (1.0 - gamma ** a) / (1.0 - gamma ** (a + 1.0))
+def _usable(gain: float, loss: float, theta: float) -> float:
+    """🔋 Usable gains η · Q_g (DIN V 4108-6, 6.5); above the heating limit there is no heating and the gains cover the whole loss."""
+    return min(gain, loss) if theta >= THETA_HG else _recap.eta_heat(gain / loss) * gain
 
 
-ETA_SHAPE = tuple(_eta_h(g, l) for g, l in zip(GAIN_SHAPE, LOSS_SHAPE))
-USABLE_SHAPE = tuple(e * g for e, g in zip(ETA_SHAPE, GAIN_SHAPE))
-REST_SHAPE = tuple(max(0.0, l - u) for l, u in zip(LOSS_SHAPE, USABLE_SHAPE))
+USABLE_SHAPE = tuple(map(_usable, GAIN_SHAPE, LOSS_SHAPE, THETA_E))
+ETA_SHAPE = tuple(u / g for u, g in zip(USABLE_SHAPE, GAIN_SHAPE))
+REST_SHAPE = tuple(l - u for l, u in zip(LOSS_SHAPE, USABLE_SHAPE))
 UNUSED_SHAPE = tuple(g - u for g, u in zip(GAIN_SHAPE, USABLE_SHAPE))
-REST_MONTHS = tuple(i for i, r in enumerate(REST_SHAPE) if r > 0.01)
+REST_MONTHS = tuple(i for i, t in enumerate(THETA_E) if t < THETA_HG)
 
 
 def _catmull(series, m: float) -> float:
@@ -667,8 +668,8 @@ class Beat1_GEGundNormen(Scene):
          "Next to it stand the standards we already know from the earlier videos.",
          "Neben ihr stehen die Normen, die wir aus den früheren Videos schon kennen."),
         ("heizlast",
-         r"We calculate the heating load $\dot{Q}_H$ to DIN EN 12831-1. There it carries the symbol $\Phi_{HL}$.",
-         r"Die Heizlast $\dot{Q}_H$ berechnen wir nach DIN EN 12831 Teil 1. Dort trägt sie das Zeichen $\Phi_{HL}$."),
+         r"We calculate the heating load $\dot{Q}_H$ to DIN EN 12831-1. It tells us how much power the coldest days need.",
+         r"Die Heizlast $\dot{Q}_H$ berechnen wir nach DIN EN 12831 Teil 1. Sie sagt, wie viel Leistung die kältesten Tage verlangen."),
         ("kuehllast",
          r"For the cooling load $\dot{Q}_C$ we calculate to VDI 2078.",
          r"Für die Kühllast $\dot{Q}_C$ rechnen wir nach VDI 2078."),
@@ -852,8 +853,8 @@ class Beat2_Monatsbilanz(Scene):
          "But an annual mean would do exactly that: it would credit the summer surplus to January.",
          "Ein Jahresmittel würde aber genau das tun: Es würde dem Januar den Überschuss aus dem Sommer gutschreiben."),
         ("klein",
-         "The red rest would shrink, and the demand would appear far too small.",
-         "Der rote Rest würde schrumpfen, und der Bedarf erschiene viel zu klein."),
+         "The red rest would shrink, and the demand would appear too small.",
+         "Der rote Rest würde schrumpfen, und der Bedarf erschiene zu klein."),
         ("summe",
          "That is why we balance twelve months separately. Only their sum is the annual heating demand, never a mean value.",
          "Deshalb bilanzieren wir zwölf Monate getrennt. Erst ihre Summe ist der Jahresheizwärmebedarf, niemals ein Mittelwert."),
@@ -979,7 +980,7 @@ class Beat2_Monatsbilanz(Scene):
         eta["fill"].clear_updaters()
         _leave_stage(self, st, eta["track"], eta["fill"], eta["tag"], dial, hand,
                      anims=_slide(self, chart, [*frame, sink, src, use_src, use_snk], CENTER_DX), run_time=1.8)
-        summer_pairs = VGroup(*[m[i] for m in (sink, use_snk) for i in range(4, 9)])
+        summer_pairs = VGroup(*[m[i] for m in (sink, use_snk) for i in range(5, 8)])
         self.play(BarPulse(summer_pairs, color=ETA_GREEN), run_time=2.0)
         hold_for(self, self.NARRATION, "deckt")
 
@@ -1044,7 +1045,7 @@ class Beat2_Monatsbilanz(Scene):
         hold_for(self, self.NARRATION, "jahr")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "klein"))
-        wrong = VGroup(cross_mark(P_RED, 0.24), body_text(tr("far too small", "viel zu klein"), font_size=BODY_FONT_SIZE, color=P_RED)).arrange(RIGHT, buff=0.2)
+        wrong = VGroup(cross_mark(P_RED, 0.24), body_text(tr("too small", "zu klein"), font_size=BODY_FONT_SIZE, color=P_RED)).arrange(RIGHT, buff=0.2)
         wrong.move_to(chart["pt"](_month_fx(6.5), 0.55))
         self.play(stage.transition("demand.regulations.balance.rest-shrinks-by-credit", source=rest, target=shrunk), run_time=1.6)
         self.play(*[FadeOut(block) for block in landing.values()], FadeOut(extra), FadeOut(legend["unused"]), run_time=1.0)
@@ -1121,8 +1122,8 @@ class Beat3_Klimadaten(Scene):
          "Out of many measured years come twelve months that are synthetic, but representative.",
          "Aus vielen gemessenen Jahren entstehen dabei zwölf Monate, die synthetisch sind, aber repräsentativ."),
         ("geg",
-         "For certain verifications under the Buildings Energy Act it is even laid down which climate applies: a standardised reference climate.",
-         "Für bestimmte Nachweise nach dem Gebäudeenergiegesetz ist sogar festgelegt, welches Klima gilt: ein standardisiertes Referenzklima."),
+         "For certain verifications under the Building Modernisation Act it is even laid down which climate applies: a standardised reference climate.",
+         "Für bestimmte Nachweise nach dem Gebäudemodernisierungsgesetz ist sogar festgelegt, welches Klima gilt: ein standardisiertes Referenzklima."),
         ("potsdam",
          "The central role is played by the reference climate zone Potsdam.",
          "Die zentrale Rolle spielt dabei die Referenzklimazone Potsdam."),
@@ -1444,7 +1445,7 @@ class Beat4_Gradtagszahl(Scene):
         limit = DashedLine(chart["pt"](0.0, limit_f), chart["pt"](1.0, limit_f), color=P_ORANGE, stroke_width=2.5)
         limit_tag = math_label(r"\theta_{HG}=15\,\mathrm{°C}", size=LABEL_FONT_SIZE, color=P_ORANGE)
         limit_tag.next_to(chart["pt"](1.0, limit_f), RIGHT, buff=0.12)
-        mark_y = therm["top"][1] - 1.30 + 0.05 + (1.30 - 0.12) * limit_f
+        mark_y = float(thermometer_glyph(therm["top"] + DOWN * 1.30, height=1.30, level=limit_f)["column"].get_top()[1])
         therm_mark = Line(np.array([THERMO_X - 0.2, mark_y, 0.0]), np.array([THERMO_X + 0.2, mark_y, 0.0]),
                           color=P_ORANGE, stroke_width=3)
         self.play(Create(limit), FadeIn(limit_tag), Create(therm_mark), run_time=1.2)

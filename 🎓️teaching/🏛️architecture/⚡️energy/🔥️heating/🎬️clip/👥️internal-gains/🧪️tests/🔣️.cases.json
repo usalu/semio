@@ -28,5 +28,11 @@
   "window": {
     "minWallFraction": 0.98
   },
+  "plan": {
+    "wallTolerance": 0.001,
+    "labelTex": "A_{\\mathrm{N}} = 20\\,\\mathrm{m^{2}}",
+    "labelMargin": 0.06,
+    "gridStepM": 1.0
+  },
   "castPrefixes": ["heating-", "shared-", "ventilation-"]
 }

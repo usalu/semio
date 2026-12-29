@@ -80,3 +80,63 @@ Pacing of both clips: exit 0, longest pause 1.4 s. Tests: transmission 20, summe
 To render again: Cooling, transmission Beat1 and Beat3, summer strategy Beat2; Physics, Beat4_Waermepumpe.
 
 Physics after P9: fundamentals 18 and caption layout 8 pass. The pacing check finds nothing in Beat4 (longest pause 1.5 s) but ends with exit 1 because of Beat2_EnergieImAlltag: 1.7 s of silence before `envelope` ("Außerdem fließt durch Wände …"), 0.1 s over the limit. The picture of `design` runs 1.1 s longer than its sentence. Beat2 was not edited in this step. Shortening the picture of `design` by 0.2 s would settle it.
+
+## Correct content, 2027
+
+Work after ANSWERS-AND-DECISIONS.md. The loads stay as they were: one window 97 W, all windows 1510 W, opaque envelope 680 W, ventilation 450 W + 810 W.
+
+| Decision | Clip and scene | What changed |
+|---|---|---|
+| 10 Radiation | Solar, Beat1 | The curves come from the clear-day table for 50° N, 4 July (CIBSE Guide A 2015, table 2.33(f), beam plus diffuse): roof 906, east and west 797, south 574, north 224 W/m². Data file `☀️solar-radiation/📈️clear-day/🔣️.json`. Axis 4 to 20 h, 0 to 1000 W/m², "Sonnenzeit in h (klarer Tag, 4. Juli, 50° Nord)". The sun path and α follow the same day (declination from the time of sunset: 22.9°, noon 63°, 16:30 32°). |
+| 10 | Solar, Beat1 | New clause `roof`: north is lowest, the roof is highest, but for a window its façade counts. Clause `imax`: our window faces west, its afternoon peak is the design value. Sun, cube, curve and dot go to the time that is spoken about; the line stands at 800. The cube now shows its west face in front. |
+| 10 | Solar, Beat1 | The square metre stands on the façade instead of square to the sun (square to the sun would be 882 W/m²); card "auf jeden Quadratmeter Fassade". |
+| 10 | Solar, Beat5 | "… der Spitze an der Westfassade", card "Bemessungswert: höchste Spitze der Westfassade". |
+| 10 | System sizing, Beat3 | Label "alle Fenster, gerechnet mit der Spitze der Westfassade". No scene in Cooling calls the window a south window. |
+| 10 | Transmission, Beat1 | The roof at noon uses the roof value of the same table: 906 instead of 800 W/m², so 32 + 0.9 · 906 / 25 = 65 °C instead of 61 °C. The load does not depend on it (Δθ_eq = 10 K). |
+| 1 Air flow | System sizing, Beat3 | "Außenluftstrom von 0,061 m³/s", row and duct label "Außenluft", names in code and transitions. |
+| 9 Germs | Summer strategy, Beat2 | "In den feuchten Teilen können sich aber Keime sammeln. Darum verlangt die VDI 6022 regelmäßige Kontrolle und Reinigung." The picture marks the moist parts, germs gather, are checked and wiped away. |
+| 11 Condensation | Transmission, Beat3 | "Ein Plattenwärmetauscher mindert nur den sensiblen Teil: Mit 26 °C ist die Abluft wärmer als der Taupunkt, nichts kondensiert." A line at 26 °C shows the distance to the dew point. |
+| 13 sensibel | Heating comparison, Beat3; internal gains, Beat2 | Introduced once in the first place where it occurs: "die sensible, also fühlbare Wärme". After that only "sensibel", also in the labels. |
+| 15 Q̇ | Transmission, Beat1; internal gains, Beat2 | Φ is gone from both sentences. |
+| 17 | Transmission, Beat3 | "… kennen wir aus dem Lüftungsvideo", label "← Lüftung · Kapitel 4". |
+| 7 Persons | Internal gains, Beat2; heating comparison, Beat1 | 120 W always with "leichte Arbeit" or "Büroarbeit". |
+| 14 Kältebedarf, 5 law | – | Cooling already says "Kältebedarf" and names no GEG; standards on screen are DIN/TS 18599:2025-10. |
+
+Internal gains, Beat2: the picture of `modes` is 0.5 s shorter, because the pause before `anchor` had become 1.7 s.
+
+### Physics
+
+No sentence contradicts the decisions: "ein ruhender Mensch rund 100 W", triple glazing "rund die Hälfte", 10 cm and 2.7 kWh, sensible heat with its explanation. No Φ, no GEG. One label is not fully in line with decision 7: in the energy conservation scene the person working at the desk also carries "≈ 100 W". The sentence there speaks of a resting person. Not changed.
+
+### Open
+
+- Solar, Beat5: the sun in the room section stands at about 59°. On a west façade the peak comes at 16:30 with the sun at 32°. The picture shows no angle and no time. A low sun would reach the worker and needs a new layout of the room, so it was left.
+- All 30 m² of windows are calculated with the west peak at once. This is on the safe side, not a real sum over the façades.
+- Cooling quiz says "Kühlbedarf", Physics quiz "GEG § 85". Quizzes were not part of this work.
+
+### Checks
+
+- Voice recorded for every changed clause; pacing of all six clips without a finding, longest pause 1.5 s. All English captions of the six clips fit two lines.
+- Tests: solar 21, system sizing 19, summer strategy 23, transmission 21, internal gains 26, heating comparison 21, cooling chapter 4, guard 3, caption layout 8, formulas 9 (1 skipped), transitions 7, all pass. New: curves against the table and against SciPy, design value = afternoon peak of the west façade, outdoor airflow, extract air above the dew point, wording.
+- German preview looked at as contact sheets (one frame per 0.7 to 3 s) for: solar Beat1 and Beat5, system sizing Beat3 (from `load`), summer strategy Beat2 (last clause), transmission Beat1 (sun, formula) and Beat3 (last two clauses), internal gains Beat2, heating comparison Beat1.
+- Not looked at: heating comparison Beat3 (only one caption is longer) and the last shift of the text in the 120 W card of heating comparison Beat1 (0.05 units down, no test). Previews stopped there because the free disk space fell just below 2 GB.
+- Not checked: full quality, the English version in motion, how the recordings sound.
+
+### Scenes to render again
+
+Solar Beat1, Beat5; system sizing Beat3; summer strategy Beat2; transmission Beat1, Beat3; internal gains Beat2; heating comparison Beat1, Beat3.
+
+## C24 to C27, solar radiation, 29 December
+
+Narration and run times unchanged. Only ☀️solar-radiation and its tests were edited.
+
+| Nr | Scene | What was done | Watched |
+|---|---|---|---|
+| C24 | Beat1 | "Süd" lies on the ground in front of the S face, opposite the N arrow. Cube, sun path and N arrow stand 0.2 units higher, so that the word stays out of the formula zone. | yes |
+| C25 | Beat1 | "Dach" raised, "S", "O" and "W" slightly raised, "N" moved from below its curve to above it at 10 h. | yes |
+| C26 | Beat1 | House and large sun fade out where they stand, then cube, small sun, sun path and ground fade in or are drawn. The registered transition is played with `in_place`, still 1.4 s. | yes |
+| C27 | Beat5 | Cause: not the incoming rays (they start 0.62 from the sun's centre) but the rays reflected by the Raffstore, which were 1.3 long and ran over the disc. They now all end at the same length, before they come nearer than 0.62 to the centre. | yes |
+
+New tests: `SolarMotionTest`, five tests with the limits in the case file, measured on every frame of the played scenes at 8 frames per second. With the old positions, the old transition and the old ray length four of them fail.
+
+Tests: the clip 26, cooling chapter 4, all pass. The transition test did not run, because the Python module jsonschema is missing on this machine. Not looked at: the English version and full quality. Scenes to render again: solar Beat1 and Beat5.

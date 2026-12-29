@@ -91,7 +91,7 @@ thermometer_glyph = _manim_module.thermometer_glyph
 
 
 #region Shared numbers
-#region Envelope and ventilation (Modul 2 / Modul 3)
+#region Envelope and ventilation
 _PHI_T = _example.PHI_T_W
 _H_T = _example.H_T_W_K
 _PHI_V = _example.PHI_V_W
@@ -1737,8 +1737,8 @@ class AnlagenVerluste(Scene):
          "That leaves the generation in the boiler. With an efficiency of 0.95, a part leaves as flue gas through the chimney, about 700 kWh.",
          "Bleibt noch die Erzeugung im Kessel. Bei einem Wirkungsgrad von 0,95 geht ein Teil als Abgas durch den Schornstein, das sind rund 700 kWh."),
         ("sum",
-         r"If we add all system losses to $Q_{\mathrm{h}}$, we get the final energy $Q_{\mathrm{E}}$ after DIN/TS 18599-5: about $14\,000\,\mathrm{kWh/a}$.",
-         r"Zählen wir alle Anlagenverluste zu $Q_{\mathrm{h}}$ hinzu, erhalten wir nach DIN TS 18599 Teil 5 die Endenergie $Q_{\mathrm{E}}$: rund $14\,000\,\mathrm{kWh/a}$."),
+         r"If we add all system losses to $Q_{\mathrm{h}}$, we get the final energy $Q_{\mathrm{E}}$ after DIN/TS 18599-5: about $14\,100\,\mathrm{kWh/a}$.",
+         r"Zählen wir alle Anlagenverluste zu $Q_{\mathrm{h}}$ hinzu, erhalten wir nach DIN TS 18599 Teil 5 die Endenergie $Q_{\mathrm{E}}$: rund $14\,100\,\mathrm{kWh/a}$."),
         ("tip",
          "We can avoid a part of that. We insulate the pipes and place pipes and store inside the heated envelope of the house.",
          "Einen Teil davon können wir vermeiden. Wir dämmen die Leitungen und legen Rohre und Speicher in die beheizte Hülle des Hauses."),
@@ -1818,7 +1818,7 @@ class AnlagenVerluste(Scene):
         CX = 1.55
         rows_y = [-1.26, -0.54, 0.18, 0.90, 1.62, 2.34]
         names = [tr("Heating demand", "Heizwärmebedarf"), tr("Emission: radiators, thermostat", "Übergabe: Heizkörper, Thermostat"), tr("Distribution: pipes in the basement", "Verteilung: Rohre im Keller"),
-                 tr("Storage: standby", "Speicherung: Bereitschaft"), tr("Generation: flue gas, efficiency 0.95", "Erzeugung: Abgas, Wirkungsgrad 0,95"), tr("Final energy", "Endenergie")]
+                 tr("Storage: standby", "Speicherung: Bereitschaft"), tr("Generation: condensing boiler, efficiency 0.95", "Erzeugung: Brennwertkessel, Wirkungsgrad 0,95"), tr("Final energy", "Endenergie")]
         row_colors = colors + [E_C]
         name_mobs = [_label(n, size=14, color=c).move_to(np.array([CX, y + 0.23, 0.0]), aligned_edge=LEFT)
                      for n, y, c in zip(names, rows_y, row_colors)]

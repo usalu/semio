@@ -5,7 +5,7 @@
       "id": "din-4108-2", "kind": "standard", "designation": "DIN 4108-2", "edition": "2026-05",
       "title": {"de": "Wärmeschutz und Energie-Einsparung in Gebäuden – Teil 2: Wärmeschutz – Anforderungen, Berechnungsverfahren und Hinweise für Planung und Ausführung", "en": "Thermal insulation and energy saving in buildings – Part 2: Thermal insulation – Requirements, calculation methods and guidance for design and construction"},
       "status": "current", "url": "https://www.dinmedia.de/en/standard/din-4108-2/401017482", "verified": "2026-11-13",
-      "note": "Published 2026-05, replaces DIN 4108-2:2013-02; the GModG paragraph 14 still names 2013-02 (checked on gesetze-im-internet.de). Section 8 is the summer heat protection chapter of both editions; table numbers are not cited because the 2026-05 text was not readable.",
+      "note": "Published 2026-05, replaces DIN 4108-2:2013-02; named in GModG paragraph 14 from 2027-01-01. Section 8 is the summer heat protection chapter of both editions; table numbers are not cited because the 2026-05 text was not readable.",
       "locators": {
         "abschn8": {"de": "Abschn. 8 – Sommerlicher Wärmeschutz", "en": "Sec. 8 – summer heat protection"},
         "fc": {"de": "Abschn. 8 – Sonnenschutzvorrichtung", "en": "Sec. 8 – sun-protection device"}
@@ -15,7 +15,7 @@
       "id": "din-4108-2-2013", "kind": "standard", "designation": "DIN 4108-2", "edition": "2013-02",
       "title": {"de": "Wärmeschutz und Energie-Einsparung in Gebäuden – Teil 2: Mindestanforderungen an den Wärmeschutz", "en": "Thermal insulation and energy saving in buildings – Part 2: Minimum requirements to thermal insulation"},
       "status": "superseded", "successor": "din-4108-2", "url": "https://www.gesetze-im-internet.de/geg/__14.html", "verified": "2026-11-13",
-      "note": "Superseded by 2026-05, but still the edition the GModG names in paragraph 14 (summer heat protection).",
+      "note": "Superseded by 2026-05; GModG paragraph 14 (summer heat protection) names it until 2026-12-31.",
       "locators": {
         "abschn8": {"de": "Abschn. 8 – Sommerlicher Wärmeschutz", "en": "Sec. 8 – summer heat protection"}
       }
@@ -116,33 +116,33 @@
     {
       "id": "din-v-18599", "kind": "standard", "designation": "DIN V 18599", "edition": "2018-09",
       "title": {"de": "Energetische Bewertung von Gebäuden – Berechnung des Nutz-, End- und Primärenergiebedarfs für Heizung, Kühlung, Lüftung, Trinkwarmwasser und Beleuchtung", "en": "Energy efficiency of buildings – Calculation of the net, final and primary energy demand for heating, cooling, ventilation, domestic hot water and lighting"},
-      "status": "superseded", "successor": "din-ts-18599", "role": {"de": "Rechenverfahren nach GModG § 20", "en": "calculation method named in GModG paragraph 20"},
+      "status": "superseded", "successor": "din-ts-18599", "role": {"de": "Rechenverfahren nach GModG § 20 bis 2026", "en": "calculation method of GModG paragraph 20 until 2026"},
       "url": "https://www.gesetze-im-internet.de/geg/__20.html", "verified": "2026-11-13",
-      "note": "Superseded by DIN/TS 18599:2025-10, but still the edition GModG paragraph 20 names (Abs. 1: DIN V 18599:2018-09).",
+      "note": "Superseded by DIN/TS 18599:2025-10; GModG paragraph 20 (Abs. 1) names this edition until 2026-12-31.",
       "locators": {}
     },
     {
       "id": "din-v-18599-1", "kind": "standard", "designation": "DIN V 18599-1", "edition": "2018-09",
       "title": {"de": "Energetische Bewertung von Gebäuden – Teil 1: Allgemeine Bilanzierungsverfahren, Begriffe, Zonierung und Bewertung der Energieträger", "en": "Energy efficiency of buildings – Part 1: General balancing procedures, terms and definitions, zoning and evaluation of energy sources"},
-      "status": "superseded", "successor": "din-ts-18599-1", "role": {"de": "in GModG § 20 genannt", "en": "named in GModG paragraph 20"},
+      "status": "superseded", "successor": "din-ts-18599-1", "role": {"de": "bis 2026 in GModG § 20 genannt", "en": "named in GModG paragraph 20 until 2026"},
       "url": "https://www.gesetze-im-internet.de/geg/__20.html", "verified": "2026-11-13",
-      "note": "Superseded by DIN/TS 18599-1:2025-10; GModG paragraph 20 (Abs. 4, 5) still names this edition.",
+      "note": "Superseded by DIN/TS 18599-1:2025-10; GModG paragraph 20 (Abs. 4, 5) names this edition until 2026-12-31.",
       "locators": {}
     },
     {
       "id": "din-v-18599-2", "kind": "standard", "designation": "DIN V 18599-2", "edition": "2018-09",
       "title": {"de": "Energetische Bewertung von Gebäuden – Teil 2: Nutzenergiebedarf für Heizen und Kühlen von Gebäudezonen", "en": "Energy efficiency of buildings – Part 2: Net energy demand for heating and cooling of building zones"},
-      "status": "superseded", "successor": "din-ts-18599-2", "role": {"de": "in GModG § 20 genannt", "en": "named in GModG paragraph 20"},
+      "status": "superseded", "successor": "din-ts-18599-2", "role": {"de": "bis 2026 in GModG § 20 genannt", "en": "named in GModG paragraph 20 until 2026"},
       "url": "https://www.gesetze-im-internet.de/geg/__20.html", "verified": "2026-11-13",
-      "note": "Superseded by DIN/TS 18599-2:2025-10; GModG paragraph 20 (Abs. 6) still names this edition.",
+      "note": "Superseded by DIN/TS 18599-2:2025-10; GModG paragraph 20 (Abs. 6) names this edition until 2026-12-31.",
       "locators": {}
     },
     {
       "id": "din-v-18599-10", "kind": "standard", "designation": "DIN V 18599-10", "edition": "2018-09",
       "title": {"de": "Energetische Bewertung von Gebäuden – Teil 10: Nutzungsrandbedingungen, Klimadaten", "en": "Energy efficiency of buildings – Part 10: Boundary conditions of use, climatic data"},
-      "status": "superseded", "successor": "din-ts-18599-10", "role": {"de": "in GModG § 20 genannt", "en": "named in GModG paragraph 20"},
+      "status": "superseded", "successor": "din-ts-18599-10", "role": {"de": "bis 2026 in GModG § 20 genannt", "en": "named in GModG paragraph 20 until 2026"},
       "url": "https://www.gesetze-im-internet.de/geg/__20.html", "verified": "2026-11-13",
-      "note": "Superseded by DIN/TS 18599-10:2025-10 (DIN Media); GModG paragraph 20 (Abs. 2) still names this edition.",
+      "note": "Superseded by DIN/TS 18599-10:2025-10 (DIN Media); GModG paragraph 20 (Abs. 2) names this edition until 2026-12-31.",
       "locators": {}
     },
     {
@@ -405,12 +405,12 @@
       "locators": {}
     },
     {
-      "id": "gmodg", "kind": "law", "designation": "GModG", "version": "2026-07-29",
-      "full": {"de": "GModG (Stand 2026-07-29)", "en": "GModG (as of 2026-07-29)"},
+      "id": "gmodg", "kind": "law", "designation": "GModG", "version": "2027-01-01",
+      "full": {"de": "GModG (Stand 2027-01-01)", "en": "GModG (as of 2027-01-01)"},
       "aliases": ["GEG"],
       "title": {"de": "Gesetz zur Einsparung von Energie und zur Modernisierung der Wärmeversorgung in Gebäuden (Gebäudemodernisierungsgesetz – GModG)", "en": "Act on saving energy and modernising heat supply in buildings (Building Modernisation Act – GModG, formerly Building Energy Act GEG)"},
-      "status": "current", "url": "https://www.gesetze-im-internet.de/geg/BJNR172810020.html", "verified": "2026-11-13",
-      "note": "Official source gesetze-im-internet.de (path /geg/) shows the title renamed by Art. 1 Nr. 1 of the act of 2026-07-23, BGBl. 2026 I Nr. 226, in force 2026-07-29. Paragraph headings checked in the table of contents: 14, 15, 16, 20, 22, 60c, 71 (weggefallen), 79 to 82, 84, 86, 87, Anlagen 1, 4, 10. The current text of paragraph 14 still names DIN 4108-2:2013-02 and paragraph 20 still names DIN V 18599:2018-09.",
+      "status": "current", "url": "https://www.recht.bund.de/bgbl/1/2026/226/VO.html", "verified": "2026-12-29",
+      "note": "Version of Art. 2 of the act of 2026-07-23, BGBl. 2026 I Nr. 226, in force 2027-01-01; read in the law gazette. Paragraph 14 names DIN 4108-2:2026-05, paragraph 20 names DIN/TS 18599:2025-10. Limit of a new residential building: the primary energy demand of the reference building (paragraph 15, Anlage 1 with a technology-neutral heat generator, total primary energy factor 0.75 until the end of 2029). Paragraphs 71 to 73 are repealed. Electricity from the grid 1.5, wood 0.7 (Anlage 4).",
       "locators": {
         "p14": {"de": "§ 14 Sommerlicher Wärmeschutz", "en": "§ 14 summer heat protection"},
         "p15": {"de": "§ 15 Gesamtenergiebedarf, Anlage 1", "en": "§ 15 overall energy demand, Annex 1"},
@@ -419,11 +419,11 @@
         "p20": {"de": "§ 20 Jahres-Primärenergiebedarf Wohngebäude", "en": "§ 20 annual primary energy demand, residential"},
         "p20-22": {"de": "§ 20 Jahres-Primärenergiebedarf · § 22 Primärenergiefaktoren · Anlage 4", "en": "§ 20 annual primary energy demand · § 22 primary energy factors · Annex 4"},
         "p22": {"de": "§ 22 Primärenergiefaktoren, Anlage 4", "en": "§ 22 primary energy factors, Annex 4"},
-        "p71": {"de": "§ 15 Gesamtenergiebedarf · § 16 Baulicher Wärmeschutz · Anlage 1 · § 71 entfallen", "en": "§ 15 overall energy demand · § 16 building envelope · Annex 1 · § 71 repealed"},
+        "p15-43": {"de": "§ 15 Gesamtenergiebedarf · Anlage 1 · § 43 Gas- und Ölheizungen", "en": "§ 15 overall energy demand · Annex 1 · § 43 gas and oil heating"},
         "p60c": {"de": "§ 60c Hydraulischer Abgleich", "en": "§ 60c hydraulic balancing"},
         "p79-82": {"de": "§§ 79–82 Energieausweise", "en": "§§ 79–82 energy certificates"},
-        "p86": {"de": "§ 86 Energieeffizienzklasse · Anlage 10", "en": "§ 86 energy efficiency class · Annex 10"},
-        "p84-87": {"de": "§ 84 Empfehlungen · § 87 Pflichtangaben in Immobilienanzeigen", "en": "§ 84 recommendations · § 87 mandatory data in property advertisements"}
+        "p86": {"de": "§ 86 Energieeffizienzklassen · Anlage 10", "en": "§ 86 energy efficiency classes · Annex 10"},
+        "p84-87": {"de": "§ 84 Empfehlungen · § 87 Pflichtangaben in einer Immobilienanzeige", "en": "§ 84 recommendations · § 87 mandatory data in property advertisements"}
       }
     },
     {
@@ -524,6 +524,15 @@
       "publisher": "Deutscher Wetterdienst", "place": "Offenbach",
       "status": "current", "url": "https://www.baulinks.de/webplugin/2017/0983.php4", "verified": "2026-11-13",
       "note": "Hourly test reference years 2017, funded by BBSR (Zukunft Bau); the page of the DWD itself could not be retrieved.",
+      "locators": {}
+    },
+    {
+      "id": "cibse-guide-a", "kind": "dataset", "designation": "CIBSE Guide A", "year": 2015, "authors": ["Page, J. K."],
+      "citeAs": {"de": "CIBSE Guide A (2015), Tab. 2.33(f)", "en": "CIBSE Guide A (2015), Table 2.33(f)"},
+      "title": {"de": "World clear sky solar irradiance tables – Table 2.33(f), latitude 50°", "en": "World clear sky solar irradiance tables – Table 2.33(f), latitude 50°"},
+      "publisher": "Chartered Institution of Building Services Engineers", "place": "London",
+      "status": "current", "url": "https://www.cibse.org/media/bygkwcnb/latitude-50.pdf", "verified": "2026-12-29",
+      "note": "Predicted clear day beam and diffuse irradiances, Linke turbidity factor 3.5, ground albedo 0.20, altitude 0 m; copyright J K Page. The publisher offers the file among the supplementary files of Guide A 2015, chapter 2. It does not belong to CIBSE Guide J (2002, withdrawn 2015), which the notes of the table name only for the correction to mean solar distance. The file itself dates from 2005-12-15.",
       "locators": {}
     }
   ]

@@ -147,6 +147,41 @@ class InternalGainsNumbersTest(unittest.TestCase):
         self.assertAlmostEqual(GAINS.PHI_P_W * GAINS.STACK_UNIT / (GAINS.PHI_L_W * GAINS.STACK_UNIT), 80 / 60, places=9)
 
 
+class FloorPlanTest(unittest.TestCase):
+    def setUp(self):
+        self.case, self.unit = CASES["plan"], GAINS.B5_PLAN_UNIT
+        self.plan = GAINS._plan(self.unit)
+        self.floor = _box(self.plan["floor"])
+
+    def test_every_piece_of_furniture_lies_inside_the_floor(self):
+        left, right, bottom, top = self.floor
+        slack = self.case["wallTolerance"]
+        for index, piece in enumerate(self.plan["furniture"]):
+            with self.subTest(piece=index):
+                x0, x1, y0, y1 = _box(piece)
+                self.assertGreaterEqual(x0, left - slack)
+                self.assertLessEqual(x1, right + slack)
+                self.assertGreaterEqual(y0, bottom - slack)
+                self.assertLessEqual(y1, top + slack)
+
+    def test_the_grid_leaves_the_area_label_free_and_covers_the_rest(self):
+        left, right, bottom, top = self.floor
+        label = VISUALS.math_label(self.case["labelTex"], [left + 1.4, bottom + 0.42, 0.0], size=GAINS.BODY_FONT_SIZE)
+        x0, x1, y0, y1 = _box(label)
+        margin, step = self.case["labelMargin"] - 1e-6, self.case["gridStepM"] * self.unit
+        lines = [_box(line) for line in GAINS._plan_grid(self.plan["floor"], self.unit, label)]
+        for a0, a1, b0, b1 in lines:
+            self.assertTrue(a1 <= x0 - margin or a0 >= x1 + margin or b1 <= y0 - margin or b0 >= y1 + margin, (a0, a1, b0, b1))
+        verticals, horizontals = [l for l in lines if l[1] - l[0] < 1e-6], [l for l in lines if l[3] - l[2] < 1e-6]
+        self.assertEqual(len(verticals) + len(horizontals), len(lines))
+        self.assertEqual({round((l[0] - left) / step) for l in verticals}, set(range(1, int(GAINS.ROOM_W_M))))
+        self.assertEqual({round((l[2] - bottom) / step) for l in horizontals}, set(range(1, int(GAINS.ROOM_D_M))))
+        crossed = [x for x in np.arange(left + step, right - 1e-6, step) if x0 - margin < x < x1 + margin]
+        self.assertTrue(crossed)
+        hidden = sum(top - bottom - sum(l[3] - l[2] for l in verticals if abs(l[0] - x) < 1e-6) for x in crossed)
+        self.assertLessEqual(hidden, len(crossed) * (y1 - y0 + 2 * self.case["labelMargin"] + 1e-6))
+
+
 class CastAndTransitionTest(unittest.TestCase):
     def test_every_cast_named_in_the_clip_is_in_the_manifest(self):
         prefixes = tuple(CASES["castPrefixes"])

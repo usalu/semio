@@ -2,7 +2,7 @@
 
 Fan-driven ventilation in four beats: the three base types, the plate heat
 exchanger with ONE definition of the temperature change ratio η for winter and
-summer, the system comparison, and the duct sized from the hygiene airflow.
+summer, the system comparison, and the duct sized from the outdoor airflow of the house.
 This chapter owns η_WRG = 0,8 (winter 1500 W → 300 W, summer sensible
 450 W → 90 W, latent 810 W untouched) and the duct numbers of the running
 example (q_v,R = 0,061 m³/s, v_m = 2,5 m/s, A ≈ 0,0244 m², r ≈ 0,088 m).
@@ -473,16 +473,16 @@ class Beat2_Waermerueckgewinnung(Scene):
          r"Im Sommer gilt dieselbe Definition: Zwischen $32\,\mathrm{°C}$ außen und $26\,\mathrm{°C}$ Abluft liegen $6\,\mathrm{K}$. Fast $5\,\mathrm{K}$ davon holen wir zurück, jetzt als Kälterückgewinnung."),
         ("summer_bars",
          r"Here, too, the bar shrinks: the sensible load $\dot{Q}_{V,sens}$ drops from $450\,\mathrm{W}$ to about $90\,\mathrm{W}$.",
-         r"Auch hier schrumpft der Balken: Die sensible, also fühlbare Last $\dot{Q}_{V,sens}$ sinkt von $450\,\mathrm{W}$ auf rund $90\,\mathrm{W}$."),
+         r"Auch hier schrumpft der Balken: Die sensible Last $\dot{Q}_{V,sens}$ sinkt von $450\,\mathrm{W}$ auf rund $90\,\mathrm{W}$."),
         ("latent",
-         r"The plate exchanger can do no more, because it transfers sensible heat only. The latent part $\dot{Q}_{V,lat}$ stays: $810\,\mathrm{W}$ in summer, $770\,\mathrm{W}$ in winter.",
-         r"Mehr kann der Plattenübertrager nicht, denn er überträgt nur fühlbare Wärme. Der latente Anteil $\dot{Q}_{V,lat}$ bleibt: $810\,\mathrm{W}$ im Sommer, $770\,\mathrm{W}$ im Winter."),
+         r"The exchanger can do no more: It transfers sensible heat only, no moisture. The latent part $\dot{Q}_{V,lat}$ stays: $810\,\mathrm{W}$ in summer, $770\,\mathrm{W}$ in winter.",
+         r"Mehr kann der Übertrager nicht: Er überträgt nur sensible Wärme, keine Feuchte. Der latente Anteil $\dot{Q}_{V,lat}$ bleibt: $810\,\mathrm{W}$ im Sommer, $770\,\mathrm{W}$ im Winter."),
         ("latent_use",
          "Cooling has to dehumidify this part. By convention the heating load does not count it, it only costs when we humidify.",
          "Die Kühltechnik muss diesen Anteil entfeuchten. Die Heizlast zählt ihn per Konvention nicht, er kostet erst beim Befeuchten."),
         ("close",
          r"So one definition is enough for both seasons: heating calculates with $300\,\mathrm{W}$, cooling with $90\,\mathrm{W}$ sensible and $810\,\mathrm{W}$ latent.",
-         r"Eine Definition genügt also für beide Jahreszeiten: Die Heizung rechnet mit $300\,\mathrm{W}$, die Kühltechnik mit $90\,\mathrm{W}$ fühlbar und $810\,\mathrm{W}$ latent."),
+         r"Eine Definition genügt also für beide Jahreszeiten: Die Heizung rechnet mit $300\,\mathrm{W}$, die Kühltechnik mit $90\,\mathrm{W}$ sensibel und $810\,\mathrm{W}$ latent."),
     ]
     TOPIC_ENDS = ("formula", "winter_bars", "summer_bars", "latent_use")
 
@@ -770,9 +770,11 @@ class Beat2_Waermerueckgewinnung(Scene):
             ("lat", r"\dot{Q}_{\mathrm{V,lat}}", P_CYAN), (None, "=", P_WHITE),
             ("val", r"90\,\mathrm{W} + 810\,\mathrm{W} = 900\,\mathrm{W}", P_WHITE),
         ], color=P_CYAN, edge_buff=1.86)
-        self.play(fade_through(stage.transition("ventilation.mechanical.heat-recovery.sensible-to-latent-formula", source=sp[0], target=lp2[0])), stage.transition("ventilation.mechanical.heat-recovery.sensible-to-latent-box", source=sp[1], target=lp2[1]), FadeIn(keep[0]),
+        self.play(fade_through(stage.transition("ventilation.mechanical.heat-recovery.sensible-to-latent-formula", source=sp[0], target=lp2[0])), stage.transition("ventilation.mechanical.heat-recovery.sensible-to-latent-box", source=sp[1], target=lp2[1]),
                   *exchanger(1.6), run_time=1.6)
-        self.play(*exchanger(2.8), run_time=2.8)
+        self.play(*exchanger(4.9), run_time=4.9)
+        self.play(FadeIn(keep[0]), *exchanger(0.6), run_time=0.6)
+        self.play(*exchanger(1.3), run_time=1.3)
         self.play(GrowFromEdge(w_lat, LEFT), *exchanger(1.0), run_time=1.0)
         self.play(FadeIn(w_lat_marks), FadeIn(keep[1]), *exchanger(0.6), run_time=0.6)
         hold_for(self, N, "latent", during=exchanger)
@@ -1012,12 +1014,12 @@ class Beat3_Anlagenvergleich(Scene):
 #endregion
 
 
-#region Beat4 – Duct cross-section from the hygiene airflow
+#region Beat4 – Duct cross-section from the outdoor airflow
 class Beat4_Kanalquerschnitt(Scene):
     NARRATION = [
         ("intro",
-         r"Such a unit needs a duct. It has to deliver the hygiene airflow of $0.061\,\mathrm{m^3/s}$. Which cross-section does that take?",
-         r"Zu diesem Gerät gehört ein Kanal. Er muss den Hygieneluftstrom fördern, das sind $0{,}061\,\mathrm{m^3/s}$. Welchen Querschnitt braucht er dafür?"),
+         r"Such a unit needs a duct for the outdoor airflow of the house, which is $0.061\,\mathrm{m^3/s}$. Which cross-section does that take?",
+         r"Zu diesem Gerät gehört ein Kanal für den Außenluftstrom des Hauses, das sind $0{,}061\,\mathrm{m^3/s}$. Welchen Querschnitt braucht er?"),
         ("continuity",
          "Continuity gives us the answer: the volume flow $q_{v,R}$ is the mean velocity $v_m$ times the cross-sectional area $A$.",
          "Die Antwort gibt uns die Kontinuität: Der Volumenstrom $q_{v,R}$ ist die mittlere Geschwindigkeit $v_m$ mal die Querschnittsfläche $A$."),
@@ -1152,9 +1154,10 @@ class Beat4_Kanalquerschnitt(Scene):
 
         self.play(FadeIn(duct_wall), FadeIn(views[0]), run_time=0.6)
         self.play(FadeIn(guide_lines), FadeIn(duct_disc), FadeIn(a_tag), FadeIn(views[1]), *duct_air(0.6, 0.5), run_time=0.6)
+        self.play(*duct_air(2.7, 0.5), run_time=2.7)
         self.add(q_read)
         self.play(shown.animate(rate_func=smooth).set_value(1.0), *duct_air(2.6, 0.5), run_time=2.6)
-        hold_for(self, N, "intro", used=0.3 + 1.2 + 2.6, during=duct_air)
+        hold_for(self, N, "intro", used=0.3 + 1.2 + 2.7 + 2.6, during=duct_air)
 
         caption = carry_caption(self, caption, subtitle_text(N, "continuity"), duct_air)
         cp, cp_box, cp_items = cont_panel()

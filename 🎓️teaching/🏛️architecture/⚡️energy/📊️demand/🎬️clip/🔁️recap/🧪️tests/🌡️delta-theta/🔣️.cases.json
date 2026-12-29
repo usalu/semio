@@ -8,5 +8,23 @@
     "levelIn": 0.75,
     "levelOut": 0.5,
     "scaleK": 40.0
+  },
+  "lineOnLevels": {
+    "at": [
+      -1.2,
+      -0.85
+    ],
+    "height": 2.4,
+    "gap": 1.5,
+    "levelIn": 0.75,
+    "levelOut": 0.5,
+    "fillShares": [
+      0.0,
+      0.1,
+      0.35,
+      0.7,
+      1.0
+    ],
+    "tolerance": 1e-06
   }
 }

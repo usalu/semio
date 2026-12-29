@@ -1,4 +1,4 @@
-"""🔥 Heating Module 4 — Interne Wärmegewinne.
+"""🔥 Heating — Interne Wärmegewinne.
 
 Built on the generate-manim-tutorial template:
 fixed type scale, typeset ``math_panel`` formulas with units, German ``caption_bar``
@@ -87,7 +87,7 @@ in_place = _manim_module.in_place
 # 🗣️ Timing follows German captions (reading floor in hold_for).
 
 # 🏔️ Persistent topic title — Write once on Beat1, self.add() on later beats.
-TITLE_DE = "Modul 4: Interne Wärmegewinne"
+TITLE_DE = "Interne Wärmegewinne"
 
 COLOR_PEOPLE = PASTEL_PINK
 COLOR_EQUIP = PASTEL_CYAN
@@ -539,7 +539,7 @@ B2_SPLIT_H = 0.62
 
 
 def _split_bar(total: ValueTracker):
-    """⚖️ Horizontal bar of a seated person's 120 W that fills with ``total``: the sensible share that warms the room and, from 80 W on, the latent share carried off as vapour."""
+    """⚖️ Horizontal bar of the 120 W of light work while seated that fills with ``total``: the sensible share that warms the room and, from 80 W on, the latent share carried off as vapour."""
     left = B2_SPLIT_AT[0] - PHI_P_TOTAL_W * B2_SPLIT_UNIT / 2
 
     def part(low, high, color, opacity):
@@ -555,11 +555,11 @@ def _split_bar(total: ValueTracker):
 class Beat2_PersonenPhiP(Scene):
     NARRATION = [
         ("person",
-         "Let us begin with the people. Even someone who is only sitting at a desk gives off sensible heat into the room.",
-         "Fangen wir bei den Personen an. Schon ein Mensch, der nur am Schreibtisch sitzt, gibt fühlbare Wärme an den Raum ab."),
+         "Let us begin with the people. Even someone who is only sitting at a desk gives off heat that we can feel, also called sensible heat.",
+         "Fangen wir bei den Personen an. Schon ein Mensch, der nur am Schreibtisch sitzt, gibt fühlbare Wärme ab, auch sensible Wärme genannt."),
         ("power",
-         "That is about 80 W. In total a seated person gives off more, but only about two thirds of it are sensible, the rest is in the vapour.",
-         "Das sind etwa 80 W. Insgesamt gibt eine sitzende Person mehr ab, aber nur rund zwei Drittel davon sind fühlbar, der Rest steckt im Dampf."),
+         "That is about 80 W. Seated with light work, a person gives off about 120 W in total, only two thirds of it sensible, the rest as vapour.",
+         "Das sind etwa 80 W. Bei leichter Arbeit im Sitzen gibt ein Mensch rund 120 W ab: zwei Drittel davon fühlbar, der Rest steckt im Dampf."),
         ("phi_p",
          r"We call this sensible heat from people $\dot{Q}_{\mathrm{i,p}}$. It is a heat flow and acts as a load at the room, so we measure it in watts.",
          r"Diese fühlbare Personenwärme nennen wir $\dot{Q}_{\mathrm{i,p}}$. Sie ist ein Wärmestrom und wirkt als Last am Raum, darum messen wir sie in Watt."),
@@ -604,7 +604,7 @@ class Beat2_PersonenPhiP(Scene):
         y_bar = float(B2_SPLIT_AT[1])
         mid_s, mid_l = bar_left + 0.5 * PHI_P_W * B2_SPLIT_UNIT, bar_left + (PHI_P_W + PHI_P_TOTAL_W) / 2 * B2_SPLIT_UNIT
         frame = Rectangle(width=PHI_P_TOTAL_W * B2_SPLIT_UNIT, height=B2_SPLIT_H, stroke_width=1.4, color=PASTEL_WHITE, stroke_opacity=0.6).move_to(B2_SPLIT_AT)
-        total_tag = VGroup(Text(tr("a seated person gives off", "eine sitzende Person gibt ab"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE),
+        total_tag = VGroup(Text(tr("light work, seated", "leichte Arbeit im Sitzen"), font_size=LABEL_FONT_SIZE, color=PASTEL_WHITE),
                            math_label(rf"{label_number(PHI_P_TOTAL_W)}\,\mathrm{{W}}", size=BODY_FONT_SIZE + 2, color=PASTEL_WHITE)).arrange(DOWN, buff=0.12).move_to([B2_SPLIT_AT[0], y_bar + 0.88, 0.0])
         sensible_w = math_label(rf"{label_number(PHI_P_W)}\,\mathrm{{W}}", [mid_s, y_bar - 0.08, 0.0], size=BODY_FONT_SIZE, color=PASTEL_WHITE)
         latent_w = math_label(rf"{label_number(PHI_P_TOTAL_W - PHI_P_W)}\,\mathrm{{W}}", [mid_l, y_bar - 0.08, 0.0], size=BODY_FONT_SIZE, color=PASTEL_WHITE)
@@ -616,10 +616,14 @@ class Beat2_PersonenPhiP(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "power"))
         self.add(phi_p_live)
         self.play(phi_p.animate.set_value(PHI_P_W), room["air"].animate.set_fill(COLOR_HEAT, opacity=0.1), *body_heat(1.4), run_time=1.4)
+        self.play(*body_heat(0.5), run_time=0.5)
         self.add(sensible_bar, latent_bar)
-        self.play(Create(frame), FadeIn(total_tag), *body_heat(0.7), run_time=0.7)
-        self.play(total.animate.set_value(PHI_P_TOTAL_W), FadeIn(sensible_tag), FadeIn(latent_tag), *body_heat(1.5), run_time=1.5)
-        self.play(FadeIn(sensible_w), FadeIn(latent_w), FadeIn(thirds), FadeIn(ratio), *body_heat(1.0), run_time=1.0)
+        self.play(Create(frame), FadeIn(total_tag[0]), *body_heat(0.8), run_time=0.8)
+        self.play(*body_heat(1.1), run_time=1.1)
+        self.play(total.animate.set_value(PHI_P_TOTAL_W), FadeIn(total_tag[1]), *body_heat(1.5), run_time=1.5)
+        self.play(FadeIn(thirds), FadeIn(sensible_tag), FadeIn(sensible_w), FadeIn(ratio), *body_heat(1.2), run_time=1.2)
+        self.play(*body_heat(0.9), run_time=0.9)
+        self.play(FadeIn(latent_tag), FadeIn(latent_w), *body_heat(0.8), run_time=0.8)
         hold_for(self, self.NARRATION, "power", during=body_heat)
 
         row, box, items = math_panel(_sum_parts(["p"]), edge_buff=FORMULA_EDGE_BUFF)
@@ -828,6 +832,7 @@ class Beat4_BeleuchtungPhiL(Scene):
 B5_PLAN_C = np.array([-4.4, 0.72, 0.0])
 B5_PLAN_UNIT = 0.66
 PLAN_WALL_M = 0.36
+PLAN_LABEL_GAP = 0.06
 
 
 def _plan(unit: float):
@@ -848,11 +853,29 @@ def _plan(unit: float):
                             color=PASTEL_CYAN, stroke_width=w) for dx, w in ((-t * 0.32, 1.6), (0.0, 2.6), (t * 0.32, 1.6))])
     left, top = -pw / 2, top_y
     worker = staffage("heating-internal-gains-plan-worker", unit=unit, anchor=np.array([left + 1.3 * unit, top - 0.95 * unit, 0.0]))
-    shelf = staffage("heating-internal-gains-plan-shelf", unit=unit, anchor=np.array([left + 4.55 * unit, top - 0.15 * unit, 0.0]))
+    shelf = staffage("heating-internal-gains-plan-shelf", unit=unit, anchor=np.array([left + 4.20 * unit, top - 0.15 * unit, 0.0]))
     server = staffage("heating-internal-gains-plan-server", unit=unit, anchor=np.array([left + 3.2 * unit, top - 1.0 * unit, 0.0]))
     lamp = staffage("heating-internal-gains-plan-lamp", unit=unit, anchor=np.array([left + 3.0 * unit, top - 2.0 * unit, 0.0]))
     return {"floor": floor, "walls": walls, "glazing": glazing, "furniture": VGroup(worker, shelf, server, lamp),
             "group": VGroup(floor, walls, glazing, worker, shelf, server, lamp)}
+
+
+def _plan_grid(floor, unit: float, label):
+    """▦ Square-metre grid over ``floor`` whose lines stop ``PLAN_LABEL_GAP`` before the box of ``label`` and go on behind it."""
+    low, high = floor.get_corner(DL), floor.get_corner(UR)
+    keep = (label.get_corner(DL) - PLAN_LABEL_GAP, label.get_corner(UR) + PLAN_LABEL_GAP)
+    grid = VGroup()
+    for across, along, count in ((0, 1, ROOM_W_M), (1, 0, ROOM_D_M)):
+        for k in range(1, int(count)):
+            at = low[across] + k * unit
+            hit = keep[0][across] < at < keep[1][across]
+            runs = [(low[along], keep[0][along]), (keep[1][along], high[along])] if hit else [(low[along], high[along])]
+            for a, b in runs:
+                if b > a:
+                    ends = np.zeros((2, 3))
+                    ends[:, across], ends[:, along] = at, (a, b)
+                    grid.add(Line(*ends, color=PASTEL_CYAN, stroke_width=1.0, stroke_opacity=0.4))
+    return grid
 #endregion
 
 
@@ -865,8 +888,8 @@ class Beat5_SummeUndDichte(Scene):
          r"If we add $\dot{Q}_{\mathrm{i,p}}$, $\dot{Q}_{\mathrm{i,e}}$ and $\dot{Q}_{\mathrm{i,l}}$, we get $\dot{Q}_{\mathrm{i}}$, the total free heat in watts.",
          r"Addieren wir $\dot{Q}_{\mathrm{i,p}}$, $\dot{Q}_{\mathrm{i,e}}$ und $\dot{Q}_{\mathrm{i,l}}$, erhalten wir $\dot{Q}_{\mathrm{i}}$, also die gesamte freie Wärme in Watt."),
         ("density",
-         r"Now we look at the same room from above. We divide the sum by its net floor area $A_{\mathrm{N}}$ and get watts per square metre.",
-         r"Jetzt schauen wir von oben auf denselben Raum. Wir teilen die Summe durch seine Nettogrundfläche $A_{\mathrm{N}}$ und bekommen Watt pro Quadratmeter."),
+         r"Now we look at the same room from above. We divide the sum by its useful area $A_{\mathrm{N}}$ and get watts per square metre.",
+         r"Jetzt schauen wir von oben auf denselben Raum. Wir teilen die Summe durch seine Nutzfläche $A_{\mathrm{N}}$ und bekommen Watt pro Quadratmeter."),
         ("din",
          r"Such values are tabulated in DIN/TS 18599-10. Over the whole heating season this heat flow then becomes the energy $Q_{\mathrm{i}}$.",
          r"Solche Werte stehen in DIN TS 18599 Teil 10. Über die ganze Heizperiode wird aus diesem Wärmestrom dann die Energie $Q_{\mathrm{i}}$."),
@@ -983,8 +1006,6 @@ class Beat5_SummeUndDichte(Scene):
             size=BODY_FONT_SIZE + 2, color=COLOR_HEAT, edge="center",
         )
 
-        grid = VGroup(*[Line([floor_rect.get_left()[0] + k * B5_PLAN_UNIT, floor_rect.get_bottom()[1], 0], [floor_rect.get_left()[0] + k * B5_PLAN_UNIT, floor_rect.get_top()[1], 0], color=PASTEL_CYAN, stroke_width=1.0, stroke_opacity=0.4) for k in range(1, int(ROOM_W_M))],
-                      *[Line([floor_rect.get_left()[0], floor_rect.get_bottom()[1] + k * B5_PLAN_UNIT, 0], [floor_rect.get_right()[0], floor_rect.get_bottom()[1] + k * B5_PLAN_UNIT, 0], color=PASTEL_CYAN, stroke_width=1.0, stroke_opacity=0.4) for k in range(1, int(ROOM_D_M))])
         tile = Square(side_length=B5_PLAN_UNIT, color=COLOR_HEAT, stroke_width=2.2, fill_color=COLOR_HEAT, fill_opacity=0.4).move_to(floor_rect.get_corner(DR) + np.array([-0.5, 0.5, 0.0]) * B5_PLAN_UNIT)
         tile_at = np.array([0.2, 0.42, 0.0])
         tile_tag = math_label(rf"\text{{{tr('per', 'je')}}}\;1\,\mathrm{{m^{{2}}}}\text{{:}}\;{label_number(PHI_INT_W / (ROOM_W_M * ROOM_D_M), 1)}\,\mathrm{{W}}", tile_at, size=BODY_FONT_SIZE, color=COLOR_HEAT)
@@ -1010,7 +1031,7 @@ class Beat5_SummeUndDichte(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "din"))
         self.add(q_live)
         self.play(Create(ring), q_on.animate.set_value(1.0), run_time=1.2)
-        self.play(FadeIn(grid), FadeIn(tile, scale=1.2), FadeIn(tile_tag), run_time=0.9)
+        self.play(FadeIn(_plan_grid(floor_rect, B5_PLAN_UNIT, a_live)), FadeIn(tile, scale=1.2), FadeIn(tile_tag), run_time=0.9)
         self.wait(2.6)
         self.play(FadeIn(season), run_time=1.4)
         hold_for(self, self.NARRATION, "din")

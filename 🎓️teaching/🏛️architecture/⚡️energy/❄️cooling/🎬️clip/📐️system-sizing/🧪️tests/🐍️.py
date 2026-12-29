@@ -48,8 +48,23 @@ class SizingChain(unittest.TestCase):
 
     def test_chart_peak_is_the_design_irradiance(self):
         solar = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️")
-        peak = max(solar._facade_irradiance(name, hour) for name in ("Horiz", "O", "S", "W", "N") for hour in range(6, 19))
-        self.assertEqual(round(peak), CASES["chain"]["irradianceWM2"])
+        _, peak = solar.clear_day_peak(solar.DESIGN_FACADE)
+        self.assertEqual(round(peak, -1), CASES["chain"]["irradianceWM2"])
+
+    def test_house_airflow_is_the_outdoor_air_of_the_minimum_air_change(self):
+        sizing = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.📐️system-sizing.🐍️")
+        case = CASES["outdoorAir"]
+        self.assertAlmostEqual(case["volumeM3"] * case["airChangePerH"], case["flowM3H"])
+        self.assertAlmostEqual(sizing.Q_V_R_OUTDOOR, case["flowM3H"] / 3600, places=6)
+        self.assertEqual(round(sizing.Q_V_R_OUTDOOR, 3), case["flowM3S"])
+        root = Path(sizing.__file__).resolve().parent
+        for source in (root / "🐍️.py", root / "🔀️transitions" / "🔣️.json"):
+            text = source.read_text(encoding="utf-8")
+            for word in case["forbidden"]:
+                self.assertNotIn(word, text)
+        text = (root / "🐍️.py").read_text(encoding="utf-8")
+        self.assertIn(case["narrationDe"], text)
+        self.assertEqual(text.count(f'"{case["nameDe"]}")'), 2)
 
 
 class SizingGeometry(unittest.TestCase):
@@ -135,12 +150,12 @@ class SizingGeometry(unittest.TestCase):
         import numpy as np
 
         case = CASES["duct"]
-        for area in (case["hygieneAreaM2"], case["solarAreaM2"]):
-            self.assertAlmostEqual(2000 * np.sqrt(area / np.pi), {case["hygieneAreaM2"]: case["hygieneDiameterMm"], case["solarAreaM2"]: case["solarDiameterMm"]}[area] / 1.0, delta=1.0)
+        for area in (case["outdoorAreaM2"], case["solarAreaM2"]):
+            self.assertAlmostEqual(2000 * np.sqrt(area / np.pi), {case["outdoorAreaM2"]: case["outdoorDiameterMm"], case["solarAreaM2"]: case["solarDiameterMm"]}[area] / 1.0, delta=1.0)
         radius = lambda a: np.sqrt(a / np.pi) * self.sizing.DUCT_UNITS_PER_M
-        counts = [len(self.sizing.duct_grid(radius(a))) for a in (case["hygieneAreaM2"], case["solarAreaM2"])]
-        self.assertAlmostEqual(counts[1] / counts[0], case["solarAreaM2"] / case["hygieneAreaM2"], delta=case["countTolerance"] * case["solarAreaM2"] / case["hygieneAreaM2"])
-        for a, n in zip((case["hygieneAreaM2"], case["solarAreaM2"]), counts):
+        counts = [len(self.sizing.duct_grid(radius(a))) for a in (case["outdoorAreaM2"], case["solarAreaM2"])]
+        self.assertAlmostEqual(counts[1] / counts[0], case["solarAreaM2"] / case["outdoorAreaM2"], delta=case["countTolerance"] * case["solarAreaM2"] / case["outdoorAreaM2"])
+        for a, n in zip((case["outdoorAreaM2"], case["solarAreaM2"]), counts):
             cell = self.sizing.DUCT_PITCH ** 2 * np.sqrt(3) / 2
             self.assertAlmostEqual(n * cell, np.pi * radius(a) ** 2, delta=0.12 * np.pi * radius(a) ** 2)
         grid = self.sizing.duct_grid(radius(case["solarAreaM2"]))

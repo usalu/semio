@@ -58,7 +58,6 @@ furnish = _manim_module.furnish
 staffage_motion = _manim_module.staffage_motion
 staffage_height = _manim_module.staffage_height
 fitted_staffage = _manim_module.fitted_staffage
-BOILER_RATE = 60.0
 sun_glyph = _manim_module.sun_glyph
 cloud_glyph = _manim_module.cloud_glyph
 weather_cloud = _manim_module.weather_cloud
@@ -67,7 +66,6 @@ pendant_lamp = _manim_module.pendant_lamp
 clock_glyph = _manim_module.clock_glyph
 meter = _manim_module.meter
 bind_meter = _manim_module.bind_meter
-energy_tank = _manim_module.energy_tank
 cloud_trail = _manim_module.cloud_trail
 flow_animation = _manim_module.flow_animation
 sun_rays = _manim_module.sun_rays
@@ -112,10 +110,10 @@ WATER_HOT = semio_color("tertiary")
 VENT_BLUE = semio_color("secondary")
 
 #region Chain constants
-CHAIN_E_FACTORS = (1.04, 1.08, 1.06, 1.18)
+CHAIN_E_FACTORS = (1.04, 1.08, 1.06, 1.05)
 CHAIN_E_FACTORS_WP = (1.04, 1.08, 1.06, 0.26)
 UNIT_INLINE = r"\frac{\mathrm{kWh}}{\mathrm{m^{2}\,a}}"
-CHAIN_FP_GAS, CHAIN_FP_STROM = 1.1, 1.8
+CHAIN_FP_GAS, CHAIN_FP_STROM = 1.1, 1.5
 CHAIN_NUTZ = 100
 CHAIN_END = round(CHAIN_NUTZ * float(np.prod(CHAIN_E_FACTORS)))
 CHAIN_PRIM = int(CHAIN_END * CHAIN_FP_GAS + 0.5)
@@ -129,7 +127,7 @@ CHAIN_CLASSES = (
 
 
 def _class_of(end_energy: float):
-    """🔤 Efficiency class (letter, colour) an end-energy value earns — GEG Anlage 10, as Chapter 6 looks it up."""
+    """🔤 Efficiency class (letter, colour) an end-energy value earns — GModG Anlage 10, as Chapter 6 looks it up."""
     for letter, bound, colour in CHAIN_CLASSES:
         if bound is None or end_energy <= bound:
             return letter, colour
@@ -799,8 +797,8 @@ class Beat2_HydraulischerAbgleich(Scene):
          "That is an important precondition for a good seasonal performance factor, SPF for short, that is for much delivered heat per electricity.",
          "Das ist eine wichtige Voraussetzung für eine gute Jahresarbeitszahl, kurz JAZ, also für viel abgegebene Wärme je Strom."),
         ("pflicht",
-         "For new water-based systems from six units upwards this balancing is even mandatory under GEG § 60c.",
-         "Bei neuen wassergeführten Anlagen ab sechs Einheiten ist dieser Abgleich nach GEG § 60c sogar Pflicht."),
+         "For new water-based systems from six units upwards this balancing is even mandatory under GModG § 60c.",
+         "Bei neuen wassergeführten Anlagen ab sechs Einheiten ist dieser Abgleich nach GModG § 60c sogar Pflicht."),
     ]
     TOPIC_ENDS = ("ruecklauf", "folge_vorlauf", "abgleich_ventil")
 
@@ -1009,7 +1007,7 @@ class Beat2_HydraulischerAbgleich(Scene):
             ("vl", tr(r"\theta_{\mathrm{VL}}\;\text{drops}", r"\theta_{\mathrm{VL}}\;\text{sinkt}"), WATER_HOT), (None, r"\to", P_WHITE),
             ("jaz", tr(r"\text{SPF}\uparrow", r"\text{JAZ}\uparrow"), GOOD_GREEN),
         ], edge_buff=1.76)
-        duty = note_line(tr("mandatory for new water-based systems with 6+ units — § 60c", "Pflicht bei neuen wassergeführten Anlagen ab 6 Einheiten — § 60c"), color=P_PRIMARY)
+        duty = note_line(tr("mandatory for new water-based systems with 6+ units — GModG § 60c", "Pflicht bei neuen wassergeführten Anlagen ab 6 Einheiten — GModG § 60c"), color=P_PRIMARY)
         jaz_def = note_line(tr("SPF (JAZ, VDI 4650 Blatt 1:2024-02) = delivered heat / electricity used", "JAZ (VDI 4650 Blatt 1:2024-02) = abgegebene Wärme / eingesetzter Strom"), color=GOOD_GREEN)
         self.play(Create(box), FadeIn(panel), FadeIn(jaz_meter["group"]), FadeIn(jaz_def), run_time=1.2)
         ring_vl = highlight_param(items, "vl", color=WATER_HOT)
@@ -1043,9 +1041,7 @@ STAGE_Y, STAGE_UNIT = -0.55, 0.0115
 X_A, X_B, X_C = -3.05, -0.92, 1.95
 X_B_WP, X_C_WP = -0.42, 2.45
 CUT_X = (-3.55, -1.45, 1.30)
-METER_X, TANK_X = -2.35, 0.62
-GAS_METER_TURN_S = 4.0
-BOILER_HUNG_M = 1.0
+METER_X, STATION_X = -2.35, 0.62
 STORE_CHARGE_S = 900.0
 CLASS_X, CHIP_X = 6.25, 5.10
 PIPE_Y = STAGE_Y - 0.16
@@ -1091,16 +1087,9 @@ def _class_chip(letter, colour, at):
     return VGroup(tile, mark).move_to(at)
 
 
-def _gas_meter(center, rate):
-    """⏱️ Handcrafted bellows gas meter on the house line — the test-dial pointer turns with the gas ``rate`` tracker by seeking through the ``run`` clip."""
-    group = fitted_staffage("shared-gas-meter-run", width=0.50, height=0.60, rate=0.0).move_to(np.array(center, dtype=float))
-    turns = _clock.rate_integral(0.25)
-
-    def turn(m):
-        m.seek((turns(float(rate.get_value())) % 1.0) * GAS_METER_TURN_S)
-
-    group.add_updater(turn)
-    return group
+def _electricity_meter(center):
+    """⏱️ Handcrafted electricity meter on the house line, running while the house draws power."""
+    return fitted_staffage("shared-electricity-meter-run", width=0.50, height=0.60, rate=1.0, loop=True).move_to(np.array(center, dtype=float))
 
 
 def _store(center, width, height, level=1.0):
@@ -1109,14 +1098,6 @@ def _store(center, width, height, level=1.0):
     group = fitted_staffage("shared-tank-charge-up", width=width, height=height, rate=0.0).move_to(np.array(center, dtype=float))
     group.add_updater(lambda m: m.seek(float(np.clip(tracker.get_value(), 0.0, 1.0)) * STORE_CHARGE_S))
     return {"group": group, "fill": VGroup(), "level": tracker}
-
-
-def _boiler(floor_y, room_h, x):
-    """🔥 Wall-hung gas boiler at true size, its right edge on the inner wall face at ``x`` and its foot ``BOILER_HUNG_M`` above the floor."""
-    unit = room_metre(room_h)
-    unit_box = staffage("shared-boiler-heating-cycle", unit=unit)
-    return staffage_motion("shared-boiler-heating-cycle", unit=unit, rate=BOILER_RATE,
-                           anchor=np.array([x - float(unit_box.get_right()[0]), floor_y + BOILER_HUNG_M * unit - float(unit_box.get_bottom()[1]), 0.0]))
 
 
 def _tile(cx, title, detail, colour):
@@ -1161,20 +1142,20 @@ class Beat3_SerienAbschluss(Scene):
          r"In numbers this path looks like this: in the room we start with $Q_{h}=100\,\mathrm{kWh/(m^2\,a)}$ of useful energy.",
          r"In Zahlen sieht dieser Weg so aus: Im Raum starten wir mit $Q_{h}=100\,\mathrm{kWh/(m^2\,a)}$ Nutzenergie."),
         ("zahlen_zaehler",
-         r"With the gas boiler the system losses are added. With $e_{E}=1.40$, which has no unit, the meter shows $Q_{E}=140\,\mathrm{kWh/(m^2\,a)}$.",
-         r"Beim Gaskessel kommen die Anlagenverluste dazu. Mit $e_{E}=1{,}40$, ohne Einheit, zeigt der Zähler $Q_{E}=140\,\mathrm{kWh/(m^2\,a)}$."),
+         r"For comparison the gas boiler: with the system losses, that is $e_{E}=1.25$ without a unit, the meter shows $Q_{E}=125\,\mathrm{kWh/(m^2\,a)}$.",
+         r"Zum Vergleich der Gaskessel: Mit den Anlagenverlusten, also $e_{E}=1{,}25$ ohne Einheit, zeigt der Zähler $Q_{E}=125\,\mathrm{kWh/(m^2\,a)}$."),
         ("zahlen_quelle",
-         r"To the source we go on with $f_{P}=1.1$, again without a unit. There it is $Q_{P}=154\,\mathrm{kWh/(m^2\,a)}$ of primary energy.",
-         r"Bis zur Quelle rechnen wir mit $f_{P}=1{,}1$ weiter, auch das ohne Einheit. Dort sind es $Q_{P}=154\,\mathrm{kWh/(m^2\,a)}$ Primärenergie."),
+         r"To the source we go on with $f_{P}=1.1$, again without a unit. There it is about $Q_{P}=138\,\mathrm{kWh/(m^2\,a)}$ of primary energy.",
+         r"Bis zur Quelle rechnen wir mit $f_{P}=1{,}1$ weiter, auch das ohne Einheit. Dort sind es rund $Q_{P}=138\,\mathrm{kWh/(m^2\,a)}$ Primärenergie."),
         ("zahlen_buchstabe",
          "But the letter on the certificate follows from the final energy $Q_{E}$ alone.",
          "Der Buchstabe auf dem Ausweis folgt aber allein aus der Endenergie $Q_{E}$."),
         ("zahlen_wp",
-         r"The heat pump delivers the same useful energy as heat. But we only have to buy $Q_{E}=31\,\mathrm{kWh/(m^2\,a)}$ of electricity.",
-         r"Die Wärmepumpe liefert dieselbe Nutzenergie als Wärme. Kaufen müssen wir aber nur $Q_{E}=31\,\mathrm{kWh/(m^2\,a)}$ Strom."),
+         r"Our house, however, gets the heat pump. For the same useful energy we then buy only $Q_{E}=31\,\mathrm{kWh/(m^2\,a)}$ of electricity.",
+         r"Unser Haus bekommt aber die Wärmepumpe. Für dieselbe Nutzenergie kaufen wir dann nur $Q_{E}=31\,\mathrm{kWh/(m^2\,a)}$ Strom."),
         ("zahlen_wp_quelle",
-         r"With $f_{P}=1.8$ for electricity, this makes $Q_{P}=56\,\mathrm{kWh/(m^2\,a)}$ at the source.",
-         r"Mit $f_{P}=1{,}8$ für Strom sind das an der Quelle $Q_{P}=56\,\mathrm{kWh/(m^2\,a)}$."),
+         r"With $f_{P}=1.5$ for electricity, this makes about $Q_{P}=47\,\mathrm{kWh/(m^2\,a)}$ at the source.",
+         r"Mit $f_{P}=1{,}5$ für Strom sind das an der Quelle rund $Q_{P}=47\,\mathrm{kWh/(m^2\,a)}$."),
         ("zahlen_wp_buchstabe",
          "That is why the heat pump also gets a different letter.",
          "Deshalb steht bei der Wärmepumpe auch ein anderer Buchstabe."),
@@ -1215,7 +1196,7 @@ class Beat3_SerienAbschluss(Scene):
         heat_paths = [smooth_path([(xs[2] + 0.25, y, 0), (xs[2] + 0.65, y + 0.02, 0), (xs[2] + 1.05, y + 0.04, 0)])
                       for y in (0.50, 0.78, 1.06)]
         tiles = VGroup(
-            _tile(xs[0], tr("1 · Fundamentals", "1 · Grundlagen"), r"\Phi,\;Q,\;\Delta\theta", P_YELLOW),
+            _tile(xs[0], tr("1 · Fundamentals", "1 · Grundlagen"), r"\dot{Q},\;Q,\;\Delta\theta", P_YELLOW),
             _tile(xs[1], tr("2 · Ventilation", "2 · Lüftung"), r"\dot{V},\;\dot{Q}_{\mathrm{V}}", VENT_BLUE),
             _tile(xs[2], tr("3 · Heating", "3 · Heizen"), tr(r"\text{Losses & gains}", r"\text{Verluste & Gewinne}"), P_ORANGE),
             _tile(xs[3], tr("4 · Cooling", "4 · Kühlen"), tr(r"\text{Summer loads}", r"\text{Sommerlasten}"), P_CYAN),
@@ -1263,26 +1244,28 @@ class Beat3_SerienAbschluss(Scene):
         bl, br = hs["bottom_left"], hs["bottom_right"]
         room_h = hs["w_height"] / 2
         rad = _heater(float(bl[1]), room_h, float(hs["x_l"]))
-        soil = _soil(-6.75, TANK_X + 0.55, float(bl[1]), depth=0.34)
-        boiler = _boiler(float(bl[1]), room_h, float(hs["x_r"]) - 0.02)
-        boiler_x, boiler_foot = float(boiler.get_center()[0]), float(boiler.get_bottom()[1])
+        soil = _soil(-6.75, STATION_X + 0.55, float(bl[1]), depth=0.34)
+        pump = _scenery.outdoor_unit(np.array([(float(br[0]) + CUT_X[0]) / 2, float(bl[1]), 0.0]), room_metre(room_h))
+        pump_x, pump_foot = float(pump.get_center()[0]), float(pump.get_bottom()[1])
         person = furnish("ventilation-need-reader-upright", room_metre(room_h), float(bl[1]), left=float(hs["x_l"]) + 0.55)
         shelf = furnish("ventilation-furnishing-bookshelf", room_metre(room_h), float(hs["level_1"].get_top()[1]), right=float(hs["x_r"]) - 0.10)
         shelf = VGroup(shelf, furnish("shared-person-winter", room_metre(room_h), float(hs["level_1"].get_top()[1]), right=float(shelf.get_left()[0]) - 0.35))
-        gas = ValueTracker(0.0)
-        gas_path = _polyline([(TANK_X, STAGE_Y + 0.05, 0), (TANK_X, PIPE_Y, 0), (boiler_x, PIPE_Y, 0), (boiler_x, boiler_foot, 0)])
+        power = ValueTracker(0.0)
+        power_path = _polyline([(STATION_X, STAGE_Y + 0.05, 0), (STATION_X, PIPE_Y, 0), (pump_x, PIPE_Y, 0), (pump_x, pump_foot, 0)])
         pipe = VGroup(
-            Line(np.array([TANK_X, STAGE_Y, 0.0]), np.array([TANK_X, PIPE_Y, 0.0]), color=COL_PRIM, stroke_width=2.4),
-            Line(np.array([TANK_X, PIPE_Y, 0.0]), np.array([boiler_x, PIPE_Y, 0.0]), color=COL_PRIM, stroke_width=2.4),
-            Line(np.array([boiler_x, PIPE_Y, 0.0]), np.array([boiler_x, boiler_foot, 0.0]), color=COL_PRIM, stroke_width=2.4),
+            Line(np.array([STATION_X, STAGE_Y, 0.0]), np.array([STATION_X, PIPE_Y, 0.0]), color=COL_PRIM, stroke_width=2.4),
+            Line(np.array([STATION_X, PIPE_Y, 0.0]), np.array([pump_x, PIPE_Y, 0.0]), color=COL_PRIM, stroke_width=2.4),
+            Line(np.array([pump_x, PIPE_Y, 0.0]), np.array([pump_x, pump_foot, 0.0]), color=COL_PRIM, stroke_width=2.4),
         )
-        gas_flow = _stream(gas_path, gas, color=COL_PRIM, color_end=COL_END, count=14, speed=0.09, radius=0.05)
-        meter_dial = _gas_meter(np.array([METER_X, STAGE_Y + 0.95, 0.0]), gas)
+        power_flow = _stream(power_path, power, color=COL_PRIM, color_end=COL_END, count=14, speed=0.09, radius=0.05)
+        meter_dial = _electricity_meter(np.array([METER_X, STAGE_Y + 0.95, 0.0]))
         lens = Square(side_length=0.84, color=COL_END_TXT, stroke_width=_theme_module.CHROME_BORDER).move_to(np.array([METER_X, STAGE_Y + 0.95, 0.0]))
         spot = Square(side_length=0.35 * room_metre(room_h), stroke_width=0, fill_color=COL_END_TXT, fill_opacity=1.0).move_to(np.array([METER_X, PIPE_Y, 0.0]))
         meter_glyph = VGroup(spot, lens, meter_dial, *[DashedLine(spot.get_corner(small), lens.get_corner(big), color=COL_END_TXT, stroke_width=1.4, stroke_opacity=0.6)
                                                        for small, big in ((UL, DL), (UR, DR))])
-        tank = energy_tank(np.array([TANK_X, STAGE_Y + 0.33, 0.0]), height=0.60, width=0.46, color=COL_PRIM, level=1.0)
+        station = fitted_staffage("shared-diesel-generator-rated", width=0.95, height=0.60)
+        station.shift(np.array([STATION_X, STAGE_Y, 0.0]) - station.get_bottom())
+        station_warm = []
         scale = _class_scale(CLASS_X, STAGE_Y + 1.90, STAGE_Y)
         cuts = VGroup(*[DashedLine(np.array([x, STAGE_Y + 0.02, 0.0]), np.array([x, 1.70, 0.0]), color=c, stroke_width=2.2,
                                    dash_length=0.12)
@@ -1290,10 +1273,11 @@ class Beat3_SerienAbschluss(Scene):
         names = VGroup(*[body_text(t, font_size=LABEL_FONT_SIZE, color=c).move_to(np.array([x, 1.92, 0.0]))
                          for x, t, c in zip(CUT_X, (tr("Room", "Raum"), tr("Meter", "Zähler"), tr("Source", "Quelle")), (COL_NUTZ, COL_END_TXT, COL_PRIM))])
         ausweis = body_text(tr("Certificate", "Ausweis"), font_size=LABEL_FONT_SIZE, color=P_YELLOW).move_to(np.array([CLASS_X, STAGE_Y + 2.38, 0.0]))
-        warm_spots = [_warm_top(piece) for piece in (rad, person, boiler, shelf[1])]
+        warm_spots = [_warm_top(piece) for piece in (rad, person, shelf[1])]
 
         def heat(rt):
-            return warmth(hs, rt, warm_spots, reach=0.3)
+            return [*warmth(hs, rt, warm_spots, reach=0.3),
+                    *[ripples([spot], r_max=0.3, cycles=max(1.0, rt / 1.4), color=_scenery.WARMTH) for spot in station_warm]]
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "bilanz"))
         self.play(tiles[4][0].animate.set_stroke(width=3.6), run_time=1.2)
@@ -1302,23 +1286,22 @@ class Beat3_SerienAbschluss(Scene):
                   FadeOut(VGroup(lamp["group"], gauge["group"], gauge["column"], hs_vent["group"], vent_open, hs_heat["group"], hs_cool["group"], sun_small,
                                  sun_beams["group"])), run_time=0.5)
         self.play(morph_stage.transition("demand.practice.series.small-house-to-balance-house", source=hs_small["group"], target=hs["group"]), run_time=1.5)
-        self.play(FadeIn(rad), FadeIn(boiler), FadeIn(person), FadeIn(shelf), FadeIn(soil), Create(cuts[0]), FadeIn(names[0]), *heat(1.2), run_time=1.2)
+        self.play(FadeIn(rad), FadeIn(pump), FadeIn(person), FadeIn(shelf), FadeIn(soil), Create(cuts[0]), FadeIn(names[0]), *heat(1.2), run_time=1.2)
         hold_for(self, self.NARRATION, "bilanz", during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "bilanz_zaehler"))
-        self.add(gas_flow)
-        self.play(Create(pipe), FadeIn(meter_glyph), gas.animate.set_value(1.0), Create(cuts[1]), FadeIn(names[1]),
+        self.add(power_flow)
+        self.play(Create(pipe), FadeIn(meter_glyph), power.animate.set_value(1.0), Create(cuts[1]), FadeIn(names[1]),
                   *heat(1.6), run_time=1.6)
         hold_for(self, self.NARRATION, "bilanz_zaehler", during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "bilanz_quelle"))
-        self.add(tank["fill"])
-        self.play(FadeIn(tank["group"]), Create(cuts[2]), FadeIn(names[2]), tank["level"].animate.set_value(0.8),
-                  *heat(1.6), run_time=1.6)
+        self.play(FadeIn(station), Create(cuts[2]), FadeIn(names[2]), *heat(1.6), run_time=1.6)
+        station_warm.append(_warm_top(station))
         hold_for(self, self.NARRATION, "bilanz_quelle", during=heat)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "bilanz_ausweis"))
-        self.play(gas.animate.set_value(0.0), FadeIn(scale["bands"], shift=LEFT * 0.2), FadeIn(ausweis), *heat(1.6),
+        self.play(power.animate.set_value(0.0), FadeIn(scale["bands"], shift=LEFT * 0.2), FadeIn(ausweis), *heat(1.6),
                   run_time=1.6)
         hold_for(self, self.NARRATION, "bilanz_ausweis", during=heat)
 
@@ -1346,7 +1329,7 @@ class Beat3_SerienAbschluss(Scene):
         ])
         panel_p = _step_panel([
             ("qp", r"Q_{P}=Q_{E}\cdot f_{P}", COL_PRIM), (None, "=", P_WHITE),
-            (None, rf"{CHAIN_END}\,{frac}\cdot {f_gas_txt}", COL_PRIM), ("result", rf"=\;\,{CHAIN_PRIM}\,{frac}", COL_PRIM),
+            (None, rf"{CHAIN_END}\,{frac}\cdot {f_gas_txt}", COL_PRIM), ("result", rf"\approx\;\,{CHAIN_PRIM}\,{frac}", COL_PRIM),
         ])
         e_wp_txt, f_wp_txt = label_number(CHAIN_END_WP / CHAIN_NUTZ, 2), label_number(CHAIN_FP_STROM, 1)
         panel_ew = _step_panel([
@@ -1366,20 +1349,19 @@ class Beat3_SerienAbschluss(Scene):
                                 color=colour, edge="left")
 
         qh_read = top_read(lambda: rf"Q_{{h}}={label_number(stack_a['total']())}", stack_a, X_A - 0.25, COL_NUTZ)
-        qe_read = top_read(lambda: rf"Q_{{E}}={label_number(stack_b['total']())}", stack_b, X_B - 0.25, COL_END_TXT, y_min=1.40)
-        qp_read = top_read(lambda: rf"Q_{{P}}={label_number(stack_c['total']())}", stack_c, X_C - 0.25, COL_PRIM, y_min=1.40)
+        qe_read = top_read(lambda: rf"Q_{{E}}={label_number(stack_b['total']())}", stack_b, X_B - 0.25, COL_END_TXT, y_min=1.45)
+        qp_read = top_read(lambda: rf"Q_{{P}}={label_number(stack_c['total']())}", stack_c, X_C - 0.25, COL_PRIM, y_min=1.45)
         wp_e_read = math_readout(lambda: rf"Q_{{E}}={label_number(stack_bw['total']())}", lambda: np.array([X_B_WP + 0.24, stack_bw["top"]() + 0.12, 0.0]),
                                  size=LABEL_FONT_SIZE - 2, color=COL_END_TXT, edge="left")
         wp_p_read = math_readout(lambda: rf"Q_{{P}}={label_number(stack_cw['total']())}", lambda: np.array([X_C_WP + 0.24, stack_cw["top"]() + 0.12, 0.0]),
                                  size=LABEL_FONT_SIZE - 2, color=COL_PRIM, edge="left")
-        wp_tags = VGroup(*[
-            body_text(tr("Heat pump", "Wärmepumpe"), font_size=LABEL_FONT_SIZE - 5, color=COL_END_TXT).move_to(
-                np.array([X_B_WP + 0.24, STAGE_Y + CHAIN_END_WP * STAGE_UNIT - 0.14, 0.0]), aligned_edge=LEFT),
-            body_text(tr("Heat pump", "Wärmepumpe"), font_size=LABEL_FONT_SIZE - 5, color=COL_PRIM).move_to(
-                np.array([X_C_WP + 0.24, STAGE_Y + CHAIN_PRIM_WP * STAGE_UNIT - 0.14, 0.0]), aligned_edge=LEFT),
-        ])
+        wp_tags = VGroup(*[body_text(tr("Our house", "Unser Haus"), font_size=LABEL_FONT_SIZE - 5, color=c).move_to(
+            np.array([x + 0.24, STAGE_Y + value * STAGE_UNIT - 0.14, 0.0]), aligned_edge=LEFT)
+            for x, value, c in ((X_B_WP, CHAIN_END_WP, COL_END_TXT), (X_C_WP, CHAIN_PRIM_WP, COL_PRIM))])
+        gas_tags = VGroup(*[body_text(tr("Gas boiler (comparison)", "Gaskessel (Vergleich)"), font_size=LABEL_FONT_SIZE - 5, color=c).move_to(
+            np.array([x - 0.25, 1.21, 0.0]), aligned_edge=LEFT) for x, c in ((X_B, COL_END_TXT), (X_C, COL_PRIM))])
         unit_note = VGroup(
-            body_text(tr("Gas boiler variant, schematic example:", "Gaskessel-Variante, schematisches Beispiel:"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY),
+            body_text(tr("Gas boiler for comparison, schematic example:", "Gaskessel zum Vergleich, schematisches Beispiel:"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY),
             math_label(r"Q\;\text{in}\;\mathrm{kWh/(m^{2}\,a)}", size=LABEL_FONT_SIZE, color=P_PRIMARY),
         ).arrange(RIGHT, buff=0.14).move_to(np.array([-0.55, 2.62, 0.0]))
         entry = lambda name, colour: VGroup(Square(side_length=0.14, stroke_width=0, fill_color=colour, fill_opacity=0.85), math_label(rf"\text{{{name}}}", size=LABEL_FONT_SIZE - 4, color=P_WHITE)).arrange(RIGHT, buff=0.1)
@@ -1403,9 +1385,9 @@ class Beat3_SerienAbschluss(Scene):
         tag_wp = body_text(tr("Heat pump", "Wärmepumpe"), font_size=LABEL_FONT_SIZE - 3, color=wp_colour).next_to(chip_wp, UP, buff=0.14)
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "zahlen_nutz"))
-        stage = VGroup(hs["group"], rad, boiler, person, shelf, soil, pipe, meter_glyph, tank["group"], tank["fill"])
-        _freeze(stage, gas_flow)
-        self.remove(gas_flow)
+        stage = Group(hs["group"], rad, pump, person, shelf, soil, pipe, meter_glyph, station)
+        _freeze(stage, power_flow)
+        self.remove(power_flow)
         self.play(FadeOut(stage), run_time=1.2)
         self.wait(1.2)
         self.add(stack_a["mob"], stack_b["mob"], stack_c["mob"], stack_bw["mob"], stack_cw["mob"], qh_read)
@@ -1416,7 +1398,7 @@ class Beat3_SerienAbschluss(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "zahlen_zaehler"))
         self.add(qe_read)
-        self.play(FadeOut(panel_h[0]), FadeOut(panel_h[1]), FadeIn(form_names[1]), stack_b["heights"][0].animate.set_value(CHAIN_NUTZ), run_time=0.8)
+        self.play(FadeOut(panel_h[0]), FadeOut(panel_h[1]), FadeIn(form_names[1]), FadeIn(gas_tags[0]), stack_b["heights"][0].animate.set_value(CHAIN_NUTZ), run_time=0.8)
         for k, value in enumerate(LOSS_VALUES):
             self.play(stack_b["heights"][k + 1].animate.set_value(value), FadeIn(legend[k]), *(_lead(panel_e) if k == 2 else []), run_time=1.4)
         self.wait(0.6)
@@ -1425,7 +1407,7 @@ class Beat3_SerienAbschluss(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "zahlen_quelle"))
         self.add(qp_read)
-        self.play(FadeOut(panel_e[0]), FadeOut(panel_e[1]), FadeIn(form_names[2]),
+        self.play(FadeOut(panel_e[0]), FadeOut(panel_e[1]), FadeIn(form_names[2]), FadeIn(gas_tags[1]),
                   *[h.animate.set_value(v) for h, v in zip(stack_c["heights"][:-1], (CHAIN_NUTZ, *LOSS_VALUES))], run_time=1.6)
         self.play(*_lead(panel_p), run_time=1.0)
         self.wait(2.4)
@@ -1438,7 +1420,7 @@ class Beat3_SerienAbschluss(Scene):
         hold_for(self, self.NARRATION, "zahlen_buchstabe")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "zahlen_wp"))
-        gas_variant, pump_variant = unit_note[0], body_text(tr("Heat pump variant beside it:", "Wärmepumpe daneben:"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
+        gas_variant, pump_variant = unit_note[0], body_text(tr("Our house with a heat pump:", "Unser Haus mit Wärmepumpe:"), font_size=LABEL_FONT_SIZE, color=P_PRIMARY)
         pump_variant.move_to(gas_variant, aligned_edge=RIGHT)
         self.play(FadeOut(panel_p[0]), FadeOut(panel_p[1]), FadeOut(gas_variant), run_time=0.6)
         self.play(FadeIn(pump_variant), run_time=0.8)
@@ -1474,13 +1456,14 @@ class Beat3_SerienAbschluss(Scene):
                       furnish("ventilation-furnishing-bookshelf", ho_metre, ho_deck, right=ho_right - 0.12))
         frost_foot = np.array([float(ho["eave_left"][0]) - 0.75, ho_floor + 0.14, 0.0])
         frost = thermometer_glyph(frost_foot, height=1.1, color=COLD_BLUE, level=0.2)
+        ho_pump = _scenery.outdoor_unit(np.array([float(ho["bottom_right"][0]) + 0.75 * ho_metre, ho_floor, 0.0]), ho_metre)
         month = body_text(tr("January", "Januar"), font_size=LABEL_FONT_SIZE, color=COLD_BLUE).next_to(frost["group"], UP, buff=0.14)
         ground = _soil(-6.6, 5.2, ho_floor)
         landlord = _talker(ho_floor, ho_room_h, 2.55)
         tenant = _talker(ho_floor, ho_room_h, 3.30, mirror=True)
         roles = VGroup(*[body_text(name, font_size=LABEL_FONT_SIZE, color=P_WHITE).move_to(np.array([x, ho_floor - 0.45, 0.0]))
                          for x, name in ((2.25, tr("Landlord", "Vermieter")), (3.60, tr("Tenant", "Mieter")))])
-        speech = _class_chip(gas_class, gas_colour, np.array([2.55, 0.35, 0.0]))
+        speech = _class_chip(wp_class, wp_colour, np.array([2.55, 0.35, 0.0]))
         cloud = cloud_glyph(speech, pad=(0.34, 0.26))
         trail = cloud_trail(cloud, landlord.get_top() + UP * 0.12)
 
@@ -1491,11 +1474,11 @@ class Beat3_SerienAbschluss(Scene):
                 wp_e_read, wp_p_read)
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "outro_wand"))
         self.play(FadeOut(VGroup(stack_a["mob"], stack_b["mob"], stack_c["mob"], stack_bw["mob"], stack_cw["mob"], qh_read,
-                                 qe_read, qp_read, wp_e_read, wp_p_read, wp_tags, unit_note[1], tag_gas, tag_wp, link_wp, chip_wp,
+                                 qe_read, qp_read, wp_e_read, wp_p_read, wp_tags, gas_tags, unit_note[1], tag_gas, tag_wp, link_wp, chip_wp,
                                  chip_gas, link_gas, panel_pw[0], panel_pw[1], pump_variant, legend, power_entry, form_names, guide, cuts, names, scale["bands"], ausweis)),
                   run_time=0.8)
         self.play(FadeIn(ho["group"]), FadeIn(ground), run_time=1.4)
-        self.play(FadeIn(home), FadeIn(reader), FadeIn(frost["group"]), FadeIn(month), run_time=0.8)
+        self.play(FadeIn(home), FadeIn(ho_pump), FadeIn(reader), FadeIn(frost["group"]), FadeIn(month), run_time=0.8)
         self.add(frost["column"])
         self.play(Create(cold_wall), *indoors(1.4), run_time=1.4)
         hold_for(self, self.NARRATION, "outro_wand", during=indoors)

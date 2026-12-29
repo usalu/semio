@@ -648,8 +648,27 @@ class Beat1_LeistungUndEnergie(Scene):
 #region Beat 2 – Die Normheizlast nach DIN EN 12831-1
 
 def _lvl(temp: float) -> float:
-    """🌡️ Thermometer fill for a temperature on the −15…25 °C scale shared by both glyphs."""
-    return float(np.clip((temp + 15.0) / 40.0, 0.0, 1.0))
+    """🌡️ Thermometer fill for a temperature on the −25…25 °C scale shared by both glyphs."""
+    return float(np.clip((temp + 25.0) / 50.0, 0.0, 1.0))
+
+
+def _liquid(glyph) -> float:
+    """🌡️ Height at which the liquid column of a thermometer ends in the picture."""
+    return float(glyph["column"].get_top()[1])
+
+
+def _norm_thermometers(theta_e, x_i: float, x_e: float, arrow_x: float, bulb_y: float, height: float):
+    """🌡️ Indoor and outdoor thermometer of the design day, whose Δθ line spans exactly their two liquid levels."""
+    th_i = thermometer_glyph(np.array([x_i, bulb_y, 0.0]), height=height, color=P_RED, level=_lvl(THETA_I))
+    th_e = thermometer_glyph(np.array([x_e, bulb_y, 0.0]), height=height, color=P_BLUE, level=_lvl(theta_e.get_value()))
+    th_e["level"].add_updater(lambda m: m.set_value(_lvl(theta_e.get_value())))
+
+    def guide(glyph, x):
+        return always_redraw(lambda: DashedLine(np.array([x + 0.14, _liquid(glyph), 0.0]), np.array([arrow_x, _liquid(glyph), 0.0]),
+                                                color=P_YELLOW, stroke_width=1.4, stroke_opacity=0.6))
+
+    span = always_redraw(lambda: dim_arrow(np.array([arrow_x, _liquid(th_e), 0.0]), np.array([arrow_x, _liquid(th_i), 0.0]), color=DELTA_T))
+    return th_i, th_e, guide(th_i, x_i), guide(th_e, x_e), span
 
 
 def _signed(value: float, digits: int = 0) -> str:
@@ -760,22 +779,9 @@ class Beat2_Normheizlast(Scene):
         wall_r = float(hs["bottom_right"][0])
         th_i_x = wall_r + 0.72
         th_e_x = wall_r + 1.38
-        th_i = thermometer_glyph(np.array([th_i_x, bulb_y, 0.0]), height=th_h, color=P_RED,
-                                 level=_lvl(THETA_I))
-        th_e = thermometer_glyph(np.array([th_e_x, bulb_y, 0.0]), height=th_h, color=P_BLUE,
-                                 level=_lvl(theta_e.get_value()))
-        th_e["level"].add_updater(lambda m: m.set_value(_lvl(theta_e.get_value())))
-        top = lambda temp: bulb_y + 0.05 + (th_h - 0.12) * _lvl(temp)
         arrow_x = th_e_x + 0.62
         row_x = arrow_x + 0.32
-        guide_i = always_redraw(lambda: DashedLine(np.array([th_i_x + 0.14, top(THETA_I), 0.0]),
-                                                   np.array([arrow_x, top(THETA_I), 0.0]), color=P_YELLOW,
-                                                   stroke_width=1.4, stroke_opacity=0.6))
-        guide_e = always_redraw(lambda: DashedLine(np.array([th_e_x + 0.14, top(theta_e.get_value()), 0.0]),
-                                                   np.array([arrow_x, top(theta_e.get_value()), 0.0]), color=P_YELLOW,
-                                                   stroke_width=1.4, stroke_opacity=0.6))
-        span = always_redraw(lambda: dim_arrow(np.array([arrow_x, top(theta_e.get_value()), 0.0]),
-                                               np.array([arrow_x, top(THETA_I), 0.0]), color=DELTA_T))
+        th_i, th_e, guide_i, guide_e, span = _norm_thermometers(theta_e, th_i_x, th_e_x, arrow_x, bulb_y, th_h)
         row_i = math_readout(lambda: rf"\theta_{{i}} = {label_number(THETA_I)}\,\mathrm{{°C}}",
                              np.array([row_x, 0.08, 0.0]), size=BODY_FONT_SIZE, color=P_RED)
         row_e = math_readout(lambda: rf"\theta_{{e}} = {_signed(theta_e.get_value())}\,\mathrm{{°C}}",
@@ -812,7 +818,7 @@ class Beat2_Normheizlast(Scene):
         self.play(FadeIn(th_i["group"]), FadeIn(row_i), *_life(house, level, 1.0, paths=every), run_time=1.0)
         self.add(th_i["column"])
         self.play(FadeIn(th_e["group"]), FadeIn(row_e), *_life(house, level, 0.8, paths=every), run_time=0.8)
-        self.add(th_e["column"])
+        self.add(th_e["level"], th_e["column"])
         self.play(_ramp(theta_e, THETA_E), *_life(house, level, 2.6, paths=every), run_time=2.6)
         hold_for(self, N, "extremfall", during=lambda rt: _life(house, level, rt, paths=every))
 
@@ -988,13 +994,16 @@ class Beat3_Jahresdauerlinie(Scene):
          "The same area also fits into a rectangle as high as the peak. It is then much narrower than the whole year.",
          "Dieselbe Fläche passt auch in ein Rechteck, das so hoch ist wie die Spitze. Es ist dann viel schmaler als das ganze Jahr."),
         ("vollstunden",
-         r"Its width is the area divided by the peak. This gives the full-load hours $t_{VL} = Q_h / \dot{Q}_H$.",
-         r"Seine Breite ist die Fläche geteilt durch die Spitze. So erhalten wir die Vollbenutzungsstunden $t_{VL} = Q_h / \dot{Q}_H$."),
+         r"Its width is the area divided by the peak, that is the annual demand divided by the design heat load: $t_{VL} = Q_h / \dot{Q}_H$.",
+         r"Seine Breite ist die Fläche geteilt durch die Spitze, also der Jahresbedarf geteilt durch die Norm-Heizlast: $t_{VL} = Q_h / \dot{Q}_H$."),
+        ("bedeutung",
+         "These are the full-load hours: that is how long the system would have to run at full power to supply the whole annual demand.",
+         "Das sind die Vollbenutzungsstunden: So lange müsste die Anlage mit voller Leistung laufen, um den ganzen Jahresbedarf zu liefern."),
         ("bruchteil",
-         "So a building runs at full load for only a fraction of the year.",
-         "Unter Volllast läuft ein Gebäude also nur einen Bruchteil des Jahres."),
+         "It is only a fraction of the year, because we rarely need the full power.",
+         "Es ist nur ein Bruchteil des Jahres, denn die volle Leistung brauchen wir selten."),
     ]
-    TOPIC_ENDS = ("flaeche_bedarf", "vollstunden")
+    TOPIC_ENDS = ("flaeche_bedarf",)
 
     def construct(self):
         apply_scene_style(self)
@@ -1142,9 +1151,16 @@ class Beat3_Jahresdauerlinie(Scene):
         _fill_panel(self, stage, "demand.power.duration.fill", panel, {"f": [q_final, phi_read], "res": t_read, "t": t_read})
         hold_for(self, N, "vollstunden")
 
+        caption = swap_caption(self, caption, subtitle_text(N, "bedeutung"))
+        term = body_text(tr("Full-load hours", "Vollbenutzungsstunden"), font_size=LABEL_FONT_SIZE, color=TIME).move_to(np.array([READ_X, 0.12, 0.0]), aligned_edge=LEFT)
+        self.play(FadeIn(term), run_time=1.0)
+        self.wait(0.8)
+        self.play(Indicate(rect, color=P_WHITE, scale_factor=1.0), run_time=1.6)
+        hold_for(self, N, "bedeutung")
+
         caption = swap_caption(self, caption, subtitle_text(N, "bruchteil"))
         share = math_label(tr(rf"\approx {label_number(100 * t_vl / PROFILE_N)}\,\%\;\text{{of the year}}", rf"\approx {label_number(100 * t_vl / PROFILE_N)}\,\%\;\text{{des Jahres}}"),
-                           np.array([READ_X, 0.02, 0.0]), size=BODY_FONT_SIZE, color=TIME, edge="left")
+                           np.array([READ_X + 1.75, 0.55, 0.0]), size=BODY_FONT_SIZE, color=TIME, edge="left")
         self.play(FadeIn(share, shift=UP * 0.2), Indicate(rect, color=P_WHITE, scale_factor=1.0), run_time=1.6)
         hold_for(self, N, "bruchteil")
 
@@ -1253,7 +1269,7 @@ class Beat4_RichtigAuslegen(Scene):
         th_h = 1.6
         th = thermometer_glyph(bulb, height=th_h, color=P_RED, level=0.8)
         th["level"].add_updater(lambda m: m.set_value(0.8 - 0.4 * float(np.clip((demand() - cap.get_value()) / PEAK_F, 0.0, 1.0))))
-        soll_y = bulb[1] + 0.05 + (th_h - 0.12) * 0.8
+        soll_y = _liquid(th)
         soll = Line(np.array([bulb[0] - 0.16, soll_y, 0.0]), np.array([bulb[0] + 0.16, soll_y, 0.0]), color=P_GREEN, stroke_width=1.8)
         soll_lbl = math_label(rf"{label_number(THETA_I)}\,\mathrm{{°C}}", np.array([bulb[0] + 0.22, soll_y - 0.07, 0.0]),
                               size=LABEL_FONT_SIZE - 2, color=P_GREEN, edge="left")

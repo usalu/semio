@@ -119,7 +119,7 @@ def _surfaces_at(d_theta: float):
     return [(n, _ENVELOPE[n][0], _ENVELOPE[n][1], _GROUND_DELTA if n == "Boden" else d_theta, c) for n, c in _SURFACE_COLORS]
 
 
-def _eta_heat(gamma: float, a: float = 2.0) -> float:
+def eta_heat(gamma: float, a: float = 2.0) -> float:
     """🔋 Utilisation factor of the gains η = (1 − γᵃ) / (1 − γᵃ⁺¹) with γ = Q_g / Q_l (DIN V 4108-6, 6.5)."""
     return a / (a + 1.0) if abs(gamma - 1.0) < 1e-9 else (1.0 - gamma ** a) / (1.0 - gamma ** (a + 1.0))
 
@@ -143,7 +143,7 @@ PHI_V = V_NET * N_AIR * RHO_C * D_THETA
 BAR_UNIT = 3.0 / (sum(PHI_SURFACES) + PHI_WB + PHI_V)
 
 
-def _loss_kwh(d_theta: float) -> float:
+def loss_kwh(d_theta: float) -> float:
     """📉 Monthly losses Q_l = Q_T + Q_V in kWh."""
     phi = sum(u * a * d for _n, a, u, d, _c in _surfaces_at(d_theta)) + DU_WB * A_HUELLE * d_theta + V_NET * N_AIR * RHO_C * d_theta
     return phi * T_MONTH / 1000.0
@@ -152,23 +152,24 @@ def _loss_kwh(d_theta: float) -> float:
 A_WINDOW, G_VALUE, F_S = _ENVELOPE["Fenster"][0], _example.G_PERP, _example.F_S_WINTER
 F_C, F_F, F_W = _example.F_C_NONE, _example.F_F, _example.F_W
 I_S, I_S_JAN, I_S_JUL = 65.0, 26.0, 54.0
-Q_I_SPEC, A_NET = 5.0, 60.0
-Q_INTERN = Q_I_SPEC * A_NET * T_MONTH / 1000.0
+Q_I_SPEC, STOREYS, A_STOREY, DAYS = 45.0, 2, 80.0, 31.0
+A_NET = STOREYS * A_STOREY
+Q_INTERN = Q_I_SPEC * A_NET * DAYS / 1000.0
 
 
-def _solar_kwh(i_s: float) -> float:
+def solar_kwh(i_s: float) -> float:
     """☀️ Solar gains Q_S = A · I_s · g⊥ · F_S · F_C · F_F · F_W in kWh, every factor from the running example."""
     return A_WINDOW * G_VALUE * F_S * F_C * F_F * F_W * i_s
 
 
-Q_SOLAR = _solar_kwh(I_S)
-Q_L, Q_G = _loss_kwh(D_THETA_MONTH), Q_SOLAR + Q_INTERN
-ETA_H = _eta_heat(Q_G / Q_L)
+Q_SOLAR = solar_kwh(I_S)
+Q_L, Q_G = loss_kwh(D_THETA_MONTH), Q_SOLAR + Q_INTERN
+ETA_H = eta_heat(Q_G / Q_L)
 Q_USABLE = ETA_H * Q_G
-Q_L_JAN, Q_G_JAN = _loss_kwh(D_THETA_JAN), _solar_kwh(I_S_JAN) + Q_INTERN
-ETA_JAN = _eta_heat(Q_G_JAN / Q_L_JAN)
+Q_L_JAN, Q_G_JAN = loss_kwh(D_THETA_JAN), solar_kwh(I_S_JAN) + Q_INTERN
+ETA_JAN = eta_heat(Q_G_JAN / Q_L_JAN)
 Q_USABLE_JAN = ETA_JAN * Q_G_JAN
-Q_L_JUL, Q_G_JUL = _loss_kwh(D_THETA_JUL), _solar_kwh(I_S_JUL) + Q_INTERN
+Q_L_JUL, Q_G_JUL = loss_kwh(D_THETA_JUL), solar_kwh(I_S_JUL) + Q_INTERN
 ETA_C = _eta_cool(Q_G_JUL / Q_L_JUL)
 #endregion
 
@@ -484,17 +485,16 @@ def _thermo_pair(x: float, bottom: float, *, height: float = 1.5, gap: float = 0
                    body_text(tr("outside", "außen"), font_size=LABEL_FONT_SIZE, color=LOSS_BLUE))
     names[0].move_to(np.array([x, bottom - 0.33, 0.0]))
     names[1].move_to(np.array([x + gap, bottom - 0.33, 0.0]))
-    span = height - 0.12
 
     def top(t):
-        return bottom + 0.05 + span * float(np.clip(t["level"].get_value(), 0.0, 1.0))
+        return float(t["column"].get_top()[1])
 
     def d_theta():
         return 40.0 * (t_in["level"].get_value() - t_out["level"].get_value())
 
     arrow = always_redraw(lambda: dim_arrow(
-        np.array([x + gap / 2, top(t_out), 0.0]), np.array([x + gap / 2, top(t_out) + max(0.06, top(t_in) - top(t_out)), 0.0]),
-        color=P_BLUE))
+        np.array([x + gap / 2, top(t_out), 0.0]), np.array([x + gap / 2, top(t_in), 0.0]),
+        color=P_BLUE).set_opacity(float(np.clip((top(t_in) - top(t_out)) / 0.12, 0.0, 1.0))))
     return {"in": t_in, "out": t_out, "names": names, "arrow": arrow, "d_theta": d_theta, "x_mid": x + gap / 2,
             "static": VGroup(t_in["group"], t_out["group"], names), "top": top, "bottom": bottom}
 
@@ -699,8 +699,8 @@ class Beat2_Verlustseite(Scene):
          "Let us look at the loss side more closely. Behind it are the two paths from the videos on heating and ventilation.",
          "Sehen wir uns die Verlustseite genauer an. Hinter ihr stehen die beiden Wege aus den Videos zu Heizung und Lüftung."),
         ("transmission",
-         r"In transmission a heat flow $\Phi$ passes through every surface. Together they are the load $\dot{Q}_T$, and times time this becomes the energy $Q_T$.",
-         r"Bei der Transmission fließt durch jede Fläche ein Wärmestrom $\Phi$. Zusammen sind sie die Last $\dot{Q}_T$, und mal Zeit wird daraus die Energie $Q_T$."),
+         r"In transmission a heat flow $\dot{Q}$ passes through every surface. Together they are the load $\dot{Q}_T$, and times time this becomes the energy $Q_T$.",
+         r"Bei der Transmission fließt durch jede Fläche ein Wärmestrom $\dot{Q}$. Zusammen sind sie die Last $\dot{Q}_T$, und mal Zeit wird daraus die Energie $Q_T$."),
         ("u",
          "How much heat flows depends first on the $U$-value. It gives the watts per square metre and kelvin, for this wall it is $0.24$.",
          "Wie viel Wärme fließt, hängt zuerst vom $U$-Wert ab. Er nennt die Watt je Quadratmeter und Kelvin, bei dieser Wand sind es $0{,}24$."),
@@ -853,8 +853,8 @@ class Beat2_Verlustseite(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "dt"))
         th = _thermo_pair(-1.2, -0.85, height=2.4, gap=1.5)
         dth_read = math_readout(lambda: rf"\Delta\theta = {label_number(th['d_theta']())}\,\mathrm{{K}}",
-                                lambda: np.array([th["x_mid"] + 1.15, (th["top"](th["in"]) + th["top"](th["out"])) / 2, 0.0]),
-                                size=LABEL_FONT_SIZE, color=P_BLUE, edge="left")
+                                lambda: np.array([th["x_mid"], th["top"](th["in"]) + 0.14, 0.0]),
+                                size=LABEL_FONT_SIZE, color=P_BLUE, edge="center")
         ring_dt = highlight_param(it_t, "dt", color=P_BLUE)
         self.play(FadeOut(VGroup(sym_t, hl["Außenwand"], ex["frame"], ex_head)),
                   *[FadeOut(r) for r in ex["rows"]], in_place(stage.transition("demand.recap.loss.ring-a-to-dt", source=ring_a, target=ring_dt)), run_time=0.8)
@@ -884,7 +884,7 @@ class Beat2_Verlustseite(Scene):
             (lambda: rf"U = {label_number(u_s.get_value(), 2)}\,\mathrm{{W/(m^{{2}}K)}}", P_ORANGE),
             (lambda: rf"A = {label_number(a_s.get_value())}\,\mathrm{{m^{{2}}}}", P_CYAN),
             (lambda: rf"\Delta\theta = {label_number(d_s.get_value())}\,\mathrm{{K}}", P_BLUE),
-            (lambda: rf"\Phi = {label_number(u_s.get_value() * a_s.get_value() * d_s.get_value())}\,\mathrm{{W}}", P_WHITE),
+            (lambda: rf"\dot{{Q}} = {label_number(u_s.get_value() * a_s.get_value() * d_s.get_value())}\,\mathrm{{W}}", P_WHITE),
         ])
         heads = [body_text(tr({"Außenwand": "Exterior wall", "Dach": "Roof", "Fenster": "Windows", "Boden": "Floor"}[n], n), font_size=LABEL_FONT_SIZE, color=c).move_to(card["head_at"]) for n, _a, _u, _d, c in SURFACES]
         self.play(FadeOut(VGroup(clk["group"], t_card["frame"], t_head, ring_t)), *[FadeOut(r) for r in t_card["rows"]], run_time=0.5)
@@ -1056,7 +1056,7 @@ class Beat2_Verlustseite(Scene):
     @staticmethod
     def _load_chain():
         """🔗 From the heat flow of one surface to the energy of a month — three equal cards in the units W, W and kWh, joined by the sum over the surfaces and the product with the time."""
-        entries = ((tr("heat flow per surface", "Wärmestrom je Fläche"), r"\Phi\;\mathrm{in}\;\mathrm{W}"), (tr("load", "Last"), r"\dot{Q}_{T}\;\mathrm{in}\;\mathrm{W}"),
+        entries = ((tr("heat flow per surface", "Wärmestrom je Fläche"), r"\dot{Q}\;\mathrm{in}\;\mathrm{W}"), (tr("load", "Last"), r"\dot{Q}_{T}\;\mathrm{in}\;\mathrm{W}"),
                    (tr("energy", "Energie"), r"Q_{T}\;\mathrm{in}\;\mathrm{kWh}"))
         steps = [window_card(body_text(name, font_size=LABEL_FONT_SIZE, color=P_WHITE), math_label(sym, size=BODY_FONT_SIZE, color=LOSS_BLUE), color=LOSS_BLUE, width=3.6, height=0.84)
                  .move_to(np.array([3.2, y, 0.0])) for (name, sym), y in zip(entries, (1.9, 0.62, -0.66))]
@@ -1112,8 +1112,8 @@ class Beat3_Gewinnseite(Scene):
          "Overhangs and neighbouring buildings take sun away as well. That is what the shading factor $F_S$ stands for, $0.8$ as in the heating video.",
          "Auch Überhänge und Nachbargebäude nehmen uns Sonne weg. Dafür steht der Verschattungsfaktor $F_S$, wie im Heizungsvideo $0{,}8$."),
         ("weitere",
-         "From there we also take the other factors: sun protection $F_C = 1$, frame share $F_F = 0.70$ and oblique incidence $F_W = 0.90$.",
-         "Von dort übernehmen wir auch die übrigen Faktoren: Sonnenschutz $F_C = 1$, Rahmenanteil $F_F = 0{,}70$ und schräger Einfall $F_W = 0{,}90$."),
+         "Then there are sun protection $F_C = 1$, the reduction factor for the frame $F_F = 0.70$ and oblique incidence $F_W = 0.90$.",
+         "Dazu kommen der Sonnenschutz $F_C = 1$, der Abminderungsfaktor für den Rahmen $F_F = 0{,}70$ und der schräge Einfall $F_W = 0{,}90$."),
         ("solar_block",
          r"If we multiply everything, we get the solar heat gain $Q_S$ for the month, $590\;\mathrm{kWh}$.",
          r"Multiplizieren wir alles miteinander, erhalten wir für den Monat den solaren Wärmegewinn $Q_S$ von $590\;\mathrm{kWh}$."),
@@ -1121,14 +1121,14 @@ class Beat3_Gewinnseite(Scene):
          "Then there are the internal gains $Q_i$. Their heat is given off by people, devices and lighting in the house.",
          "Dazu kommen die internen Gewinne $Q_i$. Die Wärme dafür geben Personen, Geräte und Beleuchtung im Haus ab."),
         ("q_i",
-         r"For residential use DIN V 4108-6 sets a flat value of $q_i = 5\;\mathrm{W/m^2}$ for this.",
-         r"Für Wohnnutzung setzt DIN V 4108 Teil 6 dafür pauschal $q_i = 5\;\mathrm{W/m^2}$ an."),
+         r"For a single-family house DIN TS 18599 part 10 sets a flat value of $q_i = 45\;\mathrm{Wh/(m^2\,d)}$ for this.",
+         r"Für ein Einfamilienhaus setzt DIN TS 18599 Teil 10 dafür pauschal $q_i = 45\;\mathrm{Wh/(m^2\,d)}$ an."),
         ("a_n",
-         r"These 5 watts apply to every square metre of useful area $A_N$, and here we have $60\;\mathrm{m^2}$ of it.",
-         r"Diese 5 Watt gelten für jeden Quadratmeter Nutzfläche $A_N$, und davon haben wir hier $60\;\mathrm{m^2}$."),
+         r"They apply to every square metre of useful area $A_N$. Our house has two storeys of $80\;\mathrm{m^2}$ each, together $160\;\mathrm{m^2}$.",
+         r"Sie gelten für jeden Quadratmeter Nutzfläche $A_N$. Unser Haus hat zwei Geschosse, jedes misst $80\;\mathrm{m^2}$, zusammen also $160\;\mathrm{m^2}$."),
         ("t_i",
-         r"Over the $744\;\mathrm{h}$ of the month this heat adds up until we reach $Q_i = 223\;\mathrm{kWh}$. With that the second block of the gains is in place too.",
-         r"Über die $744\;\mathrm{h}$ des Monats sammelt sich diese Wärme an, bis wir bei $Q_i = 223\;\mathrm{kWh}$ sind. Damit steht auch der zweite Block der Gewinne."),
+         r"Over the 31 days of the month this heat adds up until we reach $Q_i = 223\;\mathrm{kWh}$. With that the second block of the gains is in place too.",
+         r"Über die 31 Tage des Monats sammelt sich diese Wärme an, bis wir bei $Q_i = 223\;\mathrm{kWh}$ sind. Damit steht auch der zweite Block der Gewinne."),
         ("eta",
          "Both blocks together are our gains. But not every free kilowatt-hour actually helps us.",
          "Beide Blöcke zusammen sind unsere Gewinne. Doch nicht jede freie Kilowattstunde hilft uns auch."),
@@ -1155,7 +1155,7 @@ class Beat3_Gewinnseite(Scene):
         stage = _morph.stage(self, TRANSITIONS)
 
         subtitle = section_heading(tr("The gain side & the utilisation factor", "Die Gewinnseite & der Ausnutzungsgrad"))
-        din = _din_ref(_references.cite(("din-v-4108-6", "gewinne")), subtitle)
+        din = _din_ref(_references.cite(("din-v-4108-6", "gewinne"), ("din-ts-18599-10", "intern")), subtitle)
         self.play(FadeIn(subtitle), FadeIn(din), run_time=BEAT_SUBTITLE_FADE)
 
         caption = caption_bar(subtitle_text(self.NARRATION, "intro"))
@@ -1269,7 +1269,7 @@ class Beat3_Gewinnseite(Scene):
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "weitere"))
         self.play(FadeOut(fs_g["static"]), FadeOut(ring_f), *shaded_sun(1.2), run_time=1.2)
-        for lead, factor, value in ((2.6, 9, 15), (0.8, 11, 16), (1.6, 13, 17)):
+        for lead, factor, value in ((0.6, 9, 15), (2.8, 11, 16), (2.0, 13, 17)):
             self.play(*shaded_sun(lead), run_time=lead)
             self.play(*_terms(row_s, factor, factor + 2), *_terms(row_s, value, value + 1), *shaded_sun(0.8), run_time=0.8)
         hold_for(self, self.NARRATION, "weitere", during=shaded_sun)
@@ -1284,9 +1284,9 @@ class Beat3_Gewinnseite(Scene):
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "intern"))
         an_t, t_t, qi_t = [ValueTracker(0.0) for _ in range(3)]
         i_card = _card("", INT_ORANGE, [
-            (lambda: rf"q_{{i}} = {label_number(Q_I_SPEC)}\,\mathrm{{W/m^{{2}}}}", P_ORANGE),
+            (lambda: rf"q_{{i}} = {label_number(Q_I_SPEC)}\,\mathrm{{Wh/(m^{{2}}\,d)}}", P_ORANGE),
             (lambda: rf"A_{{N}} = {label_number(an_t.get_value())}\,\mathrm{{m^{{2}}}}", P_CYAN),
-            (lambda: rf"t = {label_number(t_t.get_value())}\,\mathrm{{h}}", P_PRIMARY),
+            (lambda: rf"t = {label_number(t_t.get_value())}\,\mathrm{{d}}", P_PRIMARY),
             (lambda: rf"Q_{{i}} = {label_number(qi_t.get_value())}\,\mathrm{{kWh}}", INT_ORANGE),
         ], top=1.85)
         floor_tops = (H["floor_y"], float(H["hs"]["level_1"].get_top()[1]))
@@ -1299,11 +1299,12 @@ class Beat3_Gewinnseite(Scene):
                                             .move_to(np.array([span_x0 + (i + 0.5) * (span_x1 - span_x0) / count, top + 0.03, 0.0])) for i in range(count)])
         floors = VGroup(*[tiles(top, P_CYAN) for top in floor_tops]).set_z_index(-0.5)
         one = floors[0][1].copy().set_fill(INT_ORANGE)
-        one_tag = math_label(rf"{label_number(Q_I_SPEC)}\,\mathrm{{W}}", np.array([float(one.get_center()[0]) + 0.05, floor_tops[0] + 0.3, 0.0]), size=LABEL_FONT_SIZE, color=INT_ORANGE)
+        one_tag = math_label(rf"{label_number(Q_I_SPEC)}\,\mathrm{{Wh}}", np.array([float(one.get_center()[0]) + 0.05, floor_tops[0] + 0.3, 0.0]), size=LABEL_FONT_SIZE, color=INT_ORANGE)
+        storey_tags = VGroup(*[math_label(rf"{label_number(A_STOREY)}\,\mathrm{{m^{{2}}}}", np.array([span_x1 + 0.32, top + 0.06, 0.0]), size=LABEL_FONT_SIZE, color=P_CYAN, edge="left") for top in floor_tops])
         heat_pack = VGroup(*[band(top, 0.12, INT_ORANGE, 0.9) for top in floor_tops]).set_z_index(-0.5)
         landings = [(np.array(src, dtype=float), top) for sources, top in zip((G["ground_sources"], G["upper_sources"]), floor_tops) for src in sources]
         spread = lambda: self._heat_spread([[src[0] for src in sources] for sources in (G["ground_sources"], G["upper_sources"])], floor_tops, span_x0, span_x1,
-                                           t_t.get_value() / T_MONTH)
+                                           t_t.get_value() / DAYS)
         intern_block = block(x_gain, 0.0, Q_INTERN, INT_ORANGE)
         row_i, box_i, it_i = math_panel([
             ("qi", r"Q_{i}", INT_ORANGE), (None, "=", P_WHITE),
@@ -1334,15 +1335,16 @@ class Beat3_Gewinnseite(Scene):
         self.play(in_place(stage.transition("demand.recap.gain.ring-q-to-an", source=ring_q, target=ring_an)), FadeOut(one), FadeOut(one_tag), *_terms(row_i, 3, 5), run_time=1.6)
         self.wait(1.4)
         self.add(i_card["rows"][1])
-        self.play(LaggedStart(*[FadeIn(tile) for floor in floors for tile in floor], lag_ratio=0.25), an_t.animate.set_value(A_NET), run_time=2.4)
+        for k, (floor, tag) in enumerate(zip(floors, storey_tags), start=1):
+            self.play(LaggedStart(*[FadeIn(tile) for tile in floor], lag_ratio=0.25), FadeIn(tag), an_t.animate.set_value(k * A_STOREY), run_time=1.6)
         hold_for(self, self.NARRATION, "a_n")
 
         caption = swap_caption(self, caption, subtitle_text(self.NARRATION, "t_i"))
-        self.play(in_place(stage.transition("demand.recap.gain.ring-an-to-t", source=ring_an, target=ring_t)), FadeOut(floors), *_terms(row_i, 5, 8), run_time=1.6)
+        self.play(in_place(stage.transition("demand.recap.gain.ring-an-to-t", source=ring_an, target=ring_t)), FadeOut(floors), FadeOut(storey_tags), *_terms(row_i, 5, 8), run_time=1.6)
         self.add(i_card["rows"][2], i_card["rows"][3])
         growing = always_redraw(spread)
         self.add(growing)
-        self.play(t_t.animate.set_value(T_MONTH), qi_t.animate.set_value(Q_INTERN), self._heat_rain(landings, 4.2), run_time=4.2, rate_func=linear)
+        self.play(t_t.animate.set_value(DAYS), qi_t.animate.set_value(Q_INTERN), self._heat_rain(landings, 4.2), run_time=4.2, rate_func=linear)
         self.remove(growing)
         self.add(heat_pack)
         self.play(FadeOut(ring_t), run_time=0.8)
@@ -1481,8 +1483,8 @@ class Beat3_Gewinnseite(Scene):
                        *[math_label(label_number(e, 1), at(0.0, e) + LEFT * 0.3 + DOWN * 0.07, size=LABEL_FONT_SIZE - 2, color=P_WHITE) for e in (0.5, 1.0)])
         names = VGroup(math_label(r"\gamma", at(2.0, 0.0) + RIGHT * 0.22, size=BODY_FONT_SIZE, color=P_WHITE), math_label(r"\eta", at(0.0, 1.1) + LEFT * 0.28, size=BODY_FONT_SIZE, color=ETA_GREEN))
         xs = np.linspace(0.001, 2.0, 90)
-        curve = VMobject(color=ETA_GREEN, stroke_width=3.5).set_points_as_corners([at(x, _eta_heat(x)) for x in xs])
-        dot = always_redraw(lambda: Dot(at(gamma.get_value(), _eta_heat(gamma.get_value())), radius=0.08, color=P_WHITE))
+        curve = VMobject(color=ETA_GREEN, stroke_width=3.5).set_points_as_corners([at(x, eta_heat(x)) for x in xs])
+        dot = always_redraw(lambda: Dot(at(gamma.get_value(), eta_heat(gamma.get_value())), radius=0.08, color=P_WHITE))
         g_end = Q_G / Q_L
         guides = VGroup(DashedLine(at(g_end, 0.0), at(g_end, ETA_H), color=P_WHITE, stroke_width=1.8, stroke_opacity=0.7),
                         DashedLine(at(g_end, ETA_H), at(0.0, ETA_H), color=ETA_GREEN, stroke_width=1.8, stroke_opacity=0.9))
@@ -1509,8 +1511,8 @@ class Beat4_WinterUndSommer(Scene):
          "A gap remains between the two pans, and this gap is the heating demand $Q_h$.",
          "Zwischen den beiden Schalen bleibt eine Lücke, und diese Lücke ist der Heizwärmebedarf $Q_h$."),
         ("juli",
-         r"In July the picture tips over: the sun is high, and the temperature difference $\Delta\theta$ shrinks to $6\;\mathrm{K}$.",
-         r"Im Juli kippt das Bild: Die Sonne steht hoch, und die Temperaturdifferenz $\Delta\theta$ schrumpft auf $6\;\mathrm{K}$."),
+         r"In July the picture tips over: the sun is high, and between $20\,\mathrm{°C}$ outside and $26\,\mathrm{°C}$ in the room there are only $\Delta\theta = 6\;\mathrm{K}$.",
+         r"Im Juli kippt das Bild: Die Sonne steht hoch, und zwischen $20\,\mathrm{°C}$ draußen und $26\,\mathrm{°C}$ im Raum liegen nur $\Delta\theta = 6\;\mathrm{K}$."),
         ("juli_schalen",
          r"With it the losses shrink as well, and they count only with $\eta_c$ of about $0.53$. Sun and internal loads, however, supply more heat.",
          r"Damit schrumpfen auch die Verluste, und sie zählen nur mit $\eta_c$ von rund $0{,}53$. Sonne und interne Lasten liefern dagegen mehr Wärme."),
@@ -1519,7 +1521,7 @@ class Beat4_WinterUndSommer(Scene):
          r"Nun sind die Gewinne größer als die nutzbaren Verluste $\eta_c \cdot Q_l$. Die Lücke öffnet sich deshalb auf der anderen Seite."),
         ("juli_kuehlen",
          r"This surplus is what we have to remove. It is called cooling demand, $Q_c = Q_g - \eta_c \cdot Q_l$.",
-         r"Diesen Überschuss müssen wir abführen. Er heißt Kühlbedarf, $Q_c = Q_g - \eta_c \cdot Q_l$."),
+         r"Diesen Überschuss müssen wir abführen. Er heißt Kältebedarf, $Q_c = Q_g - \eta_c \cdot Q_l$."),
         ("beide",
          "Building and physics are the same in both cases, only the sign is reversed.",
          "Gebäude und Physik sind in beiden Fällen gleich, nur das Vorzeichen kehrt sich um."),
@@ -1637,7 +1639,7 @@ class Beat4_WinterUndSommer(Scene):
         season_chip = body_text(tr("January", "Januar"), font_size=BODY_FONT_SIZE, color=LOSS_BLUE).move_to(card["head_at"])
         season_chip_j = body_text(tr("July", "Juli"), font_size=BODY_FONT_SIZE, color=P_RED).move_to(card["head_at"])
         result_chip = chip(tr("Heating demand", "Heizwärmebedarf"), DEMAND_RED).move_to(np.array([4.95, -0.85, 0.0]))
-        result_chip_k = chip(tr("Cooling demand", "Kühlbedarf"), DEMAND_RED).move_to(result_chip)
+        result_chip_k = chip(tr("Cooling demand", "Kältebedarf"), DEMAND_RED).move_to(result_chip)
         eta_g = _gauge(r"\eta", ETA_GREEN, np.array([4.75, -0.1, 0.0]), eta_t)
         eta_c_tag = math_label(r"\eta_{c}", size=BODY_FONT_SIZE, color=ETA_GREEN).next_to(eta_g["track"], LEFT, buff=0.14)
 

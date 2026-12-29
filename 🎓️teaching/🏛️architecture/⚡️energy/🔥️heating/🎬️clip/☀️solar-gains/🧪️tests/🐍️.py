@@ -324,6 +324,16 @@ class SolarPhysicsTest(unittest.TestCase):
         mass = float(np.prod([solar.SLAB_L, solar.SLAB_B, solar.SLAB_D, solar.RHO_BETON]))
         self.assertAlmostEqual(mass, case["massKg"], places=6)
         self.assertAlmostEqual(mass * solar.C_BETON * solar.DT_SLAB / 1e6, case["heatMJ"], places=6)
+        self.assertEqual(solar.SLAB_D, case["activeDepthM"])
+        self.assertEqual(round(case["heatMJ"] / 3.6, 1), case["shownKwh"])
+
+    def test_storing_layer_is_drawn_at_its_true_depth_under_the_floor(self):
+        scene, depth = self.solar._factor_section(), CASES["storage"]["activeDepthM"]
+        x0, x1, y0, y1 = scene["storing"]
+        self.assertAlmostEqual((y1 - y0) / self.solar.B8_S, depth, places=6)
+        self.assertAlmostEqual(y1, scene["slab"][3], places=6)
+        self.assertGreater(y0, scene["slab"][2])
+        self.assertEqual((x0, x1), scene["room"][:2])
 
     def test_every_beat_is_defined(self):
         for name in CASES["physics"]["beats"]:

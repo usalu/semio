@@ -61,7 +61,7 @@
       "FadeOut(intro)",
       "_wipe(self, track, bar, chain, axis, heads)",
       "FadeOut(chart), FadeOut(row), FadeOut(box)",
-      "das Produkt aus seiner Masse $m$, der Wärmekapazität $c$ und dem Temperaturanstieg $\\Delta\\theta$"
+      "Masse $m$ mal Wärmekapazität $c$ mal Temperaturanstieg $\\Delta\\theta$"
     ],
     "forbidden": [
       "stage.transition(\"heating.solar-gains.main.tokens-into-formula\"",
@@ -106,9 +106,11 @@
     "nightHour": 23.0
   },
   "storage": {
-    "description": "Heat stored in the concrete floor of the example room for a rise of 2 K.",
-    "massKg": 9600.0,
-    "heatMJ": 19.2
+    "description": "Heat stored in one day in the top 10 cm of the 20 m² concrete floor for a rise of 2 K, as in the physics video.",
+    "activeDepthM": 0.1,
+    "massKg": 4800.0,
+    "heatMJ": 9.6,
+    "shownKwh": 2.7
   },
   "physics": {
     "lossW": {

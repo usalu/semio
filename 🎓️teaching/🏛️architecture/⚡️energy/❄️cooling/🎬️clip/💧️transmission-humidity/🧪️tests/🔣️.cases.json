@@ -8,9 +8,15 @@
       "plate heat exchanger",
       "dew point",
       "Plattenwärmetauscher",
-      "Taupunkt"
+      "Taupunkt",
+      "Mit $26\\,\\mathrm{°C}$ ist die Abluft wärmer als der Taupunkt, nichts kondensiert",
+      "kennen wir aus dem Lüftungsvideo",
+      "also die Last $\\dot{Q}_{\\mathrm{T}}$ am Raum"
     ],
     "forbid": [
+      "\\Phi",
+      "folgen dazu in Kapitel 4",
+      "tauscht Kondensation",
       "recovers only the sensible",
       "holt nur den sensiblen",
       "Plate exchanger",
@@ -33,7 +39,8 @@
     "deltaTheta": 6.0,
     "deltaThetaEq": 10.0,
     "wallU": 0.24,
-    "roofSurface": 60.8,
+    "roofSurface": 64.616,
+    "roofNoonWM2": 906,
     "dewPoint": 20.3,
     "afterHx": 27.2,
     "sumVentilation": 1260,

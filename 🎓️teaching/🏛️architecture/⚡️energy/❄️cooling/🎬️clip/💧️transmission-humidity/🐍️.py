@@ -147,7 +147,8 @@ W_SENS_WRG = round(Q_SENS * (1.0 - ETA_WRG), -1)
 
 THETA_I, THETA_E = 26.0, 32.0
 THETA_EQ = THETA_I + D_THETA_EQ
-ABSORPTION, IRRADIANCE, H_EXTERNAL = 0.9, 800.0, 25.0
+_solar = importlib.import_module("🎓️teaching.🏛️architecture.⚡️energy.❄️cooling.🎬️clip.☀️solar-radiation.🐍️")
+ABSORPTION, IRRADIANCE, H_EXTERNAL = 0.9, _solar.clear_day_peak("roof")[1], 25.0
 THETA_ROOF = THETA_E + ABSORPTION * IRRADIANCE / H_EXTERNAL
 PRESSURE_KPA = 101.325
 WALL_BUILDUP = (("plaster", 0.015, 0.70), ("masonry", 0.175, 0.50), ("insulation", None, 0.035), ("render", 0.020, 0.87))
@@ -453,8 +454,8 @@ class Beat1_TransmissionOpaque(Scene):
          "A dark roof shows this: under the midday sun it absorbs radiation, and its outer surface heats up.",
          "Das zeigt ein dunkles Dach: Unter der Mittagssonne absorbiert es Strahlung, und seine Außenfläche heizt sich auf."),
         ("formula",
-         r"The heat flow $\Phi$ through the opaque envelope, as a load on the room $\dot{Q}_{\mathrm{T}}$, is the product of $U$, $A$ and $\Delta\theta_{\mathrm{eq}}$, in watts.",
-         r"Der Wärmestrom $\Phi$ durch die opake Hülle, als Last am Raum $\dot{Q}_{\mathrm{T}}$, ist das Produkt aus $U$, $A$ und $\Delta\theta_{\mathrm{eq}}$, in Watt."),
+         r"The heat flow through the opaque envelope, that is the load $\dot{Q}_{\mathrm{T}}$ on the room, is the product of $U$, $A$ and $\Delta\theta_{\mathrm{eq}}$, in watts.",
+         r"Der Wärmestrom durch die opake Hülle, also die Last $\dot{Q}_{\mathrm{T}}$ am Raum, ist das Produkt aus $U$, $A$ und $\Delta\theta_{\mathrm{eq}}$, in Watt."),
         ("u",
          r"$U$ is the thermal transmittance in $\mathrm{W/(m^2K)}$. The lower it is, the smaller the heat flow inwards on the design day.",
          r"$U$ ist der Wärmedurchgangskoeffizient in $\mathrm{W/(m^2K)}$. Je niedriger er ist, desto kleiner ist am Auslegungstag der Wärmestrom nach innen."),
@@ -716,11 +717,11 @@ class Beat3_LueftungslastImSommer(Scene):
          r"Both parts give the ventilation load $\dot{Q}_{\mathrm{V}}$ of about $1260\,\mathrm{W}$, almost twice as much as $\dot{Q}_{\mathrm{T}}$ with $680\,\mathrm{W}$. Together this is $1940\,\mathrm{W}$.",
          r"Beide Anteile ergeben die Lüftungslast $\dot{Q}_{\mathrm{V}}$ mit rund $1260\,\mathrm{W}$, fast doppelt so viel wie $\dot{Q}_{\mathrm{T}}$ mit $680\,\mathrm{W}$. Zusammen sind es $1940\,\mathrm{W}$."),
         ("close",
-         "A plate heat exchanger recovers part of it, mainly sensible heat. At the dew point it also exchanges latent heat through condensation.",
-         "Einen Teil holt ein Plattenwärmetauscher zurück, vor allem sensible Wärme. Am Taupunkt tauscht Kondensation auch latente Wärme."),
+         r"A plate heat exchanger lowers only the sensible part: at $26\,\mathrm{°C}$ the extract air is warmer than the dew point, nothing condenses.",
+         r"Ein Plattenwärmetauscher mindert nur den sensiblen Teil: Mit $26\,\mathrm{°C}$ ist die Abluft wärmer als der Taupunkt, nichts kondensiert."),
         ("windows",
-         "Window, cross and night ventilation follow on this in chapter 4.",
-         "Die Fensterlüftung, die Querlüftung und die Nachtlüftung folgen dazu in Kapitel 4."),
+         "We know window, cross and night ventilation from the ventilation video.",
+         "Die Fensterlüftung, die Querlüftung und die Nachtlüftung kennen wir aus dem Lüftungsvideo."),
     ]
     TOPIC_ENDS = ("sum", "close")
 
@@ -799,6 +800,7 @@ class Beat3_LueftungslastImSommer(Scene):
         dew = Dot(_psy(X_E, THETA_DEW), radius=0.08, color=P_BLUE)
         dew_tag = _tag(tr("dew point", "Taupunkt"), P_BLUE, (0.85, _psy(X_E, THETA_DEW)[1] + 0.4), [_psy(X_E, THETA_DEW)])
         dew_val = math_label(rf"\tau = {label_number(THETA_DEW, 1)}\,\mathrm{{°C}}", np.array([0.85, _psy(X_E, THETA_DEW)[1] + 0.01, 0.0]), size=LABEL_FONT_SIZE - 1, color=P_BLUE, edge="center")
+        extract_line = DashedLine(pt_r + RIGHT * 0.12, pt_s, color=P_CYAN, stroke_width=2, dash_length=0.07)
         wrg_to = _psy(X_E, THETA_WRG)
         arrow_wrg = Arrow(pt_e + DOWN * 0.1, wrg_to, buff=0, color=P_ORANGE, stroke_width=4, max_tip_length_to_length_ratio=0.2, tip_length=0.14)
         wrg_val = math_label(rf"{label_number(THETA_WRG, 1)}\,\mathrm{{°C}}", wrg_to + np.array([0.15, 0.0, 0.0]), size=LABEL_FONT_SIZE - 1, color=P_ORANGE, edge="left")
@@ -889,7 +891,7 @@ class Beat3_LueftungslastImSommer(Scene):
         #region recovery and window strategies
         caption = swap_caption(self, caption, subtitle_text(N, "close"))
         chip_wrg = _back_chip(tr("← Ventilation · Chapter 5:", "← Lüftung · Kapitel 5:"), r"\eta_{\mathrm{WRG}}")
-        chip_win = _back_chip(tr("Ventilation video · Chapter 4", "Video Lüftung · Kapitel 4"))
+        chip_win = _back_chip(tr("← Ventilation · Chapter 4", "← Lüftung · Kapitel 4"))
         paths = VGroup(*[window_chip(body_text(name, font_size=BODY_FONT_SIZE, color=AIR), color=AIR) for name in (tr("Window ventilation", "Fensterlüftung"), tr("Cross ventilation", "Querlüftung"), tr("Night ventilation", "Nachtlüftung"))])
         widest, tallest = max(p[0].width for p in paths), max(p[0].height for p in paths)
         for i, p in enumerate(paths):
@@ -906,14 +908,15 @@ class Beat3_LueftungslastImSommer(Scene):
         self.play(FadeIn(chart_wrg), FadeIn(chip_wrg), FadeIn(exchanger["group"]), run_time=0.6)
         _until(self, 2.0, exchange)
         self.play(_ramp(t_s, W_SENS_WRG), Create(arrow_wrg), FadeIn(wrg_val), *exchange(2.0), run_time=2.0)
-        _until(self, 4.3, exchange)
+        self.play(Create(extract_line), Flash(pt_r, color=P_CYAN, line_length=0.12, flash_radius=0.16), *exchange(0.8), run_time=0.8)
+        _until(self, 5.2, exchange)
         self.play(FadeIn(dew), FadeIn(dew_tag), FadeIn(dew_val), *exchange(1.2), run_time=1.2)
         hold_for(self, N, "close", during=exchange)
         caption = swap_caption(self, caption, subtitle_text(N, "windows"))
         spent = [bar, read_op, sub_op, read_s, read_l]
         for m in spent:
             m.clear_updaters()
-        self.play(*[FadeOut(m) for m in (*spent, chart_wrg, arrow_wrg, wrg_val, dew, dew_tag, dew_val, chip_wrg, sum_row, sum_box, exchanger["group"])], run_time=0.4)
+        self.play(*[FadeOut(m) for m in (*spent, chart_wrg, extract_line, arrow_wrg, wrg_val, dew, dew_tag, dew_val, chip_wrg, sum_row, sum_box, exchanger["group"])], run_time=0.4)
         self.play(FadeIn(house_view), FadeIn(paths[0]), run_time=0.8)
         for second, mob in ((1.3, paths[1]), (2.3, paths[2]), (3.4, chip_win)):
             _until(self, second, air)
