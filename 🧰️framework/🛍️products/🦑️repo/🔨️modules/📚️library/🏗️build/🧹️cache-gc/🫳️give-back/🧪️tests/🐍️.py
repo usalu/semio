@@ -27,9 +27,19 @@ def verdict(row):
     return "backed-off" if row["backedOff"] else "due"
 
 
+def kick(row):
+    if not row["effective"]:
+        return "ineffective"
+    slack=max(0,row["beforeBytes"]-row["usedBytes"])
+    return "meagre" if row["givenBytes"]*100<slack*rule["meagreReturnPercent"] else "reset"
+
+
 def choice(rows):
     found=[(row["facts"]["inside"]["usedBytes"]-row["facts"]["allocatedBytes"],row["partition"]) for row in rows if verdict(row)=="due"]
     return min(found)[1] if found else None
 
 
+if sys.argv[1:]==["kicks"]:
+    print(json.dumps([kick(row) for row in data["kicks"]]))
+    sys.exit()
 print(json.dumps([{"choice":choice(case["rows"]),"verdicts":[verdict(row) for row in case["rows"]]} for case in data["cases"]]))

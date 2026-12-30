@@ -106,5 +106,6 @@ self.addEventListener("fetch", event => {
   try { path = decodeURIComponent(url.pathname.slice(BASE.pathname.length)); } catch { return; }
   if (path === "semio-release.json") return event.respondWith(Response.json(RELEASE));
   const file = FILES.get(path === "" ? "index.html" : path);
-  if (file) event.respondWith(answered(event.request, file));
+  if (file) return event.respondWith(answered(event.request, file));
+  if (event.request.mode === "navigate") event.respondWith(fetch(event.request).catch(() => served(FILES.get("404.html"))));
 });

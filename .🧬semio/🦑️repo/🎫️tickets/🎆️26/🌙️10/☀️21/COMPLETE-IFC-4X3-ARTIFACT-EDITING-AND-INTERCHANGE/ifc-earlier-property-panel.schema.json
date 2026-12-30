@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "productA",
+    "productB",
+    "revision",
+    "rows",
+    "newValue"
+  ],
+  "properties": {
+    "productA": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "productB": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "set",
+          "property",
+          "setName",
+          "name",
+          "value",
+          "editable",
+          "ownership"
+        ],
+        "properties": {
+          "set": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "property": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "setName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "label"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "unset",
+                      "unsupported"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "type",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "scalar"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "ownership": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "relation"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "occurrence"
+                  },
+                  "relation": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "type"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "type"
+                  },
+                  "type": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  },
+                  "viaRelation": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "type": "object",
+              "required": [
+                "ownership"
+              ],
+              "properties": {
+                "ownership": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "type"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "type": "object",
+              "properties": {
+                "editable": {
+                  "const": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "newValue": {
+      "type": "string"
+    }
+  }
+}

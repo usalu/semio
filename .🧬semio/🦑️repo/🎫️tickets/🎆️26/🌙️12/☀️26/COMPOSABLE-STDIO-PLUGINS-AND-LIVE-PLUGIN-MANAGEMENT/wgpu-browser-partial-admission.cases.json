@@ -1,0 +1,64 @@
+[
+  {
+    "name": "faulted selected root does not retain a newly staged prerequisite needed by a healthy root",
+    "selected": [
+      "faulted",
+      "healthy"
+    ],
+    "staged": [
+      "healthy",
+      "shared"
+    ],
+    "failed": [
+      "faulted"
+    ],
+    "disabledStore": [],
+    "dependencies": {
+      "faulted": [
+        "shared"
+      ],
+      "healthy": [
+        "shared"
+      ],
+      "shared": []
+    },
+    "expectedPublished": [
+      "healthy",
+      "shared"
+    ],
+    "expectedHeld": [
+      "faulted"
+    ]
+  },
+  {
+    "name": "disabled Store prerequisite holds its dependent but not an independent selected branch",
+    "selected": [
+      "dependent",
+      "independent",
+      "disabled"
+    ],
+    "staged": [
+      "dependent",
+      "independent",
+      "disabled"
+    ],
+    "failed": [],
+    "disabledStore": [
+      "disabled"
+    ],
+    "dependencies": {
+      "dependent": [
+        "disabled"
+      ],
+      "independent": [],
+      "disabled": []
+    },
+    "expectedPublished": [
+      "independent"
+    ],
+    "expectedHeld": [
+      "dependent",
+      "disabled"
+    ]
+  }
+]

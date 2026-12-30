@@ -1,0 +1,11 @@
+{
+  "pose": {"position": [18, 12, 9], "target": [3, 5, 1]},
+  "meshes": [{"id": "energy-surface-1"}],
+  "cases": [
+    {"name": "model canvas", "width": 640, "height": 480, "geometry": true, "coincident": false, "fault": false, "ready": true},
+    {"name": "empty canvas", "width": 640, "height": 480, "geometry": false, "coincident": false, "fault": false, "ready": false},
+    {"name": "hidden canvas", "width": 0, "height": 480, "geometry": true, "coincident": false, "fault": false, "ready": false},
+    {"name": "invalid camera", "width": 640, "height": 480, "geometry": true, "coincident": true, "fault": false, "ready": false},
+    {"name": "GPU fault", "width": 640, "height": 480, "geometry": true, "coincident": false, "fault": true, "ready": false}
+  ]
+}

@@ -5,7 +5,7 @@ use semio_ui_locale::LocalizedLabel;
 
 pub const ID: &str = "base-icon";
 pub fn label() -> LocalizedLabel {
-    LocalizedLabel::native("Default Base Icon", "Standard-Basissymbol")
+    LocalizedLabel::native("Base model", "Basismodell")
 }
 pub const ICON: &str = "file";
 pub const PRIMARY_TEXT: &str = include_str!("../../🖼️assets/🎬️demo/🗣️.dsl.semio");

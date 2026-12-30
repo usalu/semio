@@ -58,9 +58,12 @@ fn shooting_semantic_panels_match_the_json_oracle() {
         let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(row["locale"].as_str().expect("locale")));
         let node = render(&snapshot, &cfg, labels, &semio_plugin::TreeWindows::unhosted(), &ShootingTransient::default()).expect("shot inspector");
         let fields = &node.children[0].children;
-        let bindings: Vec<serde_json::Value> = [0, 3, 4].into_iter().map(|i| serde_json::to_value(&fields[i].children[0].bindings[0]).expect("independent binding oracle")).collect();
-        for (section, key) in [(1, "projectionFields"), (4, "drawingFields")] {
-            let actual: Vec<_> = node.children[section].children.iter().map(|row| {
+        let bindings: Vec<serde_json::Value> = [0, 7, 8].into_iter().map(|i| serde_json::to_value(&fields[i].children[0].bindings[0]).expect("independent binding oracle")).collect();
+        let mut manual = snapshot.clone();
+        manual.shots.iter_mut().for_each(|shot| shot.auto_fit = Some(false));
+        let manual = render(&manual, &cfg, labels, &semio_plugin::TreeWindows::unhosted(), &ShootingTransient::default()).expect("manually framed inspector");
+        for (source, section, key) in [(&node, 1, "framedProjectionFields"), (&manual, 1, "projectionFields"), (&node, 4, "drawingFields")] {
+            let actual: Vec<_> = source.children[section].children.iter().filter(|row| !row.children.is_empty()).map(|row| {
                 let binding = serde_json::to_value(&row.children[0].bindings[0]).expect("field action");
                 assert_eq!(binding["args"]["shotIds"][0], snapshot.active_shot_id);
                 let field = &binding["args"]["field"];
@@ -88,7 +91,7 @@ fn shooting_semantic_panels_match_the_json_oracle() {
             assert_eq!(binding["trigger"], "commit");
         }
     }
-    for node in [crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &ShootingTransient::default(), &[]).expect("editor scene"), crate::viewer::shooting::modes::view::windows::scene::render(&snapshot, semio_ui_locale::Locale::En).expect("viewer scene")] {
+    for node in [crate::editor::shooting::modes::edit::windows::scene::render(&snapshot, &cfg, "select", semio_ui_locale::Locale::En, &ShootingTransient::default(), &[]).expect("editor scene"), crate::viewer::shooting::modes::view::windows::scene::render(&snapshot, crate::active_shot(&snapshot), semio_ui_locale::Locale::En).expect("viewer scene")] {
         let scene: semio_plugin::World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("assembled scene");
         let frame: serde_json::Value = serde_json::from_str(scene.frame_json.as_deref().expect("active frame")).expect("independent frame oracle");
         assert_eq!(frame, vectors["frame"]);

@@ -1,3 +1,4 @@
+import type {CompilerRoomBuildV1} from "../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/⏳️room/🟦️.ts";
 import type {ArtifactPublicationOptions} from "../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
 import type {DescriptorEmitterPinV1} from "../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import {HOST_GUEST_CONTRACT_RECORD_FILE,encodeHostGuestContractIdentityV1,hostGuestContractIdentityV1} from "../🖨️describe/🏷️component-receipt/🤝️host-guest-contract/🟦️.ts";
@@ -43,7 +44,7 @@ import {COMPONENT_RECEIPT_SCHEMA_ID,COMPONENT_TARGET,rustToolchainIdentityFromVe
 import type {NativeBuildStageContextV1,ComponentProvenanceV1} from "@semio-tech/process/native-release";
 import nativeSchema from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/🧬️schema/🔣️json/🟦️.ts";
 export interface ComponentModelDeclarationV1{readonly manifest:string;readonly intent:ComponentModelIntentV1;readonly packageId:string;readonly packageName:string}
-export interface ComponentModelPublicationOptionsV1 extends ComponentSourceAuthorityV1{readonly workspace:string;readonly sourceRoot?:string;readonly invocation:ScriptInvocation;readonly storage:NativeStorageReservationV1;readonly storageControl:ResourceLeaseControl;readonly control:ResourceLeaseControl;readonly toolchain:RepositoryRustToolchainV1;readonly declarations:readonly ComponentModelDeclarationV1[];readonly withProductLeaseTask:ReturnType<typeof captureComponentProductLeaseTaskV1>;readonly onModelPublished?:ArtifactPublicationOptions["onPublished"]}
+export interface ComponentModelPublicationOptionsV1 extends ComponentSourceAuthorityV1{readonly room?:CompilerRoomBuildV1;readonly workspace:string;readonly sourceRoot?:string;readonly invocation:ScriptInvocation;readonly storage:NativeStorageReservationV1;readonly storageControl:ResourceLeaseControl;readonly control:ResourceLeaseControl;readonly toolchain:RepositoryRustToolchainV1;readonly declarations:readonly ComponentModelDeclarationV1[];readonly withProductLeaseTask:ReturnType<typeof captureComponentProductLeaseTaskV1>;readonly onModelPublished?:ArtifactPublicationOptions["onPublished"]}
 declare const modelBrand:unique symbol;
 export type ComponentModelPublicationV1=Readonly<{readonly[modelBrand]:true}>;
 type Scope={options:ComponentModelPublicationOptionsV1;leaseDirectory:string;allowed:ReadonlyMap<string,ComponentModelDeclarationV1>;live:boolean;accepting:boolean;pending:Set<Promise<unknown>>;failures:unknown[];seen:Set<string>;describing:Set<string>;records:Map<string,{component:LinkedComponentV1;emission:SemanticDescriptorEmissionV1}>;retainedBytes:number;toolchainIdentity?:Promise<string>};
@@ -59,7 +60,7 @@ export function withComponentModelPublicationV1<T>(options:ComponentModelPublica
  return withCompilerWorkspaceSharedWriteV1(options.storage,leaseDirectory,options.control,async()=>{
   await requireRepositoryRustToolchainV1(options.toolchain);requireCompilerWriterCustodyV1(options.storage.backing.root,options.control);const token=Object.freeze({})as ComponentModelPublicationV1,scope:Scope={options,leaseDirectory,allowed,live:true,accepting:true,pending:new Set(),failures:[],seen:new Set(),describing:new Set(),records:new Map(),retainedBytes:0};scopes.set(token,scope);let value:T|undefined,failed=false,primary:unknown;
   try{try{value=await body(token);}catch(error){failed=true;primary=error;}scope.accepting=false;while(scope.pending.size)await Promise.allSettled([...scope.pending]);if(failed)throw primary;if(scope.failures.length)throw scope.failures[0];await options.storage.recheck();checkResourceLeaseControl(options.control);return value as T;}finally{scope.accepting=false;scope.live=false;}
- });
+ },"compiler",options.room?{repeats:options.room}:{});
 }
 
 async function copyModelBody(source:string,destination:string,maximum:number,expected:ComponentReceiptV1,control:ResourceLeaseControl):Promise<void>{

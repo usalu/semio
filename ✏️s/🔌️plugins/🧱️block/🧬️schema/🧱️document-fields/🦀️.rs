@@ -148,7 +148,7 @@ impl Default for BlockCamera3d {
     }
 }
 
-fn block_one_f64() -> f64 {
+const fn block_one_f64() -> f64 {
     1.0
 }
 //#endregion 🔖️Cameras

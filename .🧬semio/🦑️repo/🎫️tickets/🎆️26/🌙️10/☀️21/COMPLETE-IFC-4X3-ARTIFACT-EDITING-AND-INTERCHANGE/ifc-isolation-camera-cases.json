@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "fixture": "ifc-prism-rotated-storey.ifc",
+  "entity": "21",
+  "cases": [
+    {
+      "overview": "top",
+      "inside": "front"
+    },
+    {
+      "overview": "front",
+      "inside": "side"
+    },
+    {
+      "overview": "side",
+      "inside": "top"
+    }
+  ]
+}

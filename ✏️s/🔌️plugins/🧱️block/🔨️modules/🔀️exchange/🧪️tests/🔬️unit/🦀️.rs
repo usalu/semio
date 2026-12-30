@@ -13,18 +13,20 @@ fn the_first_representation_with_a_mesh_is_exported() {
 }
 
 #[test]
-fn a_representation_without_geometry_is_a_reported_box() {
-    let exported = export_representation(&[representation("a", None)], AssemblyFormat::Stl).expect("stl");
-    assert_eq!(exported.losses.iter().map(|loss| loss.kind).collect::<Vec<_>>(), vec![LossKind::MissingGeometry]);
+fn a_representation_without_geometry_is_refused_by_name() {
+    for url in [None, Some("data:model/gltf-binary;base64,AAAA"), Some("/mesh/none.glb")] {
+        let refusal = export_representation(&[representation("a", url)], AssemblyFormat::Stl).expect_err("no stand-in");
+        assert!(refusal.contains('a'), "{refusal}");
+    }
 }
 
 #[test]
 fn the_notice_names_what_stayed_behind_in_both_languages() {
     let english = mesh_notice(&[], 3, 2, Templates::Vortices, Language::En).expect("notice");
     assert!(english.contains('2') && english.contains("vortex"));
-    let german = mesh_notice(&[], 1, 4, Templates::Grips, Language::De).expect("notice");
+    let german = mesh_notice(&[], 0, 4, Templates::Grips, Language::De).expect("notice");
     assert!(german.contains("Griffvorlage"));
-    assert_eq!(mesh_notice(&[], 1, 0, Templates::Grips, Language::En), None);
+    assert_eq!(mesh_notice(&[], 0, 0, Templates::Grips, Language::En), None);
 }
 
 #[test]

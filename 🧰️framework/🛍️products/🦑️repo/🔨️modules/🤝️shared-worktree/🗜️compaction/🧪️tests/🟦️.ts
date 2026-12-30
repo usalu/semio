@@ -1,3 +1,4 @@
+import {releasedWorktreeV1} from "../✋️hold/🧪️tests/🧰️released.ts";
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
@@ -116,7 +117,7 @@ test("a snapshot plus the journal after its cursors folds to exactly the manifes
    if(retiredHere===0){expect(before.failed).toBe(false);expect(before.digest).toBe(digestOf(oracle(all)));}
    else expect(before.failed).toBe(true);
    if(round%2===0){
-    const result=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},future(3*day));
+    const result=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},future(3*day),{worktree:releasedWorktreeV1()});
     expect(result.skipped).toBeNull();
     for(const origin of origins){const kept=segmentsOf(store,origin);expect(kept).toEqual(Array.from({length:kept.length},(_,index)=>kept[0]!+index));}
     retiredSomething+=result.segments;retiredHere+=result.segments;
@@ -243,11 +244,11 @@ test("a replica whose cursor points into a removed segment resumes from the snap
   await append(store,Array.from({length:9000},(_,index)=>link("x",1_700_000_000_000+index,index,`bulk/${index}`)));
   const when=Date.now()+2*day;
   await writeAttestationV1(store,attestationOf("b",when,{}));
-  const guarded=await fleetCompactV1(store,"a",{...settings,catchUpEvents:Number.MAX_SAFE_INTEGER},"apply",undefined,()=>{},()=>when);
+  const guarded=await fleetCompactV1(store,"a",{...settings,catchUpEvents:Number.MAX_SAFE_INTEGER},"apply",undefined,()=>{},()=>when,{worktree:releasedWorktreeV1()});
   expect(guarded.segments).toBe(0);
   expect(segmentsOf(store,"x")).toEqual([0,1,2]);
   await writeAttestationV1(store,attestationOf("b",when-13*hour,{}));
-  const released=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},()=>when);
+  const released=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},()=>when,{worktree:releasedWorktreeV1()});
   expect(released.ignored.b).toBe("stale");expect(released.segments).toBeGreaterThanOrEqual(2);
   expect(segmentsOf(store,"x")).toEqual([2]);
   for(let round=0;round<400;round++){const result=await followOnceV1(replica);if(result.events===0&&replica.queue.size===0)break;}
@@ -283,7 +284,7 @@ test("a replica that is far behind jumps to the newest snapshot and reads only t
    expect(readdirSync(join(who.worktree,"bulk")).length).toBe(9000);
    expect(readdirSync(join(who.worktree,"tail")).length).toBe(50);
   }
-  await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},future(2*day));
+  await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},future(2*day),{worktree:releasedWorktreeV1()});
   expect(segmentsOf(store,"x")[0]).toBeGreaterThan(0);
   const d=options("d",true);
   await joinV1(d);
@@ -445,7 +446,7 @@ test("a file that went back to the content of a blob that was reclaimed publishe
   const old=createHash("sha256").update("one\n").digest("hex");
   expect(present(store,old)).toBe(true);
   const stamp=new Date(Date.now()-5*day);utimesSync(blobPathV1(store,old),stamp,stamp);
-  const result=await fleetCompactV1(store,"a",settings,"apply");
+  const result=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
   expect(result.blobs).toBeGreaterThanOrEqual(1);expect(present(store,old)).toBe(false);
   writeFileSync(join(a.worktree,"keep.txt"),"one\n");utimesSync(join(a.worktree,"keep.txt"),new Date(Date.now()+4000),new Date(Date.now()+4000));
   await publishOnceV1(replicaA);await followOnceV1(replicaB);
@@ -469,7 +470,7 @@ test("two machines compacting at once are safe: the second finds the lock held, 
  const listed=await listSnapshotsV1(store);
  expect(listed.length).toBe(2);
  for(const item of listed)expect(await scanSnapshotV1(item.file,item.hlc)).toBe(30);
- const [first2,second2]=await Promise.all([fleetCompactV1(store,"a",settings,"apply"),fleetCompactV1(store,"b",settings,"apply")]);
+ const [first2,second2]=await Promise.all([fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()}),fleetCompactV1(store,"b",settings,"apply",undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()})]);
  expect([first2.skipped,second2.skipped].filter(item=>item==="locked").length).toBeLessThanOrEqual(1);
  expect(digestOf(await folded(store))).toBe(digestOf(oracle(Array.from({length:30},(_,index)=>link("x",1_700_000_000_000+index,index,`l/${index}`)))));
 });
@@ -505,6 +506,12 @@ test("the command plans without writing and applies on request, in both language
  expect((await run(["status","--deep","--language","en"])).lines.join("\n")).toContain("Reclaimable blobs (measured by --deep): 0");
  const stamp=new Date(Date.now()-3*day);
  for(const number of segmentsOf(store,"x")){utimesSync(join(storePathsV1(store).origins,"x","segments",`${String(number).padStart(12,"0")}.jsonl`),stamp,stamp);}
+ for(const words of [["compaction","--apply"],["compact","--collect-blobs"]]){
+  const refused=await run([...words,"--language","en"]);
+  expect(refused.exitCode).toBe(79);expect(refused.lines.join("\n")).toMatch(/is held[\s\S]*angehalten/u);
+ }
+ expect(segmentsOf(store,"x")).toEqual([0,1,2]);
+ releasedWorktreeV1(root);
  const applied=await run(["compaction","--apply","--language","en"]);
  expect(applied.exitCode).toBe(0);expect(applied.lines.join("\n")).toContain("Compacted on a snapshot");
  expect(segmentsOf(store,"x")).toEqual([2]);
@@ -517,7 +524,7 @@ test("the command plans without writing and applies on request, in both language
 });
 
 test("the automatic compaction runs only on the group server with the setting on, only when a snapshot is due, and never twice within ten minutes",async()=>{
- const store=temp("auto"),options=(origin:string,automatic:boolean):ReplicaOptionsV1=>({worktree:temp(origin),storeRoot:store,originId:origin,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,compaction:{...settings,automatic,snapshotEvents:20}});
+ const store=temp("auto"),options=(origin:string,automatic:boolean):ReplicaOptionsV1=>({worktree:releasedWorktreeV1(temp(origin)),storeRoot:store,originId:origin,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,compaction:{...settings,automatic,snapshotEvents:20}});
  const server=options("g1-server",true);
  mkdirSync(server.worktree,{recursive:true});
  for(let index=0;index<30;index++)writeFileSync(join(server.worktree,`f${index}.txt`),`${index}\n`);
@@ -580,7 +587,7 @@ test("AppleDouble sidecars and .DS_Store files that macOS clients left in the st
  for(const file of [...old,young,join(paths.origins,"._dir")])expect(existsSync(file),file).toBe(false);
  for(const file of keep)expect(existsSync(file),file).toBe(true);
  for(const file of old.slice(0,3))writeFileSync(file,"y");
- const result=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},()=>Date.now()+3*day);
+ const result=await fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},()=>Date.now()+3*day,{worktree:releasedWorktreeV1()});
  expect(result.skipped).toBeNull();
  for(const file of old.slice(0,3))expect(existsSync(file),file).toBe(false);
 });

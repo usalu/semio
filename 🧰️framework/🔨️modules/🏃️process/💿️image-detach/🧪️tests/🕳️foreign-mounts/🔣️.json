@@ -1,0 +1,75 @@
+{
+ "$comment": "What a holder census keeps of the stderr of lsof: warnings about mounts that are not above an asked path are dropped, everything else stays. A path without a row in `resolved` resolves to itself; `null` means it cannot be resolved. The first case is the text lsof printed while a network share could not be read.",
+ "cases": [
+  {
+   "name": "a share that went away elsewhere says nothing about the image",
+   "paths": [
+    "/private/tmp/a/fixed.dmg"
+   ],
+   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+   "kept": ""
+  },
+  {
+   "name": "two shares elsewhere",
+   "paths": [
+    "/private/tmp/a/m"
+   ],
+   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: WARNING: can't stat() nfs file system /Volumes/other disk\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+   "kept": ""
+  },
+  {
+   "name": "an unreadable own mount stays",
+   "paths": [
+    "/private/tmp/x/mnt"
+   ],
+   "stderr": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+   "kept": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
+  },
+  {
+   "name": "a warning about the mount that holds the image stays",
+   "paths": [
+    "/Volumes/semio-store/a/fixed.dmg"
+   ],
+   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+   "kept": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
+  },
+  {
+   "name": "an own mount asked through a link stays",
+   "paths": [
+    "/tmp/x/mnt"
+   ],
+   "resolved": {
+    "/tmp/x/mnt": "/private/tmp/x/mnt"
+   },
+   "stderr": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+   "kept": "lsof: WARNING: can't stat() apfs file system /private/tmp/x/mnt\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
+  },
+  {
+   "name": "every warning stays while an asked path cannot be resolved",
+   "paths": [
+    "/tmp/x/mnt"
+   ],
+   "resolved": {
+    "/tmp/x/mnt": null
+   },
+   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+   "kept": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
+  },
+  {
+   "name": "a mount that only shares a name prefix is foreign",
+   "paths": [
+    "/Volumes/semio-store-2/fixed.dmg"
+   ],
+   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
+   "kept": ""
+  },
+  {
+   "name": "any other message stays beside a foreign warning",
+   "paths": [
+    "/private/tmp/a/fixed.dmg"
+   ],
+   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: status error on /private/tmp/a/fixed.dmg: No such file or directory\n",
+   "kept": "lsof: status error on /private/tmp/a/fixed.dmg: No such file or directory"
+  }
+ ]
+}

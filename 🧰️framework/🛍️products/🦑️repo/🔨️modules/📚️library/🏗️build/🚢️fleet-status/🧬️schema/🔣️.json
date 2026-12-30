@@ -985,6 +985,10 @@
      "en": "  hard reserve: {reserve} GiB, only {free} GiB free, {distance} GiB BELOW it (the store frees expired inputs, then unreferenced data)",
      "de": "  harte Reserve: {reserve} GiB, nur {free} GiB frei, {distance} GiB UNTER der Reserve (der Speicher gibt abgelaufene Eingaben frei, dann unreferenzierte Daten)"
     },
+    "cas.keepFree": {
+      "en": "  the limit of the store also keeps {keep} GiB free (collections, not refusals)",
+      "de": "  die Grenze des Speichers hält außerdem {keep} GiB frei (Bereinigung, keine Ablehnung)"
+    },
     "cas.leases": {
      "en": "  input leases: {leased} live ({leasedGib} GiB), {expired} expired ({expiredGib} GiB); {collection}",
      "de": "  Eingabe-Leases: {leased} aktiv ({leasedGib} GiB), {expired} abgelaufen ({expiredGib} GiB); {collection}"
@@ -5686,7 +5690,7 @@
    "required": ["root", "capBytes", "effectiveCapBytes", "highWatermarkBytes", "lowWatermarkBytes", "incrementBytes", "leases", "lastCollection"],
    "properties": {
     "root": {"type": "string"},
-    "reserve": {"type": "object", "additionalProperties": false, "required": ["reserveBytes", "freeBytes"], "properties": {"reserveBytes": {"type": "integer", "minimum": 0}, "freeBytes": {"type": "integer", "minimum": 0}}},
+    "reserve": {"type": "object", "additionalProperties": false, "required": ["reserveBytes", "freeBytes"], "properties": {"reserveBytes": {"type": "integer", "minimum": 0}, "freeBytes": {"type": "integer", "minimum": 0}, "keepFreeBytes": {"type": "integer", "minimum": 1}}},
     "capBytes": {"type": "integer", "minimum": 0},
     "effectiveCapBytes": {"type": "integer", "minimum": 0},
     "highWatermarkBytes": {"type": "integer", "minimum": 0},
@@ -5703,7 +5707,7 @@
    "required": ["root", "usedBytes", "usedBasisPoints", "capBytes", "effectiveCapBytes", "highWatermarkBytes", "lowWatermarkBytes", "incrementBytes", "leases", "lastCollection"],
    "properties": {
     "root": {"type": "string"},
-    "reserve": {"type": "object", "additionalProperties": false, "required": ["reserveBytes", "freeBytes", "distanceBytes"], "properties": {"reserveBytes": {"type": "integer", "minimum": 0}, "freeBytes": {"type": "integer", "minimum": 0}, "distanceBytes": {"type": "integer"}}},
+    "reserve": {"type": "object", "additionalProperties": false, "required": ["reserveBytes", "freeBytes", "distanceBytes"], "properties": {"reserveBytes": {"type": "integer", "minimum": 0}, "freeBytes": {"type": "integer", "minimum": 0}, "distanceBytes": {"type": "integer"}, "keepFreeBytes": {"type": "integer", "minimum": 1}}},
     "usedBytes": {"type": ["integer", "null"], "minimum": 0},
     "usedBasisPoints": {"type": ["integer", "null"], "minimum": 0},
     "capBytes": {"type": "integer", "minimum": 0},

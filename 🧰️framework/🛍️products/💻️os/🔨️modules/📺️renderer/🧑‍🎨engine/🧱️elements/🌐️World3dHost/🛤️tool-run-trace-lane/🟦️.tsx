@@ -2,8 +2,8 @@
 import { WorldMeshAsset } from "../⏳️mesh-loading/🟦️.tsx";
 import { useCallback, useEffect, useMemo, useState } from "../../⚛️react-port/🟦️.ts";
 import { BufferGeometry } from "@semio-tech/ui-react";
+import type { ToolRunTraceRecordStore } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { ToolRunTraceLayer } from "../⏯️tool-run-trace/🟦️.tsx";
-import { type ToolRunTraceRecordStore } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 import { geometryFromMesh } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { ToolRunTraceGlbGeometry, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../🧩️glb-surface/🟦️.tsx";

@@ -1,0 +1,5 @@
+[
+  {"name":"current transfer", "current":true, "dropped":false, "clicks":1, "abort":1},
+  {"name":"captured transfer after owner changes", "current":false, "dropped":false, "clicks":2, "abort":1},
+  {"name":"removed transfer", "current":false, "dropped":true, "clicks":2, "abort":0}
+]

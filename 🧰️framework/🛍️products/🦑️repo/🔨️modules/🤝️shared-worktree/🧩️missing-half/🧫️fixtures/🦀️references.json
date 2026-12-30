@@ -1,0 +1,61 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "an include named inside a plain string of a Rust test is text, not a path",
+   "text": "#[test]\nfn lists(){let source=\"include_str!(\\\"carrier.json\\\")\";assert!(!source.is_empty());}\n",
+   "references": []
+  },
+  {
+   "name": "a raw string holds code of another file",
+   "text": "const SAMPLE:&str=r#\"\n#[path = \"gone.rs\"]\nmod gone;\nconst A:&str=include_str!(\"gone.json\");\n\"#;\n",
+   "references": []
+  },
+  {
+   "name": "a byte string and a raw byte string",
+   "text": "const A:&[u8]=b\"include_bytes!(\\\"a.bin\\\")\";\nconst B:&[u8]=br##\"include_bytes!(\"b.bin\")\"##;\n",
+   "references": []
+  },
+  {
+   "name": "nested block comments hide all of their content",
+   "text": "/* a /* include_str!(\"a.json\") */ include_str!(\"b.json\") */\nfn f(){}\n",
+   "references": []
+  },
+  {
+   "name": "a line comment after code",
+   "text": "fn f(){} // include_str!(\"c.json\")\n",
+   "references": []
+  },
+  {
+   "name": "a quote character and a lifetime do not open a string",
+   "text": "fn f<'a>(x:&'a str)->char{let _=('\"','\\'',x);'\"'}\nconst A:&str=include_str!(\"real.json\");\n",
+   "references": [
+    "real.json"
+   ]
+  },
+  {
+   "name": "real references stay references",
+   "text": "#[path = \"part.rs\"]\nmod part;\n#[cfg(test)]\n#[path=\"🧪️tests/🦀️.rs\"]\npub(crate) mod tests;\nconst A:&str=include_str!(\n \"../vectors.json\");\nstatic B:&[u8]=include_bytes!(\"b.bin\");\n",
+   "references": [
+    "../vectors.json",
+    "b.bin",
+    "part.rs",
+    "🧪️tests/🦀️.rs"
+   ]
+  },
+  {
+   "name": "the word mod with a brace inside a string is no inline module",
+   "text": "const A:&str=\"mod x {\";\n#[path=\"part.rs\"]\nmod part;\n",
+   "references": [
+    "part.rs"
+   ]
+  },
+  {
+   "name": "a comment marker inside a string is no comment",
+   "text": "const A:&str=\"/*\";\nconst B:&str=include_str!(\"after.json\");\nconst C:&str=\"*/\";\n",
+   "references": [
+    "after.json"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile,writeFile} from "node:fs/promises";
+import {join,resolve,sep} from "node:path";
+const root=resolve(import.meta.dirname,"🗑️generated"),output=resolve(process.argv[2]??join(root,"ifc-section-focus-fixture.ifc"));
+assert.ok(output.startsWith(root+sep));
+const before=await readFile(join(import.meta.dirname,"ifc-prism-rotated-storey.ifc"),"utf8"),needle="#27=IFCDIRECTION((0.,1.,0.));";
+assert.equal(before.split(needle).length,2);
+const after=before.replace(needle,"#27=IFCDIRECTION((1.,1.,0.));");
+await writeFile(output,after,{flag:"wx"});
+console.log(JSON.stringify({output,sha256:createHash("sha256").update(after).digest("hex")}));

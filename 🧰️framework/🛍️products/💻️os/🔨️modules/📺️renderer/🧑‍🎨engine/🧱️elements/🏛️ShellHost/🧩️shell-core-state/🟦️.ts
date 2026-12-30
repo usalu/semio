@@ -162,7 +162,7 @@ export type ShellForwardSlots = {
   documentCheckInOwnersRef: RefObject<Map<string, { readonly runtimeKey: string }>>;
   setDocumentCheckInUi: Dispatch<SetStateAction<DocumentCheckInUiForward>>;
   documentTransferRef: RefObject<{
-    exportDocumentArchive: () => Promise<SupersedeSaveV1>;
+    exportDocumentArchive: (owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession }>) => Promise<SupersedeSaveV1>;
     importDocumentArchive: () => Promise<void>;
     saveNaturalFile: () => Promise<void>;
     newDocument: () => Promise<boolean>;
@@ -173,7 +173,7 @@ export type ShellForwardSlots = {
     openNaturalFile: (dropped?: File, bind?: import("../📥️open-and-bind/🟦️.ts").NaturalBindV1 | null) => Promise<void>;
     openKeptFile: (document: LocalDocument, signal: AbortSignal, show?: boolean) => Promise<boolean>;
     returnToProgram: (program: ActiveSession | null) => void;
-    trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
+    trackDocumentTransfer: (file: string, pluginId: string, lane?: "documentTransfer" | "documentExport") => { readonly signal: AbortSignal; readonly cancel: () => void; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
     whenTransfersEnd: (ended: () => void) => (() => void) | undefined;
     notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, options?: DocumentTransferDetailV1) => void;
   }>;

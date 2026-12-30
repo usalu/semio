@@ -1,0 +1,9 @@
+{
+  "surface": { "objectId": "part", "positions": [-2, -2, 0, 2, -2, 0, 2, 2, 0, -2, 2, 0], "indices": [0, 1, 2, 0, 2, 3] },
+  "hover": [430, 410],
+  "place": [380, 440],
+  "empty": [8, 8],
+  "drag": [520, 470],
+  "normal": [0, 0, 1],
+  "noSurface": { "en": "No surface under the pointer. Point at a part to place.", "de": "Unter dem Zeiger liegt keine Fläche. Zum Platzieren auf ein Bauteil zeigen." }
+}

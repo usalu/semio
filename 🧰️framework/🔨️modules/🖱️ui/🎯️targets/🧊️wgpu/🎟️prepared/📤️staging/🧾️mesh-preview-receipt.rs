@@ -24,6 +24,9 @@ pub struct PreparedMeshPreviewIdentity {
 }
 
 impl PreparedMeshPreviewIdentity {
+    /// 🗝️ What every preview alias begins with.
+    pub const KEY_PREFIX: &'static str = KEY_PREFIX;
+
     /// 🗝️ Whether `key` names a preview alias, which no original mesh may use.
     pub fn is_preview_key(key: &str) -> bool { key.strip_prefix(KEY_PREFIX).is_some_and(|gesture| !gesture.is_empty()) }
 

@@ -1,4 +1,6 @@
 import {expect,test} from "bun:test";
+import {Database} from "bun:sqlite";
+import cumulativeWait from "./cumulative-wait.json" with {type:"json"};
 import {stretchedBudgetMillisecondsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
@@ -345,3 +347,34 @@ test("without a repair the same failure is a decline at once, so a caller that c
   expect(outcome.kind).toBe("declined");if(outcome.kind==="declined")expect(outcome.reason).toBe("incomplete-inputs");
  }finally{await cluster.stop();rmSync(work,{recursive:true,force:true});}
 },120000);
+
+
+test("cumulative queued time expires across reassignment without charging active execution",async()=>{
+ using oracle=new Database(":memory:");
+ const over=oracle.query<{exceeded:number},[number,number,number]>("SELECT ?1 + ?2 >= ?3 AS exceeded").get(cumulativeWait.firstQueueMs,cumulativeWait.secondQueueMs,cumulativeWait.queueBudgetMs)!;
+ expect(over.exceeded).toBe(1);
+ const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){yield operation("QUEUED");await Bun.sleep(cumulativeWait.firstQueueMs);yield operation("EXECUTING");await Bun.sleep(cumulativeWait.executionMs);yield operation("QUEUED");await Bun.sleep(cumulativeWait.secondQueueMs);yield operation("COMPLETED",{status:{code:0,message:""},actionResult:encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0}),cached:false,worker:"w"});}});
+ try{
+  const result=await executeOffloadV1({endpoint,token:undefined,instance:"main",action:DIGEST,queueMilliseconds:cumulativeWait.queueBudgetMs,waitingMilliseconds:cumulativeWait.queueBudgetMs,executeMilliseconds:2000,deadlineMilliseconds:1500});
+  expect(result).toMatchObject({kind:"declined",reason:"queue-timeout"});
+ }finally{await server.stop();}
+});
+
+test("an accepted worker retains its execution budget after queue wait",async()=>{
+ const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){yield operation("QUEUED");await Bun.sleep(cumulativeWait.firstQueueMs);yield operation("EXECUTING");await Bun.sleep(cumulativeWait.acceptedExecutionMs);yield operation("COMPLETED",{status:{code:0,message:""},actionResult:encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0}),cached:false,worker:"w"});}});
+ try{
+  const result=await executeOffloadV1({endpoint,token:undefined,instance:"main",action:DIGEST,queueMilliseconds:cumulativeWait.queueBudgetMs,waitingMilliseconds:cumulativeWait.queueBudgetMs,executeMilliseconds:2000,deadlineMilliseconds:1500});
+  expect(result.kind).toBe("done");
+ }finally{await server.stop();}
+});
+
+
+test("queue heartbeats cannot extend the cumulative waiting limit",async()=>{
+ const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){for(;;){yield operation("QUEUED");await Bun.sleep(20);}}});
+ try{
+  const started=Date.now();
+  const result=await executeOffloadV1({endpoint,token:undefined,instance:"main",action:DIGEST,queueMilliseconds:cumulativeWait.queueBudgetMs,waitingMilliseconds:cumulativeWait.queueBudgetMs,executeMilliseconds:2000,deadlineMilliseconds:1500});
+  expect(result).toMatchObject({kind:"declined",reason:"queue-timeout"});
+  expect(Date.now()-started).toBeLessThan(1500);
+ }finally{await server.stop();}
+});

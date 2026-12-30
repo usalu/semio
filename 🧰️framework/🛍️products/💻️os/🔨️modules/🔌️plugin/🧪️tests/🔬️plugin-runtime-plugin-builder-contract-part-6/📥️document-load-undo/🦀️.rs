@@ -27,6 +27,9 @@ async fn a_whole_document_load_is_one_undoable_step() {
         assert_eq!(hosted, 1, "{verb} publishes one whole-document load: {effects:?}");
         let expected = if step["shows"] == "loaded" { &loaded } else { &replaced };
         assert_eq!(&shown(&app), expected, "after {verb}");
+        let answer = Box::pin(PluginApp::read_state(&mut app, br#"{"part":"archive-byte-references-v1"}"#)).await.expect("a history with a load answers its whole byte references");
+        let answer: serde_json::Value = serde_json::from_slice(&answer).expect("a JSON receipt");
+        assert_eq!(answer["references"], law["keptByteReferences"], "the shown and the kept document after {verb}");
     }
     close_member_admission_app(&mut app, &mut cx);
     let fuel = cx.fuel_remaining();

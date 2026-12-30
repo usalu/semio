@@ -185,11 +185,12 @@ pub struct ArtifactActor {
     pub(super) held_back: bool,
     /// 🏠️ Operations too large to be shared: persisted in the folder log, never sent to the hub.
     pub(super) local_only: Vec<MutationEnvelope>,
-    pub(super) held_roots: HashSet<semio_framework_blob_folder::BlobAddress>,
+    pub(super) held_roots: HashSet<semio_os_store_sync::UploadLink>,
     pub(super) missing_retries: u32,
     /// 🖼️ Images this replica authored that the folder log may not name before their trees are durable beside it.
-    pub(super) unsecured_images: Vec<semio_framework_replication_mutation::ImageReference>,
+    pub(super) unsecured_references: Vec<semio_framework_replication_mutation::StoredReference>,
     pub(super) secured_blobs: HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_pixels_tiles::TileBlobKind)>,
+    pub(super) secured_byte_blobs: HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_replication_mutation::ByteTreeKind)>,
     /// 🫥️ Large payloads that travel as blobs beside the socket.
     pub(super) payloads: super::PayloadTransfers,
     pub watch_external: bool,

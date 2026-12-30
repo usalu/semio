@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Exact actor action publication receipt",
+  "type": "object",
+  "required": [
+    "kind",
+    "scope",
+    "clientInstanceId",
+    "verifiedSurfaceId",
+    "appChannelVersion",
+    "activationGeneration",
+    "instanceId",
+    "surfaceRevision",
+    "actionSequence",
+    "status"
+  ],
+  "properties": {
+    "kind": {
+      "const": "browser-actor-publication-receipt"
+    },
+    "scope": {
+      "type": "object",
+      "required": [
+        "spaceId",
+        "documentId"
+      ],
+      "properties": {
+        "spaceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "clientInstanceId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "verifiedSurfaceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "appChannelVersion": {
+      "const": 28
+    },
+    "activationGeneration": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$"
+    },
+    "instanceId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "surfaceRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "actionSequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "applied",
+        "unavailable"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

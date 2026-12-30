@@ -11,6 +11,7 @@ use semio_plugin::{ArtifactEditor,ArtifactView,ConfigView,EditorApp};
 
 #[test]
 fn patch_question_complete_chunks_preserve_near_bound_authored_sources() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use protocol::{ColdMutation, Mutation};
     let vectors: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     let decode = |input: &serde_json::Value| {
@@ -50,12 +51,13 @@ fn patch_question_complete_chunks_preserve_near_bound_authored_sources() {
         let mut question = forms::editor::forms::questions::question_shell("q".into(),"Flow".into(),"flow".into());
         question.params = Some(semio_framework_value::DslValue::Object(Vec::new()));
         let mut snapshot = forms::forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(),"flow-form".into(),"1".into(),None,&[semio_framework_artifact_playbook_playbook::PlaybookStep {id:"s".into(),title:"Flow".into(),description:None,blocks:vec![question], condition: None}]);
-        let history = semio_plugin::HistoryView::default();
+        let history = semio_plugin::HistoryView::empty();
         let config = FormsConfig::default();
         let emit = patch_questions::handle(&payload,&ArtifactView::new(&snapshot,&history),&ConfigView {snapshot:&config,window:None}).unwrap();
         assert!(!emit.artifact_mutations.is_empty());
         for mutation in emit.artifact_mutations { snapshot = protocol::apply_diff_cold(mutation.diff(&snapshot).diff(), &snapshot).unwrap(); }
-        let stored = forms::schema::locate_question(&snapshot,"q").unwrap().question.params.as_ref().unwrap();
+        let located = forms::schema::locate_question(&snapshot,"q").unwrap();
+        let stored = located.question.params.as_ref().unwrap();
         assert_eq!(stored.get("__flow").and_then(semio_framework_value::DslValue::as_str),Some(source.as_str()));
     }
 }

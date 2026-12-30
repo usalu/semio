@@ -52,14 +52,18 @@ const area = (shape: MultiPolygon): number =>
     return sum + (index === 0 ? 1 : -1) * Math.abs(doubled / 2);
   }, 0), 0);
 
-/** 📏️ Length each class covers that no higher class covers, measured as the area of thin strips. */
-function oracle(input: readonly Segment[]): Record<LineClass, number> {
+/** 🫧️ The connected shapes whose bounding box reaches the extent. */
+const shapes = (shape: MultiPolygon, extent: number): MultiPolygon =>
+  shape.filter(([ring]) => Math.hypot(...[0, 1].map((axis) => Math.max(...ring!.map((point) => point[axis]!)) - Math.min(...ring!.map((point) => point[axis]!)))) >= extent);
+
+/** 📏️ Length each class covers that no higher class covers, measured as the area of thin strips of the shapes that are large enough. */
+function oracle(input: readonly Segment[], extent = 0): Record<LineClass, number> {
   const lengths = { outline: 0, visible: 0, hidden: 0 };
   const higher: Geom[] = [];
   for (const lineClass of CLASSES) {
     const [first, ...rest] = input.filter((segment) => segment[1] === lineClass && Math.hypot(segment[0][1][0] - segment[0][0][0], segment[0][1][1] - segment[0][0][1]) > 0.001).map((segment) => strip(segment[0]));
     if (!first) continue;
-    const union = polygonClipping.union(first, ...rest);
+    const union = shapes(polygonClipping.union(first, ...rest), extent);
     lengths[lineClass] = area(higher.length > 0 ? polygonClipping.difference(union, ...higher) : union) / (2 * HALF_WIDTH);
     higher.push(union);
   }
@@ -71,7 +75,7 @@ const drawn = (output: readonly CleanupPolyline[], lineClass: LineClass): number
 
 test("shared cases are independent of order and direction", () => {
   for (const item of fixture.cases) {
-    const options = { healingLength: item.healing, minimumLength: item.minimum, hidden: item.hidden };
+    const options = { healingLength: item.healing, minimumExtent: item.minimum, hidden: item.hidden };
     const input = segments(item.segments);
     expect({ name: item.name, output: run(input, options) }).toEqual({ name: item.name, output: item.polylines as unknown as CleanupPolyline[] });
     expect({ name: item.name, output: run(scrambled(input), options) }).toEqual({ name: item.name, output: item.polylines as unknown as CleanupPolyline[] });
@@ -80,8 +84,8 @@ test("shared cases are independent of order and direction", () => {
 
 test("shared cases cover what polygon-clipping covers", () => {
   for (const item of fixture.cases.filter((candidate) => candidate.oracle)) {
-    const expected = oracle(segments(item.segments));
-    const output = run(segments(item.segments), { healingLength: item.healing, minimumLength: item.minimum, hidden: item.hidden });
+    const expected = oracle(segments(item.segments), item.minimum);
+    const output = run(segments(item.segments), { healingLength: item.healing, minimumExtent: item.minimum, hidden: item.hidden });
     for (const lineClass of CLASSES) expect(Math.abs(drawn(output, lineClass) - expected[lineClass])).toBeLessThan(0.05);
   }
 });
@@ -89,7 +93,7 @@ test("shared cases cover what polygon-clipping covers", () => {
 test("covered length per class matches polygon-clipping", () => {
   const input = segments(fixture.coverage.segments);
   const expected = oracle(input);
-  const output = run(input, { healingLength: 0, minimumLength: 0 });
+  const output = run(input, { healingLength: 0, minimumExtent: 0 });
   for (const lineClass of CLASSES) {
     expect(Math.abs(expected[lineClass] - fixture.coverage.lengths[lineClass])).toBeLessThan(1);
     expect(drawn(output, lineClass)).toBeCloseTo(fixture.coverage.lengths[lineClass], 9);
@@ -98,10 +102,10 @@ test("covered length per class matches polygon-clipping", () => {
 
 test("a tessellated circle is one smooth closed chain", () => {
   const input = segments(fixture.circle.segments);
-  const output = run(input, { healingLength: 1, minimumLength: 1 });
+  const output = run(input, { healingLength: 1, minimumExtent: 1 });
   expect(output).toHaveLength(1);
   expect(output[0]!.closed).toBe(true);
-  expect(run(scrambled(input), { healingLength: 1, minimumLength: 1 })).toEqual(output);
+  expect(run(scrambled(input), { healingLength: 1, minimumExtent: 1 })).toEqual(output);
   for (const [[vertex]] of input) {
     const deviation = Math.min(...edges(output[0]!).map(([[ax, ay], [bx, by]]) => {
       const x = bx - ax, y = by - ay;
@@ -114,13 +118,13 @@ test("a tessellated circle is one smooth closed chain", () => {
 
 test("a long tessellated line does not drift", () => {
   const point = (index: number): [number, number] => [index * 0.01, index * 0.0037];
-  const output = run(Array.from({ length: 20_000 }, (_, index): Segment => [[point(index), point(index + 1)], "visible", 0]), { healingLength: 0, minimumLength: 0 });
+  const output = run(Array.from({ length: 20_000 }, (_, index): Segment => [[point(index), point(index + 1)], "visible", 0]), { healingLength: 0, minimumExtent: 0 });
   expect(output).toHaveLength(1);
   expect(output[0]!.points).toHaveLength(2);
 });
 
 test("jittered overlaps collapse to one line per carrier", () => {
-  const output = run(segments(fixture.jittered.segments), { healingLength: 0, minimumLength: 0 });
+  const output = run(segments(fixture.jittered.segments), { healingLength: 0, minimumExtent: 0 });
   expect(output).toHaveLength(fixture.jittered.carriers);
   expect(output.every((polyline) => !polyline.closed && polyline.points.length <= 3)).toBe(true);
 });
@@ -128,7 +132,7 @@ test("jittered overlaps collapse to one line per carrier", () => {
 test("cancellation releases every phase", () => {
   const input = segments(fixture.coverage.segments);
   for (let steps = 0; steps < 40; steps++) {
-    const cleanup = new Cleanup({ healingLength: 0, minimumLength: 0 });
+    const cleanup = new Cleanup({ healingLength: 0, minimumExtent: 0 });
     for (const [points, lineClass, source] of input) expect(cleanup.insert(points, lineClass, source)).toBe(true);
     for (let step = 0; step < steps; step++) cleanup.step();
     while (!cleanup.closeStep());
@@ -138,7 +142,7 @@ test("cancellation releases every phase", () => {
 });
 
 test("invalid input is rejected", () => {
-  const cleanup = new Cleanup({ healingLength: 0, minimumLength: 0 });
+  const cleanup = new Cleanup({ healingLength: 0, minimumExtent: 0 });
   expect(cleanup.insert([[0, 0], [Number.NaN, 0]], "visible", 0)).toBe(false);
   expect(cleanup.insert([[0, 0], [Infinity, 0]], "visible", 0)).toBe(false);
   expect(cleanup.insert([[1, 1], [1, 1]], "visible", 0)).toBe(false);

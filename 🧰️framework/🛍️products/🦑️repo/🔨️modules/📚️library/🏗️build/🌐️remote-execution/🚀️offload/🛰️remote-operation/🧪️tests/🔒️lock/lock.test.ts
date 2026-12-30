@@ -14,14 +14,12 @@ import table from "./🔣️.json" with {type:"json"};
 import diagnostics from "./diagnostic.json" with {type:"json"};
 import{repositoryCachePartitionRootV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import{cargoLockReceiptPathV1}from"../../../../../../../../../../🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🟦️.ts";
-import{afterAll,expect,test}from"bun:test";
+import{isolatedCargoInspectionArgumentsV1}from"../../../../../🌡️host-capacity/🔍️cargo-inspection/🟦️.ts";
+import{expect,test}from"bun:test";
 import{remoteLockEnsureWithV1,remoteWorkerVerifiedLockPinsCurrentV1,remoteWorkerVerifiedLockPinsV1,remoteWorkspaceLockCurrentV1}from"../../📌️pins/🔒️lock/🟦️.ts";
 import{rustPartitionPlacementV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/📍️placement.ts";
-import{setAsideMachineStateV1}from"../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🚧️fence/🟦️.ts";
 import{requireOwnTestStateV1}from"../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛑️stray/🟦️.ts";
 
-const restore=setAsideMachineStateV1();
-afterAll(restore);
 requireOwnTestStateV1(tmpdir(),[rustPartitionPlacementV1()]);
 const signal=new AbortController().signal;
 
@@ -77,11 +75,12 @@ for(const row of rows)test(row.name, async()=>{
   }
   const calls:string[]=[];
   const ensure=remoteLockEnsureWithV1(async(program,args,input)=>{
-   expect(program).toBe("/bin/repo");expect(args.slice(0,4)).toEqual(["cargo","--store=shared","--configuration=prototype","--"]);
-   expect(args).toContain("--offline");expect(args).toContain(member);
+   const index=calls.length,route=args.includes("--locked")?(args.includes("--no-deps")?"inspect":"verify"):"refresh";
+   expect(program).toBe("/bin/repo");expect(args.slice(0,4)).toEqual(["cargo",route==="inspect"?"--store=isolated":"--store=shared","--configuration=prototype","--"]);
+   expect(args).toContain("--offline");expect(args[args.indexOf("--manifest-path")+1]).toBe(route==="inspect"?"ws/member/Cargo.toml":member);
    expect(input.cwd).toBe(root);expect(input.environment.CARGO_NET_OFFLINE).toBe("true");
-   const index=calls.length;
-   calls.push(args.includes("--locked")?(args.includes("--no-deps")?"inspect":"verify"):"refresh");
+   expect(isolatedCargoInspectionArgumentsV1(args,input.environment)).toBe(route==="inspect");
+   calls.push(route);
    const result=row.results[index]!;
    expect(result).toBeDefined();
    if(result.write)writeFileSync(lock,"version = 4\n[[package]]\nname = \"member\"\n");
@@ -93,6 +92,13 @@ for(const row of rows)test(row.name, async()=>{
  }finally{rmSync(root,{recursive:true,force:true});}
 });
 
+
+test("a manifest outside the checkout is rejected before inspection",async()=>{
+ let called=false;
+ const ensure=remoteLockEnsureWithV1(async()=>{called=true;return{status:0,stdout:"",stderr:""};});
+ await expect(ensure({root:"/checkout",manifest:"../outside/Cargo.toml",environment:{},signal})).rejects.toThrow("outside the checkout");
+ expect(called).toBe(false);
+});
 
 test("explicit worker verification is a requester setting and the native operation stays locked",()=>{
  const schema={type:"array",minItems:1,items:{type:"object",additionalProperties:false,required:["name","operation","flags","result"],properties:{name:{type:"string"},operation:{type:"string"},flags:{type:"array",items:{type:"string"}},result:{enum:["default","worker","refused"]}}}};

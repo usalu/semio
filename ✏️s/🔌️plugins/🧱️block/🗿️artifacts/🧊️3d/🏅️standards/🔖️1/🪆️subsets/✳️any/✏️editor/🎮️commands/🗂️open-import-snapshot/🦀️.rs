@@ -15,5 +15,5 @@ pub const BLOCK3D_IMPORT_REQUEST: u64 = 1310;
 pub struct OpenImportSnapshot {}
 
 pub fn handle(_payload: &OpenImportSnapshot, _doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
-    Ok(Emit::effect(open_effect(BLOCK3D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::IMPORT_EXTENSIONS)))
+    Ok(Emit::effect(open_effect(BLOCK3D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::DOCUMENT_EXTENSIONS)))
 }

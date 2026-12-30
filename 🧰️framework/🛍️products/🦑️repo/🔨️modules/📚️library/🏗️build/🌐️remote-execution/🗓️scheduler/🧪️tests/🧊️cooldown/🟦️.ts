@@ -107,6 +107,31 @@ test("a worker that refuses because its replica is behind is not cooled down: an
  expect(claim(scheduler,"one").claim.cooldowns,"no worker-wide cool-down ever").toEqual([]);
 });
 
+test("a worker whose tools are behind is not offered to other jobs of the same requester until its pause ends or it reports another code generation, and another requester still reaches it",async()=>{
+ const {memory,scheduler,elapse}=harness({maximumAttempts:5}),of=(origin:string)=>[{name:"semio-offload",value:"queue"},{name:"semio-origin",value:origin},{name:"semio-offload-format",value:"argv-1"}],told=(code:string)=>scheduler.acceptLoad({...report("one"),code});
+ scheduler.acceptLoad(report("requester"));scheduler.acceptLoad(report("second"));told("a".repeat(16));const one=worker(scheduler,"one"),taken=async()=>(await polled(scheduler,one.id,60)).task;
+ const first=memory.action(of("requester"),"x");submitted(scheduler,first);const opening=(await polled(scheduler,one.id,200)).task!;expect(opening.action).toEqual(first);
+ scheduler.report(one.id,opening.id,refused("implementation-behind"));
+ submitted(scheduler,memory.action(of("requester"),"y"));expect(await taken(),"another job of the same requester does not meet it").toBeNull();
+ const other=memory.action(of("second"),"z");submitted(scheduler,other);const given=(await polled(scheduler,one.id,200)).task!;expect(given.action,"another requester is no reason to wait").toEqual(other);
+ scheduler.report(one.id,given.id,refused("implementation-behind"));expect(await taken()).toBeNull();
+ told("b".repeat(16));expect(await polled(scheduler,one.id,200).then(answer=>answer.task),"the new code generation is asked at once").not.toBeNull();
+ elapse(1);
+});
+
+test("a worker that fails every job is offered none for a growing pause while another works on, a pinned job still reaches it and its success ends the pause",async()=>{
+ const {memory,scheduler,events,elapse}=harness({maximumAttempts:9}),failed={version:1,outcome:"failed",refusal:null,status:{code:14,message:"Content store busy"},actionResult:null} as never,done={version:1,outcome:"completed",refusal:null,status:{code:0,message:""},actionResult:Buffer.from(encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0})).toString("base64")} as never;
+ scheduler.acceptLoad(report("broken"));scheduler.acceptLoad(report("whole"));for(const name of ["third","fourth"]){scheduler.acceptLoad(report(name));worker(scheduler,name);}const broken=scheduler.register({...profile("broken",[...properties,{name:"semio-pin",value:"broken"}],4),origin:"broken"} as RemoteExecutionWorkerRegistrationV1),whole=worker(scheduler,"whole"),taken=async(id:string)=>(await polled(scheduler,id,60)).task;
+ for(let index=0;index<5;index++){submitted(scheduler,memory.action([],"job-"+index));const task=await polled(scheduler,broken.id,200);expect(task.task,"job "+index).not.toBeNull();scheduler.report(broken.id,task.task!.id,failed);const again=await polled(scheduler,whole.id,200);scheduler.report(whole.id,again.task!.id,done);}
+ expect(events.filter(event=>event.includes("fails one job after the other"))).toHaveLength(1);
+ expect(claim(scheduler,"broken").claim).toMatchObject({claimable:false,cooldowns:[{cause:"not-ready",scope:"worker",secondsLeft:15,streak:1}]});
+ const next=memory.action([],"next");submitted(scheduler,next);expect(await taken(broken.id),"the broken worker draws no further job").toBeNull();
+ expect((await taken(whole.id))?.action).toEqual(next);
+ const pinned=memory.action([{name:"semio-pin",value:"broken"}],"pinned");submitted(scheduler,pinned);const probe=await polled(scheduler,broken.id,200);expect(probe.task?.action,"a job for this machine alone reaches it").toEqual(pinned);
+ scheduler.report(broken.id,probe.task!.id,done);submitted(scheduler,memory.action([],"after"));expect(await taken(broken.id),"it works again").not.toBeNull();
+ elapse(1);
+});
+
 test("a memory refusal cools the worker down for requests of that size only, backs off exponentially for the same cause and ends with a completed action",async()=>{
  const {memory,scheduler,advance}=harness({refusalMaximumSeconds:5}),big=memory.action(peak(3000),"big"),small=memory.action(peak(1000),"small"),bigger=memory.action(peak(4000),"bigger");
  scheduler.acceptLoad(report("one"));const one=worker(scheduler,"one");

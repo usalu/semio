@@ -1,0 +1,5 @@
+# Concurrent image progress and import controls
+
+Run `20261228T093204142Z-23945-nwyr3z` showed that the bottom-right image-load progress intercepted the bottom-spanning import Cancel control. The loading progress is rendered beside the scene host while the import strip is inside the paint surface, so changing only z-order would make the other control unreachable. The live image-load progress now sits at the right midpoint; the import strip remains at the bottom, and the known top dock is not used. Both retain their independent callbacks and accessible labels.
+
+A mounted React/jsdom test with a neutral placement fixture rendered the real two components concurrently; it failed on the old placement and passed after the change (`20261228T093710835Z-35975-xykane`), exercising both cancel callbacks. This checks DOM classes and actions, not actual browser hit-testing. The rebuilt pack must verify both controls and the canvas on normal, narrow and short surfaces; extremely short surfaces may require a shared responsive stack. No B sync or browser run was performed.

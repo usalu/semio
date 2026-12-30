@@ -221,7 +221,7 @@ test("dependencies without a synchronized Python environment are not available, 
   }
 });
 
-test("the staged MCP route loads with JavaScript and lets its own stage provision Python", async () => {
+test("staged routes load with JavaScript and provision only their declared inputs", async () => {
   const command = registry.commands.find(row => row.id === "dev")!;
   const db = new Database(":memory:");
   const decide = db.query("SELECT CASE WHEN ?1 = 0 OR (?2 = 'dependencies' AND ?3 = 0) THEN 1 ELSE 0 END AS provision");
@@ -246,9 +246,9 @@ test("the staged MCP route loads with JavaScript and lets its own stage provisio
         let provisioning = 0;
         const ports = { ...dependencyProvisionPortsV1, stamp: undefined, write: () => {}, run: async () => { provisioning++; } };
         const gate = dependencyGateV1(workspace, registry, { SEMIO_LANGUAGE: "en" }, ports);
-        const route = row.route === "staged" ? ["mcp", "stdio", "os"] : [];
+        const route = row.route === "staged" ? ["mcp", "stdio", "os"] : row.route === "browser-site" ? ["browser-site", "raster", "release"] : [];
         await run({ workspaceRoot: workspace }, invocation => gate(command, route, invocation));
-        const independent = decide.get(Number(row.javascript), row.route, Number(row.python)) as { provision: number };
+        const independent = decide.get(Number(row.javascript), row.route === "browser-site" ? "staged" : row.route, Number(row.python)) as { provision: number };
         expect(Boolean(independent.provision)).toBe(row.provisionBeforeLoad);
         expect(provisioning).toBe(Number(row.provisionBeforeLoad));
       } finally {

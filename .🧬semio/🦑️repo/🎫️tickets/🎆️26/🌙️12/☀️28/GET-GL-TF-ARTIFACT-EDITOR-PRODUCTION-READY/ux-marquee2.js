@@ -1,0 +1,12 @@
+const c = await h.canvas().boundingBox();
+const state = () => page.evaluate(() => { const e = document.querySelector("[data-interaction-json]"); return { i: e?.dataset.interactionJson?.slice(0, 500), s: e?.dataset.selectionJson?.slice(0, 500), marquee: [...document.querySelectorAll('[data-slot*="marquee"]')].map((m) => m.getAttribute("data-slot")) }; });
+const before = await state();
+await page.keyboard.down("Shift");
+await page.mouse.move(c.x + 30, c.y + 150); await page.mouse.down();
+await page.mouse.move(c.x + c.width - 60, c.y + c.height - 180, { steps: 20 });
+await h.sleep(800);
+const during = await state(); during.svg = await page.evaluate(() => [...document.querySelectorAll('svg.selection-marquee')].map((s) => [s.outerHTML.slice(0, 300), getComputedStyle(s.firstElementChild).stroke, getComputedStyle(s.firstElementChild).fill, JSON.stringify(s.getBoundingClientRect())])); await h.shot('marquee-during');
+const target = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e.tagName + " " + e.className.toString().slice(0, 80) + " " + (e.closest("[data-slot]")?.getAttribute("data-slot")); }, [c.x + 30, c.y + 150]);
+await page.mouse.up(); await page.keyboard.up("Shift");
+await h.sleep(1500);
+return { before, during, target, after: await state() };

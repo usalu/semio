@@ -1,0 +1,115 @@
+{
+ "environment": {
+  "inherited": {
+   "SEMIO_REPO_SEAL": "promote",
+   "SEMIO_SEALED_BACKGROUND_PROMOTION": "1",
+   "SEMIO_SEALED_PARTITION_PIN": "x",
+   "SEMIO_READY_STAGE": "1",
+   "SEMIO_REPO_INSTALL_SOURCE": "heal",
+   "SEMIO_REPO_SELF_REINSTALL": "on",
+   "SEMIO_CACHE_BACKGROUND": "1",
+   "SEMIO_REPO_STORED_ROOT": "/elsewhere",
+   "SEMIO_REPO_BINARY": "/bin/repo",
+   "PATH": "/bin"
+  },
+  "job": {
+   "PATH": "/bin",
+   "SEMIO_REPO_BINARY": "/bin/repo",
+   "SEMIO_REPO_SEAL": "sealed",
+   "SEMIO_REPO_SELF_REINSTALL": "off",
+   "SEMIO_REPO_STORED_ROOT": "/copy"
+  }
+ },
+ "starts": [
+  {
+   "name": "a job that inherited promote",
+   "mode": "promote",
+   "named": true,
+   "store": "held",
+   "served": true
+  },
+  {
+   "name": "a copy nobody named: its mark and the linked store are enough",
+   "mode": "promote",
+   "named": false,
+   "store": "held",
+   "served": true
+  },
+  {
+   "name": "a sealed job",
+   "mode": "sealed",
+   "named": true,
+   "store": "held",
+   "served": true
+  },
+  {
+   "name": "a mode no version knows",
+   "mode": "live",
+   "named": true,
+   "store": "held",
+   "served": true
+  },
+  {
+   "name": "a background refresh",
+   "mode": "promote",
+   "named": true,
+   "store": "held",
+   "served": true,
+   "background": true
+  },
+  {
+   "name": "a nested command that inherited a pin",
+   "mode": "promote",
+   "named": true,
+   "store": "held",
+   "served": true,
+   "pinned": true
+  },
+  {
+   "name": "an entry that was never published",
+   "mode": "promote",
+   "named": true,
+   "store": "empty",
+   "served": false
+  },
+  {
+   "name": "an unreadable pointer",
+   "mode": "sealed",
+   "named": true,
+   "store": "torn",
+   "served": false
+  }
+ ],
+ "copies": [
+  {
+   "name": "a marked folder with a linked store",
+   "mark": "inside",
+   "store": "linked",
+   "copy": true
+  },
+  {
+   "name": "a worker overlay",
+   "mark": "beside",
+   "store": "linked",
+   "copy": true
+  },
+  {
+   "name": "an overlay below a recorded base",
+   "mark": "besideBase",
+   "store": "linked",
+   "copy": true
+  },
+  {
+   "name": "a copy with a store of its own",
+   "mark": "inside",
+   "store": "own",
+   "copy": false
+  },
+  {
+   "name": "a checkout whose cache is a link, without a mark",
+   "mark": null,
+   "store": "linked",
+   "copy": false
+  }
+ ]
+}

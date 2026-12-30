@@ -1,0 +1,38 @@
+[
+  {
+    "name": "complete publication",
+    "previousPack": true,
+    "failAt": null,
+    "expected": [
+      "new-pack",
+      "new-json"
+    ]
+  },
+  {
+    "name": "second rename fails",
+    "previousPack": true,
+    "failAt": 2,
+    "expected": [
+      "old-pack",
+      "old-json"
+    ]
+  },
+  {
+    "name": "second rename fails without a previous pack",
+    "previousPack": false,
+    "failAt": 2,
+    "expected": [
+      null,
+      "old-json"
+    ]
+  },
+  {
+    "name": "first rename fails",
+    "previousPack": true,
+    "failAt": 1,
+    "expected": [
+      "old-pack",
+      "old-json"
+    ]
+  }
+]

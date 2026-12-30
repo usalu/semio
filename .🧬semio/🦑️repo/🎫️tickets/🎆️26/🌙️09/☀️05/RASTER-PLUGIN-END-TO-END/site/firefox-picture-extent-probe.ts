@@ -1,0 +1,36 @@
+/** 📏️ Stock Firefox BiDi checks actual picture extent preflight against Sharp. */
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdtemp,mkdir,rm} from "node:fs/promises";
+import {createServer} from "node:net";
+import {join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+import sharp from "sharp";
+const built=await Bun.build({entrypoints:[fileURLToPath(new URL("./firefox-extent-entry.ts",import.meta.url))],target:"browser",format:"esm",plugins:[{name:"unused-label",setup(build){build.onResolve({filter:/replay-refusal\/🟦️\.ts$/u},()=>({path:"label",namespace:"probe"}));build.onResolve({filter:/🎚️grant\/🟦️\.ts$/u},()=>({path:"grant",namespace:"probe"}));build.onLoad({filter:/.*/,namespace:"probe"},()=>({contents:"export const localizedLabelTextV1=()=>{throw Error(\"unused label\")};export const GUEST_MEMORY_GRANT_V1={};export const guestMemoryGrantBytesV1=()=>{throw Error(\"unused grant\")}",loader:"js"}));}}]});assert.ok(built.success);const code=await built.outputs[0]!.text();
+const shapes=[[60,40],[40,60],[32,32],[1000,999],[1200,2],[2,1200]] as const, formats=["png","jpeg","webp"] as const;
+const frames=new Map<string,{data:Buffer;format:string;width:number;height:number;orientation:number;expected:number[]}>();
+for(const format of formats)for(const [width,height] of shapes)for(const orientation of [1,2,6]){
+ const raw=Buffer.alloc(width*height*3);for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*3;raw[i]=x%251;raw[i+1]=y%251;raw[i+2]=(x+y)%251;}
+ const data=await sharp(raw,{raw:{width,height,channels:3}}).withMetadata({orientation}).toFormat(format).toBuffer();const out=await sharp(data).autoOrient().raw().toBuffer({resolveWithObject:true});
+ const expected=[out.info.width,out.info.height];assert.deepEqual(expected,orientation>=5?[height,width]:[width,height]);
+ frames.set(`${format}-${width}x${height}-${orientation}`,{data,format,width,height,orientation,expected});
+}
+const server=Bun.serve({hostname:"127.0.0.1",port:0,fetch(req){const path=new URL(req.url).pathname;if(path==="/entry.js")return new Response(code,{headers:{"content-type":"text/javascript"}});const frame=frames.get(path.slice(1));if(frame)return new Response(new Uint8Array(frame.data),{headers:{"content-type":`image/${frame.format}`}});return new Response("<!doctype html><title>extent probe</title>",{headers:{"content-type":"text/html"}})}});
+const generated=resolve(import.meta.dir,"../🗑️generated");await mkdir(generated,{recursive:true});const profile=await mkdtemp(join(generated,"firefox-extent-"));const reservation=createServer();await new Promise<void>((ok,fail)=>reservation.once("error",fail).listen(0,"127.0.0.1",ok));const port=(reservation.address() as {port:number}).port;await new Promise<void>(ok=>reservation.close(()=>ok()));
+const browser=spawn("/Applications/Firefox.app/Contents/MacOS/firefox",["--headless","--no-remote","--profile",profile,"--remote-debugging-port",String(port)],{stdio:["ignore","ignore","pipe"]});let stderr="";browser.stderr.on("data",chunk=>{stderr=(stderr+chunk).slice(-4000)});let socket:WebSocket|undefined;
+try{
+ const deadline=Date.now()+30000;while(Date.now()<deadline){if(browser.exitCode!==null)throw Error(`Firefox exited ${browser.exitCode}: ${stderr}`);try{socket=await new Promise<WebSocket>((ok,fail)=>{const ws=new WebSocket(`ws://127.0.0.1:${port}/session`);const timer=setTimeout(()=>{ws.close();fail(Error("connect timeout"))},1000);ws.onopen=()=>{clearTimeout(timer);ok(ws)};ws.onerror=()=>{clearTimeout(timer);fail(Error("not ready"))};});break;}catch{await new Promise(ok=>setTimeout(ok,250));}}
+ if(!socket)throw Error(`Firefox BiDi unavailable: ${stderr}`);let id=0;const pending=new Map<number,{resolve:(value:any)=>void;reject:(error:Error)=>void}>();socket.onmessage=event=>{const message=JSON.parse(String(event.data)),entry=pending.get(message.id);if(!entry)return;pending.delete(message.id);message.type==="error"?entry.reject(Error(JSON.stringify(message))):entry.resolve(message.result)};
+ const command=(method:string,params:object={})=>new Promise<any>((resolve,reject)=>{const sequence=++id;const timer=setTimeout(()=>{pending.delete(sequence);reject(Error(`${method} timed out`))},30000);pending.set(sequence,{resolve:value=>{clearTimeout(timer);resolve(value)},reject:error=>{clearTimeout(timer);reject(error)}});socket!.send(JSON.stringify({id:sequence,method,params}))});
+ await command("session.new",{capabilities:{}});const {context}=await command("browsingContext.create",{type:"tab"});await command("browsingContext.navigate",{context,url:server.url.toString(),wait:"complete"});const failures:string[]=[];
+ for(const [key,row] of frames){
+  const expression=`(async()=>{const {browserPictureCodec,oversizedPictureV1}=await import(new URL("/entry.js",location.href).href);const blob=await(await fetch("/${key}")).blob();const file=new File([blob],"fixture.${row.format}",{type:"image/${row.format}"});const original=globalThis.createImageBitmap, calls=[];globalThis.createImageBitmap=async(...args)=>{const bitmap=await original(...args);const call={options:args[1]??null,width:bitmap.width,height:bitmap.height,closed:false};calls.push(call);const close=bitmap.close.bind(bitmap);bitmap.close=()=>{call.closed=true;close()};return bitmap};try{const direct=await browserPictureCodec.inspectExtent(file,{width:${row.width},height:${row.height}});const directCalls=calls.splice(0);const offer=await oversizedPictureV1(file,{maximumPixels:${row.width*row.height-1},maximumBytes:10000000},browserPictureCodec);return JSON.stringify({direct:direct??null,directCalls,offer:offer?{width:offer.width,height:offer.height}:null,offerCalls:calls})}finally{globalThis.createImageBitmap=original}})()`;
+  const reply=await command("script.evaluate",{target:{context},awaitPromise:true,expression});if(reply.type!=="success")throw Error(JSON.stringify(reply));const result=JSON.parse(reply.result.value), expected={width:row.expected[0],height:row.expected[1]};
+  const fallback=row.format!=="webp"&&((row.width===1000&&row.height===999)||Math.min(row.width,row.height)===2);
+  const directShape=fallback?result.direct===null&&result.directCalls.length===0:JSON.stringify(result.direct)===JSON.stringify(expected)&&result.directCalls.length===1;
+  const offerShape=result.offerCalls.length===1&&(fallback?result.offerCalls[0].options.imageOrientation==="from-image"&&result.offerCalls[0].options.resizeWidth===undefined:result.offerCalls[0].options.resizeWidth!==undefined);
+  const ok=JSON.stringify(result.offer)===JSON.stringify(expected)&&directShape&&offerShape&&[...result.directCalls,...result.offerCalls].every((c:any)=>c.closed);
+  console.log(JSON.stringify({key,expected,...result,ok}));if(!ok)failures.push(key);
+ }
+ assert.deepEqual(failures,[],"Firefox extents must agree with Sharp and close bitmap");await command("session.end");
+}finally{socket?.close();browser.kill("SIGTERM");if(browser.exitCode===null)await Promise.race([new Promise<void>(ok=>browser.once("exit",()=>ok())),new Promise<void>(ok=>setTimeout(()=>{browser.kill("SIGKILL");ok()},3000))]);await server.stop(true);await rm(profile,{recursive:true,force:true});}

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "paid source discovery opens the exact accepted URL once",
+    "url": "https://preview.example.org/workbook",
+    "current": true,
+    "owner": true,
+    "expected": "open"
+  },
+  {
+    "name": "replacing the committed workbook during discovery stops activation",
+    "url": "https://preview.example.org/workbook",
+    "current": false,
+    "owner": true,
+    "expected": "stale"
+  },
+  {
+    "name": "a different viewer instance cannot use the rendered button",
+    "url": "https://preview.example.org/workbook",
+    "current": true,
+    "owner": false,
+    "expected": "stale"
+  },
+  {
+    "name": "an authored non-web destination reaches no host opener",
+    "url": "javascript:void(0)",
+    "current": true,
+    "owner": true,
+    "expected": "scheme"
+  }
+]

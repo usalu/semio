@@ -1,0 +1,79 @@
+{
+  "editions": [
+    "IFC2X3",
+    "IFC4",
+    "IFC4X3_ADD2"
+  ],
+  "rows": [
+    {
+      "id": 1001,
+      "type": "IFCGROUP",
+      "guid": "0AAAAAAAAAAAAAAAAAAAAA",
+      "name": "Alpha"
+    },
+    {
+      "id": 1002,
+      "type": "IFCGROUP",
+      "guid": "0aAAAAAAAAAAAAAAAAAAAA",
+      "name": "Beta"
+    },
+    {
+      "id": 1003,
+      "type": "IFCGROUP",
+      "guid": "0123456789012345678901",
+      "name": "Digits"
+    },
+    {
+      "id": 1004,
+      "type": "IFCGROUP",
+      "guid": "0AAAAAAAAAAAAAAAAAAAAA",
+      "name": "Duplicate"
+    }
+  ],
+  "queries": [
+    {
+      "input": "0AAAAAAAAAAAAAAAAAAAAA",
+      "ids": [
+        1001,
+        1004
+      ]
+    },
+    {
+      "input": "0aAAAAAAAAAAAAAAAAAAAA",
+      "ids": [
+        1002
+      ]
+    },
+    {
+      "input": "0123456789012345678901",
+      "ids": [
+        1003
+      ]
+    },
+    {
+      "input": "0BBBBBBBBBBBBBBBBBBBBB",
+      "ids": []
+    },
+    {
+      "input": "#1002",
+      "ids": [
+        1002
+      ]
+    },
+    {
+      "input": "Digits",
+      "ids": [
+        1003
+      ]
+    },
+    {
+      "input": "IFCGROUP",
+      "ids": [
+        1001,
+        1002,
+        1003,
+        1004
+      ]
+    }
+  ]
+}

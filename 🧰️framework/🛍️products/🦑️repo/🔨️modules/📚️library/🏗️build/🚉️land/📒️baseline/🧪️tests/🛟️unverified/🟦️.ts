@@ -1,5 +1,6 @@
 /** 🛟️ Contract: a baseline that did not complete (a timeout, a lost worker, a cut result) is an unverified outcome of the host, never evidence that the stage caused a red and never a pass. It is measured once more within a declared budget; when it stays lost, the gate is `unverified` with the reason `baseline` (the train retries it without a restage), while a red proven new beside it still refuses the stage. A language-agnostic table and an independent Python model give the same verdicts as the rules.
  * @see ../../🧬️schema/🔣️.json */
+import {landEmptySuiteTablesV1} from "../../../🧪️tests/🗂️suite-tables/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {spawnSync} from "node:child_process";
@@ -36,7 +37,7 @@ const mini=(directory:string)=>{
  write(root,"tsconfig.json",JSON.stringify({compilerOptions:{target:"ESNext",module:"ESNext",moduleResolution:"bundler",strict:true,noEmit:true,skipLibCheck:true,allowImportingTsExtensions:true,types:[]}}));
  write(root,"package.json","{}");write(root,"landings.md","# landings\n");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]}} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules",...landEmptySuiteTablesV1(root)]}} as unknown as LandPolicyV1;
  write(root,"lib/a.ts",A0);write(root,"lib/b.ts",B0);
  return {root,limits,cache,stage};
 };

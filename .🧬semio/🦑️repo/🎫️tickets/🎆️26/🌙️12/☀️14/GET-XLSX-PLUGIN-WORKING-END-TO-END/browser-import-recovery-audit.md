@@ -1,0 +1,7 @@
+# Browser import recovery
+
+- Folder write now imports equalByteArrays from the live worker/📮️hub-outbox owner, alongside releaseDocumentBackboneOwnership. The adjacent folder owner already uses that same function. A lightweight check verified both the resolved path and named export; no full suite ran.
+- ShellHost/📋️panel-hosting/🔶️brand imports ShellLanguageSwitchV1 from a missing 🌐️LanguageSwitch module. No implementation or alternate export exists in live framework modules; preserving its behavior needs exact source recovery or a tested component implementation. Peer reads were blocked by local admission pressure.
+- DocumentLibrary/🪝️shell imports three nonexistent modules: 📛️name (observeBrowserDocumentNameV1), 🗄️browser-documents (createBrowserDocumentWritersV1), and 🧭️session/🪟️activity (documentActivityForRootV1). No live definitions or verified replacement paths were found in framework modules. Their current call sites demonstrate name observation, tab writer authority, and per-shell activity identity, respectively; substitutions must preserve those semantics. No DocumentLibrary sources were edited.
+
+- LanguageSwitch implemented with shell-provided locale and lock, two locale options and guarded changes. Neutral cases and mounted Vitest law added. A lightweight probe transpiled the actual component and used React server rendering plus jsdom to verify English/German accessible names, current value, change routing, invalid input rejection and locked state. The mounted Vitest request waited for host capacity and was canceled; it has not passed.

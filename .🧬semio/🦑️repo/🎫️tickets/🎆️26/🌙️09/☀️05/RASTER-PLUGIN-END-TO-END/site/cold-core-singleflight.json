@@ -1,0 +1,1 @@
+{"coreUrl":"https://fixture.invalid/core.wasm","moduleHex":"0061736d01000000","grantBytes":1048576,"actorIds":["actor-a","actor-b"],"expectedCompilations":1,"observedCompilations":2}

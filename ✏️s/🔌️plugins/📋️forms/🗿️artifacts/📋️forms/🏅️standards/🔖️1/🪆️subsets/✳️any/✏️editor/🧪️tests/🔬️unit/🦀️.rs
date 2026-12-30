@@ -1,3 +1,5 @@
+use crate::editor::forms::commands::{open_fill, open_shared_link, open_thanks_link};
+use crate::editor::forms::unit_tests::context;
 use crate::editor::forms::commands::{duplicate_blocks, duplicate_step, move_blocks, patch_form, remove_blocks, rename_block, rename_step_title, search_outline, select_all_blocks, select_range, show_rows};
 use crate::{editor::forms::commands::add_question, editor::forms::commands::add_question_option, editor::forms::commands::add_step, editor::forms::commands::add_vector_field, editor::forms::commands::drop_question_kind, editor::forms::commands::export_snapshot, editor::forms::commands::move_question, editor::forms::commands::move_step, editor::forms::commands::patch_question_options, editor::forms::commands::patch_questions, editor::forms::commands::patch_step, editor::forms::commands::patch_vector_field, editor::forms::commands::remove_question, editor::forms::commands::remove_question_option, editor::forms::commands::remove_step, editor::forms::commands::remove_vector_field, editor::forms::commands::set_active_example, editor::forms::commands::set_contributions, editor::forms::commands::set_spec_json, editor::forms::commands::update_form};
 use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_step, previous_step, reset_try, set_try_value, set_try_value_step, set_try_values, submit};
@@ -137,7 +139,7 @@ fn retained_route_dispositions_are_exact_and_exhaustive() {
     assert_eq!(factory_ids, FORMS_STANDARD_TOOL_IDS);
     let patch = FormsPagedValueCommandJobFactory::new("s.forms.forms@1/*#editor");
     assert_eq!(patch.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["setTryValue", "patchQuestions", "openSharedLink", "patchForm"]);
-    assert_eq!(patch.execution_contract().max_raw_wire_bytes, 131_072);
+    assert_eq!(patch.execution_contract().max_raw_wire_bytes, 1_048_576 + 65_536);
     assert_eq!(factory.execution_contract().max_raw_wire_bytes, 16_384);
     let table_import = FormsTableImportJobFactory::new("s.forms.forms@1/*#editor");
     assert_eq!(table_import.keys().iter().map(|key| key.tool_id.as_str()).collect::<Vec<_>>(), vec!["importTableFile"]);
@@ -219,7 +221,10 @@ pub(crate) fn every_command() -> Vec<FormsCommand> {
         FormsCommand::DiscardResponse(discard_response::DiscardResponse { id: "response-1".into() }),
         FormsCommand::ExportTable(export_table::ExportTable { format: "csv".into(), table: Some("responses".into()) }),
         FormsCommand::ImportTableRequest(import_table_request::ImportTableRequest {}),
+        FormsCommand::OpenFill(open_fill::OpenFill {}),
+        FormsCommand::OpenThanksLink(open_thanks_link::OpenThanksLink {}),
         FormsCommand::ImportTableFile(import_table_file::ImportTableFile { name: "form.csv".into(), payload: "stepId,id,kind\r\n".into() }),
+        FormsCommand::OpenSharedLink(open_shared_link::OpenSharedLink { payload: "form".into(), parameters: "{}".into() }),
         FormsCommand::ShowResponses(show_responses::ShowResponses { window_id: "w".into(), window_kind_id: "forms-responses".into(), field: Some("view".into()), value: Some("table".into()), id: None }),
         FormsCommand::ImportForm(import_form::ImportForm::default()),
         FormsCommand::ApplyImport(apply_import::ApplyImport {}),
@@ -547,7 +552,7 @@ fn paged_answer_factory_admits_exact_answer_and_baseline_wire_budgets() {
         }
         assert!(escaped.len() > 16_384);
         assert!(escaped.len() <= contract.max_raw_wire_bytes);
-        assert_eq!(contract.max_raw_wire_bytes,131_072);
+        assert_eq!(contract.max_raw_wire_bytes,1_048_576 + 65_536);
         assert_eq!(contract.max_decoded_items,640);
     }
 }

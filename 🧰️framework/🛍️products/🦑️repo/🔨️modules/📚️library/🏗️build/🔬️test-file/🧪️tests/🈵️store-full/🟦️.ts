@@ -34,10 +34,10 @@ test("a 507 runs the file here with the typed reason, and later files of the win
   const environment={SEMIO_WORKSPACE_ROOT:memoRoot,SEMIO_REMOTE_EXECUTION_ENDPOINT:"grpc://127.0.0.1:1",SEMIO_REMOTE_CACHE_ENDPOINT:cache.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:"main"};
   const offload:Offload=async request=>{
    const session=await openOffloadSessionV1({root:memoRoot,environment:request.environment});
-   if("decline" in session)return{kind:"local",reason:session.decline,detail:session.detail};
+   if("decline" in session)return{kind:"local",reason:session.decline,detail:session.detail,submitted:false};
    try{
     await session.content.write("main",{hash:"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",size:1},new Uint8Array([97]));
-   }catch(error){return{kind:"local",reason:"infrastructure",detail:String(error)};}
+   }catch(error){return{kind:"local",reason:"infrastructure",detail:String(error),submitted:false};}
    throw Error("expected HTTP 507");
   };
   const remote=(await createTestFileRemoteV1(root,environment,{memoRoot,host:async()=>"wait",idle:async()=>3,offload}))!;

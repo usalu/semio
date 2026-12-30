@@ -1,0 +1,5 @@
+# Current stdio release placement
+
+The latest known wrapper receipt `20261227T150321229Z-28927-sxgtn1` is abandoned with `owner-gone`; its only result says it started descriptor publisher PID 28940, which alone does not establish that child's current state. The earlier exact run `20261227T043113749Z-28465-34mt7e` failed graph headroom. The scheduler did not identify a current descriptor job in this snapshot; an unidentified PID 3679 is waiting for capacity. Generic `root:dev mcp stdio` labels are MCP services and do not establish descriptor publication. The 1/13 verifier result does not itself prove a live producer.
+
+Fleet `why-not-ready` returned exit 2, fleet store could not be read, so no alternate source-current authorized placement is verified. Local capacity reported 5,509 MiB available, 3,276 MiB floor and -2,029 MiB headroom; warden calm, four waiting requests. Confirm the child owner and its exact managed receipt through the supported owner records before any new exact publisher; do not infer child death merely from the abandoned wrapper. No builds or resource changes were started.

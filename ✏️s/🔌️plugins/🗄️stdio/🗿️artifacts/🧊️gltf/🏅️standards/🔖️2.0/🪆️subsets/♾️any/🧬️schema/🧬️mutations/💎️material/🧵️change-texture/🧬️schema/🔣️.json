@@ -37,6 +37,13 @@
         "emissive"
       ],
       "x-semio-ui": {
+        "options": {
+          "baseColor": { "en": "Base color", "de": "Grundfarbe" },
+          "metallicRoughness": { "en": "Metallic and roughness", "de": "Metallisch und Rauheit" },
+          "normal": { "en": "Normal map", "de": "Normalen" },
+          "occlusion": { "en": "Occlusion", "de": "Verdeckung" },
+          "emissive": { "en": "Emissive", "de": "Leuchtfarbe" }
+        },
         "widget": "select",
         "label": {
           "en": "Texture slot",

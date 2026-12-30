@@ -27,7 +27,7 @@
       "minimum": 0,
       "maximum": 1,
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "slider",
         "label": {
           "en": "Occlusion strength",
           "de": "Okklusionsstärke"

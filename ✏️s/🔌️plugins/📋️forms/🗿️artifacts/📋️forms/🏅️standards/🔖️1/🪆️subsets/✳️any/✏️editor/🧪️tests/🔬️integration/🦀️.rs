@@ -26,3 +26,5 @@ mod submission_tests;
 mod try_window_tests;
 #[path = "../../📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs"]
 mod document_panel_tests;
+#[path = "../🚪️archive-door/🦀️.rs"]
+mod archive_door_tests;

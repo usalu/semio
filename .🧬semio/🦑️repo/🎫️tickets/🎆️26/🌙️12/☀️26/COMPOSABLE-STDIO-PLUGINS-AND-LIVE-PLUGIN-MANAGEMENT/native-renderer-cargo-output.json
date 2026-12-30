@@ -1,0 +1,78 @@
+[
+  {
+    "name": "admitted library test",
+    "message": {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "semio_renderer_wgpu",
+        "kind": [
+          "lib"
+        ]
+      },
+      "profile": {
+        "test": true
+      },
+      "executable": "/repo/cargo/deps/semio_renderer_wgpu-a"
+    },
+    "expected": "/repo/cargo/deps/semio_renderer_wgpu-a"
+  },
+  {
+    "name": "ordinary library output",
+    "message": {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "semio_renderer_wgpu",
+        "kind": [
+          "lib"
+        ]
+      },
+      "profile": {
+        "test": false
+      },
+      "executable": null
+    },
+    "expected": null
+  },
+  {
+    "name": "other crate",
+    "message": {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "semio_renderer_wgpu_shell_actions",
+        "kind": [
+          "lib"
+        ]
+      },
+      "profile": {
+        "test": true
+      },
+      "executable": "/repo/cargo/deps/other"
+    },
+    "expected": null
+  },
+  {
+    "name": "separate binary target",
+    "message": {
+      "reason": "compiler-artifact",
+      "target": {
+        "name": "semio_renderer_wgpu",
+        "kind": [
+          "bin"
+        ]
+      },
+      "profile": {
+        "test": true
+      },
+      "executable": "/repo/cargo/deps/bin"
+    },
+    "expected": null
+  },
+  {
+    "name": "stop failed",
+    "message": {
+      "reason": "build-finished",
+      "success": false
+    },
+    "expected": null
+  }
+]

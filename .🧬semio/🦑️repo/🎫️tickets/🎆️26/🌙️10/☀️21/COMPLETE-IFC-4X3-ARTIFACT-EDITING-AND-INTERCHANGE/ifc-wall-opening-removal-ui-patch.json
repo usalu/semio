@@ -1,0 +1,18 @@
+[
+  [
+    "import { deleteIfc4x3OccurrenceDiff } from \"./delete-occurrence.ts\";",
+    "import { deleteIfc4x3OccurrenceDiff, removeWallOpeningDiff } from \"./delete-occurrence.ts\";"
+  ],
+  [
+    "      else if (failure instanceof Error && [\"delete.inbound\", \"delete.relation-inbound\", \"delete.membership\", \"delete.occurrence\"].includes(failure.message)) setStatus(\"deleteBlocked\");",
+    "      else if (failure instanceof Error && (failure.message.startsWith(\"opening-remove.\") ||\n        [\"delete.inbound\", \"delete.relation-inbound\", \"delete.membership\", \"delete.occurrence\"].includes(failure.message))) setStatus(\"deleteBlocked\");"
+  ],
+  [
+    "    const preferred = newElement === undefined ? (structure?.entities.has(entity.value) ? entity.value : undefined) : String(newElement);",
+    "    const preferredCandidate = newElement === undefined ? focus.product ?? entity.value : String(newElement);\n    const preferred = structure?.entities.has(preferredCandidate) ? preferredCandidate : undefined;"
+  ],
+  [
+    "    const diff = await deleteIfc4x3OccurrenceDiff(snapshot, selected.id, control);\n    const history = source.history ?? await IfcEditHistory.create(snapshot, \"persistedLocal\", options);\n    const staged = stageEdit(current, control);",
+    "    const removedOpening = selected.typeName === \"IFCOPENINGELEMENT\"\n      ? await removeWallOpeningDiff(snapshot, selected.id, control)\n      : undefined;\n    const diff = removedOpening?.diff ?? await deleteIfc4x3OccurrenceDiff(snapshot, selected.id, control);\n    const history = source.history ?? await IfcEditHistory.create(snapshot, \"persistedLocal\", options);\n    const staged = stageEdit(current, control, removedOpening ? { product: String(removedOpening.hostId) } : {});"
+  ]
+]

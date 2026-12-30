@@ -1,4 +1,5 @@
 /** 🔶️ The catalog phase of useDirectoryAndRoute. */
+import { documentLibraryModeV1, folderStoreRefusedV1 } from "../../🗂️local-documents/🚧️library-mode/🟦️.ts";
 import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
 import { encodedArchiveExcessV1, tellDocumentTooLargeV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
@@ -55,6 +56,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
    * failed PUT never counts as kept. `false` once the deadline passes. */
   const writeLocalDocumentRef = useRef(async (_admission: LocalCatalogAdmissionV1): Promise<boolean> => false);
   writeLocalDocumentRef.current = async (admission: LocalCatalogAdmissionV1): Promise<boolean> => {
+    if (folderStoreRefusedV1(documentLibraryModeV1(localDataDir), "writeLocalDocumentRef")) return false;
     const excess = encodedArchiveExcessV1(admission.archive);
     if (excess !== null) {
       tellDocumentTooLargeV1("kept", excess, admission.document.name || admission.document.documentId, uiLocaleRef, showTransientNoticeRef);
@@ -68,7 +70,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
     const submit = (): void => {
       if (submitted) return;
       submitted = true;
-      const wire = encodeBackboneWorkerRequest({ kind: "send", documentId, clientInstanceId, message: { kind: "localDocumentArchive", archive: admission.archive } });
+      const wire = encodeBackboneWorkerRequest({ kind: "send", documentId, clientInstanceId, message: { kind: "localDocumentArchive", archive: admission.archive, ...(admission.references === undefined ? {} : { references: admission.references }) } });
       worker.postMessage({ wire }, [wire.buffer]);
     };
     const verified = new Promise<boolean>((resolve) => {
@@ -125,6 +127,7 @@ export function useCatalogState({ core }: { readonly core: ShellCoreAfterBackbon
    * twin applier ({@link foldLocalCatalogEnvelopesV1}), replaced by the store's result. Without an open facet nothing is recorded. */
   const recordLocalCatalogRef = useRef(async (_mutation: LocalCatalogConfigMutation): Promise<LocalCatalog | null> => null);
   recordLocalCatalogRef.current = (mutation: LocalCatalogConfigMutation): Promise<LocalCatalog | null> => {
+    if (folderStoreRefusedV1(documentLibraryModeV1(localDataDir), "recordLocalCatalogRef")) return Promise.resolve(null);
     const clientInstanceId = localCatalogClientInstanceIdRef.current;
     const abort = catalogCommitAbortRef.current;
     if (clientInstanceId === null || abort === null) return Promise.resolve(null);

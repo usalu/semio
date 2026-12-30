@@ -7,17 +7,57 @@
   },
   "name": "Drawing {number}",
   "walk": [
-    { "press": "ArrowDown", "focus": "open:1" },
-    { "press": "ArrowDown", "focus": "open:2" },
-    { "press": "ArrowRight", "focus": "rename:2" },
-    { "press": "ArrowUp", "focus": "rename:1" },
-    { "press": "ArrowLeft", "focus": "open:1" },
-    { "press": "End", "focus": "open:49" },
-    { "press": "ArrowDown", "focus": "open:49" },
-    { "press": "Home", "focus": "open:0" }
+    {
+      "press": "ArrowDown",
+      "focus": "open:1"
+    },
+    {
+      "press": "ArrowDown",
+      "focus": "open:2"
+    },
+    {
+      "press": "ArrowRight",
+      "focus": "rename:2"
+    },
+    {
+      "press": "ArrowUp",
+      "focus": "rename:1"
+    },
+    {
+      "press": "ArrowLeft",
+      "focus": "open:1"
+    },
+    {
+      "press": "End",
+      "focus": "open:49"
+    },
+    {
+      "press": "ArrowDown",
+      "focus": "open:49"
+    },
+    {
+      "press": "Home",
+      "focus": "open:0"
+    }
   ],
   "words": {
-    "en": { "title": "Documents in this browser", "create": "New document", "delete": "Delete “Drawing 1”", "undo": "Undo", "deleted": "“Drawing 1” was deleted." },
-    "de": { "title": "Dokumente in diesem Browser", "create": "Neues Dokument", "delete": "„Drawing 1“ löschen", "undo": "Rückgängig", "deleted": "„Drawing 1“ wurde gelöscht." }
+    "en": {
+      "title": "Documents in this browser",
+      "create": "New document",
+      "delete": "Delete “Drawing 1”",
+      "undo": "Undo",
+      "deleted": "“Drawing 1” was deleted."
+    },
+    "de": {
+      "title": "Dokumente in diesem Browser",
+      "create": "Neues Dokument",
+      "delete": "„Drawing 1“ löschen",
+      "undo": "Rückgängig",
+      "deleted": "„Drawing 1“ wurde gelöscht."
+    }
+  },
+  "archiveFile": {
+    "name": "House.semio-archive",
+    "magic": "SEMIOAP1"
   }
 }

@@ -1,0 +1,48 @@
+[
+  {
+    "id": "keeps first visit order and no duplicate",
+    "sequence": [
+      "b",
+      "a",
+      "b",
+      "c"
+    ],
+    "end": "pointerup",
+    "expected": [
+      "a",
+      "b",
+      "c"
+    ]
+  },
+  {
+    "id": "secondary pointers and other trees cannot contribute",
+    "sequence": [
+      "foreign",
+      "other-scope",
+      "disabled",
+      "secondary",
+      "b"
+    ],
+    "end": "pointerup",
+    "expected": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "id": "cancelling clears highlights and runs no action",
+    "sequence": [
+      "b"
+    ],
+    "end": "pointercancel",
+    "expected": []
+  },
+  {
+    "id": "a single selection retains native click behavior",
+    "sequence": [
+      "a"
+    ],
+    "end": "pointerup",
+    "expected": []
+  }
+]

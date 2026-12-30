@@ -243,9 +243,10 @@ export function parseWorld3dModellingOptions(value: unknown): World3dModellingOp
 //#endregion 🔖️Parsing
 
 //#region 🔖️Text
-/** 🌐️ The entry for the active locale (`de`, `de-CH` → German; everything else → English, the first language). */
+/** 🌐️ The entry in the locale's language (`de-CH` reads German, `en-GB` English); a language the text is not written in reads both. */
 export function resolveWorld3dText(value: World3dText, locale: string): string {
-  return locale.toLowerCase().split("-")[0] === "de" ? value.de : value.en;
+  const language = locale.toLowerCase().split(/[-_]/u)[0];
+  return language === "de" ? value.de : language === "en" ? value.en : `${value.en} | ${value.de}`;
 }
 //#endregion 🔖️Text
 

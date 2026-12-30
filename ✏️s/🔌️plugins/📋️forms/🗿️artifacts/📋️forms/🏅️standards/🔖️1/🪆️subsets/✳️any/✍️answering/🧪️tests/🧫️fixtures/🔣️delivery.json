@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "nothing sent", "config": { "currentStepIndex": 0 }, "responses": [], "expect": "unsent" },
+    { "name": "sent and not yet visible", "config": { "currentStepIndex": 0, "submittedResponseId": "r", "answersJson": "{\"a\":\"x\"}" }, "responses": [], "expect": "inFlight" },
+    { "name": "visible and still keeping a local copy", "config": { "currentStepIndex": 0, "submittedResponseId": "r", "seenJson": "{}", "answersJson": "{\"a\":\"x\"}" }, "responses": ["r"], "expect": "arrived", "settled": { "currentStepIndex": 0, "submittedResponseId": "r", "delivered": true } },
+    { "name": "seen in the form before", "config": { "currentStepIndex": 0, "submittedResponseId": "r", "delivered": true }, "responses": ["r"], "expect": "delivered" },
+    { "name": "discarded by the author afterwards", "config": { "currentStepIndex": 0, "submittedResponseId": "r", "delivered": true }, "responses": [], "expect": "delivered" }
+  ]
+}

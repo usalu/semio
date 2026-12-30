@@ -35,6 +35,8 @@ export type BrowserDocumentProgramV1 = Readonly<{
 export type BrowserDocumentOpeningPortV1 = Readonly<{
   store: Pick<BrowserStoreV1, "read" | "write">;
   start(schema: string): Promise<BrowserDocumentProgramV1 | null>;
+  /** 🩹️ Called when the drawing shown is an earlier save, the last one being unreadable. */
+  recovered?(): void;
 }>;
 
 /** 🚪️ Opens one stored document through the shell's own path: a fresh program, the stored archive, the browser binding, then publication. Anything refused or cancelled discards the program. A document that never held bytes keeps the program's empty one first. */
@@ -56,6 +58,7 @@ export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, 
     if (!(await program.attach(documentId, entry.id))) throw new Error("browser-document.attachment-refused");
     signal.throwIfAborted();
     if (!(await program.publish(entry.name))) throw new Error("browser-document.not-shown");
+    if (stored?.recovered) port.recovered?.();
   } catch (error) {
     await program.discard();
     throw error;
@@ -63,8 +66,8 @@ export async function openBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, 
 }
 
 /** 🆕️ Lists a new untitled document and opens it; one that cannot be opened leaves no entry behind. Answers its library id. */
-export async function createBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, library: Pick<BrowserLibraryV1, "create" | "remove" | "purge">, schema: string, signal: AbortSignal): Promise<string> {
-  const id = await library.create("", schema);
+export async function createBrowserDocumentV1(port: BrowserDocumentOpeningPortV1, library: Pick<BrowserLibraryV1, "create" | "remove" | "purge">, schema: string, signal: AbortSignal, origin?: string): Promise<string> {
+  const id = await library.create("", schema, origin);
   try {
     await openBrowserDocumentV1(port, { id, name: "", schema }, signal);
   } catch (error) {

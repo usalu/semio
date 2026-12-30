@@ -1,4 +1,4 @@
-/** 🖼️ Contract: the signed `cache-images` class of `repo fleet collect` gives host blocks of the cache images back. It keeps everything while the host volume has its reserve (derived from the volume, so a 228 GiB worker is judged by its own disk), below it a run starts the worker's `repo cache gc` and answers the host bytes gained, a dry run starts nothing and answers the host bytes of the oversize images, a failed collection fails the class; the reserve equals an independent Python implementation of the machine rule.
+/** 🖼️ Contract: the signed `cache-images` class of `repo fleet collect` gives host blocks of the cache images back. It keeps everything while the host volume has its reserve (derived from the volume, so a 228 GiB worker is judged by its own disk), below it a run starts the worker's `repo cache gc` and answers what it gave back by its own count, with the change of the free space as a separate figure, a dry run starts nothing and answers the host bytes of the oversize images, a failed collection fails the class; the reserve equals an independent Python implementation of the machine rule.
  * @see ../../🖼️cache-images/🟦️.ts */
 import{expect,test}from"bun:test";
 import{spawnSync}from"node:child_process";
@@ -55,11 +55,11 @@ test("a host with its reserve free keeps everything and starts nothing",async()=
  expect(cacheImageMissingBytesV1({freeBytes:4.3*GiB,totalBytes:228*GiB})).toBeGreaterThan(15*GiB);
 });
 
-test("a host below its reserve runs the worker's own cache collection and answers the host bytes it gained",async()=>{
+test("a host below its reserve runs the worker's own cache collection and answers what it gave back, the host figure apart",async()=>{
  const fake=ports([{freeBytes:4*GiB,totalBytes:228*GiB},{freeBytes:104*GiB,totalBytes:228*GiB}]),{outcome,lines}=await run(fake,false);
  expect(fake.calls).toHaveLength(1);expect(fake.calls[0]!.program).toBe("/bin/repo");expect(fake.calls[0]!.args).toEqual(P.cacheImages.arguments);
  expect(fake.calls[0]!.environment.SEMIO_WORKSPACE_ROOT).toBe("/w");expect(fake.calls[0]!.environment.PATH).toBe("/x");
- expect(outcome.bytes).toBe(100*GiB);expect(outcome.items?.map(row=>row.path)).toEqual(["rust","dependencies"]);
+ expect(outcome.bytes).toBe(132*GiB);expect(outcome.keptItems?.find(row=>row.reason==="host-free-measured")?.bytes).toBe(100*GiB);expect(outcome.items?.map(row=>row.path)).toEqual(["rust","dependencies"]);
  expect(lines.join("\n")).toContain("below its reserve");expect(lines.join("\n")).toContain("collected");
 });
 
@@ -139,13 +139,13 @@ test("the sweep of the gc is published: detached and kept orphan images are rows
  const rows=outcome.keptItems!.map(row=>row.reason);
  expect(rows.filter(reason=>reason==="orphan-image-detached")).toHaveLength(1);expect(rows.filter(reason=>reason==="orphan-image-kept")).toHaveLength(1);
  expect(outcome.keptItems!.filter(row=>row.reason==="retired-image-attached").map(row=>row.path)).toEqual(["rust: /w/.cache/b/r/gone.dmg (/dev/disk7)"]);
- expect(outcome.bytes).toBe(6*GiB);
+ expect(outcome.bytes).toBe(0);expect(outcome.keptItems!.find(row=>row.reason==="host-free-measured")!.bytes).toBe(6*GiB);
 });
 
 test("the removal of an orphan state root and the one kept are rows of their own",async()=>{
  const tail=["Removed the orphan state root /h/state/3f08bbea (4 images detached, no write for more than a day) / Verwaistes Zustandsverzeichnis entfernt","Orphan state root /h/state/bbbbbbbb kept (referenced) / behalten"].join("\n");
  const fake={...ports([{freeBytes:3*GiB,totalBytes:228*GiB},{freeBytes:30*GiB,totalBytes:228*GiB}],0,[{partition:"rust",bytes:52*GiB}],[{partition:"rust",bytes:52*GiB}]),start:async()=>({code:0,tail})},{outcome}=await run(fake,false);
- expect(outcome.keptItems!.filter(row=>row.reason==="orphan-state-root-removed")).toHaveLength(1);expect(outcome.keptItems!.filter(row=>row.reason==="orphan-state-root-kept")).toHaveLength(1);expect(outcome.bytes).toBe(27*GiB);
+ expect(outcome.keptItems!.filter(row=>row.reason==="orphan-state-root-removed")).toHaveLength(1);expect(outcome.keptItems!.filter(row=>row.reason==="orphan-state-root-kept")).toHaveLength(1);expect(outcome.bytes).toBe(0);expect(outcome.keptItems!.find(row=>row.reason==="host-free-measured")!.bytes).toBe(27*GiB);
 });
 
 test("a failed collection names its cause and not only the folder of the run wrapper",async()=>{

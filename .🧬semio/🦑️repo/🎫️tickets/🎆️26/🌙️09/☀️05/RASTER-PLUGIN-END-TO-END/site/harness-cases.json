@@ -1,0 +1,30 @@
+{
+  "menu": [
+    { "entry": "1Undo⌘️Z", "item": "Undo", "matches": true },
+    { "entry": "UndoThere is nothing to undo.⌘️Z", "item": "Undo", "matches": true },
+    { "entry": "2Export JPEG…", "item": "Export JPEG", "matches": true },
+    { "entry": "Select All Pixels⌘️A", "item": "Select All", "matches": false },
+    { "entry": "Redo⌘️⇧️Z", "item": "Undo", "matches": false },
+    { "entry": "Export PDF", "item": "Export P", "matches": false }
+  ],
+  "exportButtons": [
+    { "format": "PNG", "buttons": [{ "id": "command-app.raster.blur-execute", "visible": true }, { "id": "command-app.raster.exportPng-execute", "visible": true }], "expected": "command-app.raster.exportPng-execute" },
+    { "format": "PNG", "buttons": [{ "id": "command-app.raster.exportPng-execute", "visible": false }, { "id": "command-app.raster.exportPng-execute-2", "visible": true }], "expected": "command-app.raster.exportPng-execute-2" },
+    { "format": "JPEG", "buttons": [{ "id": "command-app.raster.exportPng-execute", "visible": true }], "expected": null }
+  ],
+  "menuStates": [
+    { "initiallyOpen": true, "expectedClicks": 0 },
+    { "initiallyOpen": false, "expectedClicks": 1 }
+  ],
+  "pngControls": [
+    { "buttons": [{ "id": "command-app.raster.editor.exportPng-reset" }, { "id": "command-app.raster.editor.exportPng-execute" }], "expected": ["command-app.raster.editor.exportPng-execute"] },
+    { "buttons": [{ "id": "command-app.raster.editor.exportPng-execute", "disabled": true }, { "id": "command-app.raster.editor.exportPng-reset" }], "expected": [] },
+    { "buttons": [{ "id": "command-app.raster.editor.exportPng-execute", "ariaDisabled": true }], "expected": [] }
+  ],
+  "exports": [
+    { "format": "JPEG", "late": "image.png", "answer": "image.jpg" },
+    { "format": "TIFF", "late": "image.jpg", "answer": "image.tiff" },
+    { "format": "WebP", "late": "image.pdf", "answer": "image.webp" },
+    { "format": "Document", "late": null, "answer": "image.semio" }
+  ]
+}

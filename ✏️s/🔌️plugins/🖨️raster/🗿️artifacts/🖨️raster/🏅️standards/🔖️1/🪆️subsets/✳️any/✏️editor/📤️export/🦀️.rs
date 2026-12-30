@@ -43,6 +43,7 @@ use std::mem::size_of;
 pub const TOOL_ID:&str="export-media:image:out";
 pub const PAYLOAD_SCHEMA:&str="raster.raster.media-export.v1";
 const MEDIA_SCHEMA:&str="2d.image";
+const JSON_SIZE_FAULT:&str=r#"{"origin":"app","code":"raster.export.json-too-large","severity":"error","message":"raster.export.json-too-large","scope":{},"retainedProgress":{"copiedItems":0,"copiedBytes":0,"retainedCapacityBytes":0,"releasedBytes":0},"retryable":false}"#;
 const EMPTY_EXPORT_FAULT:&str=r#"{"origin":"app","code":"raster.export.no-visible-pixels","severity":"error","message":"raster.export.no-visible-pixels","scope":{},"retainedProgress":{"copiedItems":0,"copiedBytes":0,"retainedCapacityBytes":0,"releasedBytes":0},"retryable":false}"#;
 thread_local!{static RASTER_EXPORT_DIAGNOSTIC_STEPS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
 
@@ -266,6 +267,7 @@ impl RasterImageExportJob {
         if let Some(stage)=self.progress_pending{if self.stage_source(Some(stage),"",context)?{self.progress_pending=None;}return Ok(None)}
         if self.completed{return JobOutcomeBorrow::admit_complete(context,None,None).map_err(Into::into);}
         if self.pending_result.is_some()||self.result_published{self.completed=self.completion.as_ref().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"raster media lost its original completion receiver"))?.complete_original(&mut self.pending_result,&mut self.result_published,context)?;return Ok(None)}
+        if self.work.json_refusal_ready(){self.stage_source(None,JSON_SIZE_FAULT,context)?;return Ok(None)}
         if self.work.empty_refusal_ready(){self.stage_source(None,EMPTY_EXPORT_FAULT,context)?;return Ok(None)}
         let stage=self.work.stage();context.set_stage(stage);
         self.advance(context)?;self.units+=1;

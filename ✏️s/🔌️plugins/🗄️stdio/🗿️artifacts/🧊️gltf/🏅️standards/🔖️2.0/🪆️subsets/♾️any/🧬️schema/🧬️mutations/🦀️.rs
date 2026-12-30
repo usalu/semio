@@ -296,7 +296,7 @@ pub enum GltfMutation {
     RemoveBufferBytes(RemoveBufferBytesMutation),
     ChangeAnimationTrack(ChangeAnimationTrackMutation),
 }
-dsl::original_pack_value_operation_receiving!(GltfMutation);
+dsl::original_decoded_operation_receiving!(GltfMutation);
 dsl::artifact_persisted_binary_operation!(GltfMutation);
 
 //#region 🌉️TestBridge

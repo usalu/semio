@@ -16,7 +16,11 @@ pub fn cas_fact(report: &Json) -> Json {
     let expired = census.at("classes").at("expired");
     let number_or = |value: &Json, fallback: Json| if value.is_null() { fallback } else { value.clone() };
     let mut fact = obj! {"root" => report.at("root").clone()};
-    if report.is_defined("reserveBytes") { fact.set("reserve", obj! {"reserveBytes" => report.at("reserveBytes").clone(), "freeBytes" => report.at("partition").at("freeBytes").clone()}); }
+    if report.is_defined("reserveBytes") {
+        let mut reserve = obj! {"reserveBytes" => report.at("reserveBytes").clone(), "freeBytes" => report.at("partition").at("freeBytes").clone()};
+        if report.is_defined("keepFreeBytes") { reserve.set("keepFreeBytes", report.at("keepFreeBytes").clone()); }
+        fact.set("reserve", reserve);
+    }
     for key in ["capBytes", "effectiveCapBytes", "highWatermarkBytes", "lowWatermarkBytes", "incrementBytes"] { fact.set(key, report.at(key).clone()); }
     fact.set("leases", obj! {"leased" => number_or(leased.at("objects"), Json::from(0_u64)), "expired" => number_or(expired.at("objects"), Json::from(0_u64)), "leasedBytes" => number_or(leased.at("bytes"), Json::Null), "expiredBytes" => number_or(expired.at("bytes"), Json::Null)});
     fact.set("lastCollection", if report.at("lastCollection").is_null() { Json::Null } else { obj! {"atMs" => report.at("lastCollection").at("atMs").clone(), "bytes" => report.at("lastCollection").at("bytes").clone()} });

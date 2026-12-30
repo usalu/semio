@@ -1,0 +1,43 @@
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/⚠️errors-and-pixels/🦀️.rs	errors and checkerboard live in the model crate, errors-and-pixels stays the live re-export
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🦀️.rs	model crate owns document parsing with the same layer styles
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs	candidate 2 layer effects landed in the model-crate compositor
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs	only import paths of the l2n split differ
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs	only import paths of the l2n split differ
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs	live already made the items public; gradient_color is in the model crate
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🪢️compaction/🦀️.rs	RETOUCH_PATH_BYTES is owned by the model crate
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs	UploadQueue is in the model crate
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs	merged side calls transform.modifiers() of the l2n transform crate; live uses the field
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs	l2n moved laws into the split crates and public tests; live laws match the live layout
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs	imports the l2n stroke crate
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🏁️checkerboard/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/⚠️errors/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/Cargo.toml	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/📋️project.json	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🧪️tests/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/Cargo.toml	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/📋️project.json	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/Cargo.toml	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/📋️project.json	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/Cargo.toml	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/📋️project.json	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🕹️transform-tool/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧰️support/🦀️.rs	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs	live gates the same laws behind whitebox-laws
+🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🏃️batch/🦀️.rs	live has the same batch plus the RUN bound
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs	live solves the free first poll with a Cell
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs	live laws match the live turn budget
+🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml	live keeps the dev-dependencies its in-crate laws still use
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs	live gates the flood laws behind whitebox-laws in the kernel companion; the public page_count was only for l2n's companion mount
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧪️tests/🦀️.rs	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🧪️tests/🦀️.rs	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🧪️tests/🦀️.rs	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🦀️.rs	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🦀️.rs	keeps its in-module test mount, which runs once editing mounts alpha_lock
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🧪️tests/🦀️.rs	keeps the imports the in-module mount needs
+🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🦀️.rs	the l2n mounts of alpha-lock, similar, flood and jpeg laws duplicate live's kernel companion and in-module mounts

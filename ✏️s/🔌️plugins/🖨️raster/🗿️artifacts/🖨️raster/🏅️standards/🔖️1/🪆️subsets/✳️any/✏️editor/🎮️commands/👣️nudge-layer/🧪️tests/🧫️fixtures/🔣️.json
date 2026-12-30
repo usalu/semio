@@ -9,6 +9,12 @@
     { "name": "a locked layer", "payload": { "dx": 1, "dy": 0 }, "locked": true, "expected": "raster-layer-locked" },
     { "name": "a step beyond the limit", "payload": { "dx": 2000000, "dy": 0 }, "locked": false, "expected": "raster.transform.invalid" }
   ],
+  "ownerCases": [
+    {"target":"paint","selected":["paint"],"allowed":true},
+    {"target":"paint","selected":["other"],"allowed":false},
+    {"target":"paint","selected":[],"allowed":false},
+    {"target":"paint","selected":["paint","other"],"allowed":false}
+  ],
   "groupCases": [
     {"name": "a group of unlocked layers", "groupLocked": false, "childLocked": false, "depth": 1, "expected": {"x": 2, "y": -1}},
     {"name": "a group holding a locked layer", "groupLocked": false, "childLocked": true, "depth": 1, "expected": "raster-layer-locked"},

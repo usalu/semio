@@ -1,0 +1,6 @@
+[
+  { "id": "a quiet actor reports no more work", "polls": ["idle", "idle", "idle"], "limit": 4, "outcome": true },
+  { "id": "queued and active polls yield the event loop", "polls": ["busy", "more", "idle", "idle", "idle"], "limit": 6, "outcome": true },
+  { "id": "an answer with more work starts the count again", "polls": ["idle", "idle", "more", "idle", "idle"], "limit": 5, "outcome": false },
+  { "id": "running past the deadline returns false", "polls": ["busy", "more", "more", "more", "idle"], "limit": 4, "outcome": false }
+]

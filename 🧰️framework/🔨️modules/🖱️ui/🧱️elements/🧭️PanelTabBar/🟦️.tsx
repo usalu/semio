@@ -11,7 +11,7 @@ import { focusTabByKey } from "../📑️Tabs/navigation.ts";
 import { type IconName } from "@semio-tech/assets";
 import { type DockSkeleton, type DockTabSkeleton } from "../../🔨️modules/🐳️dock-skeleton/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
-import { revealScrollFocus } from "../📜️Scrollable/focus.ts";
+import { revealScrollFocus, revealScrollTarget } from "../📜️Scrollable/focus.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { type UiLabel } from "../🎗️UiLabel/🟦️.tsx";
 import { Icon, type ControlIcon, renderControlIcon } from "../🔣️Icons/🟦️.tsx";
@@ -435,6 +435,10 @@ const PanelTabButton: React.FC<{
   const surfaceDrag = useUiDriverDragSurface();
   const level = useLevel();
   const draggable = Boolean(anchor && dock);
+  const dragged = reactHostPort.useRef(false);
+  reactHostPort.useLayoutEffect(() => {
+    if (isDragSource) dragged.current = true;
+  }, [isDragSource]);
   const dragOwner = usePanelDragOwner();
   const unitOver = useNativeDropOver();
   const placeState: DropPlaceState | undefined = isChildDropTarget ? "active" : isNestReady ? "available" : isUnitDropReady ? (unitOver.over ? "active" : "available") : undefined;
@@ -449,7 +453,7 @@ const PanelTabButton: React.FC<{
         data-hover-scope
         data-tab-id={tab.id}
         data-tab-kind={tab.kind}
-        style={wrap ? undefined : { maxInlineSize: `max(2.75rem, calc(100% - 2 * ${TAB_ARROW_ROOM}))` }}
+        style={wrap ? undefined : { maxInlineSize: TAB_MAX_INLINE_SIZE }}
         {...dragSourceAttributes(isDragSource)}
         {...dropPlaceAttributes(placeState)}
         data-shared-border-state={isChildDropTarget ? "active" : undefined}
@@ -462,7 +466,14 @@ const PanelTabButton: React.FC<{
           const next = focusTabByKey(event, "horizontal", "ltr");
           if (next?.dataset.tabId !== undefined && next.getAttribute("aria-selected") !== "true") onSelect(next.dataset.tabId);
         }}
-        onClick={() => onSelect(tab.id)}
+        onClick={(event) => {
+          const released = dragged.current && event.detail > 0;
+          dragged.current = false;
+          if (!released) onSelect(tab.id);
+        }}
+        onPointerDownCapture={() => {
+          dragged.current = false;
+        }}
         onPointerDown={draggable && surfaceDrag ? (event) => dock!.startTabDrag(anchor!, tab.id, tab.name, event) : undefined}
         onDragEnter={anchor && dock && tab.kind === "leaf" ? unitOver.bind.onDragEnter : undefined}
         onDragLeave={anchor && dock && tab.kind === "leaf" ? unitOver.bind.onDragLeave : undefined}
@@ -518,7 +529,7 @@ const PanelTabButton: React.FC<{
             ) : null}
           </>
         )}
-        {draggable && !surfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" subject={tab.name} onPointerDown={(event) => dock!.startTabDrag(anchor!, tab.id, tab.name, event)} onClick={(event) => event.stopPropagation()} emphasized={(isActive && showActiveColor) || placeState !== undefined} /> : null}
+        {draggable && !surfaceDrag ? <DragHandle labelId="ui.tree.drag.sort" subject={tab.name} onPointerDown={(event) => dock!.startTabDrag(anchor!, tab.id, tab.name, event)} emphasized={(isActive && showActiveColor) || placeState !== undefined} /> : null}
       </button>
     </ChromeControlHint>
   );
@@ -552,6 +563,9 @@ interface PanelTabRowProps {
 /** ↔️ Room an overflow arrow takes at an edge of a tab row: the fade ends there and a focused tab scrolls clear of it. */
 const TAB_ARROW_ROOM = "var(--tab-arrow-room, 2rem)";
 
+/** 📏️ A tab is at most 12rem and leaves room for both arrows within the nearest size container, else the viewport. A percentage would resolve against the hint that shrink-wraps the tab and collapse its label. */
+const TAB_MAX_INLINE_SIZE = `max(2.75rem, min(12rem, calc(100cqi - 2 * ${TAB_ARROW_ROOM})))`;
+
 /** ↔️ Whether a horizontally scrolling tab row hides tabs before or after what it shows, and the one step its arrows move. When the focused arrow is about to go, focus moves to the tab at that edge. */
 function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, contentKey: string, wrap: boolean) {
   const [hidden, setHidden] = reactHostPort.useState({ back: false, forward: false });
@@ -581,7 +595,7 @@ function useTabRowOverflow(rowRef: React.RefObject<HTMLDivElement | null>, conte
     const observer = typeof ResizeObserver === "function" ? new ResizeObserver(() => {
       if (!wrap) {
         const tab = row.querySelector("button[data-tab-id]:focus") ?? row.querySelector('button[data-tab-id][data-active="true"]');
-        if (tab) revealScrollFocus(row, tab);
+        if (tab) revealScrollTarget(row, tab);
       }
       measure();
       if (!cap || cap.scrollHeight <= cap.clientHeight) return;
@@ -629,7 +643,7 @@ const PanelTabRow: React.FC<PanelTabRowProps> = ({ variant, anchor, parentPath =
     if (!bar) return;
     const activeButton = bar.querySelector<HTMLElement>(`[data-slot="${tabSlot}-tab-button"][data-active="true"]`);
     const viewport = wrap ? bar.closest<HTMLElement>("[data-window-frame-chip]") : bar;
-    if (viewport && activeButton) revealScrollFocus(viewport, activeButton);
+    if (viewport && activeButton) revealScrollTarget(viewport, activeButton);
     else bar.scrollLeft = 0;
   }, [resolvedActiveId, tabIdsKey, tabSlot, wrap]);
 

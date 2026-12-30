@@ -60,24 +60,15 @@ async fn applies_to_committed_after() {
     assert_eq!(forms_steps(&snapshot).first().map(|step| step.blocks.len()), Some(1), "the step still holds exactly the one block it started with");
 }
 
-/// ↩️ `replace-block`'s inverse is BASE-derived: it hands back the block the scene currently holds,
-/// so undoing a refused replace re-offers the very same value — another no-op.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_restores_before() {
     let base = before();
     let mutation = mutation();
-    let inverse = inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
-    assert_eq!(inverse.len(), 1, "replace-block undoes with exactly one step whenever step and block resolve, got {inverse:?}");
-    let FormMutation::ReplaceBlock(undo) = &inverse[0] else {
-        panic!("replace-block's inverse must be another replace-block, got {:?}", inverse[0]);
-    };
-    assert_eq!(undo.step_id, "step-basics", "the inverse addresses the same owning step");
-    assert_eq!(undo.block.id, "q-site-name", "the inverse restores the BASE-state block under its own id");
-    let mut snapshot = apply_form_edit_mutation(&base, &mutation).expect("forward applies");
-    for step in &inverse {
-        snapshot = apply_form_edit_mutation(&snapshot, step).expect("inverse step applies");
-    }
-    assert_eq!(snapshot, base, "replace-block/no-ops-when-the-replacement-block-is-identical: inverse did not restore the before-snapshot");
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "replace-block/no-ops-when-the-replacement-block-is-identical: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "replace-block/no-ops-when-the-replacement-block-is-identical: a mutation that changes nothing has no inverse, got {inverse:?}");
 }
 
 /// 🔣️ Both committed snapshots and the committed mutation are already canonical. Every optional

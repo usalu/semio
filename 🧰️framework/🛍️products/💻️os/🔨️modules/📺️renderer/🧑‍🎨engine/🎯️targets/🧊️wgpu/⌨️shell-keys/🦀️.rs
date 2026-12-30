@@ -5,8 +5,6 @@ use semio_renderer_wgpu_shell_frame_pumps::ActionsGesture;
 use semio_renderer_wgpu_shell_pointer::*;
 use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log};
 use semio_renderer_wgpu_shell_chrome_state::{window_actions_surface_id, window_search_surface_id};
-#[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_shell_doc_open::read_file_open_answer;
 #[cfg(target_arch = "wasm32")]
 use semio_renderer_wgpu_shell_doc_open::read_dropped_file_answer;
 use semio_renderer_wgpu_shell_dock::ShellKeyboardStop;
@@ -15,7 +13,9 @@ use semio_renderer_wgpu_shell_input::{set_submenu_children, suggestion_rows, sug
 use semio_renderer_wgpu_shell_plugins::flatten_panel_tab_leaves;
 use semio_renderer_wgpu_shell_prefs::dsl_value_as_json;
 use semio_renderer_wgpu_shell_session::{claim_app_catalogue_fetch, resident_census};
-use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, PickedImport, ShellIoCompletion, ShellDetached, ShellSettleStep};
+#[cfg(target_arch = "wasm32")]
+use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, PickedImport};
+use semio_renderer_wgpu_shell_surfaces::{ShellIoCompletion, ShellDetached, ShellSettleStep};
 use semio_renderer_wgpu_shell_sync::{SHELL_CLOSE_FLUSH_TIMEOUT_MS, ShellCloseGuard, ShellSavedState};
 use semio_renderer_wgpu_shell_window_actions::SHELL_DEFERRED_CHAIN_ROUNDS;
 use semio_framework::kernel::{UiDirtyScope, UiDirtySection};

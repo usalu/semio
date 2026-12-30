@@ -10,9 +10,13 @@ type Elements = {
   authoring: HTMLDetailsElement; form: HTMLFormElement; formTitle: HTMLElement; kind: HTMLSelectElement; kindLabel: HTMLElement;
   newOption: HTMLOptionElement; existingOption: HTMLOptionElement; newField: HTMLElement; name: HTMLInputElement; nameLabel: HTMLElement;
   existingField: HTMLElement; existing: HTMLSelectElement; existingLabel: HTMLElement; choices: HTMLElement; choiceStatus: HTMLElement;
-  choicePrevious: HTMLButtonElement; choiceNext: HTMLButtonElement; apply: HTMLButtonElement;
+  choicePrevious: HTMLButtonElement; choiceNext: HTMLButtonElement; apply: HTMLButtonElement; remove: HTMLButtonElement;
 };
 export type MaterialChoice = { kind: "new"; name: string } | { kind: "existing"; id: bigint };
+type MaterialReplacement = NonNullable<IfcMaterialInspection["reassignable"]>;
+export type MaterialEdit = { kind: "assign"; material: MaterialChoice }
+  | { kind: "replace"; replacement: MaterialReplacement; material: MaterialChoice }
+  | { kind: "remove"; replacement: MaterialReplacement };
 
 const labels = {
   en: {
@@ -20,7 +24,7 @@ const labels = {
     unset: "No material assigned", unresolved: "Unresolved unit", empty: "No material assignments", warnings: "Material findings",
     back: "Back to parent", previous: "Previous materials", next: "Next materials",
     assign: "Assign material", kind: "Material source", new: "New material", existing: "Existing material",
-    name: "Material name", apply: "Apply assignment",
+    name: "Material name", apply: "Apply assignment", replace: "Replace material", applyReplacement: "Apply replacement", remove: "Remove material assignment",
     attributes: { LAYERTHICKNESS: "Layer thickness", ISVENTILATED: "Ventilated", CATEGORY: "Category", PRIORITY: "Priority",
       LAYERSETDIRECTION: "Layer set direction", DIRECTIONSENSE: "Direction", OFFSETFROMLINE: "Offset from reference line",
       REFERENCEEXTENT: "Reference extent", CARDINALPOINT: "Cardinal point", FRACTION: "Fraction" },
@@ -30,7 +34,7 @@ const labels = {
     unset: "Kein Material zugeordnet", unresolved: "Unbekannte Einheit", empty: "Keine Materialzuordnungen", warnings: "Materialbefunde",
     back: "Eine Ebene zurück", previous: "Vorherige Materialien", next: "Nächste Materialien",
     assign: "Material zuordnen", kind: "Materialquelle", new: "Neues Material", existing: "Vorhandenes Material",
-    name: "Materialname", apply: "Zuordnung übernehmen",
+    name: "Materialname", apply: "Zuordnung übernehmen", replace: "Material ersetzen", applyReplacement: "Ersetzung übernehmen", remove: "Materialzuordnung entfernen",
     attributes: { LAYERTHICKNESS: "Schichtdicke", ISVENTILATED: "Hinterlüftet", CATEGORY: "Kategorie", PRIORITY: "Priorität",
       LAYERSETDIRECTION: "Richtung des Schichtaufbaus", DIRECTIONSENSE: "Richtungssinn", OFFSETFROMLINE: "Versatz von der Bezugslinie",
       REFERENCEEXTENT: "Bezugsabmessung", CARDINALPOINT: "Kardinalpunkt", FRACTION: "Anteil" },
@@ -46,17 +50,23 @@ function materialName(node: IfcMaterialNode, text: (typeof labels)[Language]): s
 }
 
 /** 🪵 Browse a retained material snapshot with bounded assignment and member pages. */
-export function createMaterialPanel(elements: Elements, assign: (choice: MaterialChoice) => void) {
+export function createMaterialPanel(elements: Elements, edit: (change: MaterialEdit) => void) {
   let context: Context = { locked: true };
   let state: { key: MaterialKey; inspection: IfcMaterialInspection; path: number[]; page: number; count: number } | undefined;
   let choicePage = 0;
 
   const reflectForm = () => {
-    const choices = state?.inspection.materialChoices ?? [];
-    const hidden = !state?.inspection.assignable || !!state.path.length;
+    const inspection = state?.inspection;
+    const choices = inspection?.materialChoices ?? [];
+    const hidden = (!inspection?.assignable && !inspection?.reassignable) || !!state?.path.length;
     const locked = hidden || context.locked;
     const existing = elements.kind.value === "existing" && choices.length > 0;
     elements.authoring.hidden = hidden;
+    if (context.language) {
+      const text = labels[context.language];
+      elements.formTitle.textContent = inspection?.reassignable ? text.replace : text.assign;
+      elements.apply.textContent = inspection?.reassignable ? text.applyReplacement : text.apply;
+    }
     elements.kind.disabled = locked;
     elements.existingOption.disabled = !choices.length;
     elements.newField.hidden = existing;
@@ -67,6 +77,8 @@ export function createMaterialPanel(elements: Elements, assign: (choice: Materia
     elements.choicePrevious.disabled = locked || choicePage === 0;
     elements.choiceNext.disabled = locked || (choicePage + 1) * pageSize >= choices.length;
     elements.apply.disabled = locked;
+    elements.remove.hidden = !inspection?.reassignable;
+    elements.remove.disabled = locked || elements.remove.hidden;
   };
 
   function showChoices(): void {
@@ -170,12 +182,17 @@ export function createMaterialPanel(elements: Elements, assign: (choice: Materia
   elements.form.onsubmit = event => {
     event.preventDefault();
     if (elements.apply.disabled) return;
-    if (elements.kind.value === "existing" && elements.existing.value) {
-      assign({ kind: "existing", id: BigInt(elements.existing.value) });
-    } else {
-      const name = elements.name.value.trim();
-      if (name) assign({ kind: "new", name });
-    }
+    const material: MaterialChoice = elements.kind.value === "existing" && elements.existing.value
+      ? { kind: "existing", id: BigInt(elements.existing.value) }
+      : { kind: "new", name: elements.name.value.trim() };
+    if (material.kind === "new" && !material.name) return;
+    const replacement = state?.inspection.reassignable;
+    edit(replacement ? { kind: "replace", replacement, material } : { kind: "assign", material });
+  };
+
+  elements.remove.onclick = () => {
+    const replacement = state?.inspection.reassignable;
+    if (!elements.remove.disabled && replacement) edit({ kind: "remove", replacement });
   };
 
   elements.back.onclick = () => {
@@ -206,7 +223,6 @@ export function createMaterialPanel(elements: Elements, assign: (choice: Materia
         elements.back.textContent = text.back;
         elements.previous.textContent = text.previous;
         elements.next.textContent = text.next;
-        elements.formTitle.textContent = text.assign;
         elements.kindLabel.textContent = text.kind;
         elements.newOption.textContent = text.new;
         elements.existingOption.textContent = text.existing;
@@ -214,7 +230,7 @@ export function createMaterialPanel(elements: Elements, assign: (choice: Materia
         elements.existingLabel.textContent = text.existing;
         elements.choicePrevious.textContent = text.previous;
         elements.choiceNext.textContent = text.next;
-        elements.apply.textContent = text.apply;
+        elements.remove.textContent = text.remove;
       }
       if (state && !matches(state.key, next.key)) close();
       else if (translated && state) render();

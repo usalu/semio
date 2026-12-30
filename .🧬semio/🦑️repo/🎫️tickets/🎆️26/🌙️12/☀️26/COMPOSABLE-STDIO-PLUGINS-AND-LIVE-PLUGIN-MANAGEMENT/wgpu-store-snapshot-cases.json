@@ -1,0 +1,41 @@
+[
+  {
+    "name": "unobserved external publication",
+    "captured": 3,
+    "durable": 4,
+    "observed": [
+      3,
+      3
+    ],
+    "accept": true
+  },
+  {
+    "name": "later revision observed",
+    "captured": 3,
+    "durable": 4,
+    "observed": [
+      3,
+      4
+    ],
+    "accept": false
+  },
+  {
+    "name": "fresh confirmation missing",
+    "captured": 3,
+    "durable": 3,
+    "observed": [
+      3
+    ],
+    "accept": false
+  },
+  {
+    "name": "fresh unchanged roster",
+    "captured": 3,
+    "durable": 3,
+    "observed": [
+      3,
+      3
+    ],
+    "accept": true
+  }
+]

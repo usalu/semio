@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "placed sources are wanted once", "meshes": [{ "id": "a", "url": "/a.glb" }, { "id": "b", "url": "/a.glb" }, { "id": "c" }, { "id": "d", "url": "/d.glb" }], "instances": [{ "meshId": "a" }, { "meshId": "b" }, { "meshId": "a" }, { "meshId": "c" }], "urls": ["/a.glb"] },
+    { "name": "an empty scene wants nothing", "meshes": [{ "id": "a", "url": "/a.glb" }], "instances": [], "urls": [] },
+    { "name": "several sources keep mesh order", "meshes": [{ "id": "a", "url": "/a.glb" }, { "id": "d", "url": "/d.glb" }], "instances": [{ "meshId": "d" }, { "meshId": "a" }, {}], "urls": ["/a.glb", "/d.glb"] }
+  ]
+}

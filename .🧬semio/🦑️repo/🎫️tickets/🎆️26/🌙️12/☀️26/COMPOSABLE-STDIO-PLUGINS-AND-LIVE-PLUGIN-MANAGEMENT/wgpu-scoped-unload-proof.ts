@@ -1,0 +1,10 @@
+import "./wgpu-scoped-retire-proof.ts";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import Parser from "web-tree-sitter";
+const root=new URL("../../../../../../../",import.meta.url),renderer=new URL("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/",root);
+const [bridge,shell]=await Promise.all(["🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧰️document-render-plugin-install-and-native-loading/🦀️.rs","🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🧩️plugins-chat/🦀️.rs"].map(path=>readFile(new URL(path,renderer),"utf8")));
+assert(bridge.includes("args.push(&request_abort.signal()?)"));assert(bridge.includes("door.apply(&JsValue::NULL, &args)"));assert(bridge.includes("door.call3(&JsValue::NULL, &JsValue::from_str(&request), &admission, &expected_absent)"));assert(shell.includes("retire_js_plugin_group(&ordered, Some(&admission), &absent, Some(&requested))"));
+assert(shell.includes("let residents = retired.iter().filter(|id| ordered.contains(id)).count()"));assert(shell.includes("project_browser_group_retirement(retired, resident, failure)"));assert(shell.includes("if issued.is_some() || !semio_renderer_wgpu_program_bridge::js_plugin_suppressed(id)"));
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(new URL("node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm",root))));for(const source of [bridge,shell])assert(!parser.parse(source)?.rootNode.hasError());console.log("Rust scoped cancellation bridge and worker door agree");

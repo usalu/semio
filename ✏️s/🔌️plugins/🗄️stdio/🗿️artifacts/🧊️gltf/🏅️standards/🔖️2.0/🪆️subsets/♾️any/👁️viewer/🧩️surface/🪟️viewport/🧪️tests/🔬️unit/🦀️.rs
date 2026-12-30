@@ -34,3 +34,15 @@ fn a_hidden_node_takes_its_light_and_camera_out_of_the_rig() {
     let shown = shown_rig(&rig, &BTreeSet::from([0, 1]));
     assert!(shown.lights.is_empty() && shown.cameras.is_empty());
 }
+
+#[test]
+fn a_view_that_draws_nothing_says_so_and_offers_an_editor_its_starts() {
+    let snapshot = parse_gltf_document(br#"{"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[{}]}"#).expect("opens");
+    let assembly = scene_assembly::assemble(&snapshot, None);
+    let lane = |editable, locale| serde_json::from_str::<serde_json::Value>(&with_empty_state(selection_json(&[], None, None, None), empty_state(&assembly, &BTreeSet::new(), editable, locale))).expect("json")["emptyState"].clone();
+    assert_eq!(lane(false, Locale::En), serde_json::json!({"message": "Nothing to show yet.", "actions": []}));
+    let started = lane(true, Locale::De);
+    assert_eq!(started["message"], "Noch nichts zu sehen.");
+    assert_eq!(started["actions"].as_array().unwrap().iter().map(|action| action["action"].as_str().unwrap()).collect::<Vec<_>>(), ["gltfAddShape", "gltfOpenFiles", "loadExample"]);
+    assert_eq!(started["actions"][0]["args"], serde_json::json!({"shape": "box"}));
+}

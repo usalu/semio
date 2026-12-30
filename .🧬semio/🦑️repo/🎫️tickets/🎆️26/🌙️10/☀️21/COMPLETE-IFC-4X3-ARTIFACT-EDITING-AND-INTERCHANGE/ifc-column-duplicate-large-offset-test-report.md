@@ -1,0 +1,7 @@
+# Huge finite column duplication check
+
+The separate `ifc-column-duplicate-large-offset-browser.test.ts` uses an authored upright column on the 30° rotated/elevated storey, and attempts parent-local X offset `1e20`. The offset is finite and differs from the original local coordinate, but binary64 world positions at this scale cannot resolve the 0.4 × 0.6 section. The expected staged mesh guard outcome is localized `column.section-unrepresentable`; the test requires both English and German wording, unchanged entity choices and selection, disabled undo/redo, and byte-identical exported source after each attempt.
+
+The duplication authority checks finite and non-no-op offsets and preflights the original geometry; neither check rejects this proposed offset. In staged extraction, the rectangular writer rejects nonfinite transformed coordinates and invalid indices but does not check coincident world corners. R124's staged column guard runs after preview extraction and before the later new-element presence check, so a missing or degenerate returned mesh should map to the expected localized error. An earlier extraction or framing error remains possible.
+
+The test reads `IFC_COLUMN_DUPLICATE_CAPTURE` or `<IFC_CAPTURE_DIR>/ifc-column-axis-pair-before.ifc`, with candidate selected by `IFC_POC_TEST_DIR`. Syntax check passed (`20261228T095331210Z-69245-tp8646`). The browser was not launched while the R124 gate was active; therefore this is a proposed threshold and static route assessment, not an observed browser result.

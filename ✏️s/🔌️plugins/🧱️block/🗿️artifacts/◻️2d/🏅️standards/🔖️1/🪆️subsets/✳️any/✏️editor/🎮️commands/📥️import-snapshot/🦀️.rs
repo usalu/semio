@@ -10,7 +10,7 @@ use semio_s_artifact_block_2d_mutations::Block2dMutation;
 use semio_framework::kernel::Effect;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
-use semio_s_plugin_block_exchange::{language, raw_bytes, Refusal};
+use semio_s_plugin_block_exchange::{identical_import_effect, language, raw_bytes, Refusal};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "importSnapshot")]
@@ -41,7 +41,7 @@ pub fn imported_document(payload: &ImportSnapshot, snapshot: &Block2dSnapshot, l
 pub fn import_answer(payload: &ImportSnapshot, snapshot: &Block2dSnapshot, locale: &str) -> Result<Emit<Block2dMutation, Block2dConfigMutation>, Fault> {
     Ok(match imported_document(payload, snapshot, locale) {
         Ok((document, lines)) => {
-            let mut effects = if &document == snapshot { Vec::new() } else { vec![load_document_effect(&document)] };
+            let mut effects = vec![if &document == snapshot { identical_import_effect() } else { load_document_effect(&document) }];
             effects.extend((!lines.is_empty()).then(|| Effect::Notify { message: lines.join("\n") }));
             Emit { effects, ..Default::default() }
         }

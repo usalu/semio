@@ -66,6 +66,22 @@ function moments(polygon: readonly Vertex[], datum: number): readonly [area: num
   return [area, volume];
 }
 
+/** 🔻️ For a whole triangle: the share of its area above the datum and the mean height above it spread over the whole area, in closed form. */
+function emerged(first: number, second: number, third: number): readonly [share: number, height: number] {
+  const low = Math.min(first, second, third);
+  const high = Math.max(first, second, third);
+  const middle = first + second + third - low - high;
+  const mean = (first + second + third) / 3;
+  if (low >= 0) return [1, mean];
+  if (high <= 0) return [0, 0];
+  if (middle <= 0) {
+    const share = high ** 2 / ((high - low) * (high - middle));
+    return [share, share * high / 3];
+  }
+  const share = low ** 2 / ((middle - low) * (high - low));
+  return [1 - share, mean - share * low / 3];
+}
+
 /** 🧵️ The cells an outline's edges run through; every other cell lies wholly inside or outside. */
 function edgeCells(ring: readonly (readonly [number, number])[], columns: number, rows: number): Set<number> {
   const cells = new Set<number>();
@@ -111,33 +127,45 @@ export function terrainSurfaceIntegral(grid: TerrainMeasureGrid, ring: readonly 
     for (let column = 0; column < columns; column += 1) {
       const cut = edges?.has(row * columns + column) ?? false;
       if (outline && !cut && crossings.filter((x) => x > column + 0.5).length % 2 === 0) continue;
-      for (const half of HALVES) {
-        if (!half.every(([down, right]) => terrainNodePresent(grid, row + down, column + right))) continue;
-        const triangle = half.map(([down, right]): Vertex => [column + right, row + down, rowsMillimetres[rows - row - down]![column + right]! / 1_000]);
-        const [a, b, c] = triangle as [Vertex, Vertex, Vertex];
-        const determinant = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        const alongX = ((b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1])) / determinant;
-        const alongY = ((c[2] - a[2]) * (b[0] - a[0]) - (b[2] - a[2]) * (c[0] - a[0])) / determinant;
-        const lift = (vertex: Vertex): Vertex => [vertex[0], vertex[1], a[2] + alongX * (vertex[0] - a[0]) + alongY * (vertex[1] - a[1])];
-        let piece: readonly Vertex[] = triangle;
-        if (cut) {
-          let subject: Vertex[] = flatOutline!;
-          triangle.forEach((from, index) => {
-            const to = triangle[(index + 1) % 3]!;
-            subject = clip(subject, (vertex) => Math.sign(determinant) * ((to[0] - from[0]) * (vertex[1] - from[1]) - (to[1] - from[1]) * (vertex[0] - from[0])));
-          });
-          piece = subject.map(lift);
+      for (let half = 0; half < 2; half += 1) {
+        const corners = HALVES[half]!;
+        if (!corners.every(([down, right]) => terrainNodePresent(grid, row + down, column + right))) continue;
+        const northEast = rowsMillimetres[rows - row]![column + 1]! / 1_000;
+        const southWest = rowsMillimetres[rows - row - 1]![column]! / 1_000;
+        const corner = half === 0 ? rowsMillimetres[rows - row]![column]! / 1_000 : rowsMillimetres[rows - row - 1]![column + 1]! / 1_000;
+        const alongX = half === 0 ? northEast - corner : corner - southWest;
+        const alongY = half === 0 ? southWest - corner : corner - northEast;
+        const slant = Math.hypot(1, alongX / width, alongY / height);
+        if (!cut) {
+          const [share, lift] = emerged(corner - reference, northEast - reference, southWest - reference);
+          const area = cellArea / 2;
+          const volume = lift * area;
+          plan += area;
+          surface += area * slant;
+          areaAbove += share * area;
+          volumeAbove += volume;
+          areaBelow += (1 - share) * area;
+          volumeBelow += volume - ((corner + northEast + southWest) / 3 - reference) * area;
+          continue;
         }
-        const sign = cut ? orientation : Math.sign(determinant);
-        const area = moments(piece, 0)[0] * sign * cellArea;
-        plan += area;
-        surface += area * Math.hypot(1, alongX / width, alongY / height);
+        const triangle = corners.map(([down, right]): Vertex => [column + right, row + down, 0]);
+        const base: Vertex = [column + corners[0]![1], row + corners[0]![0], half === 0 ? corner : southWest];
+        let subject: Vertex[] = flatOutline!;
+        triangle.forEach((from, index) => {
+          const to = triangle[(index + 1) % 3]!;
+          subject = clip(subject, (vertex) => (to[0] - from[0]) * (vertex[1] - from[1]) - (to[1] - from[1]) * (vertex[0] - from[0]));
+        });
+        const piece = subject.map((vertex): Vertex => [vertex[0], vertex[1], base[2] + alongX * (vertex[0] - base[0]) + alongY * (vertex[1] - base[1])]);
+        const scale = orientation * cellArea;
+        const area = moments(piece, 0)[0] * scale;
         const above = moments(clip(piece, (vertex) => vertex[2] - reference), reference);
         const below = moments(clip(piece, (vertex) => reference - vertex[2]), reference);
-        areaAbove += above[0] * sign * cellArea;
-        volumeAbove += above[1] * sign * cellArea;
-        areaBelow += below[0] * sign * cellArea;
-        volumeBelow -= below[1] * sign * cellArea;
+        plan += area;
+        surface += area * slant;
+        areaAbove += above[0] * scale;
+        volumeAbove += above[1] * scale;
+        areaBelow += below[0] * scale;
+        volumeBelow -= below[1] * scale;
       }
     }
   }

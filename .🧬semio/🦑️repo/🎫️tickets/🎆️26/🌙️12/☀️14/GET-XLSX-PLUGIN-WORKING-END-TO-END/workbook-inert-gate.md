@@ -1,0 +1,11 @@
+# Original workbook eligibility for a blank worksheet append
+
+The new `WorkbookInertGate` records authenticated held-worksheet evidence under the same retained Store read. Each accepted worksheet must match the source’s current entry and its acknowledgement count. Duplicate, skipped, reordered or omitted entries cannot seal a positive result. A formula or table finding refuses eligibility immediately. A positive result requires a complete nonempty roster and stays usable only under the original Store lease. The fixed receipt closes under the same issuer.
+
+The source probe executes the actual workbook coverage owner, worksheet gate, formula observation and XML/cell cursors with modeled Store effects and roster controls. It matched nine neutral roster cases with openpyxl in `20261227T124801262Z-36755-h90pra`, including stale issuer and read, underfunded work and close, skipped/duplicate coverage, and an unacknowledged roster. The per-sheet gate separately passed the independent XML/openpyxl formula and table workbook oracle `20261227T123816623Z-73071-l8exb7`. The registered Cargo law `workbook_eligibility_requires_exact_roster_coverage` has yet to run.
+
+This is a proof boundary for a workbook whose entire worksheet roster is eligible. Real effect accounting, full caller-driven roster iteration, package projection restrictions, candidate consumption, and Store publication remain unverified. Formula-bearing workbooks still need paid recalculation and exact inverse ownership for the general retained route. The existing named command retains its cold recalculation behavior. See [append-formula-parity-gate.md](append-formula-parity-gate.md) and [sheet-inert-gate.md](sheet-inert-gate.md).
+
+The positive decision carries the verified worksheet count for comparison with the structural append receipt. The roster owner accepts both the borrowed sheet facade and the move-safe sheet cursor with its authenticated target. The same nine worksheet rosters passed through both forms. See [sheet-inert-reborrow.md](sheet-inert-reborrow.md) and [workbook-authority-seam.md](workbook-authority-seam.md).
+
+Native run `20261227T124031182Z-87504-rozq0k` selected all three workbook/formula/inverse laws as one library invocation at scheduler position 4.

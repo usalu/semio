@@ -15,7 +15,7 @@ use crate::question_extensions::ExtensionSurface;
 use crate::schema::response::report::piping::{piped, PipeAnchor};
 use crate::schema::response::report::scoring::{question_results, score};
 use crate::schema::response::report::{answer_text, question_column};
-use crate::schema::definition::FormsDefinition;
+use crate::schema::definition::{is_thanks_link, schedule, FormsDefinition, FormsSchedule};
 use crate::schema::response::{answer_drift, FormsAnswerDrift};
 use crate::FormQuestion;
 use semio_framework::ProgramContributionEntry;
@@ -47,6 +47,42 @@ pub fn answer_state(window: &config::FormsTryWindowConfig) -> AnswerState {
 
 fn with_state(window: &config::FormsTryWindowConfig, state: AnswerState) -> config::FormsTryWindowConfig {
     config::FormsTryWindowConfig { current_step_index: state.current_step_index, current_page: state.current_page, started: state.started, reviewing: state.reviewing, attempted: state.attempted, ..window.clone() }
+}
+
+/// 🎲️ The seed of this window's session: the kept one, else one drawn once per running app.
+pub fn session_seed(window: &config::FormsTryWindowConfig) -> u32 {
+    static DRAWN: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    if window.shuffle_seed != 0 { return window.shuffle_seed; }
+    *DRAWN.get_or_init(|| answering::shuffle::hash(crate::schema::create_form_id("session").as_bytes(), 0).max(1))
+}
+
+/// 🔁️ The seed after a reset: another order than the kept one; a session that kept none draws its own.
+pub fn reseeded(seed: u32) -> u32 {
+    if seed == 0 { 0 } else { answering::shuffle::hash(&seed.to_le_bytes(), 1).max(1) }
+}
+
+/// 🔀️ The seed questions are ordered by, when the form shuffles them.
+pub fn question_seed(definition: &FormsDefinition, window: &config::FormsTryWindowConfig) -> Option<u32> {
+    (definition.settings.as_ref().and_then(|settings| settings.shuffle_questions) == Some(true)).then(|| session_seed(window))
+}
+
+/// 🃏️ The seed choices are ordered by, when the form shuffles them.
+fn option_seed(definition: &FormsDefinition, window: &config::FormsTryWindowConfig) -> Option<u32> {
+    (definition.settings.as_ref().and_then(|settings| settings.shuffle_options) == Some(true)).then(|| session_seed(window))
+}
+
+/// 📌️ The window keeping its seed once the form shuffles anything, so a reload shows the same order.
+fn seeded(definition: &FormsDefinition, window: config::FormsTryWindowConfig) -> config::FormsTryWindowConfig {
+    match question_seed(definition, &window).or_else(|| option_seed(definition, &window)) {
+        Some(shuffle_seed) => config::FormsTryWindowConfig { shuffle_seed, ..window },
+        None => window,
+    }
+}
+
+/// 👀️ The visible questions of one page in the order this session sees them.
+fn ordered<'a>(seed: Option<u32>, step: &'a crate::FormStep, values: &PlaybookValues) -> Vec<&'a FormQuestion> {
+    let visible = answering::visible_questions(step, values);
+    match seed { Some(seed) => answering::shuffle::questions(seed, &step.id, &step.blocks, visible), None => visible }
 }
 
 /// 💾️ After a reload the working copy is empty and the persisted answers stand in until the first edit restores them.
@@ -128,6 +164,7 @@ fn seen_text(definition: &FormsDefinition, answered: &std::collections::HashSet<
 /// 💾️ The window configuration that keeps the working answers across a reload. Stored answer text is copied as is; only file
 /// answers are parsed, to leave their content out.
 pub fn persisted(definition: &crate::schema::definition::FormsDefinition, window: &config::FormsTryWindowConfig, transient: &transient::FormsTryWindowTransient) -> config::FormsTryWindowConfig {
+    if window.delivered { return settled(window); }
     let mut members = Vec::new();
     let mut answered = std::collections::HashSet::new();
     for (key, chunks) in transient.try_values.iter_chunks() {
@@ -149,7 +186,18 @@ pub fn persisted(definition: &crate::schema::definition::FormsDefinition, window
         let next = seen_text(definition, &answered, seen(&window.seen_json));
         if next.is_empty() { window.seen_json.clone() } else { next }
     };
-    config::FormsTryWindowConfig { seen_json, answers_json: if members.is_empty() { String::new() } else { format!("{{{}}}", members.join(",")) }, ..window.clone() }
+    seeded(definition, config::FormsTryWindowConfig { seen_json, answers_json: if members.is_empty() { String::new() } else { format!("{{{}}}", members.join(",")) }, ..window.clone() })
+}
+
+/// 📬️ The window once its response is in the form: the answers live there, so no local copy is kept.
+pub fn settled(window: &config::FormsTryWindowConfig) -> config::FormsTryWindowConfig {
+    config::FormsTryWindowConfig { delivered: true, seen_json: String::new(), answers_json: String::new(), ..window.clone() }
+}
+
+/// 📬️ Where the submission of this window stands.
+pub fn delivery(spec: &crate::FormsSnapshot, window: &config::FormsTryWindowConfig) -> answering::Delivery {
+    let id = window.submitted_response_id.as_ref();
+    answering::delivery(id.is_some(), window.delivered, id.is_some_and(|id| spec.responses.iter().any(|response| &response.id == id)))
 }
 
 fn answered_values(answers_json: &str) -> PlaybookValues {
@@ -180,10 +228,10 @@ pub fn acknowledged(definition: &crate::schema::definition::FormsDefinition, win
 }
 
 /// 🚨️ Per page of one step, whether it holds an invalid answer.
-pub fn failing_pages(definition: &crate::schema::definition::FormsDefinition, index: usize, stored: &dyn Fn(&str) -> Option<Value>, offered: &[String]) -> Vec<bool> {
+pub fn failing_pages(definition: &crate::schema::definition::FormsDefinition, index: usize, stored: &dyn Fn(&str) -> Option<Value>, offered: &[String], seed: Option<u32>) -> Vec<bool> {
     let step = &definition.steps[index];
     let values = answering::step_values(definition, &[step], stored);
-    let visible = answering::visible_questions(step, &values);
+    let visible = ordered(seed, step, &values);
     let failures = answering::failures(step, &values, offered);
     let costs: Vec<usize> = visible.iter().map(|question| render::try_node_cost(question)).collect();
     answering::pages(&costs, PAGE_NODE_BUDGET).into_iter().map(|(start, end)| visible[start..end].iter().any(|question| failures.iter().any(|failure| failure.question_id == question.id))).collect()
@@ -194,10 +242,10 @@ pub fn navigate(command: Command, target: Option<&str>, spec: &crate::FormsSnaps
     let definition = &spec.definition;
     let stored = stored(definition, window, transient);
     let values = answering::step_values(definition, &[], &stored);
-    let navigation = answering::navigate(definition, &answer_state(window), &values, command, target, spec.responses.len(), &mut |index| failing_pages(definition, index, &stored, offered));
+    let navigation = answering::navigate(definition, &answer_state(window), &values, command, target, spec.responses.len(), &mut |index| failing_pages(definition, index, &stored, offered, question_seed(definition, window)));
     match navigation {
         Navigation::Move(state) => {
-            let mut next = with_state(window, state);
+            let mut next = seeded(definition, with_state(window, state));
             if next.attempted && matches!(command, Command::Next | Command::Submit) { next.refusals = window.refusals.wrapping_add(1); }
             Some(next)
         }
@@ -299,7 +347,7 @@ fn question_page(
 ) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
     let definition = &spec.definition;
     let values: crate::playbook::PlaybookEffectiveValues = answering::step_values(definition, &[step], stored);
-    let visible = answering::visible_questions(step, &values);
+    let visible = ordered(question_seed(definition, window), step, &values);
     let failures = answering::failures(step, &values, &render::offered_kinds(form.contributions));
     let costs: Vec<usize> = visible.iter().map(|question| render::try_node_cost(question)).collect();
     let pages = answering::pages(&costs, PAGE_NODE_BUDGET);
@@ -357,7 +405,7 @@ fn question_page(
         let column_offset = if question.kind == "matrix" {
             transient.view_value(&question.id, "columnOffset").and_then(|value| value.as_f64()).unwrap_or(0.0) as usize
         } else { 0 };
-        children.push(render::render_question(form, question, &render::Answer { value, error: error.as_deref(), filter: &filter, offset, column_offset })?);
+        children.push(render::render_question_ordered(form, question, &render::Answer { value, error: error.as_deref(), filter: &filter, offset, column_offset }, option_seed(definition, window))?);
     }
     if visible.is_empty() { children.push(render::text_node("forms-try.step-empty", if form.german { "Auf dieser Seite gibt es keine Fragen." } else { "There are no questions on this page." }, false)?); }
     let mut buttons = Vec::new();
@@ -400,7 +448,7 @@ fn review_page(spec: &crate::FormsSnapshot, values: &PlaybookValues, window: &co
     let steps = answering::visible_steps(definition, values);
     let all: Vec<&crate::FormStep> = steps.iter().map(|index| &definition.steps[*index]).collect();
     let answers = answering::step_values(definition, &all, stored);
-    let rows: Vec<(&crate::FormStep, &FormQuestion)> = all.iter().flat_map(|step| answering::visible_questions(step, &answers).into_iter().filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(move |question| (*step, question))).collect();
+    let rows: Vec<(&crate::FormStep, &FormQuestion)> = all.iter().flat_map(|step| ordered(question_seed(definition, window), step, &answers).into_iter().filter(|question| !matches!(question.kind.as_str(), "note" | "image")).map(move |question| (*step, question))).collect();
     let pages = rows.len().div_ceil(REVIEW_PAGE_ROWS).max(1);
     let page = (window.current_page as usize).min(pages - 1);
     let mut children = vec![render::focus_node("forms-try.review", if form.german { "Antworten prüfen" } else { "Review your answers" }, &format!("review:{page}"))?];
@@ -445,6 +493,16 @@ fn answer_file(response_id: &str, view: &semio_plugin::ViewModel) -> UiAssemblyR
     ])
 }
 
+/// 🔗️ The thank-you page's link; the host opens its address when the respondent asks.
+fn thanks_link(thanks: &crate::schema::definition::FormsThanks, view: &semio_plugin::ViewModel) -> UiAssemblyResult<Option<ui::BuiltNode>> {
+    let Some(address) = thanks.link_url.as_deref().filter(|address| is_thanks_link(address)) else { return Ok(None) };
+    let plain = |command: &str, args: Vec<(&'static str, ui::UiValue)>| forms_action(command, Some(ui_value_map(args)?));
+    let mut host = form(&plain, &[], view);
+    host.text_route = None;
+    let text = thanks.link_label.as_deref().filter(|label| !label.is_empty()).unwrap_or(address);
+    render::button(&host, "forms-try.thanks.link", text, "external-link", "openThanksLink", Vec::new()).map(Some)
+}
+
 /// 🔔️ What changed under the respondent's answers, to be acknowledged before submitting.
 fn change_notice(spec: &crate::FormsSnapshot, window: &config::FormsTryWindowConfig, form: &render::Form<'_>) -> UiAssemblyResult<Vec<ui::BuiltNode>> {
     let changes = changes(&spec.definition, window);
@@ -482,11 +540,13 @@ pub fn render(
     let contributions = parse_contributions(app_config);
     let bind = binder(view);
     let form = form(&bind, &contributions, view);
-    let submitted = window_config.submitted_response_id.as_ref().is_some_and(|id| spec.responses.iter().any(|response| &response.id == id));
-    let pending = window_config.submitted_response_id.is_some() && !submitted;
+    let delivery = delivery(spec, window_config);
+    let submitted = matches!(delivery, answering::Delivery::Arrived | answering::Delivery::Delivered);
+    let pending = delivery == answering::Delivery::InFlight;
     let stored = stored(&spec.definition, window_config, transient);
     let values = answering::step_values(definition, &[], &stored);
-    let phase = answering::phase(definition, &AnswerState { pending, ..answer_state(window_config) }, &values, spec.responses.len(), submitted);
+    let now = dsl::os_identity::unix_millis();
+    let phase = answering::scheduled(definition, answering::phase(definition, &AnswerState { pending, ..answer_state(window_config) }, &values, spec.responses.len(), submitted), now);
     let title = spec.title.as_deref().unwrap_or(labels.form_fallback_title.as_str());
     let mut children = vec![render::text_node("forms-try.title", title, true)?];
     children.splice(0..0, render::theme_scope("forms-try.theme", definition.theme.as_ref())?);
@@ -521,6 +581,7 @@ pub fn render(
             sent.retire_cold();
             if let Some(heading) = &heading { children.push(render::text_node("forms-try.thanks.title", heading, true)?); }
             children.extend(render::paragraphs("forms-try.submitted", text.as_deref().unwrap_or(labels.submitted.as_str()))?);
+            if let Some(thanks) = thanks { children.extend(thanks_link(thanks, view)?); }
             if let Some(score) = score {
                 let total = if form.german { format!("Ihre Punktzahl: {} von {}", score.points, score.maximum) } else { format!("Your score: {} of {}", score.points, score.maximum) };
                 children.push(render::text_node("forms-try.score", &total, true)?);
@@ -535,7 +596,7 @@ pub fn render(
             }
             if let Some(response) = response { children.extend(answer_file(&response.id, view)?); }
             let settings = definition.settings.as_ref();
-            let open = settings.and_then(|settings| settings.closed) != Some(true) && settings.and_then(|settings| settings.response_limit).is_none_or(|limit| spec.responses.len() < limit as usize);
+            let open = schedule(settings, now) == FormsSchedule::Open && settings.and_then(|settings| settings.closed) != Some(true) && settings.and_then(|settings| settings.response_limit).is_none_or(|limit| spec.responses.len() < limit as usize);
             if open { children.push(render::button(&form, "forms-try.respond-again", labels.respond_again.as_str(), "rotate-ccw", "resetTry", Vec::new())?); }
         }
         Phase::Sending => {
@@ -543,6 +604,11 @@ pub fn render(
             children.push(render::button(&form, "forms-try.retry", if form.german { "Erneut senden" } else { "Send again" }, "rotate-ccw", "submit", vec![("retry", ui::UiValue::Bool(true))])?);
         }
         Phase::Closed => children.push(render::text_node("forms-try.closed", if form.german { "Dieses Formular nimmt keine Antworten mehr an." } else { "This form no longer accepts responses." }, false)?),
+        Phase::Upcoming | Phase::Ended => {
+            let upcoming = phase == Phase::Upcoming;
+            let time = definition.settings.as_ref().and_then(|settings| if upcoming { settings.opens_at.as_deref() } else { settings.closes_at.as_deref() }).unwrap_or_default();
+            children.push(render::text_node("forms-try.schedule", &answering::schedule_notice(upcoming, time, form.german), false)?);
+        }
         Phase::Limit => children.push(render::text_node("forms-try.limit", if form.german { "Die Höchstzahl an Antworten ist erreicht." } else { "The response limit has been reached." }, false)?),
         Phase::Empty => children.push(render::text_node("forms-try.empty", labels.no_steps_in_form.as_str(), false)?),
         Phase::Welcome => {

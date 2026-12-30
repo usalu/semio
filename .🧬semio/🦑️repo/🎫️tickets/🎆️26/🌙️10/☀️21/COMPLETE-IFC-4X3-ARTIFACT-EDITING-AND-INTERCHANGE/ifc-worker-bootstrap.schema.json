@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 20,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "startup",
+      "source",
+      "expected",
+      "reads"
+    ],
+    "properties": {
+      "startup": {
+        "enum": [
+          "constructor",
+          "missing",
+          "error",
+          "ready",
+          "post-ready-error",
+          "messageerror",
+          "post-throws",
+          "unexpected-message",
+          "cancel-not-ready",
+          "cancel-fallback",
+          "cancel-before-start",
+          "progress-throws"
+        ]
+      },
+      "source": {
+        "enum": [
+          "IFC4X3_ADD2",
+          "IFC4",
+          "IFC2X3",
+          "long",
+          "largeBody",
+          "malformed",
+          "unsupported",
+          "badUtf8",
+          "splitUtf8"
+        ]
+      },
+      "expected": {
+        "enum": [
+          "IFC4X3_ADD2",
+          "unavailable",
+          "malformed",
+          "unsupported",
+          "worker-error",
+          "transport-error",
+          "clone-error",
+          "protocol-error",
+          "cancel",
+          "caller-error",
+          "encoding"
+        ]
+      },
+      "reads": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

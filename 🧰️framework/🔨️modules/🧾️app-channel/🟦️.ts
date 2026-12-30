@@ -222,6 +222,11 @@ export class AppChannelClient {
     return this.archives.load(archive, signal, progress);
   }
 
+  /** 🔎️ Loads an archive for disposable inspection. */
+  inspectDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
+    return this.archives.inspect(archive, signal, progress);
+  }
+
   /** 📋️ Copies an archive into a new document; see {@link ArchiveTransfer.copy}. */
   copyDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
     return this.archives.copy(archive, signal, progress);

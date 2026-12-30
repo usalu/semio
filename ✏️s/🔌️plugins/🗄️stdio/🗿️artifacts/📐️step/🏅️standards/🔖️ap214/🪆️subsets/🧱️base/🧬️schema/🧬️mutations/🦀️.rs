@@ -87,7 +87,7 @@ pub enum StepMutation {
     InsertEntityArg(insert_entity_arg::InsertEntityArg),
     RemoveEntityArg(remove_entity_arg::RemoveEntityArg),
 }
-dsl::original_pack_value_operation_receiving!(StepMutation);
+dsl::original_decoded_operation_receiving!(StepMutation);
 dsl::artifact_persisted_binary_operation!(StepMutation);
 
 /// 📇️ Kebab-case spelling of every `StepMutation` variant, in declaration order -- the exhaustive

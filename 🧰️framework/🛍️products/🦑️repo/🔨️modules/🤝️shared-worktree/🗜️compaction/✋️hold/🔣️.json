@@ -1,0 +1,10 @@
+{
+ "$schema": "./🧬️schema/🔣️.json",
+ "version": 1,
+ "held": true,
+ "since": "2026-12-28",
+ "reason": {
+  "en": "The next run would remove two weeks of contents and journal parts at once, among them new files that workers uploaded but could not publish. The user decides when it runs again.",
+  "de": "Der nächste Lauf entfernte Inhalte und Journalteile von zwei Wochen auf einmal, darunter neue Dateien, die Arbeitsrechner hochgeladen haben, aber nicht veröffentlichen konnten. Der Nutzer entscheidet, wann er wieder läuft."
+ }
+}

@@ -1,6 +1,6 @@
 /** 🈳️ The message and starts a surface with nothing to show draws over itself ({@link ./🧬️schema/🔣️.json}). */
 import { cn, registerEscapeKeeperV1, SharedBorderPrompt, SharedBorderRow } from "@semio-tech/ui-react";
-import { createContext, useContext, useEffect, useId, useRef, useState } from "../⚛️react-port/🟦️.ts";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "../⚛️react-port/🟦️.ts";
 
 export type SurfaceEmptyActionV1 = Readonly<{ action: string; label: string; args?: Readonly<Record<string, unknown>> }>;
 export type SurfaceEmptyStateV1 = Readonly<{ message: string; actions: readonly SurfaceEmptyActionV1[] }>;
@@ -30,6 +30,11 @@ export function surfaceEmptyStateV1(value: unknown): SurfaceEmptyStateV1 | null 
   return { message: value.message, actions };
 }
 
+/** 📍️ Where the starts stand: centred at the lower edge of the free area, under the window's tabs and above its tools. */
+const PLACE = "pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-end px-2 pt-16 pb-10";
+/** 🪧️ The one opaque box they stand in, so they read on every drawing; only its buttons take the pointer, and it scrolls where the window is too low. */
+const BOX = "pointer-events-none flex max-h-full min-h-0 max-w-full flex-col overflow-y-auto bg-background text-foreground [&_button]:pointer-events-auto";
+
 const CELL = { type: "button", "data-slot": "shared-border-row-cell", "data-shared-border-cell": "", className: "flex min-h-11 min-w-11 max-w-full flex-auto items-center justify-center px-3 py-1 text-sm leading-5 [overflow-wrap:anywhere]" } as const;
 
 /** 🈳️ One set of localized starts for canvas, world and graph surfaces. */
@@ -49,6 +54,12 @@ export function SurfaceEmptyStateOverlayV1({ state, run, className, ...attribute
     }
     return registerEscapeKeeperV1(event => event.target instanceof Node && !!overlay.current?.contains(event.target));
   }, [expanded, picking]);
+  useLayoutEffect(() => {
+    const element = overlay.current;
+    return () => {
+      if (element?.contains(element.ownerDocument.activeElement)) element.parentElement?.closest<HTMLElement>("[tabindex]")?.focus({ preventScroll: true });
+    };
+  }, []);
   const collapse = () => {
     setPicking(false);
     toggle.current?.focus();
@@ -59,14 +70,14 @@ export function SurfaceEmptyStateOverlayV1({ state, run, className, ...attribute
     else setPicking(open => !open);
   };
   return (
-    <div {...attributes} ref={overlay} className={cn("pointer-events-none absolute inset-0 z-40 flex p-2", className)} data-surface-empty-state=""
+    <div {...attributes} ref={overlay} className={cn(PLACE, className)} data-surface-empty-state=""
       onKeyDown={event => {
         if (event.key !== "Escape" || !expanded || event.nativeEvent.isComposing || event.defaultPrevented) return;
         event.preventDefault();
         event.stopPropagation();
         collapse();
       }}>
-      <SharedBorderPrompt message={state.message}>
+      <div className={BOX} data-surface-empty-box=""><SharedBorderPrompt message={state.message}>
         {(actions.length > 0 || starts?.openRecent) && (
           <SharedBorderRow wrap framed={false} data-shared-border-cell="" className="select-none">
             {actions.map(entry => {
@@ -88,7 +99,7 @@ export function SurfaceEmptyStateOverlayV1({ state, run, className, ...attribute
             ))}
           </SharedBorderRow>
         )}
-      </SharedBorderPrompt>
+      </SharedBorderPrompt></div>
     </div>
   );
 }

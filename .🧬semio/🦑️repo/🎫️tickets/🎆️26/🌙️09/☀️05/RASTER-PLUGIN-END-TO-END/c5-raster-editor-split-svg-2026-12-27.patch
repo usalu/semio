@@ -1,0 +1,573 @@
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 19:16:33
+@@ -9963,11 +9963,13 @@
+  "semio-os-store-test-support",
+  "semio-plugin",
+  "semio-plugin-store-lifecycle",
++ "semio-s-artifact-raster-raster-editor-action-bridge",
+  "semio-s-artifact-raster-raster-editor-assembly",
+  "semio-s-artifact-raster-raster-editor-clipboard",
+  "semio-s-artifact-raster-raster-editor-commands",
+  "semio-s-artifact-raster-raster-editor-content-work",
+  "semio-s-artifact-raster-raster-editor-draft-preview",
++ "semio-s-artifact-raster-raster-editor-export-work",
+  "semio-s-artifact-raster-raster-editor-geometry-work",
+  "semio-s-artifact-raster-raster-editor-mask-work",
+  "semio-s-artifact-raster-raster-editor-merge",
+@@ -9992,6 +9994,16 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-raster-raster-editor-action-bridge"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-plugin",
++ "semio-s-artifact-raster-raster-editor-commands",
++]
++
++[[package]]
+ name = "semio-s-artifact-raster-raster-editor-assembly"
+ version = "0.1.0"
+ dependencies = [
+@@ -10248,6 +10260,18 @@
+  "semio-s-artifact-raster-raster-mutations",
+  "semio-ui-locale",
+  "serde_json",
++]
++
++[[package]]
++name = "semio-s-artifact-raster-raster-editor-export-work"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels-export",
++ "semio-framework-value",
++ "semio-plugin",
++ "semio-s-artifact-raster-raster-io",
++ "semio-s-artifact-raster-raster-io-formats",
++ "semio-s-artifact-raster-raster-model",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml	2026-12-27 19:16:33
+@@ -30,6 +30,8 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⚖️authoring-law/📦️packages/🦀️rust",
+@@ -383,6 +385,12 @@
+ 
+ [workspace.dependencies.semio-s-artifact-raster-raster-editor-store-preparation]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-s-artifact-raster-raster-editor-action-bridge]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-s-artifact-raster-raster-editor-export-work]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust"
+ 
+ [workspace.dependencies.semio-s-artifact-raster-raster-editor-mask-work]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/📦️packages/🦀️rust"
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/📄️file/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/📄️file/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/📄️file/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/📄️file/🦀️.rs	2026-12-27 19:16:33
+@@ -15,6 +15,9 @@
+         let Some(DslValue::Object(fields)) = args else { return Err(refused()) };
+         let mut payloads = fields.iter_mut().filter(|(name, _)| name == "payload");
+         let Some((_, DslValue::String(payload))) = payloads.next() else { return Err(refused()) };
++        if payload.starts_with("data:image/svg+xml") {
++            return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("raster.import.svg-web-only"), "SVG import works in the web view only."));
++        }
+         if payloads.next().is_some() || base64_offset(payload).is_none() {
+             return Err(refused());
+         }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs	2026-12-27 19:16:33
+@@ -15,7 +15,7 @@
+ pub struct ImportPng {}
+ 
+ pub fn handle(_: &ImportPng, _: &ArtifactView<'_, RasterSnapshot>, _: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
+-    Ok(Emit::effect(Effect::RequestFileOpen { req: RequestId(0x5253504e), accept: "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,application/json,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp,.json".into(), read_as: Some("dataUrl".into()), import_action: "importPngFile".into(), args: None, multiple: false, max_file_bytes: Some(MAX_FILE_BYTES) }))
++    Ok(Emit::effect(Effect::RequestFileOpen { req: RequestId(0x5253504e), accept: "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,image/svg+xml,application/json,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp,.svg,.json".into(), read_as: Some("dataUrl".into()), import_action: "importPngFile".into(), args: None, multiple: false, max_file_bytes: Some(MAX_FILE_BYTES) }))
+ }
+ 
+ /// 🧾️ The data URL header of a raster document exported as JSON.
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs	2026-12-27 19:16:33
+@@ -2,8 +2,9 @@
+ use semio_framework_job_publication::{RetainedJobPublication,JobPublicationKind};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_io_formats::{raster_export_losses,RASTER_EXPORT_LOSSES};
+-#[path="🧵️work/🦀️.rs"]
+-mod original_work;
++use semio_s_artifact_raster_raster_editor_export_work as original_work;
++use original_work::pay_export_work;
++pub use original_work::BASE64_INPUT_BYTES;
+ pub use original_work::{DocumentExport, ImageExportWork};
+ pub use semio_framework_pixels_export::ImageExportFormat;
+ use semio_framework_pixels_export::stage_labels;
+@@ -30,11 +31,6 @@
+ #[path="🧪️tests/🔐️authority.rs"]
+ mod authority_tests;
+ 
+-fn pay_export_work(effect: &mut RetainedAllocationEffect<'_>, work: u128) -> Result<(), ValueError> {
+-    let units = u64::try_from(work).map_err(|_| ValueError::literal(ValueRefusalKind::WorkLimit, "raster.export.work-limit"))?;
+-    if units == 0 || effect.performed(units)? { return Ok(()); }
+-    Err(ValueError::literal(ValueRefusalKind::WorkLimit, "raster.export.work-limit"))
+-}
+ use semio_plugin::{ArtifactMediaExportJobRequest,ArtifactReservedJob,ArtifactReservedToolJob,ArtifactToolPublicationContract,ArtifactToolPublicationLane,EditorApp,Fault,MediaClass,MediaForm,MediaType};
+ use semio_plugin::app::{ArtifactMediaExportCompletion,ArtifactMediaExportCredit,ArtifactMediaExportResult,ArtifactOutputChunks,ArtifactSnapshotCloseLease};
+ use std::sync::Arc;
+@@ -45,7 +41,6 @@
+ const MEDIA_SCHEMA:&str="2d.image";
+ thread_local!{static RASTER_EXPORT_DIAGNOSTIC_STEPS:std::cell::Cell<u64>=const{std::cell::Cell::new(0)};}
+ 
+-pub const BASE64_INPUT_BYTES:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
+ /// ⛽️ Compositing units one export turn may spend, matching the raster turn item grant.
+ pub const RASTER_EXPORT_WORK_UNITS:u64=1<<16;
+ pub const RASTER_IMAGE_EXPORT_CONTRACT:ToolExecutionContract=ToolExecutionContract::resumable(4096,4096,RASTER_EXPORT_WORK_UNITS,ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES,2000,64,1);
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/Cargo.toml new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/Cargo.toml
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/Cargo.toml	2026-12-27 19:16:33
+@@ -0,0 +1,26 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-export-work"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Retained raster export work: composition, row encoding and base64 pages"
++
++[package.metadata.semio]
++role = "framework"
++id = "raster-editor-export-work"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-pixels-export = { workspace = true }
++semio-framework-pixels-export-scale = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-plugin = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true }
++semio-s-artifact-raster-raster-io-formats = { workspace = true }
++semio-s-artifact-raster-raster-model = { workspace = true }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/📋️project.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/📋️project.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/📋️project.json	2026-12-27 19:16:33
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-s-artifact-raster-raster-editor-export-work",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs	2026-12-27 19:16:33
+@@ -1,4 +1,6 @@
+ //! 📤️ Original export custody covers banded composition, streamed file rows, bounded base64 pages and funded close.
++#![allow(clippy::result_large_err)]
++
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_io::RasterCompositeWork;
+ use semio_framework_pixels_export::{ImageExportFormat,ImageRowEncoder};
+@@ -8,6 +10,16 @@
+ use semio_plugin::app::ArtifactOutputChunks;
+ use semio_framework_value::{OriginalRetirementFailure, OriginalRetirementOutcome, OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkPoll, ValueError,ValueRefusalKind,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedWorkOutcome,retained_clone::{RetainedCloneClose,retained_clone_grant_admits}, RetirementPollExit};
+ use std::mem::{ManuallyDrop,size_of};
++/// 📄️ Raw bytes one base64 result page encodes.
++pub const BASE64_INPUT_BYTES:usize=ArtifactOutputChunks::CHUNK_BYTES/4*3;
++
++/// ⛽️ Posts one export work receipt into the turn's retained effect.
++pub fn pay_export_work(effect: &mut RetainedAllocationEffect<'_>, work: u128) -> Result<(), ValueError> {
++    let units = u64::try_from(work).map_err(|_| ValueError::literal(ValueRefusalKind::WorkLimit, "raster.export.work-limit"))?;
++    if units == 0 || effect.performed(units)? { return Ok(()); }
++    Err(ValueError::literal(ValueRefusalKind::WorkLimit, "raster.export.work-limit"))
++}
++
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(send_only)]
+ struct ExportData{pending:Vec<u8>,page:Option<Vec<u8>>,held:Vec<u8>,scaled:Vec<u8>}
+@@ -28,7 +40,7 @@
+ /// 🗜️ Filtered bytes one encode step consumes at most.
+ const ENCODE_BLOCK_BYTES:usize=4096;
+ /// 🧱️ Encoded bytes held between the row encoder and the base64 pages.
+-const PENDING_BYTES:usize=super::BASE64_INPUT_BYTES+ImageRowEncoder::MAXIMUM_APPEND_BYTES;
++const PENDING_BYTES:usize=BASE64_INPUT_BYTES+ImageRowEncoder::MAXIMUM_APPEND_BYTES;
+ /// 🧮️ Source pixels one preparation step copies at most.
+ const PREPARE_BODY:usize=32768;
+ /// 📐️ Resampling units one scale step spends at most.
+@@ -52,7 +64,7 @@
+  fn encoded(&self)->bool{if self.document_kind.is_some(){self.phase>1&&self.offset==self.source.len()}else{self.encoder.as_ref().is_some_and(ImageRowEncoder::done)}}
+  pub fn stage(&self)->&'static str{if self.document_kind.is_some(){return match self.phase{0=>"composite",1=>"prepare",_=>"output"}}let encoded=self.encoded();match self.phase{0|1=>"prepare",8|9=>"scale",2 if self.encoder.is_none()=>"composite",2..=6 if !encoded=>self.format.encode_stage(),_=>"output"}}
+  pub fn page_ready(&self)->bool{!self.closing&&!self.failed&&self.phase==6}
+- fn page_input(&self)->usize{self.data.as_ref().unwrap().pending.len().min(super::BASE64_INPUT_BYTES)}
++ fn page_input(&self)->usize{self.data.as_ref().unwrap().pending.len().min(BASE64_INPUT_BYTES)}
+  pub fn demands(&self) -> Result<RetirementDemand, ValueError> {
+     if self.closing || self.failed || self.done { return Err(fault("raster.export-inactive")); }
+     let item = RetirementDemand { depth: 1, ..Default::default() };
+@@ -88,7 +100,7 @@
+     let mut progress = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+     match self.phase {
+         0 if self.document_kind == Some(DocumentExport::Psd) => {
+-            super::pay_export_work(effect, 1)?;
++            pay_export_work(effect, 1)?;
+             self.document = document as *const RasterSnapshot as usize;
+             let writer = self.psd.get_or_insert_with(|| Box::new(semio_s_artifact_raster_raster_io_formats::RasterPsdWriter::new(Default::default())));
+             if let Some(source) = writer.step(document).map_err(|_| fault("raster.export-psd-refused"))? {
+@@ -100,7 +112,7 @@
+             }
+         }
+         0 if self.document_kind.is_some() => {
+-            super::pay_export_work(effect, 1)?;
++            pay_export_work(effect, 1)?;
+             let source = self.document_kind.unwrap().write(document)?;
+             if source.len().div_ceil(3) * 4 > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES { return Err(fault("raster.export.too-large").into()); }
+             self.document = document as *const RasterSnapshot as usize;
+@@ -108,14 +120,14 @@
+             self.phase = 1;
+         }
+         0 => {
+-            super::pay_export_work(effect, 1)?;
++            pay_export_work(effect, 1)?;
+             let composite = RasterCompositeWork::new(document)?.banded();
+             self.document = document as *const RasterSnapshot as usize;
+             *self.composite = Some(composite);
+             self.phase = 1;
+         }
+         1 | 4 => {
+-            super::pay_export_work(effect, 1)?;
++            pay_export_work(effect, 1)?;
+             if self.phase == 4 && self.emitted + self.page_input().div_ceil(3) * 4 > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES {
+                 return Err(fault("raster.export.too-large").into());
+             }
+@@ -133,17 +145,17 @@
+             if composite.band().is_none() {
+                 return composite.advance(document, PREPARE_BODY, effect).result.map_err(Into::into);
+             }
+-            super::pay_export_work(effect, 1)?;
++            pay_export_work(effect, 1)?;
+             if composite.is_empty_stack() { return Err(fault("raster.export-no-visible-pixels").into()); }
+             if !self.transparent { self.transparent = composite.band().is_some_and(|(_, _, _, rows)| rows.chunks_exact(4).any(|pixel| pixel[3] != 255)); }
+             if self.encoder.is_none() && self.scale.is_none() && self.plan_scale()? { self.phase = 8; } else { self.phase = if self.scale.is_some() { 9 } else { 3 }; }
+         }
+         3 if self.document_kind.is_some() => {
+             let pending = &mut self.data.as_mut().unwrap().pending;
+-            let count = (super::BASE64_INPUT_BYTES - pending.len()).min(self.source.len() - self.offset);
++            let count = (BASE64_INPUT_BYTES - pending.len()).min(self.source.len() - self.offset);
+             let work = count.div_ceil(4).max(1) as u128;
+             if u128::from(remaining) < work { return Ok(idle); }
+-            super::pay_export_work(effect, work)?;
++            pay_export_work(effect, work)?;
+             pending.extend_from_slice(&self.source[self.offset..self.offset + count]);
+             self.offset += count;
+             progress.copied_bytes = count;
+@@ -166,12 +178,12 @@
+                 }
+                 self.encoder.as_mut().unwrap().encode(rows, first, pending).map_err(|_| fault("raster.export-phase"))?
+             };
+-            super::pay_export_work(effect, count.div_ceil(4).max(1) as u128)?;
++            pay_export_work(effect, count.div_ceil(4).max(1) as u128)?;
+             if count == 0 {
+                 if let Some(scale) = self.scale.as_mut() { scale.next_band(); self.phase = 9; } else { composite.next_band(); self.phase = 2; }
+             } else {
+                 progress.copied_bytes = count;
+-                if pending.len() >= super::BASE64_INPUT_BYTES || self.encoder.as_ref().is_some_and(ImageRowEncoder::done) { self.phase = 4; }
++                if pending.len() >= BASE64_INPUT_BYTES || self.encoder.as_ref().is_some_and(ImageRowEncoder::done) { self.phase = 4; }
+             }
+         }
+         5 => {
+@@ -179,7 +191,7 @@
+             let count = self.page_input();
+             let work = count.div_ceil(3) as u128;
+             if u128::from(remaining) < work { return Ok(idle); }
+-            super::pay_export_work(effect, work)?;
++            pay_export_work(effect, work)?;
+             let data = self.data.as_mut().unwrap();
+             let page = data.page.as_mut().unwrap();
+             for chunk in data.pending[..count].chunks(3) {
+@@ -199,7 +211,7 @@
+             self.phase = 6;
+         }
+         8 => {
+-            super::pay_export_work(effect, 1)?;
++            pay_export_work(effect, 1)?;
+             if effect.actual().is_some() { return Err(fault("raster.export-allocation-marker-occupied").into()); }
+             *effect.actual() = Some(0);
+             let bytes = self.reserve_scale()?;
+@@ -209,7 +221,7 @@
+         }
+         9 => {
+             let units = remaining.min(SCALE_UNITS);
+-            super::pay_export_work(effect, u128::from(units))?;
++            pay_export_work(effect, u128::from(units))?;
+             self.scale_turn(units as usize)?;
+         }
+         6 => return Ok(idle),
+@@ -229,7 +241,7 @@
+     let encoded = self.encoded();
+     let pending = self.data.as_ref().unwrap().pending.len();
+     self.done = encoded && pending == 0;
+-    self.phase = if self.done { 7 } else if encoded || pending >= super::BASE64_INPUT_BYTES { 4 } else { 3 };
++    self.phase = if self.done { 7 } else if encoded || pending >= BASE64_INPUT_BYTES { 4 } else { 3 };
+     RetainedWorkOutcome {
+        result: Ok(Some((page, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))),
+        work: 1,
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-27 19:16:33
+@@ -52,6 +52,8 @@
+ semio-s-artifact-raster-raster-editor-assembly = { workspace = true }
+ semio-s-artifact-raster-raster-editor-clipboard = { workspace = true }
+ semio-s-artifact-raster-raster-editor-commands = { workspace = true }
++semio-s-artifact-raster-raster-editor-export-work = { workspace = true }
++semio-s-artifact-raster-raster-editor-action-bridge = { workspace = true }
+ semio-s-artifact-raster-raster-editor-geometry-work = { workspace = true }
+ semio-s-artifact-raster-raster-editor-content-work = { workspace = true }
+ semio-s-artifact-raster-raster-editor-mask-work = { workspace = true }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/Cargo.toml new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/Cargo.toml
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/Cargo.toml	2026-12-27 19:16:33
+@@ -0,0 +1,23 @@
++[package]
++workspace = "../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-action-bridge"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Raster host actions folded and decoded into the closed command channel"
++
++[package.metadata.semio]
++role = "framework"
++id = "raster-editor-action-bridge"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-pack-json = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-plugin = { workspace = true }
++semio-s-artifact-raster-raster-editor-commands = { workspace = true }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/📋️project.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/📋️project.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/📋️project.json	2026-12-27 19:16:33
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-s-artifact-raster-raster-editor-action-bridge",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs	2026-12-27 19:16:33
+@@ -1,6 +1,7 @@
+ //! 🎯️ Host-action bridge from shell actions into the closed command channel: key folding and argument decoding.
+ 
+-use super::*;
++#![allow(clippy::result_large_err)]
++
+ use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
+ use semio_plugin::Fault;
+ use semio_plugin::{FaultCode, FaultOrigin};
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs	2026-12-27 19:16:33
+@@ -163,7 +163,7 @@
+             .command(raster_internal_command("importPngFile", LocalizedLabel::native("Add Image Layer", "Bildebene hinzufügen"), "transfer", ActionKind::Mutation))
+             .action_interactive_job("importPngFile", InteractiveJobClassification::Migrated)
+             .action_describe("importPngFile", LocalizedLabel::native("Adds an image file as a new pixel layer, or the layers of a raster JSON document; the file comes from the clipboard, a drop or a picker.", "Fügt eine Bilddatei als neue Pixelebene oder die Ebenen eines Raster-JSON-Dokuments ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl."))
+-            .command_args("importPngFile", ActionArgDef::media_clipboard(&["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", "application/json"], crate::commands::import_png::MAX_FILE_BYTES).into_iter().chain(ActionArgDef::file_drop(&["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp", "application/json", ".json"], crate::commands::import_png::MAX_FILE_BYTES)).chain(ActionArgDef::picture_bounds(crate::commands::import_png::PICTURE_MAXIMUM_PIXELS, crate::commands::import_png::PICTURE_PEAK_BYTES_PER_PIXEL)).collect())
++            .command_args("importPngFile", ActionArgDef::media_clipboard(&["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", "image/svg+xml", "application/json"], crate::commands::import_png::MAX_FILE_BYTES).into_iter().chain(ActionArgDef::file_drop(&["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".webp", "image/svg+xml", ".svg", "application/json", ".json"], crate::commands::import_png::MAX_FILE_BYTES)).chain(ActionArgDef::picture_bounds(crate::commands::import_png::PICTURE_MAXIMUM_PIXELS, crate::commands::import_png::PICTURE_PEAK_BYTES_PER_PIXEL)).chain(ActionArgDef::vector_picture_bytes(crate::commands::import_png::MAX_FILE_BYTES)).collect())
+             .dialog(
+                 DialogDefinition::new("psdImportReport", LocalizedLabel::native("Photoshop import report", "Bericht zum Photoshop-Import"), ActionRef::new("undo"))
+                     .body(LocalizedLabel::native("The file was imported. Some things differ from the original:", "Die Datei wurde importiert. Einiges weicht vom Original ab:"))
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-27 19:16:33
+@@ -26,8 +26,6 @@
+ //#region 🪢️TaxonomyMounts
+ #[path = "🖥️app/🦀️.rs"]
+ mod app;
+-#[path = "🔁️action-bridge/🦀️.rs"]
+-mod args_bridge;
+ #[path = "📚️examples/🎬️demo-session/🦀️.rs"]
+ pub mod demo_session;
+ #[path = "📤️export/🦀️.rs"]
+@@ -44,6 +42,7 @@
+ pub use resource_policy::raster_mounted_owner_policy;
+ //#endregion 🪢️TaxonomyMounts
+ 
++use semio_s_artifact_raster_raster_editor_action_bridge as args_bridge;
+ pub use app::*;
+ pub use semio_s_artifact_raster_raster_editor_assembly::*;
+ pub use retained_commands::*;
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-27 19:16:33
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-27 19:16:33
+@@ -120,6 +120,7 @@
+             ("raster.transform.invalid", LocalizedLabel::native("This rotation, size or crop does not fit the image. Keep each side between 1 and 16384 pixels and the crop inside the image.", "Diese Drehung, Größe oder dieser Zuschnitt passt nicht zum Bild. Jede Seite zwischen 1 und 16384 Pixeln halten und den Zuschnitt innerhalb des Bildes wählen.")),
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.import.png-file", LocalizedLabel::native("The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).", "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen.")),
++            ("raster.import.svg-web-only", LocalizedLabel::native("SVG import works in the web view only.", "Der SVG-Import funktioniert nur in der Webansicht.")),
+             ("raster.import.cube", LocalizedLabel::native("The lookup table cannot be used. Load the .cube file again.", "Die Farbtabelle kann nicht verwendet werden. Die .cube-Datei erneut laden.")),
+             ("raster.import.media", LocalizedLabel::native("Only a PNG image can be sent to this input. Send it as a PNG image.", "An diesen Eingang kann nur ein PNG-Bild gesendet werden. Als PNG-Bild senden.")),
+             ("raster.image.too-large", LocalizedLabel::native("This image does not fit: all images in this document together may take 50,331,648 bytes, about 9.4 million pixels, and one image at most about 4.2 million pixels. Scale it down, use a smaller canvas or put it into a new document.", "Dieses Bild passt nicht: Alle Bilder in diesem Dokument zusammen dürfen 50.331.648 Bytes belegen, etwa 9,4 Millionen Pixel, und ein Bild höchstens etwa 4,2 Millionen Pixel. Das Bild verkleinern, eine kleinere Leinwand verwenden oder es in ein neues Dokument einfügen.")),
+diff -ruN base/🌎️hub/Cargo.lock new/🌎️hub/Cargo.lock
+--- base/🌎️hub/Cargo.lock	2026-12-27 19:16:33
++++ new/🌎️hub/Cargo.lock	2026-12-27 19:16:33
+@@ -75349,11 +75349,13 @@
+  "semio-os-store-operation-wire",
+  "semio-plugin",
+  "semio-plugin-store-lifecycle",
++ "semio-s-artifact-raster-raster-editor-action-bridge",
+  "semio-s-artifact-raster-raster-editor-assembly",
+  "semio-s-artifact-raster-raster-editor-clipboard",
+  "semio-s-artifact-raster-raster-editor-commands",
+  "semio-s-artifact-raster-raster-editor-content-work",
+  "semio-s-artifact-raster-raster-editor-draft-preview",
++ "semio-s-artifact-raster-raster-editor-export-work",
+  "semio-s-artifact-raster-raster-editor-geometry-work",
+  "semio-s-artifact-raster-raster-editor-mask-work",
+  "semio-s-artifact-raster-raster-editor-merge",
+@@ -75379,6 +75381,16 @@
+ ]
+ 
+ [[package]]
++name = "semio-s-artifact-raster-raster-editor-action-bridge"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-plugin",
++ "semio-s-artifact-raster-raster-editor-commands",
++]
++
++[[package]]
+ name = "semio-s-artifact-raster-raster-editor-assembly"
+ version = "0.1.0"
+ dependencies = [
+@@ -75605,6 +75617,19 @@
+  "semio-s-artifact-raster-raster-mutations",
+  "semio-s-artifact-raster-raster-mutations-pixels",
+  "semio-s-artifact-stdio-semio-image",
++]
++
++[[package]]
++name = "semio-s-artifact-raster-raster-editor-export-work"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels-export",
++ "semio-framework-pixels-export-scale",
++ "semio-framework-value",
++ "semio-plugin",
++ "semio-s-artifact-raster-raster-io",
++ "semio-s-artifact-raster-raster-io-formats",
++ "semio-s-artifact-raster-raster-model",
+ ]
+ 
+ [[package]]
+diff -ruN base/🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json new/🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json
+--- base/🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json	2026-12-27 19:16:33
++++ new/🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json	2026-12-27 19:16:33
+@@ -11349,6 +11349,19 @@
+             }
+           },
+           {
++            "code": "raster.import.svg-web-only",
++            "label": {
++              "native": {
++                "en": "SVG import works in the web view only.",
++                "de": "Der SVG-Import funktioniert nur in der Webansicht."
++              },
++              "reuse": {
++                "en": "SVG import works in the web view only.",
++                "de": "Der SVG-Import funktioniert nur in der Webansicht."
++              }
++            }
++          },
++          {
+             "code": "raster.import.media",
+             "label": {
+               "native": {
+@@ -15499,6 +15512,19 @@
+               "reuse": {
+                 "en": "The file cannot be imported. Choose a PNG, JPEG, GIF, BMP, TIFF or WebP file of at most 16,777,216 bytes (16 MiB).",
+                 "de": "Die Datei kann nicht importiert werden. Eine PNG-, JPEG-, GIF-, BMP-, TIFF- oder WebP-Datei mit höchstens 16.777.216 Bytes (16 MiB) wählen."
++              }
++            }
++          },
++          {
++            "code": "raster.import.svg-web-only",
++            "label": {
++              "native": {
++                "en": "SVG import works in the web view only.",
++                "de": "Der SVG-Import funktioniert nur in der Webansicht."
++              },
++              "reuse": {
++                "en": "SVG import works in the web view only.",
++                "de": "Der SVG-Import funktioniert nur in der Webansicht."
+               }
+             }
+           },
+diff -ruN base/📋️build-owners.json new/📋️build-owners.json
+--- base/📋️build-owners.json	2026-12-27 19:16:33
++++ new/📋️build-owners.json	2026-12-27 19:16:33
+@@ -30144,6 +30144,18 @@
+       "packages": []
+     },
+     {
++      "name": "semio-s-artifact-raster-raster-editor-export-work",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-action-bridge",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
+       "name": "semio-s-artifact-raster-raster-editor-content",
+       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/📦️packages/🦀️rust/Cargo.toml",
+diff -ruN base/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧾️action-arg-definition/🦀️.rs new/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧾️action-arg-definition/🦀️.rs
+--- base/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧾️action-arg-definition/🦀️.rs	2026-12-27 19:16:33
++++ new/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧾️action-arg-definition/🦀️.rs	2026-12-27 19:16:33
+@@ -196,6 +196,14 @@
+         vec![pixels, bytes]
+     }
+ 
++    /// 🖋️ The vector picture port: one hidden optional argument on a plugin's file import command that has a host able to
++    /// draw vector pictures accept them up to `maximum_bytes` and hand the command the drawn pixels.
++    pub fn vector_picture_bytes(maximum_bytes: u32) -> Vec<Self> {
++        let mut bytes = Self::with_schema("vectorPictureBytes", LocalizedLabel::native("Vector picture byte limit", "Größengrenze für Vektorbilder"), ArgSchema::number(None, Some(f64::from(maximum_bytes)), None, true));
++        bytes.presentation = Some(ArgPresentation::Hidden);
++        vec![bytes]
++    }
++
+     /// 🛬️ The file drop port: two hidden optional arguments on a plugin's file import command that let the shell hand it a
+     /// file dropped onto one of the app's windows, naming the extensions or media types and the byte limit the command takes.
+     pub fn file_drop(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {

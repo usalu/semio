@@ -7,8 +7,10 @@ import{join}from"node:path";
 import reinstall from"../../../⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json"with{type:"json"};
 import{publishNativeAfterInstallV1}from"../../../../../💻️client/🔌️mcp/📥️installation/🟦️.ts";
 import{publishGreenRepoReleaseV1,requireGreenPublicationV1}from"../../../../../💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts";
+import{nativeRepoRecoveryPortsV1}from"../../../🚀️bootstrap/⌨️cli/🔌️ports/🟦️.ts";
+import{runBuildScript}from"../../../../../💻️client/🔌️mcp/🟦️.ts";
 import{fleetFetchContextV1}from"../../../../⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts";
-import{automaticInstallRefusedV1,publicationHoldForRootV1,publicationHoldV1,publicationRefusedV1}from"../🟦️.ts";
+import{automaticInstallRefusedV1,installRefusedV1,INSTALL_BY_HAND_WORD_V1,publicationHoldForRootV1,publicationHoldV1,publicationRefusedV1}from"../🟦️.ts";
 import{buildHoldFileOfV1}from"../../🟦️.ts";
 import vectors from"../🧪️vectors.json"with{type:"json"};
 import{writeReleasedHoldsV1}from"./🧫️released.ts";
@@ -65,6 +67,21 @@ test("an automatic install is refused before it builds, an install by hand runs"
  expect(automaticInstallRefusedV1(held.root,true,say,environmentOf(held.root,false,"en"))).toBe(false);
  expect(automaticInstallRefusedV1(free.root,true,say,environmentOf(free.root,true,"en"))).toBe(false);
  expect(said).toHaveLength(2);expect(listing(held.store)).toEqual(["/v1"]);
+});
+test("the question before an install: a released machine passes, what runs by itself or shows no person is refused, a person passes with the word and publishes nothing",()=>{
+ const held=machine("g1-server",[]),free=machine("g1-server",["g1-server"]),missing=machine("g1-m08",null),said:string[]=[],say=(line:string)=>said.push(line),word=[INSTALL_BY_HAND_WORD_V1];
+ for(const background of[true,false])expect(installRefusedV1(free.root,true,[],say,environmentOf(free.root,background,"en"))).toBe(false);
+ expect(said).toEqual([]);
+ for(const words of[[],word])expect(installRefusedV1(held.root,true,words,say,environmentOf(held.root,true,"en"))).toBe(true);
+ for(const{root}of[held,missing])for(const part of["🔣️holds.json",INSTALL_BY_HAND_WORD_V1,"only the user of the fleet releases","nur der Benutzer der Flotte gibt","Sessions and their agents never use","Sitzungen und ihre Agenten benutzen"])expect(()=>installRefusedV1(root,true,[],say,environmentOf(root,false))).toThrow(part);
+ said.length=0;expect(installRefusedV1(held.root,true,word,say,environmentOf(held.root,false,"en"))).toBe(false);
+ expect(said).toHaveLength(1);expect(said[0]).toContain("nothing is published");
+ expect(publicationRefusedV1(held.root,true,()=>{},environmentOf(held.root,false,"en"))).toBe(true);expect(listing(held.store)).toEqual(["/v1"]);
+});
+test("`repo run repo-mcp:install` asks before its build; `repo run repo-mcp:build` by itself is not asked",async()=>{
+ const held=machine("g1-server",[]),ports=await nativeRepoRecoveryPortsV1({kind:"frontend",target:"install",owner:held.root});
+ await expect(ports.child!(held.root,["run","repo-mcp:build"],undefined as never,undefined as never)).rejects.toThrow(INSTALL_BY_HAND_WORD_V1);
+ expect(ports.build).toBe(runBuildScript);expect(automaticInstallRefusedV1(held.root,true,()=>{},environmentOf(held.root,false,"en"))).toBe(false);
 });
 test("an install of a held server goes on: the required green publication ends in held, not in a failure",async()=>{
  const{root,store,binary}=machine("g1-server",[]),before=listing(store),lines:string[]=[];

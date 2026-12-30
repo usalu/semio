@@ -1,0 +1,14 @@
+{
+  "required": [
+    "Layer visibility and history",
+    "Move selected layer and history",
+    "Held stroke keyboard history",
+    "Keyboard layer reorder",
+    "EXIF-mirrored PNG chooser",
+    "EXIF-oriented PNG chooser",
+    "Byte-limit PNG resize via native chooser",
+    "Held Crop Enter and history",
+    "Wand contiguous and global selection",
+    "Large editable project archive and JSON-size guidance"
+  ]
+}

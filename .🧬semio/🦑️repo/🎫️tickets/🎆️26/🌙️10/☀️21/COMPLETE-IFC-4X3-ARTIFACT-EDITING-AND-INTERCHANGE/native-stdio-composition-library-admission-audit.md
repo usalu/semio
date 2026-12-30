@@ -1,0 +1,15 @@
+# Stdio composition library admission
+
+The coordinator captured the exact descriptor failure in 20261228T191451314Z-67315-2x62i5: Present Stdio artifact has no declared composition contribution: 🥞️psd. The source path 🌎️hub/🧩️compositions/🗄️stdio/🧩️composition/🟦️.ts:233–258 considers any physical Cargo owner in the stdio artifact directory a contribution candidate, then demands composition.manifest. prepareStdioComposition calls that whole-root discovery before selected-owner filtering at :368–370. Hence a stdio-bim descriptor preparation is stopped by an unrelated library-only sibling.
+
+The PSD Cargo owner explicitly declares role library, no composition metadata, and the directory has neither composition JSON nor artifact definition; its Rust entry is a PSD/PSB codec library, not a component (20261228T191423662Z-59337-289gut and 20261228T191448547Z-66362-bltx0y). A Bun.TOML scan of the actual authored roots found PSD is the sole current library-only candidate while all other present artifact owners have composition declarations (20261228T191516032Z-74267-qqmjcs). No PSD component should be synthesized to satisfy this unrelated descriptor request.
+
+A minimal owner-approved candidate is an early continue after existing Cargo capture/TOML parse only when semio.role is exactly library, semio.composition is absent, and both composition JSON and artifact definition are physically absent. Existing file and presence observations at :245–256 must be retained so later admission changes invalidate custody. Malformed explicit composition, any definition-bearing owner without valid metadata, missing Cargo owner, non-library roles and symlinks remain errors. A library with a declared contribution must follow the existing full validation. Role classification is an explicit domain decision and source change belongs to the composition owner; the coordinator is implementing it.
+
+The existing source-only owner suite is 🌎️hub/🧩️compositions/🗄️stdio/🧩️composition/🧪️tests/🧱️production-preparation/🟦️.ts; it already invokes readStdioCompositionInputs and uses independent @iarna/toml plus Ajv (lines 1–11,35–40). A direct bounded command, subject to normal capacity and the repository test runner, is:
+
+~~~sh
+repo tools exec --light bun -- test 🌎️hub/🧩️compositions/🗄️stdio/🧩️composition/🧪️tests/🧱️production-preparation/🟦️.ts
+~~~
+
+Use a schema-first language-neutral fixture with isolated temporary roots to prove library-only is observed but omitted, missing/malformed artifact still refuses, library with explicit contribution takes validated path, and changing role or adding either watched file invalidates preparation observation. Include independent TOML interpretation, keep symlink/physical path checks, and compare the entire contributed IFC and other roster before and after the PSD case. Preserve the existing production preparation and output-custody tests. After red/green and owner landing, rerun the exact official descriptor command with full captured stdout/stderr and source-cut custody; only actual descriptor publication justifies retrying the IFC browser build. No source, test, build or validation was run in this audit.

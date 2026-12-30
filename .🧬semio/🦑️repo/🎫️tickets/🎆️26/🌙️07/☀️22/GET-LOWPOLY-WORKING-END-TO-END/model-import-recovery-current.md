@@ -1,0 +1,9 @@
+# Model import outcome and recovery
+
+Lowpoly `loadMeshRequest` asks for `importMeshFile`; its file-drop arguments use the bounded file route, and `importMeshFile` is staged work. The React host previously read the archive again immediately after admission and reported `import-failed` if it had not changed, while the actual operation was still running. Ticket-only reproduction against the real host effect failed in `20261227T144929593Z-27030-facgwa`.
+
+The host still returns the input on admission and keeps its existing per-instance lane and stale-work retry. It now keeps the transfer alive until the exact admitted handle, instance and operation settles, retaining the cancellation listener through that wait. It persists only the captured, still-identical owner after an applied result, including partial success; unrelated archive changes cannot prove publication. A real guest refusal retains its localized fault, cancellation and commit races report their actual completion, and the shared watchdog's unconfirmed result has a new English and German notice rather than claiming the operation failed. Existing synchronous handling is retained.
+
+The neutral fixture and actual host-effect suite cover pending work, unrelated completion, replaced owner, admitted cancellation, commit or fault after a cancellation request, guest refusal, stale retry and unconfirmed completion. Ajv independently validates the outcome table. `20261227T145843746Z-94516-mluczp` passed 26 tests. The 30-second shared completion watchdog can still return unconfirmed if a long-running operation has not produced a terminal result; this change reports that uncertainty and does not infer a failure. Browser integration on the current release remains unrun.
+
+WGPU source inspection found no equivalent immediate archive comparison: `step_import_transfers` reports file and dispatch failures directly. No native changes or build were made.

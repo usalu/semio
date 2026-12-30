@@ -2,7 +2,8 @@
 import glob,os,re,sys,time
 R='/Users/ueli/Documents/semio/.cache/f/runs/';end=time.time()+float(sys.argv[1])*60
 day=time.strftime('%Y-%m-%d ');since=time.mktime(time.strptime(day+(sys.argv[2] if len(sys.argv)>2 else time.strftime('%H:%M')),'%Y-%m-%d %H:%M'))
-K=(('live state',r'A test process may not write below the live repository state \(([^)]*)\): (\S+)'),('fleet store',r'A test (?:process may not write below|may not hand) the fleet store[^(]*\(([^)]*)\): (\S+)'),('home',r'A test process may not (?:remove|collect|rename)[^(]*\(([^)]*)\): (\S+)'),('ban list',r'Refused, ()(?:nobody starts )?(\S+) (?:this way|is an old text)'),('ban list broken',r'(BAN LIST CANNOT BE READ)()'))
+K=(('machine command',r'A test may not run a command that changes this machine \(([^)]*)\): ([^\n"\\]+?)\. Replace the port'),('live state',r'A test process may not write below the live repository state \(([^)]*)\): (\S+)'),('fleet store',r'A test (?:process may not write below|may not hand) the fleet store[^(]*\(([^)]*)\): (\S+)'),('home',r'A test process may not (?:remove|collect|rename)[^(]*\(([^)]*)\): (\S+)'),('ban list',r'Refused, ()(?:nobody starts )?(\S+) (?:this way|is an old text)'),('ban list broken',r'(BAN LIST CANNOT BE READ)()'))
+OWN=('🧯️machine-commands/🟦️.test.ts','🔬️probe.mjs','🔬️confined.ts')
 seen=set();size={};runs=0
 while True:
     for d in glob.glob(R+'*'):
@@ -23,5 +24,6 @@ while True:
                         if key in seen:continue
                         seen.add(key);print(time.strftime('%H:%M:%S',time.localtime(s.st_mtime)),kind,'| test',q[-90:],'|',m[1],m[2][:150],'| run',d.split('/')[-1][:24],flush=True)
     if time.time()>end:break
+    if os.environ.get('GUARD_REFUSALS_STOP') and any(k[0]=='machine command' and not k[1].endswith(OWN) and not k[2].endswith(OWN) for k in seen):print('STOP: a machine command was refused, look at it now',flush=True);break
     time.sleep(30)
 print('watched',runs,'records, refusals',len(seen))

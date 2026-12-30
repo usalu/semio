@@ -1,10 +1,11 @@
 /** 🔸️ The handle pointer up phase of useWorldPointerAndDrop. */
+import { pointerPressButtonV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import * as React from "../../../⚛️react-port/🟦️.ts";
 import { usePreviewChannel } from "../../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { useCatalogueDrag } from "@semio-tech/ui-react";
 import { useWorldDropCelebrations } from "../../🎨️mesh-render/🎊️instance-celebration/🟦️.ts";
-import { clientPointOverHost, hoveredInteractionTargetV1, world3dClickRepeatsPaddedPick, world3dLeftReleaseIsDrag, world3dMissedClickBelongsToPickRelease, worldInstancePickBlocked } from "../../🔗️instance-selection/🟦️.ts";
+import { clientPointOverHost, hoveredInteractionTargetV1, world3dClickRepeatsPaddedPick, world3dLeftReleaseIsDrag, world3dMarkerReleases, world3dPressIsForPartV1, world3dMissedClickBelongsToPickRelease, worldInstancePickBlocked } from "../../🔗️instance-selection/🟦️.ts";
 import { paneSuffixFromSurfaceId, resolveClickInstanceId, resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { catalogueHostOwnsPoint, clearWorldCatalogueDropPreview, parsePuzzle3dCatalogueDragPayload, resolveCatalogueDropOrigin, setWorldCatalogueDropPreview, worldCatalogueDropHostContainsPoint } from "../../🗂️catalogue-drop/🟦️.tsx";
 import { axisDragParam } from "../../🪟️window-view-store/🟦️.tsx";
@@ -60,7 +61,7 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
       const releaseLocal = toLocalPoint(event);
       const orbitDragged = pressStart !== null && world3dLeftReleaseIsDrag(pressStart.x, pressStart.y, releaseLocal.x, releaseLocal.y);
       if (orbitDragged) wasMarqueeDragRef.current = true;
-      if (wholePickEnabled && !wasMarqueeDragRef.current && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
+      if (wholePickEnabled && !world3dMarkerReleases.has(event.nativeEvent) && !wasMarqueeDragRef.current && !marqueeDragActiveRef.current && !paintMode && !world3dEngagedEverywhere(selection) && !worldInstancePickBlocked(activeUtility)) {
         const host = hostRef.current;
         const camera = cameraRef.current;
         if (host && camera) {
@@ -102,6 +103,7 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
 
   const handleInstanceClick = useCallback(
     (id: string, index: number, event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; nativeEvent?: { readonly timeStamp: number } }) => {
+      if (!world3dPressIsForPartV1(event)) return;
       if (engagementDragged.current || selection.toolPick) return;
       if (event.nativeEvent && world3dClickRepeatsPaddedPick(paddedPickRef.current, id, event.nativeEvent.timeStamp)) return;
       handleInstancePointerDown(id, index, event);
@@ -111,7 +113,7 @@ export function useHandlePointerUpState({ releaseEngagement, engagementDragged, 
 
   const handleEmptyClick = useCallback(
     (event: globalThis.MouseEvent) => {
-      if (event.button !== 0) return;
+      if (pointerPressButtonV1(event) !== 0) return;
       if (wasMarqueeDragRef.current) {
         wasMarqueeDragRef.current = false;
         return;

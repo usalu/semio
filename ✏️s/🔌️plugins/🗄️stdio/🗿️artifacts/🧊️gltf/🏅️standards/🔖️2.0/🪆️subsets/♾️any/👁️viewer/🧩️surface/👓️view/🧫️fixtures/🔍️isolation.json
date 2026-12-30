@@ -1,0 +1,10 @@
+{
+  "document": { "asset": { "version": "2.0" }, "scenes": [{ "nodes": [0, 3] }], "nodes": [{ "children": [1] }, { "children": [2] }, {}, {}] },
+  "steps": [
+    { "tool": "gltfToggleIsolate", "selected": ["node-1"], "shown": ["node-1", "node-2"] },
+    { "tool": "gltfToggleIsolate", "selected": ["node-1"], "shown": ["node-0", "node-1", "node-2", "node-3"] },
+    { "tool": "gltfToggleHidden", "selected": ["node-2"], "shown": ["node-0", "node-1", "node-3"] },
+    { "tool": "gltfToggleIsolate", "selected": ["node-1", "node-3"], "shown": ["node-1", "node-3"] },
+    { "tool": "gltfShowAll", "selected": [], "shown": ["node-0", "node-1", "node-2", "node-3"] }
+  ]
+}

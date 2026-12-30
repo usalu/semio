@@ -1,0 +1,46 @@
+[
+  {
+    "scenario": "standard",
+    "events": [
+      "capacity",
+      "inputs",
+      "compile",
+      "publish"
+    ],
+    "failure": null
+  },
+  {
+    "scenario": "complete",
+    "events": [
+      "capacity",
+      "borrow",
+      "inputs",
+      "proof",
+      "compile",
+      "proof",
+      "publish",
+      "return"
+    ],
+    "failure": null
+  },
+  {
+    "scenario": "changed",
+    "events": [
+      "capacity",
+      "borrow",
+      "inputs",
+      "proof",
+      "compile",
+      "proof"
+    ],
+    "failure": "source changed"
+  },
+  {
+    "scenario": "skipped",
+    "events": [
+      "capacity",
+      "borrow"
+    ],
+    "failure": "Vite artifact input consumer required"
+  }
+]

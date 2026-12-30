@@ -1,0 +1,7 @@
+[
+  {"length": 5, "width": 0.5, "height": 0.8, "accepted": true},
+  {"length": 1, "width": 5e-324, "height": 1, "accepted": false},
+  {"length": 1, "width": 1e308, "height": 1e308, "accepted": false},
+  {"length": 1e308, "width": 2, "height": 2, "accepted": false},
+  {"length": 1e-300, "width": 1e-100, "height": 1e-100, "accepted": false}
+]

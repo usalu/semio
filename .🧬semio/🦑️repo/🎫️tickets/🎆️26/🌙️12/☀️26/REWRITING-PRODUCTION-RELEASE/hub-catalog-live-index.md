@@ -1,0 +1,5 @@
+# Hub live catalog index import
+
+The missing `🌎️hub/🧪️tests/🔄️catalog-live/📋️index/🟦️.ts` had no matching file in the three available retained lanes or the retained checkout. The live test compares two selected trusted catalog generations. The actual Hub producer (`🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/📚️verified-catalog/🦀️.rs:86`) projects one module per selected package with its plugin ID, component package ID and app dialect kinds. The current stdio-office descriptor declares `s.stdio.xlsx` among its dialects.
+
+The helper asserts exact selected plugin/package pairs and the spreadsheet dialect only when the office package is selected. Neutral JSON cases include initial/office success, absent/extra/duplicate module, wrong package, and missing/stale spreadsheet; Ajv checks the fixture shape. The red missing-module run was `20261227T083550065Z-22699-u122t5`; the resulting nine cases passed in `20261227T083612111Z-23925-0m6dj1`. This is a focused helper test, not the native live Hub integration. The retained release cut was not modified.

@@ -1,0 +1,14 @@
+{
+  "description": "Which device a viewport is. A viewport too narrow or too short for stacked windows is a phone, whichever way it is held.",
+  "viewports": [
+    { "name": "a phone held upright", "width": 375, "height": 812, "device": "mobile" },
+    { "name": "a phone held sideways", "width": 812, "height": 375, "device": "mobile" },
+    { "name": "a large phone held sideways", "width": 932, "height": 430, "device": "mobile" },
+    { "name": "the tallest short viewport", "width": 1280, "height": 499, "device": "mobile" },
+    { "name": "the shortest tablet", "width": 900, "height": 500, "device": "tablet" },
+    { "name": "a tablet held upright", "width": 834, "height": 1112, "device": "tablet" },
+    { "name": "a small desktop window", "width": 1024, "height": 600, "device": "desktop" },
+    { "name": "a laptop window", "width": 1280, "height": 720, "device": "desktop" },
+    { "name": "a large desktop window", "width": 2560, "height": 1440, "device": "desktop" }
+  ]
+}

@@ -152,6 +152,8 @@ type FormsWelcome {
 type FormsThanks {
   title: String
   text: String
+  linkLabel: String
+  linkUrl: String
 }
 
 type FormsSettings {
@@ -161,6 +163,10 @@ type FormsSettings {
   closed: Boolean
   responseLimit: Int
   showAnswers: Boolean
+  opensAt: String
+  closesAt: String
+  shuffleQuestions: Boolean
+  shuffleOptions: Boolean
 }
 
 type FormsPicture {

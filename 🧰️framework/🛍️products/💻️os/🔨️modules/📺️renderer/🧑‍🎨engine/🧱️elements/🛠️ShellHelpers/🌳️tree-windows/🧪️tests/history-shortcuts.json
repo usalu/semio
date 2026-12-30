@@ -1,0 +1,106 @@
+{
+  "cases": [
+    {
+      "name": "owned undo",
+      "controller": "raster",
+      "bindings": [
+        {
+          "trigger": "activate",
+          "action": {
+            "scope": "raster",
+            "name": "undo",
+            "version": 1
+          },
+          "args": null
+        }
+      ],
+      "expected": "undo"
+    },
+    {
+      "name": "owned redo",
+      "controller": "raster",
+      "bindings": [
+        {
+          "trigger": "activate",
+          "action": {
+            "scope": "raster",
+            "name": "redo",
+            "version": 1
+          },
+          "args": null
+        }
+      ],
+      "expected": "redo"
+    },
+    {
+      "name": "other controller",
+      "controller": "raster",
+      "bindings": [
+        {
+          "trigger": "activate",
+          "action": {
+            "scope": "other",
+            "name": "undo",
+            "version": 1
+          },
+          "args": null
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "no history owner",
+      "controller": null,
+      "bindings": [
+        {
+          "trigger": "activate",
+          "action": {
+            "scope": "raster",
+            "name": "undo",
+            "version": 1
+          },
+          "args": null
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "different verb",
+      "controller": "raster",
+      "bindings": [
+        {
+          "trigger": "activate",
+          "action": {
+            "scope": "raster",
+            "name": "historyEditBegin",
+            "version": 1
+          },
+          "args": null
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "non activation",
+      "controller": "raster",
+      "bindings": [
+        {
+          "trigger": "change",
+          "action": {
+            "scope": "raster",
+            "name": "undo",
+            "version": 1
+          },
+          "args": null
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "no bindings",
+      "controller": "raster",
+      "bindings": [],
+      "expected": null
+    }
+  ]
+}

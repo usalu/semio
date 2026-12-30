@@ -1,4 +1,5 @@
 """The disk image files of workers with the size their own disk count gives, and the free space. Usage: image-sizes.py <machine>… Writes image-sizes.md. Reads only (mesh verb status)."""
+import os as _o;_o.environ['SEMIO_REPO_SELF_REINSTALL']='off'
 import json,os,subprocess,sys,time
 R=["# Disk images of the workers, "+time.strftime("%d. %B, %H:%M"),"","From the disk count each machine makes itself (mesh verb `status`). GB = 10^9 bytes.","","| Machine | Free GiB | Count made | Complete | Image | GB |","|---|---|---|---|---|---|"]
 for m in sys.argv[1:]:

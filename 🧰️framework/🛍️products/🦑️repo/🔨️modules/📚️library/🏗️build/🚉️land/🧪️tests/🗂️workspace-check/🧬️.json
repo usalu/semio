@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Whether a failed cargo metadata of the overlay is caused by the stage, already red on the live tree, or unverified",
+  "type": "object", "additionalProperties": false, "required": ["version", "cases"],
+  "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "overlay", "live", "verdict", "manifest", "by"], "properties": {
+      "name": {"type": "string"},
+      "overlay": {"$ref": "#/definitions/Answer"},
+      "live": {"$ref": "#/definitions/Answer"},
+      "verdict": {"enum": ["passed", "caused", "live-red", "unverified"]},
+      "manifest": {"type": "string"},
+      "by": {"type": "string"}
+    }}}
+  },
+  "definitions": {
+    "Answer": {"type": "object", "additionalProperties": false, "required": ["status", "output"], "properties": {"status": {"type": ["integer", "null"]}, "output": {"type": "string"}}}
+  }
+}

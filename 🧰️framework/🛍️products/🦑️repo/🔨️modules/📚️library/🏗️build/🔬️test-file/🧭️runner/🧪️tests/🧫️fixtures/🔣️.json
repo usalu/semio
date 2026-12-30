@@ -267,7 +267,6 @@
     "from\\s*[\"'](?:@testing-library/[a-z-]+|jsdom|happy-dom|react-dom(?:/[a-z-]+)?)[\"']",
     "GlobalRegistrator"
    ],
-   "api": "(?<![\\w$.])vi\\.(?:hoisted|importActual|importMock|doMock)\\b|\\bimportOriginal\\b|(?<![\\w$.])vi\\.mock\\s*\\([^,)]*,\\s*(?:async\\s*)?(?:function\\b|\\([^)]*\\)\\s*=>|\\w+\\s*=>)",
    "globals": "(?<![\\w$.])(?:HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|localStorage|sessionStorage|getComputedStyle|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|MouseEvent|KeyboardEvent|PointerEvent|DocumentFragment)\\b|(?<![\\w$.])(?:document\\.(?:createElement|createElementNS|createTextNode|createEvent|querySelector|querySelectorAll|getElementById|getElementsBy\\w+|body|head|documentElement|activeElement|addEventListener|removeEventListener|title|cookie|hidden)|window\\.(?:addEventListener|removeEventListener|innerWidth|innerHeight|devicePixelRatio|location|navigator|dispatchEvent|scrollTo|open|history)|navigator\\.|globalThis\\.(?:window|document))",
    "guard": "typeof\\s+(?:document|window|navigator|Element|localStorage|sessionStorage|HTML[A-Za-z]*Element|SVG[A-Za-z]*Element|DOMParser|MutationObserver|ResizeObserver|IntersectionObserver|matchMedia|requestAnimationFrame|cancelAnimationFrame|getComputedStyle)\\b"
   }

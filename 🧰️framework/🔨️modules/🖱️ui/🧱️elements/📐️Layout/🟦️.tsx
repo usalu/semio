@@ -14,6 +14,7 @@ import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { useFirstDraggableElementAlias } from "../🆔️ElementId/🟦️.tsx";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { type PanelProps, Panel, PanelTreeUnitsPane } from "../🖼️Panel/🟦️.tsx";
+import { usePanelSheetKeyboardV1 } from "../🖼️Panel/⌨️keyboard-open/🟦️.ts";
 import { type PanelTabNode, usePanelTabSelection, findPanelTabNode, PanelTabBar, progressPanelTabSelection } from "../🧭️PanelTabBar/🟦️.tsx";
 import { Scrollable } from "../📜️Scrollable/🟦️.tsx";
 import { CanvasSkeleton } from "../🦴️Skeletons/🟦️.tsx";
@@ -75,6 +76,7 @@ const LayoutMobilePanel: React.FC<LayoutMobilePanelProps> = ({ visible = false, 
       if (opener.isConnected && sheet.contains(sheet.ownerDocument.activeElement)) opener.focus({ preventScroll: true });
     };
   }, [mounted]);
+  usePanelSheetKeyboardV1({ body: panelContentRef, mounted, onClose: onVisibleChange === undefined ? undefined : () => onVisibleChange(false) });
   const activeNode = findPanelTabNode(tabs, resolvedPath);
   const firstDraggableAlias = visible && activeNode ? panelTabFirstDraggableElementId(activeNode.id) : null;
   useFirstDraggableElementAlias(panelContentRef, firstDraggableAlias);

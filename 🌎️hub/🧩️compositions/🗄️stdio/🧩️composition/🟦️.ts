@@ -243,9 +243,12 @@ export function readStdioCompositionInputs(repoRoot: string, hubRoot: string): I
       if (entry.isSymbolicLink()) throw new Error(`Stdio contribution owner is a symlink: ${entry.name}`);
       if (!entry.isDirectory()) continue;
       const artifactRoot = resolve(directory, entry.name), packagePath = resolve(artifactRoot, "📦️packages/🦀️rust/Cargo.toml");
-      for(const candidate of [packagePath,resolve(artifactRoot,"🧩️composition/🔣️.json"),resolve(artifactRoot,"📜️artifact-definition.json")])observeCargoPreparationInputV1(candidate,"presence");
-      if (!existsSync(packagePath) && !existsSync(resolve(artifactRoot, "🧩️composition/🔣️.json")) && !existsSync(resolve(artifactRoot, "📜️artifact-definition.json"))) continue;
-      if (!existsSync(packagePath)) throw new Error(`Present Stdio artifact has no Cargo owner: ${entry.name}`);
+      const declarations = [resolve(artifactRoot, "🧩️composition/🔣️.json"), resolve(artifactRoot, "📜️artifact-definition.json")];
+      for (const candidate of [packagePath, ...declarations]) observeCargoPreparationInputV1(candidate, "presence");
+      const hasPackage = existsSync(packagePath);
+      const hasDeclaration = declarations.some(path => lstatSync(path, { throwIfNoEntry: false }) !== undefined);
+      if (!hasPackage && !hasDeclaration) continue;
+      if (!hasPackage) throw new Error(`Present Stdio artifact has no Cargo owner: ${entry.name}`);
       const observed = new Map<string, string>();
       const capture = (path: string): string => {
         const bytes = readFileSync(physical(artifactRoot, relative(artifactRoot, path)));
@@ -254,7 +257,9 @@ export function readStdioCompositionInputs(repoRoot: string, hubRoot: string): I
         return bytes.toString("utf8");
       };
       const packageSource = capture(packagePath), packageManifest = Bun.TOML.parse(packageSource) as any;
-      const authority = packageManifest.package?.metadata?.semio?.composition;
+      const metadata = packageManifest.package?.metadata?.semio;
+      const authority = metadata?.composition;
+      if (authority === undefined && metadata?.role === "library" && !hasDeclaration) continue;
       if (!authority || Object.keys(authority).join(",") !== "manifest" || typeof authority.manifest !== "string") throw new Error(`Present Stdio artifact has no declared composition contribution: ${entry.name}`);
       const contribution = admitCompositionContributionV1(JSON.parse(capture(resolve(dirname(packagePath), authority.manifest))));
       if (Object.keys(packageManifest.features ?? {}).some((feature) => feature !== "default" && feature !== "testkit")) throw new Error(`Contribution Cargo owner carries a consumer-selected feature: ${entry.name}`);

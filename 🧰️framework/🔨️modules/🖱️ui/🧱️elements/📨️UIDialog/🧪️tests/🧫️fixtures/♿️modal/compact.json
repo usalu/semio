@@ -1,0 +1,12 @@
+{
+  "fields": 14,
+  "choices": 4,
+  "descriptionRepeats": 24,
+  "hosts": [
+    { "width": 640, "height": 420 },
+    { "width": 218, "height": 168 },
+    { "width": 146, "height": 112 }
+  ],
+  "maxEdgeError": 1,
+  "minimumVisibleHeight": 24
+}

@@ -17,7 +17,7 @@ import { WORLD_VERTEX_DOT_PX } from "../../🎨️mesh-render/🪟️glb-bounds-
 import { WorldMeshAsset } from "../../⏳️mesh-loading/🟦️.tsx";
 import { GlbInstanceMesh, GlbSubElementLayer, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../../🧩️glb-surface/🟦️.tsx";
 import { WORLD_SURFACE_DEPTH_OFFSET } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
-import { world3dComponentOccluded, world3dLinePick, worldInstanceMeshRaycast, worldInstanceSurfaceAnswers } from "../../🔗️instance-selection/🟦️.ts";
+import { world3dComponentOccluded, world3dLinePick, worldInstanceMeshRaycast, worldInstanceSurfaceAnswers, world3dPressIsForPartV1 } from "../../🔗️instance-selection/🟦️.ts";
 import { type WorldPaintOrigin } from "../../🧮️gumball-math/🟦️.ts";
 import { type WorldBrushOutlineHandle } from "../🖌️brush-outline/🟦️.tsx";
 import { recordWorldDraw } from "../🧾️draw-receipts/🟦️.ts";
@@ -259,7 +259,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 if (event.button === 0) paintFromHit(instance.id, meshData, event, "press");
                 return;
               }
-              if (!faceDragActive || !onFaceDragStart || !event.face) return;
+              if (!world3dPressIsForPartV1(event) || !faceDragActive || !onFaceDragStart || !event.face) return;
               if (!(targets.face && event.faceIndex != null && meshData.faceIds?.[event.faceIndex] != null)) return;
               const faceId = meshData.faceIds[event.faceIndex]!;
               if (!(isActiveObject && selectionMode === "face" && selectedComponentIds.has(faceId))) return;
@@ -330,7 +330,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
               <lineBasicMaterial color={style.lineColor} />
             </lineSegments>
           ) : null}
-          {provisional && borderGeometry ? <ToolRunProvisionalOutline geometry={borderGeometry} /> : null}
+          {provisional && borderGeometry ? <ToolRunProvisionalOutline color={palette.provisional.lineColor} geometry={borderGeometry} /> : null}
           {(targets.edge || isCurveOnly || (showEdges ?? true) || (selectionMode === "mesh" && selectedComponentIds.size > 0)) && edgeGeometry ? (
             <lineSegments
               onAfterRender={reportDraw}
@@ -449,6 +449,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
       ) : meshRecord?.url ? (
         <group
           onPointerDown={(event) => {
+            if (!world3dPressIsForPartV1(event)) return;
             if (instancePickEnabled && targets.face && world3dGlbHitFaceId(event.object, event.faceIndex) !== undefined) return;
             if (!wholePickEnabled && !(lockedClickClears && meshReachable)) return;
             event.stopPropagation();
@@ -523,7 +524,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
           receiveShadow
           raycast={worldInstanceMeshRaycast(wholePickEnabled, sceneHostPort.three.Mesh.prototype.raycast)}
           onPointerDown={(event) => {
-            if (!wholePickEnabled && !(lockedClickClears && meshReachable)) return;
+            if (!world3dPressIsForPartV1(event) || (!wholePickEnabled && !(lockedClickClears && meshReachable))) return;
             event.stopPropagation();
             onInstancePointerDown(instance.id, index, event);
           }}

@@ -1,0 +1,33 @@
+{
+  "scenarios": [
+    {
+      "name": "terminal settled",
+      "steps": [
+        "admit",
+        "hold",
+        "finish-parent",
+        "finish-child"
+      ],
+      "ready": true
+    },
+    {
+      "name": "terminal unresolved",
+      "steps": [
+        "admit",
+        "hold",
+        "finish-parent"
+      ],
+      "ready": false
+    },
+    {
+      "name": "terminal unconfirmed",
+      "steps": [
+        "admit",
+        "hold",
+        "finish-parent",
+        "fail-child"
+      ],
+      "ready": false
+    }
+  ]
+}

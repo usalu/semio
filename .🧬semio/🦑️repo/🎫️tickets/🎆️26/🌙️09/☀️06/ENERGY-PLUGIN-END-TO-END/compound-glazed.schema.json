@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "surfaceId",
+    "before",
+    "after"
+  ],
+  "properties": {
+    "surfaceId": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "before": {
+      "$ref": "#/definitions/state"
+    },
+    "after": {
+      "$ref": "#/definitions/state"
+    }
+  },
+  "definitions": {
+    "ring": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "anyOf": [
+        {
+          "maxItems": 0
+        },
+        {
+          "minItems": 3
+        }
+      ]
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "surface",
+        "apertures"
+      ],
+      "properties": {
+        "surface": {
+          "$ref": "#/definitions/ring"
+        },
+        "apertures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "host",
+              "ring"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "host": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ring": {
+                "$ref": "#/definitions/ring"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

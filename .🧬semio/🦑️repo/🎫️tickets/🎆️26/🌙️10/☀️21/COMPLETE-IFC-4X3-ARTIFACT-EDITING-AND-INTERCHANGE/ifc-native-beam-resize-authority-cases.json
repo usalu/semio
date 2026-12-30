@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "canonicalRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "instanceId": 7,
+  "cases": [
+    {
+      "name": "valid",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": true
+    },
+    {
+      "name": "zero length",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 0,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "negative width",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": -0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "height string",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": "0.8"
+      },
+      "validShape": false
+    },
+    {
+      "name": "invalid id",
+      "command": {
+        "entityId": "041",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "unsigned overflow",
+      "command": {
+        "entityId": "18446744073709551616",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "uppercase revision",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "truncated revision",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "negative instance",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": -1,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "instance overflow",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 4294967296,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "validShape": false
+    },
+    {
+      "name": "extra field",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8,
+        "profileId": "33"
+      },
+      "validShape": false
+    }
+  ],
+  "authority": [
+    {
+      "name": "matching revision and instance",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "accept": true
+    },
+    {
+      "name": "stale revision",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "instanceId": 7,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "accept": false
+    },
+    {
+      "name": "foreign instance",
+      "command": {
+        "entityId": "41",
+        "expectedRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "instanceId": 8,
+        "length": 5,
+        "width": 0.5,
+        "height": 0.8
+      },
+      "accept": false
+    }
+  ]
+}

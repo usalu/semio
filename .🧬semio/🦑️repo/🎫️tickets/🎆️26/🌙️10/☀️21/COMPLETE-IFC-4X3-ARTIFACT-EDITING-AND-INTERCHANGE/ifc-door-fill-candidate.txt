@@ -1,0 +1,53 @@
+
+export interface Ifc4x3DoorFilling { hostId: bigint; openingId: bigint; doorGuid: string; relationGuid: string; name: string; thickness: number }
+
+/** 🚪 Add an occurrence panel inside one admitted unfilled wall opening. */
+export function* insertIfc4x3DoorFillingSteps(snapshot: IfcSnapshot, input: Ifc4x3DoorFilling): IfcIoSteps<IfcDiff> {
+  if (!plain(input, ["hostId", "openingId", "doorGuid", "relationGuid", "name", "thickness"]) || typeof input.hostId !== "bigint" || input.hostId < 1n || typeof input.openingId !== "bigint" || input.openingId < 1n || typeof input.doorGuid !== "string" || !guidShape.test(input.doorGuid) || typeof input.relationGuid !== "string" || !guidShape.test(input.relationGuid) || input.doorGuid === input.relationGuid || !label(input.name) || !input.name.trim() || !Number.isFinite(input.thickness) || input.thickness <= 0) throw Error("door.input");
+  const command = { ...input };
+  const admitted = yield* admitWallOpeningSteps(snapshot, { hostId: command.hostId, openingId: command.openingId }, "inspect");
+  const selected = admitted.selected;
+  if (!selected || !Number.isFinite(command.thickness / admitted.target.metresPerUnit)) throw Error("door.opening");
+  const depth = command.thickness / admitted.target.metresPerUnit;
+  if (depth <= 0 || depth > selected.thickness || admitted.target.nextId + 11n > lastId) throw Error("door.opening");
+  let containment: IfcEntity | undefined;
+  for (const entity of snapshot.entities) {
+    yield;
+    const rootGuid = attribute(entity, "GlobalId");
+    if (ifcIsSubtype(entity.name, "IFCROOT") && rootGuid?.kind === "string" && (rootGuid.value === command.doorGuid || rootGuid.value === command.relationGuid)) throw Error("door.guid");
+    if (entity.name === "IFCRELFILLSELEMENT" && reference(attribute(entity, "RelatingOpeningElement")) === command.openingId) throw Error("door.filled");
+    if (entity.name !== "IFCRELCONTAINEDINSPATIALSTRUCTURE") continue;
+    const members = attribute(entity, "RelatedElements");
+    if (members?.kind !== "aggregate") throw Error("door.containment");
+    let contains = false;
+    for (const member of members.value) { yield; if (reference(member) === command.hostId) contains = true; }
+    if (contains) { if (containment) throw Error("door.containment"); containment = entity; }
+  }
+  if (!containment || containment.complex?.length || containment.args.length !== ifcAttributeDeclarations(containment.name)?.length) throw Error("door.containment");
+  const targetStorey = reference(attribute(containment, "RelatingStructure")), memberField = attributeIndex(containment, "RelatedElements"), members = containment.args[memberField];
+  if (targetStorey === undefined || members?.kind !== "aggregate" || !members.value.length) throw Error("door.containment");
+  const remaining = new Set<bigint>(), related: IfcValue[] = [];
+  for (const member of members.value) { yield; const id = reference(member); if (id === undefined || remaining.has(id)) throw Error("door.containment"); remaining.add(id); related.push(member); }
+  let storeyValid = false;
+  for (const entity of snapshot.entities) {
+    yield;
+    if (entity.id === targetStorey && entity.name === "IFCBUILDINGSTOREY" && !entity.complex?.length) storeyValid = true;
+    if (remaining.has(entity.id) && ifcIsSubtype(entity.name, "IFCPRODUCT") && !entity.complex?.length) remaining.delete(entity.id);
+  }
+  if (!storeyValid || remaining.size) throw Error("door.containment");
+  const { add, added } = entityBuilder(admitted.target.nextId, snapshot.entities.length);
+  const point = add("IFCCARTESIANPOINT", { Coordinates: agg([ifcReal(0), ifcReal(0), ifcReal(0)]) });
+  const axis = add("IFCAXIS2PLACEMENT3D", { Location: point });
+  const placement = add("IFCLOCALPLACEMENT", { PlacementRelTo: ref(selected.placement.id), RelativePlacement: axis });
+  const point2 = add("IFCCARTESIANPOINT", { Coordinates: agg([ifcReal(0), ifcReal(0)]) });
+  const axis2 = add("IFCAXIS2PLACEMENT2D", { Location: point2 });
+  const profile = add("IFCRECTANGLEPROFILEDEF", { ProfileType: en("AREA"), Position: axis2, XDim: ifcReal(selected.length), YDim: ifcReal(depth) });
+  const direction = verticalDirection(add);
+  const solid = add("IFCEXTRUDEDAREASOLID", { SweptArea: profile, ExtrudedDirection: direction, Depth: ifcReal(selected.height) });
+  const body = add("IFCSHAPEREPRESENTATION", { ContextOfItems: ref(admitted.target.context), RepresentationIdentifier: txt("Body"), RepresentationType: txt("SweptSolid"), Items: agg([solid]) });
+  const shape = add("IFCPRODUCTDEFINITIONSHAPE", { Representations: agg([body]) });
+  const door = add("IFCDOOR", { GlobalId: txt(command.doorGuid), Name: txt(command.name), ObjectPlacement: placement, Representation: shape, OverallHeight: ifcReal(selected.height), OverallWidth: ifcReal(selected.length), PredefinedType: en("DOOR"), OperationType: en("NOTDEFINED") });
+  add("IFCRELFILLSELEMENT", { GlobalId: txt(command.relationGuid), RelatingOpeningElement: ref(command.openingId), RelatedBuildingElement: door });
+  related.push(door);
+  return { entities: { added, modified: [{ id: containment.id, diff: { args: { modified: [{ index: memberField, value: agg(related) }] } } }] } };
+}

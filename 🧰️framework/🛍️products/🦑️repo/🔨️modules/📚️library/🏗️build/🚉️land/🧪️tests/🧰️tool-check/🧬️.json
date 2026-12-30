@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "What a landing makes of an answer of the tool check",
+  "type": "object", "additionalProperties": false, "required": ["version", "cases"],
+  "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "members", "report", "verdict", "status"], "properties": {
+      "name": {"type": "string"}, "members": {"type": "integer", "minimum": 0},
+      "report": {"oneOf": [{"const": "throws"}, {"type": "object", "additionalProperties": false, "required": ["findings", "counted", "examined"], "properties": {"findings": {"type": "array", "items": {"type": "object"}}, "counted": {"type": "integer", "minimum": 0}, "examined": {"type": "array", "items": {"type": "string"}}}}]},
+      "verdict": {"enum": ["passed", "caused", "live-red", "unused", null]},
+      "store": {"type": "boolean"},
+      "status": {"enum": ["passed", "failed", "skipped", "unverified"]},
+      "rowVerdict": {"enum": ["passed", "caused", "live-red", "unverified"]}
+    }}}
+  }
+}

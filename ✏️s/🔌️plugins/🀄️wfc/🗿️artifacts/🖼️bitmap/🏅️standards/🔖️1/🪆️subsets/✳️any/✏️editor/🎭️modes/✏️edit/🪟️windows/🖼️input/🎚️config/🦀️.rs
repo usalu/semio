@@ -77,7 +77,7 @@ pub enum BitmapInputWindowConfigMutation {
     SetActiveColor { color: u32 },
     SetZoom { zoom: f64 },
 }
-semio_os_kernel::original_pack_value_operation_receiving!(BitmapInputWindowConfigMutation);
+semio_os_kernel::original_decoded_operation_receiving!(BitmapInputWindowConfigMutation);
 
 impl protocol::Mutation<BitmapInputWindowConfig> for BitmapInputWindowConfigMutation {
     type Diff = BitmapInputWindowConfigDiff;

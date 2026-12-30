@@ -1,4 +1,5 @@
-import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,rmdirSync,statSync,writeFileSync} from "node:fs";
+import {randomBytes} from "node:crypto";
+import {existsSync,mkdirSync,readdirSync,renameSync,rmSync,rmdirSync,statSync,writeFileSync} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {totalmem} from "node:os";
 import {join,resolve} from "node:path";
@@ -8,6 +9,7 @@ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import watermark from "../../../🌡️host-capacity/🧹️disk-watermark/🔣️.json" with {type:"json"};
 import {landOverlayMarkerV1} from "../🟦️.ts";
 import {refuseLandV1} from "../../📖️texts/🟦️.ts";
+import {landLiveTextV1} from "../../📖️live-read/🟦️.ts";
 
 /** 🎰️ The pool of warm overlays: at most `count` of them (the host lowers it, never below `minimum`), what one more costs the host, the share of memory landings may use, and the fair queue of runs that find every slot held. */
 export type LandOverlaySlotPolicyV1=Readonly<{version:1;count:number;minimum:number;prefix:string;perSlot:Readonly<{memoryMegabytes:number;diskMegabytes:number}>;memoryShare:number;queue:Readonly<{directory:string;pollMilliseconds:number;reportMilliseconds:number}>}>;
@@ -57,6 +59,15 @@ export function landPickOverlaySlotV1(states:readonly LandOverlaySlotStateV1[]):
  return (free.find(state=>state.warm)??free[0])?.name;
 }
 
+/** 🔍️ Whether the lock folder of a slot is held: its pid names a holder, or it is so young that the pid is not written yet; a lock nobody holds is removed. */
+function landSlotHeldV1(lock:string,holds:(pid:number)=>boolean):boolean{
+ if(!existsSync(lock))return false;
+ let pid=0;try{pid=Number(landLiveTextV1(join(lock,"pid")));}catch{}
+ if(pid===0&&Date.now()-statSync(lock).mtimeMs<10000||pid>0&&holds(pid))return true;
+ rmSync(lock,{recursive:true,force:true});
+ return false;
+}
+
 /** 🔒️ Tries to take one slot of the pool below `base` for this process: a slot whose lock names a live process of another run is busy, one left by a dead process is taken over. Every run of every lane shares the same warm overlays, so a landing never pays for a clone of the whole tree after the first one of its slot; nothing when the whole pool is held.
  * @see ../🧭️flow/🟦️.ts the landing that takes it */
 export function landTryOverlaySlotV1(base:string,ports:LandOverlaySlotPortsV1={},limits:LandOverlaySlotPolicyV1=readLandOverlaySlotPolicyV1()):LandOverlaySlotTakenV1|undefined{
@@ -65,12 +76,7 @@ export function landTryOverlaySlotV1(base:string,ports:LandOverlaySlotPortsV1={}
  const warm=landOverlaySlotNamesV1(limits).filter(name=>existsSync(join(base,name,landOverlayMarkerV1))).length,size=landOverlaySlotSizeV1(ports.host??landOverlayHostV1(base),warm,limits),held=new Set<string>();
  for(let attempt=0;attempt<size*2+2;attempt++){
   const states=landOverlaySlotNamesV1(limits,size).map(name=>{
-   const lock=join(base,name+".lock");let busy=held.has(name);
-   if(!busy&&existsSync(lock)){
-    let pid=0;try{pid=Number(readFileSync(join(lock,"pid"),"utf8"));}catch{}
-    const fresh=pid===0&&Date.now()-statSync(lock).mtimeMs<10000;
-    if(fresh||(pid>0&&pid!==self&&isAlive(pid)))busy=true;else rmSync(lock,{recursive:true,force:true});
-   }
+   const lock=join(base,name+".lock"),busy=held.has(name)||landSlotHeldV1(lock,pid=>pid!==self&&isAlive(pid));
    return {name,busy,warm:existsSync(join(base,name,landOverlayMarkerV1))};
   }),name=landPickOverlaySlotV1(states);
   if(name===undefined)return undefined;
@@ -106,7 +112,7 @@ export async function landAwaitOverlaySlotV1(base:string,ports:LandOverlaySlotPo
   const rows:{name:string;pid:number}[]=[];
   let files:string[];
   try{files=readdirSync(directory);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;draw();files=readdirSync(directory);}
-  for(const file of files){let pid=0;try{pid=Number(readFileSync(join(directory,file),"utf8"));}catch{}rows.push({name:file,pid});}
+  for(const file of files){let pid=0;try{pid=Number(landLiveTextV1(join(directory,file)));}catch{}rows.push({name:file,pid});}
   const live=landQueueLiveV1(rows,pid=>pid>0&&(pid===self||isAlive(pid)));
   for(const row of rows)if(!live.includes(row.name))rmSync(join(directory,row.name),{force:true});
   return live;
@@ -121,4 +127,51 @@ export async function landAwaitOverlaySlotV1(base:string,ports:LandOverlaySlotPo
    await sleep(limits.queue.pollMilliseconds,ports.signal);
   }
  }finally{rmSync(join(directory,name),{force:true});try{rmdirSync(directory);}catch{}}
+}
+
+/** 🚫️ Why a warm slot is not retired: it does not exist, a run holds it, a run waits for a slot, it is the only finished one, it was used most recently, or the caller said no. */
+export type LandOverlayRetireRefusalV1="missing"|"in-use"|"queued"|"last-finished"|"last-used"|"declined";
+/** 🗄️ What retiring a slot answers: the path it was renamed to, or why nothing changed. */
+export type LandOverlayRetiredV1=Readonly<{retired:true;path:string}|{retired:false;reason:LandOverlayRetireRefusalV1}>;
+/** 🔌️ The seams of a retirement; `looked` runs between the look at the slot and its lock. */
+export type LandOverlayRetirePortsV1=Readonly<{alive?:(pid:number)=>boolean;pid?:number;rename?:(from:string,to:string)=>void;looked?:()=>Promise<void>}>;
+/** 🔎️ The facts a retirement is decided from, read while the lock is held. */
+export type LandOverlayRetireFactsV1=Readonly<{exists:boolean;busy:boolean;queued:boolean;finished:boolean;otherFinished:boolean;lastUsed:boolean}>;
+
+/** ⚖️ The first reason that refuses a retirement, nothing when none does.
+ * @see ./🧪️tests/🐍️slot-retire.py the Python oracle */
+export function landRetireDecisionV1(facts:LandOverlayRetireFactsV1):LandOverlayRetireRefusalV1|undefined{
+ if(!facts.exists)return "missing";
+ if(facts.busy)return "in-use";
+ if(facts.queued)return "queued";
+ if(facts.finished&&!facts.otherFinished)return "last-finished";
+ return facts.lastUsed?"last-used":undefined;
+}
+
+const usedAtV1=(overlay:string):number=>(statSync(overlay+".sync.json",{throwIfNoEntry:false})??statSync(overlay,{throwIfNoEntry:false}))?.mtimeMs??0;
+
+/** 🗄️ Retires exactly the warm slot `name` below `base`: takes its lock, refuses with a reason (`landRetireDecisionV1`, then `confirm`, asked while the lock is held), else renames the overlay and what lies beside it (`.real`, `.sync.json`, `.packages.json`) to `trash-<name>-<6 hex>` and frees the lock. All or nothing: a failed rename undoes the earlier ones and throws. Nothing is ever deleted. A slot was used most recently when no other slot's sync record (else folder) is newer. */
+export async function landRetireOverlaySlotV1(base:string,name:string,confirm:(overlay:string)=>boolean|Promise<boolean>,ports:LandOverlayRetirePortsV1={},limits:LandOverlaySlotPolicyV1=readLandOverlaySlotPolicyV1()):Promise<LandOverlayRetiredV1>{
+ const isAlive=ports.alive??alive,self=ports.pid??process.pid,rename=ports.rename??renameSync,names=landOverlaySlotNamesV1(limits),overlay=join(base,name),lock=overlay+".lock";
+ const refused=(reason:LandOverlayRetireRefusalV1):LandOverlayRetiredV1=>Object.freeze({retired:false,reason});
+ if(!names.includes(name)||!existsSync(overlay))return refused("missing");
+ await ports.looked?.();
+ if(landSlotHeldV1(lock,isAlive))return refused("in-use");
+ try{mkdirSync(lock);}catch(error){if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;return refused("in-use");}
+ try{
+  writeFileSync(join(lock,"pid"),String(self));
+  const others=names.filter(other=>other!==name&&existsSync(join(base,other))),queue=resolve(base)+"."+limits.queue.directory;
+  const queued=existsSync(queue)&&readdirSync(queue).some(ticket=>{let pid=0;try{pid=Number(landLiveTextV1(join(queue,ticket)));}catch{}return pid>0&&isAlive(pid);});
+  const reason=landRetireDecisionV1({exists:existsSync(overlay),busy:false,queued,finished:existsSync(join(overlay,landOverlayMarkerV1)),otherFinished:others.some(other=>existsSync(join(base,other,landOverlayMarkerV1))),lastUsed:others.every(other=>usedAtV1(join(base,other))<=usedAtV1(overlay))});
+  if(reason!==undefined)return refused(reason);
+  if(!await confirm(overlay))return refused("declined");
+  const path=join(base,"trash-"+name+"-"+randomBytes(3).toString("hex")),moved:string[]=[];
+  try{
+   for(const suffix of ["",".real",".sync.json",".sync.json.why",".packages.json"])if(existsSync(overlay+suffix)){rename(overlay+suffix,path+suffix);moved.push(suffix);}
+  }catch(error){
+   for(const suffix of moved.reverse())renameSync(path+suffix,overlay+suffix);
+   throw error;
+  }
+  return Object.freeze({retired:true,path});
+ }finally{rmSync(lock,{recursive:true,force:true});}
 }

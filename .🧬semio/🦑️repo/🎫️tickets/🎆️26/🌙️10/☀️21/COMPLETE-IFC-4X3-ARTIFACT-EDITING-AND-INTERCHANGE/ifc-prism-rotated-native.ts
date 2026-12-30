@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import { parseIfc4x3Step, writeIfc4x3Step } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/step.ts";
+import { extractIfc4x3Triangles } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry.ts";
+import { applyIfcMutationAsync } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts";
+import { insertIfc4x3WallSteps } from "../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/🏗️authoring/wall.ts";
+import vector from "./ifc-prism-rotated-storey.json";
+const snapshot = await parseIfc4x3Step(await readFile(new URL("./ifc-prism-rotated-storey.ifc", import.meta.url), "utf8"));
+const steps = insertIfc4x3WallSteps(snapshot, { name: vector.fields.name, length: vector.fields.length, thickness: vector.fields.thickness, height: vector.fields.height, kind: "column", position: { x: vector.fields.x, y: vector.fields.y }, guid: "0BBBBBBBBBBBBBBBBBBBBB", containmentGuid: "0CCCCCCCCCCCCCCCCCCCCC" });
+let step = steps.next();
+while (!step.done) step = steps.next();
+const next = await applyIfcMutationAsync(snapshot, { mutation: "applyDiff", diff: step.value });
+await writeFile(new URL("./🗑️generated/ifc-prism-rotated-native.ifc", import.meta.url), await writeIfc4x3Step(next));
+const extraction = await extractIfc4x3Triangles(next);
+assert.deepEqual(extraction.artifact?.map(row => row.productId), [21n, 39n]);
+assert.deepEqual(extraction.diagnostics, []);
+console.log(JSON.stringify({ added: step.value.entities?.added?.map(row => [String(row.entity.id), row.entity.name]), products: extraction.artifact?.map(row => ({ id: row.productId, keys: Object.keys(row) })), diagnostics: extraction.diagnostics }, (_, value) => typeof value === "bigint" ? String(value) : value, 2));

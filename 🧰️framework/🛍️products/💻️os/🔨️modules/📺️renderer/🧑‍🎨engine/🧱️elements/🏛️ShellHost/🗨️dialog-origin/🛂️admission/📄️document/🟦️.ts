@@ -293,6 +293,9 @@ export function folderSavePauseMsV1(durationMs: number): number {
   return durationMs < 50 ? 0 : Math.min(durationMs * 4, 8_000);
 }
 
+/** ⏰️ How long a write may go unconfirmed before the document is called not saved: longer than the longest pause between two saves. */
+export const WRITE_PATIENCE_MS_V1 = 12_000;
+
 /** 📥️ When a folder-bound document's archive is written (ticket 26/09/30 NON-DESTRUCTIVE-HISTORY-EDITING design §22.22).
  * A local folder is the document's durable copy, so it holds the document whenever this replica's log holds events the
  * folder's archive lacks: after a batch the program published, when the bind's first read found the folder empty, after
@@ -310,10 +313,73 @@ export class FolderArchivePersistenceV1 {
   #writable = true;
   #owed = false;
   #edited = false;
+  #requested = 0;
+  #sent = 0;
+  #held = 0;
+  #last: Uint8Array | null = null;
+  /** 🕰️ When this opening began; input before it was given to another one. */
+  readonly openedAt = performance.now();
+  #told = false;
+  #stalled = false;
+  #patience: () => Promise<unknown>;
+  #readyNow: () => void = () => {};
+  /** 👂️ Told whenever {@link FolderArchivePersistenceV1.owing} changes. */
+  onOwing: (owing: boolean) => void = () => {};
+
+  /** 🧾️ Whether a write was asked for that the store does not hold yet. */
+  get stalled(): boolean {
+    return this.#stalled;
+  }
+
+  #stall(stalled: boolean): void {
+    if (this.#stalled === stalled) return;
+    this.#stalled = stalled;
+    this.onOwing(this.owing);
+  }
+
+  get owing(): boolean {
+    return this.#held < this.#requested;
+  }
+
+  /** 📤️ An archive was sent to the store, by this lane or by an explicit save. The store may skip one it holds no longer the newest of, so only the last one sent is waited for. */
+  posted(bytes: Uint8Array, asked = this.#requested): void {
+    this.#last = bytes;
+    this.#sent = asked;
+  }
+
+  /** 📥️ The store says it holds `bytes`. */
+  held(bytes: Uint8Array): void {
+    const last = this.#last;
+    if (last === null || last.length !== bytes.length || !last.every((byte, at) => byte === bytes[at])) return;
+    this.#last = null;
+    this.#held = this.#sent;
+    this.#notice();
+  }
+
+  #ask(): Promise<void> {
+    this.#requested += 1;
+    this.#notice();
+    const asked = this.#requested;
+    void this.#patience().then(() => {
+      if (this.#writable && this.#held < asked) this.#stall(true);
+    });
+    return this.#save();
+  }
+
+  #notice(): void {
+    if (!this.owing) this.#stall(false);
+    if (this.#told === this.owing) return;
+    this.#told = this.owing;
+    this.onOwing(this.#told);
+  }
 
   /** 💾️ `write` saves the program's current archive as the folder's content. A save that took long pushes the next one back ({@link folderSavePauseMsV1}); what arrives meanwhile goes into that one. */
-  constructor(write: () => Promise<void>, clock: FolderSaveClockV1 = SYSTEM_SAVE_CLOCK_V1) {
+  constructor(write: () => Promise<Uint8Array | "nothing" | void>, clock: FolderSaveClockV1 = SYSTEM_SAVE_CLOCK_V1, patience: () => Promise<unknown> = () => new Promise((resolve) => setTimeout(resolve, WRITE_PATIENCE_MS_V1))) {
     let readyAt = 0;
+    this.#patience = patience;
+    this.#readyNow = () => {
+      readyAt = 0;
+    };
     this.#save = latestWins(async () => {
       const pause = readyAt - clock.now();
       if (pause > 0) await clock.wait(pause);
@@ -322,8 +388,17 @@ export class FolderArchivePersistenceV1 {
         return;
       }
       const started = clock.now();
+      const asked = this.#requested;
       try {
-        await write();
+        const sent = await write();
+        if (sent instanceof Uint8Array) this.posted(sent, asked);
+        else if (sent === "nothing") {
+          this.#held = asked;
+          this.#notice();
+        }
+      } catch (error) {
+        this.#stall(true);
+        throw error;
       } finally {
         const ended = clock.now();
         readyAt = ended + folderSavePauseMsV1(ended - started);
@@ -349,6 +424,9 @@ export class FolderArchivePersistenceV1 {
   /** 🧺️ What was published meanwhile is kept elsewhere, so it is not written here. */
   forget(): void {
     this.#owed = false;
+    this.#held = this.#requested;
+    this.#last = null;
+    this.#notice();
   }
 
   /** 🚫️ The folder's version is not known yet, the program is about to take it, or failed to. */
@@ -359,27 +437,28 @@ export class FolderArchivePersistenceV1 {
   /** ✅️ The program holds the folder's document completely. */
   resume(): Promise<void> {
     this.#writable = true;
+    this.#readyNow();
     if (!this.#owed) return Promise.resolve();
     this.#owed = false;
-    return this.#save();
+    return this.#ask();
   }
 
   /** 📤️ The program published a batch; `edit` says whether it changed the document. */
   published(edit = true): Promise<void> {
     this.#edited ||= edit && !this.#writable;
-    return this.#save();
+    return this.#ask();
   }
 
   /** 🫙️ The bind's first folder read found no archive: what the program holds becomes the folder's document. */
   absent(): Promise<void> {
     this.#writable = true;
     this.#owed = false;
-    return this.#save();
+    return this.#ask();
   }
 
   /** 🔀️ A folder read-back was taken into the program; `ahead` counts the events the program holds that the archive lacks. */
   merged(ahead: number): Promise<void> {
-    return ahead > 0 ? this.#save() : Promise.resolve();
+    return ahead > 0 ? this.#ask() : Promise.resolve();
   }
 
   /** 📨️ A batch another transport delivered is being folded into the program: answers the fold, after the write it led to. */
@@ -456,6 +535,19 @@ export type FolderReadBackMergeV1 = Readonly<{ kind: "merged"; merged: number; a
  * newer read-back or another document took its place before it was driven or took hold; `detached` — an archive was not
  * taken (its load or merge was cancelled or failed), so the folder was detached. */
 export type FolderReadBackOutcomeV1 = "held" | "superseded" | "detached";
+
+let personInputAt = -1;
+if (typeof window !== "undefined") for (const type of ["keydown", "pointerdown"] as const) window.addEventListener(type, () => void (personInputAt = performance.now()), { capture: true, passive: true });
+
+/** ✋️ Whether a person pressed a key or a pointer since `at`: without that nothing in a freshly opened document can be theirs. */
+export function personInputSinceV1(at: number): boolean {
+  return personInputAt > at;
+}
+
+/** 🤫️ Keeps something apart only where the person changed the document: one they never touched is simply loaded, with no recovered copy and no notice about drawing they did not do. */
+export function recoverOnlyChangedV1<Archive>(changes: () => number, recover: (archive: Archive) => Promise<(() => void) | null>): (archive: Archive) => Promise<(() => void) | null> {
+  return (archive) => (changes() === 0 ? Promise.resolve(() => {}) : recover(archive));
+}
 
 /** 📥️ What a folder read-back of an attached document drives: the merge of the archive into the document the program shows,
  * the replacement of the program's document by the archive (answering whether the program now holds it; `cancelled` says

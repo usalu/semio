@@ -43,3 +43,10 @@ test("an archive restore can only hand off the identical tree from its own holde
  expect(await keepBrowserImagesV1(blobs,"doc",lines,undefined,undefined,{holder:"restore",hashes})).toEqual([...hashes].sort());
  expect(await blobs.holders()).toEqual(["browser:doc","foreign","restore"]);
 });
+
+test("a write that must not wait on a file stores and still names the missing one",async()=>{
+ const told:string[]=[],blobs={get:async()=>undefined,pin:async()=>{},hold:async()=>[]};
+ const line="a".repeat(64)+":1b";
+ const kept=await keepBrowserImagesV1(blobs,"doc",[line],undefined,undefined,undefined,hash=>told.push(hash));
+ expect([kept,told]).toEqual([["a".repeat(64)],["a".repeat(64)]]);
+});

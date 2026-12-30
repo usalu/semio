@@ -1,4 +1,4 @@
-//! 🎚️ Persisted local view state of the glTF editor and viewer: hidden nodes, view options, outliner search and camera. It never enters the document history.
+//! 🎚️ Persisted local view state of the glTF editor and viewer: hidden and isolated nodes, view options, outliner search and camera. It never enters the document history.
 
 use semio_framework_value_derive as value_derive;
 
@@ -19,9 +19,17 @@ pub struct GltfViewConfig {
     pub query: String,
     pub camera: Vec<f64>,
     pub frame_epoch: f64,
+    /// 🖼️ `[epoch, min xyz, max xyz]`: what the view opened at `epoch` frames, known before its document has loaded.
+    pub frame: Vec<f64>,
     pub variant: String,
     /// 📸️ The host's picture request as JSON; its `id` grows with every export, and a surface never exports the request it opens with.
     pub picture: String,
+    /// 🔲️ `perspective` or `orthographic`; empty keeps the host's perspective view.
+    pub projection: String,
+    /// 🔍️ The isolated subtree roots per document; an empty list shows everything.
+    pub isolated: Vec<String>,
+    /// 🧬️ Which node identity sits at each index, per document whose nodes were renumbered.
+    pub nodes: Vec<String>,
 }
 
 semio_os_kernel::config_record! {
@@ -42,8 +50,12 @@ semio_os_kernel::config_record! {
         query: String => Query "set-query",
         camera: Vec<f64> => Camera "set-camera",
         frame_epoch: f64 => FrameEpoch "set-frame-epoch",
+        frame: Vec<f64> => Frame "set-frame",
         variant: String => Variant "set-variant",
         picture: String => Picture "set-picture",
+        projection: String => Projection "set-projection",
+        isolated: Vec<String> => Isolated "set-isolated",
+        nodes: Vec<String> => Nodes "set-nodes",
     }
 }
 
@@ -97,7 +109,7 @@ impl semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for GltfVie
     }
 }
 
-semio_os_kernel::field_set_mutations_text!(GltfViewConfigMutation { Hidden "set-hidden", Collapsed "set-collapsed", Shading "set-shading", Lighting "set-lighting", ToneMapping "set-tone-mapping", Exposure "set-exposure", GridOff "set-grid-off", Query "set-query", Camera "set-camera", FrameEpoch "set-frame-epoch", Variant "set-variant", Picture "set-picture" });
+semio_os_kernel::field_set_mutations_text!(GltfViewConfigMutation { Hidden "set-hidden", Collapsed "set-collapsed", Shading "set-shading", Lighting "set-lighting", ToneMapping "set-tone-mapping", Exposure "set-exposure", GridOff "set-grid-off", Query "set-query", Camera "set-camera", FrameEpoch "set-frame-epoch", Frame "set-frame", Variant "set-variant", Picture "set-picture", Projection "set-projection", Isolated "set-isolated", Nodes "set-nodes" });
 
 semio_os_kernel::field_set_mutations_binary!(GltfViewConfigMutation);
 

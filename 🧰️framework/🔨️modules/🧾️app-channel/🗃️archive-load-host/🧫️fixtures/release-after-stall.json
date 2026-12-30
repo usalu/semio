@@ -1,0 +1,16 @@
+{
+  "replies": {
+    "advanceMs": 8000,
+    "completed": 1,
+    "total": 9
+  },
+  "commands": [
+    "LoadDocumentArchive",
+    "PollDocumentArchiveLoad",
+    "PollDocumentArchiveLoad",
+    "PollDocumentArchiveLoad",
+    "CancelDocumentArchiveLoad",
+    "PollDocumentArchiveLoad",
+    "AcknowledgeDocumentArchiveLoad"
+  ]
+}

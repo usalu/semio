@@ -1,0 +1,9 @@
+{
+ "$schema": "./🧬️schema/🔣️.json",
+ "version": 1,
+ "policy": {
+  "headStartMilliseconds": 30000,
+  "silenceMilliseconds": 90000,
+  "parallel": 4
+ }
+}

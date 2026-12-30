@@ -63,7 +63,7 @@ export const invoke = async (label, { trusted = false } = {}) => {
   const button = named("button", label);
   if (await button.count() && !(wgpu && trusted)) return activate(button);
   const input = wgpu ? mirror.locator('input[data-node-key="ui.search.input"]') : page.locator("[role='dialog'] [data-slot='command-input']").first();
-  if (!await input.count() || !wgpu && !await input.isVisible()) await press(`${mod}+p`);
+  for (let attempt = 0; attempt < 30 && (!await input.count() || !wgpu && !await input.isVisible()); attempt++) await press(`${mod}+p`);
   await input.fill(label, { force: wgpu, timeout: 30_000 });
   const result = wgpu ? named("option", label) : page.getByText(label, { exact: true }).last();
   if (wgpu && trusted) await clickChrome(await result.getAttribute("data-node-key", { timeout: 60_000 }));
@@ -71,7 +71,7 @@ export const invoke = async (label, { trusted = false } = {}) => {
   if (wgpu) await input.waitFor({ state: "detached", timeout: 90_000 });
 };
 export const snapshot = async () => {
-  const pending = page.waitForEvent("download", { predicate: item => item.suggestedFilename() === "shooting.shooting.ops", timeout: 60_000 });
+  const pending = page.waitForEvent("download", { predicate: item => item.suggestedFilename() === "shooting.snapshot.json", timeout: 60_000 });
   pending.catch(() => {});
   await invoke(saveLabel);
   const path = join(output, "document.ops.json");

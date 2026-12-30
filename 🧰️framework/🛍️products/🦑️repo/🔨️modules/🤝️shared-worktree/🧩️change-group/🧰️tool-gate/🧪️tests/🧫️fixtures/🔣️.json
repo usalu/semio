@@ -1,0 +1,23 @@
+{
+ "retryMs": 60000,
+ "cases": [
+  {"name": "a set out of reach passes without a check", "members": ["a.ts"], "steps": [
+   {"atMs": 0, "files": {"a.ts": "1"}, "answer": "broken", "expected": ["passed", "passed", 0]}
+  ]},
+  {"name": "a content is checked once and new content again", "members": ["tool/a.ts"], "steps": [
+   {"atMs": 0, "files": {"tool/a.ts": "1"}, "answer": [], "expected": ["pending", "passed", 1]},
+   {"atMs": 1, "answer": [], "expected": ["passed", "passed", 1]},
+   {"atMs": 2, "files": {"tool/a.ts": "2"}, "answer": [], "expected": ["pending", "passed", 2]}
+  ]},
+  {"name": "red stays red however long it takes and ends when the file it names changes", "members": ["tool/a.ts"], "steps": [
+   {"atMs": 0, "files": {"tool/a.ts": "1"}, "answer": [{"path": "tool/a.ts", "target": "tool/b.ts", "reason": "tool:missing-target tool/b.ts <- tool/a.ts"}], "expected": ["pending", "red", 1]},
+   {"atMs": 100000000, "answer": [], "expected": ["red", "red", 1]},
+   {"atMs": 100000001, "files": {"tool/b.ts": "1"}, "answer": [], "expected": ["pending", "passed", 2]}
+  ]},
+  {"name": "a check that cannot run is unavailable and tried again after the retry time", "members": ["tool/a.ts"], "steps": [
+   {"atMs": 0, "files": {"tool/a.ts": "1"}, "answer": "broken", "expected": ["pending", "unavailable", 1]},
+   {"atMs": 59999, "answer": [], "expected": ["unavailable", "unavailable", 1]},
+   {"atMs": 60000, "answer": [], "expected": ["unavailable", "passed", 2]}
+  ]}
+ ]
+}

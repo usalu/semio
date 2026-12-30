@@ -90,25 +90,15 @@ async fn applies_to_committed_after() {
     assert_eq!(forms_steps(&snapshot).first().map(|step| step.blocks.iter().map(|block| block.id.clone()).collect::<Vec<_>>()), Some(vec!["q-site-name".to_string(), "q-visit-date".to_string()]), "the step keeps its original block order");
 }
 
-/// ↩️ `move-block-to-step`'s inverse is the MIRROR of the payload: source and destination steps are
-/// swapped and the index is read back out of BASE. For this same-step move the mirror is the
-/// payload itself, so undoing it is another no-op.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_restores_before() {
     let base = before();
     let mutation = mutation();
-    let inverse = inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
-    assert_eq!(inverse.len(), 1, "move-block-to-step undoes with exactly one step whenever the source block resolves, got {inverse:?}");
-    let FormMutation::MoveBlockToStep(undo) = &inverse[0] else {
-        panic!("move-block-to-step's inverse must be another move-block-to-step, got {:?}", inverse[0]);
-    };
-    assert_eq!((undo.step_id.as_str(), undo.to_step_id.as_str()), ("step-basics", "step-basics"), "the inverse swaps source and destination — identical here because this move never leaves its step");
-    assert_eq!((undo.block_id.as_str(), undo.index), ("q-site-name", 0), "the inverse sends the block back to the index it held in BASE");
-    let mut snapshot = apply_form_edit_mutation(&base, &mutation).expect("forward applies");
-    for step in &inverse {
-        snapshot = apply_form_edit_mutation(&snapshot, step).expect("inverse step applies");
-    }
-    assert_eq!(snapshot, base, "move-block-to-step/no-ops-when-the-block-stays-at-its-index-in-its-own-step: inverse did not restore the before-snapshot");
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "move-block-to-step/no-ops-when-the-block-stays-at-its-index-in-its-own-step: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "move-block-to-step/no-ops-when-the-block-stays-at-its-index-in-its-own-step: a mutation that changes nothing has no inverse, got {inverse:?}");
 }
 
 /// 🔣️ Both committed snapshots and the committed mutation are already canonical. `MoveBlockToStep`

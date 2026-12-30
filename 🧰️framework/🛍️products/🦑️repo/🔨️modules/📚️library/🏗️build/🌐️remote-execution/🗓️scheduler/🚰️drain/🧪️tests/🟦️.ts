@@ -26,7 +26,7 @@ const blobs=new Map<string,Uint8Array>();
 const put=(bytes:Uint8Array):RemoteExecutionDigestV1=>{const digest={hash:sha(bytes),size:bytes.length};blobs.set(digest.hash,bytes);return digest;};
 const content={has:async(_:string,hash:string)=>blobs.has(hash),missing:async(_:string,digests:readonly RemoteExecutionDigestV1[])=>digests.filter(digest=>!blobs.has(digest.hash)),read:async(_:string,digest:RemoteExecutionDigestV1)=>blobs.get(digest.hash),readActionResult:async()=>undefined,writeActionResult:async()=>{}} as unknown as RemoteExecutionContentV1;
 const hub=()=>({originId:"g1-server"});
-const until=async(done:()=>boolean):Promise<void>=>{for(const end=Date.now()+20_000;!done();await Bun.sleep(5))if(Date.now()>end)throw Error("not reached");};
+const until=async(done:()=>boolean,step:string=""):Promise<void>=>{for(const end=Date.now()+20_000;!done();await Bun.sleep(5))if(Date.now()>end)throw Error(`not reached: ${step}`);};
 let jobs=0;
 
 /** 🎭️ A hub with a scheduler on a made-up clock that follows the mark file `name`. */
@@ -38,16 +38,17 @@ function fleet(name:string,workers:readonly string[]=cases.workers){
  const ids=new Map(workers.map(origin=>[origin,register(origin)])),stop=new AbortController();
  const took=new Map<string,string>();
  const poll=(origin:string,id:string=ids.get(origin)!)=>{void scheduler.poll(id,60_000,stop.signal).then((answer:RemoteExecutionPollAnswerV1)=>{if(answer.task!==null)took.set(answer.task.action.hash,origin);});};
- const submit=(tied?:string)=>{
+ const submit=(tied?:string,klass?:string)=>{
   const command=put(encodeProtobufV1(REAPI_V1.command,{arguments:["t",String(jobs++)]}));
-  const action=put(encodeProtobufV1(REAPI_V1.action,{command_digest:{hash:command.hash,size_bytes:command.size},input_root_digest:{hash:sha(new Uint8Array()),size_bytes:0},do_not_cache:true,platform:{properties:[{name:"semio-origin",value:"requester"},...tied===undefined?[]:[{name:"semio-pin",value:tied}]]}}));
+  const action=put(encodeProtobufV1(REAPI_V1.action,{command_digest:{hash:command.hash,size_bytes:command.size},input_root_digest:{hash:sha(new Uint8Array()),size_bytes:0},do_not_cache:true,platform:{properties:[{name:"semio-origin",value:"requester"},...tied===undefined?[]:[{name:"semio-pin",value:tied}],...klass===undefined?[]:[{name:"semio-need-class",value:klass}]]}}));
   const rows:RemoteExecutionSnapshotV1[]=[];
   void(async()=>{for await(const snapshot of scheduler.execute({instance:"main",action,skipCacheLookup:false},stop.signal))rows.push(snapshot);})();
   return {action,rows,settled:()=>until(()=>rows.length>0&&rows.at(-1)!.stage!=="CACHE_CHECK"),last:()=>rows.at(-1)!,worker:()=>took.get(action.hash)};
  };
  const set=(origin:string,seconds:number,reason:string="disk swap")=>runSchedulerDrainCommandV1(["set",origin,"--reason",reason,"--until",new Date(now()+seconds*1000).toISOString(),"--by","ueli"],{root:folder,environment:{},write:()=>{},path,machine:hub,now});
  const clear=(target:string)=>runSchedulerDrainCommandV1(["clear",target],{root:folder,environment:{},write:()=>{},path,machine:hub,now});
- return {path,clock,now,said,events,scheduler,ids,register,poll,submit,set,clear,close:()=>{stop.abort();scheduler.close();}};
+ const serves=(origin:string)=>{scheduler.acceptLoad({version:1,origin,platform:{key:"k",os:"linux",arch:"x64",toolchain:null,target:null},capacity:{cores:8,memoryMegabytes:32768},running:0,queued:0,pressure:"normal",freeMegabytes:20000,load:0,headroom:true,need:{admits:true,availableMegabytes:20000,floorMegabytes:2048,swapOutMegabytesPerSecond:null,warden:null,background:[]},wallMs:now(),worker:{state:"idle",concurrency:1,running:0,sandbox:null,confinement:null,network:null},counters:{}} as never);};
+ return {path,clock,now,said,events,scheduler,ids,register,poll,submit,set,clear,serves,close:()=>{stop.abort();scheduler.close();}};
 }
 
 test("the case table and the independent model agree",()=>{
@@ -217,4 +218,60 @@ test("a named worker whose only registration is draining stays named, a replaced
  const properties=(os:string)=>[{name:"OSFamily",value:os},{name:"Arch",value:"amd64"}];
  expect(placementRegistrationsV1("m14",[{origin:"m14",properties:properties("linux"),draining:true}])).toEqual({state:"observed",registrations:[{os:["linux"],arch:["amd64"]}]});
  expect(placementRegistrationsV1("m14",[{origin:"m14",properties:properties("old"),draining:true},{origin:"m14",properties:properties("linux"),draining:false}])).toEqual({state:"observed",registrations:[{os:["linux"],arch:["amd64"]}]});
+});
+
+test("a class held back at the hub is told so at once, free or tied, while other work runs and what runs already finishes",async()=>{
+ const hubFleet=fleet("held.json",["m14","m18"]),context={root:folder,environment:{},write:()=>{},path:hubFleet.path,machine:hub,now:hubFleet.now};
+ try{
+  hubFleet.serves("m14");hubFleet.poll("m14");
+  const running=hubFleet.submit(undefined,"test-file");await until(()=>running.worker()!==undefined,"the first test is placed");
+  hubFleet.set("m18",7200,"new disk");
+  runSchedulerDrainCommandV1(["set","all","--only","test-file,cargo","--reason","tools of test copies","--for","1h","--by","ueli"],context);
+  for(const [tied,klass] of [[undefined,"test-file"],["m14","test-file"],["m14","cargo"]] as const){
+   const asked=hubFleet.submit(tied,klass);await until(()=>asked.last()?.stage==="COMPLETED",`${klass} ${tied??"free"} is told`);
+   const outcome=asked.last().outcome!;
+   expect(outcome.status.code).toBe(8);
+   expect(outcome.refusal).toMatchObject({stage:"excluded",predicate:"drained",momentary:false});expect(outcome.refusal!.worker).toBeUndefined();
+   for(const part of [`${klass} is held back from all workers at the hub until ${schedulerDrainTimeV1(START+3600_000)}: tools of test copies`,"auf der eigenen Maschine"])expect(outcome.status.message).toContain(part);
+   expect(offloadRefusalOfStatusV1({details:[schedulingRefusalDetailV1(outcome.refusal!)]})).toMatchObject({predicate:"drained",momentary:false});
+  }
+  const typecheck=hubFleet.submit(undefined,"typecheck"),unit=hubFleet.submit();await typecheck.settled();await unit.settled();
+  expect([typecheck.last().stage,unit.last().stage]).toEqual(["QUEUED","QUEUED"]);
+  hubFleet.scheduler.sweep();expect(running.last().stage).toBe("EXECUTING");
+  expect(hubFleet.scheduler.report(hubFleet.ids.get("m14")!,`${running.last().name.replace("operations/","")}.1`,{version:1,outcome:"completed",status:{code:0,message:""},actionResult:Buffer.from(encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0})).toString("base64")})).toBe(true);
+  await until(()=>running.last().stage==="COMPLETED","the running test finishes");expect(running.last().outcome!.status.code).toBe(0);
+  hubFleet.poll("m14");await until(()=>typecheck.worker()==="m14"||unit.worker()==="m14","work of another class is placed");
+  expect(hubFleet.scheduler.status().workers.map(row=>[row.origin,row.draining])).toEqual([["m14",false],["m18",true]]);
+ }finally{hubFleet.close();}
+});
+
+test("a queued test is told at the next beat, and the mark outlives the scheduler until it is taken back or ends",async()=>{
+ const first=fleet("outlives.json",["m14"]),context={root:folder,environment:{},write:()=>{},path:first.path,machine:hub,now:()=>START};
+ try{
+  const waiting=first.submit(undefined,"test-file");await waiting.settled();expect(waiting.last().stage).toBe("QUEUED");
+  runSchedulerDrainCommandV1(["set","all","--only=test-file","--reason=r","--for=1h","--by=ueli"],context);
+  first.scheduler.sweep();await until(()=>waiting.last().stage==="COMPLETED","the queued test is told");expect(waiting.last().outcome!.status.message).toContain("held back");
+ }finally{first.close();}
+ const second=fleet("outlives.json",["m14"]);
+ try{
+  second.serves("m14");second.poll("m14");
+  const held=second.submit(undefined,"test-file");await until(()=>held.last()?.stage==="COMPLETED","the second scheduler tells");expect(held.last().outcome!.refusal!.predicate).toBe("drained");
+  second.clock.seconds=3601;second.serves("m14");
+  const later=second.submit(undefined,"test-file");await until(()=>later.worker()==="m14","a test after the end of the mark is placed");
+ }finally{second.close();}
+});
+
+test("the class marks are set, shown and taken back apart from the machines, from a closed list, on the hub only",()=>{
+ const path=join(folder,"classes.json"),out:string[]=[],context={root:folder,environment:{},write:(line:string)=>{out.push(line);},path,machine:hub,now:()=>START};
+ const origins=(args:readonly string[])=>runSchedulerDrainCommandV1(args,context).result.rows.map(row=>row.origin);
+ expect(origins(["set","m14","--reason","r","--for","2h","--by","ueli","--language","en"])).toEqual(["m14"]);
+ expect(origins(["set","all","--only","test-file,typecheck","--reason","r","--for","1h","--by","ueli","--language","en"])).toEqual(["m14","class.test-file","class.typecheck"]);
+ expect(out.filter(line=>line.includes("who asks is told at once"))).toHaveLength(2);
+ out.length=0;runSchedulerDrainCommandV1(["show","--language","de"],context);
+ expect(out[0]).toContain("m14 bis");expect(out[1]).toContain("test-file auf allen Workern bis");
+ expect(origins(["clear","all","--language","en"])).toEqual(["class.test-file","class.typecheck"]);
+ expect(origins(["clear","all","--only","typecheck","--language","en"])).toEqual(["class.test-file"]);
+ for(const args of [["set","m14","--only","test-file","--reason","x","--for","1h"],["set","all","--only","unit","--reason","x","--for","1h"],["set","all","--only","test-file,test-file","--reason","x","--for","1h"],["clear","m14","--only","test-file"],["show","--only","test-file"]])expect(()=>runSchedulerDrainCommandV1(args,context),args.join(" ")).toThrow(/--only/u);
+ expect(()=>runSchedulerDrainCommandV1(["set","all","--only","test-file","--reason","x","--for","1h"],{...context,machine:()=>({originId:"m14"})})).toThrow(/hub only/u);
+ expect([...schedulerDrainReaderV1({path,say:()=>{},everyMs:0})(START).keys()]).toEqual(["class.test-file"]);
 });

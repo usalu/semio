@@ -1,0 +1,5 @@
+# WebP EXIF orientation ingress fixtures
+
+Added lossless asymmetric WebP orientations 2 and 6 to `🎮️commands/📥️import-png/🧪️tests/extended-formats.json`. The existing Rust `🎞️reserved-import/🪜️base64/🦀️.rs::original_jpeg_orientation_and_gif_first_frame_match_the_third_party_law` chains every extended fixture row, so no consumer adjustment is needed: it checks full RGBA, upright dimensions, and original-work retirement. Native test was not run because package build capacity and inputs are unavailable.
+
+The existing ticket Sharp generator `webp-orientation-audit.ts` produced the two encoded WebP files and upright oracle (`20261228T171750706Z-74119-9hs6jd`). The existing Bun/Sharp extended format consumer passed all six cases (`20261228T171810791Z-74660-kfv8iu`). An independent explicit permutation of the six asymmetric source pixels verified both full output arrays and dimensions (`20261228T171820214Z-74933-o1nvb6`). No production code was changed. The single temporary generated JSON was removed after use.

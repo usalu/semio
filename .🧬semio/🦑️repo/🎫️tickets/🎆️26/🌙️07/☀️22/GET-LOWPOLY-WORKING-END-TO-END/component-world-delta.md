@@ -1,0 +1,5 @@
+# Component world-space delta
+
+The Model defaults its gumball frame to global. The existing independent Three.js fixture applies the world-space delta around the world pivot and conjugates it by instance placement; its nonuniform `[2,1,1]` instance correctly expects a local point `[1,0,0]` to become `[0,2,0]` under a 90° world rotation. The previous preview and native component rotation law omitted scale conjugation, so the failing test was valid.
+
+Preview now maps selected local points through the instance world matrix, applies the absolute world translation/rotation/scale around the supplied pivot, then maps back through the inverse. The existing nonuniform fixture passes unchanged. The separate reflected, rotated nonuniform placement test now uses the same independent Three.js world-space oracle. `component-drag-preview.test.ts` plus focused performance tests passed (3 tests, 109 assertions); the full component-preview suite passed (5 tests, 121 assertions). Native commit correction is owned by the coordinator and must match this law before end-to-end equivalence can be claimed.

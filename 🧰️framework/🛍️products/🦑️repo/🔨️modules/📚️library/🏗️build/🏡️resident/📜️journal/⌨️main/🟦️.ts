@@ -19,6 +19,7 @@ export function runChangeJournalProcessV1(argv:readonly string[],environment:Rea
    const{ensureResidentWatcherV1}=await import("../../🔭️watch/🏗️provision/🔌️tools/🟨️.mjs");
    return ensureResidentWatcherV1();
   },
+  renewWatcher:async()=>{await hub?.stop();},
   release:async()=>{await hub?.stop();},
  });
 }

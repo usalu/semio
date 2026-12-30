@@ -1,5 +1,6 @@
 import {lstatSync} from "node:fs";
 import {basename,join,resolve} from "node:path";
+import {StringDecoder} from "node:string_decoder";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import type {RustcUnitV1} from "../🔏️key/🟦️.ts";
 
@@ -33,6 +34,22 @@ export function announcedPathsV1(text:string):string[]{
  const found:string[]=[];
  for(const line of text.split("\n")){if(!line.startsWith("{")||!line.includes("\"artifact\""))continue;try{const row=JSON.parse(line);if(typeof row.artifact==="string"&&["link","metadata","dep-info"].includes(row.emit))found.push(row.artifact);}catch{}}
  return[...new Set(found)];
+}
+
+/** 🚰️ Passes the output of a compiler on while it arrives and keeps its blocks, as they are, in `chunks`. Without `announce` every block is passed on as bytes. With it only whole lines are passed on, after the paths they announce, as text decoded across the block borders: a character cut by a border stays whole, bytes that are no UTF-8 become U+FFFD, and what is incomplete or unterminated at the end follows last.
+ * @see ./🧬️schema/🔣️.json the `RelayFixture` definition */
+export async function relayCompilerOutputV1(stream:AsyncIterable<Uint8Array>,chunks:Buffer[],sink:Readonly<{write(data:Buffer|string):unknown}>,announce?:(path:string)=>void):Promise<void>{
+ const decoder=new StringDecoder("utf8");let pending="";
+ for await(const chunk of stream){
+  const buffer=Buffer.from(chunk);chunks.push(buffer);
+  if(announce===undefined){sink.write(buffer);continue;}
+  pending+=decoder.write(buffer);const cut=pending.lastIndexOf("\n");if(cut<0)continue;
+  const lines=pending.slice(0,cut+1);pending=pending.slice(cut+1);
+  for(const path of announcedPathsV1(lines))announce(path);
+  sink.write(lines);
+ }
+ pending+=decoder.end();
+ if(pending!==""){for(const path of announcedPathsV1(pending))announce?.(path);sink.write(pending);}
 }
 
 /** 🧮️ The names among `need` that `have` lacks. */

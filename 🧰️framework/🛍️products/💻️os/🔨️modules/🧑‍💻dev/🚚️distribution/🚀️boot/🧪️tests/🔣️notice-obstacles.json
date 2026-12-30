@@ -1,0 +1,4 @@
+{
+  "page": "<nav data-slot=\"navbar\" data-box=\"0,0,800,30\"></nav><div data-slot=\"window-body\" data-box=\"600,30,800,500\"></div><div data-slot=\"window-body\" data-box=\"0,30,600,500\"><div data-drawing-surface data-orbit-view-gizmo data-box=\"0,30,600,500\"></div><span data-window-frame-chip data-box=\"490,476,600,500\"></span></div>",
+  "taken": [[0, 0, 800, 30], [490, 476, 600, 500], [600, 30, 800, 500], [300, 265, 301, 266], [504, 372, 600, 500]]
+}

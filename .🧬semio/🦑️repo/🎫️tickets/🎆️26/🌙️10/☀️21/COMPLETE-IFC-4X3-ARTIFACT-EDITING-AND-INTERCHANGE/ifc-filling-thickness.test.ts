@@ -1,0 +1,19 @@
+import {expect,test} from "bun:test";
+import Ajv from "ajv";
+import {readFile,writeFile} from "node:fs/promises";
+import cases from "./ifc-filling-thickness-cases.json";
+import schema from "./ifc-filling-thickness.schema.json";
+const root=`${process.cwd()}/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any`;
+const {parseIfc4x3Step,writeIfc4x3Step}=await import(`${root}/🚪️io/step.ts`), {drainIfcIoSteps}=await import(`${root}/🚪️io/control.ts`), {applyIfcDiff,inverseIfcDiff}=await import(`${root}/🧬️schema/🔺️diff/🟦️.ts`), author=await import(`${root}/🧬️schema/🏗️authoring/wall.ts`);
+const input={hostId:BigInt(cases.hostId),openingId:BigInt(cases.openingId),fillingId:BigInt(cases.fillingId),relationId:BigInt(cases.relationId),expectedThickness:cases.expectedThickness,thickness:cases.thickness};
+const source=async()=>parseIfc4x3Step(await readFile(new URL("./🗑️generated/ifc-window-filled.ifc",import.meta.url),"utf8"));
+test("physical thickness CAS changes only the owned profile and is reversible",async()=>{
+ expect(new Ajv().compile(schema)(cases)).toBe(true);const before=await source(),old=await writeIfc4x3Step(before);
+ expect(drainIfcIoSteps(author.inspectIfc4x3FillingThicknessSteps(before,{hostId:21n,openingId:33n}))).toEqual({hostId:21n,openingId:33n,fillingId:49n,relationId:50n,thickness:0.03,maximumThickness:0.4});
+ const diff=drainIfcIoSteps(author.editIfc4x3FillingThicknessSteps(before,input));expect(diff.entities.modified.map((x:{id:bigint})=>x.id)).toEqual([40n]);
+ const after=applyIfcDiff(before,diff),output=await writeIfc4x3Step(after);expect(output).toBe(old.replace("#40=IFCRECTANGLEPROFILEDEF(.AREA.,$,#39,1.,0.03);","#40=IFCRECTANGLEPROFILEDEF(.AREA.,$,#39,1.,0.08);"));
+ expect(await writeIfc4x3Step(applyIfcDiff(after,inverseIfcDiff(before,diff)))).toBe(old);await writeFile(new URL("./🗑️generated/ifc-window-thickness.ifc",import.meta.url),output);
+});
+test("millimetre panel uses physical CAS and same project-unit modification",async()=>{const before=await parseIfc4x3Step(await readFile(new URL("./🗑️generated/ifc-window-mm-before.ifc",import.meta.url),"utf8"));const result=drainIfcIoSteps(author.inspectIfc4x3FillingThicknessSteps(before,{hostId:21n,openingId:33n}));expect(result.thickness).toBe(0.03);const diff=drainIfcIoSteps(author.editIfc4x3FillingThicknessSteps(before,{...input,expectedThickness:result.thickness}));const old=await writeIfc4x3Step(before),after=await writeIfc4x3Step(applyIfcDiff(before,diff));expect(after).toBe(old.replace("#40=IFCRECTANGLEPROFILEDEF(.AREA.,$,#39,1000.,30.);","#40=IFCRECTANGLEPROFILEDEF(.AREA.,$,#39,1000.,80.);"));expect(drainIfcIoSteps(author.editIfc4x3FillingThicknessSteps(before,{...input,thickness:result.thickness})).entities.modified).toEqual([]);});
+test("unstyled door panel is edited without inventing style",async()=>{const before=await parseIfc4x3Step(await readFile(new URL("./🗑️generated/ifc-door-filled.ifc",import.meta.url),"utf8")),old=await writeIfc4x3Step(before),request={...input,fillingId:45n,relationId:46n,expectedThickness:0.05,thickness:0.1},diff=drainIfcIoSteps(author.editIfc4x3FillingThicknessSteps(before,request)),output=await writeIfc4x3Step(applyIfcDiff(before,diff));expect(output).toBe(old.replace("#40=IFCRECTANGLEPROFILEDEF(.AREA.,$,#39,1.,0.05);","#40=IFCRECTANGLEPROFILEDEF(.AREA.,$,#39,1.,0.1);"));});
+test("stale, invalid and shared inputs refuse",async()=>{const before=await source();for(const bad of [{...input,expectedThickness:0.04},{...input,thickness:0},{...input,thickness:1},{...input,relationId:999n}])expect(()=>drainIfcIoSteps(author.editIfc4x3FillingThicknessSteps(before,bad))).toThrow();const shared=structuredClone(before),solid=structuredClone(shared.entities.find((e:{id:bigint})=>e.id===42n));solid.id=999n;shared.entities.push(solid);expect(()=>drainIfcIoSteps(author.editIfc4x3FillingThicknessSteps(shared,input))).toThrow();});

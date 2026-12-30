@@ -4,6 +4,7 @@
  * not depend on what is mounted.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}. */
+import { fnv1aHex } from "../../🔌️PluginRuntime/🪝️wire-codec/🟦️.ts";
 import { GLB_MESH_LOCAL_BOUNDS } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { world3dAutoFitOwed, type WorldFloatBuffer, type WorldInstanceRecord, type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 import type { WorldSceneContentBounds } from "@semio-tech/framework/infinite/world/r3f";
@@ -20,6 +21,12 @@ export type WorldAutoFitMemoryV1 = { readonly whole: string; readonly partial: s
 export const WORLD_AUTO_FIT_UNFITTED_V1: WorldAutoFitMemoryV1 = { whole: "", partial: "", waiting: null };
 
 type RecordedCorners = ReadonlyMap<string, readonly (readonly [number, number, number])[]>;
+
+/** 🧬️ Names the shapes a view shows, whatever order they come in; `null` for an empty view. */
+export function worldFramedContentV1(instances: readonly WorldInstanceRecord[]): string | null {
+  const shapes = instances.map((instance) => `${instance.id} ${instance.meshId ?? ""}`).sort();
+  return shapes.length ? fnv1aHex(new TextEncoder().encode(shapes.join("\n"))) : null;
+}
 
 /** 📐️ The vertices a delivered mesh spans; `undefined` while its content or GLB is still on the way. */
 function arrivedPositions(mesh: WorldMeshRecord, recorded: RecordedCorners): WorldFloatBuffer | undefined {
@@ -80,6 +87,11 @@ export function worldAutoFitDueV1(memory: WorldAutoFitMemoryV1, fitKey: string, 
   const waiting = memory.waiting?.key === fitKey ? memory.waiting : { key: fitKey, since: nowMs };
   const patienceSpent = memory.partial !== fitKey && nowMs - waiting.since >= WORLD_AUTO_FIT_PATIENCE_MS;
   return { phase: patienceSpent ? "partial" : null, memory: { ...memory, waiting } };
+}
+
+/** 🫙️ A view whose shapes were all taken away frames the next ones like a first opening. */
+export function worldAutoFitAfterEmptyingV1(memory: WorldAutoFitMemoryV1, held: number, count: number): WorldAutoFitMemoryV1 {
+  return held > 0 && count === 0 ? WORLD_AUTO_FIT_UNFITTED_V1 : memory;
 }
 
 /** ✅️ The memory after a framing was applied. */

@@ -1,0 +1,10 @@
+{
+ "floorBytes": 47244640256,
+ "cases": [
+  { "id": "far-below", "freeBytes": 0, "publishes": false },
+  { "id": "one-byte-below", "freeBytes": 47244640255, "publishes": false },
+  { "id": "equal", "freeBytes": 47244640256, "publishes": true },
+  { "id": "above", "freeBytes": 47244640257, "publishes": true },
+  { "id": "unreadable", "freeBytes": null, "publishes": false }
+ ]
+}

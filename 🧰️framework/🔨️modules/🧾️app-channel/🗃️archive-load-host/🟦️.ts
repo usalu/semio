@@ -56,7 +56,7 @@ export class DocumentArchiveLoadHost {
   private cancelSent = false;
   private terminal: DocumentArchiveLoadStatus | null = null;
   private outcome: DocumentArchiveLoadOutcome | null = null;
-  private mode: "load" | "merge" | "copy" = "load";
+  private mode: "load" | "merge" | "copy" | "inspect" = "load";
   private aheadOfArchive = 0;
 
   constructor(archive: DocumentArchivePack) {
@@ -76,6 +76,13 @@ export class DocumentArchiveLoadHost {
   static copying(archive: DocumentArchivePack): DocumentArchiveLoadHost {
     const host = new DocumentArchiveLoadHost(archive);
     host.mode = "copy";
+    return host;
+  }
+
+  /** 🔎️ Loads the exact archive for disposable inspection. */
+  static inspecting(archive: DocumentArchivePack): DocumentArchiveLoadHost {
+    const host = new DocumentArchiveLoadHost(archive);
+    host.mode = "inspect";
     return host;
   }
 
@@ -115,7 +122,7 @@ export class DocumentArchiveLoadHost {
     const operation = this.admitted;
     const archive = this.archive ?? { parent_pack: [], parent_spr: [], members: [] };
     const [kind, command]: readonly [DocumentArchiveLoadSent, AppCommandValue] =
-      operation === null ? ["admit", this.mode === "merge" ? { MergeDocumentArchive: { seq, archive } } : this.mode === "copy" ? { CopyDocumentArchive: { seq, archive } } : { LoadDocumentArchive: { seq, archive } }]
+      operation === null ? ["admit", this.mode === "inspect" ? { InspectDocumentArchive: { seq, archive } } : this.mode === "merge" ? { MergeDocumentArchive: { seq, archive } } : this.mode === "copy" ? { CopyDocumentArchive: { seq, archive } } : { LoadDocumentArchive: { seq, archive } }]
       : this.terminal ? ["acknowledge", { AcknowledgeDocumentArchiveLoad: { seq, operation } }]
       : this.cancelRequested && !this.cancelSent ? ["cancel", { CancelDocumentArchiveLoad: { seq, operation } }]
       : ["poll", { PollDocumentArchiveLoad: { seq, operation } }];

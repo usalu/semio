@@ -1,0 +1,93 @@
+{
+  "file": "RichPreview.xlsx",
+  "sheet": "Data",
+  "values": [
+    10,
+    30,
+    25
+  ],
+  "picture": {
+    "address": "A8",
+    "width": 40,
+    "height": 20,
+    "name": "Picture",
+    "sha256": "d554b3cf21b492527418427c79c32afe2b57972e8bedebabc28f08950823990c"
+  },
+  "cached": "E2",
+  "uncached": "E16",
+  "locales": {
+    "en": {
+      "picture": "Picture at A8: Picture (40 × 20 px; preview below)",
+      "cached": "Column chart “Sales” at E2 — cached values: 10; 30; 25 (may be outdated)",
+      "uncached": "Chart “Sales” at E16 — cached data incomplete; preview unavailable",
+      "links": [
+        "External link at A1 → https://example.test/a?x=1",
+        "Workbook link at B1 → Data!A1"
+      ],
+      "note": "Note at A1 by Ari · Check subtotal",
+      "threads": [
+        "Comment at B1 by Mira · Review sales",
+        "Reply at B1 by Mira · Confirmed"
+      ],
+      "progressivePicture": "Picture at A11: Picture (17 × 11 px; preview below)",
+      "unsupportedChart": "Chart “Budget” at E25 — preview unavailable",
+      "markerChart": "Line chart “Trend” at E34 — cached values: 10; 30; 25 (may be outdated)",
+      "openLink": "Open external link at A1"
+    },
+    "de": {
+      "picture": "Bild bei A8: Picture (40 × 20 px; Vorschau unten)",
+      "cached": "Säulendiagramm “Sales” bei E2 — gespeicherte Werte: 10; 30; 25 (möglicherweise veraltet)",
+      "uncached": "Diagramm “Sales” bei E16 — gespeicherte Daten unvollständig; Vorschau nicht verfügbar",
+      "links": [
+        "Externer Link bei A1 → https://example.test/a?x=1",
+        "Arbeitsmappenlink bei B1 → Data!A1"
+      ],
+      "note": "Notiz bei A1 von Ari · Check subtotal",
+      "threads": [
+        "Kommentar bei B1 von Mira · Review sales",
+        "Antwort bei B1 von Mira · Confirmed"
+      ],
+      "progressivePicture": "Bild bei A11: Picture (17 × 11 px; Vorschau unten)",
+      "unsupportedChart": "Diagramm “Budget” bei E25 — Vorschau nicht verfügbar",
+      "markerChart": "Liniendiagramm “Trend” bei E34 — gespeicherte Werte: 10; 30; 25 (möglicherweise veraltet)",
+      "openLink": "Externen Link bei A1 öffnen"
+    }
+  },
+  "links": {
+    "external": "https://example.test/a?x=1",
+    "workbook": "Data!A1",
+    "hidden": "Data!B1",
+    "values": {
+      "A1": "External value",
+      "B1": "Workbook value",
+      "C1": "Hidden value"
+    }
+  },
+  "notes": {
+    "author": "Ari",
+    "visible": "Check subtotal",
+    "hidden": "Private hidden note"
+  },
+  "threads": {
+    "author": "Mira",
+    "root": "Review sales",
+    "reply": "Confirmed",
+    "hidden": "Hidden discussion"
+  },
+  "progressivePicture": {
+    "anchor": "A11",
+    "sha256": "706339c107f98e77d82c91ce4cf16141c4548ecfc145ef70d2d0ecd405bbfaf5",
+    "width": 17,
+    "height": 11
+  },
+  "unsupportedChart": {
+    "anchor": "E25",
+    "title": "Budget"
+  },
+  "markerChart": {
+    "anchor": "E34",
+    "title": "Trend",
+    "symbol": "square",
+    "size": 8
+  }
+}

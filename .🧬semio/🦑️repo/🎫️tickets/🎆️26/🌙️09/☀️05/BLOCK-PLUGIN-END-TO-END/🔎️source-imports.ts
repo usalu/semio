@@ -44,3 +44,9 @@ console.log(`${visited.size} source paths examined`);
 for (const [file, importers] of [...missing].sort(([left], [right]) => left.localeCompare(right))) {
   console.log(show(file), "<-", [...importers].map(show).join(", "));
 }
+
+if (process.env.SEMIO_IMPORT_HASHES) {
+  const { createHash } = await import("node:crypto");
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(process.env.SEMIO_IMPORT_HASHES, [...visited].sort().map(file => `${createHash("sha256").update(readFileSync(file)).digest("hex")}  ${show(file)}`).join("\n") + "\n");
+}

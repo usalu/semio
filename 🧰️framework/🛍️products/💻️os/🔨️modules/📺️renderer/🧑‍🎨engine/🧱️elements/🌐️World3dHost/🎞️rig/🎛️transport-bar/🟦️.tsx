@@ -42,7 +42,7 @@ export function RigTransportBar({ id, store, clips, cameras, locale }: {
   const named = (item: { readonly name: string }, fallback: string, at: number) => item.name || `${fallback} ${at + 1}`;
   const held = clip === null;
   return (
-    <SharedBorderRow orientation="vertical" className="pointer-events-auto z-30 mx-auto min-h-0 max-h-[50%] w-full max-w-3xl shrink-0 bg-background">
+    <SharedBorderRow orientation="vertical" className="pointer-events-auto z-30 mx-auto min-h-0 w-full max-w-3xl shrink-0 bg-background">
       <SharedBorderRow
         framed={false}
         wrap

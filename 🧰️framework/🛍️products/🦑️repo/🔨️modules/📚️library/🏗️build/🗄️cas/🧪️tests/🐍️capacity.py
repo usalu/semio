@@ -21,7 +21,7 @@ def cap(v,row):
     proportional=min(v["capBytes"],host_cap,max(v["minimumCapBytes"],int(w//step)*step))
     if store is None:return proportional
     reserve_bytes=min(total//2,max(total*r["reservePercent"]//100,min(r["reserveFloorBytes"],total*sz["reserveFloorMaxPercent"]//100),host_floor(v["machine"],total)))
-    hard=store+free-reserve_bytes
+    hard=store+free-max(reserve_bytes,min(r.get("keepFreeBytes",0),total*sz["reserveFloorMaxPercent"]//100))
     return min(proportional,max(v["minimumCapBytes"],(hard//step)*step))
 
 v=json.load(sys.stdin)

@@ -1,0 +1,7 @@
+# Axis and reference direction provision
+
+The ticket-native `AffineWork::axis` already checks `a.is_some() != b.is_some()` for exact `IFCAXIS2PLACEMENT3D`, refusing both orphan-direction cases and accepting both present or both unset. Its unset branch uses the identity axes, matching the existing projector. No production code change was needed. The ticket-owned staged preview delegates to this affine check for every complete changed draft; invalid geometry preserves the draft and keeps Apply disabled. Untouched or incomplete drafts do not start an affine pass and are not ready.
+
+The pinned `IFC4X3_ADD2.exp` defines `AxisAndRefDirProvision` as the negation of the exclusive-or of the two optional attributes. The supplied [buildingSMART page](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcAxis2Placement3D.htm) redirected to a current working draft; the pinned schema is the authority for this candidate.
+
+The new neutral vectors test both present, each orphan, and both unset. Ticket-only Rust laws cover both `AffineWork` and staged preview with the authored rotated-storey fixture, but are uncompiled and unrun. The independent JavaScript affine calculation exercised all four cases and retained the authored bounds in `20261228T090436961Z-57778-nco91n`; it does not execute Rust. The earlier real WebIFC authored-fixture comparison is documented in `ifc-native-beam-affine-report.md`. The native branch remains disabled pending compile and its retained laws; no live source was edited.

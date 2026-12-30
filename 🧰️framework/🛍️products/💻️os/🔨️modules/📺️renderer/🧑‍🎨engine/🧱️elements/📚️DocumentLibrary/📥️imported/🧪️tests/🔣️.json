@@ -1,0 +1,7 @@
+{
+  "schema": "s.block.block2d/1",
+  "documentId": "same-internal-id",
+  "open": { "name": "Own drawing", "content": "edited since the export" },
+  "imported": { "file": "Own drawing.semio-archive", "name": "Own drawing 2", "content": "as exported" },
+  "names": [["Own drawing.semio-archive", "Own drawing"], ["Plan v1.2.semio-archive", "Plan v1.2"], ["plain", "plain"]]
+}

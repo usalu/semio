@@ -1,6 +1,6 @@
 //! 📖️ Projects CAS observations into the public JSON or bilingual text.
 
-use super::{DEFINITIONS, Limits, POLICY, Partition, Request, Usage, census_usage, limits, reserve, reserve_floor, role, safe_integer, usage_hint};
+use super::{DEFINITIONS, Limits, POLICY, Partition, Request, Usage, census_usage, keep_free, limits, reserve, reserve_floor, role, safe_integer, usage_hint};
 use serde_json::{json, Value};
 
 fn gib(bytes: f64) -> String { ((bytes / 1_073_741_824. * 100. + 0.5).floor() / 100.).to_string() }
@@ -94,18 +94,29 @@ impl<'a> Summary<'a> {
     }
 }
 
+fn held_line(language: &str, blocked: &Value) -> String {
+    let bytes = |value: &Value| gib(value.as_f64().unwrap_or_default());
+    let minutes = (POLICY.slice_backoff_max_ms as f64 / 60_000.).round().to_string();
+    let mut values = vec![("usedGib",bytes(&blocked["usedBytes"])),("aimGib",bytes(&blocked["aimBytes"])),("passes",blocked["passes"].to_string()),("maxMinutes",minutes)];
+    let holders = &blocked["holders"];
+    if !holders.is_object() { return text(language,"sliceHeldUnknown",&values); }
+    values.extend([("serverGib","server"),("pinsGib","pins"),("heldGib","held"),("leasedGib","leased"),("linkedGib","linked"),("youngGib","young")].map(|(name,key)| (name,bytes(&holders[key]))));
+    text(language,"sliceHeld",&values)
+}
+
 fn fraction(value: f64) -> Value {
     if value == 0. || value == 1. { json!(value as u64) } else { json!(value) }
 }
 
-pub(super) fn output(request: &Request, root: &str, partition: Option<&Partition>, census: &Value, hint: &Value, now: u64) -> Option<String> {
+pub(super) fn output(request: &Request, root: &str, partition: Option<&Partition>, census: &Value, hint: &Value, blocked: &Value, now: u64) -> Option<String> {
     let policy = &*POLICY;
     let summary = Summary::new(census,hint)?;
     if partition.is_some_and(|p| p.total_bytes == 0 || p.free_bytes > p.total_bytes || p.role.as_deref().is_some_and(|id| role(Some(id)).id != id)) {
         return None;
     }
     let role = role(partition.and_then(|partition| partition.role.as_deref()));
-    let Limits { budget, effective, held, partition: watermarks } = limits(partition, summary.newest(), role);
+    let Limits { budget, refusal, effective, held, partition: watermarks } = limits(partition, summary.newest(), role);
+    let kept = partition.map_or(0, |partition| keep_free(role, partition.total_bytes));
     let reserved = partition.map(|partition| reserve(role, partition.total_bytes));
     let distance = partition.zip(reserved).map(|(partition, reserve)| partition.free_bytes as i128 - reserve as i128);
     if request.json {
@@ -113,6 +124,10 @@ pub(super) fn output(request: &Request, root: &str, partition: Option<&Partition
         if let Some((reserve, distance)) = reserved.zip(distance) {
             result["reserveBytes"] = json!(reserve);
             result["reserveDistanceBytes"] = json!(i64::try_from(distance).ok()?);
+        }
+        if kept > 0 {
+            result["keepFreeBytes"] = json!(kept);
+            result["refusalCapBytes"] = json!(refusal);
         }
         let fields = json!({
             "capBytes":policy.cap_bytes,"budgetCapBytes":budget,"heldCapBytes":held,"effectiveCapBytes":effective,
@@ -124,6 +139,7 @@ pub(super) fn output(request: &Request, root: &str, partition: Option<&Partition
             "census":summary.census.map(|(census,_)| census),"holders":summary.holders,
             "referencedBytes":summary.referenced,"unreferencedBytes":summary.unreferenced,"objects":summary.objects,"bytes":summary.bytes
         });
+        if blocked.is_object() { result["sliceHeld"] = blocked.clone(); }
         result.as_object_mut()?.extend(fields.as_object()?.iter().map(|(key,value)| (key.clone(),value.clone())));
         if let Some(partition) = partition {
             let mut observed = json!({"partition":partition.partition,"totalBytes":partition.total_bytes,"freeBytes":partition.free_bytes});
@@ -153,8 +169,12 @@ pub(super) fn output(request: &Request, root: &str, partition: Option<&Partition
             ("distanceGib",gib(distance.abs() as f64)),
         ]));
     }
+    if kept > 0 {
+        lines.push(text(language,"statusKeepFree",&[("keepGib",gib(kept as f64)),("refusalGib",gib(refusal as f64))]));
+    }
     lines.extend(holders);
     lines.push(summary.collection_line(language,now));
+    if blocked.is_object() { lines.push(held_line(language,blocked)); }
     if let Some(partition) = partition {
         lines.push(text(language,"statusPartition",&[("partition",partition.partition.clone()),("usedPercent",percent(used_fraction(partition))),
             ("freeGib",gib(partition.free_bytes as f64)),("highPercent",percent(watermarks.high_used_fraction)),

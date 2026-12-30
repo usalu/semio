@@ -1,0 +1,15 @@
+{
+  "panel": { "anchor": "top-right", "tabId": "inspection", "tabName": "Inspection", "rows": ["first", "second"] },
+  "claimants": [
+    { "id": "a running tool's keys", "rank": -1 },
+    { "id": "an open window pane", "rank": 0 },
+    { "id": "the step back to the drawing", "rank": 0.5 },
+    { "id": "the last opened panel", "rank": 1 }
+  ],
+  "first": [
+    { "id": "a field with an uncommitted draft", "markup": "draft", "firstCloses": false },
+    { "id": "a search field with text", "markup": "search", "firstCloses": false },
+    { "id": "an open menu", "markup": "menu", "firstCloses": false },
+    { "id": "a clean text field", "markup": "text", "firstCloses": true }
+  ]
+}

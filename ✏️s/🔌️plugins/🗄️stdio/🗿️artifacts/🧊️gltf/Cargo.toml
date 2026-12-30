@@ -9,6 +9,7 @@ members = [
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/📚️examples/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🔨️modules/💡️inference-measures/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust",
+    "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🧱️ktx2/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/🧮️decoded-accessors/🧪️tests/🧮️decoded-accessor/📦️packages/🦀️rust",
     "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/🔺️diff/🧵️wire/📦️packages/🦀️rust",
@@ -184,6 +185,9 @@ path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/📦�
 
 [workspace.dependencies.semio-s-artifact-stdio-gltf-viewer]
 path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/👁️viewer/📦️packages/🦀️rust"
+
+[workspace.dependencies.semio-s-artifact-stdio-gltf-ktx2]
+path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🧱️ktx2/📦️packages/🦀️rust"
 
 [workspace.dependencies.semio-s-artifact-stdio-gltf-mutations]
 path = "🏅️standards/🔖️2.0/🪆️subsets/♾️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust"

@@ -1,0 +1,12 @@
+{
+  "key": "7:{}",
+  "steps": [
+    { "count": 1, "framed": false },
+    { "count": 3, "framed": false },
+    { "count": 1, "framed": false },
+    { "count": 0, "framed": false },
+    { "count": 0, "framed": false },
+    { "count": 2, "framed": true },
+    { "count": 2, "framed": false }
+  ]
+}

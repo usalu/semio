@@ -163,6 +163,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     acknowledgeHostDocumentOutcome,
     notifyHostDocumentProgress,
     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(decodeDocumentArchiveBytes(archive), signal, progress),
+    inspectAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).inspectDocumentArchive(decodeDocumentArchiveBytes(archive), signal, progress),
     readAppDocumentArchive: async (instanceId, signal, progress) => encodeDocumentArchiveBytes(await requireChannel(instanceId).readDocumentArchive(signal, progress)),
     readHistory: async (instanceId) => {
       const frames = await requireChannel(instanceId).readHistory();

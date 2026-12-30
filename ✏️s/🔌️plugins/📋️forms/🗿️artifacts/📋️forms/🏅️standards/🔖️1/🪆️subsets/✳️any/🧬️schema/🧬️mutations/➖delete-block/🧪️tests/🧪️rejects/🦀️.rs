@@ -111,8 +111,13 @@ async fn declared_outcome_holds() {
     assert_eq!(declared_path, message.target, "the declared path must match the emitted target");
 }
 
-/// ⚖️ The inverse diffs sum to the negative of the forward diff: `Σ.apply(after) == before` and `canon(Σ) == canon(d.inverse(before))`.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_diffs_sum_to_the_negative_diff() {
-    protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation(), &before()).await;
+    let base = before();
+    let mutation = mutation();
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "delete-block/rejects-deleting-a-block-missing-from-an-existing-step: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "delete-block/rejects-deleting-a-block-missing-from-an-existing-step: a mutation that changes nothing has no inverse, got {inverse:?}");
 }

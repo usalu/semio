@@ -1,25 +1,35 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { userInfo } from "node:os";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
+import { KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength } from "@gltf-transform/extensions";
 import { zipSync } from "fflate";
 import { validateBytes } from "gltf-validator";
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium, type Browser, type Locator, type Page } from "playwright";
 import deepLink from "./pages-deep-link.json" with { type: "json" };
 import { fixtureGlb } from "./glb-fixture.mjs";
-import type { StaticSiteReceipt } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🟦️.ts";
 
-const siteModule = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site");
-const host = resolve(siteModule, "🗄️host/🟦️.ts");
-const { closeStaticSite, serveStaticSite } = await import(host);
+const distributionModule = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution");
+const siteModule = resolve(distributionModule, "🌐️static-site");
+const { closeStaticSite, serveStaticSite } = await import(resolve(siteModule, "🗄️host/🟦️.ts"));
 const generated = fileURLToPath(new URL("./🗑️generated/", import.meta.url));
-const verified = resolve(generated, "verified-pages.json");
+const verified = resolve(generated, "verified-release.sha256");
 const gltf = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any");
 const naturalFixtures = resolve(gltf, "✏️editor/🧪️tests/🧫️fixtures/📂️natural");
+const demoAssets = resolve(gltf, "📚️examples/🎬️demo/🖼️assets");
+const demoInput = await Bun.file(resolve(demoAssets, "🧊️demo.expected.json")).json() as {
+  nodes: number;
+  meshes: number;
+  primitives: number;
+  materials: number;
+  textures: number;
+  animations: { name: string; channels: number }[];
+  extensionsUsed: string[];
+};
 
 async function archiveInput() {
   const triangle = await Bun.file(resolve(naturalFixtures, "triangle.gltf")).json();
@@ -64,25 +74,45 @@ async function truncatedGlb() {
   return fixtureGlb(test.document, test.bin);
 }
 
-async function verifyInstalled(checkout: string) {
-  const receipt: StaticSiteReceipt = await Bun.file(resolve(checkout, ".static-site.json")).json();
-  const expected: StaticSiteReceipt = await Bun.file(verified).json();
-  assert.equal(receipt.version, expected.version);
-  assert.equal(receipt.host, expected.host);
-  assert.equal(receipt.release, expected.release);
-  const installed = new Map(receipt.files.map(file => [file.path, file]));
-  assert.equal(installed.size, receipt.files.length);
-  for (const file of expected.files) assert.deepEqual(installed.get(file.path), file);
+const digestOf = async (path: string) => {
+  const digest = createHash("sha256");
+  for await (const chunk of createReadStream(path)) digest.update(chunk);
+  return digest.digest("hex");
+};
+
+async function verifyPublication(folder: string, shellOnly: boolean) {
+  const host: string = (await Bun.file(resolve(distributionModule, "🪪️site/🔣️.json")).json())["stdio-gltf"].host;
+  const receiptPath = resolve(folder, ".semio-site.json");
+  const receiptSha256 = await digestOf(receiptPath);
+  const receipt: { files: { path: string; bytes: number; sha256: string }[] } = await Bun.file(receiptPath).json();
+  const listed = new Set(receipt.files.map(file => file.path));
+  assert.equal(listed.size, receipt.files.length);
+  for (const path of ["index.html", "404.html", "LICENSES.txt", "semio-release.json", "semio-offline.js", "social.png", "manifest.webmanifest", "icon-192.png", "icon-512.png", ".nojekyll"]) assert.ok(listed.has(path), path);
+  const { staticSiteFindings } = await import(resolve(siteModule, "🟦️.ts"));
   for (const file of receipt.files) {
-    const path = resolve(checkout, file.path);
-    const withinCheckout = relative(checkout, path).replaceAll("\\", "/");
-    assert.ok(withinCheckout.length && !withinCheckout.split("/").includes(".."));
-    assert.equal(withinCheckout, file.path);
+    const path = resolve(folder, file.path);
+    const withinFolder = relative(folder, path).replaceAll("\\", "/");
+    assert.equal(withinFolder, file.path);
+    assert.ok(!withinFolder.split("/").includes(".."));
     assert.equal((await stat(path)).size, file.bytes, file.path);
-    const digest = createHash("sha256");
-    for await (const chunk of createReadStream(path)) digest.update(chunk);
-    assert.equal(digest.digest("hex"), file.sha256, file.path);
+    assert.ok(file.bytes < 100_000_000, file.path);
+    assert.equal(await digestOf(path), file.sha256, file.path);
+    if (!file.path.endsWith(".gz.bin")) assert.deepEqual(staticSiteFindings(await readFile(path), [userInfo().username]), [], file.path);
   }
+  const licences = await readFile(resolve(folder, "LICENSES.txt"), "utf8");
+  for (const row of [/^==== semio ====$/mu, /^==== three \d/mu, /^==== serde \d/mu, /^==== Font /mu]) assert.match(licences, row);
+  const checkout = existsSync(resolve(folder, ".git"));
+  if (checkout) {
+    assert.equal((await readFile(resolve(folder, "CNAME"), "utf8")).trim(), host);
+    assert.ok((await stat(resolve(folder, "README.md"))).size > 0);
+  }
+  if (!shellOnly) {
+    if (checkout) assert.equal(receiptSha256, (await readFile(verified, "utf8")).trim(), "The checkout holds another release than the verified candidate");
+    const site = (await Bun.file(resolve(siteModule, "🎛️sites/🔣️.json")).json()).gltf;
+    const { verifyStaticSiteInputs } = await import(resolve(siteModule, "🎛️sites/🟦️.ts"));
+    await verifyStaticSiteInputs(folder, site.requiredFiles, undefined, site.requiredApps);
+  }
+  return { checkout, receiptSha256 };
 }
 
 function observePage(page: Page, origin: string, route404?: URL) {
@@ -107,45 +137,223 @@ function observePage(page: Page, origin: string, route404?: URL) {
   return { errors, failedRequests };
 }
 
-async function verifyDeepLink(browser: Browser, origin: string) {
+const applicationSelector = (shellOnly: boolean) => shellOnly ? "#root > *" : "[data-semio-os-ready]";
+
+const waitForApplication = async (page: Page, shellOnly: boolean) => {
+  await page.locator(applicationSelector(shellOnly)).first().waitFor({ state: "attached", timeout: 180_000 });
+  if (shellOnly) return;
+  await page.locator(".semio-world-3d-host canvas").first().waitFor({ state: "visible", timeout: 60_000 });
+};
+
+async function dismissPreviewNotice(page: Page) {
+  const close = page.locator("[data-semio-preview] button[aria-label]");
+  if (await close.isVisible()) await close.click();
+}
+
+async function verifyDeepLink(browser: Browser, origin: string, shellOnly: boolean) {
   const route = new URL(deepLink.path + deepLink.query + deepLink.fragment, origin);
-  const page = await browser.newPage({ locale: deepLink.locale });
+  const context = await browser.newContext({ locale: deepLink.locale });
   try {
+    const page = await context.newPage();
     const { errors, failedRequests } = observePage(page, origin, route);
     const start = performance.now();
     const response = await page.goto(route.href, { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 404);
-    await page.locator("[data-semio-os-ready]").waitFor({ state: "attached", timeout: 95_000 });
-    await page.locator(".semio-world-3d-host canvas").first().waitFor({ state: "visible", timeout: 20_000 });
-    await page.getByRole("button", { name: deepLink.openFiles, exact: true }).waitFor({ timeout: 20_000 });
+    await waitForApplication(page, shellOnly);
+    if (!shellOnly) await page.getByRole("button", { name: deepLink.openFiles, exact: true }).waitFor({ timeout: 20_000 });
     assert.equal(page.url(), route.href);
     assert.deepEqual(errors, []);
     assert.deepEqual(failedRequests, []);
     return Math.round(performance.now() - start);
   } finally {
-    await page.close();
+    await context.close();
   }
 }
 
-async function smoke(checkout: string) {
-  assert.ok(existsSync(resolve(checkout, "index.html")), `No Pages index in ${checkout}`);
-  const { release } = await Bun.file(resolve(checkout, "semio-site.json")).json();
-  assert.match(release, /^[0-9a-f]{12}$/);
-  const { server, origin } = await serveStaticSite(checkout);
+async function verifyOffline(page: Page, origin: string, observed: ReturnType<typeof observePage>, shellOnly: boolean, verifyReload?: () => Promise<void>) {
+  const start = performance.now();
+  const reload = await page.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(reload?.status(), 200);
+  await waitForApplication(page, shellOnly);
+  const offlineReloadMs = Math.round(performance.now() - start);
+  await verifyReload?.();
+  const route = new URL(deepLink.path + deepLink.query + deepLink.fragment, origin);
+  const recovered = await page.goto(route.href, { waitUntil: "domcontentloaded" });
+  assert.equal(recovered?.status(), 200);
+  await waitForApplication(page, shellOnly);
+  assert.equal(page.url(), route.href);
+  assert.deepEqual(observed.errors, []);
+  assert.deepEqual(observed.failedRequests, []);
+  return offlineReloadMs;
+}
+
+async function chooseFile(page: Page) {
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser", { timeout: 20_000 }),
+    page.getByText("Open files", { exact: true }).click({ timeout: 20_000 }),
+  ]);
+  return chooser;
+}
+
+async function downloadModel(page: Page, format: "glb" | "gltf") {
+  const [file] = await Promise.all([
+    page.waitForEvent("download", { timeout: 60_000 }),
+    page.getByText(`Save as .${format}`, { exact: true }).click({ timeout: 20_000 }),
+  ]);
+  assert.equal(file.suggestedFilename(), `model.${format}`);
+  return new Uint8Array(await Bun.file(await file.path()).arrayBuffer());
+}
+
+async function waitForMeshes(page: Page, meshCount: number) {
+  await page.waitForFunction(count => {
+    const world = document.querySelector(".semio-world-3d-host");
+    const meshes = JSON.parse(world?.getAttribute("data-meshes-json") ?? "[]");
+    const instances = JSON.parse(world?.getAttribute("data-instances-json") ?? "[]");
+    return Array.isArray(meshes) && meshes.length >= count
+      && Array.isArray(instances) && instances.length >= count;
+  }, meshCount, { timeout: 20_000 });
+}
+
+async function verifyTransportGeometry(transport: Locator, narrow: boolean) {
+  const body = transport.locator('xpath=ancestor::*[@data-slot="window-body"][1]');
+  const utility = body.locator('[data-slot="utility-bar-overlay"]');
+  const utilityBar = utility.locator('[data-slot="utility-bar-body"]');
+  await utility.waitFor({ timeout: 20_000 });
+  if (!await utilityBar.isVisible()) {
+    await utility.getByRole("button", { name: "Utilities", exact: true }).click({ timeout: 20_000 });
+  }
+  await utilityBar.getByRole("button", { name: "Move", exact: true }).waitFor({ timeout: 20_000 });
+  const clip = transport.getByRole("combobox", { name: "Animation clip", exact: true });
+  const speed = transport.getByRole("combobox", { name: "Speed", exact: true });
+  const time = transport.getByRole("slider", { name: "Time", exact: true });
+  const buttons = ["Previous frame", "Play (Space)", "Next frame", "Stop and return to rest pose", "Loop"];
+  const controls = [[clip, "Animation clip"], [speed, "Speed"], [time, "Time"],
+    ...buttons.map(label => [transport.getByRole("button", { name: label, exact: true }), label] as const)] as const;
+  for (const [control, name] of controls) {
+    if (narrow) await control.scrollIntoViewIfNeeded({ timeout: 20_000 });
+    const reachable = await control.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      const transport = element.closest<HTMLElement>('[data-slot="rig-transport"]')!;
+      const body = element.closest('[data-slot="window-body"]')!;
+      const scrollport = transport.getBoundingClientRect();
+      const windowRect = body.getBoundingClientRect();
+      const left = Math.max(0, windowRect.left, scrollport.left + transport.clientLeft);
+      const top = Math.max(0, windowRect.top, scrollport.top + transport.clientTop);
+      const right = Math.min(innerWidth, windowRect.right, scrollport.left + transport.clientLeft + transport.clientWidth);
+      const bottom = Math.min(innerHeight, windowRect.bottom, scrollport.top + transport.clientTop + transport.clientHeight);
+      const centre = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const covered = [...body.querySelectorAll('[data-slot="utility-bar-overlay"], [data-window-frame-chip][data-dock="bottom"]')]
+        .some(chrome => {
+          if (chrome.closest('[data-slot="window-body"]') !== body || getComputedStyle(chrome).visibility !== "visible") return false;
+          const overlay = chrome.getBoundingClientRect();
+          return Math.min(rect.right, overlay.right) - Math.max(rect.left, overlay.left) > 1
+            && Math.min(rect.bottom, overlay.bottom) - Math.max(rect.top, overlay.top) > 1;
+        });
+      return rect.width >= 12 && rect.height >= 20 && rect.left >= left - 1 && rect.top >= top - 1
+        && rect.right <= right + 1 && rect.bottom <= bottom + 1 && !!centre && element.contains(centre) && !covered;
+    }, undefined, { timeout: 20_000 });
+    assert.ok(reachable, `${name} is clipped or covered at the ${narrow ? "narrow" : "desktop"} viewport`);
+  }
+  await speed.click({ timeout: 20_000 });
+  await speed.press("Escape");
+}
+
+async function checkDemoAsset(bytes: Uint8Array) {
+  const { issues } = await validateBytes(bytes, { format: "glb" });
+  assert.equal(issues.numErrors, 0, JSON.stringify(issues.messages));
+  const io = new NodeIO().registerExtensions([KHRMaterialsClearcoat, KHRMaterialsEmissiveStrength]);
+  const root = (await io.readBinary(bytes)).getRoot();
+  assert.equal(root.listNodes().length, demoInput.nodes);
+  assert.equal(root.listMeshes().length, demoInput.meshes);
+  assert.equal(root.listMeshes().flatMap(mesh => mesh.listPrimitives()).length, demoInput.primitives);
+  assert.equal(root.listMaterials().length, demoInput.materials);
+  assert.deepEqual(root.listAnimations().map(clip => ({ name: clip.getName(), channels: clip.listChannels().length })), demoInput.animations);
+  assert.equal(root.listTextures().length, demoInput.textures);
+  assert.deepEqual(root.listExtensionsUsed().map(extension => extension.extensionName).sort(), demoInput.extensionsUsed);
+  return root.listTextures().map(texture => {
+    const bytes = texture.getImage();
+    assert.ok(bytes?.length, "Demo texture has no embedded bytes");
+    return createHash("sha256").update(bytes).digest("hex");
+  });
+}
+
+async function checkSourceDemo() {
+  return checkDemoAsset(await readFile(resolve(demoAssets, "🧊️demo.glb")));
+}
+
+async function verifyDemo(page: Page) {
+  const expectedTextures = await checkSourceDemo();
+  const canvas = page.locator(".semio-world-3d-host canvas").first();
+  const emptyPreview = await canvas.screenshot({ timeout: 20_000 });
+  const fixture = page.getByRole("combobox", { name: "Example", exact: true });
+  await fixture.click({ timeout: 20_000 });
+  await page.getByRole("option", { name: "Demo", exact: true }).click({ timeout: 20_000 });
+  const start = performance.now();
+  await page.getByText("lantern", { exact: true }).first().waitFor({ timeout: 45_000 });
+  const transport = page.getByRole("group", { name: "Animation and cameras" }).first();
+  await transport.getByRole("button", { name: "Play (Space)", exact: true }).waitFor({ timeout: 20_000 });
+  await waitForMeshes(page, demoInput.meshes);
+  assert.notDeepEqual(await canvas.screenshot({ timeout: 20_000 }), emptyPreview, "Demo did not change the rendered view");
+  const readyMs = Math.round(performance.now() - start);
+  assert.deepEqual(await checkDemoAsset(await downloadModel(page, "glb")), expectedTextures);
+  return readyMs;
+}
+
+async function verifyLargeReopen(browser: Browser, origin: string) {
+  const { largeReopenInputs, verifyLargeReopenExport } = await import("./pages-large-fixture.ts");
+  const context = await browser.newContext({ locale: "en-US", acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    const { errors, failedRequests } = observePage(page, origin);
+    assert.equal((await page.goto(origin, { waitUntil: "domcontentloaded" }))?.status(), 200);
+    await waitForApplication(page, false);
+    await dismissPreviewNotice(page);
+    const demoReadyMs = await verifyDemo(page);
+    const cases: { name: string; bytes: number; openMs: number; reopenMs: number }[] = [];
+    for await (const input of largeReopenInputs()) {
+      const fixtureNode = page.getByText(input.name, { exact: true }).first();
+      const chooser = await chooseFile(page);
+      const opening = performance.now();
+      await chooser.setFiles({ name: `${input.name}.glb`, mimeType: "model/gltf-binary", buffer: input.bytes });
+      await fixtureNode.waitFor({ timeout: 90_000 });
+      const openMs = Math.round(performance.now() - opening);
+      await verifyLargeReopenExport(await downloadModel(page, "glb"), input.name, input.imageDigest);
+      const reopening = performance.now();
+      assert.equal((await page.reload({ waitUntil: "domcontentloaded" }))?.status(), 200);
+      await waitForApplication(page, false);
+      await fixtureNode.waitFor({ timeout: 90_000 });
+      const reopenMs = Math.round(performance.now() - reopening);
+      await dismissPreviewNotice(page);
+      await verifyLargeReopenExport(await downloadModel(page, "glb"), input.name, input.imageDigest);
+      cases.push({ name: input.name, bytes: input.bytes.length, openMs, reopenMs });
+    }
+    assert.deepEqual(errors, []);
+    assert.deepEqual(failedRequests, []);
+    return { demoReadyMs, cases };
+  } finally {
+    await context.close();
+  }
+}
+
+async function smoke(folder: string, shellOnly: boolean) {
+  const { server, origin } = await serveStaticSite(folder);
+  let online = true;
   try {
     const browser = await chromium.launch({
       headless: true,
       channel: existsSync(chromium.executablePath()) ? undefined : "chrome",
     });
     try {
-      const page = await browser.newPage({ locale: "en-US", acceptDownloads: true });
-      const { errors, failedRequests } = observePage(page, origin);
+      const context = await browser.newContext({ locale: "en-US", acceptDownloads: true });
+      const page = await context.newPage();
+      const observed = observePage(page, origin);
+      const { errors, failedRequests } = observed;
       await page.addInitScript(() => performance.setResourceTimingBufferSize(2_000));
       const start = performance.now();
       const response = await page.goto(origin, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200);
       try {
-        await page.locator("[data-semio-os-ready]").waitFor({ state: "attached", timeout: 95_000 });
+        await page.locator(applicationSelector(shellOnly)).first().waitFor({ state: "attached", timeout: 180_000 });
       } catch (error) {
         throw new Error(JSON.stringify({
           text: (await page.locator("body").innerText()).slice(0, 3000),
@@ -154,6 +362,26 @@ async function smoke(checkout: string) {
         }), { cause: error });
       }
       const startupMs = Math.round(performance.now() - start);
+      const finish = async (journey: Record<string, unknown>, verifyReload?: () => Promise<void>) => {
+        await page.locator('html[data-semio-offline="ready"]').waitFor({ state: "attached", timeout: 300_000 });
+        const offlineReadyMs = Math.round(performance.now() - start);
+        assert.deepEqual(errors, []);
+        assert.deepEqual(failedRequests, []);
+        await closeStaticSite(server);
+        online = false;
+        await context.setOffline(true);
+        await assert.rejects(fetch(origin, { headers: { connection: "close" } }), "The stand-in host still answers");
+        const offlineReloadMs = await verifyOffline(page, origin, observed, shellOnly, verifyReload);
+        await context.close();
+        const restored = await serveStaticSite(folder);
+        try {
+          const deepLinkMs = await verifyDeepLink(browser, restored.origin, shellOnly);
+          const largeReopen = shellOnly ? undefined : await verifyLargeReopen(browser, restored.origin);
+          console.log(JSON.stringify({ startupMs, offlineReadyMs, offlineReloadMs, deepLinkMs, largeReopen, ...journey }));
+        } finally {
+          await closeStaticSite(restored.server);
+        }
+      };
       const collectNetwork = () => page.evaluate(() => {
         const entries = [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")]
           .filter((entry): entry is PerformanceResourceTiming => entry instanceof PerformanceResourceTiming
@@ -167,19 +395,26 @@ async function smoke(checkout: string) {
         };
       });
       const startupNetwork = await collectNetwork();
+      await dismissPreviewNotice(page);
+      if (shellOnly) return await finish({ startupNetwork });
       const viewport = page.locator(".semio-world-3d-host").first();
       const canvas = viewport.locator("canvas").first();
-      await canvas.waitFor({ state: "visible", timeout: 20_000 });
+      try {
+        await canvas.waitFor({ state: "visible", timeout: 20_000 });
+      } catch (error) {
+        throw new Error(JSON.stringify({
+          path: new URL(page.url()).pathname,
+          text: (await page.locator("body").innerText()).slice(0, 3000),
+          viewportHosts: await viewport.count(),
+          canvases: await page.locator("canvas").count(),
+          errors,
+          failedRequests,
+        }), { cause: error });
+      }
       const firstViewportMs = Math.round(performance.now() - start);
       const firstViewportNetwork = await collectNetwork();
-      const chooseFile = async () => {
-        const [chooser] = await Promise.all([
-          page.waitForEvent("filechooser", { timeout: 20_000 }),
-          page.getByText("Open files", { exact: true }).click({ timeout: 20_000 }),
-        ]);
-        return chooser;
-      };
-      const chooser = await chooseFile();
+      await dismissPreviewNotice(page);
+      const chooser = await chooseFile(page);
       const openStart = performance.now();
       const naturalInput = await Bun.file(resolve(naturalFixtures, "sample.gltf")).arrayBuffer();
       await chooser.setFiles({
@@ -189,16 +424,8 @@ async function smoke(checkout: string) {
       });
       await page.getByText("root", { exact: true }).first().waitFor({ timeout: 20_000 });
       const openMs = Math.round(performance.now() - openStart);
-      const downloadModel = async (format: "glb" | "gltf") => {
-        const [file] = await Promise.all([
-          page.waitForEvent("download", { timeout: 20_000 }),
-          page.getByText(`Save as .${format}`, { exact: true }).click({ timeout: 20_000 }),
-        ]);
-        assert.equal(file.suggestedFilename(), `model.${format}`);
-        return new Uint8Array(await Bun.file(await file.path()).arrayBuffer());
-      };
       const exportGlb = async () => {
-        const bytes = await downloadModel("glb");
+        const bytes = await downloadModel(page, "glb");
         const decoder = new TextDecoder();
         const header = new DataView(bytes.buffer);
         assert.equal(decoder.decode(bytes.subarray(0, 4)), "glTF");
@@ -214,6 +441,27 @@ async function smoke(checkout: string) {
       assert.equal(before.nodes.length, 1);
       assert.equal(before.nodes[0]?.name, "root");
       assert.deepEqual(before.nodes[0]?.translation, [1, 2, 3]);
+      await page.getByText("root", { exact: true }).first().click({ timeout: 20_000 });
+      const positionX = page.getByLabel("Position X", { exact: true });
+      const originalPosition = [1, 2, 3];
+      const editedPosition = [7.25, 2, 3];
+      const verifyPosition = async (position: number[]) => {
+        assert.deepEqual((await exportGlb()).nodes.find(node => node.name === "root")?.translation, position);
+      };
+      await positionX.fill("7.25", { timeout: 20_000 });
+      await positionX.press("Enter");
+      await positionX.blur();
+      await verifyPosition(editedPosition);
+      await positionX.fill("13", { timeout: 20_000 });
+      await positionX.press("Escape");
+      await positionX.blur();
+      await verifyPosition(editedPosition);
+      await page.keyboard.press("ControlOrMeta+z");
+      await verifyPosition(originalPosition);
+      await page.keyboard.press("ControlOrMeta+Shift+z");
+      await verifyPosition(editedPosition);
+      await page.keyboard.press("ControlOrMeta+z");
+      await verifyPosition(originalPosition);
       const initialPreview = (await canvas.screenshot({ timeout: 20_000 })).toString("base64");
       await page.context().setOffline(true);
       const addStart = performance.now();
@@ -272,6 +520,14 @@ async function smoke(checkout: string) {
       });
       assert.equal(typeof pausedTime.before, "string");
       assert.equal(pausedTime.before, pausedTime.after);
+      const desktop = page.viewportSize()!;
+      await verifyTransportGeometry(transport, false);
+      await page.setViewportSize({ width: 375, height: 740 });
+      try {
+        await verifyTransportGeometry(transport, true);
+      } finally {
+        await page.setViewportSize(desktop);
+      }
       const animated = await exportGlb();
       const clips = (await new NodeIO().readBinary(animated.data)).getRoot().listAnimations();
       assert.equal(clips.length, 1);
@@ -316,7 +572,7 @@ async function smoke(checkout: string) {
       await page.getByText("Delete animation", { exact: true }).waitFor({ state: "hidden", timeout: 20_000 });
       assert.deepEqual(await readClips(), transforms.slice(0, 2));
       const { archive, positions, colors, vertexAttributes, texture, textureDimensions } = await archiveInput();
-      const archiveChooser = await chooseFile();
+      const archiveChooser = await chooseFile(page);
       const archiveOpenStart = performance.now();
       await archiveChooser.setFiles({ name: "triangle.zip", mimeType: "application/zip", buffer: archive });
       await page.getByText("moved", { exact: true }).first().waitFor({ timeout: 20_000 });
@@ -341,7 +597,7 @@ async function smoke(checkout: string) {
         return [image.naturalWidth, image.naturalHeight];
       }, undefined, { timeout: 20_000 });
       assert.deepEqual(previewDimensions, textureDimensions);
-      const jsonBytes = await downloadModel("gltf");
+      const jsonBytes = await downloadModel(page, "gltf");
       const jsonReport = await validateBytes(jsonBytes, { format: "gltf" });
       assert.equal(jsonReport.issues.numErrors, 0, JSON.stringify(jsonReport.issues.messages));
       const jsonModel = JSON.parse(new TextDecoder().decode(jsonBytes));
@@ -355,12 +611,12 @@ async function smoke(checkout: string) {
       assert.match(imageUri, /^data:image\/jpeg;base64,/);
       assert.deepEqual(Buffer.from(imageUri.split(",")[1], "base64"), texture);
       const rejectedInput = page.locator('[data-notice-code="gltf.finding.invalid-document"], [data-notice-code="shell.documentTransfer.import-failed"]').first();
-      await (await chooseFile()).setFiles(resolve(naturalFixtures, "invalid.gltf"));
+      await (await chooseFile(page)).setFiles(resolve(naturalFixtures, "invalid.gltf"));
       await rejectedInput.waitFor({ timeout: 20_000 });
       await rejectedInput.getByRole("button", { name: /^Close:/ }).click();
       await rejectedInput.waitFor({ state: "hidden", timeout: 20_000 });
       assert.deepEqual((await exportGlb()).data, unpacked.data);
-      await (await chooseFile()).setFiles({ name: "truncated.glb", mimeType: "model/gltf-binary", buffer: await truncatedGlb() });
+      await (await chooseFile(page)).setFiles({ name: "truncated.glb", mimeType: "model/gltf-binary", buffer: await truncatedGlb() });
       await rejectedInput.waitFor({ timeout: 20_000 });
       assert.deepEqual((await exportGlb()).data, unpacked.data);
       const dropStarted = performance.now();
@@ -384,20 +640,48 @@ async function smoke(checkout: string) {
       const dropped = await exportGlb();
       assert.deepEqual(dropped.nodes, before.nodes);
       assert.equal(dropped.meshes, before.meshes);
-      assert.deepEqual(errors, []);
-      assert.deepEqual(failedRequests, []);
-      await page.close();
-      const deepLinkMs = await verifyDeepLink(browser, origin);
-      console.log(JSON.stringify({ release, startupMs, startupNetwork, firstViewportMs, firstViewportNetwork, deepLinkMs, openMs, addMs, archiveOpenMs, dropGlbMs, changedPreviewPixels, beforeBytes: before.data.byteLength, editedBytes: after.data.byteLength, animatedBytes: animated.data.byteLength, archiveBytes: archive.byteLength, unpackedBytes: unpacked.data.byteLength, translations }));
+      await page.getByText("Add sphere", { exact: true }).click({ timeout: 20_000 });
+      await page.getByText("sphere", { exact: true }).first().waitFor({ timeout: 20_000 });
+      const editedDrop = await exportGlb();
+      assert.equal(editedDrop.nodes.length, dropped.nodes.length + 1);
+      assert.equal(editedDrop.meshes, dropped.meshes + 1);
+      const roles = page.getByRole("group", { name: "Surface role", exact: true });
+      const roleStart = performance.now();
+      for (const role of ["Viewer", "Editor"]) {
+        await roles.getByRole("button", { name: role, exact: true }).click({ timeout: 20_000 });
+        await roles.and(page.locator(':not([aria-busy="true"])')).getByRole("button", {
+          name: role, exact: true, pressed: true,
+        }).waitFor({ timeout: 45_000 });
+        await canvas.waitFor({ timeout: 20_000 });
+        await waitForMeshes(page, editedDrop.meshes);
+      }
+      await page.getByText("sphere", { exact: true }).first().waitFor({ timeout: 20_000 });
+      const roleSwitchMs = Math.round(performance.now() - roleStart);
+      const afterRoleSwitch = await exportGlb();
+      assert.deepEqual(afterRoleSwitch.nodes, editedDrop.nodes);
+      assert.equal(afterRoleSwitch.meshes, editedDrop.meshes);
+      await finish({
+        startupNetwork, firstViewportMs, firstViewportNetwork, openMs, addMs, archiveOpenMs, dropGlbMs, roleSwitchMs,
+        changedPreviewPixels, beforeBytes: before.data.byteLength, editedBytes: after.data.byteLength,
+        animatedBytes: animated.data.byteLength, archiveBytes: archive.byteLength, unpackedBytes: unpacked.data.byteLength,
+        translations, persistedNodes: editedDrop.nodes.length,
+      }, async () => {
+        await page.getByText("sphere", { exact: true }).first().waitFor({ timeout: 20_000 });
+        const restored = await exportGlb();
+        assert.deepEqual(restored.nodes, editedDrop.nodes);
+        assert.equal(restored.meshes, editedDrop.meshes);
+      });
     } finally {
       await browser.close();
     }
   } finally {
-    await closeStaticSite(server);
+    if (online) await closeStaticSite(server);
   }
 }
 
-if (process.argv[2] === "--check-archive-input") {
+if (process.argv[2] === "--check-demo-input") {
+  console.log(JSON.stringify({ embeddedTextureDigests: await checkSourceDemo() }));
+} else if (process.argv[2] === "--check-archive-input") {
   const { manifest, positions, vertexAttributes, texture, archive } = await archiveInput();
   const report = await validateBytes(manifest, {
     format: "gltf",
@@ -417,46 +701,14 @@ if (process.argv[2] === "--check-archive-input") {
   assert.equal(malformed.issues.numErrors, 1, JSON.stringify(malformed.issues.messages));
   assert.ok(malformed.issues.messages.some(issue => issue.code === "BUFFER_BYTE_LENGTH_MISMATCH"));
   await writeFile(resolve(generated, "truncated.glb"), invalid);
-} else if (process.argv[2] === "--built") {
-  const distribution = process.argv[3];
-  assert.ok(distribution, "Pass the browser distribution after --built");
-  const site = (await Bun.file(resolve(siteModule, "🎛️sites/🔣️.json")).json()).gltf;
-  const { verifyStaticSiteInputs } = await import(resolve(siteModule, "🎛️sites/🟦️.ts"));
-  const { packStaticSite } = await import(resolve(siteModule, "📦️pack/🟦️.ts"));
-  const { publishStaticSite } = await import(resolve(siteModule, "🟦️.ts"));
-  const source = resolve(distribution);
-  await mkdir(generated, { recursive: true });
-  await rm(verified, { force: true });
-  await verifyStaticSiteInputs(source, site.requiredFiles, undefined, site.requiredApps);
-  const preview = await mkdtemp(resolve(generated, "p-"));
-  try {
-    const out = resolve(preview, "build");
-    await packStaticSite({
-      source,
-      out,
-      documentStorage: site.documentStorage,
-      startupRoots: site.startupRoots,
-      onDemandRoots: site.onDemandRoots,
-      versioned: site.versioned,
-      notices: site.packages && { license: resolve("LICENSE.md"), modules: resolve("node_modules"), packages: site.packages },
-    });
-    const target = resolve(preview, "site");
-    await mkdir(resolve(target, ".git"), { recursive: true });
-    await writeFile(resolve(target, "CNAME"), `${site.host}\n`);
-    const receipt = await publishStaticSite({
-      source: out,
-      target,
-      site,
-      image: new Uint8Array(await Bun.file(resolve(site.image)).arrayBuffer()),
-      forbiddenWords: [userInfo().username],
-    });
-    await smoke(target);
-    await writeFile(verified, `${JSON.stringify(receipt, null, 2)}\n`);
-  } finally {
-    await rm(preview, { recursive: true, force: true });
-  }
 } else {
-  const checkout = resolve(process.argv[2] ?? "../gltf.semio-tech.com");
-  await verifyInstalled(checkout);
-  await smoke(checkout);
+  const folder = resolve(process.argv[2] ?? "../gltf.semio-tech.com"), shellOnly = process.argv[3] === "--shell-only";
+  const { checkout, receiptSha256 } = await verifyPublication(folder, shellOnly);
+  if (!checkout && !shellOnly) await rm(verified, { force: true });
+  await smoke(folder, shellOnly);
+  if (!checkout && !shellOnly) {
+    await mkdir(generated, { recursive: true });
+    await writeFile(verified, `${receiptSha256}\n`);
+  }
+  console.log(`Verified ${checkout ? "checkout" : "candidate"} with receipt ${receiptSha256}`);
 }

@@ -31,7 +31,7 @@ impl OriginalCommandDecode{
   0|3|4|51=>if i==0{Bytes(0)}else{Finish},25=>if i==0{Ordinal(2)}else{Finish},26=>match i{0=>Text(0),1=>Ordinal(1),_=>Finish},1|8|13=>match i{0=>Bytes(0),1=>Bytes(1),_=>Finish},50=>match i{0=>Number(0),1=>Bytes(0),2=>Bytes(1),_=>Finish},2=>if i==0{Text(0)}else{Finish},
   7|9|15|16|27|31|33|41|42|49=>Finish,10=>match i{0=>Text(0),1=>Bytes(0),2=>Bytes(1),_=>Finish},11=>match i{0=>Text(0),1=>Bytes(0),_=>Finish},12|18..=21=>if i==0{Text(0)}else{Finish},
   17=>match i{0=>Text(0),1=>Text(1),2=>Bytes(0),3=>Ops,4=>Bytes(1),5=>Bytes(2),_=>Finish},29=>if i==0{Bytes(0)}else{Finish},30=>match i{0=>Text(0),1=>Text(1),2=>Bytes(0),_=>Finish},
-  32|43|52=>if i==0{Archive}else{Finish},34..=36|45|47|48=>if i==0{Number(0)}else{Finish},44=>if i<5{Number(i)}else{Finish},46=>if i<3{Number(i)}else{Finish},37=>match i{0=>Text(0),1=>Text(1),2=>Number(0),3=>Ordinal(1),4 if self.selection==Some(1)=>Text(2),_=>Finish},38..=40=>match i{0=>Number(0),1=>Text(0),2=>Number(1),3=>Number(2),4=>Number(3),_=>Finish},
+  32|43|52|53=>if i==0{Archive}else{Finish},34..=36|45|47|48=>if i==0{Number(0)}else{Finish},44=>if i<5{Number(i)}else{Finish},46=>if i<3{Number(i)}else{Finish},37=>match i{0=>Text(0),1=>Text(1),2=>Number(0),3=>Ordinal(1),4 if self.selection==Some(1)=>Text(2),_=>Finish},38..=40=>match i{0=>Number(0),1=>Text(0),2=>Number(1),3=>Number(2),4=>Number(3),_=>Finish},
   _=>return Err(invalid("command kind requires a distinct route-specific ingress"))
  })}
  fn number(&mut self,index:usize,reader:&mut PagedCommandReader,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.numbers[index].is_some(){return Ok(true)}let grant=cx.retained_grant();let work=cx.fuel_remaining();let turn=if self.varint.value().is_some(){self.varint.transfer_source_step(&mut self.numbers[index],grant,work)}else{self.varint.step(reader,grant,work)};debit(turn,cx)?;Ok(false)}
@@ -96,7 +96,7 @@ impl OriginalCommandDecode{
  }
  fn archive(&mut self,reader:&mut PagedCommandReader,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   let stage=self.archive_stage;
-  if matches!(self.tag, Some(32 | 52)) && stage <= 1 {
+  if matches!(self.tag, Some(32 | 52 | 53)) && stage <= 1 {
    self.load_parent_field(reader, cx)?;
    return Ok(false);
   }

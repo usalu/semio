@@ -337,6 +337,7 @@ impl WorldTerrainState {
             retrying: 0,
             stopped: self.terrain_load_stopped,
             pick: false,
+            stroke_limited: false,
         }))
     }
 

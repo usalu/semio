@@ -1,0 +1,7 @@
+# Plugin Store worker capability
+
+The missing local schema import and missing controller admission are replaced with a capability constant exported from the canonical plugin-module Hub schema. Admission requires a bounded root-registration lookup, reuses an existing registration, and refuses an unrelated existing controller or an unavailable lookup rather than registering over it. Registration, readiness, controller acquisition and MessageChannel capability probe share one deadline; listeners and ports are cleaned up. The registration’s active worker and controller must be the same before and after the probe. The Hub source rechecks that identity on later readiness calls.
+
+The authored JSON capability cases are validated with Ajv. The focused real-module suite covers the deadline, unrelated and changed owners, retry, listener cleanup, existing registration reuse, stalled lookup/readiness and a controller appearing during lookup: initial missing-import failure 20261227T135623043Z-30039-s28k0d; 13 tests passed 20261227T135918446Z-51309-6a2tjf. The previously blocked WGPU Hub discovery suite passed all 8 tests at 20261227T135955622Z-56124-fywpwh. No managed build was started by this task.
+
+A post-probe root-registration lookup also verifies the registration object remains exactly the same before admission returns; controller and active owner are rechecked after that asynchronous lookup. The registration-replacement regression was red at 20261227T140035921Z-61386-f5i0k1; all 15 focused cases passed at 20261227T140051438Z-62947-tf7uh3.

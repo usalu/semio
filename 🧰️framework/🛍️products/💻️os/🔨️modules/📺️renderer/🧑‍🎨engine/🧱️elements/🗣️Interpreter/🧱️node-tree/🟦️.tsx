@@ -221,7 +221,8 @@ export function treeItemToTreeData(store: UiDocumentStore, state: UiDocumentStat
     const visual = contained?.some(id => state.nodes.get(id)?.component.type === "surface");
     const prose = contained !== undefined && contained.length > 1 && contained.every(id => state.nodes.get(id)?.component.type === "text");
     const block = blockContent && (child.component.type === "table" || child.component.type === "container");
-    const content = child.component.type === "surface" || child.component.type === "image" || visual || prose || block;
+    const nestedTree = contained?.some(id => state.nodes.get(id)?.component.type === "treeSection");
+    const content = child.component.type === "surface" || child.component.type === "image" || visual || prose || block || nestedTree;
     if (content) contentRecords.push(child);
     return !content;
   });

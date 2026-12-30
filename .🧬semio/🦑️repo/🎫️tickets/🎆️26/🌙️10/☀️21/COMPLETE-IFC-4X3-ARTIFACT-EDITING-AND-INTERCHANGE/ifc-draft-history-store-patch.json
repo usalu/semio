@@ -1,0 +1,14 @@
+[
+  [
+    "function openDraftDatabase(signal?: AbortSignal): Promise<IDBDatabase> {",
+    "/** 🔐 Validates and captures a draft at the IndexedDB boundary. */\nexport function captureIfcDraft(value: unknown): StoredIfcDraft { return requireDraft(value, true); }\n\nfunction openDraftDatabase(signal?: AbortSignal): Promise<IDBDatabase> {"
+  ],
+  [
+    "/** 💾 Stores the explicitly chosen original IFC bytes and acknowledged commands in one local transaction. */",
+    "/** 🫙 Captures the transport fallback in cancellable chunks using the draft schema. */\nasync function encodeDraft(draft: StoredIfcDraft, signal?: AbortSignal, progress?: (completed: number, total: number) => void): Promise<IndexedIfcDraft> {\n  const { encoding, chunkBytes } = storage.sourceFallback;\n  const parts: ArrayBuffer[] = [];\n  for (let offset = 0; offset < draft.source.size; offset += chunkBytes) {\n    signal?.throwIfAborted();\n    const end = Math.min(draft.source.size, offset + chunkBytes);\n    parts.push(await draft.source.slice(offset, end).arrayBuffer());\n    if (end === draft.source.size || parts.length % 16 === 0) progress?.(end, draft.source.size);\n  }\n  signal?.throwIfAborted();\n  return { ...draft, source: { encoding, type: draft.source.type, parts } };\n}\n\nexport const ifcDraftStorageEncoding = { encode: encodeDraft, restore: (value: unknown) => requireDraft(value) } as const;\n\n/** 💾 Stores the explicitly chosen original IFC bytes and acknowledged commands in one local transaction. */"
+  ],
+  [
+    "    const { encoding, chunkBytes } = storage.sourceFallback;\n    const parts: ArrayBuffer[] = [];\n    for (let offset = 0; offset < draft.source.size; offset += chunkBytes) {\n      signal?.throwIfAborted();\n      const end = Math.min(draft.source.size, offset + chunkBytes);\n      parts.push(await draft.source.slice(offset, end).arrayBuffer());\n      if (end === draft.source.size || parts.length % 16 === 0) progress?.(end, draft.source.size);\n    }\n    signal?.throwIfAborted();\n    await transact('readwrite', { ...draft, source: { encoding, type: draft.source.type, parts } }, signal);",
+    "    await transact('readwrite', await encodeDraft(draft, signal, progress), signal);"
+  ]
+]

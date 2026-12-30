@@ -81,10 +81,15 @@ export function WorldOrbitProjectionSwitchPane({ spec, onSpecChange, windowEleme
 }
 
 //#region WorldWindowInstance
+/** 🖼️ The shapes a view put back from storage was framing, and the fit revision the program gives them since. */
+export type WorldKeptFramingV1 = Readonly<{ content: string; revision: number | null }>;
+
 export type World3dRetainedViewportV1 = Readonly<{
   camera: WorldParsedCameraState | null;
   viewportOwned: boolean;
   userMovedFitRevision: number | null;
+  keptFraming: WorldKeptFramingV1 | null;
+  keptRefit: number;
   autoFitMemory: { current: WorldAutoFitMemoryV1 };
   detachEpoch: number;
   projectionContentFrameSeeded: boolean;

@@ -1,0 +1,39 @@
+{
+  "svg": "<svg width=\"20mm\" height=\"20mm\" viewBox=\"-5 -5 10 10\"><g id=\"visible-lines\" fill=\"none\" stroke=\"#123456\"><path d=\"M-5,-5L0,0Q2,1 5,0Z\"/></g></svg>",
+  "entities": [
+    "LINE",
+    "SPLINE",
+    "LINE"
+  ],
+  "points": [
+    [
+      0,
+      20
+    ],
+    [
+      10,
+      10
+    ],
+    [
+      14,
+      8
+    ],
+    [
+      20,
+      10
+    ]
+  ],
+  "ellipse": {
+    "svg": "<svg width=\"20mm\" height=\"20mm\" viewBox=\"-10 -10 20 20\"><defs><clipPath id=\"frame\"><ellipse cx=\"0\" cy=\"0\" rx=\"5\" ry=\"3\"/></clipPath></defs><g id=\"section-lines\" clip-path=\"url(#frame)\" fill=\"none\" stroke=\"black\"><path d=\"M-9,0L9,0M-9,4L9,4\"/></g></svg>",
+    "endpoints": [
+      [
+        5,
+        10
+      ],
+      [
+        15,
+        10
+      ]
+    ]
+  }
+}

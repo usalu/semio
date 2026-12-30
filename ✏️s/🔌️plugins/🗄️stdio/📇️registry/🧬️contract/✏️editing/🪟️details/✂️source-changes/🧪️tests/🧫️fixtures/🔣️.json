@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "one renamed value of a source far over one command", "repeat": 4000, "source": "{\n  \"name\": \"box\"\n}", "from": "box", "to": "cube", "changes": [{ "offset": 0, "delete": 3, "insert": "cube" }] },
+    { "name": "an insertion between wide scalars", "repeat": 1, "source": "[\"ä🧊\"]", "from": "🧊", "to": "🧊é", "changes": [{ "offset": 0, "delete": 0, "insert": "é" }] },
+    { "name": "a removal", "repeat": 1, "source": "[1, 2, 3]", "from": ", 2", "to": "", "changes": [{ "offset": 0, "delete": 3, "insert": "" }] }
+  ],
+  "refused": ["not json", "{}", "[{\"offset\": 99, \"delete\": 1, \"insert\": \"\"}]", "[{\"offset\": 0, \"insert\": \"a\"}]"]
+}

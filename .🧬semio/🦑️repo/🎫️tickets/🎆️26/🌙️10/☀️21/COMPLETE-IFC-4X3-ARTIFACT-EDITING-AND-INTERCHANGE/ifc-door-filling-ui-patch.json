@@ -1,0 +1,54 @@
+{
+  "app": [
+    [
+      "editIfc4x3WallOpeningSteps, inspectIfc4x3WallOpeningSteps, insertIfc4x3WallOpeningSteps",
+      "editIfc4x3WallOpeningSteps, inspectIfc4x3WallOpeningSteps, insertIfc4x3DoorFillingSteps, insertIfc4x3WallOpeningSteps"
+    ],
+    [
+      "    openingEdit: \"Edit opening\",",
+      "    doorFill: \"Fill opening with door\", doorApply: \"Create door\", doorName: \"Door name\", doorDepth: \"Panel thickness (m)\",\n    doorThickness: \"Use a positive panel thickness no greater than the opening depth.\",\n    doorUnavailable: \"This opening needs a supported wall and a single building storey before a door can be added.\",\n    openingEdit: \"Edit opening\","
+    ],
+    [
+      "    openingEdit: \"Öffnung bearbeiten\",",
+      "    doorFill: \"Tür in Öffnung einsetzen\", doorApply: \"Tür erstellen\", doorName: \"Türname\", doorDepth: \"Türblattdicke (m)\",\n    doorThickness: \"Die Türblattdicke muss positiv sein und darf die Öffnungstiefe nicht überschreiten.\",\n    doorUnavailable: \"Für eine Tür muss die Öffnung zu einer unterstützten Wand in genau einem Geschoss gehören.\",\n    openingEdit: \"Öffnung bearbeiten\","
+    ],
+    [
+      "const openingNote = element(\"opening-note\");",
+      "const openingNote = element(\"opening-note\");\nconst openingDoor = element<HTMLDetailsElement>(\"opening-door\");\nconst openingDoorForm = element<HTMLFormElement>(\"opening-door-form\");\nconst openingDoorFields = element<HTMLFieldSetElement>(\"opening-door-fields\");\nconst openingDoorName = element<HTMLInputElement>(\"opening-door-name\");\nconst openingDoorThickness = element<HTMLInputElement>(\"opening-door-thickness\");"
+    ],
+    [
+      "  openingNote.hidden = !openingSelected;",
+      "  openingNote.hidden = !openingSelected;\n  openingDoor.hidden = !openingSelected || !openingRead;\n  openingDoorFields.disabled = openingFields.disabled || openingDoor.hidden;"
+    ],
+    [
+      "    openingForm.reset();\n    openingAuthoring.open = false;\n  }",
+      "    openingForm.reset();\n    openingDoorForm.reset();\n    openingDoor.open = false;\n    openingAuthoring.open = false;\n  }"
+    ],
+    [
+      "  openingForm.reset();\n  openingAuthoring.open = false;\n  duplicateWallForm.reset();",
+      "  openingForm.reset();\n  openingDoorForm.reset();\n  openingDoor.open = false;\n  openingAuthoring.open = false;\n  duplicateWallForm.reset();"
+    ],
+    [
+      "  element(\"opening-height-label\").textContent = text.openingHeight;",
+      "  element(\"opening-height-label\").textContent = text.openingHeight;\n  element(\"opening-door-title\").textContent = text.doorFill;\n  element(\"opening-door-apply\").textContent = text.doorApply;\n  element(\"opening-door-name-label\").textContent = text.doorName;\n  element(\"opening-door-thickness-label\").textContent = text.doorDepth;"
+    ],
+    [
+      "      else if (failure instanceof Error && (failure.message.startsWith(\"opening-remove.\") ||\n        [\"delete.inbound\",",
+      "      else if (failure instanceof Error && failure.message.startsWith(\"door.\")) setStatus(\"doorUnavailable\");\n      else if (failure instanceof Error && (failure.message.startsWith(\"opening-remove.\") ||\n        [\"delete.fill\", \"delete.inbound\","
+    ],
+    [
+      "    if (!result) return;\n    const { position: { x, y, z }, length, thickness, height } = result;",
+      "    if (!result) return;\n    openingDoorThickness.value = String(Math.min(0.05, result.thickness));\n    const { position: { x, y, z }, length, thickness, height } = result;"
+    ],
+    [
+      "openingForm.onsubmit = event => {",
+      "openingDoorForm.onsubmit = event => {\n  event.preventDefault();\n  const current = model;\n  const source = current?.source;\n  const owner = openingOwner;\n  const target = openingRead;\n  if (!current || source?.edition !== \"IFC4X3_ADD2\" || openingDoorFields.disabled || !owner || !target ||\n    entity.value !== owner || openingRevision !== (source.history?.revision ?? 0)) return;\n  const thickness = openingDoorThickness.valueAsNumber;\n  const name = openingDoorName.value.trim();\n  if (!Number.isFinite(thickness) || thickness <= 0 || thickness > target.thickness) {\n    setStatus(\"doorThickness\");\n    return;\n  }\n  if (!name) return;\n  void operate(\"applying\", async control => {\n    const options = editControl(control);\n    const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;\n    const steps = insertIfc4x3DoorFillingSteps(original, {\n      hostId: target.hostId, openingId: BigInt(owner), doorGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId(), name, thickness,\n    });\n    const diff = await runIfcIoSteps(steps, control, \"door-filling\");\n    const history = source.history ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    const staged = stageEdit(current, control, { product: String(target.hostId), openingRelation: target.relationId });\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, history.revision, options, staged.inspect);\n    staged.publish();\n    showEdit(current, history, edit);\n  });\n};\n\nopeningForm.onsubmit = event => {"
+    ]
+  ],
+  "markup": [
+    [
+      "              </form>\n            </details>\n            <details id=\"delete-occurrence\" hidden>",
+      "              </form>\n              <details id=\"opening-door\" hidden>\n                <summary id=\"opening-door-title\"></summary>\n                <form id=\"opening-door-form\">\n                  <fieldset id=\"opening-door-fields\" aria-labelledby=\"opening-door-title\" disabled>\n                    <label><span id=\"opening-door-name-label\"></span> <input id=\"opening-door-name\" type=\"text\" maxlength=\"255\" pattern=\".*\\S.*\" required></label>\n                    <label><span id=\"opening-door-thickness-label\"></span> <input id=\"opening-door-thickness\" type=\"number\" step=\"any\" value=\"0.05\" required></label>\n                    <button id=\"opening-door-apply\" type=\"submit\"></button>\n                  </fieldset>\n                </form>\n              </details>\n            </details>\n            <details id=\"delete-occurrence\" hidden>"
+    ]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "notes": [
+    "Lines connected to nothing else and smaller than the thinnest line, at most one CSS pixel of the sheet, say nothing and are left out.",
+    "wavy: a height field of side x side quads over 20 x 20 units, y = sin(x) cos(z), seen in perspective (30 degrees, four radii of 14.2 away from its middle) into size x size pixels. Its near-tangent faces make silhouette knots of a few mesh edges.",
+    "solids: seen orthographically along -z, one unit per pixel at 96 dpi; a solid keeps lines that span at least its width and height in pixels."
+  ],
+  "wavy": { "side": 150, "size": 64, "views": [{ "elevation": 0.75, "azimuth": 0.3 }, { "elevation": 0.75, "azimuth": 0.1 }, { "elevation": 0.65, "azimuth": 0.8 }] },
+  "solids": {
+    "size": 64,
+    "resolutions": [96, 192],
+    "cases": [
+      { "name": "small sphere", "solid": "sphere", "extent": 3 },
+      { "name": "tiny box", "solid": "box", "extent": 2 }
+    ]
+  }
+}

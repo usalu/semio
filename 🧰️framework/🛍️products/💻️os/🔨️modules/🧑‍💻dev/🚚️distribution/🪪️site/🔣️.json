@@ -57,23 +57,11 @@
         "previewFaults": "Hier bearbeitete Modelle lassen sich in späteren Versionen vielleicht nicht öffnen."
       }
     },
-    "notFound": {
-      "en": {
-        "title": "Page not found",
-        "message": "There is no page at this address.",
-        "home": "Open the glTF editor"
-      },
-      "de": {
-        "title": "Seite nicht gefunden",
-        "message": "Unter dieser Adresse gibt es keine Seite.",
-        "home": "Den glTF-Editor öffnen"
-      }
-    },
-    "social": {
-      "image": "social.png",
-      "width": 1200,
-      "height": 630
-    },
+    "social": { "image": "social.png", "width": 1200, "height": 630, "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/social.png" },
+    "icons": [
+      { "size": 192, "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/icon-192.png" },
+      { "size": 512, "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/icon-512.png" }
+    ],
     "readme": {
       "en": "This repository holds the built website of the semio glTF editor: it opens, shows and changes glTF and GLB models in the browser. Models stay on your device; nothing is uploaded. The files are generated, so changes belong in the semio source repository, not here. Licences are listed in LICENSES.txt.",
       "de": "Dieses Repository enthält die gebaute Website des semio-glTF-Editors: Er öffnet, zeigt und ändert glTF- und GLB-Modelle im Browser. Die Modelle bleiben auf dem eigenen Gerät; nichts wird hochgeladen. Die Dateien sind erzeugt, Änderungen gehören daher in das semio-Quellrepository, nicht hierher. Die Lizenzen stehen in LICENSES.txt."

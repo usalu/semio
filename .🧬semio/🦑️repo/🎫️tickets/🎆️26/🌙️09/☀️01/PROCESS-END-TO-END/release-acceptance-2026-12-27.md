@@ -1,6 +1,6 @@
 # Process release acceptance
 
-Last checked 2026-12-28 at 18:07 UTC. Canonical local Release `20261228T180659705Z-57179-7urg9e` was submitted with a fresh source capture so the tested actor publication fixes are included. The previous cut ended during graph planning. The Release, browser acceptance and Pages staging remain pending.
+Last checked 2026-12-28 at 18:24 UTC. The incoming renderer owners were restored and directly loaded. Canonical local Release `20261228T182230921Z-96366-iaw67c` awaits a fresh source capture. Browser acceptance and Pages staging remain pending.
 
 The chronology below records distinct attempts and evidence. Early launcher and graph refusals describe their observed runs. Later entries record the repaired paths and current run.
 
@@ -865,3 +865,129 @@ The separate Windows focused-test watcher obtained a 7.4-second local replica cu
 Both incoming operation-completion test fixtures were restored from five agreeing peers with matching consumers. Their action-handoff and Store suites passed 12 tests and 4,196 assertions (`20261228T180626888Z-55627-dod84u`). The Process tutorial, responsive layout, clipboard, cursor, host action and demo/Concrete Forest fixtures passed 21 tests and 176 assertions across eight files (`20261228T180831547Z-60882-wb8zf0`). These checks ran against live source while the fresh Release awaits admission. No real browser candidate or output has been produced.
 
 One focused native-only watcher awaits a fresh local applied cut for the authenticated g1-m16 test-file route, with fallback disabled. Its later hardware and disk report was live (`20261228T180259836Z-47818-dn1vog`); scheduler and worker admission remain separate. No duplicate Release is running.
+
+### 2026-12-28 18:18 UTC
+
+After 453 seconds in the memory queue, run `20261228T180659705Z-57179-7urg9e` sealed 232,325 files at `sha256:a2d8ef75f91bb97d4857ea83e4536f57237128d7c08f6f0c5e3dfaab6cb36339`. The admitted command implementation checked all 5,323 of its imports and connected to the planning service. The browser actor owner and actor-refresh, operation-capacity and operation-hold fixture bytes match the verified live hashes (`20261228T181537470Z-76766-y4r7bo`).
+
+A separate 22,175-file audit of that immutable cut found incoming World3d menu and opening-progress imports plus picture-import WebP orientation without their authored owners, alongside three missing test fixtures and the known managed Async type-only export (`20261228T181537470Z-76767-etse42`). The World3d paths are runtime dependencies. Cancelled only this failing candidate before planning completed (exit 130) and assigned exact authenticated live recovery. No cut was modified. The built-in snapshot settle pass checks its declared build-library/graph directories and the needed Cargo closure; it does not use this broader renderer import scan. See blocker g1-m03-554.
+
+The local g1-m16 test-file request was refused for actual scheduler headroom (`20261228T180851349Z-61576-nte4as`). A bounded independent any-worker native test search (`20261228T180954241Z-64025-4k96jo`) skipped drained m14, reached m11 but its worker replica did not hold the requester cut, and found m18 absent. The operation still waits inside its 660-second queue; no test has run.
+
+The formerly stale attempt-admission test now uses the current open Original path and an independent SQLite attempt count. Together with the existing closed-admission regression it passed two cases and 18 assertions (`20261228T181540682Z-76892-eles5u`). This was a test-only fix.
+
+### 2026-12-28 18:24 UTC
+
+Restored the shared editor menu and World3d opening progress owner, then resolved the next live import gaps in history shortcut routing and retirement tracing. History uses the canonical chord resolver and first activation binding with the explicit v1 action guard. World3dHost imported cleanly (`20261228T182215101Z-95641-llxeal`), and the neutral history and shortcut route matrix passed 37 cases (`20261228T182312384Z-98494-rfnzug`). See [renderer recovery](renderer-ui-fixture-recovery.md).
+
+Restored the WebP orientation owner and merged the peer's single-decode preview path into the live picture import code. Both compact and working previews share one raster that closes before original storage. All 18 Sharp-backed focused cases passed (`20261228T181931204Z-87931-gts3c8`). The three incoming water and Paint test fixtures were also restored; the focused water suite passed five live cases and the neutral Paint vectors passed their independent Python and Ajv checks. See [picture import](picture-orientation-recovery.md) and [fixture provenance](release-fixture-recovery.md).
+
+Enhanced the ticket-only import scan to include extensionless paths. A probe detects a genuinely missing extensionless dependency, resolves a present one and ignores an import-looking regular expression (`20261228T182307019Z-98208-cztuhj`). The live scan checked 22,194 files and found only the known managed Async type-only export (`20261228T182307019Z-98209-1hxcok`). Submitted canonical local `20261228T182230921Z-96366-iaw67c`, session `17435`, with a fresh source capture. No second Release was started.
+
+Cancelled the separate any-worker native request after 13 minutes and 16 seconds with no compatible worker taking execution, beyond the reported 660-second queue bound (`20261228T180954241Z-64025-4k96jo`, exit 130). No remote native test output was produced.
+
+### 2026-12-28 18:27 UTC
+
+Direct live ShellHost, World3dHost and picture-import modules loaded together (`20261228T182356505Z-539-iuf2p8`). The named import audit checked 1,689 files and 489 workspace aliases without missing names (`20261228T182356505Z-540-bzp6tc`). The scoped Paint selection and fill-retry suite now passed all 139 tests via the ticket's light Vitest configuration (`20261228T182559919Z-6252-7934qs`). The seven repaired renderer owner digests are recorded in `20261228T182437489Z-2751-mur42o` for direct comparison with the next admitted snapshot.
+
+The authenticated peer check found divergent or absent repaired renderer owners on all four sampled release workers (g1-m01, m07, m16 and m21; `20261228T182549308Z-5807-l7gi1r`). No complete remote Release was submitted against those source trees. The sole canonical native-fallback Release remains `20261228T182230921Z-96366-iaw67c`, currently in its initial memory queue.
+
+### 2026-12-28 18:40 UTC
+
+The repository's finite Browser Site route writes a static local-site artifact with genuine Release component custody. Its authored Process selector currently returns only process, and its optional component-source pin does not hold the Vite config and distribution inputs to the same cut. The Process Matrix uses a Prototype browser, while the React playground serves an on-demand closure. None supplies the four hosted Workshop extensions plus whole-source evidence required here. See [alternative Release routes](release-route-alternatives-audit.md). The canonical local run remains queued.
+
+An official bounded dry-run found no stale compiler output or retired source-cut products available to reclaim (`20261228T182953676Z-16086-ovhhwn`); the `--host` help option was rejected by the current command implementation (`20261228T182939844Z-15563-w8akv9`). The managed leaked-process preview `475f5d988549` is requested with no response yet. The serving graph host has no active plans and uses about 154 MiB (`20261228T183236708Z-22316-ejtz2g`). No cleanup was applied.
+
+A related checkout-test client now passes its cumulative waiting budget to the existing offload transport. Its neutral regression passed two cases; current gRPC transport passed three tests including queue heartbeats, reassignment, and a separately funded accepted worker (`20261228T183522868Z-29331-mpl690`, `20261228T183800355Z-35126-lh07mh`). That change does not establish a fix for the exact historical fleet-run overrun. See [fleet queue investigation](fleet-queue-deadline-investigation.md) and blocker g1-m03-556.
+
+### 2026-12-28 18:46 UTC
+
+During the Release queue, the live renderer and Process recheck found zero missing relative dependencies across 2,560 files, and no missing named exports in 1,689 files and 489 workspace aliases (`20261228T184359530Z-49000-p7r3h4`, `20261228T184359530Z-48999-x26uic`). The four candidate peers were rechecked with authenticated reads; their restored renderer bytes still differ from the live release sources (`20261228T184045935Z-41397-rz7a5o`).
+
+The g1-m22 native-only test used a fresh applied cut but remote admission found 24 MiB of headroom against 1,536 MiB requested (`20261228T184107477Z-42414-lsholh`). g1-m01 operator has disabled readiness. No native test was dispatched to m22 or m01. The managed leaked-process dry-run `475f5d988549` still has no response.
+
+Canonical run `20261228T182230921Z-96366-iaw67c`, session `17435`, remains at its initial memory reservation. Its latest wait reported 1,328 MiB spare against the actual 2,304 MiB minimum. The Pages checkout has not received a new build.
+
+### 2026-12-28 19:05 UTC
+
+The recent collaboration acceptance contracts and Browser Store fixtures passed 47 tests and 520 assertions (`20261228T190421132Z-95498-9kr10u`). This covers convergent patch outcomes, reconnect and cross-undo receipts, interruption of saves at every write boundary, rotated session claims, and failed commits. It does not substitute for installed browser acceptance. The extensionless live renderer/Process scan still found no missing imports across 2,562 files (`20261228T185555805Z-75285-49ojbv`).
+
+The managed leaked-process preview `475f5d988549` expired without an answer (`20261228T185121088Z-63396-oz36n5`); no removal occurred. g1-m08 withholds its build roles because its native-operation catalogue does not match the authored catalogue. The scoped alternatives still cannot supply a complete current Release.
+
+The canonical local Release still awaits its first reservation after over 42 minutes on this attempt. Current telemetry identifies live OS MCP compilation and its unit-growth requests ahead of the Process reservation (`20261228T190126364Z-87959-idlwk1`). No production artifact has been staged.
+
+### 2026-12-28 19:16 UTC
+
+Local disk space briefly measured about 15.0 GB against the 14.5 GB hard watermark while the build remained in memory admission. A targeted managed preview found no reclaimable Vite, test, or retired cache entries (`20261228T191219617Z-17187-ljbnwx`). The latest dependency image inspection measured 24.48 GiB used on its 32 GiB mounted volume. The authored read-only planner retained all ten generations, found zero candidates and zero tombstones (`20261228T191438210Z-24790-d03uhx`). Nine generations are bound by consumers and six are current. The remaining unfinished generation is still inside the declared resumable grace period (`20261228T191452976Z-25710-3s3ebf`). The workspace clean skill excludes mounted build-cache partitions; no partition or data was changed. See [retention evidence](release-fixture-recovery.md).
+
+The sole current Release `20261228T182230921Z-96366-iaw67c` still awaits source capture and has exceeded 53 minutes in initial reservations. The browser build and Pages staging remain pending.
+
+### 2026-12-28 19:23 UTC
+
+The alternate wrapper audit traced normal Release to a root snapshot step that requires a 2,304 MiB initial reservation. A smaller manually sized parent is inherited without checking the nested run's minimum. The graph and Cargo have separate downstream controls, which do not fund the earlier snapshot step. The ordinary admission remains in use. See [capacity wrapper audit](capacity-wrapper-audit.md).
+
+The current native-fallback Release remains queued about an hour after submission. No new source cut or output exists for this attempt. Earlier authenticated snapshots and tests establish the cited scoped behavior, and final same-cut browser acceptance is still required.
+
+### 2026-12-28 19:36 UTC
+
+A fresh fleet readiness record for g1-m21 reported frozen root dependency rejection. The authored roster preflight identified the same extra workspace locally before capture. The root manifest explicitly names 134 workspaces, each with a matching package manifest and lock record. The sole extra workspace in `bun.lock` was the removed PointPlot Rust package. Its Rust crate is independently owned in Cargo. The two obsolete Bun records were removed before the canonical cut, preserving the manifest and Cargo package. The roster preflight passed all 134 workspaces, and Bun 1.4.2 accepted `install --frozen-lockfile --dry-run --offline --ignore-scripts --lockfile-only` (`20261228T193534883Z-74250-315r0m`, exit 0). See [root lock audit](root-bun-lock-roster-audit.md).
+
+The queue audit identified documented service exemptions and bounded backfill in the authored capacity decision. The live samples had insufficient memory for the Release minimum regardless of ordering. Installed and checkout capacity contracts differ, so the current samples do not demonstrate a fairness regression at eligible memory. See [capacity audit](capacity-audit.md). The canonical Release still waits for its first grant, over 72 minutes after submission. The Pages checkout remains untouched.
+
+### 2026-12-28 19:49 UTC
+
+The immutable-cut check is ready to compare both the seven renderer source hashes and the root Bun lock against all 134 package identities. The updated roster check passes on the live source (`20261228T194105012Z-88808-gz42sy`). At 19:43–19:46, authenticated read-only checks covered eleven fleet peers including the cache server. None proved identical renderer sources. The local-origin replica conflict listing contained no rows for the affected renderer paths or `bun.lock` (`20261228T194436286Z-97967-n57y72`).
+
+The cache server did return matching bytes for the native workpiece and shared JSON writer (`20261228T194654276Z-4478-8qf68k`). The native fleet test attempt targeted it, but its readiness record could not be established and no compiler or tests ran (`20261228T194728183Z-6059-xilo8r`, exit 2). The normal local Release remains the sole queued build. No new source cut or output exists on this attempt yet.
+
+The current Workshop cancel path was traced through worker and host settlement. A packed-load cancel rejects before the worker adopts Original and returns the matching admission and route. The renderer's preparation timeout precedes a later, separate browser actor open. The follow-up established no current leak, using source inspection only. In-place retry remains outside this candidate's demonstrated recovery behavior. See [Workshop audit](workshop-in-place-retry-audit.md).
+
+### 2026-12-28 20:01 UTC
+
+The fresh scheduler table confirmed several workers had capacity for focused native tests (`20261228T195104271Z-16606-scmxzz`; `20261228T195810549Z-37136-ishqzm`). The native workpiece and writer sources matched exactly on g1-m06, m11, m15, m17, and m22 (`20261228T195124426Z-17481-dnd9e1`). The g1-m06 test request waited 5m56 for this machine's source cut and then failed when the readiness reader exceeded 8 seconds (`20261228T195137886Z-18307-x2vgie`, exit 2). The g1-m22 request reported a stale replica cut before execution (`20261228T195822235Z-37568-4f0fe9`, exit 2) even though its scheduler test-file width was positive shortly before submission. No test or compiler ran on either path. Both requests have ended.
+
+The local replica heartbeat is alive, but its source position had grown more than 630 seconds old before the next publication. The 19:57:26 cut was 56 seconds old when m22 was submitted. The authored gate requires a cut at most 30 seconds old and a 2-second producer heartbeat (`20261228T200015765Z-43536-ufdgbd`; `20261228T195943377Z-41478-n4jrvw`). The producer timing and custody are being traced. The native fallback Release remains queued on its normal memory gate with no published output.
+
+### 2026-12-28 20:10 UTC
+
+Incoming renderer changes had eight unresolved relative imports and a missing WindowChrome test fixture. The World3dHost recovery restored shot framing, surface drag, its React hook, the additional sliced-raycast index dependency, and the keyboard fixture from authenticated matching peer bytes. Its keyboard test passed 10 cases and 30 assertions, and the sliced-index entry points imported directly. IconRenderHost drawing and sheet math, its fixture, and ShellHost pane folds were restored from matching g1-m02 and g1-m21 bytes. See [World3dHost recovery](WORLD3DHOST-RECOVERY.md), [icon and pane recovery](icon-renderer-recovery.md), and [WindowChrome browser verification](late-renderer-closure-2026-12-28.md).
+
+The repaired broad scan found only the previously known generated Async type-only import across 22,230 files (`20261228T200901020Z-71406-uvfml7`). World3dHost, IconRenderHost, ShellHost and the DXF writer loaded via their actual entry points (`20261228T200919785Z-72194-bm6xwu`). The same-cut digest check now includes 14 renderer source owners.
+
+The pane-fold suite and the independent three.js sheet-math case passed. The same run showed the live IconRenderHost does not expose the expected drawing preview interactions or actual-size raster control (`20261228T200901020Z-71405-llh7qq`). The screenshot-only case separately lacked the pinned Browser path in that invocation. The preview integration is under repair before release acceptance.
+
+Replica logs isolated a previous 620-second turn, with 544 seconds in publish and 65 seconds in follow. The exact inner publish phase remains unproven. A test dispatcher now watches the genuine 30-second source-cut window and requires current signed worker capacity; it observed one fresh cut without an eligible dispatch. The local Release remains queued without source capture. See [replica liveness trace](replica-cut-liveness-trace.md).
+
+### 2026-12-28 20:14 UTC
+
+Restored the drawing preview composition from matching authenticated g1-m02 and g1-m21 sources. The localized, keyboard-operable sheet view is wired into IconRenderHost again, and the shared React shot frame applies the preview geometry. The meaningful renderer suite passed 8 selected tests (`20261228T201340395Z-85413-bpqjbw`), covering pane folds, Three.js-oracle sheet math, live zoom/pan/fit and deferred raster refinement. The separate manual screenshot case has machine-specific paths and writes into another ticket, so it was outside this acceptance run. The same-cut digest check now covers 17 verified source owners, all matching live bytes (`20261228T201442314Z-88175-s9ad2r`). See [renderer integration recovery](icon-renderer-recovery.md).
+
+The bounded native fleet watcher ended without finding simultaneous genuine cut freshness and positive worker width (`20261228T200136271Z-47507-1qbop3`, exit 2). It dispatched no job. The sole canonical local Release still waits for its first memory reservation. The GitHub Pages working tree remains untouched.
+
+### 2026-12-28 20:22 UTC
+
+The machine-specific screenshot test was replaced with a file-free Chromium rendering check. It resolves the shared stylesheet from the test module, waits for the image to decode, and verifies frame and image geometry, the ellipse and opaque modes, and rendering progress in English and German. The full scoped suite now passes all nine tests (`20261228T202114386Z-6413-yxj8ch`). The interaction cases run in jsdom. The Chromium case evaluates layout and progress using rendered fixture markup. The local Release remains queued on initial memory admission and the Pages checkout has received no build output.
+
+### 2026-12-28 20:39 UTC
+
+Canonical run `20261228T182230921Z-96366-iaw67c` was admitted after 7,802 seconds with 2,375 MiB. It captured 232,512 files as `sha256:c0c946e3f0febd91e4610c66b209b193c04ac714e68a2ecd5485bb60383fdc7e`. The pinned door passed Cargo-manifest preflight. The graph service failed to start, exhausted three retry launches and exited 1 before graph planning or compilation. The failed host log `host-5b2e90005bb3.log` reports only that the requested seal is no longer retained. A different host continues serving live work. No unrelated host was drained or stopped. See [seal diagnostics](graph-host-seal-failure-audit.md).
+
+The captured source passed the exact renderer suite (9/9, `20261228T203657805Z-54173-e9k4zm`) including the newly portable Chromium case. Its host-ports owner had advanced to the authenticated full peer version. The verified revision keeps the absolute shot-frame placement and was exercised by the captured-source suite. Both the captured and live Bun workspaces now include the concurrently restored PointPlot package, with consistent manifests, workspace records and package links for all 135 workspaces. Pinned Bun accepted the captured frozen-lock offline dry run. The generalized roster check passed both roots (`20261228T203906473Z-63854-njcre3`, `20261228T203906473Z-63855-jfqib6`).
+
+The captured import scan found one generated Async type-only edge and one World3dHost test-only context-menu ownership fixture (`20261228T203410103Z-43797-545zq0`). No missing runtime import was detected. The test fixture is being recovered in live source without changing the retained cut. A supported explicit tool promotion is running under normal admission (`20261228T203738387Z-57523-wkfuvl`), ahead of a new exact-cut retry.
+
+### 2026-12-28 20:51 UTC
+
+New canonical retry `20261228T204832329Z-85378-3iulz3` is queued with `--source=snapshot --snapshot=sha256:c0c946e3f0febd91e4610c66b209b193c04ac714e68a2ecd5485bb60383fdc7e`. The command's standard output confirms immutable source execution. It awaits its own initial reservation and has not run the graph or compiler. The previous request has ended.
+
+An independent tooling publication advanced the current group to `b6680ee4205daa1da3f9e07d8bdcf3c50bab0cdab752d707fc723bf05dba2453`. Repo's read-only usability check accepted the published group (`20261228T205007576Z-10359-orap1c`). The redundant standalone promotion request `20261228T203738387Z-57523-wkfuvl` was cancelled while it still waited for memory. The actual Release stayed queued. See [seal diagnostics](graph-host-seal-failure-audit.md).
+
+The remaining World3dHost menu-key fixture was recovered exclusively in live source from authenticated g1-m21. The peer consumer matches the captured consumer. All 13 scoped ownership and keyboard tests passed (`20261228T204109331Z-72725-vb56pt`). It is a test-only fixture. The retained Release source was left immutable. See [menu fixture recovery](MENU-KEY-FIXTURE-RECOVERY.md).
+
+### 2026-12-28 21:02 UTC
+
+Retry `20261228T204832329Z-85378-3iulz3` received 2,450 MiB, reused the exact `c0c946e3f0fe` source with 232,512 files, and resolved all 5,323 tooling imports. It connected to the graph service and entered target planning. The earlier graph seal refusal did not recur at startup. No compile receipt, browser artifact, final acceptance, or Pages write has been observed yet.
+
+### 2026-12-28 21:09 UTC
+
+Repo host status identified `b6680ee4205d` as the running implementation for the retry's new graph service (`20261228T210509581Z-64759-9jd4jw`, host log `host-2227dd770bce.log`). Its planner bootstrap is still waiting for a separate 1,536 MiB reservation (`20261228T210726328Z-71598-tkwt0t`). Source reuse and host handoff succeeded. Target planning has not returned, and compilation and Pages staging remain pending.

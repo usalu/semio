@@ -1,0 +1,7 @@
+{
+  "file": "Lifecycle.xlsx",
+  "initial": [{"name":"Alpha","cells":[{"ref":"A1","value":"alpha kept"}]},{"name":"Beta","cells":[{"ref":"A1","value":"beta restored"}]}],
+  "add":"Gamma", "rename":"Delta", "remove":"Beta", "movePosition":1,
+  "orders":{"initial":["Alpha","Beta"],"add":["Alpha","Beta","Gamma"],"rename":["Alpha","Beta","Delta"],"move":["Delta","Alpha","Beta"],"remove":["Delta","Alpha"],"undo":["Delta","Alpha","Beta"]},
+  "locales":{"en":{"menu":"Actions","add":"Add Worksheet","rename":"Rename Worksheet","move":"Move Worksheet","remove":"Remove Worksheet","navigatorRename":"Rename worksheet"},"de":{"menu":"Aktionen","add":"Arbeitsblatt hinzufügen","rename":"Arbeitsblatt umbenennen","move":"Arbeitsblatt verschieben","remove":"Arbeitsblatt entfernen","navigatorRename":"Arbeitsblatt umbenennen"}}
+}

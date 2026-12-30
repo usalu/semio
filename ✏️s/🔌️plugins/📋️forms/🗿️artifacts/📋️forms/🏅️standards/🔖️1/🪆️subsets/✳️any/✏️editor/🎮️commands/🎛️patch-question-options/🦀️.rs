@@ -26,7 +26,8 @@ pub fn handle(payload: &PatchQuestionOptions, doc: &ArtifactView<'_, FormsSnapsh
     for id in &payload.question_ids {
         if !seen.insert(id) { continue; }
         let location = locate_question(doc.snapshot, id).ok_or_else(|| forms_fault("forms.choice.missing-question"))?;
-        if !location.question.options.iter().flatten().any(|option| option.value == payload.option_value) { return Err(forms_fault("forms.choice.missing-option")); }
+        let choices = if matches!(payload.field.as_str(), "rowUp" | "rowDown") { &location.question.rows } else { &location.question.options };
+        if !choices.iter().flatten().any(|option| option.value == payload.option_value) { return Err(forms_fault("forms.choice.missing-option")); }
         let next = patch_choice(&location.question, &payload.option_value, &payload.field, &raw_value).map_err(|error| forms_fault(format!("forms.choice.{error}")))?;
         operations.extend(question_edit_mutations(&location.step_id, &location.question, &next));
         if let Some(name) = raw_value.as_str().filter(|name| payload.field == "value" && *name != payload.option_value) {

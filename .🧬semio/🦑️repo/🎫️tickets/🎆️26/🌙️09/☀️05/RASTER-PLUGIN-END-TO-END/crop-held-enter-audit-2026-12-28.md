@@ -1,0 +1,12 @@
+# Crop Enter while a pointer is held
+
+In `🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx`, `down` holds the pointer gesture and `move` updates the local crop, but `keyDown` calls `commit()` on Enter without testing `gesture.current`. `commit()` sends `cropCanvas` immediately with the current rectangle; it does not end the pointer gesture. Thus pressing Enter during a crop drag can crop at an intermediate rectangle (including the original full canvas if pressed before the first move), while subsequent pointer movement still changes the preview. The same shared Enter path can commit a free-transform preview while its handle is held. This is source-derived, not yet exercised in a mounted run. The existing crop cancellation test checks Escape and only presses Enter after pointer release; the pointer-owner cases cover unrelated pointers, not held keyboard commit.
+
+A small mounted case can reuse `🔄️transform/🧪️tests/⎋️crop-cancel/🔣️.json`: press, move to the first point, press Enter, move to a distinct second point, release, then press Enter. Require no command while held and exactly one `cropCanvas` after release for the final rectangle. Compute the screen-to-world points independently with gl-matrix and use the explicit expected rectangle in a neutral fixture. Exercise both Enter before any move and after a move; verify Escape still cancels and ordinary post-release Enter commits. Add a free-transform control if feasible and verify modified shell shortcuts still propagate. No product or test changes were made.
+
+
+## Fix and mounted evidence
+
+The new neutral fixture mounts the actual Crop and Free Transform surfaces. Before the fix, Enter submitted the full or intermediate crop and the held free transform: three failures (`20261228T174418301Z-18002-ioqb8q`). The keyboard commit branch now consumes Enter without committing while its pointer is held; ordinary Enter after release, Escape cancellation and modified shell shortcut propagation remain. The crop final rectangle is independently checked with gl-matrix vector subtraction. The focused set includes existing crop cancellation, pointer ownership and late refusal.
+
+Live passed 16/16 (`20261228T174459360Z-20603-swjmxr`); the exact one-line change and fixture were mirrored to B, whose same set passed 16/16 (`20261228T174535736Z-21536-kbzknp`). Production: `✍️editing/🔄️transform/🟦️.tsx`; tests `🔄️transform/🧪️tests/⌨️held-commit/{🔣️.json,🟦️.tsx}`; configs `transform-held-commit.vitest.config.ts`, `transform-held-commit-b.vitest.config.ts`. No browser or bundle build was run.

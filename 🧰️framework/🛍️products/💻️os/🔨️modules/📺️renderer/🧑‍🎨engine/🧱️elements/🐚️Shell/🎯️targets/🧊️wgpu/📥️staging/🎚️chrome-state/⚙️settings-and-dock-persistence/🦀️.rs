@@ -13,12 +13,10 @@ impl ChromeState {
     }
 
     //#region 🧭️PanelAnchorAccessors
-    /// 📱️ Below React's `UI_MOBILE_MEDIA_QUERY` breakpoint (`max-width: 767px`, the same
-    /// `dock::MODE_DOCK_MOBILE_MAX_WIDTH_PX` the window dock reads) the eight anchors do not paint at
-    /// all: one mobile panel carries every tab instead. Read off the LOGICAL viewport width W1g
-    /// established, never the physical one.
+    /// 📱️ On a phone viewport (React's `UI_MOBILE_MEDIA_QUERY`, the same rule the window dock reads) the eight anchors do not paint
+    /// at all: one mobile panel carries every tab instead. Read off the LOGICAL viewport, never the physical one.
     pub fn mobile_panel_active(&self) -> bool {
-        self.screen_w <= semio_renderer_wgpu_dock::MODE_DOCK_MOBILE_MAX_WIDTH_PX
+        semio_renderer_wgpu_dock::mode_dock_device_for_viewport(self.screen_w, self.screen_h) == "mobile"
     }
     //#endregion 🧭️PanelAnchorAccessors
 }

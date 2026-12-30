@@ -1,0 +1,9 @@
+# Checked revision through Save and Continue
+
+The static replacement gate previously compared the program instance and document ID. A committed edit in that same document could change its saved revision while the prompt was open or while the archive was being prepared. The real gate and captured-owner tests reproduced approval under those conditions in red run `20261228T152909759Z-76169-f8achd`.
+
+The captured owner now includes the saved base revision. Save and Continue refuse a changed revision while the gate is active. The direct-actor save additionally requests the checked archive snapshot and requires its reported revision to equal the capture before staging the portable archive. Immediately before offering the download, the existing handoff rechecks the exact owner and revision. The non-direct path uses the same captured-revision checks around its existing archive read. Normal Export Document continues to use the archive-only API.
+
+The combined captured-owner, signed-page transport and actor snapshot-reader suite passed 33 tests and 83 assertions in live `20261228T153137946Z-79990-n5c62d` and the private successor source `20261228T153137948Z-79989-g8sp0m`. SQLite independently checked allowable delivery, and the worker tests used real wire encoding and Buffer as the byte oracle. Exact malformed owned replies also settle immediately. See [malformed replies](signed-archive-malformed-replies-2026-12-28.md).
+
+These checks protect the gate and archive handoff against observed revision changes. A later standalone replacement still needs an authoritative admission and terminal-settlement fence through session publication. The committed base revision is not proof that all in-flight actor work has finished. The [publication seam](static-supersede-publication-seam-2026-12-28.md) records that remaining boundary. No packed actor/browser rerun or Pages restaging was performed.

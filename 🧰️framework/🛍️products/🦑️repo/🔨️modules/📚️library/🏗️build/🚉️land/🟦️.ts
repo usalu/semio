@@ -1,6 +1,6 @@
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {appendFileSync,closeSync,existsSync,fsyncSync,mkdirSync,mkdtempSync,fstatSync,openSync,readFileSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from "node:fs";
+import {appendFileSync,closeSync,existsSync,fsyncSync,mkdirSync,mkdtempSync,fstatSync,openSync,readSync,readdirSync,renameSync,rmSync,statSync,writeFileSync,writeSync} from "node:fs";
 import {homedir,tmpdir} from "node:os";
 import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
@@ -8,6 +8,9 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {importKeysV1} from "../🔬️typecheck/🟦️.ts";
 import {refuseLandV1,type LandLanguageV1} from "./📖️texts/🟦️.ts";
+import {landLiveBytesV1,landLiveTextV1} from "./📖️live-read/🟦️.ts";
+import {landRepeatedKeysV1} from "./🔑️repeated-keys/🟦️.ts";
+import {damagedNameV1,escapedNameV1} from "../../../🤝️shared-worktree/🚧️boundary/🧨️damaged-name/🟦️.ts";
 import {checkoutShortParentV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
 
 /** 📐️ The closed policy of `repo land`: areas and cadence classes, lock protocol, overlay roots, gates and limits.
@@ -15,21 +18,25 @@ import {checkoutShortParentV1} from "../../../../../../🔨️modules/🏃️pro
 type LandWithheldV1=Omit<(typeof policy.overlay.withheld)[number],"neededBy">&{neededBy:string[]};
 export type LandPolicyV1=Readonly<Omit<typeof policy,"overlay">&{overlay:Omit<typeof policy.overlay,"withheld">&{withheld:LandWithheldV1[]}}>;
 /** 📝️ The closed arguments of `repo land`. */
-export type LandOptionsV1=Readonly<{words:readonly string[];json:boolean;dryRun:boolean;outage:boolean;rebase:boolean;noWait:boolean;bench:boolean;list:boolean;hold:boolean;awaitRelease:boolean;lane:string|undefined;title:string|undefined;wave:string|undefined;language:LandLanguageV1|undefined}>;
+export type LandOptionsV1=Readonly<{words:readonly string[];json:boolean;dryRun:boolean;outage:boolean;rebase:boolean;resolveAddedLines:boolean;noWait:boolean;bench:boolean;list:boolean;hold:boolean;awaitRelease:boolean;lane:string|undefined;title:string|undefined;wave:string|undefined;reason:string|undefined;language:LandLanguageV1|undefined}>;
 /** 🗂️ A staged changeset on disk: the base hash of every path when it was staged, the paths staged for deletion (`null` base = a new file) and the ids of the stages of the same batch it needs landed before it (`after`). */
-export type LandStageV1=Readonly<{version:1;id:string;lane:string;title:string;bases:Readonly<Record<string,string|null>>;deletes:readonly string[];after?:readonly string[]}>;
+export type LandStageV1=Readonly<{version:1;id:string;lane:string;title:string;bases:Readonly<Record<string,string|null>>;deletes:readonly string[];after?:readonly string[];takesBack?:readonly Readonly<{path:string;reason:string}>[]}>;
 /** 🧾️ One change: the content hash it was staged against and the one it leaves. */
 export type LandEntryV1=Readonly<{path:string;op:"write"|"delete";base:string|null;after:string|null;area:string}>;
-/** 📦️ A changeset: its entries and the new bytes of every write. */
-export type LandChangesetV1=Readonly<{stage:LandStageV1;entries:readonly LandEntryV1[];bytes:ReadonlyMap<string,Uint8Array>}>;
-/** 🚧️ Why a staged base no longer matches the live tree. */
-export type LandBaseProblemV1=Readonly<{path:string;kind:"stale"|"exists"|"gone"|"deleted-changed";live:string|null}>;
+/** 📦️ A changeset: its entries, the new bytes of every write and, for a path a merge moved onto a newer base, the bytes of that base (`originals`; every other base lies in the stage as `base/<sha256>`). */
+export type LandChangesetV1=Readonly<{stage:LandStageV1;entries:readonly LandEntryV1[];bytes:ReadonlyMap<string,Uint8Array>;originals?:ReadonlyMap<string,Uint8Array>}>;
+/** 🚧️ Why a staged base no longer matches the live tree, or why it cannot be merged: the bytes of the recorded `base` are not in the stage (`original`). */
+export type LandBaseProblemV1=Readonly<{path:string;kind:"stale"|"exists"|"gone"|"deleted-changed"|"original";live:string|null;base?:string;texts?:LandConflictTextsV1}>;
+/** 📑️ The files that hold the three texts of a conflict, absolute: what the stage has, what the live tree has and the base both started from. */
+export type LandConflictTextsV1=Readonly<{stage:string;live:string;base:string}>;
+/** 🧾️ One file a landing merged: when live's other change was made (ISO time) and the landing it came from, `null` when no record names it. */
+export type LandMergedV1=Readonly<{path:string;at:string;from:string|null}>;
 /** 🎯️ The area a path belongs to and its cadence class (`undefined`: lands at any time). */
 export type LandAreaV1=Readonly<{area:string;cadence:"closure"|"fixed"|undefined}>;
 /** 📍️ A rollback point on disk: the entries as landed; the previous bytes sit beside it. */
 export type LandRollbackPointV1=Readonly<{version:1;id:string;lane:string;title:string;atMs:number;entries:readonly LandEntryV1[]}>;
 
-const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--language"] as const,plain=["--json","--dry-run","--outage","--rebase","--no-wait","--bench","--list","--hold","--await-release"] as const;
+const rules=policy as LandPolicyV1,valued=["--lane","--title","--wave","--language","--reason"] as const,plain=["--json","--dry-run","--outage","--no-rebase","--resolve-added-lines","--no-wait","--bench","--list","--hold","--await-release"] as const;
 const posix=(path:string):string=>path.split(sep).join("/");
 const keyOf=(file:string):string=>file.replace(/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u,"");
 
@@ -64,7 +71,7 @@ export function landArgumentsV1(args:readonly string[]):LandOptionsV1{
  const language=values.get("--language");
  if(language!==undefined&&language!=="en"&&language!=="de")throw refuseLandV1("usage","language.unknown",{value:language});
  if(!words.length)throw refuseLandV1("usage","usage");
- return Object.freeze({words:Object.freeze(words),json:flags.has("--json"),dryRun:flags.has("--dry-run"),outage:flags.has("--outage"),rebase:flags.has("--rebase"),noWait:flags.has("--no-wait"),bench:flags.has("--bench"),list:flags.has("--list"),hold:flags.has("--hold"),awaitRelease:flags.has("--await-release"),lane:values.get("--lane"),title:values.get("--title"),wave:values.get("--wave"),language:language as LandLanguageV1|undefined});
+ return Object.freeze({words:Object.freeze(words),json:flags.has("--json"),dryRun:flags.has("--dry-run"),outage:flags.has("--outage"),rebase:!flags.has("--no-rebase"),resolveAddedLines:flags.has("--resolve-added-lines"),noWait:flags.has("--no-wait"),bench:flags.has("--bench"),list:flags.has("--list"),hold:flags.has("--hold"),awaitRelease:flags.has("--await-release"),lane:values.get("--lane"),title:values.get("--title"),wave:values.get("--wave"),reason:values.get("--reason"),language:language as LandLanguageV1|undefined});
 }
 
 /** #️⃣ The SHA-256 of bytes as lowercase hex. */
@@ -115,7 +122,7 @@ export function landCadencePathsV1(paths:readonly string[],limits:LandPolicyV1=r
  return {closure:of("closure"),fixed:of("fixed")};
 }
 
-const readJson=(path:string):unknown=>JSON.parse(readFileSync(path,"utf8"));
+const readJson=(path:string):unknown=>JSON.parse(landLiveTextV1(path));
 const writeAtomic=(path:string,data:string|Uint8Array):void=>{
  mkdirSync(dirname(path),{recursive:true});
  const temporary=path+"."+process.pid+".tmp",handle=openSync(temporary,"w");
@@ -193,7 +200,7 @@ const treeFiles=(directory:string,found:string[]=[],prefix=""):string[]=>{
  return found;
 };
 
-/** 🧱️ Builds the changeset of a stage: every staged file whose content differs from its base is a write, every staged deletion a delete; unchanged files drop out. */
+/** 🧱️ Builds the changeset of a stage: every staged file whose content differs from its base is a write, every staged deletion a delete; unchanged files drop out. A new or changed path with a damaged name is refused, its deletion is not. */
 export function landChangesetV1(directory:string,limits:LandPolicyV1=rules):LandChangesetV1{
  const stage=readLandStageV1(directory),tree=new Set(treeFiles(join(directory,"tree"))),deletes=new Set(stage.deletes),entries:LandEntryV1[]=[],bytes=new Map<string,Uint8Array>();
  let total=0;
@@ -201,9 +208,11 @@ export function landChangesetV1(directory:string,limits:LandPolicyV1=rules):Land
   const area=landAreaOfV1(path,limits).area,base=stage.bases[path]??null;
   if(path.length>limits.limits.maximumPathCharacters||path.split("/").some(segment=>segment===".."||limits.refusedSegments.includes(segment)))throw refuseLandV1("invalid","path.segment",{path});
   if(deletes.has(path)){entries.push({path,op:"delete",base,after:null,area});continue;}
-  if(!tree.has(path)){if(base!==null)throw refuseLandV1("invalid","tracked.missing",{path});continue;}
-  const content=readFileSync(join(directory,"tree",path)),after=landHashV1(content);
+  const sound=():void=>{if(damagedNameV1(path))throw refuseLandV1("invalid","path.damaged",{path:escapedNameV1(path)});};
+  if(!tree.has(path)){sound();if(base!==null)throw refuseLandV1("invalid","tracked.missing",{path});continue;}
+  const content=landLiveBytesV1(join(directory,"tree",path)),after=landHashV1(content);
   if(base!==null&&after===base)continue;
+  sound();
   total+=content.length;entries.push({path,op:"write",base,after,area});bytes.set(path,content);
  }
  if(entries.length>limits.limits.maximumEntries)throw refuseLandV1("invalid","entries.too-many",{maximum:limits.limits.maximumEntries,count:entries.length});
@@ -239,19 +248,121 @@ export function landBaseProblemsV1(root:string,changeset:LandChangesetV1,held:Re
  return Object.freeze(rows);
 }
 
-/** 🔀️ A three-way text merge: the merged bytes and the number of conflicts; `undefined` when no merge tool is available. */
-export type LandMergeV1=(base:Uint8Array,ours:Uint8Array,theirs:Uint8Array)=>Readonly<{merged:Uint8Array;conflicts:number}>|undefined;
+/** 🔀️ A three-way text merge: the merged bytes and the number of conflicts, and `beside` when every conflict is a line added beside a changed line (see `landBesideV1`); `undefined` when no merge tool is available. */
+export type LandMergeV1=(base:Uint8Array,ours:Uint8Array,theirs:Uint8Array)=>Readonly<{merged:Uint8Array;conflicts:number;beside?:Uint8Array;places?:readonly string[]}>|undefined;
 
-/** 🔌️ The default merge: `git merge-file -p` on three scratch files, which reads and writes nothing in any repository. */
+const besideHunk=(kept:readonly string[],base:readonly string[],changed:readonly string[]):readonly string[]|undefined=>{
+ const at=base.map(line=>kept.indexOf(line));
+ if(!base.length||new Set(base).size!==base.length||changed.length!==base.length||kept.length<=base.length)return undefined;
+ if(at.some((index,n)=>index<0||index!==kept.lastIndexOf(base[n]!)||(n>0&&index<=at[n-1]!)))return undefined;
+ if(changed.some(line=>base.includes(line))||kept.some((line,index)=>!at.includes(index)&&changed.includes(line)))return undefined;
+ return kept.map((line,index)=>at.includes(index)?changed[at.indexOf(index)]!:line);
+};
+
+/** 🤝️ Resolves a `--diff3` merge whose conflicts are all of one kind: one side kept every base line in order and only added lines, the other changed exactly those base lines one for one; the changed lines replace the base lines and the added lines stay. Anything else, a repeated base line included, is `undefined`. `marker` is the length of the conflict markers. */
+export function landBesideV1(marked:Uint8Array,marker:number):Uint8Array|undefined{
+ const lines=Buffer.from(marked).toString("latin1").split(/(?<=\n)/u),out:string[]=[],is=(line:string,sign:string):boolean=>line.startsWith(sign.repeat(marker));
+ for(let at=0;at<lines.length;at++){
+  if(!is(lines[at]!,"<")){out.push(lines[at]!);continue;}
+  const sides:[string[],string[],string[]]=[[],[],[]];
+  let side:0|1|2=0;
+  while(++at<lines.length&&!is(lines[at]!,">")){if(is(lines[at]!,"|"))side=1;else if(is(lines[at]!,"="))side=2;else sides[side].push(lines[at]!);}
+  const [ours,base,theirs]=sides,resolved=besideHunk(theirs,base,ours)??besideHunk(ours,base,theirs);
+  if(resolved===undefined||at>=lines.length)return undefined;
+  out.push(...resolved);
+ }
+ return Buffer.from(out.join(""),"latin1");
+}
+
+const MARKER=31;
+
+/** 📍️ The lines of the conflicting places of a `--diff3` merge, all three sides, without the markers. */
+export function landConflictPlacesV1(marked:Uint8Array,marker:number):readonly string[]{
+ const out:string[]=[];
+ let inside=false;
+ for(const line of new TextDecoder().decode(marked).split("\n")){
+  if(line.startsWith("<".repeat(marker)))inside=true;
+  else if(line.startsWith(">".repeat(marker)))inside=false;
+  else if(inside&&!line.startsWith("|".repeat(marker))&&!line.startsWith("=".repeat(marker)))out.push(line);
+ }
+ return out;
+}
+
+const IMPORT_LINE=/^\s*(?:(?:import|export)\b[^;"'()=]*?\bfrom\s*(?:"[^"]*"|'[^']*')\s*;?\s*)+$/u,MEMBER_LINE=/^\s*"(?:[^"\\]|\\.)*"\s*:/u;
+
+/** 🔑️ Every key path of a JSON text (an element of an array counts by its `name` or `id`), `undefined` when the text does not parse or holds a key twice in one object. */
+export function landJsonKeysV1(bytes:Uint8Array):ReadonlySet<string>|undefined{
+ const text=new TextDecoder().decode(bytes);
+ let value:unknown;
+ try{value=JSON.parse(text);}catch{return undefined;}
+ if(landRepeatedKeysV1(text).length)return undefined;
+ const found=new Set<string>(),walk=(node:unknown,path:readonly string[]):void=>{
+  if(Array.isArray(node))for(const inner of node){const row=inner as {name?:unknown;id?:unknown}|null;walk(inner,[...path,String((typeof row==="object"&&row!==null?row.name??row.id:undefined)??null)]);}
+  else if(typeof node==="object"&&node!==null)for(const [key,inner] of Object.entries(node)){found.add(JSON.stringify([...path,key]));walk(inner,[...path,key]);}
+ };
+ walk(value,[]);
+ return found;
+}
+
+/** 🔀️ Whether the order at the conflicting places means nothing, so that lines added beside a changed line may be resolved unasked: in a program only import and export-from lines; in a table the policy names only object members, and the result holds every key of both sides, none twice. */
+export function landUnorderedV1(path:string,places:readonly string[],resolved:Uint8Array,ours:Uint8Array,theirs:Uint8Array,limits:LandPolicyV1=rules):boolean{
+ if(limits.gates.scriptExtensions.some(extension=>path.endsWith(extension)))return places.every(line=>IMPORT_LINE.test(line.replace(/\r$/u,"")));
+ if(!limits.merge.tables.some(table=>new Bun.Glob(table).match(path))||!places.every(line=>MEMBER_LINE.test(line)))return false;
+ const found=landJsonKeysV1(resolved),mine=landJsonKeysV1(ours),live=landJsonKeysV1(theirs);
+ if(!found||!mine||!live)return false;
+ const both=new Set([...mine,...live]);
+ return found.size===both.size&&[...both].every(key=>found.has(key));
+}
+
+/** 🕵️ When the live tree got the bytes `hash` of `path` and from which landing: a rollback point of `repo land` that left them, else the record of the landing script (`merge.recent`) when the file was not written after it, else the time of the file and no landing. */
+export function landSourceV1(root:string,cacheDirectory:string|undefined,path:string,hash:string,limits:LandPolicyV1=rules):Readonly<{at:string;from:string|null}>{
+ const file=resolve(root,path),written=statSync(file).mtimeMs,folder=cacheDirectory===undefined?undefined:join(cacheDirectory,"rollback");
+ const read=<Value>(source:string):Value|undefined=>{try{return JSON.parse(landLiveTextV1(source)) as Value;}catch{return undefined;}};
+ const points=folder!==undefined&&existsSync(folder)?readdirSync(folder).flatMap(name=>{const point=read<LandRollbackPointV1>(join(folder,name,"rollback.json"));return point?.entries?.some(entry=>entry.path===path&&entry.after===hash)?[point]:[];}):[];
+ const point=points.sort((left,right)=>right.atMs-left.atMs)[0];
+ if(point)return {at:new Date(point.atMs).toISOString(),from:point.id};
+ const row=read<Record<string,{at?:unknown;stage?:unknown}>>(resolve(root,limits.merge.recent))?.[path];
+ if(row&&typeof row.at==="number"&&typeof row.stage==="string"&&written<=row.at*1000+2000)return {at:new Date(row.at*1000).toISOString(),from:row.stage};
+ return {at:new Date(written).toISOString(),from:null};
+}
+
+/** 🔌️ The default merge: `git merge-file -p` on three scratch files, which reads and writes nothing in any repository. A conflicting merge is read a second time with `--diff3` for `landBesideV1`; three files without a final newline get one for that reading, files that disagree about it are not resolved. */
 export const landMergeGitV1:LandMergeV1=(base,ours,theirs)=>{
  const directory=mkdtempSync(join(tmpdir(),"semio-land-merge-"));
+ const inputs=[["ours",ours],["base",base],["theirs",theirs]] as const,names=inputs.map(([name])=>join(directory,name));
+ const merge=(tail:string,flags:readonly string[])=>{
+  inputs.forEach(([,bytes],index)=>writeFileSync(names[index]!,Buffer.concat([bytes,Buffer.from(tail)])));
+  const run=spawnSync("git",["merge-file","-p",...flags,"--",...names],{encoding:"buffer",windowsHide:true});
+  return run.error||run.status===null||run.status<0||run.status>127?undefined:{merged:new Uint8Array(run.stdout),conflicts:run.status};
+ };
  try{
-  for(const [name,bytes] of [["ours",ours],["base",base],["theirs",theirs]] as const)writeFileSync(join(directory,name),bytes);
-  const run=spawnSync("git",["merge-file","-p","--",join(directory,"ours"),join(directory,"base"),join(directory,"theirs")],{encoding:"buffer",windowsHide:true});
-  if(run.error||run.status===null||run.status<0||run.status>127)return undefined;
-  return {merged:new Uint8Array(run.stdout),conflicts:run.status};
+  const plain=merge("",[]);
+  if(plain===undefined||plain.conflicts===0)return plain;
+  const open=inputs.filter(([,bytes])=>bytes.at(-1)!==10).length;
+  if(open!==0&&open!==inputs.length)return plain;
+  const tail=open===0?"":Buffer.from(ours).includes("\r\n")?"\r\n":"\n",marked=merge(tail,["--diff3",`--marker-size=${MARKER}`]),resolved=marked&&landBesideV1(marked.merged,MARKER);
+  return resolved===undefined?plain:{...plain,beside:resolved.subarray(0,resolved.length-tail.length),places:landConflictPlacesV1(marked!.merged,MARKER)};
  }finally{rmSync(directory,{recursive:true,force:true});}
 };
+
+/** 🧾️ Whether a file named `.json` holds JSON in which no object names a key twice. */
+const parsesAsNamed=(path:string,bytes:Uint8Array):boolean=>{
+ if(!path.endsWith(".json"))return true;
+ try{const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);JSON.parse(text);return landRepeatedKeysV1(text).length===0;}catch{return false;}
+};
+
+/** 🗄️ The bytes of the base an entry was staged against: what a merge of this run left in the changeset, else `base/<sha256>` of the stage; `undefined` when neither has that digest. */
+function originalOf(directory:string,changeset:LandChangesetV1,entry:LandEntryV1):Uint8Array|undefined{
+ const file=join(directory,"base",entry.base!),held=changeset.originals?.get(entry.path);
+ if(held!==undefined&&landHashV1(held)===entry.base)return held;
+ const bytes=existsSync(file)?landLiveBytesV1(file):undefined;
+ return bytes!==undefined&&landHashV1(bytes)===entry.base?bytes:undefined;
+}
+
+/** 🕳️ Every staged path with a base whose original bytes are not in the stage: such a path cannot be merged, whatever the live tree does. */
+export function landMissingOriginalsV1(directory:string,changeset:LandChangesetV1):readonly LandBaseProblemV1[]{
+ return Object.freeze(changeset.entries.filter(entry=>entry.base!==null&&originalOf(directory,changeset,entry)===undefined).map(entry=>({path:entry.path,kind:"original" as const,live:null,base:entry.base!})));
+}
 
 /** 🔎️ Where a three-way merge conflicts: the first conflicting hunk (1-based line of its opening marker, and how many staged and live lines it holds) and how many hunks conflict. */
 export type LandHunkV1=Readonly<{line:number;staged:number;live:number;count:number}>;
@@ -277,20 +388,36 @@ export function landPresentV1(changeset:LandChangesetV1,problems:readonly LandBa
  return {changeset:Object.freeze({stage:changeset.stage,entries:Object.freeze([...entries.values()]),bytes}),present:same.map(problem=>problem.path),remaining:problems.filter(problem=>!same.includes(problem))};
 }
 
-/** 🔁️ Rebases moved writes onto the live version by a three-way merge of (their base, our staged content, the live content); a new file of a chain (the stage names predecessors in `after`) that differs from the live file merges against an empty base; what merges cleanly gets the live hash as its new base, the rest stays a problem and a conflict names its first hunk. A path in `held` (what the earlier stages of a chain leave) is merged onto those bytes instead of the live file. */
-export function landRebaseV1(root:string,directory:string,changeset:LandChangesetV1,problems:readonly LandBaseProblemV1[],merge:LandMergeV1=landMergeGitV1,held:ReadonlyMap<string,Uint8Array|null>=new Map()):Readonly<{changeset:LandChangesetV1;merged:readonly string[];remaining:readonly LandBaseProblemV1[];unavailable:boolean;hunks:ReadonlyMap<string,LandHunkV1>}>{
- const entries=new Map(changeset.entries.map(entry=>[entry.path,entry])),bytes=new Map(changeset.bytes),merged:string[]=[],remaining:LandBaseProblemV1[]=[],hunks=new Map<string,LandHunkV1>(),chained=(changeset.stage.after??[]).length>0;
+/** 🔁️ Rebases moved writes onto the live version by a three-way merge of (their base, our staged content, the live content); a new file of a chain (the stage names predecessors in `after`) that differs from the live file merges against an empty base; what merges cleanly, or conflicts only by lines added beside a changed line (`beside`; a `.json` result has to parse), gets the live hash as its new base, the rest stays a problem and a conflict names its first hunk; a stale file whose original is not in the stage is an `original` problem. A path in `held` (what the earlier stages of a chain leave) is merged onto those bytes instead of the live file. */
+export function landRebaseV1(root:string,directory:string,changeset:LandChangesetV1,problems:readonly LandBaseProblemV1[],merge:LandMergeV1=landMergeGitV1,held:ReadonlyMap<string,Uint8Array|null>=new Map(),merging:Readonly<{asked?:boolean;keep?:string;limits?:LandPolicyV1}>={}):Readonly<{changeset:LandChangesetV1;merged:readonly string[];beside:readonly string[];remaining:readonly LandBaseProblemV1[];unavailable:boolean;hunks:ReadonlyMap<string,LandHunkV1>}>{
+ const entries=new Map(changeset.entries.map(entry=>[entry.path,entry])),bytes=new Map(changeset.bytes),originals=new Map(changeset.originals),merged:string[]=[],beside:string[]=[],remaining:LandBaseProblemV1[]=[],hunks=new Map<string,LandHunkV1>(),chained=(changeset.stage.after??[]).length>0;
  let unavailable=false;
+ const holds=(file:string,content:Uint8Array):string=>{
+  if(existsSync(file)&&landHashV1(landLiveBytesV1(file))===landHashV1(content))return resolve(file);
+  const copy=resolve(merging.keep??join(tmpdir(),"semio-land-conflicts"),landHashV1(content));
+  writeAtomic(copy,content);
+  return copy;
+ };
  for(const problem of problems){
-  const entry=entries.get(problem.path)!,fresh=problem.kind==="exists"&&chained,known=entry.base!==null&&existsSync(join(directory,"base",entry.base));
-  if(!(problem.kind==="stale"||fresh)||entry.op!=="write"||problem.live===null||!(fresh||known)){remaining.push(problem);continue;}
-  const result=merge(fresh?new Uint8Array():readFileSync(join(directory,"base",entry.base!)),bytes.get(entry.path)!,held.get(entry.path)??landReadLiveBytesV1(resolve(root,entry.path))!);
+  const entry=entries.get(problem.path)!,fresh=problem.kind==="exists"&&chained;
+  if(!(problem.kind==="stale"||fresh)||entry.op!=="write"||problem.live===null){remaining.push(problem);continue;}
+  const original=fresh?new Uint8Array():originalOf(directory,changeset,entry);
+  if(original===undefined){remaining.push({...problem,kind:"original",base:entry.base!});continue;}
+  const theirs=held.get(entry.path)??landReadLiveBytesV1(resolve(root,entry.path))!,result=merge(original,bytes.get(entry.path)!,theirs);
   if(result===undefined){unavailable=true;remaining.push(problem);continue;}
-  if(result.conflicts>0){remaining.push(problem);hunks.set(problem.path,landHunkV1(result.merged));continue;}
-  const after=landHashV1(result.merged);
-  entries.set(entry.path,{...entry,base:problem.live,after});bytes.set(entry.path,result.merged);merged.push(entry.path);
+  let content=result.merged;
+  if(result.conflicts>0){
+   const ours=bytes.get(entry.path)!;
+   if(result.beside===undefined||!parsesAsNamed(entry.path,result.beside)||!(merging.asked||landUnorderedV1(entry.path,result.places??[],result.beside,ours,theirs,merging.limits))){
+    remaining.push({...problem,texts:{stage:holds(join(directory,"tree",entry.path),ours),live:holds(resolve(root,entry.path),theirs),base:holds(join(directory,"base",entry.base??landHashV1(original)),original)}});hunks.set(problem.path,landHunkV1(result.merged));continue;
+   }
+   content=result.beside;beside.push(entry.path);
+  }else if(!parsesAsNamed(entry.path,content)&&parsesAsNamed(entry.path,bytes.get(entry.path)!)&&parsesAsNamed(entry.path,theirs)){
+   remaining.push({...problem,texts:{stage:holds(join(directory,"tree",entry.path),bytes.get(entry.path)!),live:holds(resolve(root,entry.path),theirs),base:holds(join(directory,"base",entry.base??landHashV1(original)),original)}});continue;
+  }
+  entries.set(entry.path,{...entry,base:problem.live,after:landHashV1(content)});bytes.set(entry.path,content);originals.set(entry.path,theirs);merged.push(entry.path);
  }
- return {changeset:Object.freeze({stage:changeset.stage,entries:Object.freeze([...entries.values()]),bytes}),merged,remaining,unavailable,hunks};
+ return {changeset:Object.freeze({stage:changeset.stage,entries:Object.freeze([...entries.values()]),bytes,originals}),merged,beside,remaining,unavailable,hunks};
 }
 
 /** 🧮️ The order the files are renamed in: new files first (nothing imports them yet), then rewritten files with every imported file before its importer, deletions last (their importers were rewritten before). */
@@ -312,7 +439,7 @@ export function landApplyOrderV1(changeset:LandChangesetV1):readonly LandEntryV1
 
 /** 🔢️ The generation counter of an area: odd while a landing writes its files, even otherwise; a reader that needs one consistent view reads it before and after and retries unless both reads are equal and even. */
 export function landGenerationV1(lockRoot:string,area:string,limits:LandPolicyV1=rules):number{
- try{return Number(readFileSync(join(lockRoot,limits.locks.generationPrefix+area),"utf8").trim())||0;}catch{return 0;}
+ try{return Number(landLiveTextV1(join(lockRoot,limits.locks.generationPrefix+area)).trim())||0;}catch{return 0;}
 }
 const bumpGeneration=(lockRoot:string,area:string,limits:LandPolicyV1):void=>writeAtomic(join(lockRoot,limits.locks.generationPrefix+area),String(landGenerationV1(lockRoot,area,limits)+1));
 
@@ -360,7 +487,7 @@ export type LandVerifyProblemV1=Readonly<{path:string;kind:"unreadable"|"diverge
 const waitSync=(milliseconds:number):void=>{if(milliseconds>0)Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds);};
 
 const observe=(root:string,path:string):string=>{
- try{const file=resolve(root,path),info=statSync(file),bytes=readFileSync(file);return `${landHashV1(bytes).slice(0,12)} ${bytes.length} B, inode ${info.ino}, mtime ${info.mtime.toISOString()}, read ${new Date().toISOString()}`;}catch(error){return String((error as NodeJS.ErrnoException).code??(error as Error).message);}
+ try{const file=resolve(root,path),info=statSync(file),bytes=landLiveBytesV1(file);return `${landHashV1(bytes).slice(0,12)} ${bytes.length} B, inode ${info.ino}, mtime ${info.mtime.toISOString()}, read ${new Date().toISOString()}`;}catch(error){return String((error as NodeJS.ErrnoException).code??(error as Error).message);}
 };
 /** 🔁️ Reads a landed changeset back while the landing locks are held and names every entry that is not confirmed. A read error or other bytes are read again `verify.attempts` times (the replica and the fleet touch the live tree at any moment, and an unreadable file is not a changed file); bytes that differ at the end still count as landed when the three-way merge of the bytes before the landing, the landed bytes and the live bytes has no conflict and equals the live bytes, which is exactly an edit of someone else in other hunks on top of the landing.
  * @see ./🧪️tests/🟦️.ts */
@@ -393,7 +520,7 @@ export function landVerifyRefusalV1(problems:readonly LandVerifyProblemV1[]):Ret
 }
 
 /** 📚️ The bytes a path held before the landing, read from the rollback point `id`; `null` when the path did not exist. */
-export const landRollbackBeforeV1=(cacheDirectory:string,id:string)=>(path:string):Uint8Array|null=>{const file=join(cacheDirectory,"rollback",id,"before",path);return existsSync(file)?readFileSync(file):null;};
+export const landRollbackBeforeV1=(cacheDirectory:string,id:string)=>(path:string):Uint8Array|null=>{const file=join(cacheDirectory,"rollback",id,"before",path);return existsSync(file)?landLiveBytesV1(file):null;};
 
 /** 📍️ Records the rollback point of a changeset before it is applied: the manifest and the previous bytes of every path that exists. */
 export function landRecordRollbackV1(root:string,changeset:LandChangesetV1,cacheDirectory:string,atMs:number):string{
@@ -414,7 +541,7 @@ export function landRollbackChangesetV1(root:string,cacheDirectory:string,id:str
  for(const entry of point.entries){
   if(liveHash(root,entry.path)!==entry.after)throw refuseLandV1("stale","rollback.diverged",{path:entry.path});
   const before=join(directory,"before",entry.path);
-  if(existsSync(before)){const content=readFileSync(before);entries.push({path:entry.path,op:"write",base:entry.after,after:landHashV1(content),area:entry.area});bytes.set(entry.path,content);}
+  if(existsSync(before)){const content=landLiveBytesV1(before);entries.push({path:entry.path,op:"write",base:entry.after,after:landHashV1(content),area:entry.area});bytes.set(entry.path,content);}
   else entries.push({path:entry.path,op:"delete",base:entry.after,after:null,area:entry.area});
  }
  return Object.freeze({stage:{version:1,id:"rollback-"+id.slice(0,50),lane:point.lane,title:"Rollback of "+point.title,bases:{},deletes:[]},entries:Object.freeze(entries),bytes});
@@ -436,7 +563,7 @@ export async function landLockV1(lockRoot:string,areas:readonly string[],owner:s
     catch(error){
      if((error as NodeJS.ErrnoException).code!=="EEXIST")throw error;
      let holder="?",age=0;
-     try{holder=readFileSync(join(directory(area),limits.locks.ownerFile),"utf8").trim();age=now()-statSync(directory(area)).mtimeMs;}catch{}
+     try{holder=landLiveTextV1(join(directory(area),limits.locks.ownerFile)).trim();age=now()-statSync(directory(area)).mtimeMs;}catch{}
      if(age>limits.locks.staleMinutes*60000)throw refuseLandV1("stale","lock.stale",{area,owner:holder,minutes:limits.locks.staleMinutes});
      if(!queued){appendFileSync(join(lockRoot,limits.locks.queuePrefix+area),owner+" "+new Date(now()).toTimeString().slice(0,8)+" waiting for "+holder+"\n");queued=true;}
      if(now()-begin>=limits.locks.waitMilliseconds)throw refuseLandV1("refused","lock.busy",{area,owner:holder});
@@ -451,9 +578,9 @@ export async function landLockV1(lockRoot:string,areas:readonly string[],owner:s
 }
 
 /** 🗒️ Appends the landing entry to the landings file (append-only, never a rewrite). */
-export function landAppendLandingV1(root:string,wave:string,changeset:LandChangesetV1,summary:Readonly<{rollback:string;areas:readonly string[];gates:readonly string[];heldMilliseconds:number;atMs:number}>,limits:LandPolicyV1=rules):string{
+export function landAppendLandingV1(root:string,wave:string,changeset:LandChangesetV1,summary:Readonly<{rollback:string;areas:readonly string[];gates:readonly string[];heldMilliseconds:number;atMs:number;note?:string}>,limits:LandPolicyV1=rules):string{
  const file=resolve(root,limits.locks.root,limits.landings.file),stamp=new Date(summary.atMs),time=String(stamp.getHours()).padStart(2,"0")+":"+String(stamp.getMinutes()).padStart(2,"0"),paths=changeset.entries.map(entry=>(entry.op==="delete"?"-":entry.base===null?"+":"~")+entry.path.split("/").slice(-3).join("/"));
- const text=`\n## ${wave} ${changeset.stage.lane}: ${changeset.stage.title||changeset.stage.id}\n- ${time} local, landed by \`repo land\` (id ${changeset.stage.id}); locks ${summary.areas.join(", ")} held ${summary.heldMilliseconds} ms for the atomic apply. Files (${paths.length}; + new, ~ changed, - deleted): ${paths.join(", ")}. Gates: ${summary.gates.join(", ")}. Rollback point \`${summary.rollback}\` (\`repo land rollback ${summary.rollback}\`).\n`;
+ const text=`\n## ${wave} ${changeset.stage.lane}: ${changeset.stage.title||changeset.stage.id}\n- ${time} local, landed by \`repo land\` (id ${changeset.stage.id}); locks ${summary.areas.join(", ")} held ${summary.heldMilliseconds} ms for the atomic apply. Files (${paths.length}; + new, ~ changed, - deleted): ${paths.join(", ")}. Gates: ${summary.gates.join(", ")}. Rollback point \`${summary.rollback}\` (\`repo land rollback ${summary.rollback}\`).${summary.note===undefined?"":" "+summary.note+"."}\n`;
  appendFileSync(file,text);
  return file;
 }

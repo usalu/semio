@@ -1,0 +1,14 @@
+import {resolve} from 'node:path';
+const root=process.cwd(),environment={...process.env,SEMIO_WORKSPACE_ROOT:root};
+const prefix='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/';
+const endpoint=await import(resolve(root,prefix+'🌐️remote-execution/🧭️endpoint/🟦️.ts'));
+const remote=await import(resolve(root,prefix+'🌐️remote-execution/🟦️.ts'));
+const cache=await import(resolve(root,prefix+'🌐️remote-cache/🛰️fleet/🟦️.ts'));
+const context={root,environment};const e=endpoint.resolveRemoteExecutionEndpointV1(context);if(!e)throw Error('no endpoint');
+const scheduler=await endpoint.resolveRemoteExecutionSchedulerV1(context,e.endpoint);if(!scheduler)throw Error('no scheduler');
+const policy=remote.readRemoteExecutionPolicyV1(),token=environment[policy.environment.workerToken];
+const call=cache.remoteCacheFetchV1(environment,{root,base:fetch,audience:'execution',roleOf:()=> 'submit'});
+const response=await call(scheduler.url.replace(/\/+$/u,'')+'/v1/fleet/load',{headers:token?{authorization:'Bearer '+token}:{},signal:AbortSignal.timeout(5000)});
+if(!response.ok)throw Error('load refused');const body=await response.json();
+const allowed=new Set(remote.remoteExecutionSchemaV1?.definitions?.Refusal?.enum??[]);
+console.log(JSON.stringify({version:body.version,cause:body.machines?.[1]?.refusals?.[1]?.cause,causeType:typeof body.machines?.[1]?.refusals?.[1]?.cause,knownEnum:allowed.size}));

@@ -19,6 +19,10 @@ pub enum CanvasGestureKind {
     Pick,
 }
 
+/// ✊️ A picked target and its original world position for one one-shot canvas drag.
+#[derive(Clone, Debug)]
+pub struct CanvasPickDrag { pub action: String, pub ids: Vec<String>, pub from_x: f32, pub from_y: f32, pub pointer_x: f32, pub pointer_y: f32 }
+
 #[derive(Clone, Debug)]
 pub struct CanvasGesture {
     pub pointer_id: ui_render::PointerId,
@@ -35,6 +39,8 @@ pub struct CanvasGesture {
     pub button: i16,
     pub pen: bool,
     pub cancellation_requested: bool,
+    pub pick_modified: bool,
+    pub pick_drag: Option<CanvasPickDrag>,
 }
 
 pub struct CanvasGestureSlots {

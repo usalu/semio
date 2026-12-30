@@ -1,0 +1,149 @@
+{
+ "refusal": "The file could not be read.",
+ "chain": [
+  {
+   "file": "block.zip",
+   "answer": "document",
+   "delivery": "with-reply",
+   "wait": 200,
+   "messages": [
+    "block.zip replaced the content of Block 3D"
+   ]
+  },
+  {
+   "file": "block.zip",
+   "answer": "document",
+   "delivery": "after-settle",
+   "wait": 200,
+   "messages": [
+    "block.zip replaced the content of Block 3D"
+   ]
+  },
+  {
+   "file": "block.json",
+   "answer": "document",
+   "delivery": "with-reply",
+   "wait": 200,
+   "messages": [
+    "block.json replaced the content of Block 3D"
+   ]
+  },
+  {
+   "file": "block.json",
+   "answer": "document",
+   "delivery": "after-settle",
+   "wait": 200,
+   "messages": [
+    "block.json replaced the content of Block 3D"
+   ]
+  },
+  {
+   "file": "block.txt",
+   "answer": "document",
+   "delivery": "with-reply",
+   "wait": 200,
+   "messages": [
+    "block.txt replaced the content of Block 3D"
+   ]
+  },
+  {
+   "file": "block.txt",
+   "answer": "document",
+   "delivery": "after-settle",
+   "wait": 200,
+   "messages": [
+    "block.txt replaced the content of Block 3D"
+   ]
+  },
+  {
+   "file": "broken.zip",
+   "answer": "refusal",
+   "delivery": "with-reply",
+   "wait": 200,
+   "messages": [
+    "The file could not be read."
+   ]
+  },
+  {
+   "file": "broken.zip",
+   "answer": "refusal",
+   "delivery": "after-settle",
+   "wait": 200,
+   "messages": [
+    "The file could not be read."
+   ]
+  },
+  {
+   "file": "block.zip",
+   "answer": "nothing",
+   "delivery": "never",
+   "wait": 5200,
+   "messages": [
+    "import-failed"
+   ]
+  },
+  {
+   "file": "block.zip",
+   "answer": "identical",
+   "delivery": "with-reply",
+   "wait": 200,
+   "messages": [
+    "block.zip is identical to Block 3D. Nothing was changed."
+   ]
+  },
+  {
+   "file": "block.zip",
+   "answer": "identical",
+   "delivery": "after-settle",
+   "wait": 200,
+   "messages": [
+    "block.zip is identical to Block 3D. Nothing was changed."
+   ]
+  },
+  {
+   "file": "block.json",
+   "answer": "identical",
+   "delivery": "with-reply",
+   "wait": 200,
+   "messages": [
+    "block.json is identical to Block 3D. Nothing was changed."
+   ]
+  },
+  {
+   "file": "block.json",
+   "answer": "identical",
+   "delivery": "after-settle",
+   "wait": 200,
+   "messages": [
+    "block.json is identical to Block 3D. Nothing was changed."
+   ]
+  },
+  {
+   "file": "block.txt",
+   "answer": "identical",
+   "delivery": "with-reply",
+   "wait": 200,
+   "messages": [
+    "block.txt is identical to Block 3D. Nothing was changed."
+   ]
+  },
+  {
+   "file": "block.txt",
+   "answer": "identical",
+   "delivery": "after-settle",
+   "wait": 200,
+   "messages": [
+    "block.txt is identical to Block 3D. Nothing was changed."
+   ]
+  }
+ ],
+ "identical": [
+  {
+   "file": "turm.zip",
+   "document": "Baustein",
+   "locale": "de",
+   "message": "turm.zip ist gleich wie Baustein. Es wurde nichts geändert."
+  }
+ ],
+ "topic": "shell.import.identical"
+}

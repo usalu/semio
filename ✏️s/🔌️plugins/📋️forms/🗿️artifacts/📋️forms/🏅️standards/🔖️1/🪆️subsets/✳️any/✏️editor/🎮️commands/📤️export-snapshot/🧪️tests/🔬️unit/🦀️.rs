@@ -62,6 +62,16 @@ fn every_backup_format_reads_back() {
     assert!(export.advance(&ExportSnapshot::default(), &subject).is_err());
 }
 
+/// 🔢️ JSON has one number type, so `120` and `120.0` name the same value.
+fn numbers(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => serde_json::json!(number.as_f64()),
+        serde_json::Value::Array(items) => serde_json::Value::Array(items.into_iter().map(numbers).collect()),
+        serde_json::Value::Object(members) => serde_json::Value::Object(members.into_iter().map(|(key, item)| (key, numbers(item))).collect()),
+        other => other,
+    }
+}
+
 /// 🔮️ The third-party `zip` reader opens the archive and `serde_json` reads the JSON backup.
 #[test]
 fn backups_are_read_by_third_party_readers() {
@@ -76,5 +86,5 @@ fn backups_are_read_by_third_party_readers() {
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🧪️tests/🧫️fixtures/🔬️contract/💾️persistence/🔣️.json")).unwrap();
     assert_eq!(json["responses"], fixture["responses"]);
-    assert_eq!(json["definition"], fixture["definition"]);
+    assert_eq!(numbers(json["definition"].clone()), numbers(fixture["definition"].clone()));
 }

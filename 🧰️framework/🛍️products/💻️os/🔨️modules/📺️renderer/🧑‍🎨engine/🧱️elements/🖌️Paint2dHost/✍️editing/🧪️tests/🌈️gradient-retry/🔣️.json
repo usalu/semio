@@ -1,0 +1,22 @@
+{
+  "oldStops": [
+    {
+      "at": 0,
+      "color": "#ff0000ff"
+    },
+    {
+      "at": 65536,
+      "color": "#0000ffff"
+    }
+  ],
+  "newStops": [
+    {
+      "at": 0,
+      "color": "#00ff00ff"
+    },
+    {
+      "at": 65536,
+      "color": "#ffffffff"
+    }
+  ]
+}

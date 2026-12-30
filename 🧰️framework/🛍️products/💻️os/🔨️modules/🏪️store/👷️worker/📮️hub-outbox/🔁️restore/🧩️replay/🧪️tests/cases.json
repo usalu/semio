@@ -1,0 +1,156 @@
+[
+  {
+    "id": "restores domain, exact, held and one complete atomic edit in arrival order",
+    "rows": [
+      {
+        "id": "d",
+        "kind": "domain"
+      },
+      {
+        "id": "x",
+        "kind": "exact"
+      },
+      {
+        "id": "l",
+        "kind": "held"
+      },
+      {
+        "id": "b",
+        "kind": "exact",
+        "group": "edit",
+        "size": 2,
+        "parts": [
+          [
+            9
+          ]
+        ]
+      },
+      {
+        "id": "a",
+        "kind": "exact",
+        "group": "edit",
+        "size": 2
+      }
+    ],
+    "singles": [
+      "d",
+      "x"
+    ],
+    "held": [
+      "l"
+    ],
+    "groups": [
+      [
+        "b",
+        "a"
+      ]
+    ],
+    "refused": false
+  },
+  {
+    "id": "an incomplete edit leaves an independent valid edit and ordinary row replayable",
+    "rows": [
+      {
+        "id": "bad",
+        "kind": "exact",
+        "group": "partial",
+        "size": 2,
+        "parts": [
+          [
+            3
+          ]
+        ]
+      },
+      {
+        "id": "good",
+        "kind": "exact",
+        "group": "full",
+        "size": 1,
+        "parts": [
+          [
+            5
+          ]
+        ]
+      },
+      {
+        "id": "ordinary",
+        "kind": "domain"
+      }
+    ],
+    "singles": [
+      "ordinary"
+    ],
+    "held": [],
+    "groups": [
+      [
+        "good"
+      ]
+    ],
+    "refused": true
+  },
+  {
+    "id": "conflicting edit sizes and duplicated leaders both refuse their own groups",
+    "rows": [
+      {
+        "id": "a",
+        "kind": "exact",
+        "group": "size",
+        "size": 1,
+        "parts": [
+          [
+            2
+          ]
+        ]
+      },
+      {
+        "id": "b",
+        "kind": "exact",
+        "group": "size",
+        "size": 2
+      },
+      {
+        "id": "c",
+        "kind": "exact",
+        "group": "leaders",
+        "size": 2,
+        "parts": [
+          [
+            3
+          ]
+        ]
+      },
+      {
+        "id": "d",
+        "kind": "exact",
+        "group": "leaders",
+        "size": 2,
+        "parts": [
+          [
+            4
+          ]
+        ]
+      }
+    ],
+    "singles": [],
+    "held": [],
+    "groups": [],
+    "refused": true
+  },
+  {
+    "id": "a decoded row with the wrong identity and a null row never replay",
+    "rows": [
+      {
+        "id": "x",
+        "kind": "wrong"
+      },
+      {
+        "id": "z",
+        "kind": "empty"
+      }
+    ],
+    "singles": [],
+    "held": [],
+    "groups": [],
+    "refused": true
+  }
+]

@@ -12,6 +12,7 @@ import {typedFixtureV1} from "../../../../../🧪️testing/🧾️typed-fixture
 type SetupFixtureV1=Readonly<{classes:readonly Readonly<{name:string;kind:SetupKindV1;host:SetupHostV1;tag:string|null}>[];keys:readonly Readonly<{task:string;inputs:Readonly<Record<string,string>>;kind:SetupKindV1;roots:readonly string[];host:SetupHostV1}>[]}>;
 const fixture=typedFixtureV1<SetupFixtureV1>(fixtureJson,{$ref:"#/definitions/Fixture"},{root:schema,name:"fleet-fetch setup fixture"});
 
+const ample=async()=>({known:true as const,availableBytes:2**50,totalBytes:undefined,freeInodes:null,source:"reader" as const});
 const scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`fleet-setup-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -29,7 +30,7 @@ const machine=(store:string)=>{
  writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store,key:"k"}));
  mkdirSync(join(store,"v1","origins","g1-m01"),{recursive:true});cpSync(join(template,".cache","f","identity","registration.json"),join(store,"v1","origins","g1-m01","fleet-auth.json"));
  const home=join(root,"cargo-home");mkdirSync(join(home,"bin"),{recursive:true});
- return {root,home,context:fleetFetchContextV1({},root,{storeRoot:store,remote:undefined})};
+ return {root,home,context:fleetFetchContextV1({},root,{storeRoot:store,freeSpace:ample,remote:undefined})};
 };
 const spaceOf=(store:string)=>join(store,"v1","fleet","setup");
 const say=(lines:string[])=>(line:string)=>{lines.push(line);};

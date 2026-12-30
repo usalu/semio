@@ -1,0 +1,42 @@
+[
+  {
+    "name": "literal fetch omission",
+    "source": "fetch(endpoint, { credentials: \"omit\", signal });",
+    "valid": true
+  },
+  {
+    "name": "literal omission as final option",
+    "source": "fetch(endpoint, { credentials: 'omit' });",
+    "valid": true
+  },
+  {
+    "name": "ambient credentials included",
+    "source": "fetch(endpoint, { credentials: \"include\" });",
+    "valid": false
+  },
+  {
+    "name": "default mode may send ambient credentials",
+    "source": "fetch(endpoint, { credentials: \"same-origin\" });",
+    "valid": false
+  },
+  {
+    "name": "omission must be a complete value",
+    "source": "fetch(endpoint, { credentials: \"omit\" + mode });",
+    "valid": false
+  },
+  {
+    "name": "singular credential field remains prohibited",
+    "source": "publish({ credential: \"omit\" });",
+    "valid": false
+  },
+  {
+    "name": "case drift is not the standard option",
+    "source": "fetch(endpoint, { Credentials: \"omit\" });",
+    "valid": false
+  },
+  {
+    "name": "omission cannot mask a query carrier",
+    "source": "fetch(endpoint + \"?token=\", { credentials: \"omit\" });",
+    "valid": false
+  }
+]

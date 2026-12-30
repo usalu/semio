@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "⌨️ Keyboard areas: the Tab order both renderers follow.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["areas", "windowStops"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "areas": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["navbar", "panels", "windows", "footer"] } },
+    "windowStops": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "enum": ["frame", "content", "measures", "actions", "search", "projection"] } }
+  }
+}

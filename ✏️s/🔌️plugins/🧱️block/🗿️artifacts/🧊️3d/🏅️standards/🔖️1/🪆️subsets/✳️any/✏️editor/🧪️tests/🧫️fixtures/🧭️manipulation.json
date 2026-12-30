@@ -1,0 +1,932 @@
+{
+ "vortices": [
+  {
+   "id": "v0",
+   "vortexKind": "a",
+   "position": [
+    1,
+    0,
+    0
+   ],
+   "direction": [
+    1,
+    0,
+    0
+   ],
+   "radius": 0.5
+  },
+  {
+   "id": "v1",
+   "vortexKind": "a",
+   "position": [
+    3,
+    0,
+    0
+   ],
+   "direction": [
+    0,
+    0,
+    1
+   ],
+   "radius": 0.25
+  },
+  {
+   "id": "v2",
+   "vortexKind": "a",
+   "position": [
+    0,
+    5,
+    0
+   ],
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "radius": 0.5
+  }
+ ],
+ "edits": [
+  {
+   "name": "a quarter turn about Z turns positions and directions about the centroid",
+   "operation": "rotate",
+   "ids": [
+    "vortex:v0",
+    "vortex:v1"
+   ],
+   "axis": [
+    0,
+    0,
+    2
+   ],
+   "angle": 1.5707963267948966,
+   "expected": [
+    {
+     "id": "v0",
+     "position": [
+      2,
+      -1,
+      0
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.5
+    },
+    {
+     "id": "v1",
+     "position": [
+      2,
+      1,
+      0
+     ],
+     "direction": [
+      0,
+      0,
+      1
+     ],
+     "radius": 0.25
+    },
+    {
+     "id": "v2",
+     "position": [
+      0,
+      5,
+      0
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.5
+    }
+   ]
+  },
+  {
+   "name": "a third of a turn about the space diagonal cycles the axes",
+   "operation": "rotate",
+   "ids": [
+    "vortex:v0",
+    "vortex:v1"
+   ],
+   "axis": [
+    1,
+    1,
+    1
+   ],
+   "angle": 2.0943951023931953,
+   "expected": [
+    {
+     "id": "v0",
+     "position": [
+      2,
+      -1,
+      0
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.5
+    },
+    {
+     "id": "v1",
+     "position": [
+      2,
+      1,
+      0
+     ],
+     "direction": [
+      1,
+      0,
+      0
+     ],
+     "radius": 0.25
+    },
+    {
+     "id": "v2",
+     "position": [
+      0,
+      5,
+      0
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.5
+    }
+   ]
+  },
+  {
+   "name": "no turn changes nothing",
+   "operation": "rotate",
+   "ids": [
+    "vortex:v0",
+    "vortex:v1"
+   ],
+   "axis": [
+    0,
+    0,
+    0
+   ],
+   "angle": 1,
+   "expected": [
+    {
+     "id": "v0",
+     "position": [
+      1,
+      0,
+      0
+     ],
+     "direction": [
+      1,
+      0,
+      0
+     ],
+     "radius": 0.5
+    },
+    {
+     "id": "v1",
+     "position": [
+      3,
+      0,
+      0
+     ],
+     "direction": [
+      0,
+      0,
+      1
+     ],
+     "radius": 0.25
+    },
+    {
+     "id": "v2",
+     "position": [
+      0,
+      5,
+      0
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.5
+    }
+   ]
+  },
+  {
+   "name": "a drop takes the hit point and faces along the normal",
+   "operation": "drop",
+   "ids": [
+    "vortex:v1"
+   ],
+   "position": [
+    0,
+    0,
+    2
+   ],
+   "normal": [
+    0,
+    -5,
+    0
+   ],
+   "expected": [
+    {
+     "id": "v0",
+     "position": [
+      1,
+      0,
+      0
+     ],
+     "direction": [
+      1,
+      0,
+      0
+     ],
+     "radius": 0.5
+    },
+    {
+     "id": "v1",
+     "position": [
+      0,
+      0,
+      2
+     ],
+     "direction": [
+      0,
+      -1,
+      0
+     ],
+     "radius": 0.25
+    },
+    {
+     "id": "v2",
+     "position": [
+      0,
+      5,
+      0
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.5
+    }
+   ]
+  },
+  {
+   "name": "a drop without a normal keeps the direction",
+   "operation": "drop",
+   "ids": [
+    "vortex:v0"
+   ],
+   "position": [
+    1,
+    1,
+    1
+   ],
+   "normal": [
+    0,
+    0,
+    0
+   ],
+   "expected": [
+    {
+     "id": "v0",
+     "position": [
+      1,
+      1,
+      1
+     ],
+     "direction": [
+      1,
+      0,
+      0
+     ],
+     "radius": 0.5
+    },
+    {
+     "id": "v1",
+     "position": [
+      3,
+      0,
+      0
+     ],
+     "direction": [
+      0,
+      0,
+      1
+     ],
+     "radius": 0.25
+    },
+    {
+     "id": "v2",
+     "position": [
+      0,
+      5,
+      0
+     ],
+     "direction": [
+      0,
+      1,
+      0
+     ],
+     "radius": 0.5
+    }
+   ]
+  }
+ ],
+ "camera": {
+  "position": [
+   4,
+   -4,
+   3
+  ],
+  "target": [
+   0,
+   0,
+   0
+  ],
+  "zoom": 1
+ },
+ "focus": [
+  {
+   "name": "focus frames the picked points from the same direction",
+   "ids": [
+    "vortex:v0",
+    "vortex:v1"
+   ],
+   "expected": {
+    "position": [
+     5.123475237772121,
+     -3.1234752377721215,
+     2.342606428329091
+    ],
+    "target": [
+     2,
+     0,
+     0
+    ],
+    "zoom": 1
+   }
+  },
+  {
+   "name": "focus with nothing picked has no subject",
+   "ids": [],
+   "expected": null
+  }
+ ],
+ "views": [
+  {
+   "view": "top",
+   "direction": [
+    0,
+    -0.001,
+    1
+   ],
+   "expected": [
+    0.0,
+    -0.006403121035873131,
+    6.403121035873131
+   ]
+  },
+  {
+   "view": "bottom",
+   "direction": [
+    0,
+    -0.001,
+    -1
+   ],
+   "expected": [
+    0.0,
+    -0.006403121035873131,
+    -6.403121035873131
+   ]
+  },
+  {
+   "view": "front",
+   "direction": [
+    0,
+    -1,
+    0
+   ],
+   "expected": [
+    0.0,
+    -6.4031242374328485,
+    0.0
+   ]
+  },
+  {
+   "view": "back",
+   "direction": [
+    0,
+    1,
+    0
+   ],
+   "expected": [
+    0.0,
+    6.4031242374328485,
+    0.0
+   ]
+  },
+  {
+   "view": "left",
+   "direction": [
+    -1,
+    0,
+    0
+   ],
+   "expected": [
+    -6.4031242374328485,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "view": "right",
+   "direction": [
+    1,
+    0,
+    0
+   ],
+   "expected": [
+    6.4031242374328485,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "view": "isometric",
+   "direction": [
+    4,
+    -4,
+    3
+   ],
+   "expected": [
+    4.0,
+    -4.0,
+    3.0
+   ]
+  }
+ ],
+ "metadata": {
+  "representation": {
+   "id": "r0",
+   "name": "one",
+   "tags": [
+    "wood",
+    "rough"
+   ],
+   "description": ""
+  },
+  "authors": [
+   {
+    "id": "author-0",
+    "name": "Ada",
+    "email": "ada@example.org"
+   }
+  ],
+  "attributes": [
+   {
+    "key": "mass",
+    "value": "12",
+    "definition": "kg"
+   }
+  ],
+  "compatibility": [
+   {
+    "id": "rule-0",
+    "source": "a",
+    "target": "b",
+    "bidirectional": false
+   }
+  ],
+  "description": "old"
+ },
+ "metadataCases": [
+  {
+   "name": "a tag is added at the end",
+   "field": "tag",
+   "id": "r0",
+   "key": "",
+   "value": "new",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough",
+     "new"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "a tag is renamed in place",
+   "field": "tag",
+   "id": "r0",
+   "key": "wood",
+   "value": "oak",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "oak",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an emptied tag is removed",
+   "field": "tag",
+   "id": "r0",
+   "key": "wood",
+   "value": "",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "a tag that is already there changes nothing",
+   "field": "tag",
+   "id": "r0",
+   "key": "",
+   "value": "rough",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an author is added with an email",
+   "field": "author",
+   "id": "r0",
+   "key": "",
+   "value": " Grace Hopper < grace@example.org > ",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>",
+     "Grace Hopper <grace@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an author is replaced in place",
+   "field": "author",
+   "id": "r0",
+   "key": "author-0",
+   "value": "Ada Lovelace",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada Lovelace"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an emptied author is removed",
+   "field": "author",
+   "id": "r0",
+   "key": "author-0",
+   "value": "",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an unreadable author is refused",
+   "field": "author",
+   "id": "r0",
+   "key": "",
+   "value": "<nobody@example.org>",
+   "refused": true,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an attribute is added",
+   "field": "attribute",
+   "id": "r0",
+   "key": "",
+   "value": "colour = red",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12",
+     "colour=red"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an attribute takes a new value",
+   "field": "attribute",
+   "id": "r0",
+   "key": "mass",
+   "value": "mass=13",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=13"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "adding a held key sets its value",
+   "field": "attribute",
+   "id": "r0",
+   "key": "",
+   "value": "mass=14",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=14"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "an attribute without a key is refused",
+   "field": "attribute",
+   "id": "r0",
+   "key": "",
+   "value": "=1",
+   "refused": true,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "a two-way rule is added",
+   "field": "rule",
+   "id": "r0",
+   "key": "",
+   "value": "c <> d",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b",
+     "c <> d"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "a rule is replaced",
+   "field": "rule",
+   "id": "r0",
+   "key": "rule-0",
+   "value": "b > a",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "b > a"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "a rule without a target is refused",
+   "field": "rule",
+   "id": "r0",
+   "key": "",
+   "value": "c >",
+   "refused": true,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "old"
+   }
+  },
+  {
+   "name": "the meta description changes",
+   "field": "metaDescription",
+   "id": "r0",
+   "key": "",
+   "value": " new text ",
+   "refused": false,
+   "expected": {
+    "tags": [
+     "wood",
+     "rough"
+    ],
+    "authors": [
+     "Ada <ada@example.org>"
+    ],
+    "attributes": [
+     "mass=12"
+    ],
+    "rules": [
+     "a > b"
+    ],
+    "description": "new text"
+   }
+  }
+ ],
+ "gumball": [
+  {
+   "name": "two picked points put the handles at their mean",
+   "selected": [
+    "vortex:v0",
+    "vortex:v1"
+   ],
+   "utility": "select",
+   "target": [
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "a picked surface has no handles",
+   "selected": [
+    "surface:r0"
+   ],
+   "utility": "select",
+   "target": null
+  },
+  {
+   "name": "the surface brush hides the handles",
+   "selected": [
+    "vortex:v0"
+   ],
+   "utility": "surfaceBrush",
+   "target": null
+  }
+ ]
+}

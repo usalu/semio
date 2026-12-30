@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Freeze and unfreeze browser journey fixture",
+  "type": "object", "additionalProperties": false,
+  "required": ["sheet", "file", "rowCount", "header", "rowPrefix", "scrollTop", "minimumScrolledRow", "locales"],
+  "properties": {
+    "sheet": {"type": "string", "minLength": 1}, "file": {"type": "string", "minLength": 1},
+    "rowCount": {"type": "integer", "minimum": 30, "maximum": 1000},
+    "header": {"type": "string", "minLength": 1}, "rowPrefix": {"type": "string", "minLength": 1},
+    "scrollTop": {"type": "integer", "minimum": 1}, "minimumScrolledRow": {"type": "integer", "minimum": 1},
+    "locales": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"$ref": "#/$defs/labels"}, "de": {"$ref": "#/$defs/labels"}}}
+  },
+  "$defs": {"labels": {"type": "object", "additionalProperties": false, "required": ["menu", "freeze", "unfreeze"], "properties": {"menu": {"type": "string"}, "freeze": {"type": "string"}, "unfreeze": {"type": "string"}}}}
+}

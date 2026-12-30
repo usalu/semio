@@ -71,6 +71,22 @@
     "demand": true
   },
   {
+    "args": ["dev", "browser-describe", "stdio-bim"],
+    "demand": true
+  },
+  {
+    "args": ["dev", "browser-site", "stdio-ifc-4x3", "release"],
+    "demand": true
+  },
+  {
+    "args": ["dev", "browser-site", "stdio-ifc-4x3", "release", "--dependency-metadata=framework"],
+    "demand": true
+  },
+  {
+    "args": ["dev", "browser-build", "stdio-ifc-4x3", "release"],
+    "demand": false
+  },
+  {
     "args": [
       "dev",
       "mcp"

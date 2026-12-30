@@ -5,7 +5,7 @@ import { latestWins } from "@semio-tech/framework";
 import { type BackboneWorkerRequest, encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
 import { collectLocalPresenceWindowViewsV1, localPresenceTypingFieldsV1, subscribeLocalPresenceWindowViewsV1 } from "../../../👕️canvas-presence/🟦️.ts";
-import { applyUiThemeToRoot, clearUiThemeFromRoot, setActiveUiTheme, useActionHotkey, useElementsSurfaceChrome, usePanelChromeHotkeys } from "@semio-tech/ui-react";
+import { applyElementsSurfaceChrome, applyUiThemeToRoot, clearUiThemeFromRoot, setActiveUiTheme, useActionHotkey, useElementsSurfaceChrome, usePanelChromeHotkeys } from "@semio-tech/ui-react";
 import { PRESENCE_HEARTBEAT_INTERVAL_MS, presenceLiveViewBeatDelayMsV1, presenceEphemeralSnapshotWithinBoundV1, presenceClientIdentity, presenceEphemeralPeerFieldsV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/👥️presence-identity/🟦️.ts";
 import { shellLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
 import { syncShellLabelLocale } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -148,6 +148,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterTutorialO
   });
 
   useElementsSurfaceChrome({ appearance: uiAppearance, device: uiDevice, driver: uiDriver }, scope.rootRef.current ?? undefined);
+  useEffect(() => (scope.ownsPage ? applyElementsSurfaceChrome({ appearance: uiAppearance, device: uiDevice, driver: uiDriver }) : undefined), [scope, uiAppearance, uiDevice, uiDriver]);
 
   //#region 🎨️ Ui preference projection effects
   useEffect(() => {

@@ -1,0 +1,9 @@
+{
+  "lanes": [
+    { "camera": [0, -5, 0, 0, 0, 0, 45], "projection": "", "mode": null, "zoom": null },
+    { "camera": [0, -5, 0, 0, 0, 0, 45], "projection": "perspective", "mode": "threePoint", "zoom": null },
+    { "camera": [0, -5, 0, 0, 0, 0, 45], "projection": "orthographic", "mode": "orthographic", "zoom": null },
+    { "camera": [0, -5, 0, 0, 0, 0, 45, 120], "projection": "orthographic", "mode": "orthographic", "zoom": 120 },
+    { "camera": [0, -5, 0, 0, 0, 0, 45, 120], "projection": "perspective", "mode": "threePoint", "zoom": null }
+  ]
+}

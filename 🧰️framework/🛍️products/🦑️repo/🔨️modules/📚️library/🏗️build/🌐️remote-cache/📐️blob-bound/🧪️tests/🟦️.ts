@@ -68,11 +68,13 @@ test.skipIf(!python)("the blob bound plan equals an independent Python model on 
 });
 
 test("the server bound is a share of the host store's cap in force and follows the cap",async()=>{
- const root=directory("cap"),small={root,policy:{...CAS_POLICY_V1,capBytes:2**30}},large={root,policy:{...CAS_POLICY_V1,capBytes:2**31}};
- expect(await remoteCacheBlobBoundV1(small,50)).toBe(2**29);
- expect(await remoteCacheBlobBoundV1(large,50)).toBe(2**30);
- expect(await remoteCacheBlobBoundV1(large,25)).toBe(2**29);
- expect(await remoteCacheBlobBoundV1(large,undefined)).toBeUndefined();
+ const root=directory("cap"),small={root,policy:{...CAS_POLICY_V1,capBytes:2**30}},large={root,policy:{...CAS_POLICY_V1,capBytes:2**31}},none=()=>undefined;
+ expect(await remoteCacheBlobBoundV1(small,50,none)).toBe(2**29);
+ expect(await remoteCacheBlobBoundV1(large,50,none)).toBe(2**30);
+ expect(await remoteCacheBlobBoundV1(large,25,none)).toBe(2**29);
+ expect(await remoteCacheBlobBoundV1(large,undefined,none)).toBeUndefined();
+ const full=()=>({partition:"/volume",totalBytes:926*2**30,freeBytes:2**30,role:"cache-host" as const});
+ expect(await remoteCacheBlobBoundV1(large,50,full),"a partition far below its hard reserve leaves no bound at all").toBe(0);
 });
 
 test("the server bound shrinks as the free space nears the hard reserve and is judged on the newest measurement, not on the last collection",async()=>{
@@ -81,12 +83,14 @@ test("the server bound shrinks as the free space nears the hard reserve and is j
  const stale=await remoteCacheBlobBoundV1(host,50,at(reserve+20*2**30));
  expect(await recordCasMeasurementV1(root,100*2**30,Date.now())).toBe(true);
  const fresh=await remoteCacheBlobBoundV1(host,50,at(reserve+20*2**30)),tight=await remoteCacheBlobBoundV1(host,50,at(reserve+2*2**30)),roomy=await remoteCacheBlobBoundV1(host,50,at(reserve+80*2**30));
- expect(stale).toBeLessThan(fresh!);
+ expect(fresh,"more stored than the cap allows is pressure, which lowers the bound").toBeLessThanOrEqual(stale!);
  expect(tight).toBeLessThan(fresh!);
  expect(tight).toBeLessThanOrEqual(Math.floor((100*2**30+2*2**30)/2));
  expect(roomy).toBeGreaterThan(fresh!);
  const upload={capBytes:0,reserveBytes:3*2**30};
- expect(await remoteCacheBlobBoundV1(host,50,at(reserve+2*2**30),undefined,undefined,upload)).toBe(tight!-2**30);
+ expect(await remoteCacheBlobBoundV1(host,50,at(reserve+2*2**30),undefined,undefined,upload),"the pressure of the stored bytes is already larger than what the upload lacks").toBe(tight);
+ const unmeasured={root:directory("upload"),policy:CAS_POLICY_V1},open=await remoteCacheBlobBoundV1(unmeasured,50,at(reserve+2*2**30));
+ expect(await remoteCacheBlobBoundV1(unmeasured,50,at(reserve+2*2**30),undefined,undefined,upload)).toBe(open!-2**30);
  expect(await remoteCacheBlobBoundV1(host,50,at(reserve+80*2**30),undefined,undefined,upload)).toBe(roomy);
 });
 
@@ -113,14 +117,29 @@ test("the server bound leaves room for what the unit caches hold: the share whil
  }
 });
 
-test("the server bound counts what the fleet uploads and no pin holds yet (young, unreferenced, expired) as headroom when that is more than the percentage",async()=>{
+test("the server bound counts what the fleet uploads and no pin holds yet (young) as headroom when that is more than the percentage, and what a sweep can take at once never",async()=>{
  const root=directory("transient"),GiB=2**30,host={root,policy:{...CAS_POLICY_V1,capBytes:100*GiB}},room={headroomPercent:8,floorPercent:5,censusMaximumSeconds:3600},none=()=>undefined,base=censusOf(0,Date.now());
  mkdirSync(join(root,"v1"),{recursive:true});
  const withClasses=(young:number,unreferenced:number,expired:number):CasCensusV1=>({...base,classes:{...base.classes,pinned:{objects:1,bytes:60*GiB},young:{objects:1,bytes:young},unreferenced:{objects:1,bytes:unreferenced},expired:{objects:1,bytes:expired}},holders:[{kind:"pin",holder:"remote-cache-live-1",label:"remote-cache-live-1",entries:0,objects:1,bytes:60*GiB}]});
  await writeCasCensusV1(root,withClasses(2*GiB,GiB,0));
  expect(await remoteCacheBlobBoundV1(host,95,none,room),"transient below the percentage: the percentage").toBe(92*GiB);
  await writeCasCensusV1(root,withClasses(10*GiB,4*GiB,2*GiB));
- expect(await remoteCacheBlobBoundV1(host,95,none,room),"transient above the percentage: the transient bytes").toBe(84*GiB);
+ expect(await remoteCacheBlobBoundV1(host,95,none,room),"young above the percentage: the young bytes").toBe(90*GiB);
+ await writeCasCensusV1(root,withClasses(2*GiB,30*GiB,9*GiB));
+ expect(await remoteCacheBlobBoundV1(host,95,none,room),"unreferenced and expired bytes need no headroom").toBe(92*GiB);
+});
+
+test("the bound does not chase its own releases: unreferenced content of a switch lowers it by nothing, and what the server lets go becomes unreferenced and never lowers the next bound (29 December, 08:21: 16.6 GiB fell to 8.8)",async()=>{
+ const root=directory("chase"),GiB=2**30,host={root,policy:{...CAS_POLICY_V1,capBytes:Math.round(30.5*GiB)}},room={headroomPercent:25,floorPercent:5,censusMaximumSeconds:21600},none=()=>undefined;
+ mkdirSync(join(root,"v1"),{recursive:true});let own=16.6*GiB,released=13.3*GiB;const bounds:number[]=[];
+ for(let pass=0;pass<8;pass++){
+  const base=censusOf(Math.round(6.2*GiB),Date.now());
+  await writeCasCensusV1(root,{...base,classes:{...base.classes,pinned:{objects:1,bytes:Math.round(own)},unreferenced:{objects:1,bytes:Math.round(released)}},holders:[{kind:"pin",holder:"remote-cache-live-1",label:"remote-cache-live-1",entries:0,objects:1,bytes:Math.round(own)}]});
+  const bound=(await remoteCacheBlobBoundV1(host,50,none,room))!;bounds.push(bound);
+  if(own>bound){released+=own-bound*0.9;own=bound*0.9;}
+ }
+ expect(new Set(bounds).size,bounds.map(bound=>(bound/GiB).toFixed(1)).join(" ")).toBe(1);
+ expect(own).toBeGreaterThan(13*GiB);
 });
 
 test("a write the host store refuses at its cap makes room at once: the collection that the admitted-bytes trigger would only start later runs now, so the retry of the upload meets the room",async()=>{

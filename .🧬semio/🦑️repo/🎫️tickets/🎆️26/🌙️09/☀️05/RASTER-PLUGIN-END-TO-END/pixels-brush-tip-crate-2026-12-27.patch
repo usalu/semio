@@ -1,0 +1,2634 @@
+diff -ruN base/Cargo.lock new/Cargo.lock
+--- base/Cargo.lock	2026-12-27 13:50:51
++++ new/Cargo.lock	2026-12-27 13:50:51
+@@ -7249,6 +7249,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -7271,6 +7272,14 @@
+  "semio-framework-io-base64",
+  "semio-framework-pixels-decode-turn",
+  "semio-framework-pixels-raster",
++ "semio-framework-value",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+  "serde_json",
+ ]
+diff -ruN base/Cargo.toml new/Cargo.toml
+--- base/Cargo.toml	2026-12-27 13:50:52
++++ new/Cargo.toml	2026-12-27 13:50:52
+@@ -78,6 +78,7 @@
+     "🧰️framework/🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/🎟️decode-turn/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/💄️layer-style/🖼️render/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/📄️pages/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🔲️pixels/📤️export/📏️scale/📦️packages/🦀️rust",
+diff -ruN base/✏️s/Cargo.lock new/✏️s/Cargo.lock
+--- base/✏️s/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/Cargo.lock	2026-12-27 13:50:51
+@@ -6997,6 +6997,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -7007,6 +7008,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -3308,6 +3308,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3318,6 +3319,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock new/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock
+--- base/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock	2026-12-27 13:50:51
+@@ -3916,6 +3916,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3926,6 +3927,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/➗️mathematical/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -2240,6 +2240,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2250,6 +2251,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock new/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock
+--- base/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/Cargo.lock	2026-12-27 13:50:51
+@@ -3027,6 +3027,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3037,6 +3038,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -4190,6 +4190,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4200,6 +4201,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:51
+@@ -4548,6 +4548,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4558,6 +4559,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/Cargo.lock	2026-12-27 13:50:51
+@@ -2809,6 +2809,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2819,6 +2820,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/Cargo.lock	2026-12-27 13:50:51
+@@ -2599,6 +2599,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2609,6 +2610,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock	2026-12-27 13:50:51
+@@ -4314,6 +4314,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4324,6 +4325,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -4781,6 +4781,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4791,6 +4792,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock	2026-12-27 13:50:51
+@@ -4753,6 +4753,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4763,6 +4764,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock	2026-12-27 13:50:51
+@@ -6123,6 +6123,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -6133,6 +6134,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.lock new/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.lock
+--- base/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/Cargo.lock	2026-12-27 13:50:51
+@@ -3959,6 +3959,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3969,6 +3970,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -4057,6 +4057,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4067,6 +4068,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/Cargo.lock	2026-12-27 13:50:51
+@@ -4213,6 +4213,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4223,6 +4224,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/Cargo.lock	2026-12-27 13:50:51
+@@ -3937,6 +3937,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3947,6 +3948,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/Cargo.lock	2026-12-27 13:50:51
+@@ -3937,6 +3937,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3947,6 +3948,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/Cargo.lock	2026-12-27 13:50:51
+@@ -4859,6 +4859,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4869,6 +4870,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/Cargo.lock	2026-12-27 13:50:51
+@@ -3937,6 +3937,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3947,6 +3948,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/Cargo.lock	2026-12-27 13:50:51
+@@ -3937,6 +3937,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3947,6 +3948,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/Cargo.lock	2026-12-27 13:50:51
+@@ -3937,6 +3937,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3947,6 +3948,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/Cargo.lock	2026-12-27 13:50:51
+@@ -3941,6 +3941,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3951,6 +3952,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/Cargo.lock	2026-12-27 13:50:51
+@@ -3937,6 +3937,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3947,6 +3948,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.lock new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.lock
+--- base/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/Cargo.lock	2026-12-27 13:50:51
+@@ -3915,6 +3915,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3925,6 +3926,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -3174,6 +3174,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3184,6 +3185,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock
+--- base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock	2026-12-27 13:50:51
+@@ -3663,6 +3663,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3673,6 +3674,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock
+--- base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock	2026-12-27 13:50:51
+@@ -4781,6 +4781,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4791,6 +4792,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -5054,6 +5054,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -5064,6 +5065,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock new/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock
+--- base/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock	2026-12-27 13:50:51
+@@ -5345,6 +5345,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -5355,6 +5356,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -3402,9 +3402,17 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-2d",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-value",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock new/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock
+--- base/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock	2026-12-27 13:50:51
+@@ -3712,6 +3712,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3722,6 +3723,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -4068,6 +4068,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4078,6 +4079,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock new/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock
+--- base/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock	2026-12-27 13:50:51
+@@ -4219,6 +4219,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4229,6 +4230,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock new/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:51
+@@ -2650,6 +2650,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2660,6 +2661,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock new/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock
+--- base/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-27 13:50:51
+@@ -2655,6 +2655,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2665,6 +2666,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock
+--- base/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock	2026-12-27 13:50:51
+@@ -2704,6 +2704,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2714,6 +2715,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock new/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock
+--- base/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/Cargo.lock	2026-12-27 13:50:51
+@@ -3388,6 +3388,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3398,6 +3399,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -4108,6 +4108,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4118,6 +4119,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock new/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock
+--- base/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock	2026-12-27 13:50:51
+@@ -4174,6 +4174,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4184,6 +4185,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📋️forms/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/📋️forms/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/📋️forms/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/📋️forms/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -4118,6 +4118,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4128,6 +4129,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock	2026-12-27 13:50:51
+@@ -3166,6 +3166,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3176,6 +3177,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock new/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock
+--- base/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock	2026-12-27 13:50:51
++++ new/✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock	2026-12-27 13:50:51
+@@ -3695,6 +3695,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3705,6 +3706,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/Cargo.lock new/✏️s/🔌️plugins/📕️norm/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/Cargo.lock	2026-12-27 13:50:52
+@@ -2547,6 +2547,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2557,6 +2558,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -1897,6 +1897,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -1907,6 +1908,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock
+--- base/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock	2026-12-27 13:50:52
+@@ -2316,6 +2316,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2326,6 +2327,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📖️playbook/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -4107,6 +4107,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4117,6 +4118,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock new/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock
+--- base/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📖️playbook/🗿️artifacts/📖️playbook/Cargo.lock	2026-12-27 13:50:52
+@@ -4651,6 +4651,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4661,6 +4662,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock new/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock
+--- base/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/Cargo.lock	2026-12-27 13:50:52
+@@ -4674,6 +4674,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4684,6 +4685,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📜️imperative/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -2081,6 +2081,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2091,6 +2092,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock new/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock
+--- base/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/Cargo.lock	2026-12-27 13:50:52
+@@ -2820,6 +2820,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2830,6 +2831,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock
+--- base/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/Cargo.lock	2026-12-27 13:50:52
+@@ -3022,6 +3022,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3032,6 +3033,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -4173,6 +4173,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4183,6 +4184,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock new/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock
+--- base/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock	2026-12-27 13:50:52
+@@ -4019,6 +4019,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4029,6 +4030,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock new/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock
+--- base/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/Cargo.lock	2026-12-27 13:50:52
+@@ -3235,6 +3235,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3245,6 +3246,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -4222,6 +4222,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4232,6 +4233,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock new/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock
+--- base/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock	2026-12-27 13:50:52
+@@ -4277,6 +4277,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4287,6 +4288,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🖍️draw/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -2056,6 +2056,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2066,6 +2067,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock new/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock
+--- base/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock	2026-12-27 13:50:52
+@@ -2318,6 +2318,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2328,6 +2329,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -1893,6 +1893,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -1903,6 +1904,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 13:50:52
+@@ -2980,6 +2980,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2999,6 +3000,13 @@
+ dependencies = [
+  "semio-framework-pixels-decode-turn",
+  "semio-framework-pixels-raster",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock
+--- base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.lock	2026-12-27 13:50:52
+@@ -2255,6 +2255,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2265,6 +2266,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock
+--- base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock	2026-12-27 13:50:52
+@@ -5177,6 +5177,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -5187,6 +5188,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/Cargo.lock new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/Cargo.lock
+--- base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/Cargo.lock	2026-12-27 13:50:52
+@@ -2258,6 +2258,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2268,6 +2269,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/Cargo.lock new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/Cargo.lock
+--- base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/Cargo.lock	2026-12-27 13:50:52
+@@ -2064,6 +2064,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2074,6 +2075,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock
+--- base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock	2026-12-27 13:50:52
+@@ -4412,6 +4412,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4422,6 +4423,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock
+--- base/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🪟️bmp/Cargo.lock	2026-12-27 13:50:52
+@@ -2085,6 +2085,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2095,6 +2096,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗒️note/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -3564,6 +3564,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3574,6 +3575,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock new/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock
+--- base/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/Cargo.lock	2026-12-27 13:50:52
+@@ -4454,6 +4454,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4464,6 +4465,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -4362,6 +4362,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4372,6 +4373,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:52
+@@ -4832,6 +4832,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4842,6 +4843,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock	2026-12-27 13:50:52
+@@ -4587,6 +4587,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4597,6 +4598,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-27 13:50:52
+@@ -4551,6 +4551,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4561,6 +4562,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🧱️block/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -2253,6 +2253,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2263,6 +2264,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock new/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 13:50:52
+@@ -2682,6 +2682,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -2692,6 +2693,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock	2026-12-27 13:50:52
+@@ -4941,6 +4941,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4951,6 +4952,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock
+--- base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock	2026-12-27 13:50:52
+@@ -4935,6 +4935,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4945,6 +4946,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock
+--- base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock	2026-12-27 13:50:52
+@@ -4935,6 +4935,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4945,6 +4946,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🔌️plugins/🪐️space/🫀️catalog-documents/Cargo.lock new/✏️s/🔌️plugins/🪐️space/🫀️catalog-documents/Cargo.lock
+--- base/✏️s/🔌️plugins/🪐️space/🫀️catalog-documents/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🔌️plugins/🪐️space/🫀️catalog-documents/Cargo.lock	2026-12-27 13:50:52
+@@ -3378,6 +3378,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -3388,6 +3389,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🧑‍💻dev/🌊️flow/Cargo.lock new/✏️s/🧑‍💻dev/🌊️flow/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🌊️flow/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🧑‍💻dev/🌊️flow/Cargo.lock	2026-12-27 13:50:52
+@@ -4639,6 +4639,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4649,6 +4650,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock new/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-27 13:50:52
+@@ -5752,6 +5752,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -5762,6 +5763,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🧑‍💻dev/💡️services/Cargo.lock new/✏️s/🧑‍💻dev/💡️services/Cargo.lock
+--- base/✏️s/🧑‍💻dev/💡️services/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🧑‍💻dev/💡️services/Cargo.lock	2026-12-27 13:50:52
+@@ -5676,6 +5676,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -5686,6 +5687,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🧑‍💻dev/📐️cad/Cargo.lock new/✏️s/🧑‍💻dev/📐️cad/Cargo.lock
+--- base/✏️s/🧑‍💻dev/📐️cad/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🧑‍💻dev/📐️cad/Cargo.lock	2026-12-27 13:50:52
+@@ -4824,6 +4824,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4834,6 +4835,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock new/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock	2026-12-27 13:50:52
+@@ -4956,6 +4956,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -4966,6 +4967,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock new/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-27 13:50:52
++++ new/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-27 13:50:52
+@@ -6710,6 +6710,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -6720,6 +6721,13 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-tiles",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/🌎️hub/Cargo.lock new/🌎️hub/Cargo.lock
+--- base/🌎️hub/Cargo.lock	2026-12-27 13:50:52
++++ new/🌎️hub/Cargo.lock	2026-12-27 13:50:52
+@@ -7650,6 +7650,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
+@@ -7669,6 +7670,13 @@
+ dependencies = [
+  "semio-framework-pixels-decode-turn",
+  "semio-framework-pixels-raster",
++ "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
+  "semio-framework-value",
+ ]
+ 
+diff -ruN base/📋️build-owners.json new/📋️build-owners.json
+--- base/📋️build-owners.json	2026-12-27 13:50:52
++++ new/📋️build-owners.json	2026-12-27 13:50:52
+@@ -13116,6 +13116,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-framework-pixels-brush-tip",
++      "root": "🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
+       "name": "semio-framework-pixels-codecs",
+       "root": "🧰️framework/🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🔲️pixels/🎞️codecs/📦️packages/🦀️rust/Cargo.toml",
+diff -ruN base/🧰️framework/Cargo.lock new/🧰️framework/Cargo.lock
+--- base/🧰️framework/Cargo.lock	2026-12-27 13:50:52
++++ new/🧰️framework/Cargo.lock	2026-12-27 13:50:52
+@@ -8278,6 +8278,7 @@
+ dependencies = [
+  "semio-framework-2d",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-trace",
+  "semio-framework-value",
+@@ -8292,6 +8293,14 @@
+ dependencies = [
+  "semio-framework-pixels-tiles",
+  "semio-framework-value",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-value",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/🧰️framework/Cargo.toml new/🧰️framework/Cargo.toml
+--- base/🧰️framework/Cargo.toml	2026-12-27 13:50:52
++++ new/🧰️framework/Cargo.toml	2026-12-27 13:50:52
+@@ -682,6 +682,7 @@
+     "🔨️modules/🔲️pixels/🎞️gif/🧵️encode-job/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🎟️decode-turn/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/💄️layer-style/📦️packages/🦀️rust",
++    "🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/💄️layer-style/🖼️render/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/📄️pages/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/📤️export/📏️scale/📦️packages/🦀️rust",
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml	2026-12-27 13:50:52
++++ new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml	2026-12-27 13:50:52
+@@ -17,6 +17,7 @@
+ 
+ [dependencies]
+ semio-framework-pixels-adjust = { path = "../../🎛️adjust/📦️packages/🦀️rust" }
++semio-framework-pixels-brush-tip = { path = "../../🖌️brush-tip/📦️packages/🦀️rust" }
+ semio-framework-pixels-codecs = { path = "../../🎞️codecs/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-persistent = { path = "../../../🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs	2026-12-27 13:50:52
++++ new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs	2026-12-27 13:50:52
+@@ -32,5 +32,4 @@
+ #[path = "../../🧼️decontaminate/🦀️.rs"]
+ pub mod decontaminate;
+ 
+-#[path = "../../🖌️brush-tip/🦀️.rs"]
+-pub mod brush_tip;
++pub use semio_framework_pixels_brush_tip as brush_tip;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/📦️packages/🦀️rust/Cargo.toml	2026-12-27 13:50:52
+@@ -0,0 +1,23 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Stamped brush strokes: tips, spacing, flow, scatter, pen pressure and tilt, symmetry and their text forms"
++
++[package.metadata.semio]
++role = "framework"
++id = "pixels-brush-tip"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-value = { path = "../../../../🌱️value/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++serde_json = { workspace = true }

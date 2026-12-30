@@ -333,7 +333,7 @@ async fn change_form_title_round_trips_including_clearing() {
 
 #[semio_framework_async_macros::async_test]
 async fn semantic_kinds_cover_every_variant() {
-    assert_eq!(FormMutation::kinds().len(), 13);
+    assert_eq!(FormMutation::kinds().len(), 15);
     let mutation = FormMutation::RenameStep(rename_step::mutation::RenameStep { id: "s1".into(), new_title: "x".into(), expected: None });
     assert_eq!(mutation.semantics().kind, "rename-step");
     assert_eq!(mutation.semantics().record, "RenamedStep");
@@ -454,7 +454,7 @@ async fn middle_row_edits_restore_their_original_index() {
 /// ⚖️ The page-condition and form-setting events against the shared, independently patched definitions.
 #[semio_framework_async_macros::async_test]
 async fn form_field_events_match_the_shared_vectors() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🔧form-fields/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🔧form-fields/🔣️.json")).unwrap();
     let definition = |value: &serde_json::Value| -> crate::schema::definition::FormsDefinition { semio_framework_pack_json::from_json_str(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap() };
     let initial = definition(&fixture["definition"]);
     let mut base = crate::forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms".into(), "1".into(), None, &initial.steps);
@@ -468,7 +468,8 @@ async fn form_field_events_match_the_shared_vectors() {
             continue;
         }
         let undo = mutation.inverse(&base).expect("inverse");
-        assert_eq!(undo, vec![parse(&case["inverse"])], "{}", case["name"]);
+        let expected = if definition(&case["after"]) == base.definition { Vec::new() } else { vec![parse(&case["inverse"])] };
+        assert_eq!(undo, expected, "{}", case["name"]);
         let after = apply_form_edit_mutation(&base, &mutation).expect("applies");
         assert_eq!(after.definition, definition(&case["after"]), "{}", case["name"]);
     }
@@ -479,7 +480,7 @@ async fn form_field_events_match_the_shared_vectors() {
 /// ⚖️ Every `forms-1-mutate` kind reaches the document fast-json-patch derives from the same vectors, and its inverse returns.
 #[semio_framework_async_macros::async_test]
 async fn collection_edits_match_the_third_party_patched_vectors() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🔧collection-edits/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/🔧collection-edits/🔣️.json")).unwrap();
     let document = |value: &serde_json::Value| -> (Option<String>, crate::schema::definition::FormsDefinition) {
         let mut members = value.clone();
         let title = members.as_object_mut().unwrap().remove("title").map(|title| title.as_str().unwrap().to_string());

@@ -93,7 +93,7 @@ pub enum SemioBrepMutation {
     ReplaceSurface(replace_surface::ReplaceSurface),
     MoveVertex(move_vertex::MoveVertex),
 }
-dsl::original_pack_value_operation_receiving!(SemioBrepMutation);
+dsl::original_decoded_operation_receiving!(SemioBrepMutation);
 dsl::artifact_persisted_binary_operation!(SemioBrepMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioBrepMutation` variant, in declaration order — the

@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve, sep } from "node:path";
+import { path, preimage, postimage, source } from "./ifc-edition-session-epoch-shadow.ts";
+const generated=resolve(import.meta.dirname,"🗑️generated"),candidate=resolve(process.argv[2]!),out=resolve(process.argv[3]!);
+assert.ok(candidate.startsWith(generated+sep) && out.startsWith(generated+sep) && out!==candidate);
+const sha=(data:Uint8Array|string)=>createHash("sha256").update(data).digest("hex"), worker=await readFile(join(candidate,"edition-worker.js")),notFound=await readFile(join(candidate,"404.html"));
+assert.equal(sha(await readFile(path)),preimage);assert.equal(sha(source),postimage);
+let hits=0;const build=await Bun.build({entrypoints:[path],target:"browser",naming:"edition-session.js",minify:true,define:{IFC_WORKER_VERSION:JSON.stringify(sha(worker).slice(0,16))},plugins:[{name:"epoch-session",setup(builder){builder.onLoad({filter:/edition\.ts$/u},args=>{if(resolve(args.path)!==path)return;hits++;return {contents:source,loader:"ts",resolveDir:dirname(path)};});}}]});
+assert.ok(build.success,build.logs.join("\n"));assert.equal(build.outputs.length,1);assert.equal(hits,1);assert.equal(sha(await readFile(path)),preimage);
+const session=new Uint8Array(await build.outputs[0]!.arrayBuffer());await mkdir(out);await writeFile(join(out,"edition-session.js"),session,{flag:"wx"});await writeFile(join(out,"edition-worker.js"),worker,{flag:"wx"});await writeFile(join(out,"404.html"),notFound,{flag:"wx"});
+console.log(JSON.stringify({kind:"epoch-browser-harness",preimage,postimage,session:sha(session),worker:sha(worker),notFound:sha(notFound),out}));

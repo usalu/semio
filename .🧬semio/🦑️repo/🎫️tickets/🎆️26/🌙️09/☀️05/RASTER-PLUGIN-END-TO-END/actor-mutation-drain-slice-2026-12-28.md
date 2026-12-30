@@ -1,0 +1,9 @@
+# Actor mutation drain: worker primitive
+
+The operation-completion registry already requires exact child/owner, guest acknowledgement and action-reply publication before emitting a terminal; session abort clears its births. The existing focused tests cover these orderings. No specific registry retirement defect was established in this audit.
+
+The new `🏪️store/👷️worker/🧷️actor-reservation/🛑️mutation-barrier/🟦️.ts` is an actor-local bounded primitive. A pause is exclusive and immediately closes initial admissions. Already admitted holds can transfer work to nested terminal and effect holds even while paused; ready requires every hold to confirm. Failure or inability to allocate a required child hold fails closed, actor close or waiter abort never grants readiness, and a stale lease cannot release a successor. New admissions return null when paused or at capacity; callers must visibly refuse or retry. The primitive does not itself enumerate operations, install the pause on worker dispatch, acknowledge renderer effects, persist data or fence publication. No existing endpoint uses it yet.
+
+Fixture-first schema and cases are adjacent. Initial run 20261228T154621516Z-25200-z0eusm failed on the missing module. Focused run 20261228T154706866Z-26562-aipktm passed 11 tests and 48 assertions across the new primitive and existing operation-completion registry, including a SQLite independent hold-count oracle. The tests use controlled holds, not a mounted native actor. No browser, bundle or full typecheck was run.
+
+Integration requires one barrier per exact reservation lifetime, initial holds at all mutation ingress routes, transfer to guest-terminal and renderer-effect acknowledgements before their parent releases, correct typed refusals on capacity/pause, and a prepare/cancel owner protocol. Readiness must not be used by supersede until those paths and post-admission effects have real actor/mounted coverage.

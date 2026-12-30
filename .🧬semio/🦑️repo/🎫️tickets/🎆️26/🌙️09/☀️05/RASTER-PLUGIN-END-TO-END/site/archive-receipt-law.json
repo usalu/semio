@@ -1,0 +1,145 @@
+{
+  "initial": {
+    "document": "A",
+    "revision": 0,
+    "saved": 100
+  },
+  "steps": [
+    {
+      "type": "prepare",
+      "document": "A",
+      "operation": "cancelled",
+      "growth": 40,
+      "expected": 100
+    },
+    {
+      "type": "cancel",
+      "document": "A",
+      "operation": "cancelled",
+      "expected": 100
+    },
+    {
+      "type": "prepare",
+      "document": "A",
+      "operation": "one",
+      "growth": 10,
+      "expected": 100
+    },
+    {
+      "type": "commit",
+      "document": "A",
+      "operation": "one",
+      "receipt": "r1",
+      "before": 0,
+      "after": 1,
+      "growth": 10,
+      "expected": 110
+    },
+    {
+      "type": "commit",
+      "document": "A",
+      "operation": "one",
+      "receipt": "r1",
+      "before": 0,
+      "after": 1,
+      "growth": 10,
+      "expected": 110
+    },
+    {
+      "type": "prepare",
+      "document": "A",
+      "operation": "two",
+      "growth": 20,
+      "expected": 110
+    },
+    {
+      "type": "commit",
+      "document": "A",
+      "operation": "two",
+      "receipt": "r2",
+      "before": 1,
+      "after": 2,
+      "growth": 20,
+      "expected": 130
+    },
+    {
+      "type": "measure",
+      "document": "A",
+      "revision": 1,
+      "bytes": 108,
+      "expected": 128
+    },
+    {
+      "type": "measure",
+      "document": "A",
+      "revision": 2,
+      "bytes": 120,
+      "expected": 120
+    },
+    {
+      "type": "measure",
+      "document": "A",
+      "revision": 1,
+      "bytes": 108,
+      "expected": 120
+    },
+    {
+      "type": "replace",
+      "document": "B",
+      "revision": 0,
+      "saved": 200,
+      "expected": 200
+    },
+    {
+      "type": "commit",
+      "document": "A",
+      "operation": "one",
+      "receipt": "r1",
+      "before": 0,
+      "after": 1,
+      "growth": 10,
+      "expected": 200
+    },
+    {
+      "type": "measure",
+      "document": "A",
+      "revision": 2,
+      "bytes": 120,
+      "expected": 200
+    },
+    {
+      "type": "prepare",
+      "document": "B",
+      "operation": "three",
+      "growth": 5,
+      "expected": 200
+    },
+    {
+      "type": "commit",
+      "document": "B",
+      "operation": "three",
+      "receipt": "r3",
+      "before": 0,
+      "after": 1,
+      "growth": 5,
+      "expected": 205
+    },
+    {
+      "type": "measure",
+      "document": "B",
+      "revision": 1,
+      "bytes": 202,
+      "expected": 202
+    },
+    {
+      "type": "commit",
+      "document": "B",
+      "operation": "three",
+      "receipt": "r3",
+      "before": 0,
+      "after": 1,
+      "growth": 5,
+      "expected": 202
+    }
+  ]
+}

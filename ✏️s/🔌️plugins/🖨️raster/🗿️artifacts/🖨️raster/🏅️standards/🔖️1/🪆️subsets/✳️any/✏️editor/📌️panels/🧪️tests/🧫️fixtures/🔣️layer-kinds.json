@@ -1,0 +1,25 @@
+{
+  "kinds": [
+    "pixel",
+    "group",
+    "brightnessContrast",
+    "levels",
+    "curves",
+    "hueSaturation",
+    "colorBalance",
+    "threshold",
+    "posterize",
+    "noise",
+    "exposure",
+    "vibrance",
+    "lut"
+  ],
+  "contents": [
+    "shape",
+    "text"
+  ],
+  "paintTargets": [
+    "pixels",
+    "mask"
+  ]
+}

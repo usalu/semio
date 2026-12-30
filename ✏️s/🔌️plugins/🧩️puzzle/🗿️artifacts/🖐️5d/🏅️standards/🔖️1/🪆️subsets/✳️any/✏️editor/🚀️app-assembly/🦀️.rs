@@ -292,7 +292,12 @@ pub fn create_puzzle5d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("setVoxelDims", InteractiveJobClassification::Migrated)
             .action_interactive_job("worldRelocate", InteractiveJobClassification::Migrated)
             .command_args("exportSnapshot", vec![puzzle5d_export_format_arg()])
-            .command_args("importSnapshot", ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES as u32))
+            .command_args("importSnapshot", {
+                let mut args = ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_plugin_puzzle_retained::PUZZLE_IMPORT_TOTAL_BYTES as u32);
+                args.push(ActionArgDef::select("fileCatalog", LocalizedLabel::native("Staged catalog", "Bereitgestellter Katalog"), vec![ActionArgOption::new("block5d.catalog.geometry.v2", LocalizedLabel::native("Block 5D catalog", "Block-5D-Katalog"))]).hidden());
+                args.push(ActionArgDef::text("fileCatalogAssets", LocalizedLabel::native("Staged catalog assets", "Bereitgestellte Katalogdateien")).hidden());
+                args
+            })
             .command_args("addPartKind", vec![puzzle5d_part_kind_arg()])
             .dialog(
                 DialogDefinition::new(open_add_part_dialog::PUZZLE5D_ADD_PART_DIALOG, puzzle5d_localized(|l| l.add_part), semio_plugin::ActionRef::new("addPartKind"))

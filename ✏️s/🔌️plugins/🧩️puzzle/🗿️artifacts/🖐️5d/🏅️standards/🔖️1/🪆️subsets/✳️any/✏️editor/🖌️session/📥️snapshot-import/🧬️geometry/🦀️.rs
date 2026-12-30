@@ -144,7 +144,7 @@ fn catalog_attributes(value: &Value) -> Result<Vec<Puzzle5dAttribute>, &'static 
 
 /// 📥️ Builds owned candidate rows only; no document or media port is mutated or published.
 pub fn prepare_block5d_geometry_catalog(input: &str) -> Result<Puzzle5dKindCatalogs, &'static str> {
-    prepare_geometry_catalog(input, BTreeMap::new())
+    prepare_geometry_catalog(input, BTreeMap::new(), BTreeMap::new())
 }
 
 /// 📦️ Maximum byte count for a picked catalog bundle after decoding the picker transport.
@@ -153,10 +153,30 @@ pub const GEOMETRY_BUNDLE_FILE_LIMIT: usize = bundle::MAX_BYTES;
 /// 🧊️ Resolves archive members into the normal local representation carrier before editing.
 pub fn prepare_block5d_geometry_bundle(bytes: &[u8]) -> Result<Puzzle5dKindCatalogs, &'static str> {
     let bundle = bundle::CatalogBundle::decode(bytes, codec::MAX_BYTES)?;
-    prepare_geometry_catalog(bundle.catalog, bundle.meshes)
+    prepare_geometry_catalog(bundle.catalog, bundle.meshes, BTreeMap::new())
 }
 
-fn prepare_geometry_catalog(input: &str, mut meshes: BTreeMap<usize, &[u8]>) -> Result<Puzzle5dKindCatalogs, &'static str> {
+/// 📎️ Binds host-staged page roots to the original archive manifest without changing its numeric words.
+pub fn prepare_staged_block5d_geometry_catalog(input: &str, assets: &str) -> Result<Puzzle5dKindCatalogs, &'static str> {
+    if assets.len() > codec::MAX_BYTES { return Err("catalog-asset-budget-exceeded"); }
+    let value = semio_framework_pack_json::parse(assets, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| "invalid-catalog-assets")?;
+    let entries = value.as_object().ok_or("invalid-catalog-assets")?;
+    if entries.is_empty() || entries.len() > bundle::MAX_SOURCES { return Err("invalid-catalog-assets"); }
+    let mut staged = BTreeMap::new();
+    for (key, value) in entries {
+        let slot = key.parse::<usize>().map_err(|_| "invalid-catalog-asset-reference")?;
+        if slot >= bundle::MAX_SOURCES || key != &slot.to_string() { return Err("invalid-catalog-asset-reference"); }
+        let url = value.as_str().ok_or("invalid-catalog-asset-reference")?;
+        let line = url.strip_prefix("semio-blob:").ok_or("invalid-catalog-asset-reference")?;
+        let parsed = semio_os_kernel::StoredReference::parse(line);
+        let Some([semio_os_kernel::StoredReference::Bytes(reference)]) = parsed.as_deref() else { return Err("invalid-catalog-asset-reference"); };
+        if semio_os_kernel::StoredReference::line(&[(*reference).into()]).as_deref() != Some(line) { return Err("invalid-catalog-asset-reference"); }
+        staged.insert(slot, url.to_owned());
+    }
+    prepare_geometry_catalog(input, BTreeMap::new(), staged)
+}
+
+fn prepare_geometry_catalog(input: &str, mut meshes: BTreeMap<usize, &[u8]>, mut staged: BTreeMap<usize, String>) -> Result<Puzzle5dKindCatalogs, &'static str> {
     let value = codec::decode(input)?;
     let part = &value["partKind"];
     let planar = &value["presentation2d"];
@@ -188,15 +208,16 @@ fn prepare_geometry_catalog(input: &str, mut meshes: BTreeMap<usize, &[u8]>) -> 
     let rows = value["representations"].as_array().ok_or("invalid-representations")?;
     let attachments = rows.iter().enumerate().map(|(index, row)| {
         let url = row["url"].as_str().unwrap_or_default();
-        bundle::take_referenced_mesh(index, url, &mut meshes)
+        match bundle::referenced_slot(url)? {
+            Some(slot) if slot != index => Err("misplaced-catalog-asset-reference"),
+            Some(slot) if staged.contains_key(&slot) => Ok(Some(staged.remove(&slot).expect("slot checked"))),
+            _ => bundle::take_referenced_mesh(index, url, &mut meshes)?.map(bundle::mesh_data_url).transpose(),
+        }
     }).collect::<Result<Vec<_>, _>>()?;
-    if !meshes.is_empty() { return Err("unreferenced-catalog-asset"); }
+    if !meshes.is_empty() || !staged.is_empty() { return Err("unreferenced-catalog-asset"); }
     let mut representations = Vec::with_capacity(rows.len());
-    for (row, mesh) in rows.iter().zip(attachments) {
-        let url = match mesh {
-            Some(mesh) => bundle::mesh_data_url(mesh)?,
-            None => row["url"].as_str().unwrap_or_default().to_owned(),
-        };
+    for (row, attachment) in rows.iter().zip(attachments) {
+        let url = attachment.unwrap_or_else(|| row["url"].as_str().unwrap_or_default().to_owned());
         representations.push(Puzzle5dRepresentation {
             id: text(&row["id"])?.to_owned(),
             name: text(&row["name"])?.to_owned(),
@@ -265,6 +286,25 @@ fn prepare_geometry_catalog(input: &str, mut meshes: BTreeMap<usize, &[u8]>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn staged_catalog_binds_only_canonical_owned_asset_ordinals() {
+        let (catalog, _, _) = geometry_bundle_fixture(1);
+        let url = format!("semio-blob:{}:1440388b", "a".repeat(64));
+        let assets = format!(r#"{{"1":"{url}"}}"#);
+        let decoded = prepare_staged_block5d_geometry_catalog(&catalog, &assets).unwrap();
+        assert_eq!(decoded.parts[0].representations[1].url, url);
+        for invalid in ["{}", r#"{"0":"semio-blob:invalid"}"#, r#"{"01":"semio-blob:invalid"}"#, r#"{"1":"semio-blob:invalid"}"#, r#"{"1":"a","1":"b"}"#] {
+            assert!(prepare_staged_block5d_geometry_catalog(&catalog, invalid).is_err(), "{invalid}");
+        }
+        let extra = format!(r#"{{"1":"{url}","2":"{url}"}}"#);
+        assert_eq!(prepare_staged_block5d_geometry_catalog(&catalog, &extra).unwrap_err(), "unreferenced-catalog-asset");
+        let wrong = format!(r#"{{"0":"{url}"}}"#);
+        assert_eq!(prepare_staged_block5d_geometry_catalog(&catalog, &wrong).unwrap_err(), "missing-catalog-asset");
+        let original_blob = catalog.replace(&bundle::reference(1), &url);
+        assert_eq!(prepare_staged_block5d_geometry_catalog(&original_blob, &assets).unwrap_err(), "unavailable-catalog-byte-file");
+        assert!(prepare_block5d_geometry_catalog(&catalog).is_err());
+    }
 
     #[test]
     fn golden_receiver_preserves_authored_geometry_and_refuses_bad_input() {

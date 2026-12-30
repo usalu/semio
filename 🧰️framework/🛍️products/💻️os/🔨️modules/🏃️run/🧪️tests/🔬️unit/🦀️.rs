@@ -91,6 +91,7 @@ fn command_name(command: &AppCommand) -> &'static str {
         AppCommand::SetMergePolicy { .. } => "SetMergePolicy",
         AppCommand::LoadConfig { .. } => "LoadConfig",
         AppCommand::LoadDocumentArchive { .. } => "LoadDocumentArchive",
+        AppCommand::InspectDocumentArchive { .. } => "InspectDocumentArchive",
         AppCommand::PollDocumentArchiveLoad { .. } => "PollDocumentArchiveLoad",
         AppCommand::CancelDocumentArchiveLoad { .. } => "CancelDocumentArchiveLoad",
         AppCommand::AcknowledgeDocumentArchiveLoad { .. } => "AcknowledgeDocumentArchiveLoad",

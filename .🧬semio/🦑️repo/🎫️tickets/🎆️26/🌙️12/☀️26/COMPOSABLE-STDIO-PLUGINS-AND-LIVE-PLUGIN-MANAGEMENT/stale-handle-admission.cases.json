@@ -1,0 +1,5 @@
+[
+  {"phase": "before", "registration": "predecessor", "permitted": true},
+  {"phase": "replacement", "registration": "successor", "permitted": false},
+  {"phase": "foreign", "registration": "foreign", "permitted": false}
+]

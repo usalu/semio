@@ -1,26 +1,16 @@
-/** 🗣️ What a person is told when a command needs a service that only documents of a shared space have. */
+/** 🗣️ Localized service availability, capacity and ownership messages. */
 import { localizedLabelTextV1 } from "../../../📣️replay-refusal/🟦️.ts";
+import messages from "./🔣️.json" with { type: "json" };
 
-const UNSERVED = /^inference-proposal: (?:exact document owner|authenticated authority) required$/u;
+const codes = new Map(Object.entries(messages.codes));
 
-/** 🔌️ Describe a known availability failure identically in immediate and delayed notices. */
-export function serviceRefusalSentenceV1(code: string, locale: string): string | null {
-  if (code === "installed-service.unavailable") return localizedLabelTextV1({
-    en: "This service is unavailable.",
-    de: "Dieser Dienst ist nicht verfügbar.",
-  }, locale);
-  if (code === "inference.capacity") return localizedLabelTextV1({
-    en: "Another request is running. Try again when it finishes.",
-    de: "Eine andere Anfrage läuft. Versuche es danach erneut.",
-  }, locale);
-  if (!UNSERVED.test(code)) return null;
-  return localizedLabelTextV1({
-    en: "This command needs a document in a shared space. Documents that are kept only on this device cannot use it.",
-    de: "Dieser Befehl braucht ein Dokument in einem gemeinsamen Bereich. Dokumente, die nur auf diesem Gerät liegen, können ihn nicht nutzen.",
-  }, locale);
+/** 🔌️ Localizes actionable service refusal codes and leaves unknown codes to the caller. */
+export function serviceRefusalSentenceV1(message: string, locale: string): string | null {
+  const key = codes.get(message) as keyof typeof messages.labels | undefined;
+  return key ? localizedLabelTextV1(messages.labels[key], locale) : null;
 }
 
-/** 📨️ Leave unexpected exceptions to the command's error handler. */
+/** 🗣️ Localizes actionable errors and leaves non-Error values to the caller. */
 export function serviceRefusalTextV1(error: unknown, locale: string): string | null {
   return error instanceof Error ? serviceRefusalSentenceV1(error.message, locale) : null;
 }

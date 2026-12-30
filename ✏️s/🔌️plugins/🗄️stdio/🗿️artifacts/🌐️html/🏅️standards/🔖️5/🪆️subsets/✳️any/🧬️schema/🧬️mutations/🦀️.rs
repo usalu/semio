@@ -79,7 +79,7 @@ pub enum HtmlMutation {
     /// and the document's doctype and root take its value; an unparsable source is refused.
     SpliceSource(splice_source::SpliceSource),
 }
-dsl::original_pack_value_operation_receiving!(HtmlMutation);
+dsl::original_decoded_operation_receiving!(HtmlMutation);
 dsl::artifact_persisted_binary_operation!(HtmlMutation);
 
 /// 📇️ Kebab-case spelling of every `HtmlMutation` variant, in declaration order -- the exhaustive

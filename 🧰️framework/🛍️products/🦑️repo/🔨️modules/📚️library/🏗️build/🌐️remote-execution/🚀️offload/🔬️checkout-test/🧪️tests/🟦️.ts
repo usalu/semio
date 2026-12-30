@@ -17,6 +17,7 @@ import {selectRemoteExecutionSandboxV1} from "../../../🔒️sandbox/🟦️.ts
 import type {OffloadSessionV1} from "../../🟦️.ts";
 import type {executeOffloadV1} from "../../🔌️client/🟦️.ts";
 import type {TestFileNeedsOutcomeV1} from "../../../../🔬️test-file/🧰️needs/🟦️.ts";
+import {stagedTextDigestV1} from "../🧾️text/🟦️.ts";
 import {checkoutTestFaultOfV1,checkoutTestUnmetOfV1,followCheckoutTestChunksV1,offloadCheckoutTestV1} from "../🔌️client/🟦️.ts";
 import {openNativeCheckoutOutputV1} from "../🌊️stream/🟦️.ts";
 import {checkoutTestGateV1,checkoutTestLoadPerCoreV1,checkoutTestLoadVerdictV1,readCheckoutTestMeasuresV1,recordCheckoutTestMeasureV1} from "../🚦️gate/🟦️.ts";
@@ -392,14 +393,14 @@ test("cancelling the request stops the test process on the worker and the reques
  expect(existsSync(pidFile)).toBe(true);
  const pid=Number(readFileSync(pidFile,"utf8"));
  controller.abort();
- expect(await pending).toEqual({kind:"local",reason:"cancelled",detail:""});
+ expect(await pending).toEqual({kind:"local",reason:"cancelled",detail:"",submitted:true});
  let alive=true;
  for(let waited=0;alive&&waited<10000;waited+=50){try{process.kill(pid,0);await new Promise(done=>setTimeout(done,50));}catch{alive=false;}}
  expect(alive,"the test process of the worker is gone").toBe(false);
  expect(readdirSync(verdicts),"the verdict directory of the cancelled request is gone").toEqual([]);
  const memory=new Memory(),session:OffloadSessionV1={endpoint:"http://x",content:memory,instance:"main",token:undefined,executionToken:undefined,workspace:undefined};
  const refused=await offloadCheckoutTestV1({root:temporary(),memoRoot:temporary(),environment:{},file:"a/ok.ts",budgetSeconds:5,language:"en",ports:{replica:replica({origin:"g1-server"}),openSession:async()=>session,execute:(async()=>({kind:"declined",reason:"no-idle-machine",detail:"nobody"})) as typeof executeOffloadV1}});
- expect(refused).toEqual({kind:"local",reason:"no-idle-machine",detail:"nobody"});
+ expect(refused).toEqual({kind:"local",reason:"no-idle-machine",detail:"nobody",submitted:true});
 });
 
 const memoryFor=(chunkBytes:readonly Uint8Array[],nonce:string,origin="g1-m06")=>{
@@ -599,6 +600,24 @@ test("H44: files that are out at once leave the choice to the scheduler: a claim
 const OVERLAY_ENTRIES:readonly CheckoutTestOverlayEntryV1[]=[{path:"x/a.ts",op:"write",base:sha("old"),after:sha("new")},{path:"x/new.ts",op:"write",after:sha("n2")},{path:"x/gone.ts",op:"delete",base:sha("g")}];
 const overlayRequest=(kind:"typecheck"|"tests",entries:readonly object[]=OVERLAY_ENTRIES)=>request({overlay:{entries,gate:{kind,paths:["x/a.ts"]}}});
 
+test("the job of a type check, of a test gate and of a test file names the folder it runs in as the one that takes the stored tools, and none starts a reinstall",async()=>{
+ const at=fileURLToPath(new URL("./🗃️stored-job/",import.meta.url)),fixture=JSON.parse(readFileSync(join(at,"🔣️.json"),"utf8")) as {variable:string;reinstall:string;jobs:{job:string;stored:"folder"|"checkout";reinstall:string|null}[]};
+ const oracle=spawnSync(process.platform==="win32"?"python":"python3",["-I",join(at,"🐍️.py")],{encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
+ const directory=temporary();mkdirSync(join(directory,"lone"),{recursive:true});writeFileSync(join(directory,"Cargo.toml"),"[workspace]\nmembers=[]\n");writeFileSync(join(directory,"lone/Cargo.toml"),"[package]\nname=\"lone\"\nversion=\"0.1.0\"\n");
+ const signal=new AbortController().signal,held:Record<string,string|undefined>={"x/a.ts":sha("old"),"x/gone.ts":sha("g"),"a/b.ts":sha("file")};
+ const make=(folder:string)=>createCheckoutTestsV1({root:"/checkout",replica:replica({origin:"g1-m06",digest:file=>held[file]}),repo:"/bin/repo",environment:{PATH:"/bin"},...singleObservation,overlay:async()=>({directory:folder,dispose:()=>{}})});
+ const bytes:Record<string,Uint8Array>={typecheck:overlayRequest("typecheck"),tests:overlayRequest("tests"),cargo:request({overlay:{entries:OVERLAY_ENTRIES,gate:{kind:"cargo",paths:["lone/Cargo.toml"]}}}),"test-file":request()};
+ const got:[string|undefined,string|null][]=[];
+ for(const row of fixture.jobs){
+  const folder=row.job==="cargo"?directory:"/overlay/w",run=await make(folder).begin(bytes[row.job]!,signal,async()=>new Uint8Array());
+  if(run.kind!=="run")throw Error(row.job+": "+run.message);
+  const named=run.env[fixture.variable];
+  got.push([named===folder?"folder":named==="/checkout"?"checkout":named,run.env[fixture.reinstall]??null]);run.dispose();
+ }
+ expect(got).toEqual(fixture.jobs.map(row=>[row.stored,row.reinstall]));
+ expect(JSON.parse(oracle.stdout)).toEqual(got);
+});
+
 test("a worker builds the overlay of a changeset delta only on a replica that holds every base, refuses a mismatch with a typed bilingual fault, and runs the gate in the overlay",async()=>{
  const held:Record<string,string|undefined>={"x/a.ts":sha("old"),"x/gone.ts":sha("g")},built:string[]=[],disposed:string[]=[],signal=new AbortController().signal;
  const port:CheckoutTestOverlayPortV1=async asked=>{built.push(asked.entries.map(row=>row.path).join(","));return{directory:"/overlay/"+asked.nonce.slice(0,4),dispose:()=>{disposed.push(asked.nonce);}};};
@@ -664,13 +683,15 @@ test("the overlay request satisfies its closed schema under both validators and 
 
 test("a gate of a changeset goes through the scheduler: the delta travels as input files named by digest, the worker checks its bases and builds the overlay, and the typecheck exit status and tail come back with the worker's origin",async()=>{
  const reads:string[]=[],overlay=temporary(),bytes=new Map([[sha("new"),new TextEncoder().encode("new")],[sha("n2"),new TextEncoder().encode("n2")]]);
- const port:CheckoutTestOverlayPortV1=async asked=>{for(const row of asked.entries)if(row.after!==undefined)reads.push(row.path+"="+new TextDecoder().decode(await asked.read(row.after)));return{directory:overlay,dispose:()=>{reads.push("disposed");}};};
+ const port:CheckoutTestOverlayPortV1=async asked=>{for(const row of asked.entries)if(row.after!==undefined)reads.push(row.path+"="+new TextDecoder().decode(await asked.read(row.after)));return{directory:overlay,text:()=>stagedTextDigestV1(asked.entries),dispose:()=>{reads.push("disposed");}};};
  const {ask}=fixture({overlay:port,worker:{digest:file=>({"x/a.ts":sha("old"),"x/gone.ts":sha("g")} as Record<string,string|undefined>)[file]},argv:(_,file)=>program(file,"process.stdout.write('x/a.ts(1,1): error TS2322\\n');process.exit(1);")});
  const value={entries:OVERLAY_ENTRIES,gate:{kind:"typecheck" as const,paths:["x/a.ts"]}};
  const done=await ask("x/a.ts",{overlay:{value,bytes}});
  expect(done.kind,JSON.stringify(done)).toBe("done");
  if(done.kind==="done"){expect(done.origin).toBe("g1-m06");expect(done.exitCode).toBe(1);expect(done.result).toMatchObject({kind:"typecheck",exitCode:1,tail:expect.stringContaining("TS2322")});}
  expect(reads).toEqual(["x/a.ts=new","x/new.ts=n2","disposed"]);
+ const silent=fixture({overlay:async asked=>({...await port(asked),text:undefined}),worker:{digest:file=>({"x/a.ts":sha("old"),"x/gone.ts":sha("g")} as Record<string,string|undefined>)[file]},argv:(_,file)=>program(file,"process.exit(0);")}),unnamed=await silent.ask("x/a.ts",{overlay:{value,bytes}});
+ expect(unnamed.kind,"an answer that does not name the staged text it ran on is not taken").toBe("local");
  const drift=fixture({overlay:port,worker:{digest:()=>sha("other")}}),refused=await drift.ask("x/a.ts",{overlay:{value,bytes}});
  expect(refused.kind,"a replica that differs from the base is refused, the gate then runs here").toBe("local");
  expect(checkoutTestOverlayInputV1(sha("new"))).toBe("checkout-test/overlay/"+sha("new"));

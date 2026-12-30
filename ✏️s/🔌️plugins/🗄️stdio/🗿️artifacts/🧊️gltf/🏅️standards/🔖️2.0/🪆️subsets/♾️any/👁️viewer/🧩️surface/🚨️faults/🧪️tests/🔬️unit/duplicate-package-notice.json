@@ -16,7 +16,7 @@
   "duplicate": "assets/shape.bin",
   "key": "package-duplicate-path",
   "code": "gltf.package.duplicate-path",
-  "en": "Two package files resolve to the same path.",
-  "de": "Zwei Dateien im Paket haben denselben Pfad.",
+  "en": "{file} occurs more than once in the chosen files. Keep one of them and open again.",
+  "de": "{file} kommt in den gewählten Dateien mehrfach vor. Behalten Sie eine davon und öffnen Sie erneut.",
   "reported": "assets/./shape.bin"
 }

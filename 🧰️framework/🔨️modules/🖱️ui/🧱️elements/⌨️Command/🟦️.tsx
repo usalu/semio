@@ -7,7 +7,7 @@
 
 // #region 🔌️Adapters
 import * as React from "react";
-import { revealScrollFocus } from "../📜️Scrollable/focus.ts";
+import { revealScrollTarget } from "../📜️Scrollable/focus.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { borderNormalBottomClass } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
 import { uiFormControlBrowserDefaultProps } from "../../🔨️modules/📝️form-control-presentation/🟦️.ts";
@@ -416,7 +416,7 @@ const CommandItem = React.forwardRef<HTMLDivElement, CommandItemProps>(function 
     const item = elementRef.current;
     const list = item?.closest<HTMLElement>('[role="listbox"]');
     if (!item || !list) return;
-    const reveal = () => revealScrollFocus(list, item);
+    const reveal = () => revealScrollTarget(list, item);
     reveal();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(reveal);

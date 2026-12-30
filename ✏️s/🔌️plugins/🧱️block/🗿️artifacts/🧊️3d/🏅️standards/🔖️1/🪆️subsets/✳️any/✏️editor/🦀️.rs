@@ -20,9 +20,11 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_block_3d_mutations::Block3dMutation;
 use semio_s_artifact_block_3d_model::{artifact_kind, Block3dSnapshot, BLOCK3D_DIALECT, BLOCK_3D_SCHEMA};
 use semio_s_artifact_block_3d_editor_commands::patch_object_kind;
-use semio_s_artifact_block_3d_editor_commands::{export_brep_source, export_puzzle_catalog, export_snapshot, import_snapshot, open_import_snapshot};
+use semio_s_artifact_block_3d_editor_commands::{export_brep_source, export_puzzle_catalog, export_snapshot, import_mesh, import_snapshot, open_import_mesh, open_import_snapshot};
 use semio_s_plugin_block_exchange::Publication;
 use semio_s_artifact_block_3d_editor_commands::set_camera;
+use semio_s_artifact_block_3d_editor_commands::{delete_selection, duplicate_selection, patch_vortex, selection, translate_selection};
+use semio_s_artifact_block_3d_editor_commands::{drop_vortex, focus_selection, patch_metadata, rotate_selection, standard_view};
 use semio_s_artifact_block_3d_editor_commands::{add_representation, patch_representation, remove_representation};
 use semio_s_artifact_block_3d_editor_commands::{add_vortex, remove_vortex};
 use semio_s_artifact_block_3d_editor_commands::{add_vortex_kind, remove_vortex_kind};
@@ -150,6 +152,10 @@ fn f64_vec3_field(args: Option<&Value>, key: &str) -> Option<[f64; 3]> {
     Some([array[0].as_f64()?, array[1].as_f64()?, array[2].as_f64()?])
 }
 
+fn ids_field(args: Option<&Value>) -> Vec<String> {
+    args.and_then(|value| value.get("ids")).and_then(Value::as_array).map_or_else(Vec::new, |ids| ids.iter().filter_map(Value::as_str).map(str::to_string).collect())
+}
+
 fn window_id_from_args(args: Option<&Value>) -> String {
     args.and_then(|value| value.get("windowId").or_else(|| value.get("pane")).or_else(|| value.get("surfaceId"))).and_then(Value::as_str).map_or_else(|| BLOCK3D_DEFAULT_WINDOW_ID.into(), str::to_string)
 }
@@ -188,6 +194,24 @@ fn brep_surface_selection(state: &crate::protocol::InteractionState) -> &[String
         .map_or(&[], |selection| selection.ids.as_slice())
 }
 
+/// 🎯️ A selection command without its own ids acts on the current selection.
+fn with_selection<'a>(command: &'a Block3dCommand, state: &crate::protocol::InteractionState) -> std::borrow::Cow<'a, Block3dCommand> {
+    let selected = || state.selection.get(BLOCK3D_INTERACTION_VORTEX).into_iter().flat_map(|selection| selection.ids.iter());
+    let mut filled = command.clone();
+    match &mut filled {
+        Block3dCommand::DeleteSelection(payload) if payload.ids.is_empty() => payload.ids.extend(selected().cloned()),
+        Block3dCommand::DuplicateSelection(payload) if payload.ids.is_empty() => payload.ids.extend(selected().cloned()),
+        Block3dCommand::TranslateSelection(payload) if payload.ids.is_empty() => payload.ids.extend(selected().cloned()),
+        Block3dCommand::PatchVortex(payload) if payload.ids.is_empty() => payload.ids.extend(selected().cloned()),
+        Block3dCommand::RotateSelection(payload) if payload.ids.is_empty() => payload.ids.extend(selected().cloned()),
+        Block3dCommand::FocusSelection(payload) if payload.ids.is_empty() => payload.ids.extend(selected().cloned()),
+        Block3dCommand::RemoveVortex(payload) if payload.id.is_empty() => payload.id = selected().find_map(|id| id.strip_prefix("vortex:")).unwrap_or_default().to_string(),
+        Block3dCommand::RemoveRepresentation(payload) if payload.id.is_empty() => payload.id = selected().find_map(|id| id.strip_prefix("surface:")).unwrap_or_default().to_string(),
+        _ => return std::borrow::Cow::Borrowed(command),
+    }
+    std::borrow::Cow::Owned(filled)
+}
+
 semio_plugin::app_commands! {
     /// 🎯️ `Block3dPlayApp::Command` — the SOLE dispatch surface for block3d's own behavior, covering
     /// every action `create_block3d_app` declares. Row order is the binary variant ordinal: appending
@@ -223,6 +247,17 @@ semio_plugin::app_commands! {
         "openImportBrep" as "openImportBrep" => open_import_brep::OpenImportBrep,
         "exportBrepSource" as "exportBrepSource" => export_brep_source::ExportBrepSource,
         "exportPuzzleCatalog" as "exportPuzzleCatalog" => export_puzzle_catalog::ExportPuzzleCatalog,
+        "deleteSelection" as "deleteSelection" => delete_selection::DeleteSelection,
+        "duplicateSelection" as "duplicateSelection" => duplicate_selection::DuplicateSelection,
+        "translateSelection" as "translateSelection" => translate_selection::TranslateSelection,
+        "patchVortex" as "patchVortex" => patch_vortex::PatchVortex,
+        "rotateSelection" as "rotateSelection" => rotate_selection::RotateSelection,
+        "dropVortex" as "dropVortex" => drop_vortex::DropVortex,
+        "focusSelection" as "focusSelection" => focus_selection::FocusSelection,
+        "standardView" as "standardView" => standard_view::StandardView,
+        "patchMetadata" as "patchMetadata" => patch_metadata::PatchMetadata,
+        "openImportMesh" as "openImportMesh" => open_import_mesh::OpenImportMesh,
+        "importMesh" as "importMesh" => import_mesh::ImportMesh,
     }
 }
 //#endregion 🔖️Commands
@@ -232,10 +267,9 @@ mod retained_commands;
 use self::retained_commands::*;
 #[path = "📂️brep-import/🦀️.rs"]
 mod brep_import;
-#[path = "🧊️mesh-verifier.rs"]
-mod mesh_verifier;
-#[path = "📂️mesh-import/🦀️.rs"]
-mod mesh_import;
+
+#[path = "🖱️context-menu/🦀️.rs"]
+mod context_menu;
 
 #[path = "📬️store-preparation/🦀️.rs"]
 mod store_preparation;
@@ -253,6 +287,9 @@ pub use self::manifest::*;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 pub(crate) mod unit_tests;
+#[cfg(test)]
+#[path = "🧪️tests/🧭️manipulation/🦀️.rs"]
+mod manipulation_tests;
 #[path = "."]
 pub mod panels {
     #[path = "📌️panels/🗿️artifact/🦀️.rs"]

@@ -6,6 +6,7 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
+import { pointerPressButtonV1, selectionToggleModifierV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import { surfaceActionArgs } from "../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { decodeDagSelectionJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
 import type { DagSelectionDomains } from "@semio-tech/framework/infinite/board/schema/dag-input";
@@ -203,7 +204,7 @@ export function PeerSelectionCount({ count }: { readonly count: number }) {
 function PresencePeersOverlay({ peers }: { readonly peers: readonly PresencePeer[] }) {
   if (peers.length === 0) return null;
   return (
-    <SharedBorderRow orientation="vertical" framed={false} data-presence-peers="" className="max-h-32 overflow-auto">
+    <SharedBorderRow orientation="vertical" framed={false} data-presence-peers="" scrollable className="max-h-32">
       {peers.map((peer) => (
         <SharedBorderRowCell key={peer.clientId} className="justify-between gap-2 text-muted-foreground">
           <span className="truncate font-medium text-foreground">{peer.name}</span>
@@ -634,7 +635,7 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
           } catch {}
           pickInteraction.onCanvasPointerDown(client);
           cameraPanRef.current = flowGestureIsCameraPan(event.button, event.buttons);
-          issueFlowGestureStep(session.pointerDownScreen(event.clientX - rect.left, event.clientY - rect.top, event.button, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey, cameraPanRef.current));
+          issueFlowGestureStep(session.pointerDownScreen(event.clientX - rect.left, event.clientY - rect.top, pointerPressButtonV1(event), event.shiftKey, selectionToggleModifierV1(event), event.altKey, cameraPanRef.current));
           handleGesturePointerDown();
         }}
         onPointerMove={(event) => {
@@ -653,7 +654,7 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
           }
           if (verdict.kind !== "single") return;
           pickInteraction.onCanvasPointerMove({ x: event.clientX, y: event.clientY });
-          issueFlowGestureStep(session.pointerMoveScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey));
+          issueFlowGestureStep(session.pointerMoveScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, selectionToggleModifierV1(event), event.altKey));
           schedulerRef.current?.invalidate();
         }}
         onPointerUp={(event) => {
@@ -668,12 +669,12 @@ function LocalizedFlowGraphCanvasHost(props: FlowGraphCanvasHostProps & { readon
           try {
             if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
           } catch {}
-          pickInteraction.onCanvasPointerUp(client, { shift: event.shiftKey, ctrlOrMeta: event.metaKey || event.ctrlKey, alt: event.altKey });
+          pickInteraction.onCanvasPointerUp(client, { shift: event.shiftKey, ctrlOrMeta: selectionToggleModifierV1(event), alt: event.altKey });
           setWireRefusal(null);
           const wasCameraPan = cameraPanRef.current;
           cameraPanRef.current = false;
           cameraOnlyGestureEndRef.current = wasCameraPan;
-          issueFlowGestureStep(session.pointerUpScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey), (value) => {
+          issueFlowGestureStep(session.pointerUpScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, selectionToggleModifierV1(event), event.altKey), (value) => {
             const operations = droppedNodeRows(nodeGraphEditRows(flowJsonText(value)), sceneRef.current.nodes ?? [], sceneRef.current.edges ?? [], catalogueConversions(appCatalogue));
             if (operations.length > 0) dispatch(nodeGraphActions.edit, { operations });
             observeFlowTask(session, "takeWireDropJson", session.takeWireDropJson(), (result) => {

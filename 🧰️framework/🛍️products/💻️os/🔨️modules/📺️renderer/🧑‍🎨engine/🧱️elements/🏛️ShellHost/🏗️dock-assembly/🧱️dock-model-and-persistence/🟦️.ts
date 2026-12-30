@@ -75,7 +75,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
       id: "framework.mobile.app",
       icon: shellTabIcon("smartphone"),
       name: shellLabel("ui.mobilePanel.app"),
-      order: anchorTabs.length,
+      order: 0,
       tree: {
         sections: [
           {
@@ -89,7 +89,7 @@ export function useDockModel({ core }: { readonly core: ShellCoreAfterCommandBar
         ],
       },
     });
-    return [...anchorTabs, appTab];
+    return [appTab, ...anchorTabs.map((tab, index) => ({ ...tab, order: index + 1 }))];
   }, [defaultDock, exampleSelectElement, modeSwitcherElement]);
   return { dock, defaultDock, dockLayoutStore, dispatch, dockUiStateStore, panels, panelPathMemory, treeOpenStates, noteShellCommand, hostMode, session, hostAppId, panel, hostCatalogueTabId, activeIntroduction, introductionStepIndex, appLabelsOverlay, uiTerminology, uiLocale, windowMeasuresByWindowId, extraWindowInstances, focusedToolMeasuresByToolId, activeToolIdRef, onActionStable, mobile, mobilePanelTabs, completeIntroductionInteraction, refreshHistorySnapshot, focusedProgram, mobilePanelPath, toolRunPanelNode, focusedTimeTravel, scope, applyAgentShellCommandRef, captureDialogOrigin, makeOwnedDialog, liveDialogRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, spawnedWorkspacesRef, mountedWindowIdsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, activeToolId, toolGeneration };
 }

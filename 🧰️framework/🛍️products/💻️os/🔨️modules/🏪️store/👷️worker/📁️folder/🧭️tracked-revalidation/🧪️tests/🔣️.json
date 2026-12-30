@@ -1,0 +1,12 @@
+{
+  "scope": {
+    "spaceId": "test-space",
+    "documentId": "watched-document"
+  },
+  "client": "29e2ed17-f23f-43fc-90ea-98dfa2215eac",
+  "folder": {
+    "kind": "folder",
+    "dataClass": "persistedLocalOnly",
+    "path": "/watched"
+  }
+}

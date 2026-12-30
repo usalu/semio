@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "intent",
+      "decision",
+      "protected"
+    ],
+    "properties": {
+      "intent": {
+        "enum": [
+          "sample",
+          "file",
+          "drop",
+          "new"
+        ]
+      },
+      "decision": {
+        "enum": [
+          "keep",
+          "escape",
+          "replace",
+          "proceed-clean",
+          "proceed-saved"
+        ]
+      },
+      "protected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+[
+  {
+    "name": "unchanged residents",
+    "old": [
+      {
+        "id": "a",
+        "manifest": {
+          "version": "1",
+          "dependencies": []
+        }
+      }
+    ],
+    "now": [
+      {
+        "id": "a",
+        "manifest": {
+          "version": "1",
+          "dependencies": []
+        }
+      }
+    ],
+    "retry": false
+  },
+  {
+    "name": "dependency only changes",
+    "old": [
+      {
+        "id": "a",
+        "manifest": {
+          "version": "1",
+          "dependencies": [
+            "b"
+          ]
+        }
+      }
+    ],
+    "now": [
+      {
+        "id": "a",
+        "manifest": {
+          "version": "1",
+          "dependencies": [
+            "c"
+          ]
+        }
+      }
+    ],
+    "retry": true
+  },
+  {
+    "name": "resident disappears",
+    "old": [
+      {
+        "id": "a",
+        "manifest": {
+          "version": "1",
+          "dependencies": []
+        }
+      }
+    ],
+    "now": [],
+    "retry": true
+  },
+  {
+    "name": "resident added",
+    "old": [],
+    "now": [
+      {
+        "id": "a",
+        "manifest": {
+          "version": "1",
+          "dependencies": []
+        }
+      }
+    ],
+    "retry": true
+  }
+]

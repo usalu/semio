@@ -118,10 +118,15 @@ export class Forms {
     const surface = this.scope.locator(`[data-surface-id="${journeys.surfaces.builder}"]:visible, [data-ui-node-key="forms-try"]:visible`);
     await expect(surface.or(this.recovery).first()).toBeVisible({ timeout: 120_000 });
     await this.expectRecoveryClosed();
+    await this.uncovered();
     const skip = this.page.locator(`[id="${journeys.introductionSkip}"]`);
     if (await skip.count()) await skip.first().click();
   }
 
+  /** 🫥️ Waits until no opening or loading cover keeps input from the document. */
+  async uncovered(): Promise<void> {
+    await expect(this.page.locator("[data-semio-document-switch]"), "the document cover lifts").toHaveCount(0, { timeout: 20_000 });
+  }
   node(key: string): Locator {
     return this.scope.locator(`[data-ui-node-key="${key}"]`);
   }
@@ -259,7 +264,7 @@ export class Forms {
   }
   private async pick(row: Locator, name: string, buffer: Buffer): Promise<void> {
     const [chooser] = await Promise.all([this.page.waitForEvent("filechooser"), row.click()]);
-    await chooser.setFiles({ name, mimeType: "application/json", buffer });
+    await chooser.setFiles({ name, mimeType: name.endsWith(".csv") ? "text/csv" : "application/json", buffer });
   }
   /** 📂️ Picks a file, reads the preview and applies it, choosing it again when the preview could not hold it. */
   async restore(file: Backup | Buffer): Promise<void> {
@@ -270,11 +275,12 @@ export class Forms {
     if ((await apply.textContent())?.includes(this.label("importApplyAgain"))) await this.pick(apply, "form.json", buffer);
     else await apply.click();
     await expect(this.node("forms-play-document.transfer.cancel")).toHaveCount(0, { timeout: 120_000 });
+    await this.uncovered();
     await this.closePanels();
   }
-  async importAnswers(bytes: Buffer): Promise<void> {
+  async importAnswers(bytes: Buffer, name = "form.answers.json"): Promise<void> {
     await this.mode("responses");
-    await this.pick(this.node("forms-responses.import"), "form.answers.json", bytes);
+    await this.pick(this.node("forms-responses.import"), name, bytes);
   }
   async clipboard(): Promise<string> {
     return this.page.evaluate(() => navigator.clipboard.readText());

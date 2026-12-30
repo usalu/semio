@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "editions": [
+    {
+      "edition": "IFC4",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+      "product": 30,
+      "project": 3061,
+      "root": 1,
+      "body": 5,
+      "expectedMetres": 0.001
+    },
+    {
+      "edition": "IFC2X3",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+      "product": 44,
+      "project": 13,
+      "root": 11,
+      "body": 12,
+      "expectedMetres": 0.001
+    }
+  ],
+  "cases": [
+    {
+      "id": "single-root",
+      "permitted": true
+    },
+    {
+      "id": "extra-plan",
+      "permitted": true
+    },
+    {
+      "id": "duplicate-root",
+      "permitted": false
+    },
+    {
+      "id": "direct-subcontext",
+      "permitted": false
+    },
+    {
+      "id": "missing-root",
+      "permitted": false
+    },
+    {
+      "id": "unbound-shape",
+      "permitted": false
+    },
+    {
+      "id": "different-shape-frame",
+      "permitted": false
+    }
+  ]
+}

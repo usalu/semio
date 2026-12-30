@@ -8,6 +8,7 @@ pub struct FormsResultsWindowTransient {
     pub view: String,
     pub search: String,
     pub sort: String,
+    pub sort_page: u32,
     pub oldest_first: bool,
     pub index: u32,
     pub column: u32,
@@ -16,7 +17,7 @@ pub struct FormsResultsWindowTransient {
     pub matched: String,
 }
 
-semio_framework_value::artifact_retire_struct!(FormsResultsWindowTransient { view, search, sort, oldest_first, index, column, stamp, report, matched });
+semio_framework_value::artifact_retire_struct!(FormsResultsWindowTransient { view, search, sort, sort_page, oldest_first, index, column, stamp, report, matched });
 
 semio_plugin::transient_root! {
     state: FormsResultsWindowTransient,
@@ -28,7 +29,7 @@ semio_plugin::transient_root! {
     payload_schema: "forms.results-window-transient",
     envelope: "s.forms.forms.results-window-transient",
     extension: "formsresultswindowtransient",
-    fields: { view: String, search: String, sort: String, oldest_first: bool, index: u32, column: u32, stamp: String, report: String, matched: String },
+    fields: { view: String, search: String, sort: String, sort_page: u32, oldest_first: bool, index: u32, column: u32, stamp: String, report: String, matched: String },
 }
 
 semio_plugin::window_transient_owners! {

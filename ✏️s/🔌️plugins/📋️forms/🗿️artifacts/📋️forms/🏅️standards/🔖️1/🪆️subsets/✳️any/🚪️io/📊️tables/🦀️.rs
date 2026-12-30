@@ -60,7 +60,7 @@ impl TableIssue {
 }
 
 /// 📥️ The document a file asks for: the merged title and steps, the responses it adds and what it could not use.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Merged {
     pub title: Option<String>,
     pub steps: Vec<FormStep>,
@@ -189,7 +189,7 @@ fn set_question_cell(question: &mut FormQuestion, column: &str, cell: &str) -> R
     Ok(())
 }
 
-fn blank_question(id: &str) -> FormQuestion {
+pub(crate) fn blank_question(id: &str) -> FormQuestion {
     FormQuestion { id: id.to_string(), label: String::new(), kind: String::new(), description: None, required: None, placeholder: None, default: None, min: None, max: None, step: None, unit: None, text: None, options: None, fields: None, schema: None, src: None, accept: None, example_id: None, params: None, condition: None, rules: None, appearance: None, allow_other: None, rows: None, alt: None, expression: None, score: None }
 }
 
@@ -301,24 +301,36 @@ pub fn response_table(snapshot: &FormsSnapshot) -> (Vec<Vec<String>>, Vec<TableI
     (guarded(rows), issues)
 }
 
-struct Header<'a> {
-    columns: Vec<&'a str>,
+struct Header {
+    columns: Vec<String>,
 }
 
-impl<'a> Header<'a> {
+impl Header {
+    fn holds(&self, column: &str) -> bool {
+        self.columns.iter().any(|name| name == column)
+    }
     fn cell<'r>(&self, row: &'r [String], column: &str) -> Option<&'r str> {
-        self.columns.iter().position(|name| *name == column).map(|index| row.get(index).map_or("", String::as_str))
+        self.columns.iter().position(|name| name == column).map(|index| row.get(index).map_or("", String::as_str))
     }
 }
 
-fn detect(columns: &[&str]) -> Option<TableKind> {
-    if columns.contains(&"responseId") {
+fn detect(header: &Header) -> Option<TableKind> {
+    if header.holds("responseId") {
         Some(TableKind::Responses)
-    } else if columns.contains(&"id") && (columns.contains(&"stepId") || columns.contains(&"kind")) {
+    } else if header.holds("id") && (header.holds("stepId") || header.holds("kind")) {
         Some(TableKind::Definition)
     } else {
         None
     }
+}
+
+/// 🪧️ Whether a first row names the columns of the definition or the responses table.
+pub(crate) fn is_table_header(columns: &[String]) -> bool {
+    detect(&Header { columns: columns.to_vec() }).is_some()
+}
+
+fn weight(row: &[String]) -> usize {
+    1 + row.len() + row.iter().map(String::len).sum::<usize>()
 }
 
 fn move_into_order(current: &mut [String], wanted: &[String]) {
@@ -337,15 +349,19 @@ fn reorder<T: Clone>(items: &mut Vec<T>, id: impl Fn(&T) -> &str, wanted: &[Stri
     *items = ids.iter().filter_map(|wanted| items.iter().find(|item| id(item) == wanted).cloned()).collect();
 }
 
-fn merge_definition(merged: &mut Merged, sheet: &str, header: &Header<'_>, rows: &[Vec<String>]) {
-    let mut seen_questions = HashSet::new();
-    let mut step_rows: HashMap<String, (Option<String>, Option<String>)> = HashMap::new();
-    let mut step_order = Vec::new();
-    let mut question_order: HashMap<String, Vec<String>> = HashMap::new();
-    for (index, row) in rows.iter().enumerate() {
-        let number = index + 2;
+/// 🧱️ What the rows of one definition table have said so far.
+#[derive(Default)]
+struct DefinitionMerge {
+    seen: HashSet<String>,
+    step_rows: HashMap<String, (Option<String>, Option<String>)>,
+    step_order: Vec<String>,
+    question_order: HashMap<String, Vec<String>>,
+}
+
+impl DefinitionMerge {
+    fn row(&mut self, merged: &mut Merged, sheet: &str, header: &Header, number: usize, row: &[String]) {
         if row.iter().all(String::is_empty) {
-            continue;
+            return;
         }
         let mut refuse = |en: String, de: String| merged.issues.push(TableIssue::row(sheet, number, en, de));
         let id = header.cell(row, "id").unwrap_or_default().to_string();
@@ -356,16 +372,16 @@ fn merge_definition(merged: &mut Merged, sheet: &str, header: &Header<'_>, rows:
                 Some((step_id, _)) => step_id.clone(),
                 None => {
                     refuse("stepId is empty".into(), "stepId ist leer".into());
-                    continue;
+                    return;
                 }
             },
         };
         let question = if id.is_empty() {
             None
         } else {
-            if !seen_questions.insert(id.clone()) {
+            if !self.seen.insert(id.clone()) {
                 refuse(format!("id \"{id}\" is already used above"), format!("id \"{id}\" wurde bereits verwendet"));
-                continue;
+                return;
             }
             let mut question = found.as_ref().map_or_else(|| blank_question(&id), |(_, question)| question.clone());
             let mut bad = None;
@@ -378,30 +394,30 @@ fn merge_definition(merged: &mut Merged, sheet: &str, header: &Header<'_>, rows:
             }
             if let Some(column) = bad {
                 refuse(format!("\"{column}\" cannot be read"), format!("\"{column}\" ist nicht lesbar"));
-                continue;
+                return;
             }
             let probe = FormsDefinition { steps: vec![FormStep { id: step_id.clone(), title: String::new(), description: None, blocks: vec![question.clone()], condition: None }], ..Default::default() };
             if let Err(error) = probe.validate() {
                 refuse(format!("{error}"), format!("ungültige Frage ({error})"));
-                continue;
+                return;
             }
             Some(question)
         };
         let title = header.cell(row, "stepTitle").map(str::to_string);
         let description = header.cell(row, "stepDescription").map(str::to_string);
-        match step_rows.get(&step_id) {
+        match self.step_rows.get(&step_id) {
             Some(first) if *first != (title.clone(), description.clone()) => refuse(format!("title or description of step \"{step_id}\" differs from its first row, which is kept"), format!("Titel oder Beschreibung von Schritt \"{step_id}\" weicht von seiner ersten Zeile ab, die gilt")),
             Some(_) => {}
             None => {
-                step_rows.insert(step_id.clone(), (title, description));
-                step_order.push(step_id.clone());
+                self.step_rows.insert(step_id.clone(), (title, description));
+                self.step_order.push(step_id.clone());
             }
         }
         if !merged.steps.iter().any(|step| step.id == step_id) {
             merged.steps.push(FormStep { id: step_id.clone(), title: String::new(), description: None, blocks: Vec::new(), condition: None });
         }
-        let Some(question) = question else { continue };
-        question_order.entry(step_id.clone()).or_default().push(question.id.clone());
+        let Some(question) = question else { return };
+        self.question_order.entry(step_id.clone()).or_default().push(question.id.clone());
         match found {
             Some((from, _)) if from == step_id => {
                 if let Some(existing) = merged.steps.iter_mut().flat_map(|step| &mut step.blocks).find(|existing| existing.id == question.id) {
@@ -418,79 +434,95 @@ fn merge_definition(merged: &mut Merged, sheet: &str, header: &Header<'_>, rows:
             }
         }
     }
-    for step in &mut merged.steps {
-        if let Some((title, description)) = step_rows.get(&step.id) {
-            if let Some(title) = title {
-                step.title.clone_from(title);
-            }
-            if let Some(description) = description {
-                if step.description.as_deref().unwrap_or_default() != description {
-                    step.description = (!description.is_empty()).then(|| description.clone());
+
+    fn finish(self, merged: &mut Merged) {
+        for step in &mut merged.steps {
+            if let Some((title, description)) = self.step_rows.get(&step.id) {
+                if let Some(title) = title {
+                    step.title.clone_from(title);
+                }
+                if let Some(description) = description {
+                    if step.description.as_deref().unwrap_or_default() != description {
+                        step.description = (!description.is_empty()).then(|| description.clone());
+                    }
                 }
             }
+            if let Some(wanted) = self.question_order.get(&step.id) {
+                reorder(&mut step.blocks, |question| &question.id, wanted);
+            }
         }
-        if let Some(wanted) = question_order.get(&step.id) {
-            reorder(&mut step.blocks, |question| &question.id, wanted);
-        }
+        reorder(&mut merged.steps, |step| &step.id, &self.step_order);
     }
-    reorder(&mut merged.steps, |step| &step.id, &step_order);
 }
 
-fn merge_responses(merged: &mut Merged, base: &FormsSnapshot, sheet: &str, header: &Header<'_>, rows: &[Vec<String>]) {
-    let known: HashMap<&str, (&str, &str)> = base
-        .responses
-        .iter()
-        .flat_map(|response| response.answers.iter().map(|answer| (answer.question_id.as_str(), (answer.label.as_str(), answer.kind.as_str()))))
-        .chain(questions(&merged.steps).map(|question| (question.id.as_str(), (question.label.as_str(), question.kind.as_str()))))
-        .collect();
-    let answer_columns: Vec<(usize, &str)> = header.columns.iter().enumerate().filter(|(_, column)| !RESPONSE_COLUMNS.contains(column) && !SCORE_COLUMNS.contains(column)).map(|(index, column)| (index, column_question(column))).collect();
-    for (_, id) in answer_columns.iter().filter(|(_, id)| !known.contains_key(*id)) {
-        merged.issues.push(TableIssue::row(sheet, 1, format!("unknown column \"{id}\" is ignored"), format!("unbekannte Spalte \"{id}\" wird ignoriert")));
+/// 📇️ The held identities and last-known questions one responses table is read against.
+#[derive(Default)]
+struct ResponseMerge {
+    known: HashMap<String, (String, String)>,
+    held: HashMap<String, usize>,
+    answer_columns: Vec<(usize, String)>,
+    seen: HashSet<String>,
+}
+
+impl ResponseMerge {
+    fn hold(&mut self, at: usize, response: &FormsResponse) -> usize {
+        self.held.entry(response.id.clone()).or_insert(at);
+        for answer in &response.answers {
+            self.known.insert(answer.question_id.clone(), (answer.label.clone(), answer.kind.clone()));
+        }
+        1 + response.answers.len()
     }
-    let mut held = HashMap::new();
-    for response in &base.responses { held.entry(response.id.as_str()).or_insert(response); }
-    let mut seen = HashSet::new();
-    for (index, row) in rows.iter().enumerate() {
-        let number = index + 2;
+
+    fn open(&mut self, merged: &mut Merged, sheet: &str, header: &Header) {
+        self.known.extend(questions(&merged.steps).map(|question| (question.id.clone(), (question.label.clone(), question.kind.clone()))));
+        self.answer_columns = header.columns.iter().enumerate().filter(|(_, column)| !RESPONSE_COLUMNS.contains(&column.as_str()) && !SCORE_COLUMNS.contains(&column.as_str())).map(|(index, column)| (index, column_question(column).to_string())).collect();
+        for (_, id) in self.answer_columns.iter().filter(|(_, id)| !self.known.contains_key(id)) {
+            merged.issues.push(TableIssue::row(sheet, 1, format!("unknown column \"{id}\" is ignored"), format!("unbekannte Spalte \"{id}\" wird ignoriert")));
+        }
+    }
+
+    fn row(&mut self, merged: &mut Merged, base: &FormsSnapshot, sheet: &str, header: &Header, number: usize, row: &[String]) -> usize {
+        let mut work = weight(row) + self.answer_columns.len();
         if row.iter().all(String::is_empty) {
-            continue;
+            return work;
         }
         let mut refuse = |en: String, de: String| merged.issues.push(TableIssue::row(sheet, number, en, de));
         let id = header.cell(row, "responseId").unwrap_or_default().to_string();
         if id.is_empty() {
             refuse("responseId is empty".into(), "responseId ist leer".into());
-            continue;
+            return work;
         }
-        if !seen.insert(id.clone()) {
+        if !self.seen.insert(id.clone()) {
             refuse(format!("responseId \"{id}\" is already used above"), format!("responseId \"{id}\" wurde bereits verwendet"));
-            continue;
+            return work;
         }
-        if let Some(existing) = held.get(id.as_str()) {
+        if let Some(existing) = self.held.get(&id).map(|at| &base.responses[*at]) {
+            work += existing.answers.len();
             let same = header.cell(row, "submittedAt").is_none_or(|cell| cell == existing.submitted_at.to_string())
                 && header.cell(row, "definitionVersion").is_none_or(|cell| cell == existing.definition_version)
                 && {
                     let answers = first_answers(existing);
-                    answer_columns.iter().filter(|(_, question)| known.contains_key(*question)).all(|(column, question)| {
+                    self.answer_columns.iter().filter(|(_, question)| self.known.contains_key(question)).all(|(column, question)| {
                         let cell = row.get(*column).map_or("", String::as_str);
-                        cell == answers.get(*question).map(|answer| value_cell(&answer.value, &answer.kind)).unwrap_or_default()
+                        cell == answers.get(question.as_str()).map(|answer| value_cell(&answer.value, &answer.kind)).unwrap_or_default()
                     })
                 };
             if !same {
                 refuse(format!("response \"{id}\" already exists with other values; submissions are immutable"), format!("Antwort \"{id}\" existiert bereits mit anderen Werten; Einsendungen sind unveränderlich"));
             }
-            continue;
+            return work;
         }
         let Some(submitted_at) = header.cell(row, "submittedAt").and_then(|cell| cell.trim().parse::<u64>().ok()) else {
             refuse("submittedAt must be a whole number of milliseconds".into(), "submittedAt muss eine ganze Zahl von Millisekunden sein".into());
-            continue;
+            return work;
         };
         let definition_version = header.cell(row, "definitionVersion").filter(|value| !value.is_empty()).unwrap_or(&base.version).to_string();
-        let answers = answer_columns
+        let answers = self.answer_columns
             .iter()
             .filter_map(|(column, question)| {
-                let (label, kind) = known.get(*question)?;
+                let (label, kind) = self.known.get(question)?;
                 let value = cell_value(row.get(*column).map_or("", String::as_str), kind)?;
-                Some(FormsAnswer { question_id: (*question).to_string(), label: (*label).to_owned(), kind: (*kind).to_owned(), value })
+                Some(FormsAnswer { question_id: question.clone(), label: label.clone(), kind: kind.clone(), value })
             })
             .collect();
         let response = FormsResponse { id, submitted_at, definition_version, answers };
@@ -498,87 +530,273 @@ fn merge_responses(merged: &mut Merged, base: &FormsSnapshot, sheet: &str, heade
             Ok(()) => merged.responses.push(response),
             Err(error) => refuse(error.clone(), format!("ungültige Antwort ({error})")),
         }
+        work
+    }
+}
+
+enum Location {
+    Held(usize),
+    Added(usize),
+}
+
+enum MergeStage {
+    Start,
+    Unguard { grid: usize, row: usize },
+    Detect { grid: usize },
+    Table { table: usize },
+    Definition { table: usize, row: usize, state: DefinitionMerge },
+    Index { table: usize, at: usize, state: ResponseMerge },
+    Rows { table: usize, row: usize, state: ResponseMerge },
+    Override { step: usize },
+    Hold { at: usize },
+    Submit,
+    Done,
+}
+
+/// 🪢️ The one merge of an imported file into a form, advanced in granted turns: named grids first, the definition before the
+/// responses that refer to it, then the attributes and submissions of a whole document or answer file. A turn ends between
+/// rows, held responses or submissions; nothing is handed out before the last one.
+pub struct TableMerge {
+    grids: Vec<(String, Vec<Vec<String>>)>,
+    tables: Vec<(TableKind, usize, Header)>,
+    document: Option<Box<FormsSnapshot>>,
+    incoming: std::vec::IntoIter<FormsResponse>,
+    known: HashMap<String, Location>,
+    merged: Merged,
+    stage: MergeStage,
+}
+
+impl TableMerge {
+    fn staged(grids: Vec<(String, Vec<Vec<String>>)>, document: Option<Box<FormsSnapshot>>, incoming: Vec<FormsResponse>) -> Self {
+        Self { grids, tables: Vec::new(), document, incoming: incoming.into_iter(), known: HashMap::new(), merged: Merged::default(), stage: MergeStage::Start }
+    }
+
+    /// 📊️ Named grids, header row first.
+    pub fn grids(grids: Vec<(String, Vec<Vec<String>>)>) -> Self {
+        Self::staged(grids, None, Vec::new())
+    }
+
+    /// 📨️ The submissions of an answer file.
+    pub fn answers(responses: Vec<FormsResponse>) -> Self {
+        Self::staged(Vec::new(), None, responses)
+    }
+
+    /// 🗄️ A whole document: every question attribute and the title, then the responses the form does not have yet.
+    pub fn document(mut other: FormsSnapshot) -> Self {
+        let rows = definition_rows(&other);
+        let responses = std::mem::take(&mut other.responses);
+        Self::staged(vec![(String::new(), rows)], Some(Box::new(other)), responses)
+    }
+
+    /// 📥️ Reads the file `name`, choosing the format by its extension.
+    pub fn read(name: &str, bytes: &[u8]) -> Result<Self, TableIssue> {
+        let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase()).unwrap_or_default();
+        let text = || std::str::from_utf8(bytes).map_err(|error| unreadable(&extension, error));
+        Ok(match extension.as_str() {
+            "csv" => Self::grids(vec![(String::new(), csv_grid(text()?))]),
+            "tsv" => Self::grids(vec![(String::new(), tsv_grid(text()?))]),
+            "xlsx" => {
+                let workbook = semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx(bytes).map_err(|error| unreadable("xlsx", error))?;
+                let workbook = workbook.project_workbook().map_err(|error| unreadable("xlsx", error))?;
+                Self::grids(text_sheets(&workbook).into_iter().map(|sheet| (sheet.name, sheet.rows)).collect())
+            }
+            "json" => match answer_file(text()?) {
+                Some(responses) => Self::answers(responses?),
+                None => Self::document(from_json_str::<FormsSnapshot>(text()?, JsonMemberPolicy::Reject).map_err(|error| unreadable("json", error.into_message()))?),
+            },
+            "zip" => {
+                use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{decode_zip, document_archive_member};
+                let archive = decode_zip(bytes).map_err(|error| unreadable("zip", error))?;
+                let member = document_archive_member::<FormsSnapshot>();
+                let entry = archive.entries.iter().find(|entry| entry.name == member).ok_or_else(|| unreadable("zip", &member))?;
+                let document = std::str::from_utf8(&entry.data).map_err(|error| unreadable("zip", error))?;
+                Self::document(<FormsSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(document).map_err(|error| unreadable("zip", error.message))?)
+            }
+            _ => return Err(TableIssue::new(format!("\"{name}\" is not a csv, tsv, xlsx, json or zip file"), format!("\"{name}\" ist keine csv-, tsv-, xlsx-, json- oder zip-Datei"))),
+        })
+    }
+
+    /// ⏭️ Spends about `grant` units of work against the unchanged `base`; the merge is returned once, by the turn that ends it.
+    pub fn advance(&mut self, base: &FormsSnapshot, grant: usize) -> Option<Merged> {
+        let mut spent = 0usize;
+        while spent < grant && !matches!(self.stage, MergeStage::Done) {
+            spent = spent.saturating_add(self.step(base));
+            if matches!(self.stage, MergeStage::Done) {
+                return Some(std::mem::take(&mut self.merged));
+            }
+        }
+        None
+    }
+
+    /// 🛑️ Discards everything staged; a cancelled merge never returns a result.
+    pub fn cancel(&mut self) {
+        *self = Self { stage: MergeStage::Done, ..Self::staged(Vec::new(), None, Vec::new()) };
+    }
+
+    fn complete(mut self, base: &FormsSnapshot) -> Merged {
+        self.advance(base, usize::MAX).expect("an unstarted merge completes")
+    }
+
+    fn submissions(&self) -> MergeStage {
+        if self.incoming.len() == 0 { MergeStage::Done } else { MergeStage::Hold { at: 0 } }
+    }
+
+    fn step(&mut self, base: &FormsSnapshot) -> usize {
+        let mut work = 1;
+        self.stage = match std::mem::replace(&mut self.stage, MergeStage::Done) {
+            MergeStage::Start => {
+                self.merged = Merged::unchanged(base);
+                MergeStage::Unguard { grid: 0, row: 0 }
+            }
+            MergeStage::Unguard { grid, row } => match self.grids.get_mut(grid) {
+                None => MergeStage::Detect { grid: 0 },
+                Some((_, rows)) => match rows.get_mut(row) {
+                    None => MergeStage::Unguard { grid: grid + 1, row: 0 },
+                    Some(cells) => {
+                        work = weight(cells);
+                        for cell in cells {
+                            if unguard_cell(cell).len() < cell.len() {
+                                cell.remove(0);
+                            }
+                        }
+                        MergeStage::Unguard { grid, row: row + 1 }
+                    }
+                },
+            },
+            MergeStage::Detect { grid } => match self.grids.get(grid) {
+                None => {
+                    self.tables.sort_by_key(|(kind, ..)| *kind == TableKind::Responses);
+                    MergeStage::Table { table: 0 }
+                }
+                Some((sheet, rows)) => {
+                    if let Some(first) = rows.first() {
+                        let header = Header { columns: first.iter().map(|name| name.trim_start_matches('\u{feff}').trim().to_string()).collect() };
+                        match detect(&header) {
+                            Some(kind) => self.tables.push((kind, grid, header)),
+                            None => self.merged.issues.push(TableIssue::row(sheet, 1, "the header is neither the definition table (stepId, id, kind) nor the responses table (responseId)", "die Kopfzeile ist weder die Definitionstabelle (stepId, id, kind) noch die Antworttabelle (responseId)")),
+                        }
+                    }
+                    MergeStage::Detect { grid: grid + 1 }
+                }
+            },
+            MergeStage::Table { table } => match self.tables.get(table) {
+                None if self.document.is_some() => MergeStage::Override { step: 0 },
+                None => self.submissions(),
+                Some((TableKind::Responses, ..)) => MergeStage::Index { table, at: 0, state: ResponseMerge::default() },
+                Some((TableKind::Definition, grid, header)) => {
+                    let sheet = &self.grids[*grid].0;
+                    for column in header.columns.iter().filter(|column| !column.is_empty() && !DEFINITION_COLUMNS.contains(&column.as_str())) {
+                        self.merged.issues.push(TableIssue::row(sheet, 1, format!("unknown column \"{column}\" is ignored"), format!("unbekannte Spalte \"{column}\" wird ignoriert")));
+                    }
+                    if header.holds("id") {
+                        MergeStage::Definition { table, row: 1, state: DefinitionMerge::default() }
+                    } else {
+                        self.merged.issues.push(TableIssue::row(sheet, 1, "the column \"id\" is missing", "die Spalte \"id\" fehlt"));
+                        MergeStage::Table { table: table + 1 }
+                    }
+                }
+            },
+            MergeStage::Definition { table, row, mut state } => {
+                let (_, grid, header) = &self.tables[table];
+                let (sheet, rows) = &self.grids[*grid];
+                match rows.get(row) {
+                    Some(cells) => {
+                        work = weight(cells) + questions(&self.merged.steps).count();
+                        state.row(&mut self.merged, sheet, header, row + 1, cells);
+                        MergeStage::Definition { table, row: row + 1, state }
+                    }
+                    None => {
+                        state.finish(&mut self.merged);
+                        MergeStage::Table { table: table + 1 }
+                    }
+                }
+            }
+            MergeStage::Index { table, at, mut state } => match base.responses.get(at) {
+                Some(response) => {
+                    work = state.hold(at, response);
+                    MergeStage::Index { table, at: at + 1, state }
+                }
+                None => {
+                    let (_, grid, header) = &self.tables[table];
+                    state.open(&mut self.merged, &self.grids[*grid].0, header);
+                    MergeStage::Rows { table, row: 1, state }
+                }
+            },
+            MergeStage::Rows { table, row, mut state } => {
+                let (_, grid, header) = &self.tables[table];
+                let (sheet, rows) = &self.grids[*grid];
+                match rows.get(row) {
+                    Some(cells) => {
+                        work = state.row(&mut self.merged, base, sheet, header, row + 1, cells);
+                        MergeStage::Rows { table, row: row + 1, state }
+                    }
+                    None => MergeStage::Table { table: table + 1 },
+                }
+            }
+            MergeStage::Override { step } => {
+                let other = self.document.as_deref().expect("a document merge holds its document");
+                match self.merged.steps.get_mut(step) {
+                    Some(target) => {
+                        if let Some(source) = other.definition.steps.iter().find(|source| source.id == target.id) {
+                            target.title.clone_from(&source.title);
+                            target.description.clone_from(&source.description);
+                        }
+                        for question in &mut target.blocks {
+                            if let Some(source) = questions(&other.definition.steps).find(|source| source.id == question.id) {
+                                question.clone_from(source);
+                            }
+                            work += 1;
+                        }
+                        MergeStage::Override { step: step + 1 }
+                    }
+                    None => {
+                        if other.title.is_some() {
+                            self.merged.title.clone_from(&other.title);
+                        }
+                        self.submissions()
+                    }
+                }
+            }
+            MergeStage::Hold { at } => match base.responses.get(at) {
+                Some(response) => {
+                    self.known.entry(response.id.clone()).or_insert(Location::Held(at));
+                    MergeStage::Hold { at: at + 1 }
+                }
+                None => MergeStage::Submit,
+            },
+            MergeStage::Submit => match self.incoming.next() {
+                Some(response) => {
+                    work = 1 + response.answers.len();
+                    self.submit(base, response);
+                    MergeStage::Submit
+                }
+                None => MergeStage::Done,
+            },
+            MergeStage::Done => MergeStage::Done,
+        };
+        work
+    }
+
+    /// 🫸️ Adds a submission the form does not hold; a held identity is never added twice and never overwritten.
+    fn submit(&mut self, base: &FormsSnapshot, response: FormsResponse) {
+        let existing = self.known.get(&response.id).map(|location| match location {
+            Location::Held(at) => &base.responses[*at],
+            Location::Added(at) => &self.merged.responses[*at],
+        });
+        match existing {
+            None => {
+                self.known.insert(response.id.clone(), Location::Added(self.merged.responses.len()));
+                self.merged.responses.push(response);
+            }
+            Some(existing) if *existing == response => {}
+            Some(_) => self.merged.issues.push(TableIssue::new(format!("response \"{}\" already exists with other values; submissions are immutable", response.id), format!("Antwort \"{}\" existiert bereits mit anderen Werten; Einsendungen sind unveränderlich", response.id))),
+        }
     }
 }
 
 /// 🔀️ Merges named grids into `base`, the definition before the responses that refer to it.
 pub fn merge_grids(base: &FormsSnapshot, grids: &[(String, Vec<Vec<String>>)]) -> Merged {
-    let mut merged = Merged::unchanged(base);
-    let mut tables = Vec::new();
-    let grids: Vec<(String, Vec<Vec<String>>)> = grids.iter().map(|(sheet, rows)| (sheet.clone(), rows.iter().map(|row| row.iter().map(|cell| unguard_cell(cell).to_string()).collect()).collect())).collect();
-    for (sheet, rows) in &grids {
-        let Some((first, rows)) = rows.split_first() else { continue };
-        let columns: Vec<&str> = first.iter().map(|name| name.trim_start_matches('\u{feff}').trim()).collect();
-        match detect(&columns) {
-            Some(kind) => tables.push((kind, sheet.as_str(), Header { columns }, rows)),
-            None => merged.issues.push(TableIssue::row(sheet, 1, "the header is neither the definition table (stepId, id, kind) nor the responses table (responseId)", "die Kopfzeile ist weder die Definitionstabelle (stepId, id, kind) noch die Antworttabelle (responseId)")),
-        }
-    }
-    tables.sort_by_key(|(kind, ..)| *kind == TableKind::Responses);
-    for (kind, sheet, header, rows) in tables {
-        match kind {
-            TableKind::Definition => {
-                for column in header.columns.iter().filter(|column| !column.is_empty() && !DEFINITION_COLUMNS.contains(column)) {
-                    merged.issues.push(TableIssue::row(sheet, 1, format!("unknown column \"{column}\" is ignored"), format!("unbekannte Spalte \"{column}\" wird ignoriert")));
-                }
-                if header.columns.contains(&"id") {
-                    merge_definition(&mut merged, sheet, &header, rows);
-                } else {
-                    merged.issues.push(TableIssue::row(sheet, 1, "the column \"id\" is missing", "die Spalte \"id\" fehlt"));
-                }
-            }
-            TableKind::Responses => merge_responses(&mut merged, base, sheet, &header, rows),
-        }
-    }
-    merged
-}
-
-/// 🔀️ Merges a whole document into `base`: every question attribute and the title, then the responses it does not have yet.
-pub fn merge_snapshot(base: &FormsSnapshot, other: &FormsSnapshot) -> Merged {
-    let mut merged = merge_grids(base, &[(String::new(), definition_rows(other))]);
-    for step in &mut merged.steps {
-        if let Some(source) = other.definition.steps.iter().find(|source| source.id == step.id) {
-            step.title.clone_from(&source.title);
-            step.description.clone_from(&source.description);
-        }
-        for question in &mut step.blocks {
-            if let Some(source) = questions(&other.definition.steps).find(|source| source.id == question.id) {
-                question.clone_from(source);
-            }
-        }
-    }
-    if other.title.is_some() {
-        merged.title.clone_from(&other.title);
-    }
-    merge_submissions(&mut merged, base, &other.responses);
-    merged
-}
-
-/// 🔀️ Adds the submissions `base` does not hold; a held identity is never added twice and never overwritten.
-fn merge_submissions(merged: &mut Merged, base: &FormsSnapshot, incoming: &[FormsResponse]) {
-    enum Location { Held(usize), Added(usize) }
-    let mut known = HashMap::new();
-    for (index, response) in base.responses.iter().enumerate() {
-        known.entry(response.id.clone()).or_insert(Location::Held(index));
-    }
-    for (index, response) in merged.responses.iter().enumerate() {
-        known.entry(response.id.clone()).or_insert(Location::Added(index));
-    }
-    for response in incoming {
-        let existing = match known.get(&response.id) {
-            Some(Location::Held(index)) => Some(&base.responses[*index]),
-            Some(Location::Added(index)) => Some(&merged.responses[*index]),
-            None => None,
-        };
-        match existing {
-            None => {
-                known.insert(response.id.clone(), Location::Added(merged.responses.len()));
-                merged.responses.push(response.clone());
-            }
-            Some(existing) if existing == response => {}
-            Some(_) => merged.issues.push(TableIssue::new(format!("response \"{}\" already exists with other values; submissions are immutable", response.id), format!("Antwort \"{}\" existiert bereits mit anderen Werten; Einsendungen sind unveränderlich", response.id))),
-        }
-    }
+    TableMerge::grids(grids.to_vec()).complete(base)
 }
 
 /// 📨️ The submissions of an answer file a respondent sent (`forms.answers`); `None` for any other document. An answer file
@@ -648,7 +866,7 @@ enum DelimitedParser {
     },
 }
 
-/// 🧵️ Stages delimited rows over granted parser, field and row work before one final merge.
+/// 🧵️ Stages delimited rows over granted parser, field and row work before the granted merge.
 pub struct DelimitedTableReader {
     parser: Option<DelimitedParser>,
     rows: Vec<Vec<String>>,
@@ -748,44 +966,16 @@ impl DelimitedTableReader {
         self.complete = false;
     }
 
-    /// 📦️ Performs the unchanged merge after every row has been staged.
-    pub fn finish(self, base: &FormsSnapshot) -> Result<Merged, TableIssue> {
+    /// 📦️ Hands the staged rows to the merge once every row has been read.
+    pub fn finish(self) -> Result<TableMerge, TableIssue> {
         if !self.complete { return Err(unreadable("table", "reader is not complete")); }
-        Ok(merge_grids(base, &[(String::new(), self.rows)]))
+        Ok(TableMerge::grids(vec![(String::new(), self.rows)]))
     }
 }
 
-/// 📥️ Merges the file `name` into `base`, choosing the format by its extension.
+/// 📥️ Merges the file `name` into `base` in one go, choosing the format by its extension.
 pub fn import_file(base: &FormsSnapshot, name: &str, bytes: &[u8]) -> Result<Merged, TableIssue> {
-    let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase()).unwrap_or_default();
-    let text = || std::str::from_utf8(bytes).map_err(|error| unreadable(&extension, error));
-    Ok(match extension.as_str() {
-        "csv" => merge_grids(base, &[(String::new(), csv_grid(text()?))]),
-        "tsv" => merge_grids(base, &[(String::new(), tsv_grid(text()?))]),
-        "xlsx" => {
-            let workbook = semio_s_artifact_stdio_xlsx_base_io::standards::v_ecma_376::subsets::base::io::import::deserializers::decode_xlsx(bytes).map_err(|error| unreadable("xlsx", error))?;
-            let workbook = workbook.project_workbook().map_err(|error| unreadable("xlsx", error))?;
-            let grids: Vec<_> = text_sheets(&workbook).into_iter().map(|sheet| (sheet.name, sheet.rows)).collect();
-            merge_grids(base, &grids)
-        }
-        "json" => match answer_file(text()?) {
-            Some(responses) => {
-                let mut merged = Merged::unchanged(base);
-                merge_submissions(&mut merged, base, &responses?);
-                merged
-            }
-            None => merge_snapshot(base, &from_json_str::<FormsSnapshot>(text()?, JsonMemberPolicy::Reject).map_err(|error| unreadable("json", error.into_message()))?),
-        },
-        "zip" => {
-            use semio_s_artifact_stdio_zip::standards::v2_0::subsets::base::io::{decode_zip, document_archive_member};
-            let archive = decode_zip(bytes).map_err(|error| unreadable("zip", error))?;
-            let member = document_archive_member::<FormsSnapshot>();
-            let entry = archive.entries.iter().find(|entry| entry.name == member).ok_or_else(|| unreadable("zip", &member))?;
-            let document = std::str::from_utf8(&entry.data).map_err(|error| unreadable("zip", error))?;
-            merge_snapshot(base, &<FormsSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(document).map_err(|error| unreadable("zip", error.message))?)
-        }
-        _ => return Err(TableIssue::new(format!("\"{name}\" is not a csv, tsv, xlsx, json or zip file"), format!("\"{name}\" ist keine csv-, tsv-, xlsx-, json- oder zip-Datei"))),
-    })
+    Ok(TableMerge::read(name, bytes)?.complete(base))
 }
 
 fn encode_row(format: &str, mut row: Vec<String>, number: usize, issues: &mut Vec<TableIssue>) -> String {

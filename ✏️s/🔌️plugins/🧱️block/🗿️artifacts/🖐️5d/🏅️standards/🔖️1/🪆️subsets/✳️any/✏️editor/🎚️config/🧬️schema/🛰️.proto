@@ -2,4 +2,9 @@ syntax = "proto3";
 package semio.app.block.5d.config;
 message Block5dConfig {
   // @state config
+  optional BlockCamera3d camera = 1;
+}
+
+message BlockCamera3d {
+  bool _placeholder = 1;
 }

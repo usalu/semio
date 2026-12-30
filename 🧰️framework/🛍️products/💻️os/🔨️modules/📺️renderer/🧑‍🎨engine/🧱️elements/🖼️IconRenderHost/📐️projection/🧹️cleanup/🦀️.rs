@@ -27,18 +27,19 @@ pub enum Class {
     Hidden,
 }
 
-/// 🎛️ Lengths in projected pixels below which runs heal and isolated fragments vanish.
+/// 🎛️ Sizes in projected pixels below which runs heal and isolated fragments vanish.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Options {
     pub healing_length: f64,
-    pub minimum_length: f64,
+    /// 🫧️ Diagonal of the bounding box below which connected lines are one dot that says nothing, however long they wind.
+    pub minimum_extent: f64,
     /// 👻️ Whether hidden lines are drawn; otherwise only those near enough to heal other lines are cleaned.
     pub hidden: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { healing_length: 0.0, minimum_length: 0.0, hidden: true }
+        Self { healing_length: 0.0, minimum_extent: 0.0, hidden: true }
     }
 }
 
@@ -257,7 +258,8 @@ pub struct Cleanup {
     hits: Vec<(f64, u32)>,
     edges: Vec<Edge>,
     parents: Vec<u32>,
-    lengths: Vec<f64>,
+    /// 📦️ Lowest and highest corner of every vertex, then of everything connected to its root.
+    boxes: Vec<[Point; 2]>,
     adjacency: Csr,
     partner: Vec<u32>,
     walk: Walk,
@@ -338,7 +340,7 @@ impl Cleanup {
                 });
                 if self.phase != Phase::Unique {
                     self.parents = (0..self.vertices.len() as u32).collect();
-                    self.lengths = vec![0.0; self.vertices.len()];
+                    self.boxes = self.vertices.iter().map(|&vertex| [vertex; 2]).collect();
                 }
             }
             Phase::Union => self.each(self.edges.len(), |owner, index| {
@@ -346,10 +348,9 @@ impl Cleanup {
                 owner.parents[a.max(b) as usize] = a.min(b);
             }),
             Phase::Measure => {
-                self.each(self.edges.len(), |owner, index| {
-                    let edge = owner.edges[index];
-                    let root = owner.root(edge.ends[0]) as usize;
-                    owner.lengths[root] += owner.length(edge);
+                self.each(self.vertices.len(), |owner, vertex| {
+                    let root = owner.root(vertex as u32) as usize;
+                    owner.enclose(root, vertex);
                 });
                 if self.phase != Phase::Measure {
                     self.pieces.clear();
@@ -359,7 +360,7 @@ impl Cleanup {
                 self.each(self.edges.len(), |owner, index| {
                     let edge = owner.edges[index];
                     let root = owner.root(edge.ends[0]) as usize;
-                    if owner.lengths[root] >= owner.options.minimum_length {
+                    if owner.extent(root) >= owner.options.minimum_extent {
                         owner.pieces.push(edge);
                     }
                 });
@@ -475,7 +476,7 @@ impl Cleanup {
             };
         }
         release!(self.welded, self.chains, self.tags, self.entries, self.entry_sort.spare, self.ends, self.touched, self.vertices, self.grid.starts, self.grid.items);
-        release!(self.pieces, self.piece_sort.spare, self.hits, self.edges, self.parents, self.lengths, self.adjacency.starts, self.adjacency.items);
+        release!(self.pieces, self.piece_sort.spare, self.hits, self.edges, self.parents, self.boxes, self.adjacency.starts, self.adjacency.items);
         release!(self.partner, self.walk.visited, self.walk.halves, self.order, self.order_sort.spare);
         true
     }
@@ -651,6 +652,17 @@ impl Cleanup {
             vertex = self.parents[vertex as usize];
         }
         vertex
+    }
+
+    fn enclose(&mut self, root: usize, vertex: usize) {
+        let [low, high] = self.boxes[vertex];
+        let into = &mut self.boxes[root];
+        *into = [[into[0][0].min(low[0]), into[0][1].min(low[1])], [into[1][0].max(high[0]), into[1][1].max(high[1])]];
+    }
+
+    fn extent(&self, root: usize) -> f64 {
+        let [low, high] = self.boxes[root];
+        squared(sub(high, low)).sqrt() / SCALE
     }
 
     fn length(&self, edge: Edge) -> f64 {

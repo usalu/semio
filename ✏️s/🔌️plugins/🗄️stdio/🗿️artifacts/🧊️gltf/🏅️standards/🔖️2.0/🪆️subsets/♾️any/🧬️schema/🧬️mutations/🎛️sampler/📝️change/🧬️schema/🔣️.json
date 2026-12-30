@@ -59,7 +59,7 @@
         }
       ],
       "x-semio-ui": {
-        "widget": "select",
+        "snaps": [9728, 9729],
         "label": {
           "en": "Magnification filter",
           "de": "Vergrößerungsfilter"
@@ -86,7 +86,7 @@
         }
       ],
       "x-semio-ui": {
-        "widget": "select",
+        "snaps": [9728, 9729, 9984, 9985, 9986, 9987],
         "label": {
           "en": "Minification filter",
           "de": "Verkleinerungsfilter"
@@ -103,7 +103,7 @@
         10497
       ],
       "x-semio-ui": {
-        "widget": "select",
+        "snaps": [10497, 33071, 33648],
         "label": {
           "en": "Wrap U",
           "de": "Umbruch U"
@@ -120,7 +120,7 @@
         10497
       ],
       "x-semio-ui": {
-        "widget": "select",
+        "snaps": [10497, 33071, 33648],
         "label": {
           "en": "Wrap V",
           "de": "Umbruch V"

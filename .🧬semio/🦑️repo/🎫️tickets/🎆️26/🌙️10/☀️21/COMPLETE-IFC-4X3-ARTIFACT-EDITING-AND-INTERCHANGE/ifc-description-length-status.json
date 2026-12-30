@@ -1,0 +1,15 @@
+{
+  "error": "ifc.description.exchange-length",
+  "cases": [
+    {
+      "locale": "en",
+      "detail": "Description exceeds 32,767 bytes after STEP encoding."
+    },
+    {
+      "locale": "de",
+      "detail": "Die Beschreibung überschreitet nach STEP-Kodierung 32.767 Byte."
+    }
+  ],
+  "otherCode": "property.duplicate",
+  "otherStatus": "propertyDuplicate"
+}

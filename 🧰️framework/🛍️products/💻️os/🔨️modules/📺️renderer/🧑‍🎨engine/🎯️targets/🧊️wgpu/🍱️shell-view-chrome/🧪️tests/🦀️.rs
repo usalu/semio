@@ -88,4 +88,8 @@ fn window_utility_bar_replays_the_fixture() {
     let fixture = fixture();
     let bar: Vec<Value> = window_utility_bar_nodes(&nodes(&fixture["windowBar"]["nodes"])).iter().map(|node| summary(node)["id"].clone()).collect();
     assert_eq!(Value::Array(bar), fixture["windowBar"]["expected"]);
+    for case in fixture["windowBars"].as_array().expect("window bars") {
+        let bar: Vec<Value> = window_utility_bar_nodes(&nodes(&case["nodes"])).iter().map(|node| summary(node)["id"].clone()).collect();
+        assert_eq!(Value::Array(bar), case["expected"], "{}", case["name"]);
+    }
 }

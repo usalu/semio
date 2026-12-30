@@ -1,0 +1,169 @@
+{
+ "cases": [
+  {
+   "id": "whole",
+   "bytes": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "accepts": [
+    5
+   ],
+   "calls": [
+    [
+     0,
+     5
+    ]
+   ]
+  },
+  {
+   "id": "two-at-a-time",
+   "bytes": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "accepts": [
+    2
+   ],
+   "calls": [
+    [
+     0,
+     5
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "one-at-a-time",
+   "bytes": [
+    9,
+    8,
+    7
+   ],
+   "accepts": [
+    1
+   ],
+   "calls": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "uneven",
+   "bytes": [
+    0,
+    255,
+    0,
+    255,
+    16,
+    32,
+    64
+   ],
+   "accepts": [
+    3,
+    1,
+    2
+   ],
+   "calls": [
+    [
+     0,
+     7
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     6,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "empty",
+   "bytes": [],
+   "accepts": [
+    2
+   ],
+   "calls": []
+  }
+ ],
+ "stuck": [
+  {
+   "id": "nothing-at-first",
+   "bytes": [
+    1,
+    2,
+    3
+   ],
+   "accepts": [
+    0
+   ],
+   "calls": 1
+  },
+  {
+   "id": "nothing-after-a-part",
+   "bytes": [
+    1,
+    2,
+    3
+   ],
+   "accepts": [
+    2,
+    0
+   ],
+   "calls": 2
+  },
+  {
+   "id": "more-than-offered",
+   "bytes": [
+    1,
+    2,
+    3
+   ],
+   "accepts": [
+    4
+   ],
+   "calls": 1
+  },
+  {
+   "id": "below-nothing",
+   "bytes": [
+    1,
+    2,
+    3
+   ],
+   "accepts": [
+    -1
+   ],
+   "calls": 1
+  }
+ ]
+}

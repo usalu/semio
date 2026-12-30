@@ -133,9 +133,9 @@ export function canvasEmptyStateV1(layersJson: string | undefined): SurfaceEmpty
   return surfaceEmptyStateV1(canvasMetaValueV1(layersJson, "emptyState"));
 }
 
-/** ✏️ What the gesture bar needs from the layers: whether a gesture runs (`gesture`) or Tab has a target (`gestureCycle`) on the meta layer, and whether the select tool shows a selection. */
+/** ✏️ What the gesture bar needs from the layers: whether a gesture runs (`gesture`) or Tab has a target (`gestureCycle`) on the meta layer, and whether a canvas that selects (the select tool, or one that moves what is pressed) shows a selection. */
 export function canvasGestureFlagsV1(layersJson: string | undefined, activeUtility?: string): { readonly running: boolean; readonly cycle: boolean; readonly selected: boolean } {
   const layers = canvas2dLayerRecords(layersJson ?? "[]") as CanvasLayerRecord[];
-  const { utility = "", running, cycle } = canvasInteractionV1(layersJson, activeUtility);
-  return { running, cycle, selected: (utility === "" || utility.startsWith("select")) && canvasSelectedIdsV1(layers).size > 0 };
+  const { utility = "", running, cycle, pickDrag } = canvasInteractionV1(layersJson, activeUtility);
+  return { running, cycle, selected: (pickDrag !== null || utility === "" || utility.startsWith("select")) && canvasSelectedIdsV1(layers).size > 0 };
 }

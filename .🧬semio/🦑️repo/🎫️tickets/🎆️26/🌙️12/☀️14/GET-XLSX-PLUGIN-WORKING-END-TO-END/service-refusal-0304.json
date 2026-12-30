@@ -1,0 +1,47 @@
+[
+  [
+    "installed-service.unavailable",
+    "en",
+    "This service is unavailable for this document."
+  ],
+  [
+    "installed-service.unavailable",
+    "de",
+    "Dieser Dienst ist für dieses Dokument nicht verfügbar."
+  ],
+  [
+    "installed-service.foreign-owner",
+    "en",
+    "This service is unavailable for this document."
+  ],
+  [
+    "inference.capacity",
+    "de",
+    "Ein Dienst wird bereits ausgeführt."
+  ],
+  [
+    "inference-proposal: exact document owner required",
+    "en",
+    "Open the document before starting this service."
+  ],
+  [
+    "inference-proposal: authenticated authority required",
+    "de",
+    "Melden Sie sich an, um diesen Dienst zu starten."
+  ],
+  [
+    "installed-service.unavailable: extra detail",
+    "en",
+    null
+  ],
+  [
+    "inference-proposal: epoch exhausted",
+    "en",
+    null
+  ],
+  [
+    "TypeError: unexpected",
+    "de",
+    null
+  ]
+]

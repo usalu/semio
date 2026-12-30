@@ -1,0 +1,26 @@
+{
+ "variable": "SEMIO_REPO_STORED_ROOT",
+ "reinstall": "SEMIO_REPO_SELF_REINSTALL",
+ "jobs": [
+  {
+   "job": "typecheck",
+   "stored": "folder",
+   "reinstall": "off"
+  },
+  {
+   "job": "tests",
+   "stored": "folder",
+   "reinstall": "off"
+  },
+  {
+   "job": "cargo",
+   "stored": "folder",
+   "reinstall": "off"
+  },
+  {
+   "job": "test-file",
+   "stored": "checkout",
+   "reinstall": "off"
+  }
+ ]
+}

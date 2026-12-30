@@ -1,0 +1,11 @@
+1890b1fd pointer 6d65d93b8474 29 12:52:21 506 B | records 29 12:52:21 2039445 B | 22 files
+35950a5c pointer 18b294c1cb52 29 12:52:20 513 B | records 29 12:52:20 2157540 B | 23 files
+421345db pointer 9555139144c9 29 12:52:20 507 B | records 29 12:52:20 2356717 B | 26 files
+5053d919 pointer ed519b138568 29 12:52:20 508 B | records 29 12:52:20 2053607 B | 19 files
+76cfc9ae pointer a57117d81bee 29 12:52:21 520 B | records 29 12:52:21 2207467 B | 19 files
+8b5fa916 pointer 52d433119b28 29 12:52:20 527 B | records 29 12:52:20 2047295 B | 22 files
+a5bdbc72 pointer 08026dcfdfec 29 12:52:19 510 B | records 29 12:52:19 2105332 B | 26 files
+ac9ddcc0 pointer 3959366064eb 29 12:52:20 526 B | records 29 12:52:20 1947799 B | 19 files
+b5e4440b pointer 56ace385974d 29 12:52:21 505 B | records 29 12:52:21 2176388 B | 26 files
+f4f42a1b pointer c65a52048c20 29 08:47:32 503 B | records 29 08:47:32 2929341 B | 52 files
+g1-m07 2026-12-29 13:03:22 WHOLE

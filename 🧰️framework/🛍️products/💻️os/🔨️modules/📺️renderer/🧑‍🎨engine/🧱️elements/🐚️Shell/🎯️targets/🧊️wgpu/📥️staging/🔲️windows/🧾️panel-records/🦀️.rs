@@ -666,6 +666,7 @@ pub fn window_measure_tree_rows(measures: &[WindowMeasure]) -> Vec<UiTreeItemNod
                 id: id.clone(),
                 label: Label::data(label.clone().or_else(|| text.clone()).unwrap_or_default()),
                 icon_id: Some(icon_id.clone()),
+                thumbnail: None,
                 control: Some(UiControlNode::Toggle(UiToggleNode {
                     appearance: ui_contract::ToggleAppearance::Button,
                     id: id.clone(),

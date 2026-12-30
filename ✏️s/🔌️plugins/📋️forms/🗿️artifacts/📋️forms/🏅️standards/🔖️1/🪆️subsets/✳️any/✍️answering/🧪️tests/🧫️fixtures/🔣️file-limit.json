@@ -1,0 +1,8 @@
+{
+  "maxFileBytes": 655360,
+  "maxNameCharacters": 255,
+  "maxMediaTypeCharacters": 127,
+  "maxAnswerBytes": 900000,
+  "maxAnswersBytes": 960000,
+  "maxStoredOperationBytes": 1048576
+}

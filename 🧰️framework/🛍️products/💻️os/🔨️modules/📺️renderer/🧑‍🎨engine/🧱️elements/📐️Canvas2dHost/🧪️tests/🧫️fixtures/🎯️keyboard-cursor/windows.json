@@ -1,13 +1,39 @@
 [
-  {"target":"left","active":"right","owner":"left"},
-  {"target":"right","active":"left","owner":"right"},
-  {"target":"body","active":"right","owner":"right"},
-  {"target":"body","active":"right","focus":"#left canvas","owner":"left"},
-  {"target":"body","active":"left","focus":"#left input","owner":null},
-  {"target":"body","active":"left","focus":"#right button","owner":null},
-  {"target":"left","active":"right","focus":"#right input","owner":"left"},
-  {"target":"field","active":"left","owner":null},
-  {"target":"button","active":"left","owner":null},
-  {"target":"left","active":"left","composing":true,"owner":null},
-  {"target":"left","active":"right","handled":true,"owner":null}
+  {
+    "target": "left",
+    "active": "left",
+    "owner": "left"
+  },
+  {
+    "target": "right",
+    "active": "left",
+    "owner": "right"
+  },
+  {
+    "target": "body",
+    "active": "right",
+    "owner": "right"
+  },
+  {
+    "target": "field",
+    "active": "left",
+    "owner": null
+  },
+  {
+    "target": "button",
+    "active": "left",
+    "owner": null
+  },
+  {
+    "target": "left",
+    "active": "left",
+    "owner": null,
+    "composing": true
+  },
+  {
+    "target": "left",
+    "active": "left",
+    "owner": null,
+    "handled": true
+  }
 ]

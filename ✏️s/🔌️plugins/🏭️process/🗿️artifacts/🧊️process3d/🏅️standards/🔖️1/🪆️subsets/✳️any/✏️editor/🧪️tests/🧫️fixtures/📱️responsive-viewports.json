@@ -2,15 +2,18 @@
   "viewports": [
     { "name": "desktop", "width": 1440, "height": 900, "device": "desktop", "dockAnchors": true, "tabDrag": true },
     { "name": "portrait", "width": 390, "height": 844, "device": "mobile", "dockAnchors": false, "tabDrag": false },
+    { "name": "landscape", "width": 844, "height": 390, "device": "mobile", "dockAnchors": false, "tabDrag": false },
     { "name": "tablet", "width": 834, "height": 1112, "device": "tablet", "dockAnchors": true, "tabDrag": true }
   ],
   "boundaries": [
-    { "width": 0, "device": "mobile" },
-    { "width": 767, "device": "mobile" },
-    { "width": 768, "device": "tablet" },
-    { "width": 1023, "device": "tablet" },
-    { "width": 1024, "device": "desktop" },
-    { "width": 7680, "device": "desktop" }
+    { "width": 0, "height": 900, "device": "mobile" },
+    { "width": 767, "height": 900, "device": "mobile" },
+    { "width": 768, "height": 900, "device": "tablet" },
+    { "width": 1023, "height": 900, "device": "tablet" },
+    { "width": 1024, "height": 900, "device": "desktop" },
+    { "width": 7680, "height": 900, "device": "desktop" },
+    { "width": 1024, "height": 499, "device": "mobile" },
+    { "width": 1024, "height": 500, "device": "desktop" }
   ],
   "nonFiniteWidthDevice": "desktop",
   "pinned": [

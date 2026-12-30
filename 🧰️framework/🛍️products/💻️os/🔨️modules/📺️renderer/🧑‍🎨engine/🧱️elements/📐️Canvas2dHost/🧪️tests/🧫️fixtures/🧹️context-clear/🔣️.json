@@ -1,0 +1,19 @@
+{
+  "layers": [
+    { "role": "meta", "pickSelect": true, "pick": { "domainId": "handle", "granularity": "handle" } },
+    { "id": "shape", "kind": "circle", "role": "overlay", "x": -50, "y": -50, "width": 100, "height": 100 },
+    { "id": "handle:a", "kind": "circle", "role": "handle", "x": -44, "y": -34, "width": 8, "height": 8 },
+    { "id": "handle:b", "kind": "circle", "role": "handle", "x": 36, "y": -34, "width": 8, "height": 8 }
+  ],
+  "camera": { "x": 0, "y": 0, "zoom": 2 },
+  "viewport": [400, 300],
+  "cases": [
+    { "name": "empty space with a selection clears it", "selected": ["handle:a", "handle:b"], "at": [200, 260], "pointed": true, "ownMenu": true, "clears": true },
+    { "name": "the drawing behind the items is empty space", "selected": ["handle:a"], "at": [200, 150], "pointed": true, "ownMenu": true, "clears": true },
+    { "name": "an item inside a multi-selection keeps it", "selected": ["handle:a", "handle:b"], "at": [120, 90], "pointed": true, "ownMenu": true, "clears": false },
+    { "name": "another item is left to the item rule", "selected": ["handle:a"], "at": [280, 90], "pointed": true, "ownMenu": true, "clears": false },
+    { "name": "the menu key uses the selection", "selected": ["handle:a"], "at": [200, 260], "pointed": false, "ownMenu": true, "clears": false },
+    { "name": "nothing selected", "selected": [], "at": [200, 260], "pointed": true, "ownMenu": true, "clears": false },
+    { "name": "a board without a menu of its own keeps the selection", "selected": ["handle:a"], "at": [200, 260], "pointed": true, "ownMenu": false, "clears": false }
+  ]
+}

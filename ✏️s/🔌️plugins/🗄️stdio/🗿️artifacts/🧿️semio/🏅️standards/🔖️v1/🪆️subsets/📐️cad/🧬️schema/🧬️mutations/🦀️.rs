@@ -75,7 +75,7 @@ pub enum SemioCadMutation {
     SetBlockEntityLayer(set_block_entity_layer::SetBlockEntityLayer),
     SetBlockEntityGeometry(set_block_entity_geometry::SetBlockEntityGeometry),
 }
-dsl::original_pack_value_operation_receiving!(SemioCadMutation);
+dsl::original_decoded_operation_receiving!(SemioCadMutation);
 dsl::artifact_persisted_binary_operation!(SemioCadMutation);
 
 /// 🏷️ The declared mutation vocabulary of `s.stdio.semio.cad`, in `SemioCadMutation`'s own

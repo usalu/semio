@@ -1,0 +1,9 @@
+# React Store group membership
+
+A dynamically installed Store extension's descriptor tags are retained from its resident manifest when a user unloads a group. The extension source appends a numeric `v` cache-buster when it acquires a module, while its authoritative `list()` returns the original URL. The group refresh previously compared those strings literally, discarded the just-retired manifest metadata, and left the Store extension out of its tag group even though it remained installed.
+
+`sameGroupSourceUrlV1` now accepts the exact listed URL or that exact URL with only the source's appended numeric build stamp. A different generation or any unrelated query is refused. The extension source also appends its stamp with `&` when the URL already has a query. This retains tags and dependency metadata only while the same provider generation is still listed; a source switch or changed package still drops them.
+
+The same exact-source comparison is used when the React event pump compares a resident URL, and the multiplexed source accepts the exact source URL with its appended numeric stamp even when the original URL already has a query. This prevents a false reload or rejection for that valid case without accepting a foreign query.
+
+`repo <ticket>/react-store-group-proof.ts --language=en` passed the actual React group hook, actual extension source, and actual source event pump in JSDOM. Its six neutral URL cases are checked independently by SQLite and Ajv. The test unloads a tagged Store owner, observes durable manual suppression across an unchanged snapshot and a new-epoch reconnect, confirms neither automatic event remounts it, and explicitly loads the same tag group again. Different generation and foreign query cases do not retain metadata. The existing React group-retirement, extension snapshot and source-order proofs also passed. The hook's install and retirement ports are fixture stubs; this is not a packaged-guest or full Play claim.

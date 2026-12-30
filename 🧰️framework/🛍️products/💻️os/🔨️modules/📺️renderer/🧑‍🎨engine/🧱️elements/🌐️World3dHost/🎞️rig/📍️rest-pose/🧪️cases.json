@@ -1,0 +1,27 @@
+[
+  {
+    "payload": null,
+    "locale": "en",
+    "expected": null
+  },
+  {
+    "payload": "{}",
+    "locale": "en",
+    "expected": "Rig animation, lights, cameras and material variants are not applied. The rest pose is shown."
+  },
+  {
+    "payload": "{}",
+    "locale": "de-CH",
+    "expected": "Rig-Animationen, -Lichter, -Kameras und Materialvarianten werden nicht angewendet. Die Ruheposition wird angezeigt."
+  },
+  {
+    "payload": "",
+    "locale": "en",
+    "expected": "Rig animation, lights, cameras and material variants are not applied. The rest pose is shown."
+  },
+  {
+    "payload": "{}",
+    "locale": "",
+    "expected": "Rig animation, lights, cameras and material variants are not applied. The rest pose is shown. | Rig-Animationen, -Lichter, -Kameras und Materialvarianten werden nicht angewendet. Die Ruheposition wird angezeigt."
+  }
+]

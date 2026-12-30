@@ -81,7 +81,7 @@
       },
       "bindings": [
         {
-          "trigger": "change",
+          "trigger": "commit",
           "action": {
             "scope": "app",
             "name": "setTint",

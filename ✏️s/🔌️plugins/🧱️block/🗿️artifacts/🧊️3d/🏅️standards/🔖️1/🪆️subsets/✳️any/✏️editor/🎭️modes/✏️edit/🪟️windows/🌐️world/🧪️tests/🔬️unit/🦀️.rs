@@ -18,11 +18,12 @@ async fn definition_declares_the_world_surface_and_body_key() {
 /// the one-shot fit, and it stages it for a document that really does carry the mesh.
 #[semio_framework_async_macros::async_test]
 async fn world_scene_stages_a_one_shot_fit_for_the_booted_example() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let definition = semio_s_artifact_block_3d_io::text::snapshot::block3d_boot_snapshot();
     assert!(!definition.representations.is_empty(), "the booted example must carry the representation whose mesh this window frames");
     let view_state = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let labels = semio_s_artifact_block_3d_editor_terminology::block3d_labels(&view_state);
-    let node = render(&definition, &Block3dConfig::default(), "block3d-window-1", "select", None, labels).expect("the booted example assembles its world surface");
+    let node = render(&definition, &Block3dConfig::default(), "block3d-window-1", "select", None, &Default::default(), labels).expect("the booted example assembles its world surface");
     let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("the world surface decodes as a 3d scene");
     for representation in &definition.representations {
         if let Some(url) = representation.mesh_url.as_deref() {
@@ -51,7 +52,24 @@ async fn fit_revision_tracks_document_identity_not_vortex_edits() {
 
     let mut retargeted = forest.clone();
     retargeted.representations[0].mesh_url = Some("/mesh/🧊️capsule_J.glb".into());
-    assert_ne!(semio_s_artifact_block_3d_model::block3d_world_fit_revision(&retargeted), semio_s_artifact_block_3d_model::block3d_world_fit_revision(&forest), "pointing a representation at another mesh delivers other geometry, so it must refit");
+    let revision = semio_s_artifact_block_3d_model::block3d_world_fit_revision;
+    assert_eq!(revision(&retargeted), revision(&forest), "another mesh on a representation is an edit: the view that shows geometry stays");
+
+    let mut added = forest.clone();
+    let mut extra = added.representations[0].clone();
+    extra.id = "extra".into();
+    extra.mesh_url = Some("/mesh/extra.glb".into());
+    added.representations.push(extra);
+    assert_eq!(revision(&added), revision(&forest), "adding or importing a representation beside others never reframes");
+    added.representations.remove(0);
+    assert_eq!(revision(&added), revision(&forest), "removing one representation of several never reframes");
+
+    let mut empty = forest.clone();
+    empty.representations.clear();
+    assert_ne!(revision(&empty), revision(&forest), "the first mesh of an empty block is framed");
+    let mut bare = forest.clone();
+    bare.representations.iter_mut().for_each(|representation| representation.mesh_url = None);
+    assert_eq!(revision(&bare), revision(&empty), "a representation without a mesh shows nothing");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -94,6 +112,7 @@ async fn visible_meshes_share_bounded_ids_with_instances() {
 
 #[semio_framework_async_macros::async_test]
 async fn only_the_surface_brush_renders_its_hover_preview() {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let scenarios: serde_json::Value = serde_json::from_str(include_str!("🔣️preview.json")).unwrap();
     let document = semio_s_artifact_block_3d_io::text::snapshot::block3d_boot_snapshot();
     let config = Block3dConfig::default();
@@ -102,9 +121,67 @@ async fn only_the_surface_brush_renders_its_hover_preview() {
     let preview = Block3dBrushPreview { position: [1.0, 2.0, 3.0], direction: [0.0, 1.0, 0.0] };
     for row in scenarios.as_array().unwrap() {
         let hover = row["hover"].as_bool().unwrap().then_some(&preview);
-        let node = render(&document, &config, "world", row["utility"].as_str().unwrap(), hover, labels).unwrap();
+        let node = render(&document, &config, "world", row["utility"].as_str().unwrap(), hover, &Default::default(), labels).unwrap();
         let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).unwrap();
         let vortices: serde_json::Value = serde_json::from_str(scene.vortices_json.as_deref().unwrap()).unwrap();
         assert_eq!(vortices.as_array().unwrap().iter().any(|v| v["fullId"] == "__brush_preview__"), row["visible"].as_bool().unwrap());
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_handles_sit_on_the_picked_connection_points_of_the_select_utility_only() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🧪️tests/🧫️fixtures/🧭️manipulation.json")).unwrap();
+    let mut document = semio_s_artifact_block_3d_io::text::snapshot::block3d_boot_snapshot();
+    document.vortices = semio_framework_pack_json::from_json_str(&fixture["vortices"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let view = semio_s_artifact_block_3d_model::Block3dWindowView::for_window("world");
+    let visible = crate::world::visible_representations(&document, &view);
+    for case in fixture["gumball"].as_array().unwrap() {
+        let marks = crate::world::Block3dMarks { selected: case["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_string()).collect(), hovered: Vec::new() };
+        let utility = case["utility"].as_str().unwrap();
+        let selection: serde_json::Value = serde_json::from_str(&crate::world::world_selection_json(&document, &visible, &marks, utility)).unwrap();
+        let name = case["name"].as_str().unwrap();
+        assert_eq!(selection["gumballActive"].as_bool().unwrap_or(false), !case["target"].is_null(), "{name}");
+        if let Some(target) = case["target"].as_array() {
+            for (axis, value) in target.iter().enumerate() {
+                assert!((selection["gumballTarget"][axis].as_f64().unwrap() - value.as_f64().unwrap()).abs() < 1e-9, "{name}");
+            }
+        }
+        let vortices: serde_json::Value = serde_json::from_str(&crate::world::world_vortices_json(&document, &Block3dConfig::default(), &visible, &view, utility, None, &marks)).unwrap();
+        for vortex in vortices.as_array().unwrap() {
+            assert_eq!(vortex["surfaceDropAction"] == "dropVortex", utility == "select", "{name}");
+            assert_eq!(vortex["selected"].as_bool().unwrap(), marks.selected.iter().any(|id| Some(id.as_str()) == vortex["interactionId"].as_str()), "{name}: highlighting");
+        }
+    }
+}
+
+/// 📏️ Counts the passes over the mesh URLs instead of timing them: pointer moves and vortex edits of one revision reuse them.
+#[semio_framework_async_macros::async_test]
+async fn a_large_block_builds_its_geometry_once_per_revision_and_visibility() {
+    let mut document = semio_s_artifact_block_3d_io::text::snapshot::block3d_boot_snapshot();
+    let template = document.representations[0].clone();
+    document.representations = (0..64)
+        .map(|index| {
+            let mut representation = template.clone();
+            representation.id = format!("representation-{index}");
+            representation.mesh_url = Some(format!("data:model/gltf-binary;base64,{index:04}{}", "A".repeat(16_384)));
+            representation
+        })
+        .collect();
+    let mut view = semio_s_artifact_block_3d_model::Block3dWindowView::for_window("world");
+    let mut cache = crate::world::Block3dGeometryCache::default();
+    let key = |revision: u8, view: &semio_s_artifact_block_3d_model::Block3dWindowView| Some(crate::world::Block3dGeometryKey::new(1, [revision; 32], 0, view));
+    let first = cache.geometry(key(1, &view), &document, &view);
+    for _ in 0..500 {
+        assert!(std::rc::Rc::ptr_eq(&first, &cache.geometry(key(1, &view), &document, &view)));
+    }
+    assert_eq!(cache.builds, 1);
+    cache.geometry(key(2, &view), &document, &view);
+    assert_eq!(cache.builds, 2);
+    view.hidden_representation_ids.push("representation-0".into());
+    let hidden = cache.geometry(key(2, &view), &document, &view);
+    assert_eq!(cache.builds, 3);
+    assert!(!hidden.meshes_json.contains("base64,0000"));
+    cache.geometry(None, &document, &view);
+    cache.geometry(None, &document, &view);
+    assert_eq!(cache.builds, 5, "a render without a committed revision is never held");
 }

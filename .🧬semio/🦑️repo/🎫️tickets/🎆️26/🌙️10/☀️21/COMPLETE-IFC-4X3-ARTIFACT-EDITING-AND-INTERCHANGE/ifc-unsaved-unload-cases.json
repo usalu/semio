@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "policy": "attached-only-while-accepted-edits-are-unsaved",
+  "cases": {
+    "openClean": {
+      "listeners": 0,
+      "cancelled": false
+    },
+    "acceptedEdit": {
+      "listeners": 1,
+      "cancelled": true
+    },
+    "keptUnsaved": {
+      "listeners": 1,
+      "cancelled": true
+    },
+    "confirmedReplacement": {
+      "listeners": 0,
+      "cancelled": false
+    },
+    "savedDraft": {
+      "listeners": 0,
+      "cancelled": false
+    },
+    "modifiedAfterSave": {
+      "listeners": 1,
+      "cancelled": true
+    },
+    "draftConflict": {
+      "listeners": 1,
+      "cancelled": true
+    },
+    "failedReplacement": {
+      "listeners": 1,
+      "cancelled": true
+    }
+  }
+}

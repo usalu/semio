@@ -1,4 +1,5 @@
-import archiveReceiptSchema from "./🧬️archive-application.json" with { type: "json" };
+import archiveEventSchema from "../📨️worker-messages/📬️archive-event.schema.json" with { type: "json" };
+import archiveReceiptSchema from "../📨️worker-messages/📬️archive-receipt.schema.json" with { type: "json" };
 import { validateJsonSchemaSubset } from "../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { parseBrowserDocumentQuery } from "../../🌐️browser-bundle/🔍️document-query/🟦️.ts";
 /** 🧱️ Backbone worker wire: the framed request and response encoders and decoders of the backbone worker protocol. */
@@ -40,6 +41,11 @@ function parseBackboneWorkerWire<T>(wire: Uint8Array, decode: (value: unknown) =
 export const DIRECTORY_SPACE_EVENTS_MAX_PER_MESSAGE = DIRECTORY_EVENT_PAGE_MAX_RAW_ROWS;
 
 export const DOCUMENT_ARCHIVE_WORKER_PAGE_BYTES_V1 = 64 * 1024;
+
+/** 🧾️ Checks whether a complete list of verified local edit identities fits one archive receipt. */
+export function archiveReceiptAcceptsEditIdsV1(ids: unknown): ids is readonly string[] {
+  return validateJsonSchemaSubset(archiveReceiptSchema.properties.coveredLocalEditIds, ids).length === 0;
+}
 
 function workerDocumentTransferOwner(parsed: Readonly<Record<string, unknown>>, fields: string) {
   const documentId = typeof parsed.scope === "object" && parsed.scope !== null ? workerWireIdV1((parsed.scope as Record<string, unknown>).documentId) : null;
@@ -305,9 +311,13 @@ export function decodeBackboneWorkerResponse(wire: Uint8Array): BackboneWorkerRe
     const event = parseArtifactEvent(parsed.event as Record<string, unknown>);
     const scope = workerWireScopeV1(parsed.scope, documentId);
     if (parsed.archiveReceiptId !== undefined) {
-      const fields = ["clientInstanceId", "documentId", "event", "kind", "archiveReceiptId", ...(parsed.scope === undefined ? [] : ["scope"])];
-      if (event.kind !== "documentArchiveReplaced" || Object.keys(parsed).sort().join(",") !== fields.sort().join(",") || !Number.isSafeInteger(parsed.archiveReceiptId) || (parsed.archiveReceiptId as number) < 1 || (parsed.scope !== undefined && scope === null)) throw new Error("backbone worker response: invalid archive application owner");
-      return { kind: "event", documentId, clientInstanceId, event, archiveReceiptId: parsed.archiveReceiptId as number, ...(scope === null ? {} : { scope }) };
+      if (validateJsonSchemaSubset(archiveEventSchema,parsed).length || event.kind !== "documentArchiveReplaced" || (parsed.scope !== undefined && scope === null)) throw new Error("backbone worker response: invalid archive application owner");
+      return { kind: "event", documentId, clientInstanceId, event, archiveReceiptId: parsed.archiveReceiptId as number, ...(parsed.archiveNeedsEditProof === true ? {archiveNeedsEditProof:true as const} : {}), ...(scope === null ? {} : { scope }) };
+    }
+    if (parsed.archiveNeedsEditProof !== undefined) throw new Error("backbone worker response: invalid archive proof demand");
+    if (event.kind === "documentEditsStored" || event.kind === "documentEditGroup") {
+      if (Object.keys(parsed).sort().join(",") !== "clientInstanceId,documentId,event,kind") throw new Error("backbone worker response: invalid durable edit owner");
+      return { kind: "event", documentId, clientInstanceId, event };
     }
     if (event.kind === "documentBackbone") {
       const fields = ["clientInstanceId", "documentId", "event", "kind", ...(parsed.scope === undefined ? [] : ["scope"])];

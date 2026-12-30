@@ -1,0 +1,27 @@
+{
+  "units": "MILLI",
+  "host": 21,
+  "storeyPosition": [
+    10000,
+    20000,
+    5000
+  ],
+  "storeyXAxis": [
+    0,
+    1,
+    0
+  ],
+  "dimensionsMm": [
+    4000,
+    3000,
+    200
+  ],
+  "recessPositionM": {
+    "x": 1,
+    "y": 0.5
+  },
+  "recessDepthM": 0.1,
+  "nativeBottomMm": 100,
+  "nativeCutterDepthMm": 120,
+  "remainingVolumeM3": 2.3
+}

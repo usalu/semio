@@ -1,0 +1,9 @@
+# Browser WGPU partial group owner custody
+
+The Worker rechecked active work for Store replacements at publication, but did not check an exact Hub or local predecessor. A predecessor could start opening an actor after Shell preflight and before commit. The Worker now refuses publication for an active selected predecessor from every source, retaining the existing Store-specific error and using `plugin-reload.owner-active: <id>` for Hub/local. Unselected candidates are not treated as retiring owners.
+
+The scoped host/Worker source harness reproduced the Hub owner race before the fix and passed afterward; its active-owner signal is a test double. The canonical emitted Worker Chromium fixture also passed its real Store actor-opening guard. These checks do not prove a real non-Store guest actor in Chromium or a compiled wasm Shell.
+
+A second fixture intentionally served a Store candidate descriptor with the wrong version. Before the fix its exact identity failure aborted the whole partial group. Now only the explicit same-ID Store/descriptor identity errors are candidate-local; the Worker returned the corrupt candidate failure and atomically published the independent branch after fresh roster validation. Other preparation errors remain global. The canonical emitted Worker SHA-256 was `0066bbf7055170d19c9bbd2fc2bf047eae956e95145814acd4a0c4743e6bbdaa`. The Worker suite passed 25 cases and the scoped host/Worker source harness passed. No managed compiler build was started.
+
+The candidate paths for Store, local and Hub all exclude on-demand dependencies from required staging: Store uses `requiredDependencies`, whose implementation filters `activation === "on-demand"`, and local/Hub use the same filter explicitly. This audit did not execute a separate optional-dependency Chromium fixture.

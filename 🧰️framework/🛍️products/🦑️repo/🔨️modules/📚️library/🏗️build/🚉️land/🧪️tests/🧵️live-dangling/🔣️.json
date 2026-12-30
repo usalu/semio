@@ -1,0 +1,244 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "untouched and dangling on the live tree too",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone.ts"
+   },
+   "staged": [
+    "lib/other.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./gone.ts"
+    }
+   ],
+   "verdict": "live-red"
+  },
+  {
+   "name": "an untouched import of an unpublished JSON",
+   "row": {
+    "kind": "json-file",
+    "file": "lib/a.ts",
+    "specifier": "./data.json",
+    "path": "lib/data.json"
+   },
+   "staged": [
+    "lib/other.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./data.json",
+     "path": "lib/data.json"
+    }
+   ],
+   "verdict": "live-red"
+  },
+  {
+   "name": "an untouched read of a missing key",
+   "row": {
+    "kind": "json-key",
+    "file": "lib/a.ts",
+    "specifier": "./data.json",
+    "path": "a.b"
+   },
+   "staged": [
+    "lib/other.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./data.json",
+     "path": "a.b"
+    }
+   ],
+   "verdict": "live-red"
+  },
+  {
+   "name": "resolves on the live tree",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone.ts"
+   },
+   "staged": [
+    "lib/other.ts"
+   ],
+   "live": [],
+   "verdict": "caused"
+  },
+  {
+   "name": "another import dangles on the live tree",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone.ts"
+   },
+   "staged": [
+    "lib/other.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./else.ts"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "another key is missing on the live tree",
+   "row": {
+    "kind": "json-key",
+    "file": "lib/a.ts",
+    "specifier": "./data.json",
+    "path": "a.b"
+   },
+   "staged": [
+    "lib/other.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./data.json",
+     "path": "a.c"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "the stage writes the importer",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone.ts"
+   },
+   "staged": [
+    "lib/a.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./gone.ts"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "the stage deletes the target",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone.ts"
+   },
+   "staged": [
+    "lib/gone.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./gone.ts"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "the stage moves the target of an extensionless import",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone"
+   },
+   "staged": [
+    "lib/gone.ts",
+    "lib/moved.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./gone"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "the stage removes the index of an imported folder",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone"
+   },
+   "staged": [
+    "lib/gone/index.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./gone"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "the stage writes what a .js specifier names",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone.js"
+   },
+   "staged": [
+    "lib/gone.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./gone.js"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "the stage writes the JSON that is read",
+   "row": {
+    "kind": "json-key",
+    "file": "lib/a.ts",
+    "specifier": "./data.json",
+    "path": "a.b"
+   },
+   "staged": [
+    "lib/data.json"
+   ],
+   "live": [
+    {
+     "specifier": "./data.json",
+     "path": "a.b"
+    }
+   ],
+   "verdict": "caused"
+  },
+  {
+   "name": "a sibling with a longer name is not the target",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone"
+   },
+   "staged": [
+    "lib/gone-too.ts"
+   ],
+   "live": [
+    {
+     "specifier": "./gone"
+    }
+   ],
+   "verdict": "live-red"
+  },
+  {
+   "name": "the live tree cannot be read",
+   "row": {
+    "kind": "module",
+    "file": "lib/a.ts",
+    "specifier": "./gone.ts"
+   },
+   "staged": [
+    "lib/other.ts"
+   ],
+   "live": "fault",
+   "verdict": "caused"
+  }
+ ]
+}

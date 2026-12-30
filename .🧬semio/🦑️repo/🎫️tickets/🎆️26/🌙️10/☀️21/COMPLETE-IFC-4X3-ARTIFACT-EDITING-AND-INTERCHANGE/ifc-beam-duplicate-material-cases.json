@@ -1,0 +1,80 @@
+[
+  {
+    "id": "singleton",
+    "situation": "one private beam, one singleton direct bare-material relation, unique source and new GlobalIds",
+    "accepted": true,
+    "expected": "one new singleton relation references the same material; original relation and material unchanged; both beams retain private geometry"
+  },
+  {
+    "id": "shared-relation",
+    "situation": "one material relation has multiple RelatedObjects",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "multiple-relations",
+    "situation": "multiple material assignments or inherited type assignment",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "complex-material",
+    "situation": "material select is layered, profiled, set, complex or malformed",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "ambiguous-identities",
+    "situation": "duplicate entity id or source/new IFC root GlobalId collision",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "same-new-guid",
+    "situation": "new beam and new material relation use the same GlobalId",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "competing-header",
+    "situation": "a header reference targets the source beam or its material relation",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "competing-complex-root",
+    "situation": "a nonmatching complex IFC root carries an otherwise distinct identity",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "foreign-association",
+    "situation": "beam has an unsupported additional inbound association",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "stale-or-cancelled",
+    "situation": "source revision changes or cancellation occurs before publish",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "undo-redo",
+    "situation": "accepted singleton duplication is undone and redone",
+    "accepted": true,
+    "expected": "one undo restores exact original; one redo restores exact private copy and separate material relation"
+  },
+  {
+    "id": "non-rectangular-or-shared",
+    "situation": "beam profile is nonrectangular, shared or its geometry chain is shared",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "connection-or-opening",
+    "situation": "beam has connected, voided, typed or other unsupported incoming relation",
+    "accepted": false,
+    "expected": "no mutation"
+  }
+]

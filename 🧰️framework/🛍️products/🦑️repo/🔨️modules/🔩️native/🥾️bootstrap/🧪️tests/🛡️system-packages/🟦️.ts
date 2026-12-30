@@ -21,7 +21,7 @@ test("an unprivileged user without sudo installs no system package", () => {
 });
 
 test("the explicit off switch refuses even for root", () => {
-  expect(run(0, "", {SEMIO_SYSTEM_PACKAGES: "off"})).toBe(1);
+  expect(run(0, "sudo() { return 1; }", {SEMIO_SYSTEM_PACKAGES: "off"})).toBe(1);
 });
 
 test("the pacman branch is guarded by the capability check and never logs a failure for it", () => {

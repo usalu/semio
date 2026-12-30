@@ -3,6 +3,7 @@
  * 🧱️ Child hook module of {@link ../🟦️.tsx | ShellHost}: `useApplyHostEffects` runs the original statements in order and returns the bindings later hooks and the render read; the parent merges them into the shared core object.
  */
 
+import { noteImportEffectV1 } from "./📥️document-load-effects/🛬️import-outcome/🟦️.ts";
 import { serviceRefusalTextV1 } from "../🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🟦️.ts";
 import { startedTypedOperationV1 } from "../🏁️operation-settle/🟦️.ts";
 import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, openAgentWorkV1, noteShellOperationCauseV1, refusesAgentReplacementV1 } from "../🚧️agent-replacement-guard/🟦️";
@@ -10,7 +11,7 @@ import { shellDialogOriginIsCurrentV1, shellDialogSessionIsCurrentV1, shellOwner
 import { useCallback, useEffect, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import { applyOnDemandRequestEffect } from "./🧭️on-demand-request/🟦️.ts";
 import { applyArtifactRequestEffect, sweepArtifactWatchesV1 } from "./🗿️artifact-request-effect/🟦️.ts";
-import type { ShellPublicationV1 } from "../🛫️spawned-session/🟢️request-service-operation/🟦️.ts";
+import type { ShellPublicationV1 } from "../🛫️spawned-session/🟢️request-service-operation/publication.ts";
 import { createShellArtifactBridgeV1 } from "./🗿️artifact-request-effect/🌉️bridge/🟦️.ts";
 import { ARTIFACT_REQUEST_TOPIC_V1 } from "../../../../../🔌️plugin/🗿️artifact-access/🟦️.ts";
 import { type Effect, resolveUiDirtyScope, SET_ACTIVE_TOOL_ACTION_ID, type UiDirtyScope, windowViewContext } from "@semio-tech/framework";
@@ -157,7 +158,9 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
       for (const [index, effect] of effects.entries()) {
         if (!isCurrentEffectOwner(passOwner)) { reportDropped(effects.slice(index)); return; }
         if (effect === "requestSync") continue;
+        if ("publishEvent" in effect && effectOwner.plugin && noteImportEffectV1(effectOwner.plugin, baseSession.instanceId, effect)) continue;
         if ("notify" in effect) {
+          if (effectOwner.plugin) noteImportEffectV1(effectOwner.plugin, baseSession.instanceId, effect);
           const report = shellReportNoticeV1(effect.notify.message, uiLocaleRef.current);
           if (report !== null) showTransientNoticeRef.current(report.message, "warning", "shell.report", undefined, report.details);
           else if (effect.notify.message) {
@@ -231,7 +234,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
         }
         if ("downloadMediaExport" in effect) {
           try {
-            const exported = await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner, uiLocaleRef, showTransientNoticeRef });
+            const exported = await applyDownloadMediaExportEffect({ segmentedDownloadAbortRef, isCurrentEffectOwner, documentTransferRef: core.documentTransferRef, scope: core.scope, effect, baseSession, effectOwner, uiLocaleRef, showTransientNoticeRef });
             if (exported !== null) {
               const kind = notices.length > 0 ? "warning" : "info";
               notices.unshift(exported);

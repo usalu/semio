@@ -1,0 +1,10 @@
+[
+  {"case":"authored-rotated-storey","edit":[5,0.5,0.8],"accept":true,"mutations":3},
+  {"case":"stale-revision","edit":[5,0.5,0.8],"accept":false,"mutations":0},
+  {"case":"wrong-instance","edit":[5,0.5,0.8],"accept":false,"mutations":0},
+  {"case":"shared-profile","edit":[5,0.5,0.8],"accept":false,"mutations":0},
+  {"case":"duplicate-profile-id","edit":[5,0.5,0.8],"accept":false,"mutations":0},
+  {"case":"header-reference","edit":[5,0.5,0.8],"accept":false,"mutations":0},
+  {"case":"collapsed-translation","edit":[5,0.5,0.8],"accept":false,"mutations":0},
+  {"case":"cancelled","edit":[5,0.5,0.8],"accept":false,"mutations":0}
+]

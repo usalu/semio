@@ -1,0 +1,36 @@
+{
+  "reads": [
+    {
+      "json": null,
+      "calls": 1
+    },
+    {
+      "json": null,
+      "calls": 1
+    },
+    {
+      "json": "{\"canvas\":{\"width\":512,\"height\":512},\"layers\":[]}",
+      "calls": 2
+    },
+    {
+      "json": "{\"canvas\":{\"width\":512,\"height\":512},\"layers\":[]}",
+      "calls": 2
+    },
+    {
+      "json": "{\"canvas\":{\"width\":2,\"height\":3},\"layers\":[{\"id\":\"a\"}]}",
+      "calls": 3
+    },
+    {
+      "json": "invalid",
+      "calls": 4
+    },
+    {
+      "json": "invalid",
+      "calls": 4
+    },
+    {
+      "json": "{\"canvas\":{\"width\":512,\"height\":512},\"layers\":[]}",
+      "calls": 5
+    }
+  ]
+}

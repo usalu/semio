@@ -33,12 +33,13 @@ export function notSharedTextV1(status: ArtifactSyncStatus | null, locale: strin
   return (status?.localOnly ?? 0) > 0 ? localizedLabelTextV1(NOT_SHARED_V1, locale) : null;
 }
 
-export const SAVE_FAILURE_CODES_V1 = ["browser-conflict", "browser-follower", "browser-quota", "browser-unavailable", "browser-newer", "browser-outdated", "browser-failed", "folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored", "document-too-large", "open-elsewhere"] as const;
+export const SAVE_FAILURE_CODES_V1 = ["write-not-confirmed", "browser-conflict", "browser-follower", "browser-quota", "browser-unavailable", "browser-newer", "browser-outdated", "browser-failed", "folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "edit-not-stored", "document-too-large", "open-elsewhere"] as const;
 export type SaveFailureCodeV1 = (typeof SAVE_FAILURE_CODES_V1)[number];
 
 const browserWords = (notice: BrowserStoreNoticeV1): Readonly<Record<"en" | "de", string>> => ({ en: browserStoreTextV1("en", notice), de: browserStoreTextV1("de", notice) });
 
 export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly<Record<"en" | "de", string>>>> = {
+  "write-not-confirmed": { en: "Not saved: the document could not be written to its store.", de: "Nicht gespeichert: Das Dokument konnte nicht in seinen Speicher geschrieben werden." },
   "folder-write-failed": { en: "The folder refused the write.", de: "Der Ordner hat das Schreiben abgelehnt." },
   "folder-unreadable": { en: "The folder could not be read.", de: "Der Ordner konnte nicht gelesen werden." },
   "external-divergence": { en: "The folder changed outside this app.", de: "Der Ordner wurde außerhalb dieser App geändert." },

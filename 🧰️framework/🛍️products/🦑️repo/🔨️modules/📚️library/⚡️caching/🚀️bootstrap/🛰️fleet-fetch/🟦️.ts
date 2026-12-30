@@ -1,6 +1,7 @@
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{storeGateV1,type StoreGateV1}from"../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
+import type {FreeSpaceFactsV1} from "../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {createReadStream,createWriteStream,constants} from "node:fs";
 import {appendFile,copyFile,mkdir,open,readFile,rename,rm,stat,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -25,18 +26,19 @@ export type FleetFetchContextV1=Readonly<{
  fetch:typeof fetch;
  now:()=>number;
  say?:(line:string)=>void;
+ freeSpace?:(path:string)=>Promise<FreeSpaceFactsV1>;
 }>;
 
 /** 🧾️ One answered or uploaded blob, as the ledger records it. */
 export type FleetFetchLedgerEntryV1=Readonly<{version:1;atMs:number;sha256:string;source:"local"|"store"|"http"|"upstream";bytes:number;milliseconds:number;direction?:"get"|"put";url?:string}>;
 
 /** 🏗️ Builds the context of a process: `SEMIO_FLEET_FETCH=off` disables the fleet tiers, `SEMIO_FLEET_STORE_ROOT` overrides the store of `.cache/f/machine.json`, the cache endpoint and credential come from the one resolver every client of the cache uses. */
-export function fleetFetchContextV1(environment:Readonly<Record<string,string|undefined>>=process.env,root:string|undefined=environment.SEMIO_WORKSPACE_ROOT,overrides:Partial<Pick<FleetFetchContextV1,"fetch"|"now"|"storeRoot"|"remote">>={}):FleetFetchContextV1{
+export function fleetFetchContextV1(environment:Readonly<Record<string,string|undefined>>=process.env,root:string|undefined=environment.SEMIO_WORKSPACE_ROOT,overrides:Partial<Pick<FleetFetchContextV1,"fetch"|"now"|"storeRoot"|"remote"|"freeSpace">>={}):FleetFetchContextV1{
  const off=environment[policy.offEnvironment]==="off";
  let remote=overrides.remote;
  if(!off&&!("remote" in overrides)){try{const resolved=resolveRemoteCacheV1(environment,root===undefined?{}:{root});if(resolved)remote={endpoint:resolved.contract.endpoint.replace(/\/+$/u,""),instance:resolved.contract.instance,token:resolved.token,authenticated:resolved.tokenFrom!=="none"};}catch{}}
  const named=environment[policy.storeEnvironment],storeRoot=off?undefined:"storeRoot" in overrides?overrides.storeRoot:named!==undefined&&named!==""?named:root===undefined?undefined:fleetStoreRootV1(root);
- return Object.freeze({environment,root,storeRoot,remote:off?undefined:remote,fetch:overrides.fetch??(remote?.authenticated===true&&!off?remoteCacheFetchV1(environment,root===undefined?{}:{root}):fetch),now:overrides.now??Date.now});
+ return Object.freeze({environment,root,storeRoot,remote:off?undefined:remote,fetch:overrides.fetch??(remote?.authenticated===true&&!off?remoteCacheFetchV1(environment,root===undefined?{}:{root}):fetch),now:overrides.now??Date.now,...overrides.freeSpace===undefined?{}:{freeSpace:overrides.freeSpace}});
 }
 
 const announced=new Set<string>();

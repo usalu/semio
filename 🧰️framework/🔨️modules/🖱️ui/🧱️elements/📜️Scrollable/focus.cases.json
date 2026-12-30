@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "above",
+      "top": 5,
+      "bottom": 25,
+      "expected": -25
+    },
+    {
+      "id": "below",
+      "top": 180,
+      "bottom": 200,
+      "expected": 30
+    },
+    {
+      "id": "inside",
+      "top": 50,
+      "bottom": 70,
+      "expected": 0
+    }
+  ]
+}

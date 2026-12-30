@@ -29,7 +29,7 @@ test("the Raster contribution selects the static local release for its declared 
   expect(Object.keys(site.title)).toEqual(fixture.languages);
   expect(site.editors.map(({ variant }: { variant: string }) => variant)).toEqual([fixture.variant]);
   expect(sites.raster.host).toBe(fixture.host);
-  expect(sites.raster.engines).toEqual(fixture.engines);
+  expect(sites.raster.engines).toEqual(fixture.hostEngines);
   const pictures = new Set<string>([site.icon, ...site.editors.map(({ picture }: { picture: string }) => picture)]);
   for (const picture of pictures) {
     const { width, height, format } = await sharp(join(dirname(declaration), picture)).metadata();

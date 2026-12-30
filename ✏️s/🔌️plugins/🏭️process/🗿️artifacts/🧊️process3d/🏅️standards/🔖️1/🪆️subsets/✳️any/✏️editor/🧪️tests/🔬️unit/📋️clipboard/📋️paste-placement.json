@@ -1,0 +1,15 @@
+{
+  "offset": 0.02,
+  "cases": [
+    {
+      "name": "ordinary",
+      "x": 0,
+      "nextDistinct": true
+    },
+    {
+      "name": "unrepresentable-increment",
+      "x": 1e+16,
+      "nextDistinct": false
+    }
+  ]
+}

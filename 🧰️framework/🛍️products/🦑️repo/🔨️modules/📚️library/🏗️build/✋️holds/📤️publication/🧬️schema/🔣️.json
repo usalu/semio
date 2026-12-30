@@ -4,19 +4,48 @@
   "title": "Publication holds",
   "description": "A native binary or green generation is published only when the hold file releases both named holds for this machine. Stricter than the general hold rule: a person's command, a missing hold entry and a missing machine record with a fleet store configured are held too.",
   "definitions": {
-    "Policy": {"const": {"names": ["native", "self-reinstall"]}},
-    "Code": {"enum": ["released", "held", "not-declared", "no-machine", "origin-unknown", "file-missing", "file-invalid", "no-store"]},
-    "Texts": {"const": {
-      "en": {
-        "publication": "[repo] Native publication refused: hold {holds}; release it in {file}",
-        "install": "[repo] Automatic native install refused before the build: hold {holds}; release it in {file}",
-        "background": "[repo] The background self-reinstall publishes no native binary"
-      },
-      "de": {
-        "publication": "[repo] Native Veröffentlichung verweigert: Sperre {holds}; Freigabe in {file}",
-        "install": "[repo] Automatische native Installation vor dem Bauen verweigert: Sperre {holds}; Freigabe in {file}",
-        "background": "[repo] Die automatische Neuinstallation im Hintergrund veröffentlicht keine native Binärdatei"
+    "Policy": {
+      "const": {
+        "names": [
+          "native",
+          "self-reinstall"
+        ],
+        "byHand": {
+          "word": "--install-despite-hold",
+          "unix": "bash 🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh setup --install-despite-hold",
+          "windows": "powershell -File 🧰️framework\\🛍️products\\🦑️repo\\🔨️modules\\🔩️native\\🥾️bootstrap\\🔵️.ps1 setup -InstallDespiteHold"
+        }
       }
-    }}
+    },
+    "Code": {
+      "enum": [
+        "released",
+        "held",
+        "not-declared",
+        "no-machine",
+        "origin-unknown",
+        "file-missing",
+        "file-invalid",
+        "no-store"
+      ]
+    },
+    "Texts": {
+      "const": {
+        "en": {
+          "publication": "[repo] Native publication refused: hold {holds}; release it in {file}",
+          "install": "[repo] Automatic native install refused before the build: hold {holds}; release it in {file}",
+          "background": "[repo] The background self-reinstall publishes no native binary",
+          "unattended": "[repo] The native `repo` is not installed on this machine: hold {holds}, declared in {file}. What runs by itself, or cannot show that a person started it, does not pass; only the user of the fleet releases a hold there. A person at this machine may install by hand in spite of it, without publishing: {command}. Sessions and their agents never use {word}.",
+          "byHand": "[repo] Installing by hand in spite of the hold {holds} ({word}); nothing is published."
+        },
+        "de": {
+          "publication": "[repo] Native Veröffentlichung verweigert: Sperre {holds}; Freigabe in {file}",
+          "install": "[repo] Automatische native Installation vor dem Bauen verweigert: Sperre {holds}; Freigabe in {file}",
+          "background": "[repo] Die automatische Neuinstallation im Hintergrund veröffentlicht keine native Binärdatei",
+          "unattended": "[repo] Der native `repo` wird auf diesem Rechner nicht installiert: Sperre {holds}, erklärt in {file}. Was von selbst läuft oder nicht zeigen kann, dass ein Mensch es gestartet hat, kommt nicht durch; nur der Benutzer der Flotte gibt eine Sperre dort frei. Ein Mensch an diesem Rechner darf trotzdem von Hand installieren, ohne zu veröffentlichen: {command}. Sitzungen und ihre Agenten benutzen {word} nie.",
+          "byHand": "[repo] Installation von Hand trotz der Sperre {holds} ({word}); es wird nichts veröffentlicht."
+        }
+      }
+    }
   }
 }

@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "an empty image says so with any tool", "target": "pixels", "loaded": true, "layers": 0, "active": false, "tool": "layers", "pressed": false, "notice": "empty" },
+    { "name": "a brush without a selection says so before the first press", "target": "pixels", "loaded": true, "layers": 2, "active": false, "tool": "brush", "pressed": false, "notice": "unselected" },
+    { "name": "a bucket without a selection says so", "target": "pixels", "loaded": true, "layers": 1, "active": false, "tool": "bucket", "pressed": false, "notice": "unselected" },
+    { "name": "selecting nothing is silent until a press asks for a layer", "target": "pixels", "loaded": true, "layers": 1, "active": false, "tool": "layers", "pressed": false, "notice": null },
+    { "name": "a press without a layer says so", "target": "pixels", "loaded": true, "layers": 1, "active": false, "tool": "layers", "pressed": true, "notice": "unselected" },
+    { "name": "a selected layer needs no notice", "target": "pixels", "loaded": true, "layers": 1, "active": true, "tool": "brush", "pressed": true, "notice": null },
+    { "name": "a document still loading says nothing", "target": "pixels", "loaded": false, "layers": 0, "active": false, "tool": "brush", "pressed": false, "notice": null },
+    { "name": "the mask view says nothing", "target": "mask", "loaded": true, "layers": 0, "active": false, "tool": "brush", "pressed": false, "notice": null }
+  ]
+}

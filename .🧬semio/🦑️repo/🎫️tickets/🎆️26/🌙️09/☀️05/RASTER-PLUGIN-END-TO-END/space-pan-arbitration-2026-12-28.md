@@ -1,0 +1,13 @@
+# Space pan and keyboard painting
+
+The Raster pixel overlay previously dispatched a brush stroke on Space keydown before setting its pan state. A subsequent pointer drag therefore painted instead of panning. The pixel overlay now holds an unmodified Space until release: a pointer press claims it for pan, while an unclaimed release performs the existing keyboard stroke. Repeats do not create extra strokes; blur, Escape, a changed tool, layer, target or utility generation prevent a deferred stroke. Enter keeps its immediate behavior. The generic canvas keyboard cursor and other canvas targets are unchanged.
+
+The parent Paint2d host now keeps a Space keyup with a keydown that was held while a tool switch settles, preserving event order. The generic held-input queue already retains press and release in order; an end-to-end rapid-switch Space browser check remains necessary.
+
+The neutral event trace exercises a tap, drag, repeated keydown, blur, Escape and tool change; independent Three.js vector arithmetic checks camera displacement. The mounted React keyboard suite passed 33 tests in live and the bundle (bundle run 20261228T023416529Z-80669-uum5u4); the existing navigator Space-pan and focus suite passed nine tests in live. No new browser was launched. Keyboard-only Space activation now occurs on key release rather than keydown; Enter remains available for immediate activation, and losing focus cancels the pending Space rather than painting unexpectedly.
+
+## Held Space after a tool transition
+
+The packed-browser trace found the shell queued the Space keydown while a tool switch was pending, but allowed its keyup to reach the prior editor first. The replayed keydown consequently had no release and produced no keyboard mark. Shell input now holds the matching release and pointer gesture in the same FIFO, restricted to a Space press originating at a pixel editor. Pointer moves coalesce and remain targeted at their originating editor; window blur cancels an unfinished held gesture. Other shell input remains unchanged.
+
+The isolated React/jsdom fixture first reproduced the out-of-order keyup and then passed all five cases: tap, two drag/release orders, focus-loss cancellation, and a 300-move out-of-bounds drag. Run: `SEMIO_LANGUAGE=en repo tools exec --light bun -- ./node_modules/vitest/vitest.mjs run --config .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/held-space.vitest.config.ts`. The full mounted held-controls suite was blocked by the shared missing Panel/keyboard-open module; the isolated test mocks only the UI ownership boundary. A rebuilt packed browser remains necessary to verify the integrated gesture.

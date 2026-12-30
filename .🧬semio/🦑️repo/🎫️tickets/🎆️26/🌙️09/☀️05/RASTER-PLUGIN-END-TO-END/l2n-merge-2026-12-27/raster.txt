@@ -1,0 +1,393 @@
+# l2n merge, a5124e75a1a686cb5: raster plugin, surface paint, pixels
+# conflict 119, two-way 0, obsolete 0, clean 245, equivalent 26
+# class<TAB>path<TAB>note; base/result/merged/conflicts copies under ~/.l/l2n/<kind>/<path>
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: image-limits-on-l2-2026-12-24, json-import-combined-budget-on-l2n, undo-during-import-on-queued-laws, jpeg-runs-on-l2n, image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24, first-image-canvas-on-l2n, refuse-from-header-on-l2n, memory-follows-device-on-l2n-0507
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: image-limits-on-l2-2026-12-24, image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24, image-limits-four-megapixels-on-l2n, document-full-guard-on-l2n, refuse-from-header-on-l2n, pending-growth-and-link-4608-on-l2n, memory-follows-device-on-l2n-0507, guard-counts-replaced-pixels-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget, jpeg-runs-on-l2n, image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24, fit-step-work-units-on-l2n, base64-large-file-not-damaged-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: filter-unchanged-and-limit-notice-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧬️schema/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/💄️layer-style/🦀️.rs	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: filter-unchanged-and-limit-notice-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🖼️pixel-edit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-react-selection, inspection-node-headroom-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/✏️rename/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: raster-export-work-borrows-on-l2, export-turn-work-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-react-selection, refused-command-retired-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-react-selection, raster-members-on-l2, long-operation-rebase-followup, l2n-stroke-argument-press, sunset-example-on-l2n, turn-work-proof-contracts-on-l2n, start-on-brush-on-l2n, filter-draft-preview-retired-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/⚖️authoring-law/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🤝️two-client-collaboration/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: bake-turn-work-on-l2n, select-turn-work-on-l2n, paint-only-fallback-on-l2n, filter-unchanged-and-limit-notice-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: raster-members-on-l2, raster-io-formats-compile-on-l2, raster-io-formats-append-on-l2
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/borrowed.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: hydration-receiving-law-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📖️.grammar.semio	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧬️structure/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🧪️tests/🔬️unit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️mutations.grammar.semio	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust/Cargo.toml	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: bake-turn-work-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🐍️.py	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🥒️.feature	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-react-selection
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🌳️layer-tree-helpers/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧭topology/🧪️tests/🔬️unit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: raster-fault-notice-duplicates-on-l2, raster-json-import-notices-on-l2, image-limits-on-l2-2026-12-24, json-import-combined-budget-on-l2n, paint-only-fallback-on-l2n, image-limits-four-megapixels-on-l2n, filter-unchanged-and-limit-notice-on-l2n, memory-1gib-archive-128-on-l2n, document-full-guard-on-l2n, memory-follows-device-on-l2n-0507
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🌲️layer-tree-apply/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️asset-capacity-vectors/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️layer-tree-delta/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧮️inverse-and-absorb/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🎭️mask/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌉️codec-bridge/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️targets/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/💄️change-layer-style/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	5 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/♻️retirement/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs	7 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/↩️inverse/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/📜️demands/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/pixel-work.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/stroke-performance.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/undo-regions.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧪️tests/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧬️snapshot-clone/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧬️snapshot-clone/🧪️tests/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	✏️s/🔌️plugins/🖨️raster/🧪️tests/🧫️fixtures/🔏️publication-authority/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+conflict	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🏃️batch/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: png-runs-on-l2n
+conflict	🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: png-runs-on-l2n
+conflict	🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: jpeg-runs-on-l2n
+conflict	🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: jpeg-runs-on-l2n
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines, crate-splits-on-l1, surface-engine-fix-on-l2n
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/⚠️errors-and-pixels/🦀️.rs	removed by the candidate, edited by someone else
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1, surface-engine-fix-on-l2n
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1, surface-engine-fix-on-l2n
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines, crate-splits-on-l1, surface-engine-fix-on-l2n
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🦀️.rs	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1, surface-paint-transform-split
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines, crate-splits-on-l1, surface-paint-transform-split
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines, crate-splits-on-l1, surface-engine-fix-on-l2n
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs	4 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines, crate-splits-on-l1, surface-paint-transform-split
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1, surface-paint-transform-split
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs	9 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+conflict	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: raster-members-on-l2, raster-io-formats-append-on-l2
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: raster-members-on-l2, mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧭️view-aids/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: image-limits-on-l2-2026-12-24, image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fit.json	new file; patches: image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24, image-limits-four-megapixels-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fit.test.ts	new file; patches: image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fixture.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: image-limits-on-l2-2026-12-24, json-import-combined-budget-on-l2n, image-limits-four-megapixels-on-l2n, image-limits-four-megapixels-on-l2n, memory-1gib-archive-128-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/full.json	new file; patches: document-full-guard-on-l2n, pending-growth-and-link-4608-on-l2n, guard-counts-replaced-pixels-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/full.test.ts	new file; patches: document-full-guard-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/grants.json	new file; patches: memory-follows-device-on-l2n-0507
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/grants.test.ts	new file; patches: memory-follows-device-on-l2n-0507
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/header-extent.json	new file; patches: image-limits-on-l2-2026-12-24, image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/header-extent.test.ts	new file; patches: image-limits-on-l2-2026-12-24
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/image-storage.test.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: image-limits-on-l2-2026-12-24, image-limits-four-megapixels-on-l2n, image-limits-four-megapixels-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/over-budget-png.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: image-limits-on-l2-2026-12-24
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: image-limits-on-l2-2026-12-24, image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24, document-full-guard-on-l2n, refuse-from-header-on-l2n, pending-growth-and-link-4608-on-l2n, memory-follows-device-on-l2n-0507, guard-counts-replaced-pixels-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: image-downscale-on-import-ONLY-IF-SAVING-FAILS-2026-12-24, memory-follows-device-on-l2n-0507
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🧪️turn-budget/fixture.json	new file; patches: worker-turn-budget
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/fixture.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: raster-close-copy-grant-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎟️resource-policy/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: raster-close-copy-grant-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️composite/🫧️transient/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️edit-layer-content/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎬️set-active-example/🧪️tests/🔬️unit/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/📦️coverage/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: select-turn-work-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: first-image-canvas-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: first-image-canvas-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📏️change-canvas-size/🧪️tests/🧫️fixtures/🖼️first-image.json	new file; patches: first-image-canvas-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-formats/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-formats/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-jpeg/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-jpeg/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-png/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-png/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🧪️tests/drop.test.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🧪️tests/refusals.test.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust/Cargo.toml	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust/Cargo.toml	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/📍️samples/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/📍️samples/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🔬️unit/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧭️view-aids/🧪️tests/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧵️work/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧵️work/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧹️delete-selection/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-layer/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/📦️packages/🦀️rust/Cargo.toml	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️clipboard/✂️copy/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: paint-only-fallback-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🌈️operations/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🎛️parameters/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🔤️content/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-react-selection, inspection-node-headroom-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🖼️image/🧪️.test.ts	new file; patches: keyboard-react-selection
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🎛️selection/image-panel.json	new file; patches: keyboard-react-selection
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧭️view-aids/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: export-turn-work-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧪️tests/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: export-turn-work-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️export/🧵️work/📏️scale/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: raster-members-on-l2
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🧪️host-event/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️selection/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/⏪️history-panel/fixture.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🏔️mounted-boot-laws/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press, l2n-mounted-browser-stroke-law, stroke-law-uses-press-on-l2n, refused-command-retired-on-l2n, refused-command-stale-law-on-l2n, filter-draft-preview-retired-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs	new file; patches: long-operation-rebase-followup, json-import-combined-budget-on-l2n, long-operation-rebase-queued-laws, undo-during-import-on-queued-laws, l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🦀️.rs	new file; patches: mounted-tests-split-on-l2n, l2n-stroke-argument-press, reopen-after-image-import-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️paged-reopen/🧫️fixtures/🔣️.json	new file; patches: mounted-tests-split-on-l2n, reopen-after-image-import-on-l2n, receiving-in-hydration-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧭️layer-and-camera-laws/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: refused-import-law-fills-first-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️import-turns/fixture.json	new file; patches: worker-turn-budget
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️import-turns/🦀️.rs	new file; patches: worker-turn-budget
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs	new file; patches: paged-receive-progress, paged-folder-law-identity
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️photo-import-probe/🦀️.rs	new file; patches: mounted-tests-split-on-l2n, l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/🦀️.rs	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️layer/🧪️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/🦀️.rs	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/🦀️.rs	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: long-operation-rebase-followup, mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/🧪️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget, mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/🦀️.rs	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/🦀️.rs	new file; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧪️stroke-stream-transactions/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🖊️pressed-work/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: filter-draft-preview-retired-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🐍️.py	new file; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🟦️.ts	new file; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🦀️.rs	new file; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🟦️.ts	new file; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🦀️.rs	new file; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️card.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️glow-mask.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️glow.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️hills-far.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️hills-near.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️sky.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️sun.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🖼️title.png	new file
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️assets/🌅️sunset/🗣️.dsl.semio	new file; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🖼️content-render/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs	merged with live's later edits; base: reversed 2 named patch(es), equals bcf017ebf0b; patches: raster-io-formats-compile-on-l2, raster-io-formats-append-on-l2
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: octet-conversion-runs-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/📦️record/🪄️paged-transform/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️prepare/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️testing/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔬️independent/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🥣️companion/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: sunset-example-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/⚠️misses/🦠️mutation/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/✂️clips/🦠️mutation/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🎭️masks/🦠️mutation/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🔒️locked/🦠️mutation/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🖌️paints/🦠️mutation/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🖌️paint-stroke/🚫️rejects/🦠️mutation/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️layer-model/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔗️.graphql	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🛰️.proto	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🖌️repaint-canvas/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🖼️asset-content-and-patch/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🗺️owned-map/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: owned-map-drop-survives-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️apply-filter/🧪️tests/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌈️gradient-fill/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏷️layer-properties/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️transform-image/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔒️change-layer-alpha-locked/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🧪️tests/✏️pencil/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️retouch-stroke/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🪣️fill-region/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🫗️fill-selection/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/📦️packages/🦀️rust/📜️script.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: mounted-tests-split-on-l2n
+clean	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🖼️asset-publication/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: asset-hash-chunk-on-l2n
+clean	🌎️hub/🧩️compositions/🖨️raster/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: raster-members-on-l2, memory-follows-device-on-l2n-0507
+clean	🌎️hub/🧩️compositions/🖨️raster/🧩️component/🔣️.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: memory-follows-device-on-l2n-0507
+clean	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/📷️png/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🗂️tiff/📥️decode/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🗂️tiff/📥️decode/🧪️tests/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🔣️.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🔲️pixels/🧮️png-filters-and-samples/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🖌️stroke/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🔲️pixels/🪞️symmetry/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/Cargo.toml	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/📋️project.json	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🪢️compaction/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: engine-image-identity-on-l2n
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🏁️checkerboard/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/Cargo.toml	new file
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/📋️project.json	new file
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/⚠️errors/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/Cargo.toml	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/📋️project.json	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🧪️tests/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/Cargo.toml	new file
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/📋️project.json	new file
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/Cargo.toml	new file; patches: surface-paint-transform-split
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/📋️project.json	new file; patches: surface-paint-transform-split
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🕹️transform-tool/🦀️.rs	new file; patches: surface-paint-transform-split
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/Cargo.toml	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/📋️project.json	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📏️keyboard-lines/🦀️.rs	new file; patches: keyboard-lines
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/📏️keyboard-lines/🔣️.json	new file; patches: keyboard-lines
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧰️support/🦀️.rs	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: surface-paint-transform-split
+clean	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌱️initialization/🎟️registration/🧪️tests/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json	every l2n change already in live; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧪️tests/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/execution.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json	
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs	every l2n change already in live; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧾️losses/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📤️ungroup-layer/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🥣️companion/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🌎️hub/🧩️compositions/🖨️raster/📦️packages/🦀️rust/Cargo.toml	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/📦️packages/🦀️rust/Cargo.toml	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🌎️hub/🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📮️resend/🦀️.rs	every l2n change already in live; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs	every l2n change already in live; base: unchanged 24 06:04 to 25 01:02

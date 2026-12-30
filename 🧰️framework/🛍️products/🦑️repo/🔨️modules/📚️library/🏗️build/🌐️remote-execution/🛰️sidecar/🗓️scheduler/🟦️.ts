@@ -76,7 +76,7 @@ export async function runScheduler(context:RemoteExecutionSidecarContextV1):Prom
    if(again!==undefined&&again.contract.endpoint!==cacheUrl){say("the cache moved, restarting");break;}
    if(bound===undefined&&!interfaceRows().some(row=>row.address===address)){say("the interface address of the scheduler went away, restarting");break;}
    await publish();
-   const counters=running.scheduler.status().counters,summary=`restored ${counters.restored}, resumed ${counters.resumed}, cancelled ${counters.cancelled} (before start ${counters.cancelledQueued}, running ${counters.cancelledExecuting}), workers re-registered ${counters.workersReused}, sweep stalls ${counters.sweepStalls}, queue wait p50/p90/max ${counters.queueWaitP50Milliseconds}/${counters.queueWaitP90Milliseconds}/${counters.queueWaitMaxMilliseconds} ms over ${counters.queueWaitSamples} assignments`;
+   const counters=running.scheduler.status().counters,summary=`restored ${counters.restored}, resumed ${counters.resumed}, cancelled ${counters.cancelled} (before start ${counters.cancelledQueued}, running ${counters.cancelledExecuting}), workers re-registered ${counters.workersReused}, sweep stalls ${counters.sweepStalls}, left unplaced by standing: ${running.scheduler.unplacedWhy()||"none"}, queue wait p50/p90/max ${counters.queueWaitP50Milliseconds}/${counters.queueWaitP90Milliseconds}/${counters.queueWaitMaxMilliseconds} ms over ${counters.queueWaitSamples} assignments`;
    if(summary!==lastSummary){lastSummary=summary;say(`scheduler summary: ${summary}`);}
   }
  }finally{

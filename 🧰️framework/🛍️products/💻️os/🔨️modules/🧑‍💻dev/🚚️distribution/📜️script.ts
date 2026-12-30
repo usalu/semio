@@ -4,7 +4,8 @@ import {nativeBrowserSiteSelectionV1} from "../../../../🦑️repo/🔨️modul
 import type {NativeSiteGenerationsV1} from "../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🟦️.ts";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import {writeOwnedCommandOutputV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
-import {distributionArtifactInputsV1, siteEngineEnvironmentV1} from "./🧩️engines/🟦️.ts";
+import {distributionArtifactInputsV1} from "./🧩️engines/🟦️.ts";
+import {siteShellEnvironmentV1} from "./🐚️shell-environment/🟦️.ts";
 import {linkDistributionEntry} from "./🔗️linkage/🟦️.ts";
 import {readRepositoryArtifactGroupRequestsV1,type RepositoryArtifactRequestV1} from "@semio-tech/repo-lib/artifacts";
 import { repositoryCachePartitionRootV1 } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
@@ -79,7 +80,7 @@ function distributionSourceV1(context:DistributionContextV1,localBundle:boolean,
  if(!playground)throw Error("Unknown production playground: "+variant);
  const contribution=loadDevContribution(workspace,playground);
  const site=contribution?.site?JSON.parse(readFileSync(resolveDevContributionFile(workspace,contribution.site,contribution.ownerRoot),"utf8")):undefined;
- const environment={...siteEngineEnvironmentV1(site,process.env,contribution?.engines),SEMIO_STATIC_SITE:localBundle?undefined:distributionStaticSiteV1(site)};
+ const environment={...siteShellEnvironmentV1(site,process.env,contribution?.engines),SEMIO_STATIC_SITE:localBundle?undefined:distributionStaticSiteV1(site)};
  const mode=readBuildMode(profile),factories=contribution===undefined?undefined:contribution.browserSessionFactories??[];
  const artifactInputs=distributionArtifactInputsV1(products,mode,environment,factories,contribution?.omitUndeclaredGraph);
  return {contribution,environment,mode,artifactInputs};

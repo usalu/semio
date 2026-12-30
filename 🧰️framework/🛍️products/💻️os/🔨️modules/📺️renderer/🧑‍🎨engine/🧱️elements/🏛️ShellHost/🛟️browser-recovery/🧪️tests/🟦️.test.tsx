@@ -6,6 +6,10 @@ import type { BrowserFolderV1 } from "../../../../../../🏪️store/👷️work
 import { createDocumentOpeningV1, documentLoadedWholeV1, RECOVERY_HEALTHY_MS, forgetRecoveryStopsV1, noteRecoveryStopV1, RECOVERY_EARLY_STOP_MS, RECOVERY_WINDOW_MS, recoveryRepeatsV1, rememberRecoveryDocumentV1, recoveryRestoreV1, recoveryStoppedTextV1 } from "../🟦️.ts";
 import { BrowserRecoveryKeeperV1, BrowserRecoveryPanelV1, DocumentOpeningGateV1 } from "../🟦️.tsx";
 import stopped from "./🔣️stopped.json";
+import { Blob as PlatformBlob } from "node:buffer";
+import { libraryRecoveryV1, type LibraryRecoveryV1 } from "../📚️library/🟦️.ts";
+import { createBrowserStoreV1, memoryRecordStoreV1 } from "../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
+import { askRecoveryRestoreV1, recoveryDocumentV1 } from "../🟦️.ts";
 
 const copies = (bytes?: Uint8Array) => ({ read: async () => bytes, write: async () => undefined });
 const folder = { read: async () => new Uint8Array([1]), list: async () => [{ documentId: "older" }] } as unknown as BrowserFolderV1;
@@ -15,6 +19,7 @@ const panel = (locale: string, more: { onForget?: (id: string) => void; reload?:
 describe("recovery without a server", () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     localStorage.clear();
     sessionStorage.clear();
   });
@@ -49,6 +54,14 @@ describe("recovery without a server", () => {
     screen.getByText("Sicherung herunterladen");
     fireEvent.click(screen.getByText("Neu starten"));
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("downloads the drawing the library keeps, with its files, instead of the bare archive of a folder", () => {
+    const storedBackup = vi.fn(async () => {});
+    rememberRecoveryDocumentV1(globalThis.localStorage, { key: "k", path: "/@browser/x", documentId: "d" });
+    render(<BrowserRecoveryPanelV1 folder={folder} path="/@browser/x" appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={copies()} locale="en" storedBackup={storedBackup} />);
+    fireEvent.click(screen.getByText("Download backup"));
+    expect(storedBackup).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a saved state as working copy only after the program went on for a while", async () => {
@@ -176,5 +189,72 @@ describe("a saved document that does not load whole", () => {
     act(() => opening.opened("one"));
     expect(screen.queryByRole("status")).toBeNull();
     expect(opening.held("one")).toBe(false);
+  });
+
+  const library = (more: Partial<LibraryRecoveryV1> = {}): LibraryRecoveryV1 => ({ open: { key: "entry-1", saved: true }, copy: async () => new Uint8Array([9]), states: async () => null, download: async () => undefined, leave: async () => undefined, ...more });
+  const keeper = (held: LibraryRecoveryV1, onRestore = async () => true) => render(<BrowserRecoveryKeeperV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={onRestore} library={held} />);
+
+  it("remembers the library document on screen and restores its copy into another one", async () => {
+    keeper(library());
+    await waitFor(() => expect(recoveryDocumentV1(localStorage)).toEqual({ key: "library:entry-1", path: "library", documentId: "entry-1" }));
+    cleanup();
+    askRecoveryRestoreV1(sessionStorage, "library:entry-1");
+    const restored: number[] = [];
+    keeper(library({ open: { key: "entry-2", saved: true } }), async (...request: unknown[]) => { restored.push(...new Uint8Array(await new Promise<ArrayBuffer>((resolve) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result as ArrayBuffer); reader.readAsArrayBuffer(request[0] as File); }))); (request[1] as () => void)(); return true; });
+    await waitFor(() => expect(restored).toEqual([9]));
+  });
+
+  it("offers the library's copy and starts a new library document instead of one that keeps stopping the program", async () => {
+    rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
+    for (const atMs of [Date.now(), Date.now()]) noteRecoveryStopV1(sessionStorage, { atMs, pageMs: 2_000, opening: true });
+    const left: string[] = [], reload = vi.fn(), held = library({ leave: async (key) => void left.push(key) });
+    render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={{ read: held.copy.bind(held, "entry-1"), write: async () => undefined }} library={held} locale="en" reload={reload} />);
+    fireEvent.click(await screen.findByText("New document"));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(left).toEqual(["entry-1"]);
+  });
+
+  it("takes the last proven state from the library store and points the next start at a new entry", async () => {
+    const created: string[] = [], stored = new Map<string, string>();
+    const store = async () => ({ proven: async () => null, previous: async () => new Uint8Array([4]), list: async () => [{ id: "entry-1", schema: "drawing" }], create: async (id: string, _: string, schema?: string) => void created.push(`${id}:${schema}`) });
+    const held = libraryRecoveryV1(null, store as never, { setItem: (key, value) => void stored.set(key, value) }, () => "fresh");
+    expect(await held.copy("entry-1")).toEqual(new Uint8Array([4]));
+    await held.leave("entry-1");
+    expect(created).toEqual(["fresh:drawing"]);
+    expect([...stored.values()]).toEqual(["fresh"]);
+  });
+
+  it("downloads the newest stored state and restores the older one that opened into a new entry, naming both with their times", async () => {
+    vi.stubGlobal("Blob", PlatformBlob);
+    let at = 1_700_000_000_000, next = 0;
+    const store = await createBrowserStoreV1(memoryRecordStoreV1(), { now: () => (at += 60_000) });
+    await store.create("entry-1", "House", "drawing");
+    const opened = new TextEncoder().encode("state that opened"), newest = new TextEncoder().encode("newest state");
+    const first = await store.write("entry-1", opened, null);
+    await store.prove("entry-1", opened);
+    await store.write("entry-1", newest, first.ok ? first.revision : null);
+    const saved: string[] = [], pointer = new Map<string, string>();
+    const held = libraryRecoveryV1(null, async () => store, { setItem: (key, value) => void pointer.set(key, value) }, () => `fresh-${next++}`, () => ({ get: async () => undefined }), async (_, bytes) => void saved.push(new TextDecoder().decode(bytes)));
+    rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
+    const reload = vi.fn();
+    render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={{ read: () => held.copy("entry-1"), write: async () => undefined }} library={held} locale="en" reload={reload} />);
+    const latest = await screen.findByText(/^Download the latest state \(.+\)$/u), restore = screen.getByText(/^Restore the last state that opened \(.+\)$/u);
+    expect(latest.textContent!.split("(")[1]).not.toBe(restore.textContent!.split("(")[1]);
+    fireEvent.click(latest);
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).toContain("newest state");
+    expect(saved[0]).not.toContain("state that opened");
+    fireEvent.click(restore);
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(await held.copy("entry-1")).toEqual(opened);
+    expect((await store.read("entry-1"))!.bytes).toEqual(newest);
+    expect((await store.list()).map((entry) => entry.id).sort()).toEqual(["entry-1", "fresh-0"]);
+  });
+
+  it("offers no restore while the newest state is the one that opened, in German too", async () => {
+    rememberRecoveryDocumentV1(localStorage, { key: "library:entry-1", path: "library", documentId: "entry-1" });
+    render(<BrowserRecoveryPanelV1 folder={folder} path={null} appId="s.cad.cad" open={null} onForget={() => undefined} onRestore={async () => true} copies={copies()} library={library({ states: async () => ({ savedAt: 1_700_000_000_000, earlier: false, openedAt: null }) })} locale="de" />);
+    await screen.findByText(/^Neuesten Stand herunterladen \(/u);
+    expect(screen.queryByText(/wiederherstellen/u)).toBeNull();
   });
 });

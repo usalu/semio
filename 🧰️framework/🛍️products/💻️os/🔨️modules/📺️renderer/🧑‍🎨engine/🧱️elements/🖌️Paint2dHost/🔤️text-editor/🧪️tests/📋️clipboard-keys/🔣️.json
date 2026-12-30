@@ -1,0 +1,6 @@
+[
+  { "key": "c", "modifier": "ctrlKey", "action": "copy" },
+  { "key": "v", "modifier": "ctrlKey", "action": "paste" },
+  { "key": "c", "modifier": "metaKey", "action": "copy" },
+  { "key": "v", "modifier": "metaKey", "action": "paste" }
+]

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "fast operation clears without a flash",
+    "ops": [
+      "begin",
+      "end",
+      "tick"
+    ],
+    "expected": []
+  },
+  {
+    "id": "two operations share one busy signal until both finish",
+    "ops": [
+      "begin",
+      "begin",
+      "tick",
+      "end",
+      "end"
+    ],
+    "expected": [
+      true,
+      false
+    ]
+  },
+  {
+    "id": "a repeated completion does not close a newer operation",
+    "ops": [
+      "begin",
+      "tick",
+      "end",
+      "begin",
+      "same-end",
+      "tick",
+      "end"
+    ],
+    "expected": [
+      true,
+      false,
+      true,
+      false
+    ]
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "instances": [
+    {
+      "id": "a",
+      "interactionId": "part"
+    },
+    {
+      "id": "b",
+      "interactionId": "part"
+    },
+    {
+      "id": "c"
+    }
+  ],
+  "cases": [
+    {
+      "input": [
+        "part"
+      ],
+      "output": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": [
+        "c",
+        "part",
+        "a"
+      ],
+      "output": [
+        "c",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "input": [
+        "unknown"
+      ],
+      "output": [
+        "unknown"
+      ]
+    }
+  ]
+}

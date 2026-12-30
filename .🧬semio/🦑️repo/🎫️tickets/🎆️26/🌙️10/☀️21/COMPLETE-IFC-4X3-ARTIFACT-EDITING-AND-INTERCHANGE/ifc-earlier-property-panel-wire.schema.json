@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed earlier IFC private property session envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "requestId",
+    "revision",
+    "product",
+    "rows",
+    "truncated"
+  ],
+  "properties": {
+    "kind": {
+      "const": "properties"
+    },
+    "requestId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "Decimal encoding of a positive u64; runtime transport uses bigint."
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "set",
+          "property",
+          "setName",
+          "name",
+          "value",
+          "editable",
+          "ownership"
+        ],
+        "properties": {
+          "set": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "Decimal encoding of a positive u64; runtime transport uses bigint."
+          },
+          "property": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "Decimal encoding of a positive u64; runtime transport uses bigint."
+          },
+          "setName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "label"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "unset",
+                      "unsupported"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "type",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "scalar"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "ownership": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "relation"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "occurrence"
+                  },
+                  "relation": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "Decimal encoding of a positive u64; runtime transport uses bigint."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "type"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "type"
+                  },
+                  "type": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "Decimal encoding of a positive u64; runtime transport uses bigint."
+                  },
+                  "viaRelation": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*$",
+                    "description": "Decimal encoding of a positive u64; runtime transport uses bigint."
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "value": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "unset",
+                        "unsupported",
+                        "scalar"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "then": {
+              "properties": {
+                "editable": {
+                  "const": false
+                }
+              },
+              "type": "object"
+            }
+          },
+          {
+            "if": {
+              "type": "object",
+              "required": [
+                "ownership"
+              ],
+              "properties": {
+                "ownership": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "const": "type"
+                    }
+                  }
+                }
+              }
+            },
+            "then": {
+              "type": "object",
+              "properties": {
+                "editable": {
+                  "const": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "truncated": {
+      "const": false
+    }
+  }
+}

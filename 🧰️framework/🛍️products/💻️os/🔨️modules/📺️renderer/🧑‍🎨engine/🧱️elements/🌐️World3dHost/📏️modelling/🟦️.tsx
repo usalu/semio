@@ -1,4 +1,5 @@
 import type { WorldFloatBuffer, WorldIndexBuffer } from "../🔭️scene-schema/🟦️.ts";
+import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { useLevel, windowFrameChipLevel } from "@semio-tech/ui-react/chrome";
 // #region 🧲️Header
 /** 📏️ The React World3d modelling layer: annotations (dimension, angle, point marker, leader label) drawn at
@@ -225,9 +226,9 @@ const STRINGS: Readonly<Record<"en" | "de", Strings>> = {
   de: { annotations: "Anmerkungen", dimension: "Bemaßung", angle: "Winkel", marker: "Markierung", leader: "Beschriftung", legend: "Legende", scale: "Skalenwerte", noData: "Keine Daten", mismatch: "Das Skalarfeld passt nicht zum Netz" },
 };
 
-/** 🏷️ The fixed strings of the modelling layer for a locale (German for `de*`, English otherwise). */
+/** 🏷️ The fixed strings of the modelling layer in the locale's language; a locale with neither English nor German, or none, reads both. */
 export function world3dModellingStrings(locale: string | undefined): Strings {
-  return (locale ?? "en").toLowerCase().split(/[-_]/)[0] === "de" ? STRINGS.de : STRINGS.en;
+  return localizedTextsV1<keyof Strings>(STRINGS, locale ?? "");
 }
 
 /** 🏷️ A legend value in the locale's number format with at most four significant digits; the wgpu twin `format_world3d_legend_value` is pinned against the same fixture rows. */
@@ -406,7 +407,7 @@ export function World3dAnnotationOverlay({ layer, store, locale, toneHex = resol
   const labelLevel = windowFrameChipLevel(useLevel());
   const projected = useSyncExternalStore(store.subscribe, store.get, store.get);
   const strings = world3dModellingStrings(locale);
-  const language = locale ?? "en";
+  const language = locale ?? "";
   const byId = new Map(projected.map((entry) => [entry.id, entry]));
   const heading = layer.title ? resolveWorld3dText(layer.title, language) : strings.annotations;
   return (
@@ -474,12 +475,12 @@ export type World3dLegendLines = {
 /** 🏷️ The text of a scalar-field legend for a locale: the title with its unit, one line per tick (value and unit, bottom to top) and the no-data caption when any value is missing.
  * Pure: the DOM legend below and the wgpu legend paint exactly these strings. */
 export function world3dLegendLines(field: World3dScalarField, locale: string | undefined): World3dLegendLines {
-  const language = locale ?? "en";
+  const language = locale ?? "";
   const title = resolveWorld3dText(field.legend.title, language);
   const unit = field.legend.unit;
   return {
     title: unit ? `${title} (${unit})` : title,
-    ticks: world3dScalarLegend(field).map((tick) => ({ text: `${formatWorld3dLegendValue(tick.value, language)}${unit ? ` ${unit}` : ""}`, hex: tick.hex })),
+    ticks: world3dScalarLegend(field).map((tick) => ({ text: `${formatWorld3dLegendValue(tick.value, locale)}${unit ? ` ${unit}` : ""}`, hex: tick.hex })),
     noData: field.values.some((value) => value === null) ? world3dModellingStrings(locale).noData : null,
   };
 }
@@ -488,7 +489,7 @@ export function world3dLegendLines(field: World3dScalarField, locale: string | u
  * (the gradient is decorative; the list carries the scale). */
 export function World3dScalarLegendView({ field, locale }: { readonly field: World3dScalarField; readonly locale?: string }): ReactElement {
   const strings = world3dModellingStrings(locale);
-  const language = locale ?? "en";
+  const language = locale ?? "";
   const ticks = useMemo(() => world3dScalarLegend(field), [field]);
   const title = resolveWorld3dText(field.legend.title, language);
   const unit = field.legend.unit;
@@ -503,7 +504,7 @@ export function World3dScalarLegendView({ field, locale }: { readonly field: Wor
         <ol aria-label={strings.scale} data-slot="world-scalar-legend-ticks" className="flex flex-col-reverse justify-between">
           {ticks.map((tick, index) => (
             <li key={index} data-slot="world-scalar-legend-tick" data-hex={tick.hex}>
-              {formatWorld3dLegendValue(tick.value, language)}
+              {formatWorld3dLegendValue(tick.value, locale)}
               {unit ? ` ${unit}` : ""}
             </li>
           ))}

@@ -4,6 +4,7 @@
  * @see ./🪝️hook/🟦️.tsx
  * @see ./🧪️tests/🟦️.test.ts */
 
+import { documentBackboneAtomicDigestV1, parseDocumentBackboneTransportMessage } from "@semio-tech/framework/backbone";
 import { localizedTextsV1 } from "../📣️replay-refusal/🟦️.ts";
 
 export const GUEST_CRASH_WINDOW_MS_V1 = 30_000;
@@ -106,6 +107,7 @@ const GUEST_RECOVERY_TEXT_V1 = {
     retry: "Try again",
     saveCopy: "Save a copy",
     reload: "Reload",
+    checkingSavedEdits: "Checking saved edits",
     layoutRestored: "The editor was restarted, but its windows were gone. The default layout was restored.",
   },
   de: {
@@ -117,6 +119,7 @@ const GUEST_RECOVERY_TEXT_V1 = {
     retry: "Erneut versuchen",
     saveCopy: "Kopie speichern",
     reload: "Neu laden",
+    checkingSavedEdits: "Gespeicherte Änderungen werden geprüft",
     layoutRestored: "Der Editor wurde neu gestartet, aber seine Fenster fehlten. Die Standardanordnung wurde wiederhergestellt.",
   },
 } as const;
@@ -141,26 +144,56 @@ export function guestEditGuardV1(phases: readonly GuestRecoveryStatusV1["phase"]
   return writeFailures.some((failure) => failure !== undefined && GUEST_UNWRITABLE_FAILURES_V1.includes(failure)) ? "unwritable" : null;
 }
 
-/** ✍️ The edits an instance sent that the journal may not hold yet. The store worker reports how many of a document's edits it still waits
- * to write; an edit is dropped once that count was seen above zero after it was sent and then reached zero. */
-export class GuestUnwrittenEditsV1 {
-  private edits: { readonly message: Uint8Array; admitted: boolean }[] = [];
-
-  sent(message: Uint8Array): void {
-    this.edits.push({ message: message.slice(), admitted: false });
-  }
-
-  status(pending: number): void {
-    if (pending === 0) this.edits = this.edits.filter((edit) => !edit.admitted);
-    else for (const edit of this.edits) edit.admitted = true;
-  }
-
-  messages(): readonly Uint8Array[] {
-    return this.edits.map((edit) => edit.message);
-  }
+/** 🪪️ Reads identities from ordinary local mutation batches; unknown shapes remain unconfirmed. */
+export function guestUnwrittenMutationIdsV1(message: Uint8Array): readonly string[] | null {
+  try { const parsed = parseDocumentBackboneTransportMessage(message); return parsed.kind === "batch" ? parsed.envelopes.map(envelope => envelope.mutation_id) : null; } catch { return null; }
 }
 
-/** 🔁️ A dead instance's unwritten edits, given to its successor after that has read the journal, and kept until the journal holds an archive written after that. */
+type InspectReplayFramesV1 = (edits: readonly Uint8Array[]) => Promise<readonly number[]>;
+
+function validCoveredFramesV1(indices: readonly number[], length: number): boolean {
+  let previous = -1;
+  for (const index of indices) {
+    if (!Number.isInteger(index) || index <= previous || index >= length) return false;
+    previous = index;
+  }
+  return true;
+}
+
+/** ✍️ Retains sent edits until every exact mutation identity is confirmed in a durable archive. */
+export class GuestUnwrittenEditsV1 {
+  private edits: { readonly message: Uint8Array; remaining: Set<string> | null; readonly group: string | null }[] = [];
+  sent(message: Uint8Array, ids: readonly string[] | null = null): void {
+    let group: string | null = null;
+    if (ids === null) try { group = documentBackboneAtomicDigestV1(message); } catch {}
+    this.edits.push({ message: message.slice(), remaining: ids?.length ? new Set(ids) : null, group });
+  }
+  bindGroup(digest: string, ids: readonly string[]): void {
+    if (!ids.length) return;
+    for (const edit of this.edits) if (edit.group === digest && edit.remaining === null) edit.remaining = new Set(ids);
+  }
+  written(ids: readonly string[]): void {
+    for (const edit of this.edits) if (edit.remaining !== null) for (const id of ids) edit.remaining.delete(id);
+    this.edits = this.edits.filter(edit => edit.remaining === null || edit.remaining.size > 0);
+  }
+  /** 🧾️ Lists only verified mutation identities still held by the local sender. */
+  async covered(inspect: InspectReplayFramesV1, current: () => boolean): Promise<readonly string[]> {
+    const snapshot = this.edits.slice();
+    if (snapshot.length === 0 || !current()) return [];
+    const covered = await inspect(snapshot.map(edit => edit.message));
+    if (covered.length === 0 || !current() || !validCoveredFramesV1(covered, snapshot.length)) return [];
+    const held = new Set(this.edits), ids = new Set<string>();
+    for (const index of covered) {
+      const edit = snapshot[index]!;
+      if (held.has(edit) && edit.remaining !== null) for (const id of edit.remaining) ids.add(id);
+    }
+    return [...ids];
+  }
+
+  messages(): readonly Uint8Array[] { return this.edits.map(edit => edit.message); }
+}
+
+/** 🔁️ A dead instance's unwritten edits stay with their document binding until a durable archive confirms the exact replay frames it holds. */
 export class GuestEditReplaysV1 {
   private readonly replays = new Map<string, { readonly edits: readonly Uint8Array[]; delivered: boolean }>();
 
@@ -179,8 +212,16 @@ export class GuestEditReplaysV1 {
     for (const edit of replay.edits) receive(edit);
   }
 
-  written(runtimeKey: string): void {
-    if (this.replays.get(runtimeKey)?.delivered) this.replays.delete(runtimeKey);
+  async confirm(runtimeKey: string, inspect: InspectReplayFramesV1, current: () => boolean): Promise<void> {
+    const replay = this.replays.get(runtimeKey);
+    if (!replay?.delivered || !current()) return;
+    const covered = await inspect(replay.edits);
+    if (covered.length === 0 || !current() || this.replays.get(runtimeKey) !== replay) return;
+    if (!validCoveredFramesV1(covered, replay.edits.length)) return;
+    const confirmed = new Set(covered);
+    const remaining = replay.edits.filter((_, index) => !confirmed.has(index));
+    if (remaining.length === 0) this.replays.delete(runtimeKey);
+    else this.replays.set(runtimeKey, { edits: remaining, delivered: true });
   }
 }
 

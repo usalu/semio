@@ -1,0 +1,7 @@
+direction	left	width	gutter	content	scroll	fixed	column	expected_left	clip_left	clip_right	expected_gutter
+ltr	10	600	40	616	70	1	0	50	50	242	10
+ltr	10	600	40	616	70	1	1	172	242	610	10
+rtl	10	600	40	616	70	1	0	378	378	570	570
+rtl	10	600	40	616	70	1	1	132	10	378	570
+ltr	10	100	40	616	70	2	2	364	110	110	10
+rtl	10	20	40	40	0	0	0	-182	10	10	-10

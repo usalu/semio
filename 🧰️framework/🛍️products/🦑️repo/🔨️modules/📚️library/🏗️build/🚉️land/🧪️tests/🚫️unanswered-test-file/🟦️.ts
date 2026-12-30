@@ -14,7 +14,7 @@ import {landRunV1,type LandFlowPortsV1} from "../../🧭️flow/🟦️.ts";
 import {testFileTextV1,type TestFileLanguageV1} from "../../../🔬️test-file/📖️texts/🟦️.ts";
 import fixture from "./🔣️.json";
 
-type Kind="passed"|"named"|"refused"|"crashed"|"lost";
+type Kind="passed"|"named"|"refused"|"crashed"|"lost"|"silent-3"|"silent-0";
 type Row=Readonly<{name:string;language:TestFileLanguageV1;touched:boolean;overlay:Kind;live:Kind}>;
 type Verdict=Readonly<{gate:"passed"|"failed"|"unverified";liveAsked:boolean;why:string|null;contains:readonly string[]}>;
 const here=import.meta.dir,python=testPythonV1(),TEST="lib/🧪️tests/🟦️.ts",NOW=1_800_000_000_000;
@@ -34,16 +34,18 @@ const mini=(directory:string)=>{
  write(root,"lib/a.ts","export const a=1;\n");write(root,"lib/🧪️tests/🟦️.ts","test one\n");
  return {root,limits,cache,stage};
 };
-const stub:LandFlowPortsV1={running:async()=>[],bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]})};
+const stub:LandFlowPortsV1={running:async()=>[],affected:async()=>[],bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]})};
 const request=(stage:string,language:TestFileLanguageV1)=>({mode:"check" as const,directory:stage,id:undefined,options:{...landArgumentsV1(["x"]),lane:"T1",title:"Test landing",wave:"Wave T",outage:true},language,environment:{} as NodeJS.ProcessEnv});
 const inSlot=()=>new Date(2026,10,27,12,3,0).getTime();
 
 type Command=NonNullable<Parameters<typeof landTestFilesV1>[1]>["run"];
 const command=(kind:Kind,language:TestFileLanguageV1,asked:string[]):Command=>(async(_root:string,args:readonly string[],_environment:NodeJS.ProcessEnv,out:(line:string)=>void,ports:{notice?:(line:string)=>void})=>{
  const file=args.at(-1)!;asked.push(file);
+ if((policy.gates.suiteLaw.tests as readonly string[]).includes(file)){out(JSON.stringify({version:1,status:"passed",files:[{file,status:"passed"}]}));return 0;}
  if(kind==="lost")throw Error("worker lost");
  if(kind==="refused"){ports.notice?.(testFileTextV1(language,"runner.undeclared",{file,table:"table.json",imported:"none",owner:"nobody"}));return 2;}
  if(kind==="crashed"){ports.notice?.("boom: the command stopped");return 1;}
+ if(kind==="silent-3"||kind==="silent-0"){out("boom: {\"files\":");return Number(kind.slice(-1));}
  const failed=kind==="named";
  out(JSON.stringify({version:1,status:failed?"failed":"passed",files:[{file,status:failed?"failed":"passed",...failed?{tail:"(fail) one test [3ms]"}:{}}]}));
  return failed?1:0;

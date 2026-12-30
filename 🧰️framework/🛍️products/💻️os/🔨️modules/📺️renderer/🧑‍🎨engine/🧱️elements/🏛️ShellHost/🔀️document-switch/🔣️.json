@@ -3,6 +3,19 @@
   "passingOrigins": ["guest", "replay"],
   "passingActions": ["commitCheckpoint"],
   "slowLoadOfferMs": 20000, "explainAfterMs": 5000,
+  "chromeShortcuts": [
+    "ui.search.toggle",
+    "ui.shortcuts.open",
+    "ui.shell.panelAnchor.topLeft",
+    "ui.shell.panelAnchor.topMiddle",
+    "ui.shell.panelAnchor.topRight",
+    "ui.shell.panelAnchor.rightMiddle",
+    "ui.shell.panelAnchor.bottomRight",
+    "ui.shell.panelAnchor.bottomMiddle",
+    "ui.shell.panelAnchor.bottomLeft",
+    "ui.shell.panelAnchor.leftMiddle"
+  ],
+  "heldCommandKinds": ["shell"],
   "keptChoices": {
     "setActiveTool": "program",
     "setActiveUtility": "window",
@@ -12,8 +25,10 @@
   },
   "loadAnnounceGraceMs": 1000,
   "stateReports": ["setCamera"],
+  "waitingReports": ["registerSourceLayers"],
   "droppedOrigins": ["tick"],
   "droppedActions": ["noteShellCommand", "noteWorldNavigation"],
+  "automaticActions": ["hostEvent", "interactionHover", "setHover", "worldVortexHover", "worldSurfaceHover", "worldSurfaceLeave", "referenceHover", "textHover", "canvasDragLeave", "pointerLeaveScreen"],
   "labels": {"stalled":{"en": "This change could not be carried out. Please try again.", "de": "Diese Änderung konnte nicht ausgeführt werden. Bitte versuche es noch einmal."},"stalledNamed":{"en": "“{name}” could not be carried out. Please try again.", "de": "„{name}“ konnte nicht ausgeführt werden. Bitte versuche es noch einmal."},"interrupted":{"en": "Your last change was not made because the document was being loaded. Make it again.", "de": "Deine letzte Änderung wurde nicht übernommen, weil das Dokument gerade geladen wurde. Mach sie noch einmal."},"refused":{"en": "{name} could not be opened. Choose it again.", "de": "{name} konnte nicht geöffnet werden. Wähle es noch einmal."},"loading":{"en": "The document is still loading. Nothing can be edited until it is shown.", "de": "Das Dokument wird noch geladen. Bearbeiten ist erst wieder möglich, sobald es angezeigt wird."},
     "exportWaiting": { "en": "The export will start when the document finishes opening.", "de": "Der Export beginnt, sobald das Dokument geöffnet ist." },
     "exportInterrupted": {

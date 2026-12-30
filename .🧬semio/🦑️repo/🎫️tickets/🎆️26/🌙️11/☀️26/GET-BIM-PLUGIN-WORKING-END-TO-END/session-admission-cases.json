@@ -1,0 +1,9 @@
+[
+  { "name": "pending", "worker": true, "present": true, "pending": true, "cancelled": false, "terminal": false, "error": false, "expected": "wait" },
+  { "name": "missing", "worker": true, "present": false, "pending": false, "cancelled": false, "terminal": false, "error": false, "expected": "none" },
+  { "name": "closed", "worker": true, "present": true, "pending": false, "cancelled": false, "terminal": false, "error": false, "expected": "none" },
+  { "name": "other stage", "worker": false, "present": true, "pending": true, "cancelled": false, "terminal": false, "error": false, "expected": "none" },
+  { "name": "cancelled", "worker": true, "present": true, "pending": true, "cancelled": true, "terminal": false, "error": false, "expected": "none" },
+  { "name": "terminal", "worker": true, "present": true, "pending": true, "cancelled": false, "terminal": true, "error": false, "expected": "none" },
+  { "name": "quote failure", "worker": true, "present": true, "pending": true, "cancelled": false, "terminal": false, "error": true, "expected": "error" }
+]

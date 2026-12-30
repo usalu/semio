@@ -18,7 +18,8 @@ import {readCasPinsV1} from "../../../../../../🏗️build/🗄️cas/📌️pi
 import {collectCasV1} from "../../../../../../🏗️build/🗄️cas/🧹️collector/🟦️.ts";
 import {CAS_POLICY_V1} from "../../../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
 import {casObjectPathV1} from "../../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts";
-import {casPackedPathV1,packCasFileV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
+import {casPackedPathV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
+import {packStoredV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🧪️tests/🧰️pack.ts";
 import {statSync,unlinkSync} from "node:fs";
 import {existsSync as present} from "node:fs";
 const pins=(root:string):Set<string>=>{try{return new Set((readdirSync(join(root,"v1","p")).filter(name=>name.endsWith(".json")).flatMap(name=>(JSON.parse(readFileSync(join(root,"v1","p",name),"utf8")) as {digests:string[]}).digests)));}catch{return new Set();}};
@@ -273,7 +274,7 @@ test("the pin of the spool is bounded by the bytes its objects take in the host 
    const digests=[...entry.outputs.map(row=>row.sha256),entry.stdout,entry.stderr].filter((sha):sha is string=>typeof sha==="string");
    return {localKey,out,digests,queuedMs:Date.now()-3000+index*1000};
   });
-  for(const digest of units[1]!.digests){const path=casObjectPathV1(cas,digest);if(statSync(path).size>=4096){expect(await packCasFileV1(path,casPackedPathV1(path),statSync(path).size)).toBeGreaterThan(0);unlinkSync(path);}}
+  for(const digest of units[1]!.digests){const path=casObjectPathV1(cas,digest);if(statSync(path).size>=4096)packStoredV1(path);}
   const bytes=(digests:readonly string[])=>[...new Set(digests)].reduce((sum,digest)=>sum+(statSync(casObjectPathV1(cas,digest),{throwIfNoEntry:false})??statSync(casPackedPathV1(casObjectPathV1(cas,digest)))).size,0);
   for(const [index,unit] of units.entries())expect(enqueueUploadV1(root,job({key:String(index+4).repeat(64),localKey:unit.localKey,cwd:unit.out,queuedMs:unit.queuedMs,claimed:false}))).toBe(true);
   const environment={SEMIO_REMOTE_CACHE_ENDPOINT:`http://127.0.0.1:${proxy.port}`,SEMIO_REMOTE_CACHE_INSTANCE:"main",SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"w-token",SEMIO_CAS_ROOT:cas};

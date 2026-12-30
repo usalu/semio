@@ -1,0 +1,8 @@
+{
+  "product": 16,
+  "adjacentProduct": 20,
+  "material": 21,
+  "association": 22,
+  "materialName": "Architectural concrete",
+  "associationRecord": "#22=IFCRELASSOCIATESMATERIAL('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#16),#21);"
+}

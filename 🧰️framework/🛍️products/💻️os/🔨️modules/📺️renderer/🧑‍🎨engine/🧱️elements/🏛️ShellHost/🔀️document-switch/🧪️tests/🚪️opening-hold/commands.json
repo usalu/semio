@@ -1,0 +1,18 @@
+{
+  "description": "Shortcuts pressed while a document opens. A chrome shortcut acts at once; a command that only reads the document or asks the person first is kept and run once, in the order given; a command that edits is said to be refused.",
+  "app": {
+    "commands": [
+      { "id": "importAsset", "kind": "shell" },
+      { "id": "removeSelection", "kind": "mutation" },
+      { "id": "useCurrentView", "kind": "view" }
+    ],
+    "modes": [{ "commands": [{ "id": "exportShot", "kind": "shell" }] }]
+  },
+  "held": [["importAsset", true], ["exportShot", true], ["removeSelection", false], ["useCurrentView", false], ["unknown", false]],
+  "pressed": ["importAsset", "exportShot", "importAsset"],
+  "cases": [
+    { "name": "run once each in the order given", "program": "book-1", "live": true, "ran": ["importAsset", "exportShot"], "told": 0 },
+    { "name": "do not reach another program", "program": "book-2", "live": true, "ran": [], "told": 0 },
+    { "name": "are refused in words once the press no longer counts", "program": "book-1", "live": false, "ran": [], "told": 2 }
+  ]
+}

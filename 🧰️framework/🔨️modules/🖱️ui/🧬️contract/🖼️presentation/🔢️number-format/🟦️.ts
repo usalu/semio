@@ -15,3 +15,14 @@ export function formatUiNumberFixed(value: number, precision: number): string {
 export function roundUiNumber(value: number, precision: number): number {
   return !Number.isFinite(value) || Math.abs(value) >= 1e21 ? value : Number(formatUiNumberFixed(value, precision));
 }
+
+/** 🌍️ `text`, a number in the stored notation, with the decimal mark of the app language `language` (never the operating system's). */
+export function uiNumberLocaleText(text: string, language: string): string {
+  const mark = new Intl.NumberFormat(language).formatToParts(1.5).find((part) => part.type === "decimal")?.value ?? ".";
+  return text.replace(".", mark);
+}
+
+/** 🔙️ A typed number in the stored notation: either decimal mark, comma or point, means the same. */
+export function uiNumberStoredText(typed: string): string {
+  return typed.replace(",", ".");
+}

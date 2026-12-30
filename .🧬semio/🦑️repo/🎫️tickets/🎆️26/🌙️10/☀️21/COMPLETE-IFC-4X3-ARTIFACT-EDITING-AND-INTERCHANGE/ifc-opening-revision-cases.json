@@ -1,0 +1,16 @@
+{
+  "source": "ifc-wall-opening-authored.ifc",
+  "host": "21",
+  "opening": "33",
+  "edit": {
+    "position": {
+      "x": 1,
+      "y": 0,
+      "z": 1
+    },
+    "length": 1.5,
+    "thickness": 0.4,
+    "height": 1
+  },
+  "concurrentName": "Revised wall"
+}

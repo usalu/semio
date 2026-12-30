@@ -93,7 +93,8 @@ async fn refusals_name_line_and_column_of_the_saved_text() {
     let repeated = printed.replacen("id=message", "id=name", 1);
     let error = parse_dsl(&repeated).unwrap_err();
     assert_eq!(error.span.line, line_of(&repeated, "id=name label=Message"), "{error}");
-    assert_eq!(error.span.column, 5, "{error}");
+    let at = repeated.find("id=name label=Message").expect("the repeated entry");
+    assert_eq!(error.span.column as usize, repeated[..at].rsplit('\n').next().unwrap_or_default().chars().count() + 1, "{error}");
 
     let foreign = printed.replacen("forms.form.dsl v1", "forms.form.dsl v2", 1);
     assert_eq!(parse_dsl(&foreign).unwrap_err().span.line, 1);

@@ -1,0 +1,20 @@
+{
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["rule", "lod"],
+    "properties": {
+      "rule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "bidirectional"],
+        "properties": { "id": { "type": "string" }, "bidirectional": { "type": "boolean" }, "note": { "type": "string" } }
+      },
+      "tags": { "type": "array", "items": { "type": "object", "required": ["key"], "properties": { "key": { "type": "string" }, "value": { "type": "string" } } } },
+      "index": { "type": "integer", "minimum": 0 },
+      "lod": { "type": ["string", "null"] }
+    }
+  },
+  "payload": { "rule": { "id": "r1", "bidirectional": true, "note": null }, "tags": [{ "key": "a", "value": null }], "index": null, "lod": null },
+  "instance": { "rule": { "id": "r1", "bidirectional": true }, "tags": [{ "key": "a" }], "lod": null }
+}

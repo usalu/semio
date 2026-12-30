@@ -1,0 +1,42 @@
+[
+  {
+    "name": "independent update",
+    "nodes": {
+      "a": [],
+      "b": []
+    },
+    "valid": true
+  },
+  {
+    "name": "new missing dependency",
+    "nodes": {
+      "a": [
+        "missing"
+      ],
+      "b": []
+    },
+    "valid": false
+  },
+  {
+    "name": "cycle",
+    "nodes": {
+      "a": [
+        "b"
+      ],
+      "b": [
+        "a"
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "complete dependency",
+    "nodes": {
+      "a": [
+        "b"
+      ],
+      "b": []
+    },
+    "valid": true
+  }
+]

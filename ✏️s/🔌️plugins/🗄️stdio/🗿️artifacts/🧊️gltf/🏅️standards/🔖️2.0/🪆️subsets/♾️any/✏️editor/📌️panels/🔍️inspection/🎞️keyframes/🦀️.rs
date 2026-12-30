@@ -1,6 +1,7 @@
 //! 🎞️ Windowed animation keyframes, indexed once per visited sampler.
 use super::*;
 use std::cell::RefCell;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfAnimationPath;
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::composite::{animation_track_layout, view_animation_keyframes, GltfAnimationKeyframeField as Field, GltfAnimationKeyframeView};
 
 #[derive(Clone, Copy)]
@@ -51,11 +52,12 @@ pub(super) fn append(builder: PanelTreeBuilder, windows: &TreeWindows<'_>, snaps
         let mut cache = cache.borrow_mut();
         let track = cache[sampler].get_or_insert_with(|| view_animation_keyframes(snapshot, animation, sampler).ok());
         let Some(track) = track else { return render(&(position, unavailable())); };
+        let weights = record.channels.iter().any(|channel| channel.sampler == sampler && channel.target.path == GltfAnimationPath::Weights);
         let row = match row {
             KeyRow::Field(component, field) => {
                 let value = component.map_or_else(|| track.time(key), |component| track.value(key, component, field));
                 let Some(value) = value else { return render(&(position, unavailable())); };
-                keyframe_row(id, sampler, key, component, field, value, locale)
+                keyframe_row(id, sampler, key, component, field, value, weights, locale)
             }
             KeyRow::Duplicate => keyframe_action(id, sampler, key, true, locale),
             KeyRow::Remove => keyframe_action(id, sampler, key, false, locale),
@@ -74,9 +76,15 @@ fn keyframe_action(id: &str, sampler: usize, key: usize, duplicate: bool, locale
     }
 }
 
-fn keyframe_row(id: &str, sampler: usize, key: usize, component: Option<usize>, field: Field, value: f64, locale: Locale) -> Row {
+/// 🧭️ The name of one component of a key: the axis of a vector or quaternion, the morph target of a weight.
+fn component_name(component: usize, weights: bool) -> String {
+    ["X", "Y", "Z", "W"].get(component).filter(|_| !weights).map_or_else(|| component.to_string(), |axis| axis.to_string())
+}
+
+#[expect(clippy::too_many_arguments, reason = "one key component and the command it dispatches")]
+fn keyframe_row(id: &str, sampler: usize, key: usize, component: Option<usize>, field: Field, value: f64, weights: bool, locale: Locale) -> Row {
     let (field_id, en, de) = match field { Field::Time => ("keyTime", "Time", "Zeit"), Field::Value => ("keyValue", "Value", "Wert"), Field::IncomingTangent => ("keyIncomingTangent", "Incoming tangent", "Eingangstangente"), Field::OutgoingTangent => ("keyOutgoingTangent", "Outgoing tangent", "Ausgangstangente") };
-    let caption = format!("{} {sampler} · {} {key} · {}{}", text(locale, "Sampler", "Sampler"), text(locale, "Key", "Schlüsselbild"), text(locale, en, de), component.map_or_else(String::new, |component| format!(" {component}")));
+    let caption = format!("{} {sampler} · {} {key} · {}{}", text(locale, "Sampler", "Sampler"), text(locale, "Key", "Schlüsselbild"), text(locale, en, de), component.map_or_else(String::new, |component| format!(" {}", component_name(component, weights))));
     let mut args = vec![("id", id.to_string()), ("row", sampler.to_string()), ("key", key.to_string()), ("field", field_id.to_string())];
     if let Some(component) = component { args.push(("component", component.to_string())); }
     input(format!("keyframe.{sampler}.{key}.{field_id}.{}", component.unwrap_or(0)), caption, InputKind::Number, (value as f32).to_string(), "gltfSetProperty", args)
@@ -99,9 +107,10 @@ mod tests {
         assert!(matches!(cubic.locate(7), Some((0, KeyRow::Field(Some(0), Field::OutgoingTangent)))));
         assert!(matches!(cubic.locate(10), Some((0, KeyRow::Duplicate))));
         assert!(linear.locate(6_000_000).is_none());
-        let Row::Input { caption, action, args, value, .. } = keyframe_row("animation-2", 3, 5, Some(1), Field::IncomingTangent, 0.123456789, Locale::De) else { panic!("expected input") };
+        let Row::Input { caption, action, args, value, .. } = keyframe_row("animation-2", 3, 5, Some(1), Field::IncomingTangent, 0.123456789, false, Locale::De) else { panic!("expected input") };
         assert_eq!(action, "gltfSetProperty");
-        assert!(caption.contains("Eingangstangente"));
+        assert!(caption.contains("Eingangstangente Y"), "{caption}");
+        assert_eq!([component_name(3, false), component_name(3, true)], ["W", "3"]);
         assert_eq!(value, "0.12345679");
         assert_eq!(args, vec![("id", "animation-2".into()), ("row", "3".into()), ("key", "5".into()), ("field", "keyIncomingTangent".into()), ("component", "1".into())]);
     }

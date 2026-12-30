@@ -69,7 +69,7 @@ class Writer {
     for (const item of value) this.bytes(item);
   }
 
-  finish(): Uint8Array {
+  finish(): Uint8Array<ArrayBuffer> {
     return new Uint8Array(this.chunks);
   }
 }
@@ -238,7 +238,7 @@ export type ShellToGateway =
    * process-wide job registry, so this reaches the same cooperative cancel `job_cancel` flips. */
   | { variant: "agentCancel"; invocationId: string };
 
-export function encodeShellToGateway(frame: ShellToGateway): Uint8Array {
+export function encodeShellToGateway(frame: ShellToGateway): Uint8Array<ArrayBuffer> {
   const writer = new Writer();
   switch (frame.variant) {
     case "hello":
@@ -373,7 +373,7 @@ export type GatewayToShell =
   | { variant: "approvalWithdrawn"; approvalId: string; reason: ApprovalWithdrawal }
   | { variant: "refused"; reason: BridgeRefusal; gatewayVersion: number };
 
-export function encodeGatewayToShell(frame: GatewayToShell): Uint8Array {
+export function encodeGatewayToShell(frame: GatewayToShell): Uint8Array<ArrayBuffer> {
   const writer = new Writer();
   switch (frame.variant) {
     case "welcome":

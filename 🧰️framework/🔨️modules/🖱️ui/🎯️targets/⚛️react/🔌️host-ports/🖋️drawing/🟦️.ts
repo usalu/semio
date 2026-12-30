@@ -79,7 +79,8 @@ export async function drawIconSvg(scene: THREE.Scene, camera: THREE.Camera, requ
     for (const edge of brep?.payload.edges ?? []) layers.place(edge.layer ?? "");
     const textures = (filled || section) && !drawing.fillColor ? await textureMeans(primitives, slices) : [];
     const lights = request.lights ?? ICON_RENDER_DEFAULT_LIGHTS;
-    const view: View = { model, primitives, layers, textures, camera, width, height, drawing, painter: new FacetPainter(lights, sunDirection(lights), drawing), brep, section, slices };
+    const widths = [...Object.values(styles), ...layers.targets].flatMap((line) => (line?.width ? [line.width] : []));
+    const view: View = { model, primitives, layers, textures, camera, width, height, drawing, painter: new FacetPainter(lights, sunDirection(lights), drawing), brep, section, fragmentExtent: Math.min(lineScale, ...widths), slices };
     const faces = await viewFaces(view);
     const outlined = drawing.outlineLines === true;
     const blank = drawing.background !== false ? (background(request.background)?.color ?? "#ffffff") : "#ffffff";

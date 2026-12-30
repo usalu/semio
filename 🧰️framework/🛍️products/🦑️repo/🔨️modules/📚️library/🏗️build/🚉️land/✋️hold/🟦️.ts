@@ -1,5 +1,6 @@
 import {createHash,randomBytes} from "node:crypto";
-import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
+import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
 import {join} from "node:path";
 import journalPolicy from "../../📜️change-journal/🔣️.json" with {type:"json"};
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
@@ -27,7 +28,7 @@ export function landHoldBlindV1(journal:LandSnapshotV1["journal"],open:(store:st
 const nameOf=(id:string):string=>/^[A-Za-z0-9._-]{1,64}$/u.test(id)?id:createHash("sha256").update(id).digest("hex").slice(0,32);
 const markerOf=(directory:string,id:string):string=>join(directory,"held",nameOf(id)+".json");
 const releaseOf=(directory:string,id:string):string=>join(directory,"held",nameOf(id)+".release");
-const readText=(file:string):string|undefined=>{try{return readFileSync(file,"utf8");}catch{return undefined;}};
+const readText=(file:string):string|undefined=>{try{return landLiveTextV1(file);}catch{return undefined;}};
 const writeAtomic=(file:string,text:string):void=>{const temporary=file+"."+process.pid+".tmp";writeFileSync(temporary,text);renameSync(temporary,file);};
 const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
 

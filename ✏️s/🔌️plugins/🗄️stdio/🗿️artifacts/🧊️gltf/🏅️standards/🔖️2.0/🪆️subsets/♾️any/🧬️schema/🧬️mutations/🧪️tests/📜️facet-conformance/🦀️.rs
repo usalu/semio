@@ -123,8 +123,8 @@ async fn protocol_walk_law() {
 /// "n":1}` stub this program's own recipe explicitly calls out as the wrong shape).
 #[semio_framework_async_macros::async_test]
 async fn fixture_honesty_law() {
-    const FIXTURE_DSL: &str = include_str!("../../../../📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio");
-    const FIXTURE_PACK: &[u8] = include_bytes!("../../../../📚️examples/🎬️demo/🖼️assets/🎒️.pack.semio");
+    const FIXTURE_DSL: &str = include_str!("🧫️fixtures/🗣️.dsl.semio");
+    const FIXTURE_PACK: &[u8] = include_bytes!("🧫️fixtures/🎒️.pack.semio");
 
     let demo = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::demo_gltf_snapshot();
 
@@ -138,4 +138,20 @@ async fn fixture_honesty_law() {
     assert_eq!(decoded.buffers, demo.buffers, "shipped .pack.semio fixture does not decode back to demo_gltf_snapshot()'s buffers");
     assert_eq!(decoded.source_form, demo.source_form, "owned pack must preserve source form");
     assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&demo), FIXTURE_PACK, "encode_pack(demo_gltf_snapshot()) drifted from the shipped .pack.semio fixture");
+}
+
+/// 📏️ A resolved buffer crosses the Pack as octets and reopens within the whole-Pack receiver's declared expansion.
+#[test]
+fn a_large_buffer_reopens_within_a_small_multiple_of_its_size() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/📏️large-buffer.json")).expect("law");
+    let number = |key: &str| law[key].as_u64().expect("number") as usize;
+    let bytes = number("bufferBytes");
+    let mut snapshot = GltfSnapshot::default();
+    snapshot.buffers.push((0..bytes).map(|index| (index.wrapping_mul(2_654_435_761) >> 13) as u8).collect());
+    let pack = pack::snapshot::ArtifactPack::encode_pack(&snapshot);
+    assert!(pack.len() <= bytes + number("packOverheadBytes"), "{} Pack bytes for {bytes} buffer bytes", pack.len());
+    let mut options = store::PackDecodeOptions::default();
+    options.limits.max_total_alloc = (bytes * number("materializationFactor")) as u64;
+    let reopened = <GltfSnapshot as pack::snapshot::ArtifactPack>::decode_pack_with(&pack, &options).expect("reopens within the declared expansion");
+    assert!(reopened.buffers == snapshot.buffers, "the reopened buffer differs");
 }

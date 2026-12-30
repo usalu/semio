@@ -1,5 +1,6 @@
 /** 🔬️ Contract: a type error is refused only when it is new relative to the live tree (keyed by file, code and the whitespace-normalized content of the line, so a moved line and a changed message still match, and an error on a line the stage edited never does), whichever files the stage touches; an error the live tree has too lands as a bilingual warning recorded in the ledger of the live reds; the live diagnostics of a file are computed once per live revision of its inputs; and a result that cannot be read completely excuses nothing.
  * @see ../../🧬️schema/🔣️.json */
+import {landEmptySuiteTablesV1} from "../../../🧪️tests/🗂️suite-tables/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import ts from "typescript";
@@ -34,7 +35,7 @@ const mini=(directory:string)=>{
  write(root,"tsconfig.json",JSON.stringify({compilerOptions:{target:"ESNext",module:"ESNext",moduleResolution:"bundler",strict:true,noEmit:true,skipLibCheck:true,allowImportingTsExtensions:true,types:[]}}));
  write(root,"package.json","{}");write(root,"landings.md","# landings\n");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]}} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules",...landEmptySuiteTablesV1(root)]}} as unknown as LandPolicyV1;
  write(root,"lib/a.ts",A0);write(root,"lib/b.ts",B0);
  return {root,limits,cache,stage};
 };

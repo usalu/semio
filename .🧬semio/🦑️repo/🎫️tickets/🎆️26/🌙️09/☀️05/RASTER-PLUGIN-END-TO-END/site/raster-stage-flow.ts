@@ -1,3 +1,5 @@
+import { isAbsolute } from "node:path";
+
 /** 🎛️ Parses the release staging mode and required paths. */
 export function parseRasterStageArgs(args: string[]): { distribution: string; checkout: string; proofOnly: boolean; baseline?: string } {
   const [distribution, checkout, option, extra] = args;
@@ -16,4 +18,11 @@ export async function completeRasterStage(proofOnly: boolean, actions: { clipboa
   await actions.release();
   await actions.evidence();
   await actions.publish();
+}
+
+/** 🗺️ Directs proof and release staging to the explicitly selected Pages path. */
+export function rasterChainPagesArgs(stage: "proof" | "release", distribution: string, pages: string | undefined, baseline?: string): string[] {
+  if (!pages || !isAbsolute(pages)) throw new Error("Provide an absolute Pages checkout path with --pages");
+  if (baseline !== undefined && !isAbsolute(baseline)) throw new Error("Provide an absolute Pages receipt path with --baseline");
+  return [distribution, pages, ...(stage === "proof" ? ["--proof-only"] : baseline ? [`--baseline=${baseline}`] : [])];
 }

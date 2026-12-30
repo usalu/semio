@@ -98,3 +98,36 @@ A worker below its disk floor cleans only the class `cache-images` by itself (`p
 4. First g1-m10 and g1-m18, one day; then all.
 
 Not before: the present rules would then run more often just where unsaved folders lie. The gain is small (about 2.6 GB each), so nothing is lost by waiting.
+
+## State, 28 December, evening
+
+- Rebased twice: at 19:51 (cache-gc command, live had lost the give-back calls to a stale copy; the loss was taken back on live by 21:06) and at 21:42 after `store-never-compacted-by-recovery-stage` (disk-recovery real and command, no conflict). Live to stage differs by the stage's own hunks only. The proofs above are unchanged.
+- Box run after the second rebase (bun 1.4.2 from `.cache/b/t/m/bun`; the box's `~/.bun` one is refused now): stage 42/42; disk-recovery 33/1, pressure-adoption 3/4, callers 2/1, all others green. No path of the stage reaches the shared store.
+- Box copy with the store denied: `🗑️generated/disk-collectors/box-copy`. `trial-mirror.py` runs before the box lock: never queue two box runs that may overlap.
+- Next: `store-shrinks-below-the-floor-stage` changes `casRecoveryCollectionV1`; rebase with `stage-rebase.py` after it.
+- Also: `command-lines-back` obsolete; `clean-up-says-what-it-won`, `clean-up-counts-everything`, `give-back-meagre`, `lane-hold-unreadable` useful; `collect-source-snapshots-stage` (class `source-snapshots`, by name only) on top of them.
+
+## 29 December, 04:00
+
+- `overlay-collector-stage` is live (02:45:47; hub tools 02:53:42). Frozen text: 42/42 in the box, checksum 91887854db98 before and after. Type check 0 new, 40 old. Plan B (`overlay-keep.sh`) and a second copy pass are no longer needed.
+- Hand edits: `overlay-hand-edits.md`.
+- `command-lines-back` obsolete. `clean-up-says-what-it-won` and `give-back-meagre` handed to remote-cache-exec.
+- Written, waiting: `clean-up-counts-everything-stage`, `lane-hold-unreadable-stage`, `collect-source-snapshots-stage` (no test run yet, no type check of the last two states), `collect-overlays-by-the-land-rule-stage` (tests 3, 36, 5 green; rebase after the 06:30 landing, then type check).
+- Next: after 08:28, at 09:00, read `~/.l/.r/removals.jsonl` against the 38 overlays (`overlay-reading-2026-12-28.txt` lists them).
+- `disk-recovery/🧪️tests` in the box: one red, the sandbox refuses `ps`. `pressure-adoption`: outdated test on live, four cases.
+
+## Can hand work lie in a pool or warm slot? (29 December, 04:11)
+
+- Who hands them out (read): `withStageOverlayV1` with `stagePoolTakeV1` (`pool-N`, for `repo stage test|typecheck|lock|cargo`) and `landAwaitOverlaySlotV1` (`warm-N`, landings). Each take brings the slot to live plus the stage.
+- Nothing stops a person or agent from editing there; the run prints the path. No code meant for hand work was found (inferred: they are scratch).
+- Shown for a pool slot (invented checkout, live's `stageTestV1`): an edit and a new file made in the slot are both gone after the next run that takes it. So the clean-up after 3 days is not the first thing that destroys such work; the next run is. Warm slots: the same refresh by code (read, not run).
+- A law that protects such work therefore belongs to the take (rescue what a take reverts), not only to the clean-up. Not written.
+- `collect-overlays-by-the-land-rule-stage`, law against live's collector (`collect-overlays-RED-CHECK-stage`, never land): 3 red (7-hour hand edit; old overlays, which also lose the 7- and 71-hour ones; locked base), 2 green (preview, texts). With the stage: 5 of 5.
+
+## 29 December, 08:10
+
+- `collect-overlays-by-the-land-rule-stage` ready since 06:07 (law 5/5, fleet-collect 36/36, class-set 5/5, red against live's code).
+- `clean-up-counts-everything-stage` (on the first): 6, 12, 6, 36, 1, 2 green. `lane-hold-unreadable-stage`: 13, 3, 12, 4 green. `collect-source-snapshots-stage` (on the first two): law 7/7, red with live's retentions (2 of 7), neighbours green.
+- Type check of all four: 0 new, 62 old, exit 0 (`type-small.log`, 07:30).
+- Tests with `🗑️generated/disk-collectors/rest.py`: a linked mirror imports live text through unchanged modules, so it copies the whole folders under test; a text test must assert that the key is not in the answer (an unknown key answers `fleet-collect.<key>`).
+- Open: 09:00 reading of `removals.jsonl` against the 38 overlays.

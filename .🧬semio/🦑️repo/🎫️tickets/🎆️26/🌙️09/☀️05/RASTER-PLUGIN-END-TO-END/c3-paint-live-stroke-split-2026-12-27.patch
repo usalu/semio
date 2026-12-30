@@ -1,0 +1,385 @@
+diff -ruN base/Cargo.lock new/Cargo.lock
+--- base/Cargo.lock	2026-12-27 18:03:37
++++ new/Cargo.lock	2026-12-27 18:03:37
+@@ -11381,6 +11381,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -11392,6 +11393,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/Cargo.lock new/✏️s/Cargo.lock
+--- base/✏️s/Cargo.lock	2026-12-27 18:03:37
++++ new/✏️s/Cargo.lock	2026-12-27 18:03:37
+@@ -7570,6 +7570,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -7581,6 +7582,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock	2026-12-27 18:03:37
++++ new/✏️s/🔌️plugins/🌍️gis/🏭️bridge/Cargo.lock	2026-12-27 18:03:37
+@@ -3729,6 +3729,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -3740,6 +3741,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock
+--- base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock	2026-12-27 18:03:37
++++ new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/Cargo.lock	2026-12-27 18:03:37
+@@ -4218,6 +4218,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -4229,6 +4230,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock
+--- base/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock	2026-12-27 18:03:37
++++ new/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock	2026-12-27 18:03:37
+@@ -5340,6 +5340,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -5351,6 +5352,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock new/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-27 18:03:37
++++ new/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-27 18:03:37
+@@ -6325,6 +6325,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -6336,6 +6337,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🧑‍💻dev/💡️services/Cargo.lock new/✏️s/🧑‍💻dev/💡️services/Cargo.lock
+--- base/✏️s/🧑‍💻dev/💡️services/Cargo.lock	2026-12-27 18:03:37
++++ new/✏️s/🧑‍💻dev/💡️services/Cargo.lock	2026-12-27 18:03:37
+@@ -6249,6 +6249,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -6260,6 +6261,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock new/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-27 18:03:37
++++ new/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-27 18:03:37
+@@ -7300,6 +7300,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -7311,6 +7312,16 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/🌎️hub/Cargo.lock new/🌎️hub/Cargo.lock
+--- base/🌎️hub/Cargo.lock	2026-12-27 18:03:37
++++ new/🌎️hub/Cargo.lock	2026-12-27 18:03:37
+@@ -8358,6 +8358,7 @@
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
+  "semio-framework-surface-paint-auto-pick",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -8377,6 +8378,16 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/📋️build-owners.json new/📋️build-owners.json
+--- base/📋️build-owners.json	2026-12-27 18:03:37
++++ new/📋️build-owners.json	2026-12-27 18:03:37
+@@ -11790,6 +11790,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-framework-surface-paint-live-stroke",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
+       "name": "semio-framework-surface-paint-model",
+       "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/📦️packages/🦀️rust/Cargo.toml",
+diff -ruN base/🧰️framework/Cargo.lock new/🧰️framework/Cargo.lock
+--- base/🧰️framework/Cargo.lock	2026-12-27 18:03:37
++++ new/🧰️framework/Cargo.lock	2026-12-27 18:03:37
+@@ -9118,6 +9118,7 @@
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
+  "semio-framework-pixels-resample",
++ "semio-framework-surface-paint-live-stroke",
+  "semio-framework-surface-paint-model",
+  "semio-framework-surface-paint-pixel-keys",
+  "semio-framework-surface-paint-rulers",
+@@ -9129,6 +9130,17 @@
+  "serde_json",
+  "wasm-bindgen",
+  "web-sys",
++]
++
++[[package]]
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++dependencies = [
++ "image",
++ "semio-framework-canvas",
++ "semio-framework-pixels",
++ "semio-framework-surface-paint-model",
++ "serde_json",
+ ]
+ 
+ [[package]]
+diff -ruN base/🧰️framework/Cargo.toml new/🧰️framework/Cargo.toml
+--- base/🧰️framework/Cargo.toml	2026-12-27 18:03:37
++++ new/🧰️framework/Cargo.toml	2026-12-27 18:03:37
+@@ -430,6 +430,7 @@
+     "🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧬️model/📦️packages/🦀️rust",
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/Cargo.toml	2026-12-27 18:03:37
+@@ -0,0 +1,26 @@
++[package]
++workspace = "../../../../../../.."
++name = "semio-framework-surface-paint-live-stroke"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint live stroke: the tiles of a stroke while it is drawn"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-live-stroke"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++canvas = { path = "../../../../../../🖼️canvas/📦️packages/🦀️rust", package = "semio-framework-canvas" }
++semio-framework-pixels = { path = "../../../../../../🔲️pixels/📦️packages/🦀️rust" }
++semio-framework-surface-paint-model = { path = "../../../../🧬️model/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++image = { version = "0.25", default-features = false, features = ["png"] }
++serde_json = "1.0.140"
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/📦️packages/🦀️rust/📋️project.json	2026-12-27 18:03:37
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-framework-surface-paint-live-stroke",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs	2026-12-27 18:03:37
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs	2026-12-27 18:03:37
+@@ -2,7 +2,7 @@
+ //! segment has laid on it, by the final kernel's rule, so a new sample costs its own segment and never the path before it.
+ //! Only the tiles a sample changed are rebuilt.
+ use canvas::RasterImage;
+-use super::held_previews::patch::{Patch,PatchBlend,PatchPixels};
++use semio_framework_surface_paint_model::held_previews::patch::{Patch,PatchBlend,PatchPixels};
+ use semio_framework_pixels::brush_tip::{self,Dynamics,Masks,PenSample,Pose,Stamp,Stamper,TipShape};
+ use semio_framework_pixels::editing::stroke_segment_coverage;
+ use std::{collections::{BTreeMap,VecDeque},sync::Arc};
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs	2026-12-27 18:03:37
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs	2026-12-27 18:03:37
+@@ -11,8 +11,7 @@
+ use std::sync::atomic::{AtomicU64,Ordering};
+ use semio_framework_pixels::brush_tip::{encode_pen,stabilise_next,PenSample};
+ 
+-#[path = "🖌️live-stroke/🦀️.rs"]
+-pub(super) mod live_stroke;
++pub(super) use semio_framework_surface_paint_live_stroke as live_stroke;
+ #[path = "👣️retouch-preview/🦀️.rs"]
+ pub(super) mod retouch_preview;
+ pub(super) use semio_framework_surface_paint_model::held_previews;
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml	2026-12-27 18:03:37
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml	2026-12-27 18:03:37
+@@ -37,6 +37,7 @@
+ semio-framework-surface-paint-pixel-keys = { path = "../../🎹️pixel-keys/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-auto-pick = { path = "../../👆️auto-pick/📦️packages/🦀️rust" }
+ semio-framework-surface-paint-zoom = { path = "../../🔍️zoom/📦️packages/🦀️rust" }
++semio-framework-surface-paint-live-stroke = { path = "../../✍️gesture/🖌️live-stroke/📦️packages/🦀️rust" }
+ 
+ [target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
+ semio-framework-async = { workspace = true }

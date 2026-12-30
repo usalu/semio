@@ -1,4 +1,5 @@
 import operationRoom from "./operation-room.json" with {type:"json"};
+import leaseRoom from "./lease-room.json" with {type:"json"};
 import {expect,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import checkoutPlatforms from "./checkout-platform.json" with {type:"json"};
@@ -6,6 +7,7 @@ import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 import {planDispatchV1,placementAnyCandidateV1,placementIdleCountV1,placementSlotsV1,placementIdleElsewhereV1,placementKeyV1,placementRequiredV1,RemoteExecutionLoadTableV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../🟦️.ts";
 import {remoteExecutionPeakMegabytesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../../🟦️.ts";
+import {placementStandingV1} from "../🗣️standing/🟦️.ts";
 import type {RemoteExecutionLoadReportV1} from "../../../🌡️load/🟦️.ts";
 
 const here=import.meta.dir;
@@ -19,13 +21,14 @@ function report(origin:string,rand:()=>number,toolchain:string):RemoteExecutionL
  const pressure=(["normal","normal","warn","critical"] as const)[Math.floor(rand()*4)]!,running=Math.floor(rand()*6),own=Math.min(running,Math.floor(rand()*3));
  return {version:1,origin,platform:{key:`macos-arm64-${toolchain}`,os:"macos",arch:"arm64",toolchain,target:"aarch64-apple-darwin"},capacity:{cores:2+Math.floor(rand()*10),memoryMegabytes:16384},running,queued:Math.floor(rand()*4),pressure,freeMegabytes:Math.floor(rand()*16000),load:rand()<0.2?null:Math.round(rand()*20*100)/100,headroom:pressure!=="critical"&&rand()<0.8,wallMs:0,worker:{state:"idle",concurrency:4,running:own,sandbox:"darwin-sandbox",confinement:"full",network:"denied"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}}};
 }
+const needOf=(roomMegabytes:number,limit="memory")=>({admits:true,availableMegabytes:16000,floorMegabytes:0,swapOutMegabytesPerSecond:null,warden:null,background:[],ledger:{roomMegabytes,limit}});
 function scenario(seed:number):Scenario{
  const rand=random(seed),extra=random(seed*31+7),now=1_000_000,workers:PlacementWorkerV1[]=[],table:Record<string,RemoteExecutionLoadEntryV1>={};
  const count=1+Math.floor(rand()*8);
  for(let index=0;index<count;index++){
   const origin=ORIGINS[index]!,toolchain=TOOLCHAINS[Math.floor(rand()*2)]!,concurrency=1+Math.floor(rand()*4);
   workers.push({id:`w${index}`,name:`name-${index}`,origin,properties:[{name:"Arch",value:"arm64"},{name:"OSFamily",value:"macos"},{name:"semio-toolchain",value:toolchain},{name:"semio-target",value:"aarch64-apple-darwin"}],concurrency,running:Math.floor(rand()*(concurrency+1)),waiting:rand()<0.75,draining:rand()<0.05,refusedUntilMs:rand()<0.15?now+5000:0,committedMegabytes:extra()<0.3?Math.floor(extra()*9000):0});
-  if(rand()<0.85)table[origin]={report:report(origin,rand,toolchain),receivedAtMs:now,offloadedIn:0,offloadedOut:0,refused:0};
+  if(rand()<0.85)table[origin]={report:{...report(origin,rand,toolchain),...extra()<0.5?{need:needOf(Math.floor(extra()*16000))}:{}},receivedAtMs:now,offloadedIn:0,offloadedOut:0,refused:0};
  }
  const queue=Array.from({length:Math.floor(rand()*10)},(_,index)=>{
   const platform:RemoteExecutionPropertyV1[]=[];
@@ -76,7 +79,7 @@ test("property: no action starves: with workers finishing at random, every actio
  for(let seed=1;seed<=300;seed++){
   const rand=random(seed*7919),value=scenario(seed);
   const workers=value.workers.map(worker=>({...worker,draining:false,refusedUntilMs:0,waiting:true,running:0,committedMegabytes:0}));
-  for(const origin of Object.keys(value.table))value.table[origin]!.report={...value.table[origin]!.report,pressure:"normal",headroom:true,freeMegabytes:1_000_000};
+  for(const origin of Object.keys(value.table))value.table[origin]!.report={...value.table[origin]!.report,pressure:"normal",headroom:true,freeMegabytes:1_000_000,need:needOf(1_000_000)};
   const queue=operationsOf(value).map(row=>({...row,tried:new Set<string>()})),servable=queue.filter(operation=>{
    const required=placementRequiredV1(operation.platform,operation.requester===undefined?undefined:value.table[operation.requester]);
    return workers.some(worker=>remoteExecutionPlatformMatchesV1(required,worker.properties)&&placementKeyV1(worker)!==operation.requester&&(remoteExecutionPeakMegabytesV1(operation.platform)===0||value.table[worker.origin]!==undefined));
@@ -170,12 +173,12 @@ test("the idle count of a sized action counts whole multiples of its peak the fr
  const table:Record<string,RemoteExecutionLoadEntryV1>={a:entry("a",7000),b:entry("b",13000),c:entry("c",30000),d:entry("d",3000)},get={get:(origin:string)=>table[origin]};
  const workers=[worker("a","w1",4,0),worker("b","w2",4,0),worker("c","w3",2,0),worker("d","w4",4,0),worker("e","w5",3,0)];
  const operation:PlacementOperationV1={id:"p",platform:[{name:"OSFamily",value:"macos"}],tried:new Set(),requester:"r"};
- expect(placementIdleCountV1(operation,workers,get,1_000_000).slots,"no peak: free action slots").toBe(4+4+2+4+3);
+ expect(placementIdleCountV1(operation,workers,get,1_000_000).slots,"no peak: what the lease books for it, 2048 MB each; e never reported and counts its action slots").toBe(3+4+2+1+3);
  const sized=placementIdleCountV1({...operation,peakMegabytes:6144},workers,get,1_000_000);
  expect(sized.candidates,"d has 3000 MB, e never reported: neither takes a sized action").toBe(3);
  expect(sized.slots).toBe(1+2+2);
  expect(placementSlotsV1(workers[0]!,table.a,6144)).toBe(1);expect(placementSlotsV1(workers[1]!,table.b,6144)).toBe(2);expect(placementSlotsV1(workers[2]!,table.c,6144),"bounded by its two action slots").toBe(2);
- expect(placementSlotsV1(workers[0]!,table.a,0)).toBe(4);expect(placementSlotsV1(workers[4]!,undefined,6144)).toBe(3);
+ expect(placementSlotsV1(workers[0]!,table.a,0)).toBe(3);expect(placementSlotsV1(workers[4]!,undefined,6144)).toBe(3);
  expect(placementSlotsV1({...workers[1]!,committedMegabytes:7000},table.b,6144),"what the scheduler placed already is not free").toBe(1);
 });
 
@@ -212,6 +215,22 @@ test("remote operation placement preserves physical reserve and charges the acti
    expect(expected.slots).toBe(row.slots);
    expect(placementIdleCountV1(operation,[worker],table,0).slots).toBe(row.slots);
    expect(planDispatchV1([operation],[worker],table,0).length).toBe(Number(row.slots>0));
+  }
+ }finally{database.close();}
+});
+
+test("a sized unit is placed only where the lease of the machine would admit it, whatever its free memory says",()=>{
+ const base=report("m1",()=>0.2,TOOLCHAINS[0]!),database=new Database(":memory:");
+ try{
+  for(const row of leaseRoom){
+   const worker={id:"w",name:"w",origin:"m1",properties:[],concurrency:10,running:0,waiting:true,draining:false,refusedUntilMs:0,committedMegabytes:row.charged};
+   const entry={report:{...base,pressure:"normal" as const,headroom:true,freeMegabytes:row.free,...row.lease===null?{}:{need:needOf(row.lease,row.limit)}},receivedAtMs:0,offloadedIn:0,offloadedOut:0,refused:0};
+   const table={get:(origin:string)=>origin==="m1"?entry:undefined},operation:PlacementOperationV1={id:"op",platform:[],requester:undefined,tried:new Set<string>(),peakMegabytes:row.peak};
+   const expected=database.query("select max(0,cast((min(?1,ifnull(?2,?1))-?3)/?4 as integer)) as slots").get(row.free,row.lease,row.charged,row.peak===0?2048:row.peak) as {slots:number};
+   expect(Math.min(10,expected.slots),row.name).toBe(row.slots);
+   expect(placementIdleCountV1(operation,[worker],table,0).slots,row.name).toBe(row.slots);
+   expect(planDispatchV1([operation],[worker],table,0).length,row.name).toBe(Number(row.slots>0));
+   if(row.slots===0)expect(placementStandingV1(operation,[worker],table,0).rows[0]!.why,row.name).toContain(row.why);
   }
  }finally{database.close();}
 });

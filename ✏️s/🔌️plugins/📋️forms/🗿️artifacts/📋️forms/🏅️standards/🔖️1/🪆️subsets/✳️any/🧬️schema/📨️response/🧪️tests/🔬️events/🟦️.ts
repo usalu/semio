@@ -11,7 +11,7 @@ import { parseFormsResponse, applyResponseEvent, inverseResponseEvent, answerDri
 /** 📨️ Submission, retraction and undo share fixtures and independent JSON Patch outcomes. */
 export function testFormsResponses(): void {
   for (const item of fixture.cases) {
-    const raw=item.event,settings=(item as {settings?:{closed?:boolean;responseLimit?:number}}).settings;const event:FormsResponseEvent=raw.mutation==="commitResponse"?{...raw,response:parseFormsJsonResponse(raw.response)}as FormsResponseEvent:raw as FormsResponseEvent;const before=item.before.map(parseFormsJsonResponse);
+    const raw=item.event,settings=(item as {settings?:{closed?:boolean;responseLimit?:number;opensAt?:string;closesAt?:string}}).settings;const event:FormsResponseEvent=raw.mutation==="commitResponse"?{...raw,response:parseFormsJsonResponse(raw.response)}as FormsResponseEvent:raw as FormsResponseEvent;const before=item.before.map(parseFormsJsonResponse);
     if ("error" in item) assert.throws(() => applyResponseEvent(before, event, settings), { message: item.error }, item.name);
     else {
       const actual = applyResponseEvent(before, event, settings);

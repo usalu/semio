@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import ts from "typescript";
 import observation from "../🧬️schema/🔣️.json";
 import cases from "./observation-deadline.json";
+import {headJudgementV1,unprovenHeadsV1} from "../⚖️judgement/🟦️.ts";
 
 test.each(cases)("$name", async row=>{
  const source=ts.createSourceFile("replica.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
@@ -36,7 +37,7 @@ test.each(cases)("$name", async row=>{
   return finished?{kind:"done",value:finished.value}:{kind:"timeout"};
  };
  const ports={
-  observation,runBoundedOffloadPhaseV1,
+  observation,runBoundedOffloadPhaseV1,headJudgementV1,unprovenHeadsV1,freshSecondsV1:60,headAuthorityV1:{origins:["g1-server"]},listOriginsV1:async()=>[],resolve:(...parts:string[])=>parts.join("/"),
   readFleetMachineV1:()=>({storeRoot:store,originId:"self"}),
   storeGateV1:{settle:()=>take("store",undefined),skip:()=>undefined},
   readAttestationV1:()=>take("attestation",{platform:"macos"}),
@@ -78,6 +79,7 @@ test("a divergence report that stalls keeps the last complete judgement in force
  const ports={
   observation,readFleetMachineV1:()=>({storeRoot:"/fleet",originId:"self"}),storeGateV1:{settle:async()=>{},skip:()=>undefined},
   readAttestationV1:async()=>({platform:"macos"}),readNamedReadyWorkerV1:async()=>({origin:"peer",platform:null,liveness:"ready"}),
+  headJudgementV1,unprovenHeadsV1,freshSecondsV1:60,headAuthorityV1:{origins:["g1-server"]},listOriginsV1:async()=>[],resolve:(...parts:string[])=>parts.join("/"),
   fleetManifestDivergedOriginsV1:async()=>new Set(["peer"]),
   checkoutPeerEligibilityV1:()=>({eligible:true}),checkoutPeerTakesV1:()=>true,checkoutReadyPlatformV1:()=>true,checkoutPeerWhyV1:(rows:{origin:string}[])=>rows.map(row=>row.origin).join(),
   runBoundedOffloadPhaseV1:async(work:(signal:AbortSignal)=>Promise<unknown>,options:{milliseconds:number})=>stalled&&options.milliseconds===observation.divergence.milliseconds?{kind:"timeout"}:{kind:"done",value:await work(new AbortController().signal)},

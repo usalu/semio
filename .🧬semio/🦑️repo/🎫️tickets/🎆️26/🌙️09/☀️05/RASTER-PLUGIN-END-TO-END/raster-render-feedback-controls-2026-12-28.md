@@ -1,0 +1,7 @@
+# Raster render feedback under an active tool switch
+
+The Navigator test file imported an absent active-input fixture, preventing all its mounted checks from collecting. The authored fixture covers localized Cancel/Progress text and 14 multi-window register phases, including unrelated app tools, local utilities and a mismatched surface. An independent SQLite model verifies the membership of all 14 phases (`20261228T145649494Z-73047-d4otmt`).
+
+With the fixture present, two mounted checks reproduced the canvas holding the pointer on its own Render Cancel button during a tool transition, and three checks found an unframed or non-focusable canvas failure message (`20261228T145333089Z-40536-8g6f6r`). Progress controls now use the same surface-control exclusion as other canvas controls and keep the pending-tool status next to render progress. Creation, attachment and rendering failures use a bounded, focusable alert cell in a shared frame. Keyboard scrolling is local to the alert. The complete live Navigator suite passed 32 tests (`20261228T145441698Z-51083-5ee3at`).
+
+The private source mirror incorporates the same feedback, exact window-register subscription and session-failure delivery while preserving its underlying renderer. The frozen Navigator suite passed 21 tests (`20261228T145649495Z-73046-hr6y42`), including all five failure/cancel regressions and both register cases. The live suite contains newer independent host tests which were intentionally not transplanted. These are mounted tests; packed browser validation is pending.

@@ -1,0 +1,14 @@
+[
+  [
+    " let scanned=0;\n for(const value of headerValues",
+    " let scanned=0;\n let filledOpening:bigint|undefined;\n for(const value of headerValues"
+  ],
+  [
+    "  const kind=membership(row),attributes=ifcAttributeDeclarations(row.name);\n  if(!kind||references!==1||row.complex?.length||!attributes||row.args.length!==attributes.length)throw Error(\"delete.inbound\");",
+    "  const attributes=ifcAttributeDeclarations(row.name);\n  if(row.name===\"IFCRELFILLSELEMENT\"&&ifcIsSubtype(entity.name,\"IFCDOOR\")){\n   const host=declaredField(row,\"RELATINGOPENINGELEMENT\").value,member=declaredField(row,\"RELATEDBUILDINGELEMENT\").value;\n   const opening=host?.kind===\"reference\"?graph.lookup(host.value):undefined;\n   if(filledOpening!==undefined||references!==1||row.complex?.length||row.args.length!==attributes?.length||\n      member?.kind!==\"reference\"||member.value!==occurrenceId||opening?.name!==\"IFCOPENINGELEMENT\"||opening.complex?.length)throw Error(\"delete.fill\");\n   filledOpening=opening.id;\n   removed.push({id:row.id,index});\n   continue;\n  }\n  const kind=membership(row);\n  if(!kind||references!==1||row.complex?.length||!attributes||row.args.length!==attributes.length)throw Error(\"delete.inbound\");"
+  ],
+  [
+    "   if(removedIds.has(row.id))continue;\n   for(const value of entityValues(row)){",
+    "   if(removedIds.has(row.id))continue;\n   if(filledOpening!==undefined&&row.name===\"IFCRELFILLSELEMENT\"){\n    const opening=declaredField(row,\"RELATINGOPENINGELEMENT\").value;\n    if(opening?.kind===\"reference\"&&opening.value===filledOpening)throw Error(\"delete.fill\");\n   }\n   for(const value of entityValues(row)){"
+  ]
+]

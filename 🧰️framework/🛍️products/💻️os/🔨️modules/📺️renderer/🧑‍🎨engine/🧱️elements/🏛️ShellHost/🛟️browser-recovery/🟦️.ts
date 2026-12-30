@@ -2,6 +2,8 @@
 
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import type { DocumentArchivePack, OwnedDocumentMemberPackEntry } from "@semio-tech/framework/wire-contracts";
+import type { PersistenceBinding } from "@semio-tech/framework/backbone";
+import { isBrowserFolderPathV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 
 export type RecoveryDocumentV1 = Readonly<{ key: string; path: string; documentId: string }>;
 /** 💥️ One stop of the program: when, how long after the page had started, and whether the document was still on its way in. */
@@ -59,6 +61,9 @@ export const BROWSER_RECOVERY_TEXT_V1 = {
   restore: { en: "Open last working state", de: "Letzten funktionierenden Stand öffnen" },
   restoreFailed: { en: "Could not open the last working state. Reload to try again.", de: "Der letzte funktionierende Stand konnte nicht geöffnet werden. Laden Sie die Seite erneut, um es noch einmal zu versuchen." },
   backup: { en: "Download backup", de: "Sicherung herunterladen" },
+  backupLatest: { en: "Download the latest state ({time})", de: "Neuesten Stand herunterladen ({time})" },
+  backupEarlier: { en: "The latest state cannot be read: download the one before ({time})", de: "Der neueste Stand ist nicht lesbar: den vorherigen herunterladen ({time})" },
+  restoreOpened: { en: "Restore the last state that opened ({time})", de: "Letzten geöffneten Stand wiederherstellen ({time})" },
   create: { en: "New document", de: "Neues Dokument" },
 } as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
 
@@ -75,7 +80,7 @@ export function recoveryStoppedTextV1(storage: RecoveryStorageV1, nowMs: number,
 export type OpeningPhaseV1 = "reading" | "rebuilding" | "drawing";
 
 /** ⏳️ A document on its way in, with the program's own counters and when they last moved. */
-export type OpeningProgressV1 = Readonly<{ kind: "loading"; documentId: string; phase: OpeningPhaseV1; completed: number; total: number; startedAtMs: number; movedAtMs: number; original: Uint8Array | null; steps: number | null; cancel?: (() => void) | undefined; cancelling?: boolean }>;
+export type OpeningProgressV1 = Readonly<{ kind: "loading"; documentId: string; phase: OpeningPhaseV1; completed: number; total: number; startedAtMs: number; movedAtMs: number; original: Uint8Array | null; steps: number | null; cancel?: (() => void) | undefined; cancelling?: boolean; attempt?: number }>;
 
 /** 📖️ What the screen may show of a saved document: nothing until its load has ended whole, and the choices when it did not. */
 export type DocumentOpeningV1 = OpeningProgressV1 | Readonly<{ kind: "failed"; documentId: string; original: Uint8Array }> | null;
@@ -100,6 +105,32 @@ export function documentLoadedWholeV1(saved: Members, held: Members | null): boo
   return saved.members.every((member) => present.has(memberNameV1(member)));
 }
 
+/** 🫥️ Whether attaching a document reads it into its program, which is covered from then on: only a browser folder does, and
+ * not into a program that already holds the document, for which no load ever ends the cover. */
+export const openingCoversDocumentV1 = (bindings: readonly PersistenceBinding[], programHoldsDocument: boolean): boolean =>
+  !programHoldsDocument && bindings.some((binding) => binding.kind === "folder" && isBrowserFolderPathV1(binding.path));
+
+/** 🔁️ How often a load that failed without any fault of the document runs again before the person is asked. */
+export const OPENING_RETRIES = 2;
+/** ⏸️ How long the program may settle before a load runs again. */
+export const OPENING_RETRY_PAUSE_MS = 500;
+
+/** 🩺️ Whether the program marked the failure as its own turn's: the same load may simply run again. */
+export const documentLoadRetryableV1 = (error: unknown): boolean => (error as { fault?: { retryable?: unknown } | null } | null)?.fault?.retryable === true;
+
+/** 🔁️ Runs a load again while its failure is retryable, telling each attempt; every other failure ends it at once. */
+export async function retriedDocumentLoadV1<Loaded>(load: () => Promise<Loaded>, retrying: (attempt: number) => void, pause: () => Promise<void> = () => new Promise((resolve) => setTimeout(resolve, OPENING_RETRY_PAUSE_MS))): Promise<Loaded> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await load();
+    } catch (error) {
+      if (attempt > OPENING_RETRIES || !documentLoadRetryableV1(error)) throw error;
+      retrying(attempt);
+      await pause();
+    }
+  }
+}
+
 /** 🚪️ The state of the one saved document this page is opening; a failure stays held until the opening is explicitly released. */
 export function createDocumentOpeningV1(now: () => number = Date.now) {
   let state: DocumentOpeningV1 = null;
@@ -108,12 +139,12 @@ export function createDocumentOpeningV1(now: () => number = Date.now) {
     state = next;
     for (const listener of [...listeners]) listener();
   };
-  const step = (documentId: string, change: Partial<Pick<OpeningProgressV1, "phase" | "completed" | "total" | "original" | "steps" | "cancel">>): void => {
+  const step = (documentId: string, change: Partial<Pick<OpeningProgressV1, "phase" | "completed" | "total" | "original" | "steps" | "cancel" | "attempt">>): void => {
     if (state?.kind === "failed") return;
     const at = now();
     const before: OpeningProgressV1 = state?.documentId === documentId ? state : { kind: "loading", documentId, phase: "reading", completed: 0, total: 0, startedAtMs: at, movedAtMs: at, original: null, steps: null };
     const next = { ...before, ...change };
-    const moved = next.phase !== before.phase || next.completed !== before.completed || next.total !== before.total;
+    const moved = next.phase !== before.phase || next.attempt !== before.attempt || next.completed !== before.completed || next.total !== before.total;
     publish(moved ? { ...next, movedAtMs: at } : next);
   };
   return {
@@ -129,6 +160,8 @@ export function createDocumentOpeningV1(now: () => number = Date.now) {
     /** 🔢️ The program's own counters; once all records are read it rebuilds the model from them. */
     counted: (documentId: string, completed: number, total: number): void => step(documentId, { completed, total, phase: total > 0 && completed >= total ? "rebuilding" : "reading" }),
     drawing: (documentId: string): void => step(documentId, { phase: "drawing" }),
+    /** 🔁️ The load runs again; its counters start over. */
+    retrying: (documentId: string, attempt: number): void => step(documentId, { attempt, phase: "reading", completed: 0, total: 0 }),
     cancel: (): void => {
       if (state?.kind !== "loading" || state.cancelling || state.cancel === undefined) return;
       const cancel = state.cancel;
@@ -158,6 +191,7 @@ export const DOCUMENT_OPENING_TEXT_V1 = {
   reading: { en: "Reading your document", de: "Ihr Dokument wird gelesen" },
   records: { en: "Reading records: {done} so far", de: "Datensätze werden gelesen: bisher {done}" },
   rebuilding: { en: "Rebuilding the model", de: "Das Modell wird neu aufgebaut" },
+  retrying: { en: "Trying again ({attempt} of {retries}): {phase}", de: "Neuer Versuch ({attempt} von {retries}): {phase}" },
   drawing: { en: "Drawing", de: "Wird gezeichnet" },
   seconds: { en: "{seconds} s", de: "{seconds} s" },
   steps: { en: "{steps} steps", de: "{steps} Schritte" },
@@ -173,7 +207,10 @@ export const DOCUMENT_OPENING_TEXT_V1 = {
 /** 🗣️ The phase in plain words, with the record counters while they run. */
 export function openingPhaseTextV1(state: OpeningProgressV1, locale: string): string {
   const part = state.phase !== "reading" ? state.phase : state.total > 0 ? "records" : "reading";
-  const written = (language: "en" | "de") => DOCUMENT_OPENING_TEXT_V1[part][language].replace("{done}", new Intl.NumberFormat(language).format(state.completed));
+  const written = (language: "en" | "de") => {
+    const phase = DOCUMENT_OPENING_TEXT_V1[part][language].replace("{done}", new Intl.NumberFormat(language).format(state.completed));
+    return state.attempt ? DOCUMENT_OPENING_TEXT_V1.retrying[language].replace("{attempt}", String(state.attempt)).replace("{retries}", String(OPENING_RETRIES)).replace("{phase}", phase) : phase;
+  };
   return localizedLabelTextV1({ en: written("en"), de: written("de") }, locale);
 }
 

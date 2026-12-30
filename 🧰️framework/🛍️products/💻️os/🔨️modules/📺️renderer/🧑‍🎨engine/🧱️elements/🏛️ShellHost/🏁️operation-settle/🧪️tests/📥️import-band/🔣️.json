@@ -1,0 +1,11 @@
+{
+  "revealMs": 5,
+  "cases": [
+    {"name": "the raster file import", "actionId": "importPngFile", "shown": true},
+    {"name": "a qualified import command", "actionId": "raster.importPng", "shown": true},
+    {"name": "a plain import", "actionId": "import", "shown": true},
+    {"name": "a stroke", "actionId": "paintStroke", "shown": false},
+    {"name": "a word that only starts alike", "actionId": "importantAction", "shown": false},
+    {"name": "no action", "actionId": null, "shown": false}
+  ]
+}

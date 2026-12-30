@@ -23,7 +23,7 @@ pub struct JobFunds {
 
 impl JobFunds {
     /// 🪙️ A self-issued job turn carries this retained span grant — large enough for one relayed job output.
-    pub const SELF_ISSUED_GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 64 << 20, maximum_capacity_bytes: 64 << 20, maximum_release_bytes: 64 << 20, maximum_depth: 64 };
+    pub const SELF_ISSUED_GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 64 << 20, maximum_capacity_bytes: 64 << 20, maximum_release_bytes: 64 << 20, maximum_depth: 4096 };
 
     /// 🎫️ Funds crossings from the Kernel-issued `input`, bounded by its semantic `loan`.
     pub fn issued(input: RetainedTurnInput, loan: OriginalActorTurnLoan, instruction_fuel: u64) -> Result<Self, ValueError> {

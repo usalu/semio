@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "editions": [
+    "IFC4",
+    "IFC2X3"
+  ],
+  "cases": [
+    {
+      "id": "boolean",
+      "type": "IFCBOOLEAN",
+      "before": "IFCBOOLEAN(.T.)",
+      "after": "IFCBOOLEAN(.F.)",
+      "beforeValue": true,
+      "afterValue": false
+    },
+    {
+      "id": "integer",
+      "type": "IFCINTEGER",
+      "before": "IFCINTEGER(7)",
+      "after": "IFCINTEGER(-42)",
+      "beforeValue": 7,
+      "afterValue": -42
+    }
+  ],
+  "negative": [
+    {
+      "id": "property-shared",
+      "expected": "refuse"
+    },
+    {
+      "id": "wrong-type",
+      "expected": "refuse"
+    }
+  ]
+}

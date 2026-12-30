@@ -1,0 +1,11 @@
+# Bounded WebP pending preview
+
+The pending picture decoder now recognizes WebP by RIFF bytes even when its MIME is generic. It reads stored dimensions and bounded EXIF metadata, requests a browser-scaled bitmap with imageOrientation none, and applies EXIF orientations 2–8 in one bounded canvas. It keeps orientation 1 without a canvas, rejects unexpectedly oversized browser results before orientation, and closes acquired bitmaps and clears the canvas on retirement, cancellation and failure. PNG/JPEG retain their previous decode path.
+
+The chooser recognizes WebP MIME and extension. Generic MIME is sniffed asynchronously; it never blocks the file read and cannot create a stale thumbnail after the read or owner retires. Unrelated generic files do not acquire a picture stand-in. The live window-scoped store is unchanged.
+
+Live: decoder and owner-scoped mounted fixtures, all eight orientation pixels against Sharp, generic MIME, bounded landscape/portrait decode, oversized browser result, cancellation/bitmap cleanup, and nonblocking generic chooser sniff are included in 20261228T173903368Z-7869-g8gwsv (56/56 passed). The small real Chromium probe 20261228T173225584Z-97428-38sua4 matched Sharp pixel-for-pixel for all eight EXIF orientations including generic MIME; it bundled only the live decoder in memory. Packed browser acceptance has not been run.
+
+B: the orientation helper and stated-size header are byte-identical to live. Only the exact decoder function/import and the B-specific scoped chooser/notice neighborhood were updated; the older store and picker remain intact. Its generic sniff is nonblocking and retires before read/finally. Its focused decoder, mounted/cancel and chooser suites passed 51/51 in 20261228T174222682Z-12965-jbbc33. Live and B decoder function SHA-256 both equal 673ff41ad0faebd36fd61545057d482366bf247f98b49c857104685f3e6ad21c. No packed build or publication was run.
+
+Live production files: 🛠️ShellHelpers/🫥️pending-picture/🟦️.ts and 🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts. Tests: pending-picture/pending-webp.test.tsx, pending-picture/🧪️tests/webp.json, document-load-effects/🧪️tests/🟦️.ts. The B counterparts contain the equivalent scoped changes and compatible focused tests; the B older store does not have the live hook, so its test omits that one live-only mounted-hook case.

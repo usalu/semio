@@ -1,14 +1,63 @@
-[
-  {
-    "html": "<table><tr><th>A</th><th>B</th></tr><tr><td>one</td><td>two</td></tr></table>",
-    "text": "A\tB\none\ttwo"
-  },
-  {
-    "html": "<table><tr><td rowspan=\"2\">x</td><td>y</td></tr><tr><td>z</td></tr></table>",
-    "text": "x\ty\n\tz"
-  },
-  {
-    "html": "<p>no table</p>",
-    "text": null
-  }
-]
+{
+  "cases": [
+    {
+      "name": "basic",
+      "html": "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>",
+      "cells": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "1",
+          "2"
+        ]
+      ],
+      "tsv": "A\tB\n1\t2"
+    },
+    {
+      "name": "quoted",
+      "html": "<table><tr><td>A &amp; B</td><td>two<br>lines</td><td>say &quot;hi&quot;</td></tr><tr><td>tab&#9;cell</td><td></td><td>🌿</td></tr></table>",
+      "cells": [
+        [
+          "A & B",
+          "two\nlines",
+          "say \"hi\""
+        ],
+        [
+          "tab\tcell",
+          "",
+          "🌿"
+        ]
+      ],
+      "tsv": "A & B\t\"two\nlines\"\t\"say \"\"hi\"\"\"\n\"tab\tcell\"\t\"\"\t🌿"
+    },
+    {
+      "name": "span",
+      "html": "<table><tr><td rowspan=\"2\">A</td><td colspan=\"2\">B</td></tr><tr><td>C</td><td>D</td></tr></table>",
+      "cells": [
+        [
+          "A",
+          "B",
+          ""
+        ],
+        [
+          "",
+          "C",
+          "D"
+        ]
+      ],
+      "tsv": "A\tB\t\"\"\n\"\"\tC\tD"
+    },
+    {
+      "name": "empty",
+      "html": "<table><tr><td></td></tr></table>",
+      "cells": [
+        [
+          ""
+        ]
+      ],
+      "tsv": "\"\""
+    }
+  ]
+}

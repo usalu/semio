@@ -1,0 +1,1 @@
+[{"name":"canvas content churn","target":"canvas","expected":false},{"name":"utility content change","target":"utility","expected":true},{"name":"direct pane membership","target":"body","expected":true}]

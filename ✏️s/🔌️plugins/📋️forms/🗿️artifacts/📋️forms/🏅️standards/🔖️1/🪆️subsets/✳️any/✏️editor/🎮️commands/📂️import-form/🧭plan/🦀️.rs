@@ -8,6 +8,7 @@ use crate::op::FormMutation;
 use crate::schema::definition::{FormsDefinition, FormsSettings};
 use crate::schema::response::FormsResponse;
 use crate::{FormStep, FormsSnapshot};
+use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any::{is_question_table, question_table_snapshot};
 use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::import_file;
 use semio_framework::io_schema::{IoPayload, CARRIER_TEXT};
 use semio_framework_value::{DslValue, FromValue, NativeDecodeControl, NativeEncodeControl, ToValue};
@@ -234,6 +235,10 @@ impl ImportReader {
             }
             "csv" => {
                 let text = utf8(&bytes)?;
+                if is_question_table(text) {
+                    let snapshot = question_table_snapshot(text).map_err(|error| ImportProblem { code: error.code.into(), line: error.line, column: 0, path: error.column.into() })?;
+                    return Ok(Reading::Done(imported(&self.name, &format, snapshot)));
+                }
                 let merged = import_file(&FormsSnapshot::default(), "questions.csv", text.as_bytes()).map_err(|_| ImportProblem::new("field"))?;
                 if merged.steps.iter().all(|step| step.blocks.is_empty()) && merged.responses.is_empty() { return Err(ImportProblem::at("field", 1, 1)); }
                 let table = semio_s_artifact_stdio_csv::standards::v_rfc4180::subsets::any::io::text::snapshot::decode_csv_with(text, false);
@@ -325,7 +330,7 @@ fn design_after(current: &FormsSnapshot, incoming: &ImportedForm) -> (Option<Str
     (current.title.clone(), definition)
 }
 
-fn settings(definition: &FormsDefinition) -> [FormSetting; 11] {
+fn settings(definition: &FormsDefinition) -> [FormSetting; 15] {
     let settings = definition.settings.clone().unwrap_or_else(FormsSettings::default);
     [
         FormSetting::Description(definition.description.clone()),
@@ -338,6 +343,10 @@ fn settings(definition: &FormsDefinition) -> [FormSetting; 11] {
         FormSetting::Closed(settings.closed),
         FormSetting::ResponseLimit(settings.response_limit),
         FormSetting::ShowAnswers(settings.show_answers),
+        FormSetting::OpensAt(settings.opens_at),
+        FormSetting::ClosesAt(settings.closes_at),
+        FormSetting::ShuffleQuestions(settings.shuffle_questions),
+        FormSetting::ShuffleOptions(settings.shuffle_options),
         FormSetting::Results(definition.results.clone()),
     ]
 }
@@ -354,7 +363,12 @@ pub fn design_operations(current: &FormsSnapshot, title: &Option<String>, defini
         operations.extend(current.definition.steps[kept..].iter().map(|step| FormMutation::DeleteStep(delete_step::mutation::DeleteStep { id: step.id.clone() })));
         operations.extend(definition.steps[kept..].iter().map(|step| FormMutation::CreateStep(create_step::mutation::CreateStep { step: step.clone(), index: None })));
     }
-    operations.extend(settings(&current.definition).into_iter().zip(settings(definition)).filter(|(before, after)| before != after).map(|(_, change)| FormMutation::ChangeFormSetting(ChangeFormSetting { change, expected: None })));
+    let mut changed: Vec<FormSetting> = settings(&current.definition).into_iter().zip(settings(definition)).filter(|(before, after)| before != after).map(|(_, change)| change).collect();
+    let instant = |settings: Option<&FormsSettings>, value: fn(&FormsSettings) -> Option<&String>| settings.and_then(value).and_then(|value| crate::schema::definition::schedule_instant(value));
+    if instant(definition.settings.as_ref(), |settings| settings.opens_at.as_ref()).zip(instant(current.definition.settings.as_ref(), |settings| settings.closes_at.as_ref())).is_some_and(|(opens, closes)| opens >= closes) {
+        changed.sort_by_key(|change| matches!(change, FormSetting::OpensAt(_)));
+    }
+    operations.extend(changed.into_iter().map(|change| FormMutation::ChangeFormSetting(ChangeFormSetting { change, expected: None })));
     operations
 }
 

@@ -1,0 +1,230 @@
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 13:53:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 13:53:58
+@@ -10092,6 +10092,7 @@
+  "semio-s-artifact-raster-raster-editor-modes",
+  "semio-s-artifact-raster-raster-editor-panels",
+  "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-editor-store-preparation",
+  "semio-s-artifact-raster-raster-editor-view",
+  "semio-s-artifact-raster-raster-examples",
+  "semio-s-artifact-raster-raster-fault-notices",
+@@ -10636,6 +10637,21 @@
+  "semio-ui-contract",
+  "semio-ui-locale",
+  "serde_json",
++]
++
++[[package]]
++name = "semio-s-artifact-raster-raster-editor-store-preparation"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-framework-value-native-decoding-loan",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-host",
++ "semio-s-artifact-raster-raster-model",
++ "semio-s-artifact-raster-raster-mutations",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml	2026-12-27 13:53:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml	2026-12-27 13:53:58
+@@ -13,6 +13,7 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+@@ -347,6 +348,9 @@
+ 
+ [workspace.dependencies.semio-s-artifact-raster-raster-editor-content-work]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧵️work/📦️packages/🦀️rust"
++
++[workspace.dependencies.semio-s-artifact-raster-raster-editor-store-preparation]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust"
+ 
+ [workspace.dependencies.semio-s-artifact-raster-raster-editor-mask-work]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧵️work/📦️packages/🦀️rust"
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-27 13:53:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml	2026-12-27 13:53:58
+@@ -57,6 +57,7 @@
+ semio-s-artifact-raster-raster-editor-modes = { workspace = true }
+ semio-s-artifact-raster-raster-editor-panels = { workspace = true }
+ semio-s-artifact-raster-raster-editor-session = { workspace = true }
++semio-s-artifact-raster-raster-editor-store-preparation = { workspace = true }
+ semio-s-artifact-raster-raster-editor-view = { workspace = true }
+ semio-s-artifact-raster-raster-examples = { workspace = true }
+ semio-s-artifact-raster-raster-host = { workspace = true }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml	2026-12-27 13:53:58
+@@ -0,0 +1,27 @@
++[package]
++workspace = "../../../../../../../.."
++name = "semio-s-artifact-raster-raster-editor-store-preparation"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Raster document store preparation: one item publication and history replay"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-job = { workspace = true }
++semio-framework-value = { workspace = true }
++semio-framework-value-native-decoding-loan = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/♻️retirement/🔁️loan/📦️packages/🦀️rust" }
++semio-framework-value-native-owned = { workspace = true }
++semio-os-kernel = { workspace = true }
++semio-s-artifact-raster-raster-editor-session = { workspace = true }
++semio-s-artifact-raster-raster-host = { workspace = true }
++semio-s-artifact-raster-raster-model = { workspace = true }
++semio-s-artifact-raster-raster-mutations = { workspace = true }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs	2026-12-27 13:53:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/🦀️.rs	2026-12-27 13:53:58
+@@ -1,7 +1,12 @@
+ //! 📬️ Raster editor store preparation: the preparation factory and its one item publication, the apply fuel and the owner release laws.
+ 
+-use super::*;
+-use crate::modes::edit;
++#![allow(clippy::result_large_err)]
++#![allow(unexpected_cfgs)]
++
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as store;
++
++use semio_s_artifact_raster_raster_editor_session::RASTER_RETAINED_WORK_ITEMS;
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_framework_job::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep};
+@@ -13,13 +18,13 @@
+ #[path="🔁️replay/🦀️.rs"]mod replay;
+ 
+ //#region 📬️StorePreparation
+-pub(super) type RasterRetirementDemand = semio_framework_value::RetirementDemand;
++type RasterRetirementDemand = semio_framework_value::RetirementDemand;
+ 
+ fn raster_preparation_fault(message: &'static str) -> semio_framework_value::ValueError {
+     semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, message)
+ }
+ 
+-pub(super) fn raster_preparation_nested(mut demand: RasterRetirementDemand) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
++pub(crate) fn raster_preparation_nested(mut demand: RasterRetirementDemand) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
+     demand.depth = demand.depth.checked_add(1).ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit, "preparation close depth overflow"))?;
+     Ok(demand)
+ }
+@@ -32,11 +37,11 @@
+ /// `ArtifactToolPublicationLane::Artifact` is registered with an unsupported publication contract and
+ /// stays dispatch-dead, no matter how it is classified.
+ #[derive(semio_framework_value::FactoryPayloadRetirement)]
+-pub(super) struct RasterStorePreparationFactory;
++pub struct RasterStorePreparationFactory;
+ 
+ struct RasterStorePreparation {
+-    pub(super) base: std::mem::ManuallyDrop<Option<store::os_store::snapshot_read::SnapshotRead<RasterSnapshot>>>,
+-    pub(super) mutation: std::mem::ManuallyDrop<Option<RasterMutation>>,
++    base: std::mem::ManuallyDrop<Option<store::os_store::snapshot_read::SnapshotRead<RasterSnapshot>>>,
++    mutation: std::mem::ManuallyDrop<Option<RasterMutation>>,
+     post: std::mem::ManuallyDrop<Option<RasterSnapshot>>,
+     inverse: std::mem::ManuallyDrop<Option<Vec<RasterMutation>>>,
+     authority: std::mem::ManuallyDrop<Option<std::sync::Arc<store::os_store::one_item_publication::ArtifactStoreOneItemLiveAuthority>>>,
+@@ -45,14 +50,14 @@
+     seal_base:store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
+     /// 🧮 The clone-free stepwise apply (`RasterOneItemApply`), live from the first `advance` until
+     /// the post snapshot is handed over, or closed through its own retirement on cancel/fault.
+-    pub(super) apply: std::mem::ManuallyDrop<Option<semio_s_artifact_raster_raster_host::RasterOneItemApply>>,
++    apply: std::mem::ManuallyDrop<Option<semio_s_artifact_raster_raster_host::RasterOneItemApply>>,
+     mutation_retirement: std::mem::ManuallyDrop<Option<std::sync::Arc<dyn store::ArtifactOwnedValueRetirementFactory<RasterMutation>>>>,
+     snapshot_retirement: std::mem::ManuallyDrop<Option<std::sync::Arc<dyn store::SnapshotRetirementFactory<RasterSnapshot>>>>,
+-    pub(super) active: std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
++    active: std::mem::ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,
+     factories: std::mem::ManuallyDrop<[Option<semio_framework_value::FactoryAuthority>; 2]>,
+-    pub(super) checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
+-    pub(super) cancelled: bool,
+-    pub(super) closing: bool,
++    checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
++    cancelled: bool,
++    closing: bool,
+     last_work:u64,
+ }
+ 
+@@ -63,7 +68,7 @@
+ 
+ 
+ impl RasterStorePreparation {
+-    pub(super) fn close_demands(&self, body: usize) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
++    fn close_demands(&self, body: usize) -> Result<RasterRetirementDemand, semio_framework_value::ValueError> {
+         if let Some(active) = self.active.as_ref() {
+             return raster_preparation_nested(store::os_store::snapshot_read::artifact_retirement_box_demands(active, body)?);
+         }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-27 13:53:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-27 13:53:58
+@@ -36,8 +36,6 @@
+ mod reserved_import;
+ #[path = "🧵️retained-commands/🦀️.rs"]
+ mod retained_commands;
+-#[path = "📬️store-preparation/🦀️.rs"]
+-mod store_preparation;
+ #[path = "🌱️initialization/🦀️.rs"]
+ pub mod original_genesis;
+ pub use original_genesis::{RasterNativeRegistration,RasterInstanceDeclarations};
+@@ -50,4 +48,5 @@
+ pub use semio_s_artifact_raster_raster_editor_assembly::*;
+ pub use retained_commands::*;
+ use reserved_import::*;
++use semio_s_artifact_raster_raster_editor_store_preparation as store_preparation;
+ use store_preparation::*;
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs	2026-12-27 13:53:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs	2026-12-27 13:53:58
+@@ -26,3 +26,6 @@
+ #[path = "../🧰️scene-helpers/🦀️.rs"]
+ mod scene_helpers;
+ pub use scene_helpers::*;
++
++/// 🧮️ Upper bound of the layers and assets one retained command walks.
++pub const RASTER_RETAINED_WORK_ITEMS: usize = 4_096;
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-27 13:53:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-27 13:53:58
+@@ -60,7 +60,7 @@
+ pub const RASTER_PIXEL_TURN_WORK_UNITS:u64=1<<16;
+ pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,RASTER_PIXEL_TURN_WORK_UNITS,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
+ 
+-pub(super) const RASTER_RETAINED_WORK_ITEMS: usize = 4_096;
++pub(super) use semio_s_artifact_raster_raster_editor_session::RASTER_RETAINED_WORK_ITEMS;
+ 
+ 
+ pub fn raster_retained_contract() -> ToolExecutionContract {
+diff -ruN base/📋️build-owners.json new/📋️build-owners.json
+--- base/📋️build-owners.json	2026-12-27 13:53:58
++++ new/📋️build-owners.json	2026-12-27 13:53:58
+@@ -30064,6 +30064,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-s-artifact-raster-raster-editor-store-preparation",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📬️store-preparation/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
+       "name": "semio-s-artifact-raster-raster-editor-view",
+       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📦️packages/🦀️rust/Cargo.toml",

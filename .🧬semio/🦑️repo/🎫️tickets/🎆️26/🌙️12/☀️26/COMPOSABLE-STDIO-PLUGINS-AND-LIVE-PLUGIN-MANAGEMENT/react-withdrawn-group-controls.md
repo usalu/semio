@@ -1,0 +1,9 @@
+# Group controls during roster withdrawal
+
+React now keeps the running group’s progress and Cancel control visible when a refreshed catalogue removes its last member. After settlement the group shows the terminal result until the panel records another group operation. Load, Reload and Unload disappear with the withdrawn membership. Resident lookup also uses a set rather than scanning the loaded roster for each tag and member.
+
+The project’s English and German panel regression failed before the change in `20261227T145851517Z-95839-oepzl2` and passed all 47 assertions afterward in `20261227T145915767Z-98880-28eqxh`. The real React settings and lifecycle ran in Chromium in `20261227T150015844Z-6598-rw18dv`. The browser held a fixture descriptor request, withdrew the only listed group member, cancelled from the surviving control and saw the accessible terminal outcome. The installer committed no registry entry, and the same document remained mounted. The earlier discovery controls and the retirement and membership checks passed again in `20261227T145915464Z-98878-i7rzng` and `20261227T150015869Z-6599-waomzm`. Scoped whitespace check passed in `20261227T150015861Z-6600-he3n8l`.
+
+Native Marketplace tags resolve current membership at activation and defensively validate ownership at publication. Browser WGPU’s Hub actions capture a scoped admission and refuse a stale admission after a rotation. Its actual host and emitted Worker proofs passed. See the [WGPU selection audit](wgpu-marketplace-stale-group-audit.md) and [WGPU operation controls](wgpu-group-vanished-control-audit.md) for custody and test limits. The WGPU shell-wide operation band keeps progress and Cancel available independently of a visible group row.
+
+The same descriptor publication and mounted integration gates remain open. The registry audit also identified a separate whole-generation read defect. See [generated roster custody](generated-catalog-roster-custody.md).

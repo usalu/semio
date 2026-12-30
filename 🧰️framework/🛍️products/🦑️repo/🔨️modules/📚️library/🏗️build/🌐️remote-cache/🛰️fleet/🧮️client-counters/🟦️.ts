@@ -1,5 +1,5 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import{countEventV1,readEventCountsV1}from"../../../📈️counter-ledger/🟦️.ts";
+import{countEventBatchedV1,readEventCountsV1}from"../../../📈️counter-ledger/🟦️.ts";
 import{REMOTE_CACHE_MISS_REASONS_V1,type RemoteCacheMissReasonV1}from"../../🪦️dropped-keys/🟦️.ts";
 import{CACHE_VOLUME_HEALING_V1 as REMOTE_CACHE_VOLUME_HEALING_V1}from"../🚧️refusal/🟦️.ts";
 
@@ -55,14 +55,17 @@ export function classifyRemoteCacheRequestV1(url:string,method:string,status:num
  return undefined;
 }
 
-/** ➕️ Counts one answer of the cache server; never throws and never waits. */
+/** ⏲️ How long a process holds its client counts before it appends them, in milliseconds. A single byte appended costs the disk a whole memory page of 16 KiB: at 160 answers a second the scheduler wrote 2.9 MB a second for 160 counts. */
+const FLUSH_MILLISECONDS=2000;
+
+/** ➕️ Counts one answer of the cache server; never throws and never waits. The counts of `FLUSH_MILLISECONDS` go to the disk in one append per event, and in the exit hook of a process that ends earlier. */
 export function countRemoteCacheClientV1(root:string|undefined,url:string,method:string,status:number,failure?:string,named?:Readonly<{miss?:string|null;refusal?:string|null}>):void{
  if(root===undefined)return;
  try{
   const found=classifyRemoteCacheRequestV1(url,method.toUpperCase(),status,failure,named);if(found===undefined)return;
-  const directory=remoteCacheClientDirectoryV1(root);countEventV1(directory,`${found.kind}-${found.outcome}`);
-  if(found.reason!==undefined)countEventV1(directory,`refused-${found.reason}`);
-  if(found.miss!==undefined)countEventV1(directory,`ac-miss-${found.miss}`);
+  const count=(event:string):void=>countEventBatchedV1(remoteCacheClientDirectoryV1(root),event,Date.now,FLUSH_MILLISECONDS);count(`${found.kind}-${found.outcome}`);
+  if(found.reason!==undefined)count(`refused-${found.reason}`);
+  if(found.miss!==undefined)count(`ac-miss-${found.miss}`);
  }catch{}
 }
 

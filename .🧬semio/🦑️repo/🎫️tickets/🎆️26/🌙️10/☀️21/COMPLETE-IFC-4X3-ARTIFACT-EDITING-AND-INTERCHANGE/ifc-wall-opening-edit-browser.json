@@ -1,0 +1,27 @@
+{
+  "fixture": "ifc-wall-opening-authored.ifc",
+  "host": "21",
+  "opening": "33",
+  "voidRelation": "34",
+  "changedRecords": [
+    "26",
+    "29"
+  ],
+  "before": {
+    "x": 0,
+    "y": 0,
+    "z": 1,
+    "length": 1,
+    "thickness": 0.4,
+    "height": 1
+  },
+  "after": {
+    "x": 1,
+    "y": 0,
+    "z": 1,
+    "length": 1.5,
+    "thickness": 0.4,
+    "height": 1
+  },
+  "expectedVolume": 2.1
+}

@@ -1,0 +1,151 @@
+{
+ "version": 1,
+ "leastCharacters": 8,
+ "generated": {"contracts": {"external-cargo-locks": {"outputRoots": [{"path": "Cargo.lock", "inclusion": "tracked"}]}, "index": {"outputRoots": [{"path": "lib/index", "inclusion": "tracked"}]}}, "also": ["bun.lock", "**/bun.lock", "lib/🗜️runtime/🔣️.json"], "paths": ["Cargo.lock", "lib/index", "lib/index/a.json", "lib/index-hand.json", "lib/a.ts", "bun.lock", "pkg/bun.lock", "lib/🗜️runtime/🔣️.json", "lib/🗜️runtime/🟦️.ts", "other/Cargo.lock"], "expect": ["Cargo.lock", "lib/index", "lib/index/a.json", "bun.lock", "pkg/bun.lock", "lib/🗜️runtime/🔣️.json"]},
+ "cases": [
+  {
+   "name": "a stage with the landed text passes",
+   "staged": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+     "after": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "a stage with the text from before the landing takes it back",
+   "staged": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+     "after": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": [
+    "taken-back"
+   ]
+  },
+  {
+   "name": "a stage that extends a landed line is only noted",
+   "staged": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true && ready;\nexport const refusesLiveWrites = true && ready;\n",
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+     "after": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": [
+    "extended"
+   ]
+  },
+  {
+   "name": "a stage that drops a landed line without bringing an old one back is only noted",
+   "staged": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+     "after": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": [
+    "extended"
+   ]
+  },
+  {
+   "name": "a moved line is no loss",
+   "staged": "export const unchangedLine = true;\nexport const refusesLiveWrites = true;\nexport const retries = 2;\nexport const timeoutSeconds = 90;\n",
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+     "after": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "lines without a word or shorter than the least are not judged",
+   "staged": "  });\n}\n",
+   "live": "  });\n}\nx = 1;\n",
+   "records": [
+    {
+     "landing": "brace-stage",
+     "before": "  });\n}\n",
+     "after": "  });\n}\nx = 1;\n"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "without recorded bytes after, the live text stands in for them",
+   "staged": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n"
+    }
+   ],
+   "expect": [
+    "taken-back"
+   ]
+  },
+  {
+   "name": "the second of two landings is judged against the first",
+   "staged": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\nexport const second = 2;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n"
+    },
+    {
+     "landing": "second-stage",
+     "before": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": [
+    "extended"
+   ]
+  },
+  {
+   "name": "a deleted landed file is noted, not refused",
+   "staged": null,
+   "live": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+     "after": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": [
+    "extended"
+   ]
+  },
+  {
+   "name": "a line a later landing removed again does not count",
+   "staged": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+   "live": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+   "records": [
+    {
+     "landing": "guard-stage",
+     "before": "export const timeoutSeconds = 30;\nexport const retries = 2;\nexport const unchangedLine = true;\n",
+     "after": "export const timeoutSeconds = 90;\nexport const retries = 2;\nexport const unchangedLine = true;\nexport const refusesLiveWrites = true;\n"
+    }
+   ],
+   "expect": []
+  }
+ ]
+}

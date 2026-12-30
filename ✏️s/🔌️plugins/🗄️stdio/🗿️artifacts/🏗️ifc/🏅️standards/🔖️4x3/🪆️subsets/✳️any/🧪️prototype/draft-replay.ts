@@ -1,3 +1,6 @@
+import {writeIfcStepValue} from "../🚪️io/step-values.ts";
+import {parseScalarDraft} from "./earlier-property-scalar-ui.ts";
+import { validateLabelPayload } from "../../../../../🔎️details/✏️edit/private_label.ts";
 import { IfcEditHistory, type Ifc4x3Mutation, type IfcEditEvent } from "../🧬️schema/🧬️mutations/🟦️.ts";
 import type { IfcSnapshot } from "../🧬️schema/📸️snapshot/🟦️.ts";
 import type { IfcIoControl } from "../🚪️io/control.ts";
@@ -48,7 +51,15 @@ export async function replayIfcDraft(snapshot: IfcSnapshot, commands: readonly u
 /** 🪪 Admit the small older-edition command envelope before crossing the worker boundary. */
 export function readEditionDraftCommands(commands: readonly unknown[]): EditionEdit[] {
   return commands.map(raw => {
-    const command = commandRecord(raw), size = Object.keys(command).length;
+    const command = commandRecord(raw), keys=Reflect.ownKeys(command), descriptors=Object.getOwnPropertyDescriptors(command);if(keys.some(key=>typeof key!=="string"||!("value" in descriptors[key]!)||!descriptors[key]!.enumerable))throw invalidCommand();const size=keys.length;
+    if (size === 6 && command.kind === "setPrivateLabel" && [command.product, command.set, command.relation, command.property].every(id => typeof id === "bigint" && id > 0n && id <= 18446744073709551615n) && new Set([command.product,command.set,command.relation,command.property]).size===4 && typeof command.value === "string") { let value: string; try { value=validateLabelPayload({value:command.value}); } catch { throw invalidCommand(); } return { kind: "setPrivateLabel", product: command.product as bigint, set: command.set as bigint, relation: command.relation as bigint, property: command.property as bigint, value }; }
+    if(size===6&&command.kind==="setPrivateScalar"&&[command.product,command.set,command.relation,command.property].every(id=>typeof id==="bigint"&&id>0n&&id<=18446744073709551615n)&&new Set([command.product,command.set,command.relation,command.property]).size===4){
+      const record=commandRecord(command.value),keys=Reflect.ownKeys(record),descriptors=Object.getOwnPropertyDescriptors(record);
+      if(keys.length!==2||keys.some(key=>typeof key!=="string"||!("value" in descriptors[key]!)||!descriptors[key]!.enumerable)||!keys.includes("kind")||!keys.includes("value"))throw invalidCommand();
+      const value=record.kind==="boolean"&&typeof record.value==="boolean"?{kind:"boolean" as const,value:record.value}:record.kind==="integer"&&typeof record.value==="string"?parseScalarDraft("IFCINTEGER",record.value):record.kind==="text"&&typeof record.value==="string"?parseScalarDraft("IFCTEXT",record.value):null;
+      if(!value)throw invalidCommand();if(value.kind==="text"){const encoded=writeIfcStepValue({kind:"string",value:value.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw invalidCommand();}
+      return {kind:"setPrivateScalar",product:command.product as bigint,set:command.set as bigint,relation:command.relation as bigint,property:command.property as bigint,value};
+    }
     if (size === 1 && (command.kind === "undo" || command.kind === "redo")) return { kind: command.kind };
     if (size === 2 && command.kind === "setFileName" && typeof command.value === "string") return { kind: "setFileName", value: command.value };
     if (size === 3 && command.kind === "setObjectType" && typeof command.id === "bigint" && command.id > 0n && typeof command.value === "string") return { kind: "setObjectType", id: command.id, value: command.value };

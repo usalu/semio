@@ -28,7 +28,7 @@
         "wardenHardTriggers": ["available", "headroom", "critical", "pressure", "swap", "swap-activity"],
         "yield": {"shareBasisPoints": 5000, "measured": false, "kinds": ["stage", "slice-worker", "pool-child", "local-unit"]},
         "declared": {"minimumMegabytes": 512, "maximumMegabytes": 16384, "source": "an action declares its own need (a test file: its row of the file budget table, 900 to 4600 MB, median 1400) between these bounds; outside them, or without one, the class megabytes apply"},
-        "ledger": {"stepMegabytes": 64, "source": "the step in which a machine measures the largest lent job its own lease decision admits (`need.ledger`): 7 decisions between the declared bounds"},
+        "ledger": {"stepMegabytes": 64, "busyRetryMilliseconds": [50, 100, 200, 400], "busyRetrySource": "how long a lease waits between its attempts while another process writes the ledger: the lock of g1-server was held 2.7 percent of 45 s on 2026-12-28, half of the holds under 30 ms, the longest 326 ms; a refusal would keep the whole machine without lent work for 10 s", "source": "the step in which a machine measures the largest lent job its own lease decision admits (`need.ledger`): 7 decisions between the declared bounds"},
         "charge": {"startingBasisPoints": 6000, "measured": false, "source": "the scheduler charges a gate it just placed this share of its need until its first heartbeat reports the usage (a placed test file reaches its peak only after its snapshot is prepared), then the part of the need it has not grown into; the worker still judges every action by the memory physically free, so a charge that is too low costs one momentary refusal, never an overcommit"}
       }
     },

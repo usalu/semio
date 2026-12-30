@@ -1,0 +1,40 @@
+[
+  {
+    "id": "unrelated",
+    "targets": [
+      "build-beta-react-release"
+    ],
+    "missingRequired": false,
+    "hasTargets": true
+  },
+  {
+    "id": "no-selected-variant",
+    "targets": [
+      "other"
+    ],
+    "missingRequired": false,
+    "hasTargets": false
+  },
+  {
+    "id": "requested-missing",
+    "targets": [
+      "build-alpha-react-release"
+    ],
+    "missingRequired": true,
+    "hasTargets": false
+  },
+  {
+    "id": "all-variants",
+    "targets": [
+      "build-all-playground-cdn-sites"
+    ],
+    "missingRequired": true,
+    "hasTargets": false
+  },
+  {
+    "id": "full-graph",
+    "targets": null,
+    "missingRequired": true,
+    "hasTargets": false
+  }
+]

@@ -12,13 +12,13 @@ export { UI_CHROME_APPEARANCE_STORAGE_KEY, UI_CHROME_LAYOUT_STORAGE_KEY, applyCh
 // so React cannot drift from wgpu about what width is a phone, a tablet or a desktop.
 export {
   UI_AVAILABLE_HEIGHT,
-  UI_MOBILE_MAX_WIDTH_PX,
+  UI_MOBILE_MAX_HEIGHT_PX, UI_MOBILE_MAX_WIDTH_PX,
   UI_MOBILE_MEDIA_QUERY,
   UI_TABLET_MAX_WIDTH_PX,
   UI_TABLET_MEDIA_QUERY,
   availableViewportHeightPx,
   elementsSurfaceDeviceForMatches,
-  elementsSurfaceDeviceForWidth,
+  elementsSurfaceDeviceForViewport,
   elementsSurfaceDeviceIsMobile,
   elementsSurfaceDeviceSupportsTabDrag,
 } from "@semio-tech/ui/device";

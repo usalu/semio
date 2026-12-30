@@ -32,6 +32,10 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
       const classes = [...new Set([host, ...host.querySelectorAll("[class]")].flatMap(node => [...node.classList]))];
       await page.setContent('<div class="semio-scope" dir="' + sample.direction + '" style="position:relative;width:' + sample.container[0] + 'px;height:' + sample.container[1] + 'px">' + host.outerHTML + '</div>');
       await page.addStyleTag({ content: compiler.build(classes) });
+      await page.evaluate(height => {
+        const host = document.querySelector<HTMLElement>(".semio-scope")!;
+        host.style.height = `${height + host.querySelector<HTMLElement>("[data-drawing-controls]")!.offsetHeight}px`;
+      }, sample.container[1]);
       await page.evaluate(async sources => {
         const stripRemoteFaces = (sheet: CSSStyleSheet | CSSGroupingRule) => {
           for (let index = sheet.cssRules.length - 1; index >= 0; index--) {
@@ -50,11 +54,11 @@ it("measures actual IconRenderHost frame, content and footer in Chromium", async
       const loadedFonts = await page.evaluate(() => ({ mono: document.fonts.check('10px "Share Tech Mono"'), body: document.fonts.check('11.2px "Anta"'), faces: [...document.fonts].filter(face => /Anta|Share/.test(face.family)).map(face => ({ family: face.family, status: face.status })) }));
       expect(loadedFonts.mono && loadedFonts.body, JSON.stringify(loadedFonts)).toBe(true);
       const observed = await page.locator(".semio-icon-render-host").evaluate(element => {
-        const root = element.getBoundingClientRect();
+        const root = element.querySelector("[data-drawing-viewport]")!.getBoundingClientRect();
         const box = (node: Element) => { const rect = node.getBoundingClientRect(); return [rect.x - root.x, rect.y - root.y, rect.width, rect.height]; };
         const frame = element.querySelector("[data-icon-shot-frame]")!;
         const style = getComputedStyle(frame);
-        const footer = element.children.length > 1 ? element.lastElementChild! : null;
+        const footer = element.querySelector("[data-icon-shot-footer]");
         const badge = frame.querySelector("[data-glass-chip]")!;
         const badgeStyle = getComputedStyle(badge);
         const label = badge.querySelector("span")!;

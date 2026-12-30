@@ -40,7 +40,7 @@ fn question_choices_match_shared_vectors() {
 
 #[test]
 fn every_seeded_text_follows_the_authors_language() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️seeds.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️seeds.json")).unwrap();
     for (english, german) in fixture["german"].as_object().unwrap() {
         assert_eq!(localized_seed(english, true), german.as_str().unwrap());
         assert_eq!(&localized_seed(english, false), english);

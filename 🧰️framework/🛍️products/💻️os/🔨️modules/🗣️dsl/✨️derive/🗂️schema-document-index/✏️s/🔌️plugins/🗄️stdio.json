@@ -1438,6 +1438,7 @@
     "https://json.schemas.assets.semio-tech.com/s/stdio/zip/2.0/iso21320/mutations.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🌐️iso21320/🧬️schema/🧬️mutations/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/stdio/zip/opc/archive-comment-change.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/📦️opc/🧬️schema/💬️archive-comment/🔣️.json",
     "https://schemas.semio.dev/s/stdio/jpg/baseline/conformance/facts": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧱️baseline/🧬️schema/🏅️conformance/🧮️facts/🔣️.json",
+    "https://semio-tech.com/schemas/stdio/psd/projection.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://semio.tech/ifc4x3/aggregate-kind-cases": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/⚖️validation/aggregate-kind.schema.json",
     "https://semio.tech/ifc4x3/alignment-direct.schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/📐️alignment/direct.schema.json",
     "https://semio.tech/ifc4x3/alignment-terminal.schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/👁️mvd/🧩️concepts/📐️alignment/🔣️.json",

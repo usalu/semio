@@ -1,0 +1,14 @@
+/** 📋 Adds a selectable and copyable IFC GlobalId to the inspector. */
+import assert from "node:assert/strict";
+function replace(source: string, before: string, after: string): string {
+  assert.equal(source.split(before).length, 2, before);
+  return source.replace(before, after);
+}
+export function globalIdInspectorHtml(source: string): string {
+  return replace(source, '              <label><span id="fieldlabel"></span>', '              <label><span id="global-id-label"></span> <input id="global-id-value" type="text" readonly aria-describedby="global-id-status"></label>\n              <button id="global-id-copy" type="button"></button> <span id="global-id-status" role="status" aria-live="polite"></span>\n              <label><span id="fieldlabel"></span>');
+}
+export function globalIdInspectorApp(source: string): string {
+  source = replace(source, 'function readEntity(resetField = false, preferredProperty?: string): void {', 'let globalIdGeneration = 0;\nconst globalIdValue = element<HTMLInputElement>("global-id-value");\nconst globalIdCopy = element<HTMLButtonElement>("global-id-copy");\nconst globalIdStatus = element("global-id-status");\nconst globalIdText = () => locale === "de" ? { label: "GlobalId", copy: "GlobalId kopieren", copied: "GlobalId kopiert", fallback: "Kopieren fehlgeschlagen. GlobalId ist zum manuellen Kopieren ausgewählt.", absent: "Keine gültige GlobalId" } : { label: "GlobalId", copy: "Copy GlobalId", copied: "GlobalId copied", fallback: "Copy failed. GlobalId selected for manual copying.", absent: "No valid GlobalId" };\nglobalIdCopy.onclick = async () => {\n  const value = globalIdValue.value, selected = entity.value, generation = ++globalIdGeneration;\n  if (!value) return;\n  try {\n    await navigator.clipboard.writeText(value);\n    if (generation === globalIdGeneration && entity.value === selected && globalIdValue.value === value) globalIdStatus.textContent = globalIdText().copied;\n  } catch {\n    if (generation !== globalIdGeneration || entity.value !== selected || globalIdValue.value !== value) return;\n    globalIdValue.focus(); globalIdValue.select();\n    globalIdStatus.textContent = globalIdText().fallback;\n  }\n};\n\nfunction readEntity(resetField = false, preferredProperty?: string): void {');
+  source = replace(source, '  const selected = model?.entities.get(entity.value);\n  const preferred = resetField', '  const selected = model?.entities.get(entity.value);\n  globalIdGeneration++;\n  const idText = globalIdText();\n  element("global-id-label").textContent = idText.label;\n  globalIdCopy.textContent = idText.copy;\n  globalIdValue.value = selected?.globalId ?? "";\n  globalIdValue.placeholder = idText.absent;\n  globalIdCopy.disabled = !selected?.globalId;\n  globalIdStatus.textContent = "";\n  const preferred = resetField');
+  return source;
+}

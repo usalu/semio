@@ -1,0 +1,12 @@
+# zsh cargo-discovery-types.sh   (type-check-stage.ts, no slot)
+sh requeued-52361.sh
+sh requeued-37360-own.sh
+zsh live-two.sh
+sh held-release-hub.sh
+sh healer-collect-pause-cargo.sh
+# sh paused-heal-types.sh   (type-check-stage.ts, no slot)
+sh paused-heal-cargo.sh
+sh stream-decoding-rest-own.sh
+sh stream-decoding-oracle-own.sh
+# sh stream-decoding-typecheck-own.sh   (type-check-stage.ts, no slot)
+zsh entry-guard-test.sh

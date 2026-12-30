@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "limit",
+    "cases"
+  ],
+  "properties": {
+    "limit": {
+      "const": 32767
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "character",
+          "repeat",
+          "suffix",
+          "encodedPayloadBytes",
+          "accept"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "repeat": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "suffix": {
+            "type": "string"
+          },
+          "encodedPayloadBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

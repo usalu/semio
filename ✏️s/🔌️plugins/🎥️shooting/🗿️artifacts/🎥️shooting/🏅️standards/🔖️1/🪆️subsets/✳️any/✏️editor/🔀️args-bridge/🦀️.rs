@@ -159,6 +159,8 @@ pub fn command_from_action(action: &str, args: Option<&DslValue>) -> Result<Shoo
         "clearShotSection" => ShootingCommand::ClearShotSection(decode(action, fold(args, SHOT_IDS, &[("shot_ids", DslValue::Array(Vec::new()))]))?),
         "exportActiveShotPdf" => ShootingCommand::ExportActiveShotPdf(decode(action, plain())?),
         "exportAllShotsPdf" => ShootingCommand::ExportAllShotsPdf(decode(action, plain())?),
+        "exportActiveShotDxf" => ShootingCommand::ExportActiveShotDxf(decode(action, plain())?),
+        "exportAllShotsDxf" => ShootingCommand::ExportAllShotsDxf(decode(action, plain())?),
         "copyActiveShot" => ShootingCommand::CopyActiveShot(decode(action, plain())?),
         "removeSelection" => ShootingCommand::RemoveSelection(decode(action, plain())?),
         "duplicateSelection" => ShootingCommand::DuplicateSelection(decode(action, plain())?),

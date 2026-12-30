@@ -1,0 +1,9 @@
+# Worksheet append native integration review
+
+The registered retained worksheet-append law exercises source preflight, each of the four projections and preflight retirement using NativeDecodeControl and Bank. It does not exercise WorksheetAppendPartLayoutPreflight or admit_inserted_part_into, nor does it test pending original-effect recovery or admission closure.
+
+The established adjacent retained test Driver uses a persistent NativeReceivingEffect plus OriginalEffectAuthority and receive_original_effect, dispatching through OriginalEffectProducer::drive and checking both the pending frame and producer at finish. This is the existing original-bound pattern for an admission law: quote inserted_part_admission_quote, invoke admit_inserted_part_into through a producer using its provided OriginalEffectReply, verify the admitted borrow points to the exact candidate part, then fund close_bound_into until the admission is empty before closing FixtureSource. Test a restricted grant and resumed/foreign source as well as a fully funded turn. A direct receive_effect closure like append_effect can test synchronous progress and work but cannot verify OriginalEffectProducer recovery or the admission reply lifecycle.
+
+The layout scan checks counts and path/content type bytes, not XML document contents or OPC identity; its certificate is a layout fact, not proof that Post is an authentic clone. It needs a separately authenticated Post provenance before mutation publication. The original observation that certificate coordinates were public was corrected concurrently: they are now private with getters.
+
+The part admission combines lane and admission copied-byte demands and maximum depth, then combines their work; the admission implementation records its own internal errors in its reply. No definite lost-progress error was established from the outer Result. Native compiled execution was not run in this review.

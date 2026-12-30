@@ -1,4 +1,5 @@
 #!/bin/sh
+export SEMIO_LAND_REMOTE=never SEMIO_LAND_RUST_REMOTE=never SEMIO_REPO_CHANGES=off
 export SEMIO_REPO_SELF_REINSTALL=off
 # 🧪️ Tests of ~/.local/share/semio/overlay-collector-stage (after b7-2-source-stage) in one run; start it through hub-slot.py from the repository root.
 # 🔴️ First, once: the red check. overlay-collector-red holds only the orphan test with its new cases over the live sources, so

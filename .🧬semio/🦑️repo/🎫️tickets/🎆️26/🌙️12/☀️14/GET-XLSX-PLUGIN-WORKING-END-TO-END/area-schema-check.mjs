@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import Ajv2020 from 'ajv/dist/2020.js';
+const base = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/👁️viewer';
+const fixture = JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/area-chart.json`, 'utf8'));
+const schema = JSON.parse(readFileSync(`${base}/🎭️modes/👁️view/🪟️windows/🪟️main/area-chart.schema.json`, 'utf8'));
+const validate = new Ajv2020().compile(schema);
+assert(validate(fixture.chart));
+for (const values of [[], [1], Array(17).fill(1), [1e101, 2]]) assert(!validate({ ...fixture.chart, values }));
+console.log('Area chart fixture and rejected inputs validated by Ajv');

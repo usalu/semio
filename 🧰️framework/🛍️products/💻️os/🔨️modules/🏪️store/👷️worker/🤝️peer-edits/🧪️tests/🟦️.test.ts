@@ -42,9 +42,10 @@ test("releases local custody once, using only identified stored mutations", () =
   const state = { peerEdits: new Set<string>(), pendingMutations: envelopes([...fixture.local, ...fixture.unsaved]), followedPeer: true, follows: () => false };
   const settled: string[] = [];
   for (const ids of fixture.acknowledgements) {
-    const covered = releaseStoredPeerEdits(state, ids);
-    settled.push(...covered.map(row => row.id));
-    state.pendingMutations = state.pendingMutations.filter(row => !covered.includes(row));
+    releaseStoredPeerEdits(state, ids, covered => {
+      settled.push(...covered.map(row => row.id));
+      state.pendingMutations = state.pendingMutations.filter(row => !covered.includes(row));
+    });
     if (ids === null || ids.some(id => typeof id !== "string")) expect(settled).toEqual([]);
   }
   expect(settled).toEqual(fixture.settled);

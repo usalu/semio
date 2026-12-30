@@ -108,3 +108,28 @@ fn shooting_layer_mappings_are_added_edited_and_removed_as_the_json_oracle_lists
         assert_eq!(json["shots"][0]["drawing"]["layerMappings"], vector["expected"], "{field}={value}");
     }
 }
+
+#[test]
+fn shooting_sheet_sizes_and_shown_numbers_match_the_json_oracle() {
+    let cases: serde_json::Value = serde_json::from_str(fixture_text!("../../🧪️tests/🧫️fixtures/🧫️shot-commands/🔣️.json")).expect("neutral shot command cases");
+    let number = |value: &serde_json::Value| u32::try_from(value.as_u64().expect("number")).expect("pixels");
+    let base = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot().shots[0].clone();
+    for row in cases["sheetSizes"]["choose"].as_array().expect("choices") {
+        let shot = ShootingShot { resolution: row["resolution"].as_f64(), ..base.clone() };
+        let sheet = row["sheet"].as_str().expect("sheet");
+        let mutations = sheet_mutations(&shot, "sheetSize", sheet).expect("sheet field").expect("known sheet");
+        assert!(matches!(mutations.as_slice(), [ShootingMutation::ChangeShotWidth(width), ShootingMutation::ChangeShotHeight(height)] if width.new_width == number(&row["width"]) && height.new_height == number(&row["height"])), "{row}");
+    }
+    for row in cases["sheetSizes"]["match"].as_array().expect("matches") {
+        let shot = ShootingShot { width: number(&row["width"]), height: number(&row["height"]), resolution: row["resolution"].as_f64(), ..base.clone() };
+        assert_eq!(crate::editor::shooting::ui_helpers_and_io::sheet_of(&shot), row["sheet"].as_str().expect("sheet"), "{row}");
+    }
+    for row in cases["sheetSizes"]["refused"].as_array().expect("refusals") {
+        let shot = ShootingShot { resolution: row["resolution"].as_f64(), ..base.clone() };
+        assert!(sheet_mutations(&shot, "sheetSize", row["sheet"].as_str().expect("sheet")).expect("sheet field").is_err(), "{row}");
+    }
+    assert!(sheet_mutations(&base, "sheetSize", "custom").expect("sheet field").expect("no paper size").is_empty());
+    for row in cases["shownNumbers"].as_array().expect("numbers") {
+        assert_eq!(crate::editor::shooting::ui_helpers_and_io::rounded_text(row["value"].as_f64().expect("value")), row["shown"].as_str().expect("shown"));
+    }
+}

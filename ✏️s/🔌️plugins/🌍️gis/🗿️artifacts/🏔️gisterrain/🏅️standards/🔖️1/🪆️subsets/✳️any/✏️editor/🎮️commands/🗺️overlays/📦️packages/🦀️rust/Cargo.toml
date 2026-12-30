@@ -17,6 +17,7 @@ path = "🦀️.rs"
 
 [dependencies]
 semio-framework = { workspace = true }
+semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
 semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
 semio-framework-pack-json = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-surface = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust" }

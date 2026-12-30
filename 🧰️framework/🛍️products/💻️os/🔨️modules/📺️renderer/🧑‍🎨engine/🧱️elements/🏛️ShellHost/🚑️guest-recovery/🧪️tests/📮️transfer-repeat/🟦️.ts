@@ -19,7 +19,7 @@ test("📮️ a refused or lost save repeats with the full content", () => {
   save(message);
   expect(posted[0]!.byteLength).toBe(0);
   expect(message).toEqual(whole);
-  unwritten.status(1);
+  unwritten.written(["another"]);
   save(message);
   for (const edit of unwritten.messages()) save(edit);
   expect(arrived.length).toBe(3);

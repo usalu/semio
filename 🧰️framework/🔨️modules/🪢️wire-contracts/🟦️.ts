@@ -103,6 +103,7 @@ export type AppCommandValue =
   | { readonly ReadDocument: { readonly seq: number } }
   | { readonly LoadDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
   | { readonly MergeDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
+  | { readonly InspectDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
   | { readonly CopyDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
   | { readonly ReadDocumentArchive: { readonly seq: number } }
   | { readonly PollDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }

@@ -1,0 +1,189 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/✏️editor-and-member-subjects/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/✏️editor-and-member-subjects/🦀️.rs
+@@ -21,6 +21,8 @@
+     pub value: DslValue,
+     pub outcome: Vec<protocol::MutationMessage>,
+     pub refused: Option<(String, String)>,
++    /// 🗣️ Which of the panel's words says why `refused` was refused: `value`, `item`, `rule`, `result` or `unavailable`.
++    pub refused_as: &'static str,
+ }
+ 
+ impl TimeTravelEditor {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🗄️store-state/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🗄️store-state/🦀️.rs
+@@ -602,6 +602,7 @@
+             value,
+             outcome: Vec::new(),
+             refused: None,
++            refused_as: "value",
+         };
+         self.staged_fallback=Some(kind.descriptor().semantic_kind);let previous=std::mem::replace(&mut self.staged,owned_kind);
+         self.discard(previous);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/✍️draft-inputs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/✍️draft-inputs/🦀️.rs
+@@ -29,12 +29,14 @@
+         };
+         if let Some(reason) = unavailable {
+             editor.refused = Some((path.unwrap_or_default().to_string(), reason));
++            editor.refused_as = "unavailable";
+             self.time_travel.ui_dirty = true;
+             return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::SchemaUnavailable));
+         }
+         let Some(path) = path else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
+-        let refuse = |editor: &mut TimeTravelEditor, at: &str, reason: String| {
++        let refuse = |editor: &mut TimeTravelEditor, at: &str, refused_as: &'static str, reason: String| {
+             editor.refused = Some((at.to_string(), reason));
++            editor.refused_as = refused_as;
+             TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::InvalidInput)
+         };
+         let (at, mut candidate) = match edit {
+@@ -54,7 +56,7 @@
+                             None => (!element).then(|| time_travel_default_value(&item_input.schema)),
+                         };
+                         let Some(item) = item else {
+-                            let outcome = refuse(editor, list, format!("{list} does not take this item"));
++                            let outcome = refuse(editor, list, "item", format!("{list} does not take this item"));
+                             self.time_travel.ui_dirty = true;
+                             return Ok(outcome);
+                         };
+@@ -71,7 +73,7 @@
+             None => {
+                 let Some((input, element)) = time_travel_input_at(&editor.inputs, &editor.value, path) else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
+                 let Some(coerced) = value.as_ref().and_then(|value| time_travel_coerce(&input, element, value)).and_then(|coerced| time_travel_keep_kind(&input, time_travel_pointer_get(&editor.value, path), coerced)) else {
+-                    let outcome = refuse(editor, path, format!("{path} does not take this value"));
++                    let outcome = refuse(editor, path, "value", format!("{path} does not take this value"));
+                     self.time_travel.ui_dirty = true;
+                     return Ok(outcome);
+                 };
+@@ -108,6 +110,7 @@
+         let verdict = mutation_input_instance(schema, &registered_input_schema_document, &candidate)
+             .map_err(|error| error.to_string())
+             .and_then(|instance| editor.validator.as_ref().map_err(String::clone).and_then(|validator| validator.validate_json(&time_travel_json(&instance)).map(|_| ()).map_err(|error| error.to_string())));
++        let refused_as = if verdict.is_err() { "rule" } else { "result" };
+         let rebuilt = match verdict {
+             Ok(()) => match self.time_travel_run(TimeTravelStoreCommand::Rebuild(candidate.clone()),None).await? {
+                 TimeTravelStoreOutput::Rebuilt(rebuilt) => rebuilt,
+@@ -119,7 +122,7 @@
+             Ok(replacement) => replacement,
+             Err(reason) => {
+                 let Some(editor) = self.time_travel.editor.as_mut() else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::EditorClosed)) };
+-                let outcome = refuse(editor, at, reason);
++                let outcome = refuse(editor, at, refused_as, reason);
+                 self.time_travel.ui_dirty = true;
+                 return Ok(outcome);
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📒️time-travel-ledger/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📒️time-travel-ledger/🦀️.rs
+@@ -579,7 +579,7 @@
+             inputs_refused: editor.inputs_refused.as_ref().map(|error| error.detail.clone()),
+             withdrawn: session.pending.as_ref().is_some_and(|pending| pending.replacement == protocol::InputReplacement::Withdrawn),
+             outcome: editor.outcome.clone(),
+-            refused: editor.refused.clone(),
++            refused: editor.refused.as_ref().map(|(path, _)| (path.clone(), editor.refused_as.to_string())),
+             changed: session.pending.as_ref().is_some_and(|pending| !session.unchanged(pending)),
+             reference_labels: BTreeMap::new(),
+         });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🖼️sections/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🖼️sections/🦀️.rs
+@@ -94,6 +94,23 @@
+     Ok(UiValue::Map(args.finish()))
+ }
+ 
++/// 🚫️ Why a history-edit input was not taken, in the reader's language. The code says which rule refused it; the technical
++/// reason stays on the editor for diagnostics and is never shown.
++pub fn time_travel_refusal_text(code: &str, locale: Locale) -> &'static str {
++    match (locale, code) {
++        (Locale::En, "item") => "This entry cannot be added or removed here.",
++        (Locale::De, "item") => "Dieser Eintrag lässt sich hier weder hinzufügen noch entfernen.",
++        (Locale::En, "rule") => "This value is outside what the field allows, for example its range or length. The previous value is kept.",
++        (Locale::De, "rule") => "Dieser Wert liegt außerhalb dessen, was das Feld erlaubt, etwa Bereich oder Länge. Der bisherige Wert bleibt.",
++        (Locale::En, "result") => "With this change the step would no longer be valid. The previous value is kept.",
++        (Locale::De, "result") => "Mit dieser Änderung wäre der Schritt nicht mehr gültig. Der bisherige Wert bleibt.",
++        (Locale::En, "unavailable") => "This step cannot be edited here.",
++        (Locale::De, "unavailable") => "Dieser Schritt lässt sich hier nicht bearbeiten.",
++        (Locale::En, _) => "This field does not accept that value. The previous value is kept.",
++        (Locale::De, _) => "Dieses Feld nimmt diesen Wert nicht an. Der bisherige Wert bleibt.",
++    }
++}
++
+ /// 🧮️ Why a list edit is disabled, localized: "Maximum 8 items" (`maxItems` reached), "Minimum 1 item" (`minItems` left).
+ #[doc(hidden)]
+ pub fn time_travel_item_limit_text(limit: u32, max: bool, locale: Locale) -> String {
+@@ -318,7 +335,7 @@
+         .map_err(|_| error("time-travel-panel.editor-target"))?;
+     rows.try_push(head).map_err(|_| error("time-travel-panel.editor-rows"))?;
+     let uneditable = (!editor.editable).then(|| TimeTravelLabel::RefusalNotEditable.localized(LocalizedLabel::native).resolve(Terminology::Native, locale).to_string());
+-    if let Some(reason) = uneditable.as_deref().or(editor.inputs_refused.as_deref()) {
++    if let Some(reason) = uneditable.as_deref().or(editor.inputs_refused.as_ref().map(|_| time_travel_refusal_text("unavailable", locale))) {
+         let node = tree_item(Label(UiText::clipped(HistoryPanelText::NoInputs.text(locale))))
+             .description(UiText::clipped(reason))
+             .tone(Tone::Warning)
+@@ -427,7 +444,7 @@
+     let label = row.label.resolve(Terminology::Native, locale);
+     let id = format!("framework.history.editor.input{}", pointer.replace('/', "."));
+     let cleared = arg.nullable && value.is_null();
+-    let refused = editor.refused.as_ref().filter(|(path, _)| path == pointer).map(|(_, reason)| reason.as_str());
++    let refused = editor.refused.as_ref().filter(|(path, _)| path == pointer).map(|(_, code)| time_travel_refusal_text(code, locale));
+     let described = |item: TreeItemBuilder, shown_unit: Option<String>| {
+         if let Some(reason) = refused {
+             return item.description(UiText::clipped(reason)).tone(Tone::Danger);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️time-travel-part-2/🎨️references-colours-nullable-and-replay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️time-travel-part-2/🎨️references-colours-nullable-and-replay/🦀️.rs
+@@ -175,6 +175,7 @@
+     assert_eq!(rejected(&refused), Some(text(&refusals["schemaUnavailable"])), "no validator, no draft");
+     let editor = app.time_travel.editor().expect("the draft editor");
+     assert!(editor.refused.as_ref().is_some_and(|(path, reason)| path == "/value" && reason.contains("unresolved $ref")), "the editor names why: {:?}", editor.refused);
++    assert_eq!(editor.refused_as, "unavailable", "the person is told the step cannot be edited, not the validator's words");
+     assert_eq!((&editor.value, app.time_travel.session().generation, app.time_travel.session().pending.as_ref().map(|pending| app.time_travel.session().unchanged(pending))), (&before, generation, Some(true)), "the draft and session are untouched");
+     verb(&mut app, &fixture, "historyEditExit", Vec::new(), mounted_policy, &mut identity,cx).await;
+     pump_until(&mut app, "retirement settles", |app| !app.time_travel.has_pending_work(), mounted_policy, &mut identity,cx).await;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️time-travel-part-2/🔢️input-shapes-lists-unions-and-sources/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️time-travel-part-2/🔢️input-shapes-lists-unions-and-sources/🦀️.rs
+@@ -264,3 +264,14 @@
+     assert_eq!(kept(DslValue::Bool(false), "yes"), None);
+     assert_eq!(kept(DslValue::String("a".into()), "5"), Some(DslValue::String("5".into())));
+ }
++
++/// 🚫️ Every refusal code of a drafted input reads as a plain sentence in English and in German, as the fixture states it.
++#[test]
++fn every_refused_input_reads_in_english_and_german() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚫️history-input-refusals.json")).expect("refusal fixture");
++    for row in law["refusals"].as_array().expect("rows") {
++        let code = row["code"].as_str().expect("code");
++        assert_eq!(time_travel::time_travel_refusal_text(code, Locale::En), row["en"].as_str().expect("en"));
++        assert_eq!(time_travel::time_travel_refusal_text(code, Locale::De), row["de"].as_str().expect("de"));
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🚫️history-input-refusals.json
+@@ -0,0 +1,29 @@
++{
++  "refusals": [
++    {
++      "code": "value",
++      "en": "This field does not accept that value. The previous value is kept.",
++      "de": "Dieses Feld nimmt diesen Wert nicht an. Der bisherige Wert bleibt."
++    },
++    {
++      "code": "item",
++      "en": "This entry cannot be added or removed here.",
++      "de": "Dieser Eintrag lässt sich hier weder hinzufügen noch entfernen."
++    },
++    {
++      "code": "rule",
++      "en": "This value is outside what the field allows, for example its range or length. The previous value is kept.",
++      "de": "Dieser Wert liegt außerhalb dessen, was das Feld erlaubt, etwa Bereich oder Länge. Der bisherige Wert bleibt."
++    },
++    {
++      "code": "result",
++      "en": "With this change the step would no longer be valid. The previous value is kept.",
++      "de": "Mit dieser Änderung wäre der Schritt nicht mehr gültig. Der bisherige Wert bleibt."
++    },
++    {
++      "code": "unavailable",
++      "en": "This step cannot be edited here.",
++      "de": "Dieser Schritt lässt sich hier nicht bearbeiten."
++    }
++  ]
++}
+\ No newline at end of file

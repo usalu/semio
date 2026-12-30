@@ -4,7 +4,8 @@ import {join,posix,resolve} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {rustOwnerOfPathV1,rustOwnersV1,rustReadCratesV1,rustReadManifestV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
+import {rustFindManifestStepsV1,rustOwnerOfPathV1,rustOwnersV1,rustReadCrateStepsV1,rustReadCratesV1,rustReadManifestV1,type RustCrateRowV1} from "./🧭️ownership/🟦️.ts";
+import {drainYieldingV1} from "../⏯️steps/🟦️.ts";
 import {rustLockSelectionV1,rustWorkspaceSelectionV1} from "./🔒️lock/🟦️.ts";
 import {rustManifestObservableV1} from "./📜️manifest/🟦️.ts";
 import {rustFamilyArgumentsV1,rustFamilyGroupsV1,rustFamilyPassesV1,type RustFamilyPassV1} from "./🌗️families/🟦️.ts";
@@ -64,17 +65,25 @@ export function rustGraphOfIndexV1(index:RustIndexV1):RustGraphV1{
 }
 
 /** 🔂️ What one round of a landing shares: the manifest list per tree, the reader and the progress of a graph read. */
-export type RustGraphRoundV1=Readonly<{manifests?:ReadonlyMap<string,readonly string[]>;read?:typeof rustReadCratesV1;tick?:(done:number,total:number)=>void}>;
+export type RustGraphRoundV1=Readonly<{graphs?:ReadonlyMap<string,RustGraphV1>;manifests?:ReadonlyMap<string,readonly string[]>;read?:typeof rustReadCratesV1;tick?:(done:number,total:number)=>void}>;
 const round=new AsyncLocalStorage<RustGraphRoundV1&Readonly<{graphs:Map<string,RustGraphV1>}>>();
 /** 🔂️ Runs one round: inside it each tree's graph is read once and handed to every later asker; the next round reads again, so no graph outlives the manifests it was read from. `manifests` is keyed by resolved tree path. */
-export const rustGraphRoundV1=<Value>(input:RustGraphRoundV1,work:()=>Value):Value=>round.run({...input,graphs:new Map()},work);
+export const rustGraphRoundV1=<Value>(input:RustGraphRoundV1,work:()=>Value):Value=>round.run({...input,graphs:new Map(input.graphs)},work);
+
+const graphOfCratesV1=(crates:ReadonlyMap<string,RustCrateRowV1>):RustGraphV1=>rustGraphOfIndexV1({byDirectory:new Map([...crates].map(([directory,row])=>[directory,row.name] as const)),dependencies:new Map([...crates.values()].map(row=>[row.name,row.needs] as const)),workspaces:new Map([...crates.values()].map(row=>[row.name,row.workspace] as const)),owners:rustOwnersV1(crates)});
+
+/** 🫁️ The graph of {@link rustGraphV1} read in steps that let the event loop run, for a round that hands it to every later asker. */
+export async function rustGraphYieldingV1(root:string,input:Readonly<{manifests?:readonly string[];tick?:(done:number,total:number)=>void;signal?:AbortSignal}>={}):Promise<RustGraphV1>{
+ const manifests=input.manifests??await drainYieldingV1(rustFindManifestStepsV1(root,rules),input.signal);
+ return graphOfCratesV1(await drainYieldingV1(rustReadCrateStepsV1(root,rules,manifests,input.tick),input.signal) as ReadonlyMap<string,RustCrateRowV1>);
+}
 
 /** 🗺️ The graph of the crates below the policy roots of a checkout: manifests read as TOML, each crate linked to its Cargo workspace and to the sources mounted for it from outside its directory. */
 export function rustGraphV1(root:string):RustGraphV1{
  const held=round.getStore(),key=resolve(root),known=held?.graphs.get(key);
  if(known!==undefined)return known;
  const crates=(held?.read??rustReadCratesV1)(root,rules,held?.manifests?.get(key),held?.tick) as ReadonlyMap<string,RustCrateRowV1>;
- const graph=rustGraphOfIndexV1({byDirectory:new Map([...crates].map(([directory,row])=>[directory,row.name] as const)),dependencies:new Map([...crates.values()].map(row=>[row.name,row.needs] as const)),workspaces:new Map([...crates.values()].map(row=>[row.name,row.workspace] as const)),owners:rustOwnersV1(crates)});
+ const graph=graphOfCratesV1(crates);
  held?.graphs.set(key,graph);
  return graph;
 }

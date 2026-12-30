@@ -427,7 +427,7 @@ const Panel: React.FC<PanelProps> = ({
   }, [dismissible, holdsInput, onVisibleChange, panelShellRoot]);
 
   const close = reactHostPort.useCallback(() => onVisibleChange?.(false), [onVisibleChange]);
-  const onPanelKeyDown = usePanelKeyboardOpenV1({ root: panelShellRoot, anchor, visible, tabId: resolvedPath[0], body: panelContentRef, onClose: onVisibleChange === undefined ? undefined : close });
+  usePanelKeyboardOpenV1({ root: panelShellRoot, anchor, visible, tabId: resolvedPath[0], body: panelContentRef, onClose: onVisibleChange === undefined ? undefined : close });
 
   const stripOnly = isChromeHosted && transient && !activeTabTrees?.length;
   const openInChrome = isChromeHosted && visible;
@@ -473,7 +473,6 @@ const Panel: React.FC<PanelProps> = ({
         data-panel-visible={visible ? "true" : "false"}
         data-panel-chrome-hosted={isChromeHosted ? "true" : undefined}
         data-active-tab-id={activeNode?.id}
-        onKeyDown={onPanelKeyDown}
         onClickCapture={visible ? undefined : (event) => notePanelKeyboardOpenV1(event, panelShellRoot ?? document, anchor)}
         id={visible && activeNode ? `framework.panelTab.${activeNode.id}` : undefined}
         dir={flow.inline === "rtl" ? "rtl" : undefined}
@@ -515,7 +514,7 @@ const Panel: React.FC<PanelProps> = ({
               level="panel"
               capDock={isBottom ? "bottom" : "top"}
               stackSlot="window-chrome-stack"
-              titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} maxRows={1} panelOpen={visible} />}
+              titleChips={<PanelTabBar anchor={anchor} activePath={resolvedPath} onActivePathChange={handlePathChange} tabs={tabs} variant="panel" direction={flow.block} maxRows={1} panelOpen={visible} showActiveColor={visible} />}
             />
           )}
         </FlowProvider>

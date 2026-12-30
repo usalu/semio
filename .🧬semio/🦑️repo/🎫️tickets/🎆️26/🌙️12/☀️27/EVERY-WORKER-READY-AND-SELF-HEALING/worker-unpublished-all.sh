@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export SEMIO_REPO_SELF_REINSTALL=off
 # Second pass by checksum, one machine after another. First the machines of the publish trial (g1-m22, g1-m11, g1-m07, g1-m21, g1-m15: every file of another size or only there), then the rest of g1-m08 and the machines not yet saved, with a sample of the same-size files. g1-m06, g1-m02, g1-m18 and g1-m01 are done. Stop: a STOP file in the destination of the machine.
 set -u
 T="$(cd "$(dirname "$0")" && pwd)"; S="$HOME/.local/share/semio"; R='🧰️framework/🛍️products/🦑️repo'

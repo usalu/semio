@@ -1,8 +1,10 @@
 /** 🧪️ A saved document gets a small picture: bounded, one at a time, once per revision, cancellable. */
 import { describe, expect, it, vi } from "vitest";
 import { PNG } from "pngjs";
+import { SemioFaultError } from "@semio-tech/framework";
 import { createThumbnailKeeperV1, pictureOutputV1, THUMBNAIL_POLICY_V1, thumbnailV1, type PicturePainterV1, type ThumbnailPortsV1 } from "../../../🖼️thumbnail/🟦️.ts";
 import { paintPictureV1 } from "../../../🖼️thumbnail/🎨️paint/🟦️.ts";
+import { offerDrawnPictureV1 } from "../../../../🖼️IconRenderHost/🖨️drawn-picture/🟦️.ts";
 import { createDocumentPictureTrackerV1 } from "../../../🖼️thumbnail/🌐️browser/🟦️.ts";
 import fixtures from "../../🧫️fixtures/🖼️thumbnail/🔣️.json" with { type: "json" };
 
@@ -30,6 +32,38 @@ describe("browser thumbnail tracking", () => {
       expect(openStore).toHaveBeenCalledTimes(1);
       expect(savedSnapshot).toHaveBeenCalledTimes(1);
     }
+  });
+});
+
+describe("a document that is left", () => {
+  it("keeps the picture it had drawn, before the keeper's own turn came", async () => {
+    const head = { revision: 3 }, kept = new Uint8Array(8);
+    const store = { savedSnapshot: vi.fn(async () => ({ head })), setThumbnailForHead: vi.fn(async () => true), subscribe: vi.fn() };
+    const paint = vi.fn<PicturePainterV1>(async () => kept);
+    const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "house" }), captureRevision: vi.fn() }, async () => store as never, paint);
+    const app = { id: "editor", io: { ports: fixtures.ports.find(row => row.output !== null)!.ports } } as never, handle = { exportAppMedia: vi.fn() } as never;
+    const withdraw = offerDrawnPictureV1("7", "icon", `data:image/svg+xml,${encodeURIComponent(fixtures.pictures[0]!.svg!)}`);
+    track("house", { instanceId: 7, app, handle });
+    track("empty", { instanceId: 8, app, handle });
+    withdraw();
+    await vi.waitFor(() => expect(store.setThumbnailForHead).toHaveBeenCalledWith("house", head, kept));
+    expect(store.setThumbnailForHead).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("refused picture export", () => {
+  it.each(fixtures.exportFailures)("$name", async ({ refusal, exports, reports }) => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const failure = refusal ? new SemioFaultError(refusal as never) : new Error("channel closed");
+    const exportAppMedia = vi.fn(async () => { throw failure; });
+    const store = { savedSnapshot: vi.fn(async () => ({ head: { revision: 1 } })), setThumbnailForHead: vi.fn(), subscribe: vi.fn() };
+    const track = createDocumentPictureTrackerV1({ snapshot: () => ({ activeId: "workbook" }), captureRevision: vi.fn(async () => () => true) }, async () => store as never);
+    track("workbook", { instanceId: 7, app: { id: "editor", io: { ports: fixtures.ports.find(row => row.output !== null)!.ports } } as never, handle: { exportAppMedia } as never });
+    await vi.advanceTimersByTimeAsync((THUMBNAIL_POLICY_V1.settleMilliseconds + THUMBNAIL_POLICY_V1.idleTimeoutMilliseconds) * (THUMBNAIL_POLICY_V1.attempts + 1));
+    expect([exportAppMedia.mock.calls.length, warn.mock.calls.length, store.setThumbnailForHead.mock.calls.length]).toEqual([exports, reports, 0]);
+    warn.mockRestore();
+    vi.useRealTimers();
   });
 });
 

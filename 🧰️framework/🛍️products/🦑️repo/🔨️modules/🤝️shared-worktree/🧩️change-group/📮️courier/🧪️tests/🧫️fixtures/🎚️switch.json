@@ -1,0 +1,50 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "off",
+   "source": "{\"mode\":\"off\"}",
+   "mode": "off"
+  },
+  {
+   "name": "observe",
+   "source": "{\"mode\":\"observe\"}",
+   "mode": "observe"
+  },
+  {
+   "name": "take",
+   "source": "{\"mode\":\"take\",\"maximumGroupFiles\":2}",
+   "mode": "take"
+  },
+  {
+   "name": "an unknown mode",
+   "source": "{\"mode\":\"on\"}",
+   "mode": "off"
+  },
+  {
+   "name": "no mode",
+   "source": "{}",
+   "mode": "off"
+  },
+  {
+   "name": "not JSON",
+   "source": "{",
+   "mode": "off"
+  },
+  {
+   "name": "not an object",
+   "source": "null",
+   "mode": "off"
+  },
+  {
+   "name": "an array",
+   "source": "[1]",
+   "mode": "off"
+  },
+  {
+   "name": "no file",
+   "source": null,
+   "mode": "off"
+  }
+ ]
+}

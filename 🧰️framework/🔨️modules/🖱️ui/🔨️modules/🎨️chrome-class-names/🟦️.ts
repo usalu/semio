@@ -119,6 +119,10 @@ export const windowMeasuresBodyClass = "ui-scrollbar-hidden flex min-h-0 min-w-0
 /** 🗜️ A top bar control below 1280 px shows its icon only; its label stays its accessible name. */
 export const navbarIconLabelsClassName = "max-xl:[&_[data-slot=inline-label]]:sr-only max-xl:[&_[data-slot=control-hotkey]]:hidden";
 
+/** 🤏️ The centered top bar cluster gives way instead of scrolling out of sight between the parked panel tabs: hotkey hints
+ * leave below the wide breakpoint, then the app name and the picker truncate while the switches keep their size. */
+export const navbarCenteredClusterClassName = "min-w-0 max-xl:[&_[data-slot=control-hotkey]]:hidden [&>*]:min-w-0 [&>[data-slot=button-group]]:shrink-0 [&_[data-slot=select-trigger]]:min-w-0";
+
 /** 👆️ An icon-only top bar button keeps a touch-sized width. */
 export const navbarIconButtonsClassName = "max-xl:[&_button]:min-w-[2.75rem]";
 

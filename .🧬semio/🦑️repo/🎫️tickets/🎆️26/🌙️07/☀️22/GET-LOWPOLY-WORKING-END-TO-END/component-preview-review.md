@@ -1,0 +1,4 @@
+# Component preview review
+
+- `🧱️instance-layers/🧬️component-preview/🟦️.ts:68–71` converts a world rotation through only `root.quaternion`, ignoring parent rotations and nonuniform scale. World-space rotation must instead apply the world matrix to each point, rotate around the world pivot, then apply its inverse; this also handles mirrored and nonuniformly scaled roots without the determinant heuristic. Apply the same world-space method to scale at lines 72 and 107 if the gesture scale is world-aligned.
+- `🧱️instance-layers/🟦️.tsx:591–595` closes the held preview one animation frame after the callback promise settles, even if the authoritative mesh record has not arrived. If dispatch resolves before the guest update, the preview snaps back to old geometry. Keep holding until the record changes (already detected at lines 473–476), with explicit cancellation/failure cleanup rather than unconditional next-frame disposal.

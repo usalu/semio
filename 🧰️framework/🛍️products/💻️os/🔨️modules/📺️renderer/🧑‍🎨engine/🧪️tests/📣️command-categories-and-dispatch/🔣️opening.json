@@ -1,0 +1,5 @@
+[
+  { "reason": "Opening…", "disabled": true },
+  { "reason": "Wird geöffnet…", "disabled": true },
+  { "reason": null, "disabled": false }
+]

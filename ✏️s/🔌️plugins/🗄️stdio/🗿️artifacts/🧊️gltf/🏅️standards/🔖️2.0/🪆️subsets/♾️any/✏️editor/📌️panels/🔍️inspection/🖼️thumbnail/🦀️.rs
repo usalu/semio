@@ -61,6 +61,10 @@ fn scaled(bytes: &[u8]) -> Option<Arc<str>> {
 
 /// 🖼️ The thumbnail source of encoded picture bytes.
 pub fn of_bytes(bytes: &[u8], mime: &str) -> Option<String> {
+    if bytes.starts_with(b"\xabKTX 20") {
+        let png = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::ktx2_preview_png(bytes).ok()?;
+        return of_bytes(&png, "image/png");
+    }
     if bytes.len() <= PASSED_BYTES {
         return Some(data_uri(mime, bytes));
     }

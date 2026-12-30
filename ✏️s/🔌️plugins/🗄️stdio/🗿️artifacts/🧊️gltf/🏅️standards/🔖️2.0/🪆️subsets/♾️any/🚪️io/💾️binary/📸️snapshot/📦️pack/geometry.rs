@@ -106,6 +106,7 @@ impl semio_framework_dsl_record::DslReceivingField for Form {
 }
 #[derive(RetireOwned, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving)]
 struct Buffer {
+    #[dsl(base64)]
     bytes: Vec<u8>,
 }
 #[derive(RetireOwned, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving)]

@@ -1,0 +1,7 @@
+# WGPU input picker ownership and reserved staging acknowledgement
+
+The picker resolves the embedded target and scoped window before opening, captures the actual plugin/instance owner, and carries that owner through native and browser completion. Nested target metadata is retained; an explicit outer window takes precedence. Empty target controller/action is refused. Browser gesture parking retains the owner with the pending action. Icon picking remains separately marked.
+
+The bounded exact-source Rust harness `input-picker-owner-check.ts` passed (run 20261227T161317936Z-17834-w7icyp); it checks the actual extracted picker functions, neutral fixture and independent SQLite/base64 byte length. Source unit coverage also specifies nested metadata and empty address. Full native crate compilation was not run under current admission pressure.
+
+The reserved begin/cancel staging actions are declared app actions, not normalized migrated jobs. The guest inline handler installs or cancels the reservation before its correlated invocation reply. On browser WGPU, AppChannelClient command delegates through InteractionCommands to ReplyLedger.send; enqueue parks a promise until the matching sequence reply. The bridge awaits and decodes that reply. The native bridge likewise waits for correlated invocation. This proves the inline reserved action acknowledgement boundary, not completion of general migrated jobs, which may return a queued operation.

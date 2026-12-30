@@ -1,0 +1,51 @@
+[
+  {
+    "name": "owned predecessor replaces exact registered entry",
+    "prior": "before",
+    "explicit": "owned",
+    "racing": null,
+    "accepted": true
+  },
+  {
+    "name": "explicit absence accepts an unregistered member",
+    "prior": null,
+    "explicit": "absent",
+    "racing": null,
+    "accepted": true
+  },
+  {
+    "name": "explicit absence refuses a registered member",
+    "prior": "foreign",
+    "explicit": "absent",
+    "racing": null,
+    "accepted": false
+  },
+  {
+    "name": "explicit absence rejects a later registration",
+    "prior": null,
+    "explicit": "absent",
+    "racing": "foreign",
+    "accepted": false
+  },
+  {
+    "name": "owned predecessor rejects later registration",
+    "prior": "before",
+    "explicit": "owned",
+    "racing": "foreign",
+    "accepted": false
+  },
+  {
+    "name": "ordinary publication may snapshot the current entry",
+    "prior": "before",
+    "explicit": "snapshot",
+    "racing": null,
+    "accepted": true
+  },
+  {
+    "name": "ordinary publication still rejects a changed snapshot",
+    "prior": "before",
+    "explicit": "snapshot",
+    "racing": "foreign",
+    "accepted": false
+  }
+]

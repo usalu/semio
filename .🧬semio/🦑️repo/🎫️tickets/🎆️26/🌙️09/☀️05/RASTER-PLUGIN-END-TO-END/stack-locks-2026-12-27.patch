@@ -1,0 +1,61 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🏭️bridge/Cargo.lock
+@@ -1948,6 +1948,18 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-pixels-layer-style"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-dsl-record",
++ "semio-framework-dsl-record-derive",
++ "semio-framework-pack-json",
++ "semio-framework-value",
++ "semio-framework-value-native-owned",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-framework-pixels-png"
+ version = "0.1.0"
+ dependencies = [
+@@ -8390,6 +8402,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-layer-style",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -75134,6 +75134,7 @@
+  "semio-s-artifact-raster-raster-editor-modes",
+  "semio-s-artifact-raster-raster-editor-panels",
+  "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-editor-store-preparation",
+  "semio-s-artifact-raster-raster-editor-view",
+  "semio-s-artifact-raster-raster-examples",
+  "semio-s-artifact-raster-raster-fault-notices",
+@@ -75497,6 +75498,21 @@
+  "semio-s-artifact-stdio-semio-image",
+  "semio-ui-contract",
+  "semio-ui-locale",
++]
++
++[[package]]
++name = "semio-s-artifact-raster-raster-editor-store-preparation"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-framework-value-native-decoding-loan",
++ "semio-framework-value-native-owned",
++ "semio-os-kernel",
++ "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-host",
++ "semio-s-artifact-raster-raster-model",
++ "semio-s-artifact-raster-raster-mutations",
+ ]
+ 
+ [[package]]

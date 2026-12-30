@@ -1,6 +1,9 @@
 {
   "version": 1,
-  "layout": { "joinsAdjacentCells": true, "cellCount": 3 },
+  "layout": {
+    "joinsAdjacentCells": true,
+    "cellCount": 3
+  },
   "cases": [
     {
       "id": "default-en",
@@ -127,6 +130,168 @@
         "emitted": "",
         "label": "Beispiel"
       }
+    },
+    {
+      "id": "an own document is named by its own name",
+      "locale": "en",
+      "value": "",
+      "documentName": "House",
+      "options": [
+        {
+          "id": "demo",
+          "label": "Demo"
+        },
+        {
+          "id": "blank",
+          "label": "Blank"
+        }
+      ],
+      "select": "demo",
+      "expected": {
+        "label": "Example",
+        "text": "House",
+        "offered": [
+          "demo",
+          "blank"
+        ],
+        "emitted": "demo"
+      },
+      "includeNoExample": false
+    },
+    {
+      "id": "an own document is named although no example is offered as a choice",
+      "locale": "en",
+      "value": "",
+      "documentName": "House",
+      "options": [
+        {
+          "id": "demo",
+          "label": "Demo"
+        },
+        {
+          "id": "blank",
+          "label": "Blank"
+        }
+      ],
+      "select": "demo",
+      "expected": {
+        "label": "Example",
+        "text": "House",
+        "offered": [
+          "__none__",
+          "demo",
+          "blank"
+        ],
+        "emitted": "demo"
+      },
+      "includeNoExample": true
+    },
+    {
+      "id": "a renamed document is named by its new name",
+      "locale": "en",
+      "value": "",
+      "documentName": "Hall",
+      "options": [
+        {
+          "id": "demo",
+          "label": "Demo"
+        },
+        {
+          "id": "blank",
+          "label": "Blank"
+        }
+      ],
+      "select": "demo",
+      "expected": {
+        "label": "Example",
+        "text": "Hall",
+        "offered": [
+          "demo",
+          "blank"
+        ],
+        "emitted": "demo"
+      },
+      "includeNoExample": false
+    },
+    {
+      "id": "the empty document has a clear name",
+      "locale": "en",
+      "value": "",
+      "documentName": "Untitled",
+      "options": [
+        {
+          "id": "demo",
+          "label": "Demo"
+        },
+        {
+          "id": "blank",
+          "label": "Blank"
+        }
+      ],
+      "select": "demo",
+      "expected": {
+        "label": "Example",
+        "text": "Untitled",
+        "offered": [
+          "demo",
+          "blank"
+        ],
+        "emitted": "demo"
+      },
+      "includeNoExample": false
+    },
+    {
+      "id": "the empty document has a clear name in German",
+      "locale": "de",
+      "value": "",
+      "documentName": "Unbenannt",
+      "options": [
+        {
+          "id": "demo",
+          "label": "Demo"
+        },
+        {
+          "id": "blank",
+          "label": "Blank"
+        }
+      ],
+      "select": "demo",
+      "expected": {
+        "label": "Beispiel",
+        "text": "Unbenannt",
+        "offered": [
+          "demo",
+          "blank"
+        ],
+        "emitted": "demo"
+      },
+      "includeNoExample": false
+    },
+    {
+      "id": "a shipped example keeps its own name",
+      "locale": "en",
+      "value": "blank",
+      "options": [
+        {
+          "id": "demo",
+          "label": "Demo"
+        },
+        {
+          "id": "blank",
+          "label": "Blank"
+        }
+      ],
+      "select": "demo",
+      "expected": {
+        "label": "Example",
+        "text": "Blank",
+        "offered": [
+          "demo",
+          "blank"
+        ],
+        "emitted": "demo"
+      },
+      "includeNoExample": false
     }
   ]
 }

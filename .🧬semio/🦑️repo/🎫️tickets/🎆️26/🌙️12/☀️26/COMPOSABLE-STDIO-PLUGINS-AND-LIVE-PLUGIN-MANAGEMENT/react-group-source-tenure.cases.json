@@ -1,0 +1,20 @@
+[
+  {
+    "id": "selected-owner-withdrawn-and-returned",
+    "withdrawn": "a",
+    "candidate": "a",
+    "outcome": "refused"
+  },
+  {
+    "id": "prerequisite-withdrawn-and-returned",
+    "withdrawn": "b",
+    "candidate": "b",
+    "outcome": "refused"
+  },
+  {
+    "id": "unrelated-owner-withdrawn-and-returned",
+    "withdrawn": "b",
+    "candidate": "a",
+    "outcome": "complete"
+  }
+]

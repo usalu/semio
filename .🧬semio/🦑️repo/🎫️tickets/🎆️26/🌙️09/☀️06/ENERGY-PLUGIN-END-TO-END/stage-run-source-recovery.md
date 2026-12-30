@@ -1,0 +1,7 @@
+# Stage-run inputs required by the release snapshot
+
+Release retry `20261227T120119219Z-1856-z729wx` waited for the stage-run `clone/🟦️.ts` import before it could capture the planning tree. That file arrived through replication and matched the 7,088-byte SHA-256 `2f9cde7d5f827f5c0d1ceff9aa6e20e3ceaeebf1435c0a5679afbe9649036c71` on seven authenticated peers in `20261227T120205795Z-3949-sv6wj0`. Its imported clone schema and the stage-run residue module remained absent locally.
+
+The same authenticated read found one consistent clone schema and two revisions of the residue module. Five peers agreed on the newer residue revision and its timestamps were later than the older revision on g1-m18 and g1-m22. Run `20261227T120231216Z-5251-r5mpe4` restored the matching clone schema and newer residue implementation by exclusive link, with all five source replies agreeing. The resulting digest for the 1,247-byte schema is `7b658668bf62c6c3b12dd546be3edf2146a48b1841e9cf57b12187716b8c05cc`. The digest for the 4,934-byte residue module is `963bdc7612309e06dd29f11f3266bdf7df6f9d0a9456d4958caccdda8f3ff81d`. The stage runner imports both restored inputs without a policy or command change.
+
+The live release retry then captured planning source `ddeccb3b3bca` over 210,071 files in 4.07 seconds and entered the host admission queue. This is snapshot progress, before task execution. No landing, patch-stage execution or Git mutation was performed for this recovery.

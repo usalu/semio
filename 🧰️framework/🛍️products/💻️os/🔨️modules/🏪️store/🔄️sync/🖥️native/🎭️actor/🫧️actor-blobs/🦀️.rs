@@ -2,6 +2,7 @@
 //! the images of other replicas' edits are fetched to this device. See [`super`].
 
 use super::*;
+use semio_os_store_sync::envelope_upload_links;
 use semio_framework_blob_folder::BlobFolder;
 use semio_os_spr::{BlobReply, BLOB_MISSING_REFUSAL_CODE};
 
@@ -15,7 +16,7 @@ impl ArtifactActor {
     pub(super) fn holds_back(&self, envelopes: &[MutationEnvelope]) -> bool {
         self.held_back
             || self.pending_batches.values().flatten().any(|envelope| envelope.references.is_some())
-            || envelope_image_links(envelopes).map_or(true, |links| links.iter().any(|link| !self.held_roots.contains(&link.hash)))
+            || envelope_upload_links(envelopes).map_or(true, |links| links.iter().any(|link| !self.held_roots.contains(link)))
     }
 
     /// 📊️ The upload the waiting edits need, `None` while none waits for blobs.
@@ -80,15 +81,15 @@ impl ArtifactActor {
         if !self.held_back {
             return;
         }
-        let waiting: Vec<_> = match envelope_image_links(&self.outbox) {
-            Ok(links) => links.into_iter().filter(|link| !self.held_roots.contains(&link.hash)).collect(),
+        let waiting: Vec<_> = match envelope_upload_links(&self.outbox) {
+            Ok(links) => links.into_iter().filter(|link| !self.held_roots.contains(link)).collect(),
             Err(fault) => return self.fail_blob_upload(fault.code()).await,
         };
         if !waiting.is_empty() {
             if self.upload_paused || self.upload_fault.is_some() {
                 return;
             }
-            self.upload.add(waiting.iter().copied());
+            self.upload.add_stored(waiting.iter().copied());
             let folders: Vec<&BlobFolder> = self.blobs.iter().chain(&self.blob_staging).collect();
             let advanced = self.upload.advance(&mut |hash| BlobFolder::read_content(&folders, hash).ok());
             let frames = match advanced {
@@ -105,7 +106,7 @@ impl ArtifactActor {
                 }
                 return;
             }
-            self.held_roots.extend(waiting.iter().map(|link| link.hash));
+            self.held_roots.extend(waiting.iter().copied());
         }
         if self.pending_batches.values().flatten().any(|envelope| envelope.references.is_some()) {
             return;
@@ -117,8 +118,8 @@ impl ArtifactActor {
 
     /// 📥️ Fetches what another replica's edits name; a line that cannot be read is reported.
     pub(super) fn fetch_images(&mut self, envelopes: &[MutationEnvelope]) {
-        match envelope_image_links(envelopes) {
-            Ok(links) => self.fetch.add(links),
+        match envelope_upload_links(envelopes) {
+            Ok(links) => self.fetch.add_stored(links),
             Err(fault) => self.report_blob_fetch(fault),
         }
     }
@@ -160,8 +161,8 @@ impl ArtifactActor {
     /// 📭️ A batch the hub refused because it lacks blobs is never withdrawn: it goes back to the front of the outbox, its
     /// blobs are asked about again and it is sent once the hub holds them.
     pub(super) async fn resend_after_missing_blobs(&mut self, sent: Vec<MutationEnvelope>) {
-        for link in envelope_image_links(&sent).unwrap_or_default() {
-            self.held_roots.remove(&link.hash);
+        for link in envelope_upload_links(&sent).unwrap_or_default() {
+            self.held_roots.remove(&link);
         }
         self.forget_stored_payloads();
         let later = std::mem::take(&mut self.outbox);

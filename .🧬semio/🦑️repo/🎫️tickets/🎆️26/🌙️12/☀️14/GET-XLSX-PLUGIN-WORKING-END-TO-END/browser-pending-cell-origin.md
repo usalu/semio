@@ -1,0 +1,7 @@
+# Delayed browser cell selection authority
+
+When a keyboard destination had not yet streamed, the browser remembered only its coordinates. If a replacement worksheet arrived under the same table key before the destination appeared, the pending operation focused and selected the replacement's cell. The mounted regression reproduced that behavior in run `20261227T100434902Z-37752-za43b3`. Further red runs exposed a missing authored origin ID (`20261227T100635480Z-47570-z8s6ab`) and a changed action controller (`20261227T100749569Z-54056-h5txa8`).
+
+A pending pick now retains its original cell ID and the originating window, table, domain, granularity and action identity. Before either deferred focus or selection, it refuses a changed owner or a still-materialized origin with a missing or different authored ID. Normal delayed navigation still completes when the source matches. The test also covers removed selection bindings, a changed domain and a changed window.
+
+The focused repo Vitest run `20261227T100936438Z-63222-rds7a7` passed all 28 tests. The language-neutral fixture and schema passed an independent openpyxl/jsonschema oracle for both worksheet-qualified coordinates. This is a jsdom mounted test, not a full browser run or TypeScript typecheck. If the origin is no longer materialized, or unrelated workbooks reuse the same opaque cell ID and owner, this generic table contract has no original workbook identity with which to revalidate it; existing virtual navigation is retained in that case.

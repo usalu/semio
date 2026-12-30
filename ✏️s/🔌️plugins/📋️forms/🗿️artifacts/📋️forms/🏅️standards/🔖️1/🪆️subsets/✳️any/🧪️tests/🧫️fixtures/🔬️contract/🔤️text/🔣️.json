@@ -450,7 +450,9 @@
    "welcome": {},
    "thanks": {
     "title": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
-    "text": ""
+    "text": "",
+    "linkLabel": "Continue",
+    "linkUrl": "https://example.org/thanks"
    },
    "settings": {
     "submitLabel": "Say \"yes\"\nnext\tline \\ back { } [ ] = 世界 🧾️ é end",
@@ -458,7 +460,11 @@
     "review": true,
     "closed": false,
     "responseLimit": 0,
-    "showAnswers": true
+    "showAnswers": true,
+    "opensAt": "1970-01-01T00:00",
+    "closesAt": "2100-01-01T00:00",
+    "shuffleQuestions": false,
+    "shuffleOptions": true
    },
    "results": [
     {
@@ -1706,6 +1712,26 @@
    "mutation": "changeFormSetting",
    "setting": "showAnswers",
    "value": true
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "opensAt",
+   "value": "2030-01-01T09:00"
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "closesAt",
+   "value": null
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "shuffleQuestions",
+   "value": true
+  },
+  {
+   "mutation": "changeFormSetting",
+   "setting": "shuffleOptions",
+   "value": false
   }
  ]
 }

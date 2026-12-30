@@ -1,0 +1,7 @@
+# Surface Cargo graph audit
+
+The reported missing `🗺️surface/🎨️paint/🗂️document/📦️packages/🦀️rust/Cargo.toml` is absent, as is its source directory. The live paint model instead includes `🎨️paint/📄️document-json/🦀️.rs` directly from `🎨️paint/🧬️model/🦀️.rs`, and the current paint and model manifests use the model crate. No checked live framework Cargo manifest references the missing directory or a paint-document package. No speculative manifest or replacement source was created.
+
+A live `repo tools exec --light cargo -- metadata --no-deps --format-version 1 --manifest-path …/📡️spr/📜️history/📦️packages/🦀️rust/Cargo.toml` completed successfully (run `20261227T053400451Z-3680-vuorcg`). An independent Python TOML traversal of the root workspace members and recursively reached normal, development, build, target-specific and workspace path dependencies found 1,493 manifests and zero missing path manifests (run `20261227T053520787Z-25743-zejq3p`). The repo limits command reported it served sealed snapshots promoted 56 minutes earlier during an in-flight promotion, so stale admission is a plausible explanation; the exact origin of the prior failure has not been proven.
+
+The full offline Cargo metadata operation through `repo cargo --store=shared --configuration=prototype` is queued for host capacity; no next compilation or resolution blocker is known. A direct tool-registry full metadata call was rejected by the compiler-ingress policy, which requires the repo Cargo launcher; this was not bypassed. No Surface source was changed.

@@ -21,7 +21,7 @@ import{appendFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,rm
 import{join,resolve}from"node:path";
 import{availableParallelism,loadavg}from"node:os";
 import{sealedCommandBudgetMillisecondsV1,sealedLoadBudgetMillisecondsV1,sealedMovedActionV1,sealedMovedRefusalV1,sealedPeerChangesV1,sealedTreesEqualV1,type SealedMovedRefusalV1}from"../✅️verification/🟦️.ts";
-import{readLiveFileV1,sealedFileIdentityV1,sealedSnapshotTrustedV1,trustSealedSnapshotV1,trustWrittenSealedSnapshotV1,sealedRestampV1,readSealedLoaderV1,sealedBlockedOfV1,sealedPointerOfV1,sealedChangesV1,sealedHashV1,sealedLanguagesV1,sealedPolicyV1,sealedRelativeV1,sealedTextV1,sealedTreeDriftV1,sealedExactSourceV1,sealedTreeOfCaptureV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,writeSealedFileV1,type SealedBlockedV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1,type SealedReceiptV1,type SealedRowV1,type SealedStructureV1,type SealedTreeV1,sealedUnresolvedPackagePathsV1}from"../🟦️.ts";
+import{sealedCopyOfForeignStoreV1,readLiveFileV1,sealedFileIdentityV1,sealedSnapshotTrustedV1,trustSealedSnapshotV1,trustWrittenSealedSnapshotV1,sealedRestampV1,readSealedLoaderV1,sealedBlockedOfV1,sealedPointerOfV1,sealedChangesV1,sealedHashV1,sealedLanguagesV1,sealedPolicyV1,sealedRelativeV1,sealedTextV1,sealedTreeDriftV1,sealedExactSourceV1,sealedTreeOfCaptureV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,writeSealedFileV1,type SealedBlockedV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1,type SealedReceiptV1,type SealedRowV1,type SealedStructureV1,type SealedTreeV1,sealedUnresolvedPackagePathsV1}from"../🟦️.ts";
 
 /** 📸️ The snapshot a capture produced: the closed record the loader runs (`version`, `root`, `entry`, `files`) and what the capture remembered about the tree it read. */
 /** 🧷️ The row a failed capture is blocked with: the file that required the missing source (the importer the capture recorded on the error) names the finding, the request and the code lead the message, so a missing path is never an anonymous `(capture)` row; without a recorded origin the row is `(capture)` as before. */
@@ -534,6 +534,7 @@ export function storeCandidateContentsV1(contents:ContentStoreV1,files:readonly 
 export const contentsPresentV1=(contents:ContentStoreV1,text:string):boolean=>{try{return(JSON.parse(text) as ManifestV1).files.every(file=>contents.has(file.sha256));}catch{return false;}};
 /** 🏛️ Resolves the snapshot one command runs from. A fresh stored snapshot is used as it is (a stat fingerprint, no file read). A drifted tree is promoted under the entry lock: re-check after the lock (a peer may have promoted it), refuse a tree already known to be blocked, capture until the tree holds still, parse every file, boot the candidate, publish snapshot, receipt and pointer in that order, collect. Anything that fails keeps the current pointer, prints in both languages which place blocks the promotion and runs the last good snapshot; without one, the failure is the refusal. */
 export async function resolveSealedImplementationV1(workspace:string,entry:SealedEntryV1,dependencies:SealedDepsV1):Promise<SealedResolutionV1>{
+ refuseCopyV1(workspace,dependencies);
  const policy=dependencies.policy??sealedPolicyV1,environment=dependencies.environment??process.env,languages=sealedLanguagesV1(environment,policy),signal=dependencies.signal??never,now=dependencies.now??Date.now,sleep=dependencies.sleep??naps,step=dependencies.step??(()=>{}),notices:string[]=[];
  const retrySourceChanges=!isSnapshotLaneRootV1(resolve(workspace),environment),contents=new ContentStoreV1(entry.store);
  const say=(key:string,values:Readonly<Record<string,string|number>>={})=>{const line=sealedTextV1(languages,key,values,policy);notices.push(line);dependencies.write?.(line+"\n");},shortDigest=(digest:string)=>digest.slice(0,12);
@@ -678,9 +679,16 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
  throw Object.assign(Error(sealedTextV1(languages,"noneWaiting",{entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/"),pid:holderPidV1(entry)??"?",seconds:Math.round((now()-commandStartedMs)/1000),variable:policy.modeVariable},policy)),{code:"SEMIO_IMPLEMENTATION_NONE",reason:"promotion-in-flight",rows:[]});
 }
 
+/** 🚫️ The last lock: nothing is published from a copy of a checkout into the store of another one, whoever asks. */
+function refuseCopyV1(workspace:string,dependencies:Readonly<{policy?:SealedPolicyV1;environment?:Readonly<Record<string,string|undefined>>}>):void{
+ const policy=dependencies.policy??sealedPolicyV1;
+ if(sealedCopyOfForeignStoreV1(workspace,policy))throw Object.assign(Error(sealedTextV1(sealedLanguagesV1(dependencies.environment??process.env,policy),"storedRefused",{what:"publication / Veröffentlichung"},policy)),{code:"SEMIO_IMPLEMENTATION_COPY"});
+}
+
 /** 🧪️ Moves the pointer of a staged candidate: under the lock of the entry, only while the pointer still names the snapshot the candidate was staged against (a peer that promoted meanwhile wins: `moved`) and the staged snapshot and loader are still stored (`unstaged` when they are gone, a reason of its own: the staging lease keeps the collection away from them); then pointer, promotion record (with what was tested), the cleared block and the collection, as an ordinary promotion does. The pointer rename is the commit point.
  * @see ../✅️verification/🟦️.ts */
 export async function commitStagedSealedV1<T extends SealedStagedV1>(workspace:string,entry:SealedEntryV1,staged:T,dependencies:Pick<SealedDepsV1,"policy"|"environment"|"signal"|"now"|"sleep"|"write"|"step"|"pid">&Readonly<{tested?:Readonly<Record<string,unknown>>|null}>={}):Promise<SealedCommittedV1<T>>{
+ refuseCopyV1(workspace,dependencies);
  const policy=dependencies.policy??sealedPolicyV1,environment=dependencies.environment??process.env,languages=sealedLanguagesV1(environment,policy),signal=dependencies.signal??never,now=dependencies.now??Date.now,step=dependencies.step??(()=>{});
  const outcome=await withPromotionLockV1<SealedStagedV1>(entry,{policy,signal,sleep:dependencies.sleep??naps,now,step,served:()=>false,waiting:()=>{},demanding:true},async()=>{
   const current=readSealedPointerV1(entry),loaderStored=existsSync(entry.loader(staged.pointer.loader)),snapshotStored=snapshotIntactV1(entry,staged.pointer.digest);

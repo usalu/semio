@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "edition",
+      "encoding",
+      "padding",
+      "terminal",
+      "streamReads",
+      "textReads"
+    ],
+    "properties": {
+      "edition": {
+        "enum": [
+          "IFC4",
+          "IFC2X3"
+        ]
+      },
+      "encoding": {
+        "enum": [
+          "valid",
+          "invalid"
+        ]
+      },
+      "padding": {
+        "const": 300000
+      },
+      "terminal": {
+        "enum": [
+          "opened",
+          "encoding-error"
+        ]
+      },
+      "streamReads": {
+        "const": 1
+      },
+      "textReads": {
+        "const": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "frameAdmission": [
+    {
+      "frameBuild": true,
+      "presentation": false,
+      "componentClose": false,
+      "safe": false,
+      "gpuReturnPending": false
+    },
+    {
+      "frameBuild": false,
+      "presentation": true,
+      "componentClose": false,
+      "safe": false,
+      "gpuReturnPending": false
+    },
+    {
+      "frameBuild": true,
+      "presentation": true,
+      "componentClose": false,
+      "safe": false,
+      "gpuReturnPending": false
+    },
+    {
+      "frameBuild": false,
+      "presentation": false,
+      "componentClose": true,
+      "safe": false,
+      "gpuReturnPending": false
+    },
+    {
+      "frameBuild": false,
+      "presentation": false,
+      "componentClose": false,
+      "safe": true,
+      "gpuReturnPending": false
+    },
+    {
+      "frameBuild": false,
+      "presentation": false,
+      "componentClose": true,
+      "gpuReturnPending": true,
+      "safe": true
+    },
+    {
+      "frameBuild": false,
+      "presentation": true,
+      "componentClose": false,
+      "gpuReturnPending": true,
+      "safe": false
+    },
+    {
+      "frameBuild": true,
+      "presentation": false,
+      "componentClose": true,
+      "gpuReturnPending": true,
+      "safe": false
+    }
+  ],
+  "expectedSequence": [
+    "last-frame-upload",
+    "presentation-acknowledged",
+    "original-gpu-source-returned",
+    "world-loan-returned"
+  ],
+  "fence": "prepared World3d mesh loans"
+}

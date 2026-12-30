@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["before", "after", "guids"],
+  "properties": {
+    "before": { "$ref": "#/definitions/dimensions" },
+    "after": { "$ref": "#/definitions/dimensions" },
+    "guids": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "object", "additionalProperties": false, "required": ["beam", "containment"], "properties": { "beam": { "type": "string", "pattern": "^[0-3][0-9A-Za-z_$]{21}$" }, "containment": { "type": "string", "pattern": "^[0-3][0-9A-Za-z_$]{21}$" } } } }
+  },
+  "definitions": {
+    "dimensions": { "type": "object", "additionalProperties": false, "required": ["length", "width", "height"], "properties": { "length": { "type": "number", "exclusiveMinimum": 0 }, "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } } }
+  }
+}

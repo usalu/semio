@@ -16,7 +16,6 @@ import type { Slices } from "../⏱️slices/🟦️.ts";
 import type { Chain, FillPath, Point2, SectionPath } from "../📤️svg/🟦️.ts";
 
 const HEALING_LENGTH = 0.5;
-const MINIMUM_LENGTH = 0.25;
 const BREP_TOLERANCE = 0.125;
 const BREP_BUDGET = 16_384;
 const COLORS = 2 ** 24;
@@ -43,6 +42,8 @@ export interface View {
   readonly textures: TextureMeans;
   readonly brep?: IconBrepLinework;
   readonly section?: IconRenderSection;
+  /** 🫧️ Size below which lines connected to nothing else are left out: the thinnest line, at most one CSS pixel of the sheet. */
+  readonly fragmentExtent: number;
   readonly slices: Slices;
 }
 
@@ -303,7 +304,7 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
       for (let index = 0; index < loop.length; index++) boundaries.push([[...loop[index]!, 0], [...loop[(index + 1) % loop.length]!, 0], true]);
     }
   }
-  const cleanup = new Cleanup({ healingLength: HEALING_LENGTH, minimumLength: MINIMUM_LENGTH, hidden: shown.hidden });
+  const cleanup = new Cleanup({ healingLength: HEALING_LENGTH, minimumExtent: view.fragmentExtent, hidden: shown.hidden });
   const clip = (point: Vector) => transform(matrix, point[0], point[1], point[2]);
   /** 🔎️ Hands the spans of one edge to `then`, at once when one step finds them, else in a scan that finishes both. */
   const scanned = (edge: readonly [Point, Point], then: (spans: Span[]) => Generator<void, void> | void): Generator<void, void> | void => {

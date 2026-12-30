@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Workers that are behind a requester",
+  "description": "EN: A worker that refused a job because its tools are behind those of the requester is not asked by other jobs of that requester until it reports another code generation, at the longest for a pause that starts at `baseSeconds` and doubles up to `maximumSeconds`. A replica that is behind holds back only the refused job, see the hold of the scheduler. DE: Ein Worker, der einen Auftrag abgelehnt hat, weil seine Werkzeuge hinter denen des Anfragenden liegen, wird von anderen Aufträgen dieses Anfragenden nicht gefragt, bis er einen anderen Codestand meldet, längstens für eine Pause, die bei `baseSeconds` beginnt und sich bis `maximumSeconds` verdoppelt. Ein Replikat im Rückstand hält nur den abgelehnten Auftrag zurück, siehe das Zurückhalten im Planer.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "baseSeconds": 8,
+        "maximumSeconds": 120,
+        "causes": [
+          "implementation-behind"
+        ]
+      }
+    }
+  }
+}

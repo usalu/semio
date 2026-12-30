@@ -16,17 +16,24 @@ export async function keepBrowserImagesV1(
   signal?: AbortSignal,
   announce: (hashes: readonly string[]) => void = () => {},
   source?: BrowserArchiveBlobSourceV1,
+  /** 🕳️ Given where a write must not wait on a file: a listed one this device does not hold is told here and stays named. */
+  missing?: (hash: string) => void,
 ): Promise<readonly string[]> {
   const pending: StoredLink[] = referenceLineLinks([...lines]);
   const found = new Map<string, Awaited<ReturnType<BrowserBlobStore["get"]>>>();
+  const absent = new Set<string>();
   while (pending.length) {
     signal?.throwIfAborted();
     const link = pending.pop()!;
-    if (found.has(link.hash)) continue;
+    if (found.has(link.hash) || absent.has(link.hash)) continue;
     const blob = await blobs.get(link.hash);
-    if (blob === undefined) throw new Error(`browser image blob ${link.hash} is not on this device`);
-    const children = storedChildren(link, blob.bytes);
-    if (children === null) throw new Error(`browser image blob ${link.hash} is damaged`);
+    const children = blob === undefined ? null : storedChildren(link, blob.bytes);
+    if (blob === undefined || children === null) {
+      if (missing === undefined || source !== undefined) throw new Error(blob === undefined ? `browser image blob ${link.hash} is not on this device` : `browser image blob ${link.hash} is damaged`);
+      absent.add(link.hash);
+      missing(link.hash);
+      continue;
+    }
     found.set(link.hash, source === undefined ? blob : undefined);
     pending.push(...children);
   }
@@ -48,5 +55,5 @@ export async function keepBrowserImagesV1(
     }
   }
   signal?.throwIfAborted();
-  return kept;
+  return absent.size === 0 ? kept : [...kept, ...absent].sort();
 }

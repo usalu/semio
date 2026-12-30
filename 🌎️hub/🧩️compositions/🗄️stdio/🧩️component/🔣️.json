@@ -9471,7 +9471,7 @@
                 },
                 {
                   "claims": [],
-                  "descriptorSha256": "946ea4b2d93e4fc961ed0fcb18a8c73a174aea0d1d122363899d0528892c910c",
+                  "descriptorSha256": "dc6fd56326663d7a068c96081cb8c5f35fdb8b33849f0de3e0e16f434197e769",
                   "executable": true,
                   "identity": "s.stdio.gltf.standard.2-0.codec.native-document.v1",
                   "kind": "codec",
@@ -21580,7 +21580,7 @@
                 },
                 {
                   "claims": [],
-                  "descriptorSha256": "946ea4b2d93e4fc961ed0fcb18a8c73a174aea0d1d122363899d0528892c910c",
+                  "descriptorSha256": "dc6fd56326663d7a068c96081cb8c5f35fdb8b33849f0de3e0e16f434197e769",
                   "executable": true,
                   "identity": "s.stdio.gltf.standard.2-0.codec.native-document.v1",
                   "kind": "codec",

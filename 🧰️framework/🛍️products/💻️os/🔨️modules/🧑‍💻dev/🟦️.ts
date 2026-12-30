@@ -12,7 +12,7 @@ import { admitPluginCatalogV1, pluginCatalogV1 } from "../🔌️plugin/📇️r
 import type { PluginCatalogRowsV1, PluginCatalogAdmissionV1 } from "@semio-tech/framework/plugin-catalog";
 import { resolveShellBrandById } from "./🏷️brand/🟦️.ts";
 import { readBootDefaultExampleV1, resolveBootQueryAppRole, resolveBootQueryExampleId } from "./🔗️boot-query/🟦️.ts";
-import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteExampleV1, siteNavigationV1 } from "./🌐️site/🟦️.ts";
+import { readEmbeddedSiteV1, selectPlaygroundVariantV1, siteDocumentExampleV1, siteExampleV1, siteNavigationV1 } from "./🌐️site/🟦️.ts";
 
 /** 🚀️ Boots the selected playground with its owner's browser contributions. */
 export async function bootFrameworkOsDev(options: { readonly catalogRows: PluginCatalogRowsV1; readonly variant: string; readonly admission: PluginCatalogAdmissionV1; readonly backboneWorkerFactory?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["backboneWorkerFactory"]; readonly documentServices?: import("@semio-tech/framework-renderer-react").FrameworkOsBootExecution["documentServices"]; readonly brands: readonly import("@semio-tech/framework").ShellBrand[]; readonly formatCatalog?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["formatCatalog"]; readonly samples?: import("@semio-tech/framework-renderer-react").ShellHostPortsV1["samples"]; readonly surfaceSessionFactories?: import("@semio-tech/framework-renderer-react").FrameworkOsBootOptions["surfaceSessionFactories"] }) {
@@ -56,6 +56,7 @@ const locks = {
  * It seeds a DEFAULT, never a lock: the picker stays live. */
 const defaults = {
   exampleId: typeof window === "undefined" ? import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined : resolveBootQueryExampleId(window.location.search, siteExampleV1(site) || readBootDefaultExampleV1(document) || import.meta.env.VITE_SEMIO_DEFAULT_EXAMPLE || undefined),
+  documentExampleId: siteDocumentExampleV1(site),
 };
 
 if (typeof document !== "undefined" && document.getElementById("root") != null ) {

@@ -21,14 +21,14 @@ test("idle stage overlays beyond the most recent ones are retired, a held writer
  expect(oracle.status).toBe(0);
  const expected=JSON.parse(oracle.stdout) as string[];
  expect(expected).toEqual(["st-agent-aaaaaa","st-agent-bbbbbb","st-agent-eeeeee"]);
- const folder=mkdtempSync(join(tmpdir(),"semio-stages-")),held=[] as (()=>void)[];
+ const home=mkdtempSync(join(tmpdir(),"semio-stages-")),folder=join(home,"l","3f08"),stageRoot=join(home,"stages"),held=[] as (()=>void)[];
  try{
   for(const row of rows){
    mkdirSync(join(folder,row.name,"sub"),{recursive:true});writeFileSync(join(folder,row.name,"sub","file"),"x");writeFileSync(join(folder,row.name+".sync.json"),"{}");writeFileSync(join(folder,row.name+".lock"),"");mkdirSync(join(folder,row.name+".real","✏️s"),{recursive:true});
    const at=new Date(Date.now()-row.hours*3600_000);for(const path of [row.name+".sync.json",row.name+".lock",row.name+".real",row.name])utimesSync(join(folder,path),at,at);
    if(row.held){const writer=preparePersistentPhysicalLockV1(join(folder,row.name+".lock"));expect(writer.tryLock("exclusive")).toBe(true);held.push(writer.close);}
   }
-  const gone=await snapshotPruneStagesV1(folder,Date.now(),{idleMs:idleHours*3600_000,recent});
+  const gone=await snapshotPruneStagesV1(folder,Date.now(),{idleMs:idleHours*3600_000,recent,stageRoot,owners:()=>new Set(),live:()=>undefined,write:()=>{}});
   expect([...gone].sort()).toEqual(expected);
   for(const row of rows){
    const removed=expected.includes(row.name);
@@ -37,5 +37,5 @@ test("idle stage overlays beyond the most recent ones are retired, a held writer
    expect(existsSync(join(folder,row.name+".lock")),row.name).toBe(!removed);
    expect(existsSync(join(folder,row.name+".real")),row.name).toBe(!removed);
   }
- }finally{for(const release of held)release();rmSync(folder,{recursive:true,force:true});}
+ }finally{for(const release of held)release();rmSync(home,{recursive:true,force:true});}
 });

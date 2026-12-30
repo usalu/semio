@@ -1,0 +1,5 @@
+# Saved active worksheet
+
+When a workbook opened with no local worksheet pin or navigator selection, the grid and implicit clipboard placement always used the first worksheet, ignoring `workbookView@activeTab`. The workbook projection now chooses the saved active tab if it is visible and in range, otherwise the first visible sheet. Explicit valid pin and navigator selections retain priority. The editor, viewer and clipboard paths use the same selection, preventing an implicit paste from targeting a different sheet than the one shown.
+
+Neutral cases cover the saved tab, navigator and pin overrides, stale choices, a hidden active tab and an out-of-range active tab. The workbook fixture was authored with openpyxl, and openpyxl independently confirms all six expected selections. The clipboard law additionally writes through the editor's normal implicit placement and checks the result with Calamine. Rustfmt parses the changed implementation and test files. Both targeted repository Rust test requests timed out at the 300-second MCP limit without a verdict.

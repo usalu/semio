@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "toleranceMs": 3000,
+ "cases": [
+  {"name": "the process that was noted still runs", "markedMs": 100000, "seen": 90000, "holds": true},
+  {"name": "it started within the tolerance after the note", "markedMs": 100000, "seen": 103000, "holds": true},
+  {"name": "the pid went to a process that started later", "markedMs": 100000, "seen": 103001, "holds": false},
+  {"name": "the process is gone", "markedMs": 100000, "seen": "gone", "holds": false},
+  {"name": "the process table cannot be read", "markedMs": 100000, "seen": "unknown", "holds": true},
+  {"name": "an unreadable note of a living pid", "markedMs": null, "seen": 500000, "holds": true},
+  {"name": "an unreadable note of a dead pid", "markedMs": null, "seen": "gone", "holds": false}
+ ]
+}

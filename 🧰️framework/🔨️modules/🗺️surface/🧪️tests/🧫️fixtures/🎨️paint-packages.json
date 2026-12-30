@@ -1,0 +1,46 @@
+{
+  "familyPrefix": "semio-framework-surface-paint",
+  "surface": "📦️packages/🦀️rust/Cargo.toml",
+  "packages": [
+    {
+      "path": "🎨️paint/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-surface-paint",
+      "internal": [
+        "semio-framework-surface-paint-model",
+        "semio-framework-surface-paint-pixel-keys",
+        "semio-framework-surface-paint-rulers",
+        "semio-framework-surface-paint-snapping",
+        "semio-framework-surface-paint-transform-gesture"
+      ]
+    },
+    {
+      "path": "🎨️paint/🧬️model/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-surface-paint-model",
+      "internal": [
+        "semio-framework-surface-paint-pixel-keys"
+      ]
+    },
+    {
+      "path": "🎨️paint/🧲️snapping/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-surface-paint-snapping",
+      "internal": []
+    },
+    {
+      "path": "🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-surface-paint-transform-gesture",
+      "internal": []
+    },
+    {
+      "path": "🎨️paint/📏️rulers/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-surface-paint-rulers",
+      "internal": [
+        "semio-framework-surface-paint-snapping"
+      ]
+    },
+    {
+      "path": "🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust/Cargo.toml",
+      "name": "semio-framework-surface-paint-pixel-keys",
+      "internal": []
+    }
+  ]
+}

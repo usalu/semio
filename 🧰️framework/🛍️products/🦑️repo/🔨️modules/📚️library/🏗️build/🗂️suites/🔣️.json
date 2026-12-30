@@ -240,6 +240,7 @@
         "🏡️resident/🧪️tests/🔭️watch/🟦️.ts": "setup-sdk",
         "🏡️resident/🧪️tests/🏛️service/🟦️.ts": "setup-sdk",
         "🏡️resident/📜️journal/🔭️world/🧪️tests/🟦️.ts": "setup-sdk",
+        "🏡️resident/📜️journal/🧪️tests/🔇️deaf-watcher/🟦️.ts": "setup-sdk",
         "🏡️resident/📜️journal/🧪️tests/🎲️fuzz/🟦️.ts": "setup-sdk",
         "🏡️resident/📜️journal/🧪️tests/🟦️.ts": "setup-sdk"
       }

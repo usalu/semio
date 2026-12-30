@@ -8,13 +8,15 @@ import{existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,utimesSync,writeFileS
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{reclaimCacheAppliesV1,reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayHoldersV1,reclaimOverlayVerdictV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimRustVerdictV1,reclaimSnapshotsV1,reclaimThinArgsV1,reclaimVerdictV1}from"../🟨️.mjs";
-import type{ReclaimPortsV1,ReclaimRequestV1,ReclaimRowV1}from"../🟨️.d.mts";
+import type{ReclaimPolicyV1,ReclaimPortsV1,ReclaimRequestV1,ReclaimRowV1}from"../🟨️.d.mts";
+import type{EmergencyPolicyV1}from"../../🟨️.d.mts";
+import type{MeshCollectResultV1}from"../../../🟨️.d.mts";
 import{emergencyPortsV1}from"../../🟨️.mjs";
 import{meshCollectV1,meshNoticeV1,meshPolicyV1,meshSchemaV1}from"../../../🟨️.mjs";
 import{compileJsonSchemaSubset}from"../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import vectors from"./🧫️fixtures/🔣️.json"with{type:"json"};
 
-const GIB=2**30,DAY=86_400_000,here=import.meta.dirname,policy=meshPolicyV1.disk.emergency,scratch:string[]=[];
+const GIB=2**30,DAY=86_400_000,here=import.meta.dirname,policy:EmergencyPolicyV1&ReclaimPolicyV1=meshPolicyV1.disk.emergency,scratch:string[]=[];
 const temporary=()=>{const path=mkdtempSync(join(tmpdir(),"reclaim-"));scratch.push(path);return path;};
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
 const age=(path:string,ageMs:number)=>{const time=new Date(Date.now()-ageMs);utimesSync(path,time,time);};
@@ -24,7 +26,7 @@ const request=(home:string,extra:Partial<ReclaimRequestV1>={}):ReclaimRequestV1=
 
 test("thinning arguments, the verdict, the platform filter and the closed list play the shared vectors",()=>{
  for(const row of vectors.thin)expect(reclaimThinArgsV1(row.policy,row.free,row.target),row.name).toEqual(row.expect);
- for(const row of vectors.verdict)expect(reclaimVerdictV1({holders:row.holders,partial:row.partial,newestMs:row.newestMs,nowMs:row.nowMs},row.age),row.name).toBe(row.expect);
+ for(const row of vectors.verdict)expect<string>(reclaimVerdictV1({holders:row.holders,partial:row.partial,newestMs:row.newestMs,nowMs:row.nowMs},row.age),row.name).toBe(row.expect);
  for(const row of vectors.applies)expect(reclaimCacheAppliesV1({platforms:row.platforms??undefined},row.platform)).toBe(row.expect);
  expect(policy.caches.map(cache=>cache.id).sort()).toEqual([...vectors.closedList.ids].sort());
  expect({lost:policy.lost,runs:policy.runs,age:policy.cacheAgeMilliseconds}).toEqual({lost:vectors.closedList.lost,runs:vectors.closedList.runs,age:vectors.closedList.cacheAgeMilliseconds});
@@ -86,25 +88,6 @@ test("tool caches: holders that cannot be read keep every cache, a link is never
  expect(linux.rows.map(row=>row.id)).not.toContain("homebrew");
 });
 
-test("the provisioning leftover of the home folder goes only for the origin of this joined machine, without a checkout, unheld and idle for the declared days",()=>{
- expect(policy.setup).toEqual(vectors.closedList.setup);
- for(const row of vectors.setup.cases){
-  const home=temporary(),worktree=join(home,"w"),path=join(home,row.folder);
-  mkdirSync(join(worktree,".cache","f"),{recursive:true});
-  if(row.joined)writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:row.origin,group:"g1"}));
-  if(row.link){mkdirSync(join(home,"elsewhere"),{recursive:true});touch(join(home,"elsewhere","f"),row.ageDays*DAY);symlinkSync(join(home,"elsewhere"),path);}
-  else{touch(join(path,"bootstrap.tar"),row.ageDays*DAY);age(path,row.ageDays*DAY);if(row.git)mkdirSync(join(path,".git"),{recursive:true});}
-  const holders=row.held?[{pid:7,command:"tar",fd:"3",path:join(path,"bootstrap.tar")}]:[],rows:ReclaimRowV1[]=[];
-  reclaimLeftoversV1(request(home,{worktree}),ports({open:()=>holders}),entry=>rows.push(entry));
-  expect(existsSync(path)||row.link,row.name).toBe(row.expect!=="removed");
-  expect(rows.filter(entry=>entry.id==="setup").map(entry=>entry.state),row.name).toEqual(row.expect==="removed"?["removed"]:row.joined&&row.folder==="semio-g1-m02-setup"&&!row.link?["kept"]:[]);
- }
- const home=temporary(),worktree=join(home,"w");mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:"g1-m02"}));touch(join(home,"semio-g1-m02-setup","a"),9*DAY);age(join(home,"semio-g1-m02-setup"),9*DAY);
- const rows:ReclaimRowV1[]=[];reclaimLeftoversV1(request(home,{worktree,dryRun:true}),ports(),row=>rows.push(row));
- expect(existsSync(join(home,"semio-g1-m02-setup"))).toBe(true);expect(rows).toMatchObject([{id:"setup",state:"would-remove",key:"mesh.emergency-setup-would"}]);
- expect(meshNoticeV1("mesh.emergency-setup-removed",{name:"n",size:"1 MiB",days:"3",origin:"g1-m02"}).de).toContain("beigetreten");
-});
-
 test("lost-and-found rounds and run records: old unheld entries go, young and held ones stay",()=>{
  const worktree=temporary(),root=join(worktree,".cache","f","lost");
  const content=Buffer.alloc(8192,1),sha=createHash("sha256").update(content).digest("hex"),store=join(worktree,"store");
@@ -128,10 +111,10 @@ test("lost-and-found rounds and run records: old unheld entries go, young and he
 test("collect below the floor runs the new tiers in order, reports them in the schema and keeps them out above the floor",()=>{
  const home=temporary(),directory=temporary();touch(join(home,".npm","_cacache","a"),99*DAY);age(join(home,".npm","_cacache"),99*DAY);age(join(home,".npm"),99*DAY);touch(join(home,".cache","f","lost","old","f"),99*DAY);age(join(home,".cache","f","lost","old"),99*DAY);
  const environment={HOME:home,TMPDIR:join(home,"tmp")};let free=2*GIB;const thin:string[][]=[];
- const result=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{free:()=>free,emergency:{open:()=>[]},reclaim:{dates:()=>["2026-12-16-101010"],thin:(args:string[])=>{thin.push(args);free+=GIB;return {status:0,error:""};}}} as never) as {emergency:{id:string;kind:string;state:string}[];planned:string[];steps:{name:string;tier:number}[]};
- expect(result.planned.slice(-5)).toEqual(["local-snapshots","tool-caches","replica-leftovers","repository-partitions","rust-contents"]);
- expect(result.planned[0]).toBe("overlay-volume");
- expect(result.emergency.find(row=>row.id==="npm")).toMatchObject({kind:"cache",state:"removed"});
+ const result:MeshCollectResultV1=meshCollectV1(directory,"macos",environment,24*GIB,Date.now(),{free:()=>free,emergency:{open:()=>[]},reclaim:{dates:()=>["2026-12-16-101010"],thin:(args:string[])=>{thin.push(args);free+=GIB;return {status:0,error:""};}}} as never);
+ expect(result.planned?.slice(-5)).toEqual(["local-snapshots","tool-caches","replica-leftovers","repository-partitions","rust-contents"]);
+ expect(result.planned?.[0]).toBe("overlay-volume");
+ expect(result.emergency?.find(row=>row.id==="npm")).toMatchObject({kind:"cache",state:"removed"});
  expect(existsSync(join(home,".npm","_cacache","a"))).toBe(false);
  if(process.platform==="darwin")expect(thin.length).toBe(1);
  expect(compileJsonSchemaSubset({$ref:"#/definitions/CollectResult"},meshSchemaV1).validate(result)).toEqual([]);
@@ -152,7 +135,7 @@ const rustWorld=()=>{
 };
 
 test("the Rust compiler partition contents play the shared vectors and the policy is the one of the oracle",()=>{
- for(const row of vectors.rust.verdicts)expect(reclaimRustVerdictV1(row as never,row.idle),row.name).toBe(row.expect);
+ for(const row of vectors.rust.verdicts)expect<string>(reclaimRustVerdictV1(row as never,row.idle),row.name).toBe(row.expect);
  expect(policy.rustContents).toEqual(vectors.rust.policy);
 });
 
@@ -184,7 +167,7 @@ test("Rust compiler partition contents: above the floor, with unreadable holders
 });
 
 test("the overlay volume verdict and its holders play the shared vectors, and the policy is the one of the oracle",()=>{
- for(const row of vectors.overlay.verdict)expect(reclaimOverlayVerdictV1(row as never),row.name).toBe(row.expect);
+ for(const row of vectors.overlay.verdict)expect<string>(reclaimOverlayVerdictV1(row as never),row.name).toBe(row.expect);
  expect(reclaimOverlayHoldersV1(vectors.overlay.holders.rows,vectors.overlay.holders.roots,vectors.overlay.holders.self)).toEqual(vectors.overlay.holders.expect);
  expect(policy.overlayVolume).toMatchObject(vectors.overlay.policy);
 });
@@ -266,7 +249,16 @@ test("the overlay volume: an unmounted stale image goes without a umount, and no
 
 test("collect runs the overlay volume tier whatever the free space is and leaves a volume that a process holds",()=>{
  const home=temporary(),directory=temporary();mkdirSync(join(home,".lv"),{recursive:true});writeFileSync(join(home,".lv",".semio-overlay-volume"),"1\n");writeFileSync(join(home,".lv.sparseimage"),Buffer.alloc(8192,1));
- const result=meshCollectV1(directory,"macos",{HOME:home,TMPDIR:join(home,"tmp")},24*GIB,Date.now(),{free:()=>500*GIB,emergency:{open:()=>[{pid:99,command:"cargo",fd:"3",path:join(home,".lv","x")}],mounts:()=>[{device:"/dev/disk9s1",path:join(home,".lv")}]},reclaim:{mountsOf:()=>[{device:"/dev/disk9s1",path:join(home,".lv")}]}} as never) as {emergency:{id:string;state:string}[];steps:{name:string}[]};
- if(process.platform==="darwin"){expect(result.emergency.find(row=>row.id==="overlay-volume")).toMatchObject({state:"kept"});expect(existsSync(join(home,".lv.sparseimage"))).toBe(true);}
+ const result:MeshCollectResultV1=meshCollectV1(directory,"macos",{HOME:home,TMPDIR:join(home,"tmp")},24*GIB,Date.now(),{free:()=>500*GIB,emergency:{open:()=>[{pid:99,command:"cargo",fd:"3",path:join(home,".lv","x")}],mounts:()=>[{device:"/dev/disk9s1",path:join(home,".lv")}]},reclaim:{mountsOf:()=>[{device:"/dev/disk9s1",path:join(home,".lv")}]}} as never);
+ if(process.platform==="darwin"){expect(result.emergency?.find(row=>row.id==="overlay-volume")).toMatchObject({state:"kept"});expect(existsSync(join(home,".lv.sparseimage"))).toBe(true);}
  expect(compileJsonSchemaSubset({$ref:"#/definitions/CollectResult"},meshSchemaV1).validate(result)).toEqual([]);
+});
+
+test("a provisioning folder in the home folder stays, however old it is and however full the disk is",()=>{
+ const home=temporary(),worktree=join(home,"w"),path=join(home,"semio-g1-m02-setup");
+ mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({origin:"g1-m02",group:"g1"}));
+ touch(join(path,"backup.tar"),400*DAY);age(path,400*DAY);
+ const rows:ReclaimRowV1[]=[];reclaimLeftoversV1(request(home,{worktree}),ports(),row=>rows.push(row));
+ expect(existsSync(join(path,"backup.tar"))).toBe(true);expect(rows.filter(row=>String(row.id)==="setup")).toEqual([]);
+ expect(Object.keys(policy)).not.toContain("setup");
 });

@@ -131,27 +131,30 @@ async function watch(){
  }
 }
 
-if(verb==="sweep"){
- for(const line of machineMessagesV1(await sweepAllV1(sweeper,true)))print(line);
-}else if(verb==="check"){
- const findings=await tickV1(world,0);
- for(const finding of findings)print(finding.message);
- if(findings.length===0)print(messageV1("clean"));
-}else if(verb==="watch"){
- await watch();
-}else if(verb==="ack"&&key){
- write(join(state,"acks.json"),[...new Set([...confirmed(),key])]);
-}else if(verb==="place"&&key){
- const outcome=await placeV1(world,key);
- print(outcome.message);
- process.exitCode=outcome.placed?0:1;
-}else{
- const record=reportExistsV1(state)?JSON.parse(readFileSync(join(state,"report.json"),"utf8")) as{atMs:number;findings:{message:{en:string;de:string}}[];machines:Parameters<typeof machineMessagesV1>[0]}:{atMs:0,findings:[],machines:[]};
- if(process.argv.includes("--json"))console.log(JSON.stringify(record));
- else{
-  if(record.findings.length===0)print(messageV1("clean"));
-  for(const finding of record.findings)print(finding.message);
-  for(const line of machineMessagesV1(record.machines??[]))print(line);
-  for(const alarm of Object.values(read<Record<string,AlarmV1>>(join(state,"alarms.json"),{})))if(alarm.confirmedMs===undefined)print(rung(alarm));
+/** 🚪️ Only a direct start acts; importing this file does nothing. */
+if(import.meta.main){
+ if(verb==="sweep"){
+  for(const line of machineMessagesV1(await sweepAllV1(sweeper,true)))print(line);
+ }else if(verb==="check"){
+  const findings=await tickV1(world,0);
+  for(const finding of findings)print(finding.message);
+  if(findings.length===0)print(messageV1("clean"));
+ }else if(verb==="watch"){
+  await watch();
+ }else if(verb==="ack"&&key){
+  write(join(state,"acks.json"),[...new Set([...confirmed(),key])]);
+ }else if(verb==="place"&&key){
+  const outcome=await placeV1(world,key);
+  print(outcome.message);
+  process.exitCode=outcome.placed?0:1;
+ }else{
+  const record=reportExistsV1(state)?JSON.parse(readFileSync(join(state,"report.json"),"utf8")) as{atMs:number;findings:{message:{en:string;de:string}}[];machines:Parameters<typeof machineMessagesV1>[0]}:{atMs:0,findings:[],machines:[]};
+  if(process.argv.includes("--json"))console.log(JSON.stringify(record));
+  else{
+   if(record.findings.length===0)print(messageV1("clean"));
+   for(const finding of record.findings)print(finding.message);
+   for(const line of machineMessagesV1(record.machines??[]))print(line);
+   for(const alarm of Object.values(read<Record<string,AlarmV1>>(join(state,"alarms.json"),{})))if(alarm.confirmedMs===undefined)print(rung(alarm));
+  }
  }
 }

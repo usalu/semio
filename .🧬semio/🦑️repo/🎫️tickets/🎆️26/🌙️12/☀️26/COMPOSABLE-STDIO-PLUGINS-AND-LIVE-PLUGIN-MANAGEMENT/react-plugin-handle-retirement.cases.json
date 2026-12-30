@@ -1,0 +1,4 @@
+{
+  "refused": { "published": true, "resident": true, "disposals": 0 },
+  "retired": { "published": false, "resident": false, "disposals": 1 }
+}

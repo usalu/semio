@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "id": "land-native",
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "stale": {
+   "en": "{count} file(s) of this landing are built into the native repo program: {files}. The installed repo is out of date afterwards.",
+   "de": "{count} Datei(en) dieser Landung werden in das native Programm repo eingebaut: {files}. Die installierte repo ist danach veraltet."
+  }
+ }
+}

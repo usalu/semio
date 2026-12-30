@@ -179,7 +179,7 @@ fn assemble(mut entries: BTreeMap<String, Vec<u8>>, mut resource_bytes: usize) -
             let mime = sniffed_mime(bytes).or(image.mime_type.as_deref()).unwrap_or("application/octet-stream");
             let size = data_uri_encoded_len(mime, bytes.len()).ok_or_else(|| too_large(&path))?;
             claim_resource_bytes(&mut resource_bytes, size, &path)?;
-            image.uri = Some(try_encode_data_uri(mime, bytes).ok_or_else(|| too_large(&path))?);
+            image.uri = Some(try_encode_data_uri(mime, bytes).map_err(|_| too_large(&path))?);
         }
     }
     for (path, index) in last_buffer {

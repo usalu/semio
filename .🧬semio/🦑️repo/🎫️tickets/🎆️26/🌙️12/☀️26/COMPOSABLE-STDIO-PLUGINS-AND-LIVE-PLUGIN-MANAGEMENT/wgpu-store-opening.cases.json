@@ -1,0 +1,18 @@
+[
+  {
+    "phase": "opening",
+    "active": true,
+    "owners": [
+      "fixture-extension"
+    ],
+    "unload": "extension-store.owner-active: fixture-extension",
+    "swap": "extension-store.owner-active: fixture-extension"
+  },
+  {
+    "phase": "settled",
+    "active": false,
+    "owners": [],
+    "unload": null,
+    "swap": null
+  }
+]

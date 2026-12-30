@@ -1,5 +1,6 @@
 #!/usr/bin/env repo
 import {refuseHeldInstallerV1} from "../../📚️library/🏗️build/✋️holds/🟦️.ts";
+import {foreignServiceRefusalV1} from "../🔁️replica/🧷️sidecars/🕸️mesh/🏠️account/🟨️.mjs";
 import {isMainModuleV1, onTerminationV1} from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync} from "node:fs";
@@ -62,7 +63,7 @@ const realPorts = (environment: Readonly<Record<string, string | undefined>>): W
   const socket = workerStatusSocketV1(environment);
   return {
     uid: userInfo().uid, user: userInfo().username, home: environment.HOME ?? homedir(), directory: workerStatusDirectoryV1(environment),
-    run: (command, args, extra) => {const out = spawnSync(command, [...args], {encoding: "utf8", timeout: 600_000, env: {...process.env, ...extra}}); return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? String(out.error ?? "")};},
+    run: (command, args, extra) => {const refused = foreignServiceRefusalV1(command, args, environment.HOME ?? homedir()); if (refused !== undefined) return {status: 1, stdout: "", stderr: refused}; const out = spawnSync(command, [...args], {encoding: "utf8", timeout: 600_000, env: {...process.env, ...extra}}); return {status: out.status ?? 1, stdout: out.stdout ?? "", stderr: out.stderr ?? String(out.error ?? "")};},
     identity: async signal => {try {const [answer] = await workerStatusRequestV1(socket, {op: "identity"}, {timeoutMs: 1500, signal}); return answer?.ok === true ? answer.value : undefined;} catch {return undefined;}},
     probe: async () => {
       try {

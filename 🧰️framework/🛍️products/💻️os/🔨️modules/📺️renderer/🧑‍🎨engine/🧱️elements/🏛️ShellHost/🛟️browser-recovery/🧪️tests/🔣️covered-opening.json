@@ -1,0 +1,48 @@
+{
+ "cases": [
+  {
+   "name": "a saved browser folder is read into a fresh program",
+   "bindings": [
+    {
+     "kind": "folder",
+     "path": "/@browser/os/local-documents/kept"
+    }
+   ],
+   "programHoldsDocument": false,
+   "covers": true
+  },
+  {
+   "name": "a program that already holds the document it was just kept from waits for nothing",
+   "bindings": [
+    {
+     "kind": "folder",
+     "path": "/@browser/os/local-documents/kept"
+    }
+   ],
+   "programHoldsDocument": true,
+   "covers": false
+  },
+  {
+   "name": "a folder on disk says for itself when it loads",
+   "bindings": [
+    {
+     "kind": "folder",
+     "path": "/home/person/drawings"
+    }
+   ],
+   "programHoldsDocument": false,
+   "covers": false
+  },
+  {
+   "name": "the browser library loads before it attaches",
+   "bindings": [
+    {
+     "kind": "browser",
+     "key": "a"
+    }
+   ],
+   "programHoldsDocument": false,
+   "covers": false
+  }
+ ]
+}

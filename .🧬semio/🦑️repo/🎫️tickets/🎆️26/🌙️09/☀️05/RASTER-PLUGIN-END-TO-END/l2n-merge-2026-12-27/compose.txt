@@ -1,0 +1,8 @@
+l2n-limit-splits-2026-12-27.patch: 49 files
+CHECK (rebuilt base holds 300 l2n line(s) live lacks): 🌎️hub/Cargo.lock
+CHECK (rebuilt base holds 6 l2n line(s) live lacks): 🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+CHECK (rebuilt base holds 3 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+CHECK (rebuilt base holds 4 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
+CHECK (rebuilt base holds 1 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx
+CHECK (rebuilt base holds 1 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx
+part 0: 685 files to change; {'clean merge': 480, 'lockfile left to cargo': 2, 'resolved by owner': 193, 'nothing to do': 39, 'live wins': 135, 'already applied to live': 14}; 0 open, 0 stale

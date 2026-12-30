@@ -1,0 +1,147 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
+@@ -6,7 +6,7 @@
+ import { ifc4x3Catalog, ifcAttributeDeclarations, ifcIsSubtype, type IfcTypeExpression } from "../🧬️schema/📚️catalog/🟦️.ts";
+ import type { IfcSnapshot, IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
+ import { checkIfcValueDomainSteps } from "../../../../../📚️catalog/⚖️domain/🟦️.ts";
+-import type { SectionPlane } from "./section.ts";
++import { clipSectionTriangle, type SectionPlane } from "./section.ts";
+ import { drawMeasurement, drawPreview, focusPreviewBounds, paintPreviewFaces, previewProjection, type Camera, type MeshBounds, type Point, type PreviewFace, type ViewTexture } from "./render.ts";
+ import { prepareTextures, type PreviewTextures } from "./texture.ts";
+ import { PreviewPickIndex } from "./pick-index.ts";
+@@ -762,6 +762,7 @@
+   sectionAxis.disabled = sectionSide.disabled = sectionOffset.disabled = sectionEnabled.disabled || !sectionEnabled.checked;
+   const hidden = model?.visibility?.hidden.has(entity.value) === true;
+   focusSelection.disabled = locked || opening || !model || !selectionBounds(model, entity.value);
++  updateSectionFocusLabel();
+   const canIsolate = (!hidden && model?.productMeshes.has(entity.value)) || model?.spatial?.childrenById.has(entity.value);
+   isolate.disabled = locked || opening || !model || !!model.typePreview || (!model.isolation && !canIsolate);
+   isolate.setAttribute("aria-pressed", String(!!model?.isolation));
+@@ -1430,8 +1431,17 @@
+   if (!frame) frame = requestAnimationFrame(draw);
+ }
+ 
++function sectionFocusOffset(value: number, min: number, max: number): number {
++ if (![value, min, max].every(Number.isFinite) || !(min < max) || value === min || value === max) return value;
++ const roundedMin = Number(min.toPrecision(15)), roundedMax = Number(max.toPrecision(15));
++ if (roundedMin === roundedMax) return value;
++ if (value === roundedMin) return min;
++ if (value === roundedMax) return max;
++ return value;
++}
++
+ function updateSectionStatus(): void {
+-  const value = Number(sectionOffset.value);
++  const value = sectionFocusOffset(Number(sectionOffset.value), Number(sectionOffset.min), Number(sectionOffset.max));
+   sectionStatus.textContent = locale && sectionEnabled.checked && Number.isFinite(value) ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 8, useGrouping: false }).format(value) + " m" : "";
+ }
+ function setSectionRange(): void {
+@@ -3464,21 +3474,94 @@
+ 
+ function activeSection(current: Model): SectionPlane | undefined {
+   if (current.source.edition === "IFC4X3_ADD2" && !current.typePreview && sectionEnabled.checked) {
+-    return { axis: sectionAxis.value as SectionPlane["axis"], side: sectionSide.value as SectionPlane["side"], offset: Number(sectionOffset.value) };
+-  }
+-}
+-
++    return { axis: sectionAxis.value as SectionPlane["axis"], side: sectionSide.value as SectionPlane["side"], offset: sectionFocusOffset(Number(sectionOffset.value), Number(sectionOffset.min), Number(sectionOffset.max)) };
++  }
++}
++
++async function sectionSelectionBounds(meshes: readonly IfcTriangleMesh[], id: string, plane: SectionPlane, yieldControl: () => Promise<void>, signal?: AbortSignal, progress?: (work: number) => void): Promise<MeshBounds | undefined> {
++ let work = 0, bounds: MeshBounds | undefined;
++ const checkpoint = async () => { signal?.throwIfAborted(); progress?.(work); await yieldControl(); signal?.throwIfAborted(); };
++ signal?.throwIfAborted();
++ for (const mesh of meshes) {
++  if (++work % 256 === 0) await checkpoint();
++  if (String(mesh.productId ?? mesh.entityId) !== id) continue;
++  for (let i = 0; i < mesh.indices.length; i += 3) {
++   const triangle = [mesh.positions[mesh.indices[i]!]!, mesh.positions[mesh.indices[i + 1]!]!, mesh.positions[mesh.indices[i + 2]!]!] as [Point, Point, Point];
++   for (const face of clipSectionTriangle(triangle, plane)) for (const vertex of face) {
++    const point = vertex.position;
++    if (!bounds) bounds = { min: [...point], max: [...point] };
++    else for (let axis = 0; axis < 3; axis++) {
++     bounds.min[axis] = Math.min(bounds.min[axis]!, point[axis]!);
++     bounds.max[axis] = Math.max(bounds.max[axis]!, point[axis]!);
++    }
++   }
++   if (++work % 256 === 0) await checkpoint();
++  }
++ }
++ signal?.throwIfAborted();
++ return bounds;
++}
++
++type SectionFocus = { model: Model; view: Preview; id: string; plane: SectionPlane; controller: AbortController; pending: boolean; cancelled: boolean; work: number; bounds?: MeshBounds };
++let sectionFocus: SectionFocus | undefined;
++const sectionFocusControl = document.createElement("button");
++sectionFocusControl.type = "button";
++sectionFocusControl.id = "section-focus-control";
++sectionFocusControl.hidden = true;
++focusSelection.insertAdjacentElement("afterend", sectionFocusControl);
++sectionFocusControl.onclick = () => {
++ const entry = sectionFocus;
++ if (!entry) return;
++ if (entry.pending) { entry.controller.abort(); entry.pending = false; entry.cancelled = true; updateControls(); }
++ else if (entry.cancelled) { cancelSectionFocus(); updateControls(); }
++};
++function cancelSectionFocus(): void {
++ const previous = sectionFocus;
++ sectionFocus = undefined;
++ previous?.controller.abort();
++}
++function updateSectionFocusLabel(): void {
++ const pending = sectionFocus?.pending === true;
++ focusSelection.setAttribute("aria-busy", String(pending));
++ sectionFocusControl.hidden = !pending && !sectionFocus?.cancelled;
++ if (locale) sectionFocusControl.textContent = pending ? (locale === "de" ? "Berechnung abbrechen" : "Cancel calculation") : (locale === "de" ? "Berechnung wiederholen" : "Retry calculation");
++ if (locale) focusSelection.textContent = labels[locale].focusSelection + (pending ? " · " + sectionFocus!.work : "");
++}
++function sameFocusPlane(a: SectionPlane | undefined, b: SectionPlane): boolean {
++ return !!a && a.axis === b.axis && a.side === b.side && a.offset === b.offset;
++}
+ function selectionBounds(current: Model, id: string): MeshBounds | undefined {
+-  if (current.typePreview || current.visibility?.hidden.has(id)) return;
+-  const bounds = placedPreview(current)?.productBounds.get(id);
+-  const section = activeSection(current);
+-  if (!bounds || !section) return bounds;
+-  const axis = section.axis === "x" ? 0 : section.axis === "y" ? 1 : 2;
+-  const min: Point = [...bounds.min], max: Point = [...bounds.max];
+-  if (section.side === "positive") min[axis] = Math.max(min[axis], section.offset);
+-  else max[axis] = Math.min(max[axis], section.offset);
+-  if (min[axis] <= max[axis]) return { min, max };
+-}
++ const view = placedPreview(current);
++ if (current.typePreview || current.visibility?.hidden.has(id) || !view) { cancelSectionFocus(); return; }
++ const bounds = view.productBounds.get(id);
++ const plane = activeSection(current);
++ if (!bounds || !plane) { cancelSectionFocus(); return bounds; }
++ if (!Number.isFinite(plane.offset)) { cancelSectionFocus(); return; }
++ let entry = sectionFocus;
++ if (!entry || entry.model !== current || entry.view !== view || entry.id !== id || !sameFocusPlane(plane, entry.plane)) {
++  cancelSectionFocus();
++  const job: SectionFocus = { model: current, view, id, plane: {...plane}, controller: new AbortController(), pending: true, cancelled: false, work: 0 };
++  sectionFocus = job;
++  const finish = (result?: MeshBounds) => {
++   if (sectionFocus !== job) return;
++   if (model !== current || placedPreview(current) !== view || current.typePreview || current.visibility?.hidden.has(id) || entity.value !== id || !sameFocusPlane(activeSection(current), job.plane)) {
++    cancelSectionFocus(); updateControls(); return;
++   }
++   if (job.cancelled) return;
++   job.pending = false;
++   job.bounds = result;
++   const focused = document.activeElement === sectionFocusControl;
++   updateControls();
++   if (focused) (result ? focusSelection : canvas).focus();
++  };
++  void sectionSelectionBounds(view.meshes, id, job.plane, () => hostContinuations.yieldContinuation(), job.controller.signal, work => {
++   if (sectionFocus === job) { job.work = work; updateSectionFocusLabel(); }
++  }).then(finish, () => finish());
++  entry = job;
++ }
++ return entry.pending ? undefined : entry.bounds;
++}
++
+ 
+ function closeIsolation(current: Model): void {
+   const previous = current.isolation;

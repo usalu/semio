@@ -1,0 +1,26 @@
+[
+  {
+    "id": "image-0",
+    "image": {
+      "mime": "image/png",
+      "base64": "AQID"
+    },
+    "expected": "data:image/png;base64,AQID"
+  },
+  {
+    "id": "bad-mime",
+    "image": {
+      "mime": "text/html",
+      "base64": "AQID"
+    },
+    "expected": null
+  },
+  {
+    "id": "bad-base64",
+    "image": {
+      "mime": "image/png",
+      "base64": "!bad"
+    },
+    "expected": null
+  }
+]

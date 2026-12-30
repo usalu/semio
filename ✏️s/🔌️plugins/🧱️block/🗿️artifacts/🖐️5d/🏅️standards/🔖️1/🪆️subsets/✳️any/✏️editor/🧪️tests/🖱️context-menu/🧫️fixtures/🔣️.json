@@ -1,0 +1,27 @@
+{
+  "menuRows": 9,
+  "gripRows": ["kind", "duplicateSelection", "copy", "cut", "focusSelection", "deleteSelection"],
+  "kindCount": 12,
+  "languages": {
+    "en": {
+      "kind": "Kind",
+      "moreKinds": "More kinds",
+      "moreFormats": "More formats",
+      "deleteOne": "Delete grip",
+      "deleteTwo": "Delete grips (2)",
+      "duplicateTwo": "Duplicate (2)",
+      "deleteRepresentation": "Delete representation",
+      "deleteKind": "Delete grip kind and its grips"
+    },
+    "de": {
+      "kind": "Art",
+      "moreKinds": "Weitere Arten",
+      "moreFormats": "Weitere Formate",
+      "deleteOne": "Griff löschen",
+      "deleteTwo": "Griffe löschen (2)",
+      "duplicateTwo": "Duplizieren (2)",
+      "deleteRepresentation": "Darstellung löschen",
+      "deleteKind": "Griffart samt Griffen löschen"
+    }
+  }
+}

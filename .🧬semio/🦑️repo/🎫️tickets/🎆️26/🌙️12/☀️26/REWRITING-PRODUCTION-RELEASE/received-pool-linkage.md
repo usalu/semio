@@ -1,0 +1,5 @@
+# Received Nx pool linkage
+
+The received graph path obtains the original invocation and its caller machine workspace, checks its issued control, then requires the declared Nx parent pool and native storage binding before opening the existing graph owner. The missing guard now checks that the received absolute native root equals the expected root and that the pool is an existing directory, without creating or replacing it; symlinks are refused. Subsequent original invocation and native graph checks remain in the graph owner. This guard is reconstructed from the live call and tests; the deleted original source was not recovered. `repo replica restore --dry-run` found no recorded candidate.
+
+The existing received-root test referenced missing neutral fixture and schema files, now restored to express present, absent, foreign and file cases. Both existing tests pass (10 assertions, run `20261227T054839058Z-44784-lp0a76`), with Ajv independently validating the fixture schema. Promotion and full graph integration remain to be verified by the parent.

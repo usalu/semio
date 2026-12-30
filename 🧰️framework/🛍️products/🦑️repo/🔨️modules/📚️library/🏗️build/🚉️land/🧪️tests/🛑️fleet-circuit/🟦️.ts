@@ -13,7 +13,7 @@ import {landFleetCircuitV1} from "../../🛰️remote/🛑️circuit/🟦️.ts"
 import {landTextV1} from "../../📖️texts/🟦️.ts";
 
 const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🔣️.json"),"utf8")) as {alphabet:Record<string,string>;cases:{limit:number;answers:string;open:boolean[]}[]};
-const policy=(refusals:number)=>{const base=readLandPolicyV1();return {...base,gates:{...base.gates,fleetCircuit:{infrastructureRefusals:refusals}}};};
+const policy=(refusals:number)=>{const base=readLandPolicyV1();return {...base,gates:{...base.gates,fleetCircuit:{infrastructureRefusals:refusals,unsubmittedRefusals:refusals*2}}};};
 const changeset:LandChangesetV1={stage:{version:1,id:"circuit",lane:"T1",title:"circuit",bases:{},deletes:[]},entries:[{path:"lib/a.ts",op:"write",base:null,after:"1".repeat(64),area:"none"}],bytes:new Map([["lib/a.ts",new TextEncoder().encode("export const a=1;\n")]])};
 const infrastructure:LandRemoteOutcomeV1={kind:"unavailable",reason:"infrastructure",detail:"Incomplete fleet observation"};
 const cancelled:LandRemoteOutcomeV1={kind:"unavailable",reason:"cancelled",detail:""};
@@ -33,12 +33,12 @@ test("the circuit opens exactly where the independent Python oracle says, and st
  expect(oracle.status,oracle.stderr).toBe(0);
  const expected=JSON.parse(oracle.stdout) as boolean[][];
  fixture.cases.forEach((row,index)=>{
-  const circuit=landFleetCircuitV1(row.limit),seen:boolean[]=[];
+  const circuit=landFleetCircuitV1({infrastructureRefusals:row.limit,unsubmittedRefusals:Number.MAX_SAFE_INTEGER}),seen:boolean[]=[];
   for(const letter of row.answers){const reason=fixture.alphabet[letter]!;circuit.record(reason==="verdict"?{kind:"verdict"}:{kind:"unavailable",reason});seen.push(circuit.open());}
   expect(seen,row.answers).toEqual(row.open);
   expect(seen,"oracle "+row.answers).toEqual(expected[index]!);
  });
- expect(landFleetCircuitV1(1).open()).toBe(false);
+ expect(landFleetCircuitV1({infrastructureRefusals:1,unsubmittedRefusals:1}).open()).toBe(false);
 });
 
 test("the schema declares the number of infrastructure refusals and its notice reads in both languages",()=>{

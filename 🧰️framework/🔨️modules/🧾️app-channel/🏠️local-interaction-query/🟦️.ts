@@ -72,7 +72,9 @@ export class LocalInteractionQuery {
     this.settled();
   }
 
-  /** 📨️ Applies one native reply to the running query: admission, one page at a time in ordinal order, then exact root retirement. */
+  /** 📨️ Applies one native reply to the running query: admission, one page at a time in ordinal order, then exact root
+   * retirement. A native side that retires a root on its own, because the document changed under it, says so in `closed`;
+   * nothing follows that reply, so it ends the query whether or not this side had cancelled it. */
   receive(reply: LocalInteractionQueryReply): void {
     const query = this.query;
     if (!query) return;
@@ -89,7 +91,7 @@ export class LocalInteractionQuery {
     const token = reply.kind === "page" ? reply.page : reply.token;
     if (!query.token || !sameLocalInteractionQuery(query.token, token)) return;
     if (reply.kind === "closed") {
-      if (!query.cancelled && (!query.terminalConsumed || token.ordinal !== query.token.ordinal)) return;
+      if (!query.cancelled && !reply.cancelled && (!query.terminalConsumed || token.ordinal !== query.token.ordinal)) return;
       this.finish(reply.cancelled ? new Error("local-interaction.cancelled") : null);
       return;
     }

@@ -1,0 +1,201 @@
+{
+  "representations": {
+    "example": "/mesh/🧊️hexagonal-cut-concrete-forest-left.glb",
+    "imported": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:20000000b",
+    "single": "data:model/gltf+json;base64,eyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIn0sInNjZW5lIjowLCJzY2VuZXMiOlt7Im5vZGVzIjpbMF19XSwibm9kZXMiOlt7Im1lc2giOjB9XSwibWVzaGVzIjpbeyJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowfSwiaW5kaWNlcyI6MX1dfV0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjQyLCJ1cmkiOiJkYXRhOmFwcGxpY2F0aW9uL29jdGV0LXN0cmVhbTtiYXNlNjQsQUFBQUFBQUFBQUFBQUFBQUFBQ0FQd0FBQUFBQUFBQUFBQUFBQUFBQWdEOEFBQUFBQUFBQkFBSUEifV0sImJ1ZmZlclZpZXdzIjpbeyJidWZmZXIiOjAsImJ5dGVPZmZzZXQiOjAsImJ5dGVMZW5ndGgiOjM2fSx7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MzYsImJ5dGVMZW5ndGgiOjZ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MywidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzEsMSwwXX0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6MywidHlwZSI6IlNDQUxBUiJ9XX0=",
+    "double": "data:model/gltf+json;base64,eyJhc3NldCI6eyJ2ZXJzaW9uIjoiMi4wIn0sInNjZW5lIjowLCJzY2VuZXMiOlt7Im5vZGVzIjpbMF19XSwibm9kZXMiOlt7Im1lc2giOjB9XSwibWVzaGVzIjpbeyJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjowfSwiaW5kaWNlcyI6MX1dfV0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjg0LCJ1cmkiOiJkYXRhOmFwcGxpY2F0aW9uL29jdGV0LXN0cmVhbTtiYXNlNjQsQUFBQUFBQUFBQUFBQUFBQUFBQ0FQd0FBQUFBQUFBQUFBQUFBQUFBQWdEOEFBQUFBQUFDQVB3QUFBQUFBQUFBQUFBQUFRQUFBQUFBQUFBQUFBQUNBUHdBQWdEOEFBQUFBQUFBQkFBSUFBd0FFQUFVQSJ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZU9mZnNldCI6MCwiYnl0ZUxlbmd0aCI6NzJ9LHsiYnVmZmVyIjowLCJieXRlT2Zmc2V0Ijo3MiwiYnl0ZUxlbmd0aCI6MTJ9XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6NiwidHlwZSI6IlZFQzMiLCJtaW4iOlswLDAsMF0sIm1heCI6WzIsMSwwXX0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6NiwidHlwZSI6IlNDQUxBUiJ9XX0=",
+    "empty": "",
+    "broken": "data:application/octet-stream;base64,AAAA",
+    "gone": "/mesh/none.glb"
+  },
+  "cases": [
+    {
+      "id": "untouched-example",
+      "representations": [
+        "example"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": null,
+      "hidden": [],
+      "parts": [
+        "example"
+      ]
+    },
+    {
+      "id": "untouched-example-as-obj",
+      "representations": [
+        "example"
+      ],
+      "format": "obj",
+      "selected": [],
+      "active": null,
+      "hidden": [],
+      "parts": [
+        "example"
+      ]
+    },
+    {
+      "id": "imported-beside-example",
+      "representations": [
+        "example",
+        "imported"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": null,
+      "hidden": [],
+      "parts": [
+        "example",
+        "imported"
+      ]
+    },
+    {
+      "id": "imported-active",
+      "representations": [
+        "example",
+        "imported"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": "imported",
+      "hidden": [],
+      "parts": [
+        "imported"
+      ]
+    },
+    {
+      "id": "imported-selected",
+      "representations": [
+        "example",
+        "imported"
+      ],
+      "format": "glb",
+      "selected": [
+        "surface:imported"
+      ],
+      "active": "example",
+      "hidden": [],
+      "parts": [
+        "imported"
+      ]
+    },
+    {
+      "id": "imported-alone-visible",
+      "representations": [
+        "example",
+        "imported"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": null,
+      "hidden": [
+        "example"
+      ],
+      "parts": [
+        "imported"
+      ]
+    },
+    {
+      "id": "second-active",
+      "representations": [
+        "single",
+        "double"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": "double",
+      "hidden": [],
+      "parts": [
+        "double"
+      ]
+    },
+    {
+      "id": "both-visible",
+      "representations": [
+        "single",
+        "double"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": null,
+      "hidden": [],
+      "parts": [
+        "single",
+        "double"
+      ]
+    },
+    {
+      "id": "hidden-active-is-ignored",
+      "representations": [
+        "single",
+        "double"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": "single",
+      "hidden": [
+        "single"
+      ],
+      "parts": [
+        "double"
+      ]
+    },
+    {
+      "id": "missing-geometry",
+      "representations": [
+        "broken"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": null,
+      "hidden": [],
+      "refusal": "Unreadable",
+      "names": [
+        "broken"
+      ]
+    },
+    {
+      "id": "unknown-page-mesh",
+      "representations": [
+        "single",
+        "gone"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": null,
+      "hidden": [],
+      "refusal": "Unreadable",
+      "names": [
+        "gone"
+      ]
+    },
+    {
+      "id": "active-without-mesh",
+      "representations": [
+        "single",
+        "empty"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": "empty",
+      "hidden": [],
+      "refusal": "Unreadable",
+      "names": [
+        "empty"
+      ]
+    },
+    {
+      "id": "nothing-shown",
+      "representations": [
+        "empty"
+      ],
+      "format": "glb",
+      "selected": [],
+      "active": null,
+      "hidden": [],
+      "refusal": "NothingShown",
+      "names": []
+    }
+  ]
+}

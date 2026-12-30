@@ -42,7 +42,7 @@ import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowled
 import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
 import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
 import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
-import { calmByPollingV1, createCommitOrderV1, followUpUnitsV1 } from "../🤫️commit-order/🟦️.ts";
+import { createCalmAfterLoadV1, createCommitOrderV1, followUpUnitsV1 } from "../🤫️commit-order/🟦️.ts";
 import {
   partitionChannelHostEffectsV1,
   pendingCompletionEffects,
@@ -677,17 +677,28 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
   const drainSteps = new Set<() => void>();
   const drainStepped = (): void => { for (const listener of [...drainSteps]) listener(); };
   const lastPollStatus = new Map<number, string | undefined>();
-  const calmAfterLoad = (instanceId: number, limit: number): Promise<boolean> => calmByPollingV1({
-    poll: async () => {
+  const followUpPorts = {
+    busy: (instanceId: number): boolean => {
       const actorId = actorIdByInstance.get(instanceId);
-      if (closingInstances.has(instanceId) || actorId === undefined) return { moreWork: false };
-      if (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId)) return null;
+      return !closingInstances.has(instanceId) && actorId !== undefined && (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId));
+    },
+    changed: () => new Promise<void>((resolve) => {
+      const release = subscribeCommandIngressReleaseV1(() => done());
+      const done = (): void => { release(); drainSteps.delete(done); resolve(); };
+      drainSteps.add(done);
+    }),
+    turn: yieldPluginUiContinuation,
+  };
+  const commitOrder = createCommitOrderV1({ ...followUpPorts, polls: (instanceId) => followUps.get(instanceId) ?? 0 });
+  const calmAfterLoad = createCalmAfterLoadV1({
+    ...followUpPorts,
+    drain: async (instanceId) => {
+      if (closingInstances.has(instanceId) || !actorIdByInstance.has(instanceId)) return { moreWork: false };
       const before = drainPolls.get(instanceId) ?? 0;
       await drainTypedOperations(instanceId);
       return (drainPolls.get(instanceId) ?? 0) > before ? { moreWork: lastPollStatus.get(instanceId) === "more-work" } : null;
     },
     now: () => performance.now(),
-    turn: yieldPluginUiContinuation,
     wait: (milliseconds, signal) => new Promise<void>((resolve) => {
       const finish = (): void => {
         clearTimeout(timer);
@@ -697,19 +708,6 @@ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<t
       const timer = setTimeout(finish,milliseconds);
       signal.addEventListener("abort",finish,{ once:true });
     }),
-  }, limit);
-  const commitOrder = createCommitOrderV1({
-    busy: (instanceId) => {
-      const actorId = actorIdByInstance.get(instanceId);
-      return !closingInstances.has(instanceId) && actorId !== undefined && (drainingInstances.has(instanceId) || commandIngressBusyV1(actorId));
-    },
-    polls: (instanceId) => followUps.get(instanceId) ?? 0,
-    changed: () => new Promise<void>((resolve) => {
-      const release = subscribeCommandIngressReleaseV1(() => done());
-      const done = (): void => { release(); drainSteps.delete(done); resolve(); };
-      drainSteps.add(done);
-    }),
-    turn: yieldPluginUiContinuation,
   });
   const drainTypedOperations = async (instanceId: number): Promise<void> => {
     const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.has(instanceId);

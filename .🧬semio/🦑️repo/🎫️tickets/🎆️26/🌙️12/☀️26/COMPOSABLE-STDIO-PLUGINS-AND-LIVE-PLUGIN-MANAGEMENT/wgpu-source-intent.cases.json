@@ -1,0 +1,5 @@
+[
+ {"name":"same authority suppresses","retire":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","query":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","suppressed":true},
+ {"name":"different authority remains available","retire":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","query":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","suppressed":false},
+ {"name":"local remains available","retire":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","query":null,"suppressed":false}
+]

@@ -98,6 +98,7 @@
       "parent",
       "privateRepositoryParent",
       "owner",
+      "ownerDepth",
       "directories",
       "maximumRootLength",
       "deepestBelowRoot",
@@ -110,6 +111,7 @@
       "stamp"
      ],
      "properties": {
+    "ownerDepth": {"type": "integer", "minimum": 1},
       "parent": {
        "type": "string",
        "pattern": "^[a-z0-9]{1,8}$"

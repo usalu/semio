@@ -129,6 +129,12 @@ export function localFolderBootRestoresV1(dataDir: string | undefined, bindings:
   return Boolean(dataDir) && bindings.bindings.some((binding) => binding.pluginId === program.pluginId && binding.appId === program.appId);
 }
 
+/** ⛔️ Why a static site must not autosave to a folder: its documents belong to the browser library, and a folder there is a store nobody lists. `null` where autosave may run. */
+export function folderAutosaveRefusalV1(staticSite: boolean, browserLibrary: boolean, locale: string): string | null {
+  if (!staticSite || browserLibrary) return null;
+  return locale.startsWith("de") ? "Diese Seite wurde ohne Dokumentbibliothek gebaut und kann nicht speichern. Exportiere das Dokument, um es zu behalten." : "This page was built without the document library and cannot save. Export the document to keep it.";
+}
+
 /** 🚦️ Whether a program's identity may be read, which is what attaches its stored copy: not while its boot example still loads. @see ./🧪️tests/💾️autosave/autosave.test.ts */
 export function localFolderIdentityReadableV1(pluginId: string, instanceId: number, exampleLoadingProgram: string | null): boolean {
   return exampleLoadingProgram !== `${pluginId}:${instanceId}`;

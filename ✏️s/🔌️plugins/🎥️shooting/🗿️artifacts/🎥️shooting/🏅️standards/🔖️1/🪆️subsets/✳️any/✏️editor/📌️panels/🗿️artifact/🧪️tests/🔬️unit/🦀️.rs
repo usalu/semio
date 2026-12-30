@@ -24,7 +24,7 @@ use crate::editor::shooting::unit_tests::context::{render as render_body, shooti
 async fn document_lists_shots_and_assets() {
     let mut app = shooting_app().await;
     let json = render_body(&mut app, SHOOTING_PLAY_BODY_ARTIFACT).await;
-    assert!(json.contains("Overview Svg"));
+    assert!(json.contains("Overview SVG"));
     assert!(json.contains("Base"));
 }
 
@@ -117,8 +117,9 @@ fn rows_keep_their_verbs_in_the_menu_and_mark_the_active_entry() {
 #[test]
 fn the_artifact_panel_source_holds_no_command_or_control_constructors() {
     let source = include_str!("../../🦀️.rs");
-    for forbidden in ["tree_item_with_action", "tree_item_with_icon", "activation_target(", "button(", "toggle(", "checkbox(", "shooting_action("] {
+    for forbidden in ["tree_item_with_action", "tree_item_with_icon", "activation_target(", "button(", "toggle(", "checkbox("] {
         assert!(!source.contains(forbidden), "the artifact panel must not use {forbidden}");
     }
+    assert_eq!((source.matches("shooting_action(").count(), source.matches(".drop_action(shooting_action(\"dropShots\"").count()), (1, 1), "the one action the panel builds is the tree's drop of dragged shot rows");
 }
 //#endregion 🪟️WindowLaws

@@ -1,12 +1,12 @@
 import {createHash} from "node:crypto";
-import {existsSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,readdirSync,realpathSync,renameSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {ownedDeathNoteSignalV1} from "../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts";
 import {detectVerdictToolchainV1,verdictReuseKeyV1} from "../../🔁️verdict-reuse/🟦️.ts";
 import type {LandChangesetV1} from "../🟦️.ts";
-import {landLiveBytesV1} from "../📖️live-read/🟦️.ts";
+import {landLiveBytesV1,landLiveTextV1} from "../📖️live-read/🟦️.ts";
 import type {LandTestFailureV1,LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
 import type {LandRemotePortV1} from "../🛰️remote/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -156,7 +156,7 @@ export const landBaselineRepeatGreenV1=(live:readonly string[],repeat:LandBaseli
 
 const keyOf=(root:string,file:string,toolchain:Readonly<Record<string,string>>):string|undefined=>{try{const found=verdictReuseKeyV1({file:join(root,file),root,toolchain});return found.kind==="key"?found.key:undefined;}catch{return undefined;}};
 /** 📖️ Reads one schema-checked document (`definition` of the baseline schema) of the baseline state, `undefined` when it is missing, unreadable or violates the schema. */
-export const landBaselineReadV1=<Value>(path:string,definition:string):Value|undefined=>{try{const value=JSON.parse(readFileSync(path,"utf8"));return validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never).length?undefined:value as Value;}catch{return undefined;}};
+export const landBaselineReadV1=<Value>(path:string,definition:string):Value|undefined=>{try{const value=JSON.parse(landLiveTextV1(path));return validateJsonSchemaSubset({$ref:`#/definitions/${definition}`},value,schema as never).length?undefined:value as Value;}catch{return undefined;}};
 /** 💾️ Writes one document of the baseline state atomically (a temporary file renamed over the target). */
 export const landBaselineWriteV1=(path:string,value:unknown):void=>{mkdirSync(dirname(path),{recursive:true});const temporary=`${path}.${process.pid}.tmp`;writeFileSync(temporary,JSON.stringify(value,null,1)+"\n");renameSync(temporary,path);};
 const storable=(names:readonly string[],policy:LandBaselinePolicyV1):boolean=>names.length<=policy.maximumNames&&names.every(name=>name.length<=policy.maximumNameCharacters);

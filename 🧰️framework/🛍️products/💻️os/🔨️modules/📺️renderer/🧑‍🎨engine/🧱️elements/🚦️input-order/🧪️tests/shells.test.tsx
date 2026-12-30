@@ -86,6 +86,22 @@ for (const row of covers) test(row.name, async () => {
   } finally { release.forEach(dispose => dispose()); view.unmount(); }
 });
 
+test("a key typed into the chrome around a covered editor reaches it and cancels nothing", async () => {
+  const opening = createOpeningStateV1(), switches = createDocumentSwitchesV1();
+  const view = render(<div data-shell-id="one">
+    <input id="chrome" />
+    <div><button id="own" /><DocumentSwitchCoverV1 locale="de" opening={opening} switches={switches} /></div>
+  </div>);
+  const chrome = document.getElementById("chrome")!;
+  const release = registerShellActivityRoot(chrome.parentElement!);
+  try {
+    await act(async () => opening.begin());
+    chrome.focus();
+    expect([fireEvent.keyDown(chrome, { key: "x" }), fireEvent.keyDown(chrome, { key: "Escape" }), opening.active()]).toEqual([true, true, true]);
+    expect(fireEvent.keyDown(document.getElementById("own")!, { key: "x" })).toBe(false);
+  } finally { release(); view.unmount(); }
+});
+
 test("document opening gives the progress and cancellation controls one shared frame", () => {
   const opening = createOpeningStateV1();
   const switches = createDocumentSwitchesV1();

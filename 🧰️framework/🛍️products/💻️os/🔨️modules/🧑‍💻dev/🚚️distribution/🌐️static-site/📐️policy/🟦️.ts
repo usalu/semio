@@ -1,7 +1,9 @@
-/** 📦️ Maximum encoded bytes per static site part. */
-export const STATIC_SITE_PART_BYTES = 20 * 1024 * 1024;
+import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 
-/** 📏️ Accepts positive integer sizes within the static site part limit. */
-export function staticSitePartSizeV1(bytes: unknown): bytes is number {
-  return typeof bytes === "number" && Number.isSafeInteger(bytes) && bytes >= 1 && bytes <= STATIC_SITE_PART_BYTES;
+const part = schema.definitions.SplitFile.properties.parts.items.properties.bytes;
+export const STATIC_SITE_PART_BYTES = part.maximum;
+
+/** 📏️ Accepts one bounded packed part size under the shared manifest policy. */
+export function staticSitePartSizeV1(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= part.minimum && value <= part.maximum;
 }

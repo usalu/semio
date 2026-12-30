@@ -12,7 +12,7 @@ import {fleetRoleAudienceV1,fleetSignedFetchV1,loadFleetSignerV1,readFleetOrigin
 import {cacheTransportV1} from "../🔌️keep-alive/🚇️relay/🟦️.ts";
 import {countRemoteCacheClientV1} from "./🧮️client-counters/🟦️.ts";
 import {REMOTE_CACHE_MISS_HEADER_V1} from "../🪦️dropped-keys/🟦️.ts";
-import {CACHE_VOLUME_HEALING_V1,cacheRefusalStampV1,cacheVolumeHealingWaitV1,cacheRefusalKeyV1,classifyCacheRefusalV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
+import {CACHE_VOLUME_HEALING_V1,cacheRefusalStampV1,cacheVolumeHealingWaitV1,cacheRefusalKeyV1,classifyCacheRefusalV1,cacheOutageKeyV1,createCacheRefusalHoldsV1,heldCacheRefusalResponseV1} from "./🚧️refusal/🟦️.ts";
 import {createSealedFetchV1} from "../🔐️sealed/🟦️.ts";
 import {fleetEndpointCandidatesV1,fleetTcpProbeV1,readFleetAddressMirrorV1,readFleetAddressSetV1,readFleetLastGoodV1,resolveFleetEndpointV1,type FleetAddressLanguageV1,type FleetResolutionPathV1} from "../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
@@ -207,11 +207,11 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
  return ((input:RequestInfo|URL,init?:RequestInit)=>{
   const target=typeof input==="string"||input instanceof URL?String(input):input.url;
   if(!credentialed(target))return counted(input,init);
-  const kind=cacheRefusalKeyV1(init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET",target),outage=`unreachable:${origin(target)}`,down=holds.held(outage);
+  const kind=cacheRefusalKeyV1(init?.method??(typeof input==="object"&&!(input instanceof URL)?input.method:undefined)??"GET",target),outage=cacheOutageKeyV1(target),down=holds.held(outage);
   if(down!==undefined)return Promise.resolve(heldCacheRefusalResponseV1(down));
   const held=holds.held(kind);
   if(held!==undefined)return Promise.resolve(heldCacheRefusalResponseV1(held));
-  const stamp=holds.stamp();
+  const stamp=holds.stamp(),sent=Date.now();
   return counted(input,init).then(async response=>{
    holds.clear(outage);
    if(response.headers.get("x-semio-refusal")==="unsigned")return response;
@@ -222,14 +222,14 @@ export function remoteCacheFetchV1(environment:Readonly<Record<string,string|und
     const fresh=await refreshFleetCredentialV1(root,token);
     if(fresh!==stamp){
      await response.body?.cancel().catch(()=>{});
-     const second=await counted(input,init);
-     if(refusing(second.status))holds.refuse(kind,fresh,classifyCacheRefusalV1(root));else if(second.status<500)holds.clear(kind);
+     const again=Date.now(),second=await counted(input,init);
+     if(refusing(second.status))holds.refuse(kind,fresh,classifyCacheRefusalV1(root),again);else if(second.status<500)holds.clear(kind);
      return second;
     }
    }
-   holds.refuse(kind,stamp,classifyCacheRefusalV1(root));
+   holds.refuse(kind,stamp,classifyCacheRefusalV1(root),sent);
    return response;
-  },error=>{const name=(error as {name?:string}|null)?.name;if(name!=="AbortError"&&name!=="TimeoutError")holds.refuse(outage,stamp,"unreachable");throw error;});
+  },error=>{const name=(error as {name?:string}|null)?.name;if(name!=="AbortError"&&name!=="TimeoutError")holds.refuse(outage,stamp,"unreachable",sent);throw error;});
  }) as typeof fetch;
 }
 /** 🔁️ Asks again for everything a refused credential depends on: forgets the server key and the fleet facts this process holds, makes sure the identity of this machine exists and its registration is published to the group store, and names the credential afterwards (`cacheRefusalStampV1`), so the caller retries once only when it has changed. Never throws. */

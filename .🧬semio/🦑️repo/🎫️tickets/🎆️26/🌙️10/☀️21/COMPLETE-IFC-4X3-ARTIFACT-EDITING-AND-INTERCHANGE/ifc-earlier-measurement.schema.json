@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 12,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "edition",
+      "fixture",
+      "mutation",
+      "scale"
+    ],
+    "properties": {
+      "edition": {
+        "enum": [
+          "IFC4",
+          "IFC2X3"
+        ]
+      },
+      "fixture": {
+        "type": "string"
+      },
+      "mutation": {
+        "enum": [
+          "valid",
+          "missing-project",
+          "duplicate-project",
+          "unknown-context",
+          "missing-unit",
+          "mapped"
+        ]
+      },
+      "scale": {
+        "anyOf": [
+          {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    }
+  }
+}

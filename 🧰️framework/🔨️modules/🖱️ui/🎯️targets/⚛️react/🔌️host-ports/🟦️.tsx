@@ -456,15 +456,12 @@ export let iconRenderPort: IconRenderPort = {
 
 const defaultIconRenderPort = iconRenderPort;
 
-/** 🖼️ Aspect-ratio style keeping a W×H frame inside its container. */
+/** 🖼️ Style of the largest W×H frame inside a size container, in its container units, so that the guide keeps its aspect in any viewport. */
 export function iconShotFrameStyle(width: number, height: number): React.CSSProperties {
-  const landscape = width >= height;
   return {
     aspectRatio: `${width} / ${height}`,
-    maxHeight: "100%",
-    maxWidth: "100%",
-    width: landscape ? "100%" : "auto",
-    height: landscape ? "auto" : "100%",
+    width: `min(100cqw, ${(100 * width) / height}cqh)`,
+    height: "auto",
   };
 }
 
@@ -481,6 +478,7 @@ export function IconShotFrame({
   className,
   background,
   badge = true,
+  placement,
   children,
 }: {
   readonly width: number;
@@ -489,18 +487,21 @@ export function IconShotFrame({
   readonly className?: string;
   readonly background?: string;
   readonly badge?: boolean;
+  /** 📍️ Where a zoomable surface draws the frame; centred and fitted when absent. */
+  readonly placement?: Readonly<{ left: number; top: number; width: number; height: number }>;
   readonly children?: React.ReactNode;
 }): React.ReactNode {
   const chipLevel = surfaceLevelAbove(useLevel());
   const ellipse = shape === "ellipse";
   return (
-    <div className={cn("pointer-events-none absolute inset-0 flex items-center justify-center", className)}>
+    <div className={cn("pointer-events-none absolute inset-0 flex items-center justify-center", className)} style={{ containerType: "size" }}>
       <div
         className={cn("relative box-border overflow-hidden border-solid border-[color:var(--border-emphasized-color)]", iconShotFrameClass(shape))}
         data-icon-shot-frame
         data-icon-shot-shape={shape}
         style={{
           ...iconShotFrameStyle(width, height),
+          ...(placement ? { position: "absolute" as const, maxWidth: "none", maxHeight: "none", ...placement } : {}),
           ...(background ? { background } : {}),
           borderWidth: "var(--stroke-hairline)",
         }}

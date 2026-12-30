@@ -4,7 +4,8 @@ import fixture from "./raster-smoke-contract.json" with { type: "json" };
 import { verifyRasterDrawing } from "./raster-drawing-gate.ts";
 
 for (const scenario of fixture.cases) test(scenario.mode + " " + scenario.key + " drawing retains history", async () => {
-  let value = 0, pending = false, transitionReads = 0;
+  let value = 0, pending = false, transitionReads = 0, listening = false;
+  let transition: { tool: string; pending: boolean; editor: boolean } | undefined;
   const tools: string[] = [], events: string[] = [];
   const locator: any = {
     first: () => locator, filter: () => locator, or: () => locator, and: () => locator,
@@ -17,13 +18,15 @@ for (const scenario of fixture.cases) test(scenario.mode + " " + scenario.key + 
   };
   const page = {
     locator: () => locator, getByRole: () => locator, getByText: () => locator,
-    evaluate: async (fn: unknown) => {
+    evaluate: async (fn: unknown, arg?: unknown) => {
       if (typeof fn === "string") { events.push("import"); return "fed p128x128.png 1"; }
-      if (pending) { transitionReads++; return { tool: "paintEraser", pending: true, editor: true }; }
-      return undefined;
+      if (arg) { listening = true; return undefined; }
+      transitionReads++; return transition;
     },
+    waitForFunction: async () => { if (!transition) throw new Error("Transition listener did not capture the key"); },
     keyboard: { press: async (key: string) => {
       if (key === "e" || key === "b") { tools.push(key); if (key === "b" && scenario.mode === "rapid") pending = true; }
+      if (key === scenario.key && listening) { transition = { tool: "paintEraser", pending, editor: true }; listening = false; }
       if (key === scenario.key && !pending) { value = 1; events.push("keyboard"); }
     } },
     mouse: { move: async () => {}, down: async () => {}, up: async () => { value = 2; events.push("pointer"); } },

@@ -277,7 +277,9 @@
         "move-block-to-step",
         "replace-block",
         "change-block-field",
-        "change-form-title"
+        "change-form-title",
+        "change-step-condition",
+        "change-form-setting"
       ]
     },
     {

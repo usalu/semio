@@ -1,0 +1,7 @@
+# Rig fixture recovery
+
+The live `🌐️World3dHost/🎞️rig/🧫️fixtures/🎞️rig.json` was absent, was not in git's tracked paths, and was absent from the five inspected local retained source snapshots. Authenticated fleet read 20261227T130359478Z-47246-a55k80 returned g1-m20's exact path, 2,601 bytes, SHA-256 `e1a8873b21d47a73ae703c739508603289ce4c9e2b46978b1119351126ed5c5d`. The bytes were rehashed and parsed, then written with exclusive `wx`; no live file was replaced.
+
+The conflicting g1-m21 read 20261227T130359930Z-47245-14csfm returned 762 bytes and SHA-256 `4f002b169aaf135532dca274794b5169840580d1bad1740934ba11942fcb9ee2`. It uses clip id `travel` and lacks `samples`, `faults`, and `cycle`. The g1-m20 authenticated authored lane test (read 20261227T130606470Z-62559-8gj1hm, SHA-256 `dc9cfc6f6b1b3b5b2a57d52793524fe56cb30d8a04dc2b838a08b12531bac1c5`) explicitly expects clip `animation-0` and iterates those three fixture sections; the recovered g1-m20 fixture has that id, nine samples, seven faults and a cycle. The shared stage test builder read from both peers matches the live builder exactly (8,723 bytes, SHA-256 `94ec7ef87ab6e8dd59d8966d58e0ffb313603390c1f15bad8f26266cdda19070`); current stage test was independently edited for camera ownership during this session. This identifies the original complete fixture rather than adopting the shorter incompatible peer copy.
+
+No test suite or native build was started by the recovery.

@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 11,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "key",
+      "modifier",
+      "effect"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "key": {
+        "type": "string",
+        "minLength": 1
+      },
+      "modifier": {
+        "enum": [
+          "none",
+          "shift",
+          "ctrl",
+          "meta",
+          "alt",
+          "compose",
+          "handled"
+        ]
+      },
+      "effect": {
+        "enum": [
+          "orbit",
+          "pan",
+          "fit",
+          "zoom",
+          "delegate"
+        ]
+      }
+    }
+  }
+}

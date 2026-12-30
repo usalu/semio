@@ -1,0 +1,5 @@
+[
+  {"rejectCommit": true, "rejectDestroy": false, "events": ["commit"], "detached": false},
+  {"rejectCommit": false, "rejectDestroy": false, "events": ["commit", "detach", "drain", "destroy"], "detached": true},
+  {"rejectCommit": false, "rejectDestroy": true, "events": ["commit", "detach", "drain", "destroy"], "detached": true}
+]

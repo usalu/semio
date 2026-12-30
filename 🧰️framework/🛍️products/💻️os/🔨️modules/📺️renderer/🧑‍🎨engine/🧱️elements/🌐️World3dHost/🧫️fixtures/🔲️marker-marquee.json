@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "name": "block 3d vortices",
+      "domain": "vortex",
+      "vortices": [
+        { "fullId": "r0:v1", "objectId": "r0", "interactionId": "vortex:v1", "interactionGranularityId": "vortex", "position": [0, 0, 0], "radius": 0.2 },
+        { "fullId": "r1:v1", "objectId": "r1", "interactionId": "vortex:v1", "interactionGranularityId": "vortex", "position": [0.5, 0, 0], "radius": 0.2 },
+        { "fullId": "r0:v2", "objectId": "r0", "interactionId": "vortex:v2", "interactionGranularityId": "vortex", "position": [1, 1, 0], "radius": 0.2 },
+        { "fullId": "r0:v3", "objectId": "r0", "interactionId": "vortex:v3", "interactionGranularityId": "vortex", "position": [60, 60, 0], "radius": 0.2 }
+      ],
+      "shift": false,
+      "expected": [{ "granularity": "vortex", "id": "vortex:v1" }, { "granularity": "vortex", "id": "vortex:v2" }]
+    },
+    {
+      "name": "block 5d grips added with shift",
+      "domain": "grip",
+      "vortices": [
+        { "fullId": "part:g1", "objectId": "part", "interactionId": "grip:g1", "interactionGranularityId": "grip", "position": [0, 0, 0], "radius": 0.2 },
+        { "fullId": "part:g2", "objectId": "part", "interactionId": "grip:g2", "interactionGranularityId": "grip", "position": [-1, 0, 0], "radius": 0.2 }
+      ],
+      "shift": true,
+      "expected": [{ "granularity": "grip", "id": "grip:g1" }, { "granularity": "grip", "id": "grip:g2" }]
+    },
+    {
+      "name": "another plugin's attachment points leave the marquee to the instances",
+      "domain": "vortex",
+      "vortices": [{ "fullId": "block:a", "objectId": "block", "position": [0, 0, 0], "radius": 0.2 }],
+      "shift": false,
+      "expected": [{ "granularity": "object", "id": "block" }]
+    }
+  ]
+}

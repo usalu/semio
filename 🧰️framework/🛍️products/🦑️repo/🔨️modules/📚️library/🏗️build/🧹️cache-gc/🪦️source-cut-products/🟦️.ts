@@ -3,7 +3,7 @@ import {rm} from "node:fs/promises";
 import {join} from "node:path";
 import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
-import type {ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import {withContainedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {nativeStorageBackendsV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/🟦️.ts";
 import {repositoryPartitionBaseDirectoryV1,repositoryPartitionBornV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
 import {requireNativeStoragePathV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -95,7 +95,7 @@ export function unreceiptedProductsDirectoryV1(root:string):string|undefined{
  return !repositoryPartitionBornV1(root,"products")&&nativeStorageBackendsV1.some(row=>existsSync(join(directory,row.backingFilename)))?directory:undefined;
 }
 
-/** 🪦️ Retires the products of every dead source cut inside the whole-image maintenance scope of the products image, never the cuts in `protect` (digests) nor any a live snapshot carries; an unreadable live set keeps everything, a partition without a receipt is skipped untouched and a busy image is a plain outcome.
+/** 🪦️ Retires the products of every dead source cut inside the whole-image maintenance scope of the products image, never the cuts in `protect` (digests) nor any a live snapshot carries; an unreadable live set keeps everything, a partition without a receipt is skipped untouched before any resource loan and a busy image is a plain outcome; a failure inside the maintenance is contained, so it reaches the caller without closing the loan the later steps use.
  * @see ./🧬️schema/🔣️.json */
 export async function reclaimDeadSourceCutProductsV1(root:string,dryRun:boolean,protect:readonly string[],phaseControl:ResourceLeaseControl,invocation:ScriptInvocation,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<SourceCutProductsOutcomeV1>{
  const found=liveSourceCutIdsV1(root,environment);
@@ -103,17 +103,13 @@ export async function reclaimDeadSourceCutProductsV1(root:string,dryRun:boolean,
  const unreceipted=unreceiptedProductsDirectoryV1(root);
  if(unreceipted!==undefined)return outcome("unreceipted",0,0,unreceipted);
  const live=new Set([...found,...protect.map(checkoutSnapshotIdV1)]);
- try{
-  return sourceCutMaintenanceOutcomeV1(await withRepositoryCacheStoreMaintenanceV1(root,"products",invocation,phaseControl,async(store,control)=>{
-   const base=requireNativeStoragePathV1(store.root,join(store.root,policy.directory)),result=await retireSourceCutProductsInDirectoryV1(base,live,dryRun,control,Date.now(),path=>requireNativeStoragePathV1(store.root,path));
-   if(result.status==="retired")await store.verify();
-   return result;
-  }));
- }catch(error){
-  if(phaseControl.signal.aborted)throw error;
-  if(/busy|in use|quiescent|admission/iu.test(String((error as Error).message)))return outcome("busy");
-  throw error;
- }
+ const attempt=await withContainedIssuedResourceControlV1(phaseControl,contained=>withRepositoryCacheStoreMaintenanceV1(root,"products",invocation,contained,async(store,control)=>{
+  const base=requireNativeStoragePathV1(store.root,join(store.root,policy.directory)),result=await retireSourceCutProductsInDirectoryV1(base,live,dryRun,control,Date.now(),path=>requireNativeStoragePathV1(store.root,path));
+  if(result.status==="retired")await store.verify();
+  return result;
+ }));
+ if(attempt.status==="failed")throw attempt.error;
+ return sourceCutMaintenanceOutcomeV1(attempt.value);
 }
 
 /** 🚀️ Reclaims dead-cut products where a launch is about to write (`launch`: its cut was just created, `admission`: the products storage admission would refuse) and reports the bytes in both languages through `write`; a failure is a notice, never a refusal, and `bytes` of the result tell the caller whether space came free.
@@ -133,7 +129,13 @@ export async function reclaimDeadSourceCutProductsForWriterV1(root:string,scope:
 /** 🧹️ Retires the products of every source cut that is gone: the dead cuts of the products image inside the whole-image maintenance scope (a dry run only counts). A busy image is a plain verdict, the next gc asks again.
  * @see ./🧬️schema/🔣️.json */
 export async function reclaimSourceCutProductsV1(root:string,dryRun:boolean,language:CacheLanguageV1,phaseControl:ResourceLeaseControl,invocation:ScriptInvocation,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<string>{
- const result=await reclaimDeadSourceCutProductsV1(root,dryRun,[],phaseControl,invocation,environment);
+ let result:SourceCutProductsOutcomeV1;
+ try{result=await reclaimDeadSourceCutProductsV1(root,dryRun,[],phaseControl,invocation,environment);}
+ catch(error){
+  if(phaseControl.signal.aborted)throw error;
+  process.exitCode=1;
+  return text(language,"failed",{reason:String((error as Error)?.message??error).split("\n")[0]!});
+ }
  switch(result.status){
   case"retired":return text(language,"retired",{count:result.count,bytes:formatCacheBytesV1(result.bytes)});
   case"wouldRetire":return text(language,"wouldRetire",{count:result.count});

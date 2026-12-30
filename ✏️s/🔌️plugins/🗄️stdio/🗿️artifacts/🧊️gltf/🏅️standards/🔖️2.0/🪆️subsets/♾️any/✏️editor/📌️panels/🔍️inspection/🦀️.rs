@@ -1,6 +1,7 @@
 //! 🔍️ The inspector: typed fields, texture slots and actions of whatever is selected in the viewport or outliner, and what can be added when nothing is.
 
 use crate::editor::gltf::commands::records::{lights, member, LIGHTS};
+use crate::editor::gltf::commands::extensions::{slot_info, transform_of, TEXTURE_SLOTS, UNLIT};
 use crate::editor::gltf::commands::{FieldKind, EXTENSION_FIELDS};
 use crate::editor::gltf::commands::{hex_of_linear, node_fields};
 use crate::viewer::gltf::surface::panels::{input_row, label};
@@ -8,6 +9,10 @@ use crate::viewer::gltf::surface::panels::{input_row, label};
 mod thumbnail;
 #[path = "🎞️keyframes/🦀️.rs"]
 mod keyframes;
+#[path = "🦴️rigging/🦀️.rs"]
+mod rigging;
+#[path = "👗️variants/🦀️.rs"]
+mod variants;
 use crate::viewer::gltf::surface::view::variants_of_material;
 use crate::viewer::gltf::surface::{entity_index, text};
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
@@ -32,8 +37,8 @@ enum Row {
     Input { key: String, caption: String, kind: InputKind, value: String, action: &'static str, args: Vec<(&'static str, String)> },
     Button { key: String, caption: String, action: &'static str, args: Vec<(&'static str, String)> },
     Picture { key: String, caption: String, source: String },
-    Slider { key: String, caption: String, value: f64, maximum: f64, action: &'static str, args: Vec<(&'static str, String)> },
-    Select { key: String, caption: String, value: String, options: Vec<(&'static str, &'static str)>, action: &'static str, args: Vec<(&'static str, String)> },
+    Slider { key: String, caption: String, value: f64, minimum: f64, maximum: f64, action: &'static str, args: Vec<(&'static str, String)> },
+    Select { key: String, caption: String, value: String, options: Vec<(String, String)>, action: &'static str, args: Vec<(&'static str, String)> },
     Toggle { key: String, caption: String, on: bool, action: &'static str, args: Vec<(&'static str, String)> },
 }
 
@@ -47,6 +52,29 @@ fn button(locale: Locale, key: impl Into<String>, en: &str, de: &str, action: &'
 
 fn property(id: &str, field: &str, caption: &str, kind: InputKind, value: impl Into<String>) -> Row {
     input(format!("{id}.{field}"), caption, kind, value, "gltfSetProperty", vec![("id", id.into()), ("field", field.into())])
+}
+
+fn choices(options: &[(&str, &str)]) -> Vec<(String, String)> {
+    options.iter().map(|(value, name)| (value.to_string(), name.to_string())).collect()
+}
+
+const PICKED: usize = 31;
+
+fn clipped(name: &str) -> String {
+    name.chars().take(80).collect()
+}
+
+/// 🗳️ A choice among `count` entries or `none`; past the capacity of a select, the entries around the current one and a number field.
+#[expect(clippy::too_many_arguments, reason = "one control and the command it dispatches")]
+fn picker(locale: Locale, key: String, caption: String, current: Option<usize>, count: usize, name: impl Fn(usize) -> String, none: &str, action: &'static str, args: Vec<(&'static str, String)>) -> Vec<Row> {
+    let start = current.map_or(0, |current| current.saturating_sub(PICKED / 2)).min(count.saturating_sub(PICKED));
+    let mut options = vec![("none".to_string(), none.to_string())];
+    options.extend((start..count.min(start + PICKED)).map(|at| (at.to_string(), clipped(&name(at)))));
+    let mut rows = vec![Row::Select { key: key.clone(), caption: caption.clone(), value: current.filter(|current| *current < count).map_or_else(|| "none".to_string(), |current| current.to_string()), options, action, args: args.clone() }];
+    if count > PICKED {
+        rows.push(input(format!("{key}.number"), format!("{caption}: {}", text(locale, "number", "Nummer")), InputKind::Number, optional(current), action, args));
+    }
+    rows
 }
 
 fn optional(value: Option<usize>) -> String {
@@ -83,17 +111,44 @@ fn texture_picture(snapshot: &GltfSnapshot, key: &str, texture: usize, locale: L
 }
 
 fn slot_rows(snapshot: &GltfSnapshot, id: &str, locale: Locale, slot: &str, en: &str, de: &str, texture: Option<usize>) -> Vec<Row> {
+    let document = &snapshot.document;
     let target = || vec![("id", id.to_string()), ("slot", slot.to_string())];
     let caption = text(locale, en, de);
-    let mut rows = vec![input(format!("slot.{slot}"), format!("{caption} ({})", text(locale, "texture number", "Texturnummer")), InputKind::Number, optional(texture), "gltfSetTexture", target())];
+    let image_of = |at: usize| document.textures.get(at).and_then(|texture| texture.source).and_then(|image| document.images.get(image));
+    let name = |at: usize| document.textures.get(at).and_then(|texture| texture.name.clone()).or_else(|| image_of(at).and_then(|image| image.name.clone())).unwrap_or_else(|| format!("{} {at}", text(locale, "Texture", "Textur")));
+    let mut rows = picker(locale, format!("slot.{slot}"), caption.to_string(), texture, document.textures.len(), name, text(locale, "None", "Keine"), "gltfSetTexture", target());
     rows.extend(texture.and_then(|texture| texture_picture(snapshot, &format!("slot.{slot}"), texture, locale)));
     let mut open = target();
     open.push(("mode", "image".to_string()));
-    rows.push(Row::Button { key: format!("slot.{slot}.file"), caption: format!("{caption}: {}", text(locale, "from a file", "aus Datei")), action: "gltfOpenFiles", args: open });
-    if texture.is_some() {
-        rows.push(Row::Button { key: format!("slot.{slot}.remove"), caption: format!("{caption}: {}", text(locale, "remove", "entfernen")), action: "gltfSetTexture", args: target() });
+    rows.push(Row::Button { key: format!("slot.{slot}.file"), caption: format!("{caption}: {}", text(locale, "load image", "Bild laden")), action: "gltfOpenFiles", args: open });
+    rows.extend(texture.and_then(|texture| save_row(snapshot, texture, format!("slot.{slot}.save"), Some(caption), locale)));
+    let Some(info) = entity_index(id, "material").and_then(|at| document.materials.get(at)).and_then(|material| slot_info(material, slot)) else { return rows };
+    let transform = transform_of(info.extensions.as_ref());
+    let mut fields = vec![
+        ("texCoord", text(locale, "UV set", "UV-Satz"), info.tex_coord as f64),
+        ("offsetX", text(locale, "offset X", "Versatz X"), transform.offset[0]),
+        ("offsetY", text(locale, "offset Y", "Versatz Y"), transform.offset[1]),
+        ("rotation", text(locale, "rotation (degrees)", "Drehung (Grad)"), transform.rotation.to_degrees()),
+        ("scaleX", text(locale, "scale X", "Skalierung X"), transform.scale[0]),
+        ("scaleY", text(locale, "scale Y", "Skalierung Y"), transform.scale[1]),
+    ];
+    if slot == "clearcoatNormal" {
+        fields.push(("scale", text(locale, "strength", "Stärke"), info.scale));
+    }
+    for (field, name, value) in fields {
+        let mut args = target();
+        args.push(("field", field.to_string()));
+        rows.push(input(format!("slot.{slot}.{field}"), format!("{caption}: {name}"), InputKind::Number, number(value), "gltfSetTexture", args));
     }
     rows
+}
+
+/// 💾️ Saving the picture a texture shows as a file.
+fn save_row(snapshot: &GltfSnapshot, texture: usize, key: String, caption: Option<&str>, locale: Locale) -> Option<Row> {
+    let record = snapshot.document.textures.get(texture)?;
+    let image = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::texture_image_data(snapshot, texture).map(|(index, _, _)| index).or(record.source)?;
+    let save = text(locale, "save image", "Bild speichern");
+    Some(Row::Button { key, caption: caption.map_or_else(|| save.to_string(), |caption| format!("{caption}: {save}")), action: "gltfExportFile", args: vec![("image", image.to_string())] })
 }
 
 fn number(value: f64) -> String {
@@ -110,7 +165,7 @@ fn fact(locale: Locale, en: &str, de: &str, value: impl std::fmt::Display) -> Ro
     Row::Fact(text(locale, en, de).to_string(), value.to_string())
 }
 
-fn mesh_rows(document: &GltfDocument, index: usize, locale: Locale) -> Vec<Row> {
+fn mesh_rows(document: &GltfDocument, index: usize, node: Option<usize>, locale: Locale) -> Vec<Row> {
     let Some(mesh) = document.meshes.get(index) else { return Vec::new() };
     let count = |accessor: Option<usize>| accessor.and_then(|at| document.accessors.get(at)).map_or(0, |accessor| accessor.count);
     let mut rows = vec![fact(locale, "Mesh", "Netz", mesh.name.clone().unwrap_or_else(|| index.to_string()))];
@@ -121,6 +176,8 @@ fn mesh_rows(document: &GltfDocument, index: usize, locale: Locale) -> Vec<Row> 
         rows.push(Row::Fact(format!("{} {at}", text(locale, "Primitive", "Primitiv")), format!("{vertices} {} · {attributes}", text(locale, "vertices", "Eckpunkte"))));
         rows.push(input(format!("primitive.{at}.material"), format!("{} {at}: {}", text(locale, "Primitive", "Primitiv"), text(locale, "material number", "Materialnummer")), InputKind::Number, optional(primitive.material), "gltfAssignMaterial", target));
     }
+    rows.extend(rigging::morph_rows(document, node, index, locale));
+    rows.extend(variants::primitive_rows(document, index, locale));
     rows
 }
 
@@ -143,7 +200,10 @@ fn node_rows(document: &GltfDocument, id: &str, index: usize, locale: Locale) ->
         }
     }
     if let Some(mesh) = node.mesh {
-        rows.extend(mesh_rows(document, mesh, locale));
+        rows.extend(mesh_rows(document, mesh, Some(index), locale));
+    }
+    if let Some(skin) = node.skin {
+        rows.extend(rigging::skin_rows(document, skin, locale));
     }
     if let Some(camera) = node.camera {
         rows.extend(camera_rows(document, camera, locale));
@@ -168,7 +228,7 @@ fn material_rows(snapshot: &GltfSnapshot, id: &str, index: usize, locale: Locale
     };
     let target = |name: &str| vec![("id", id.to_string()), ("field", name.to_string())];
     let field = |name: &str, en: &str, de: &str, kind: InputKind, value: String| input(name, text(locale, en, de), kind, value, "gltfSetMaterial", target(name));
-    let slider = |name: &str, en: &str, de: &str, value: f64, maximum: f64| Row::Slider { key: name.into(), caption: text(locale, en, de).into(), value, maximum, action: "gltfSetMaterial", args: target(name) };
+    let slider = |name: &str, en: &str, de: &str, value: f64, maximum: f64| Row::Slider { key: name.into(), caption: text(locale, en, de).into(), value, minimum: 0.0, maximum, action: "gltfSetMaterial", args: target(name) };
     let [red, green, blue, alpha] = surface.base_color_factor;
     let mut rows = vec![
         field("name", "Name", "Name", InputKind::Text, material.name.clone().unwrap_or_default()),
@@ -177,7 +237,7 @@ fn material_rows(snapshot: &GltfSnapshot, id: &str, index: usize, locale: Locale
         slider("metallic", "Metallic", "Metallisch", surface.metallic_factor, 1.0),
         slider("roughness", "Roughness", "Rauheit", surface.roughness_factor, 1.0),
         field("emissive", "Emissive colour", "Leuchtfarbe", InputKind::Color, hex_of_linear(material.emissive_factor)),
-        Row::Select { key: "alphaMode".into(), caption: text(locale, "Alpha mode", "Alphamodus").into(), value: mode.into(), options: vec![("OPAQUE", text(locale, "Opaque", "Deckend")), ("MASK", text(locale, "Cut out", "Ausgeschnitten")), ("BLEND", text(locale, "Blended", "Gemischt"))], action: "gltfSetMaterial", args: target("alphaMode") },
+        Row::Select { key: "alphaMode".into(), caption: text(locale, "Alpha mode", "Alphamodus").into(), value: mode.into(), options: choices(&[("OPAQUE", text(locale, "Opaque", "Deckend")), ("MASK", text(locale, "Cut out", "Ausgeschnitten")), ("BLEND", text(locale, "Blended", "Gemischt"))]), action: "gltfSetMaterial", args: target("alphaMode") },
         slider("alphaCutoff", "Alpha cutoff", "Alpha-Schwellwert", material.alpha_cutoff, 1.0),
         Row::Toggle { key: "doubleSided".into(), caption: text(locale, "Double-sided", "Zweiseitig").into(), on: material.double_sided, action: "gltfSetMaterial", args: target("doubleSided") },
     ];
@@ -187,24 +247,31 @@ fn material_rows(snapshot: &GltfSnapshot, id: &str, index: usize, locale: Locale
     if let Some(normal) = &material.normal_texture {
         rows.push(slider("normalScale", "Normal strength", "Normalenstärke", normal.scale, 2.0));
     }
-    for (name, extension, key, kind) in EXTENSION_FIELDS {
-        let current = material.extensions.as_ref().and_then(|extensions| member(extensions, extension)).and_then(|extension| member(extension, key));
+    let block = |extension: &str| material.extensions.as_ref().and_then(|extensions| member(extensions, extension));
+    rows.push(Row::Toggle { key: "unlit".into(), caption: text(locale, "Unlit", "Unbeleuchtet").into(), on: block(UNLIT).is_some(), action: "gltfSetMaterial", args: target("unlit") });
+    for (at, (name, extension, key, kind)) in EXTENSION_FIELDS.iter().enumerate() {
+        let current = block(extension).and_then(|extension| member(extension, key));
         let (en, de) = extension_caption(name);
         let number_or = |default: f64| match current {
             Some(GltfJson::Number(value)) => *value,
             _ => default,
         };
-        rows.push(match kind {
-            FieldKind::Unit => slider(name, en, de, number_or(if *name == "specular" { 1.0 } else { 0.0 }), 1.0),
-            FieldKind::Color => {
+        rows.push(match *kind {
+            FieldKind::Unit(default) => slider(name, en, de, number_or(default), 1.0),
+            FieldKind::Color(default) => {
                 let parts: [f64; 3] = match current {
                     Some(GltfJson::Array(parts)) if parts.len() == 3 => std::array::from_fn(|at| if let GltfJson::Number(value) = parts[at] { value } else { 1.0 }),
-                    _ => if *name == "sheenColor" { [0.0; 3] } else { [1.0; 3] },
+                    _ => default,
                 };
                 field(name, en, de, InputKind::Color, hex_of_linear(parts))
             }
-            FieldKind::Number => field(name, en, de, InputKind::Number, number(number_or(if *name == "ior" { 1.5 } else { 1.0 }))),
+            FieldKind::Number { default, .. } => field(name, en, de, InputKind::Number, number(number_or(default))),
+            FieldKind::Distance => field(name, en, de, InputKind::Text, current.map_or_else(String::new, |_| number(number_or(0.0)))),
+            FieldKind::Angle => field(name, en, de, InputKind::Number, number(number_or(0.0).to_degrees())),
         });
+        if EXTENSION_FIELDS.get(at + 1).is_none_or(|next| next.1 != *extension) && block(extension).is_some() {
+            rows.push(button(locale, format!("remove.{extension}"), &format!("Remove {extension}"), &format!("{extension} entfernen"), "gltfSetMaterial", vec![("id", id.into()), ("field", "removeExtension".into()), ("value", extension.to_string())]));
+        }
     }
     rows.push(button(locale, "duplicate", "Duplicate material", "Material duplizieren", "gltfDuplicateMaterial", vec![("id", id.into())]));
     rows.push(button(locale, "assign", "Assign to selected meshes", "Ausgewählten Netzen zuweisen", "gltfAssignMaterial", vec![("id", id.into())]));
@@ -212,12 +279,33 @@ fn material_rows(snapshot: &GltfSnapshot, id: &str, index: usize, locale: Locale
     if !variants.is_empty() {
         rows.push(fact(locale, "Used by variants", "Verwendet in Varianten", variants.join(", ")));
     }
-    rows.extend(slot_rows(snapshot, id, locale, "baseColor", "Base colour texture", "Grundfarbtextur", surface.base_color_texture.map(|info| info.index)));
-    rows.extend(slot_rows(snapshot, id, locale, "metallicRoughness", "Metallic-roughness texture", "Metall-Rauheits-Textur", surface.metallic_roughness_texture.map(|info| info.index)));
-    rows.extend(slot_rows(snapshot, id, locale, "normal", "Normal texture", "Normalentextur", material.normal_texture.as_ref().map(|info| info.index)));
-    rows.extend(slot_rows(snapshot, id, locale, "occlusion", "Occlusion texture", "Verdeckungstextur", material.occlusion_texture.as_ref().map(|info| info.index)));
-    rows.extend(slot_rows(snapshot, id, locale, "emissive", "Emissive texture", "Leuchttextur", material.emissive_texture.as_ref().map(|info| info.index)));
+    for (slot, _, _) in TEXTURE_SLOTS {
+        let (en, de) = slot_caption(slot);
+        rows.extend(slot_rows(snapshot, id, locale, slot, en, de, slot_info(material, slot).map(|info| info.index)));
+    }
     rows
+}
+
+fn slot_caption(slot: &str) -> (&'static str, &'static str) {
+    match slot {
+        "baseColor" => ("Base colour texture", "Grundfarbtextur"),
+        "metallicRoughness" => ("Metallic-roughness texture", "Metall-Rauheits-Textur"),
+        "normal" => ("Normal texture", "Normalentextur"),
+        "occlusion" => ("Occlusion texture", "Verdeckungstextur"),
+        "emissive" => ("Emissive texture", "Leuchttextur"),
+        "clearcoat" => ("Clearcoat texture", "Klarlacktextur"),
+        "clearcoatRoughness" => ("Clearcoat roughness texture", "Klarlack-Rauheitstextur"),
+        "clearcoatNormal" => ("Clearcoat normal texture", "Klarlack-Normalentextur"),
+        "sheenColor" => ("Sheen colour texture", "Schimmerfarbtextur"),
+        "sheenRoughness" => ("Sheen roughness texture", "Schimmer-Rauheitstextur"),
+        "specular" => ("Specular texture", "Spiegelungstextur"),
+        "specularColor" => ("Specular colour texture", "Spiegelfarbtextur"),
+        "transmission" => ("Transmission texture", "Lichtdurchlasstextur"),
+        "thickness" => ("Thickness texture", "Dickentextur"),
+        "iridescence" => ("Iridescence texture", "Irisiertextur"),
+        "iridescenceThickness" => ("Iridescence thickness texture", "Irisier-Dickentextur"),
+        _ => ("Anisotropy texture", "Anisotropietextur"),
+    }
 }
 
 fn extension_caption(field: &str) -> (&'static str, &'static str) {
@@ -231,6 +319,13 @@ fn extension_caption(field: &str) -> (&'static str, &'static str) {
         "sheenRoughness" => ("Sheen roughness", "Schimmer-Rauheit"),
         "iridescence" => ("Iridescence", "Irisieren"),
         "anisotropy" => ("Anisotropy", "Anisotropie"),
+        "anisotropyRotation" => ("Anisotropy rotation (degrees)", "Anisotropiedrehung (Grad)"),
+        "iridescenceIor" => ("Iridescence index of refraction", "Irisier-Brechungsindex"),
+        "iridescenceThicknessMinimum" => ("Iridescence thickness minimum (nm)", "Kleinste Irisierdicke (nm)"),
+        "iridescenceThicknessMaximum" => ("Iridescence thickness maximum (nm)", "Größte Irisierdicke (nm)"),
+        "thickness" => ("Thickness", "Dicke"),
+        "attenuationDistance" => ("Absorption distance (blank for none)", "Absorptionsweite (leer für keine)"),
+        "dispersion" => ("Dispersion", "Dispersion"),
         "attenuationColor" => ("Absorption colour", "Absorptionsfarbe"),
         "ior" => ("Index of refraction", "Brechungsindex"),
         _ => ("Emissive strength", "Leuchtstärke"),
@@ -241,13 +336,14 @@ fn camera_rows(document: &GltfDocument, index: usize, locale: Locale) -> Vec<Row
     let Some(camera) = document.cameras.get(index) else { return Vec::new() };
     let id = format!("camera-{index}");
     let field = |name: &str, en: &str, de: &str, value: String| property(&id, name, text(locale, en, de), InputKind::Number, value);
+    let optional_number = |name: &str, en: &str, de: &str, value: String| property(&id, name, text(locale, en, de), InputKind::Text, value);
     let mut rows = vec![property(&id, "name", text(locale, "Camera name", "Kameraname"), InputKind::Text, camera.name.clone().unwrap_or_default())];
     match &camera.projection {
         GltfCameraProjection::Perspective(lens) => rows.extend([
             field("yfov", "Vertical field of view (degrees)", "Vertikaler Bildwinkel (Grad)", number(lens.yfov.to_degrees())),
-            field("aspectRatio", "Aspect ratio (blank for automatic)", "Seitenverhältnis (leer für automatisch)", lens.aspect_ratio.map_or_else(String::new, number)),
+            optional_number("aspectRatio", "Aspect ratio (blank for automatic)", "Seitenverhältnis (leer für automatisch)", lens.aspect_ratio.map_or_else(String::new, number)),
             field("znear", "Near plane", "Nahe Ebene", number(lens.znear)),
-            field("zfar", "Far plane", "Ferne Ebene", lens.zfar.map_or_else(String::new, number)),
+            optional_number("zfar", "Far plane (blank for none)", "Ferne Ebene (leer für keine)", lens.zfar.map_or_else(String::new, number)),
         ]),
         GltfCameraProjection::Orthographic(lens) => rows.extend([
             field("xmag", "Half width", "Halbe Breite", number(lens.xmag)),
@@ -283,7 +379,7 @@ fn light_rows(document: &GltfDocument, index: usize, locale: Locale) -> Vec<Row>
     ];
     if kind != "directional" {
         let range = member(&light, "range").map_or_else(String::new, |range| number(value(Some(range), 0.0)));
-        rows.push(property(&id, "range", text(locale, "Range", "Reichweite"), InputKind::Number, range));
+        rows.push(property(&id, "range", text(locale, "Range (blank for none)", "Reichweite (leer für keine)"), InputKind::Text, range));
     }
     if kind == "spot" {
         let spot = member(&light, "spot");
@@ -311,13 +407,14 @@ fn texture_rows(snapshot: &GltfSnapshot, id: &str, index: usize, locale: Locale)
         property(id, "sampler", text(locale, "Sampler number", "Samplernummer"), InputKind::Number, optional(texture.sampler)),
     ];
     rows.extend(texture_picture(snapshot, "texture", index, locale));
+    rows.extend(save_row(snapshot, index, "texture.save".into(), None, locale));
     if let Some((at, sampler)) = texture.sampler.and_then(|at| snapshot.document.samplers.get(at).map(|sampler| (at, sampler))) {
         let id = format!("sampler-{at}");
         let wraps = vec![("10497", text(locale, "Repeat", "Wiederholen")), ("33071", text(locale, "Clamp to edge", "Am Rand festhalten")), ("33648", text(locale, "Mirrored repeat", "Gespiegelt wiederholen"))];
         let magnifications = vec![("9729", text(locale, "Linear", "Linear")), ("9728", text(locale, "Nearest", "Nächster"))];
         let minifications = vec![("9729", text(locale, "Linear", "Linear")), ("9728", text(locale, "Nearest", "Nächster")), ("9987", text(locale, "Linear, linear mipmaps", "Linear, lineare Mipmaps")), ("9985", text(locale, "Linear, nearest mipmap", "Linear, nächste Mipmap")), ("9986", text(locale, "Nearest, linear mipmaps", "Nächster, lineare Mipmaps")), ("9984", text(locale, "Nearest, nearest mipmap", "Nächster, nächste Mipmap"))];
         for (name, en, de, value, options) in [("wrapS", "Wrap across", "Wiederholung quer", sampler.wrap_s, wraps.clone()), ("wrapT", "Wrap down", "Wiederholung längs", sampler.wrap_t, wraps), ("magFilter", "Magnification", "Vergrößerung", sampler.mag_filter.unwrap_or(9729), magnifications), ("minFilter", "Minification", "Verkleinerung", sampler.min_filter.unwrap_or(9987), minifications)] {
-            rows.push(Row::Select { key: format!("{id}.{name}"), caption: text(locale, en, de).into(), value: value.to_string(), options, action: "gltfSetProperty", args: vec![("id", id.clone()), ("field", name.into())] });
+            rows.push(Row::Select { key: format!("{id}.{name}"), caption: text(locale, en, de).into(), value: value.to_string(), options: choices(&options), action: "gltfSetProperty", args: vec![("id", id.clone()), ("field", name.into())] });
         }
     }
     rows
@@ -334,7 +431,7 @@ fn animation_rows(document: &GltfDocument, id: &str, index: usize, locale: Local
             GltfInterpolation::CubicSpline => "CUBICSPLINE",
         };
         let options = vec![("LINEAR", text(locale, "Linear", "Linear")), ("STEP", text(locale, "Step", "Stufen")), ("CUBICSPLINE", text(locale, "Cubic spline", "Kubischer Spline"))];
-        rows.push(Row::Select { key: format!("sampler.{at}"), caption: format!("{} {at}: {}", text(locale, "Sampler", "Sampler"), text(locale, "interpolation", "Interpolation")), value: value.into(), options, action: "gltfSetProperty", args: vec![("id", id.into()), ("field", "interpolation".into()), ("row", at.to_string())] });
+        rows.push(Row::Select { key: format!("sampler.{at}"), caption: format!("{} {at}: {}", text(locale, "Sampler", "Sampler"), text(locale, "interpolation", "Interpolation")), value: value.into(), options: choices(&options), action: "gltfSetProperty", args: vec![("id", id.into()), ("field", "interpolation".into()), ("row", at.to_string())] });
     }
     for (at, channel) in animation.channels.iter().enumerate() {
         rows.push(edit(format!("channel.{at}"), format!("{} {at}: {}", text(locale, "Channel", "Kanal"), text(locale, "target node number", "Zielknotennummer")), InputKind::Number, optional(channel.target.node), "target", at));
@@ -400,17 +497,22 @@ fn rows(snapshot: &GltfSnapshot, id: &str, locale: Locale) -> Vec<Row> {
         let mut rows = vec![fact(locale, "MIME type", "MIME-Typ", image.mime_type.clone().unwrap_or_default())];
         rows.extend(picture(snapshot, "image", index, locale));
         rows.push(button(locale, "replace", "Replace from a file", "Aus Datei ersetzen", "gltfOpenFiles", vec![("mode", "image".into()), ("id", id.into())]));
+        rows.push(button(locale, "save", "Save image", "Bild speichern", "gltfExportFile", vec![("image", index.to_string())]));
         rows
     } else if let Some(index) = at("animation") {
         animation_rows(document, id, index, locale)
     } else if at("asset").is_some() {
         let asset = &document.asset;
-        vec![
+        let mut rows = vec![
             fact(locale, "glTF version", "glTF-Version", &asset.version),
             property(id, "generator", text(locale, "Generator", "Erzeugt von"), InputKind::Text, asset.generator.clone().unwrap_or_default()),
             property(id, "copyright", text(locale, "Copyright", "Urheberrecht"), InputKind::Text, asset.copyright.clone().unwrap_or_default()),
             fact(locale, "Extensions used", "Verwendete Erweiterungen", document.extensions_used.join(", ")),
-        ]
+        ];
+        rows.extend(variants::manage_rows(document, locale));
+        rows
+    } else if let Some(index) = at("mesh") {
+        mesh_rows(document, index, None, locale)
     } else {
         creation_rows(locale)
     }
@@ -427,7 +529,24 @@ pub fn focus(selected: &[String]) -> String {
     selected.iter().find(|id| entity_index(id, "material").is_some()).or(selected.first()).cloned().unwrap_or_default()
 }
 
-/// 🔍️ The inspector body for the focused entity; only the visible window of its rows is built.
+fn entity_name(document: &GltfDocument, id: &str, locale: Locale) -> String {
+    let named = |name: &Option<String>, en: &str, de: &str, index: usize| name.clone().unwrap_or_else(|| format!("{} {index}", text(locale, en, de)));
+    entity_index(id, "node")
+        .and_then(|index| document.nodes.get(index).map(|node| named(&node.name, "Node", "Knoten", index)))
+        .or_else(|| entity_index(id, "material").and_then(|index| document.materials.get(index).map(|material| named(&material.name, "Material", "Material", index))))
+        .unwrap_or_else(|| id.to_string())
+}
+
+/// 🧮️ With several entities selected: how many, which one the fields edit, and which actions reach all of them.
+fn selection_row(document: &GltfDocument, selected: &[String], id: &str, locale: Locale) -> Option<Row> {
+    let count = selected.len();
+    (count > 1).then(|| {
+        let name: String = entity_name(document, id, locale).chars().take(24).collect();
+        let shared = text(locale, "Hide, duplicate, delete and the 3D handles act on all.", "Ausblenden, Duplizieren, Löschen und 3D-Griffe wirken auf alle.");
+        Row::Fact(format!("{count} {}", text(locale, "selected", "ausgewählt")), format!("{} “{name}”. {shared}", text(locale, "Fields edit", "Felder ändern")))
+    })
+}
+
 fn required_extension_notices(document: &GltfDocument, locale: Locale) -> Vec<String> {
     use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::SUPPORTED_EXTENSIONS;
 
@@ -444,19 +563,20 @@ fn required_extension_notices(document: &GltfDocument, locale: Locale) -> Vec<St
         .collect()
 }
 
+/// 🔍️ The inspector body for the focused entity; only the visible window of its rows is built.
 pub fn render(snapshot: &GltfSnapshot, selected: &[String], windows: &TreeWindows<'_>, locale: Locale, controller: &'static str) -> UiAssemblyResult<BuiltNode> {
     let id = focus(selected);
     let title = if id.is_empty() { text(locale, "Add", "Hinzufügen") } else { text(locale, "Properties", "Eigenschaften") };
-    let fields: Vec<(usize, Row)> = rows(snapshot, &id, locale).into_iter().enumerate().collect();
+    let fields: Vec<(usize, Row)> = selection_row(&snapshot.document, selected, &id, locale).into_iter().chain(rows(snapshot, &id, locale)).enumerate().collect();
     let document: Vec<(usize, Row)> = document_rows(locale).into_iter().enumerate().collect();
     let arguments_of = |args: &[(&'static str, String)]| arguments(&args.iter().map(|(key, value)| (*key, value.as_str())).collect::<Vec<_>>());
     let render_row = |(position, row): &(usize, Row)| match row {
             Row::Fact(name, value) => tree_item_desc(format!("gltf-inspector.fact:{position}"), label(&format!("{name}: {value}"))?, None),
             Row::Input { key, caption, kind, value, action, args } => input_row(&format!("gltf-inspector.{key}"), caption, *kind, value, controller, action, arguments_of(args)?),
             Row::Button { key, caption, action, args } => tree_item_with_action(format!("gltf-inspector.action:{key}"), label(caption)?, None, ActionFactory::new(controller).action(action, arguments_of(args)?)?),
-            Row::Slider { key, caption, value, maximum, action, args } => {
+            Row::Slider { key, caption, value, minimum, maximum, action, args } => {
                 let (action, args) = ActionFactory::new(controller).action(action, arguments_of(args)?)?;
-                let slider = semio_ui_contract::slider(*value).min(0.0).max(*maximum).step(0.01).precision(2).try_id(format!("gltf-inspector.{key}.input")).map_err(|_| full())?;
+                let slider = semio_ui_contract::slider(*value).min(*minimum).max(*maximum).step(0.01).precision(2).try_id(format!("gltf-inspector.{key}.input")).map_err(|_| full())?;
                 let slider = match args {
                     Some(args) => slider.try_on_with(Trigger::Change, action, args),
                     None => slider.try_on(Trigger::Change, action),

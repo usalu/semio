@@ -1,0 +1,40 @@
+--- a/✏️s/🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust/Cargo.lock
++++ b/✏️s/🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust/Cargo.lock
+@@ -3148,9 +3148,17 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-2d",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-value",
+ ]
+ 
+ [[package]]
+--- a/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🪆️content/🧿️semio/📦️packages/🦀️rust/Cargo.lock
++++ b/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🪆️content/🧿️semio/📦️packages/🦀️rust/Cargo.lock
+@@ -2910,9 +2910,17 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-2d",
++ "semio-framework-pixels-brush-tip",
+  "semio-framework-pixels-codecs",
+  "semio-framework-value",
+  "semio-framework-value-persistent",
++]
++
++[[package]]
++name = "semio-framework-pixels-brush-tip"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-value",
+ ]
+ 
+ [[package]]

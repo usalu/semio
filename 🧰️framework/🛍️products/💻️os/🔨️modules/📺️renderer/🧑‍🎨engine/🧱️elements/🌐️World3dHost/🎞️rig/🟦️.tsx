@@ -94,7 +94,7 @@ export function WorldRig({ keyBound, drawable, rigJson, hostRef, groupRef, local
   }, [drawable, hostRef, keyBound, lane, store]);
 
   if (!lane) return reading.problems.length ? (
-    <SharedBorderRow orientation="vertical" role="status" data-slot="rig-fault" {...surfaceControlProps} className="pointer-events-auto z-30 min-h-0 max-h-[50%] shrink-0 bg-background text-sm text-foreground">
+    <SharedBorderRow orientation="vertical" role="status" data-slot="rig-fault" {...surfaceControlProps} className="pointer-events-auto z-30 min-h-0 shrink-0 bg-background text-sm text-foreground">
       <p tabIndex={0} data-shared-border-cell="" className="m-0 min-h-0 overflow-y-auto overscroll-contain px-single py-1 [overflow-wrap:anywhere]">{rigProblemMessage(reading.problems[0]!.code, locale)}</p>
     </SharedBorderRow>
   ) : null;

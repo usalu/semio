@@ -1,0 +1,17 @@
+# Worker status capacity audit
+
+## Scheduler MCP argument parity
+
+The host emits 22-character base64url capacity IDs from 16 bytes, including values beginning with `-`. The active tooling request provided a concrete example. The MCP schema refused that target, while the managed CLI selected it exactly in `20261227T143610885Z-29688-m6fi17`. The scheduler MCP surface now accepts canonical leading-dash capacity IDs and preserves the refusal for option-like input. The existing language-neutral MCP vectors cover single- and double-dash IDs, an option with the same length and an invalid final character. The independent Ajv projection failed before the change (`20261227T144115821Z-55028-tug6hp`) and passed after it (`20261227T144134496Z-55968-rvfdce`). The flag-contract suite passed 47 assertions (`20261227T144134806Z-55967-txht3x`). The running native MCP binary was not rebuilt in this verification. This corrects the tool contract and does not change capacity admission.
+
+## Worker status grant
+
+At 15:04 UTC the managed capacity report still listed the older Cargo grant `f79592…` under PID 68482, and reported no idle grants or deadlocks. The shared process probe found PID 68482 in `Ss` and PID 16059 in `U` (`20261227T150458996Z-19256-9dwd5y`). Neither state is a zombie. The processes belong to existing workloads and no stop or grant removal was attempted.
+
+At 2026-12-27 13:18 UTC, `repo capacity status` showed live PID 16059 as the detached (parent PID 1) Bun worker-status supervisor, with PID 16110 as its SemioWorkerStatus GUI child. The warden tree measured approximately 100 MB and 21 MB respectively. Its grant QTK15qwwajha6NPXg5y1xQ is an `unadmitted-run` warden adoption tied to PID, process start and boot identity, not evidence of stale authority. The reservation is 1024 MB, with observed tree 125–126 MB. The charge diagnostic reported 381 MB committed, including 256 MB unrealized: the entire 1024 MB is not charged against admission. Values change with samples.
+
+The 3561 MB workspace:components waiter remained memory-blocked; this single grant's 256 MB unrealized margin cannot alone supply its requirement. The floor was 2457 MB and diagnostic headroom was negative at the earlier sample. Do not remove the grant or stop the GUI/fleet service.
+
+The warden adoption implementation (`🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts`, lines 415–456) validates exact process birth and boot; it retains the reservation until the process dies or its internal release is called. The idle-orphan release in `🛡️warden/🟦️.ts` lines 628 onward requires low CPU over a measured window for the whole orphan tree and is internal, not an operator command for manually shrinking this active GUI. The existing charge mechanism already bounds unrealized retained reservation; no documented owner-safe manual resize was identified in the inspected capacity/lease interfaces.
+
+The macOS relaunchable-service policy (`🧹️relaunchable-services/🧬️schema/🔣️.json`) matches the worker-status command but acts only at its footprint threshold: at least 1024 MB under guard/danger (or 2048 MB when calm, subject to physical-memory formula). It does not authorize action at the observed footprint; restarting would also restart the GUI. A durable improvement, if further needed, is to evaluate and test automatic owner-aware idle accounting and regrowth under the existing gate rather than alter live ledger files, bypass admission, or terminate an active service. No changes were made to processes, grants or policy.

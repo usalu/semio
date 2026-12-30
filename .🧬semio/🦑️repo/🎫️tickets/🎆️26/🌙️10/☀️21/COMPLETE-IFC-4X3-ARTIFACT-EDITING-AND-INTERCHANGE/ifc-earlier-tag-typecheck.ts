@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { updates } from "./ifc-earlier-tag-shadow.ts";
+const ts:typeof import("typescript")=createRequire(import.meta.url)("typescript");
+const options={target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,skipLibCheck:true,strict:true,noEmit:true};
+const host=ts.createCompilerHost(options),read=host.getSourceFile.bind(host);
+host.getSourceFile=(name,language,onError,createNew)=>{const contents=updates.get(resolve(name));return contents===undefined?read(name,language,onError,createNew):ts.createSourceFile(name,contents,language,true);};
+const proto=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+const errors=ts.getPreEmitDiagnostics(ts.createProgram([resolve(proto,"app.ts"),resolve(proto,"edition-worker.ts")],options,host));
+assert.equal(errors.length,0,ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:process.cwd,getCanonicalFileName:f=>f,getNewLine:()=>"\n"}));console.log("strict Tag shadow passed");

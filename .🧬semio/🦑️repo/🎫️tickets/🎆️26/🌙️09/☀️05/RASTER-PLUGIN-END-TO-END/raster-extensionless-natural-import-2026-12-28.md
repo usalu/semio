@@ -1,0 +1,9 @@
+# Extensionless Raster file import
+
+The browser's natural-file sender and the Rust planner supported MIME fallback for named formats such as PNG and WebP, but both omitted BMP, TIFF and JSON even though Raster declares their extensions. The sender's prototype-backed lookup also did not safely represent arbitrary file MIME strings. This affects the Import Image action after the chooser supplies a valid MIME type, including files with no usable suffix.
+
+The two implementations now map those MIME types to the declared extensions, normalize media-type casing and parameters, continue to prefer accepted filename suffixes, and honor the action's maximum size and count. The browser uses a Map so unknown MIME strings have no inherited entries. No runtime dependency was added.
+
+The shared fixture covers MIME-only BMP, TIFF and JSON, both TIFF suffixes, a named PNG with conflicting MIME, an unsupported audio type and an unrecognized object-property name, with parallel single and batch scenarios. The live browser-sender fixture originally failed two cases (20261228T135605950Z-88535-z2pyvm). All six cases passed in the live sender (20261228T135706500Z-89598-jweq4e) and frozen sender (20261228T135706498Z-89599-uui4m1). The pinned Rust compiler ran the exact production admission loop against all five common plans (20261228T140056378Z-94115-fcghui). The installed mime-types library independently reproduced all five plans (20261228T135732553Z-90071-0u5lcx). The Rust witness isolates the admission loop from Cargo and does not compile the whole native target.
+
+The release suite now has a separate default "Extensionless TIFF chooser" Chromium scenario. It sets an extensionless filename with TIFF MIME in the real chooser and checks the resulting drawing pixel for pixel using Sharp. Its release modules loaded (20261228T140056765Z-94116-2tglje); the actual browser run awaits the successor build. No staged Pages file changed.

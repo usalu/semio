@@ -1,0 +1,71 @@
+{
+  "globalId": "0e1VGOW5zE59g5rFDeY2WA",
+  "type": "IFCWALL",
+  "names": {
+    "baseline": "West wall",
+    "competing": "Peer wall",
+    "converged": "Final wall",
+    "foreign": "Foreign wall"
+  },
+  "tolerances": {
+    "absolute": 0.000001,
+    "relative": 0.000001
+  },
+  "cases": [
+    {
+      "id": "consistent",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "id": "wrong-peer-name",
+      "mutation": "peer-name",
+      "accepted": false
+    },
+    {
+      "id": "wrong-final-name",
+      "mutation": "final-name",
+      "accepted": false
+    },
+    {
+      "id": "wrong-global-id",
+      "mutation": "final-global-id",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-global-id",
+      "mutation": "duplicate-root",
+      "accepted": false
+    },
+    {
+      "id": "wrong-type",
+      "mutation": "final-type",
+      "accepted": false
+    },
+    {
+      "id": "altered-geometry",
+      "mutation": "final-width",
+      "accepted": false
+    },
+    {
+      "id": "translated-geometry",
+      "mutation": "final-placement",
+      "accepted": false
+    },
+    {
+      "id": "foreign-changed",
+      "mutation": "foreign-name",
+      "accepted": false
+    },
+    {
+      "id": "missing-target",
+      "mutation": "final-missing",
+      "accepted": false
+    },
+    {
+      "id": "non-root-match",
+      "mutation": "non-root-only",
+      "accepted": false
+    }
+  ]
+}

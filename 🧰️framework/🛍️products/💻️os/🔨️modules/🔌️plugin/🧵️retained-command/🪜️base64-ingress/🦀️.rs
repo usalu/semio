@@ -36,9 +36,7 @@ impl Base64Ingress{
    let end = text.len();
    let cursor = Base64DecodeCursor::new_range(Base64Input::OwnedText(std::mem::take(text)), Base64InputRange { start, end });
    RetainedWorkOutcome{result:Ok((cursor,RetainedCloneProgress{copied_items:1,copied_bytes:copy,..Default::default()})),work:1}
-  })?;
-  self.cursor_ready = ready;
-  Ok(ready)
+  })?;self.cursor_ready=ready;Ok(ready)
  }
  /// ⚙️ Advances with the same output limit for every turn, mapping typed decoder refusals to the caller’s diagnostic.
  pub fn step(&mut self,cx:&mut StepContext<'_>,maximum_output_bytes:usize,refusal:fn(&Base64ControlError)->ValueError)->Result<bool,OriginalTurnFailure>{

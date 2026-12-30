@@ -1,4 +1,4 @@
-//! 🧪️ Hidden nodes are found again for the node count they were set for, so undo of a structural edit restores them.
+//! 🧪️ The shared view commands: marks per document, view options, the camera and isolation.
 
 use super::*;
 
@@ -6,19 +6,8 @@ fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewC
     super::plan(tool, args, snapshot, config, selected, "test-document")
 }
 
-#[test]
-fn hidden_sets_follow_the_node_count_of_the_fixture() {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("fixture");
-    let mut config = GltfViewConfig::default();
-    for step in fixture["steps"].as_array().expect("steps") {
-        let count = step["count"].as_u64().expect("count") as usize;
-        if let Some(hide) = step.get("hide") {
-            let hide: Vec<u32> = serde_json::from_value(hide.clone()).expect("indices");
-            config.hidden = remember(&config.hidden, "test-document", count, &hide);
-        }
-        let expected: Vec<u32> = serde_json::from_value(step["expect"].clone()).expect("indices");
-        assert_eq!(hidden_of(&config, "test-document", count), expected, "{step}");
-    }
+fn mark(config: &GltfViewConfig, entries: &[String], document: &str, count: usize, indices: &[u32]) -> Vec<String> {
+    Lineage::of(config, document, count).marked(config, entries, document, indices)
 }
 
 fn args(entries: &[(&str, DslValue)]) -> DslValue {
@@ -87,13 +76,13 @@ fn equal_node_counts_do_not_share_visibility_or_folding_between_documents() {
     let hidden: Vec<u32> = serde_json::from_value(fixture["hidden"].clone()).expect("hidden");
     let folded: Vec<u32> = serde_json::from_value(fixture["folded"].clone()).expect("folded");
     let mut config = GltfViewConfig::default();
-    config.hidden = remember(&config.hidden, first, count, &hidden);
-    config.collapsed = remember(&config.collapsed, first, count, &folded);
+    config.hidden = mark(&config, &config.hidden, first, count, &hidden);
+    config.collapsed = mark(&config, &config.collapsed, first, count, &folded);
     assert_eq!(hidden_of(&config, first, count), hidden);
     assert_eq!(folded_of(&config, first, count), folded);
     assert!(hidden_of(&config, second, count).is_empty());
     assert!(folded_of(&config, second, count).is_empty());
-    config.hidden = remember(&config.hidden, second, count, &[0]);
+    config.hidden = mark(&config, &config.hidden, second, count, &[0]);
     let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{},{}]}"#).expect("opens");
     let Some(Ok(changes)) = super::plan("gltfShowAll", &DslValue::Null, &snapshot, &config, &[], second) else { panic!("show all") };
     let GltfViewConfigMutation::Hidden(entries) = &changes[0] else { panic!("hidden") };
@@ -103,12 +92,47 @@ fn equal_node_counts_do_not_share_visibility_or_folding_between_documents() {
 }
 
 #[test]
-fn forgetting_one_document_keeps_other_documents_and_all_their_counts() {
-    let mut entries = remember(&[], "first:doc", 2, &[1]);
-    entries = remember(&entries, "first:doc", 3, &[2]);
-    entries = remember(&entries, "second", 2, &[0]);
+fn forgetting_one_document_keeps_other_documents() {
+    let config = GltfViewConfig::default();
+    let mut entries = mark(&config, &[], "first:doc", 2, &[1]);
+    entries = mark(&config, &entries, "second", 2, &[0]);
     let kept = forget_document(&entries, "first:doc");
-    assert!(entry_of(&kept, "first:doc", 2).is_empty());
-    assert!(entry_of(&kept, "first:doc", 3).is_empty());
-    assert_eq!(entry_of(&kept, "second", 2), vec![0]);
+    assert!(lineage::marks(&kept, "first:doc").is_empty());
+    assert_eq!(lineage::marks(&kept, "second"), BTreeSet::from([0]));
+}
+
+#[test]
+fn a_parallel_view_keeps_the_host_zoom_until_the_projection_changes() {
+    let snapshot = GltfSnapshot::default();
+    let pose = |zoom: f64| args(&[("camera", args(&[("position", DslValue::Array(vec![DslValue::float(0.0), DslValue::float(-5.0), DslValue::float(0.0)])), ("target", DslValue::Array(vec![DslValue::float(0.0); 3])), ("zoom", DslValue::float(zoom))]))]);
+    let length = |config: &GltfViewConfig, zoom: f64| match plan("setCamera", &pose(zoom), &snapshot, config, &[]).expect("a view command").expect("planned").as_slice() {
+        [GltfViewConfigMutation::Camera(camera)] => camera.len(),
+        other => panic!("{other:?}"),
+    };
+    let parallel = GltfViewConfig { projection: "orthographic".to_string(), camera: vec![0.0, -5.0, 0.0, 0.0, 0.0, 0.0, 45.0, 90.0], ..GltfViewConfig::default() };
+    assert_eq!([length(&parallel, 90.0), length(&parallel, 1.0), length(&GltfViewConfig::default(), 90.0)], [8, 7, 7]);
+    let changed = plan("gltfSetViewOption", &args(&[("choice", DslValue::String("projection:perspective".to_string()))]), &snapshot, &parallel, &[]).expect("a view command").expect("planned");
+    assert_eq!(changed, vec![GltfViewConfigMutation::Projection("perspective".to_string()), GltfViewConfigMutation::Camera(parallel.camera[..7].to_vec())]);
+}
+
+#[test]
+fn isolating_hiding_and_showing_all_leave_the_nodes_of_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🔍️isolation.json")).expect("fixture");
+    let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(fixture["document"].to_string().as_bytes()).expect("opens");
+    let mut config = GltfViewConfig::default();
+    for step in fixture["steps"].as_array().expect("steps") {
+        let tool = step["tool"].as_str().expect("tool");
+        let selected: Vec<String> = serde_json::from_value(step["selected"].clone()).expect("selected");
+        for change in super::plan(tool, &DslValue::Null, &snapshot, &config, &selected, "fixture").expect("a view command").expect("applies") {
+            match change {
+                GltfViewConfigMutation::Hidden(value) => config.hidden = value,
+                GltfViewConfigMutation::Isolated(value) => config.isolated = value,
+                GltfViewConfigMutation::Nodes(value) => config.nodes = value,
+                other => panic!("unexpected change {other:?}"),
+            }
+        }
+        assert_eq!(super::shown_node_ids(&config, &snapshot.document, "fixture"), serde_json::from_value::<Vec<String>>(step["shown"].clone()).expect("shown"), "{tool}");
+    }
+    assert!(super::plan("gltfToggleIsolate", &DslValue::Null, &snapshot, &config, &[], "fixture").expect("a view command").is_err());
+    assert_eq!(super::topology(&snapshot.document).domains[super::super::DOMAIN].ordered.len(), snapshot.document.nodes.len());
 }

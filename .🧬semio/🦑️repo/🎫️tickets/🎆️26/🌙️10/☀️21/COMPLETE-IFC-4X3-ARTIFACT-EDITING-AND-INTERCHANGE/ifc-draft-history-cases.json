@@ -1,0 +1,1 @@
+{"schemaVersion":1,"cases":[{"id":"first","head":null,"expected":null,"next":1},{"id":"next","head":1,"expected":1,"next":2},{"id":"stale-tab","head":2,"expected":1,"conflict":true},{"id":"wrong-document","head":null,"expected":1,"conflict":true},{"id":"exhausted","head":9007199254740991,"expected":9007199254740991,"refused":true}]}

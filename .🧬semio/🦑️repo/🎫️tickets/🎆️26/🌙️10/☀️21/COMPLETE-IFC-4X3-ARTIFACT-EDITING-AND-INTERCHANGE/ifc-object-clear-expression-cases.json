@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "edition": "IFC4",
+      "entity": "IFCBUILDINGELEMENTPROXY",
+      "rule": "CorrectPredefinedType",
+      "predefined": "USERDEFINED",
+      "objectType": null,
+      "expected": false
+    },
+    {
+      "edition": "IFC4",
+      "entity": "IFCBUILDINGELEMENTPROXY",
+      "rule": "CorrectPredefinedType",
+      "predefined": "USERDEFINED",
+      "objectType": "Existing",
+      "expected": true
+    },
+    {
+      "edition": "IFC4",
+      "entity": "IFCBUILDINGELEMENTPROXY",
+      "rule": "CorrectPredefinedType",
+      "predefined": "NOTDEFINED",
+      "objectType": null,
+      "expected": true
+    },
+    {
+      "edition": "IFC4",
+      "entity": "IFCBUILDINGELEMENTPROXY",
+      "rule": "CorrectPredefinedType",
+      "predefined": null,
+      "objectType": null,
+      "expected": true
+    },
+    {
+      "edition": "IFC2X3",
+      "entity": "IFCSLAB",
+      "rule": "WR61",
+      "predefined": "USERDEFINED",
+      "objectType": null,
+      "expected": false
+    },
+    {
+      "edition": "IFC2X3",
+      "entity": "IFCSLAB",
+      "rule": "WR61",
+      "predefined": "USERDEFINED",
+      "objectType": "Existing",
+      "expected": true
+    },
+    {
+      "edition": "IFC2X3",
+      "entity": "IFCSLAB",
+      "rule": "WR61",
+      "predefined": "NOTDEFINED",
+      "objectType": null,
+      "expected": true
+    },
+    {
+      "edition": "IFC2X3",
+      "entity": "IFCSLAB",
+      "rule": "WR61",
+      "predefined": null,
+      "objectType": null,
+      "expected": true
+    }
+  ]
+}

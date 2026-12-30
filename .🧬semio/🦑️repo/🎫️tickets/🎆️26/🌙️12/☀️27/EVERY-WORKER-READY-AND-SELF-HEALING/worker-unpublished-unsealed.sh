@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export SEMIO_REPO_SELF_REINSTALL=off
 # Saves the own work of the machines that do not publish and are considered for the one-day trial: g1-m17, then g1-m20; afterwards the rest of worker-unpublished-all.sh. Read-only, one mesh call at a time; stops below 30 GiB free on the hub or at a STOP file in the destination.
 set -u
 T="$(cd "$(dirname "$0")" && pwd)"; S="$HOME/.local/share/semio"

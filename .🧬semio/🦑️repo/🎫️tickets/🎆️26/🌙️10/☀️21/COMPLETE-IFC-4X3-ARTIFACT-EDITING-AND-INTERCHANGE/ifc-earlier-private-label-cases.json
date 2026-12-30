@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "fixtures": [
+    {"edition":"IFC4","fixture":"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc","sha256":"a76afccde57b9c5e21d797352beb309106037fcaed261ce61fbee413c9460bea","product":"30"},
+    {"edition":"IFC2X3","fixture":"✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc","sha256":"78d86a50f53a64f44ea3256e8b26612ad7a70e0b371de2b4b1885a17bf0df1e4","product":"17"}
+  ],
+  "cases": [
+    {"id":"private","expected":"accept"},
+    {"id":"property-shared","expected":"refuse"},
+    {"id":"set-shared","expected":"refuse"},
+    {"id":"relation-shared","expected":"refuse"},
+    {"id":"type-owned","expected":"refuse"},
+    {"id":"property-dependency","expected":"refuse"},
+    {"id":"duplicate-id","expected":"refuse"},
+    {"id":"complex","expected":"refuse"},
+    {"id":"wrong-type","expected":"refuse"},
+    {"id":"stale","expected":"refuse"},
+    {"id":"cancelled","expected":"refuse"}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "synchronousPortFailures": [
+    {
+      "port": "document",
+      "failures": [
+        null
+      ]
+    },
+    {
+      "port": "save",
+      "failures": [
+        null,
+        "failed"
+      ]
+    }
+  ]
+}

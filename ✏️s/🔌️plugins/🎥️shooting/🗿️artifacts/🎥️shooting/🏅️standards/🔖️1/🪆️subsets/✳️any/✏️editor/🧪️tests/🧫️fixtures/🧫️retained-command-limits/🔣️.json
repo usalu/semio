@@ -368,6 +368,18 @@
       ]
     },
     {
+      "toolId": "exportActiveShotDxf",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
+      "toolId": "exportAllShotsDxf",
+      "lanes": [
+        "HostOnly"
+      ]
+    },
+    {
       "toolId": "copyActiveShot",
       "lanes": [
         "HostOnly"
@@ -722,6 +734,18 @@
       "feature": "advance a persistent sheet export cursor over every shot"
     },
     {
+      "id": "exportActiveShotDxf",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "advance a persistent CAD drawing export cursor for one shot"
+    },
+    {
+      "id": "exportAllShotsDxf",
+      "execution": "bounded",
+      "admission": "Migrated",
+      "feature": "advance a persistent CAD drawing export cursor over every shot"
+    },
+    {
       "id": "copyActiveShot",
       "execution": "bounded",
       "admission": "Migrated",
@@ -752,10 +776,10 @@
     "ownedInterface": "ShootingRetainedCatalogOracle",
     "runtimeDependency": false,
     "expected": {
-      "routes": 58,
-      "bounded": 54,
+      "routes": 60,
+      "bounded": 56,
       "resumable": 1,
-      "migrated": 57,
+      "migrated": 59,
       "failClosed": 1,
       "unique": true,
       "fileImport": 3

@@ -280,6 +280,8 @@ impl<T:semio_framework_dsl_record::BorrowedDslVariants> FieldProjectionSource fo
  fn projection_key_view(&self,path:&[usize],index:usize)->Result<semio_framework_dsl_record::native_encoding::TextReadView<'_>,ValueError>{self.source.projected_borrowed_variant_key_view(path,index)}
  fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{T::projected_borrowed_variant_work_bound(path)}
  fn projection_key_work_demand(&self,path:&[usize],index:usize)->Result<u64,ValueError>{T::projected_borrowed_variant_key_work_bound(path,index)}
+ fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_dsl_record::native_encoding::FieldProjectionView<'a>>,ValueError>{if !semio_framework_dsl_record::native_encoding::pay_projection_work(self.projection_work_demand(path)?,effect)?{return Ok(None)}self.projection_view(path).map(Some)}
+ fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_dsl_record::native_encoding::TextReadView<'a>>,ValueError>{if !semio_framework_dsl_record::native_encoding::pay_projection_work(self.projection_key_work_demand(path,index)?,effect)?{return Ok(None)}self.projection_key_view(path,index).map(Some)}
 }
 impl<T:semio_framework_dsl_record::BorrowedDslVariants> BorrowedProjectedPackOperation<OwnedVariantPackSource<T>>{
  /// 📥️ Takes the actual decoded semantic owner before any canonical reencoding demand.

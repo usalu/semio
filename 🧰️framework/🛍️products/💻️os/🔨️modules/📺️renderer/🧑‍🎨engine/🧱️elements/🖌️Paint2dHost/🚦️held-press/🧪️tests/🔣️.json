@@ -1,0 +1,12 @@
+{
+  "limitMs": 160,
+  "cases": [
+    {"name": "a press on a current tool passes at once", "steps": [["press", "a"]], "delivered": [], "passed": ["a"], "overdue": 0},
+    {"name": "a stroke right after a tool key is kept whole and in order", "steps": [["block"], ["press", "down"], ["more", "move"], ["more", "up"], ["wait", 48], ["unblock"], ["wait", 32]], "delivered": ["down", "move", "up"], "passed": [], "overdue": 0},
+    {"name": "two quick strokes keep their order", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["press", "d2"], ["more", "u2"], ["unblock"], ["wait", 32]], "delivered": ["d1", "u1", "d2", "u2"], "passed": [], "overdue": 0},
+    {"name": "an input handled again while a held one is delivered keeps the order", "steps": [["block"], ["reentrant", "down"], ["more", "up"], ["unblock"], ["wait", 32]], "delivered": ["down", "up"], "passed": ["down again"], "overdue": 0},
+    {"name": "a hover move never starts a wait", "steps": [["block"], ["more", "move"]], "delivered": [], "passed": ["move"], "overdue": 0},
+    {"name": "a long wait is reported and the stroke stays", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["wait", 400]], "delivered": [], "passed": [], "overdue": 2},
+    {"name": "bringing the surface in step delivers what waited", "resync": true, "steps": [["block"], ["press", "d1"], ["more", "u1"], ["wait", 200]], "delivered": ["d1", "u1"], "passed": [], "overdue": 1}
+  ]
+}

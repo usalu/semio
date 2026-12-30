@@ -4,10 +4,6 @@
 
 use super::*;
 #[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_shell_doc_open::request_file_open_answer;
-#[cfg(not(target_arch = "wasm32"))]
-use semio_renderer_wgpu_shell_surfaces::FileOpenAnswer;
-#[cfg(not(target_arch = "wasm32"))]
 #[path = "🎞️original-picker.rs"]
 mod original_picker;
 
@@ -371,11 +367,10 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                             }
                             continue;
                         }
-                        let controller_id = controller_id.to_string();
+                        let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &owner, controller_id, &import_action);
+                        let request = PendingFileOpen { owner, controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes, pick_guarded: false };
                         self.settle.submit_shell_io_future(async move {
-                            let FileOpenAnswer { opened, refusal } =
-                                request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
-                            ShellIoCompletion::Import(PickedImport { owner, opened, refusal, controller_id, import_action, args, multiple })
+                            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema).await)
                         });
                     }
                 }

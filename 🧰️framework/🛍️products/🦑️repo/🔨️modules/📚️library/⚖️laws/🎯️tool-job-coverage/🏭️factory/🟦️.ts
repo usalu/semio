@@ -47,7 +47,7 @@ function toolJobConcreteFactoryExact(files: ReadonlyMap<string, string>, proof: 
   const factory = implementation("ToolJobFactory", "semio_framework(?:_plugin)?");
   const owned = implementation("ArtifactOwnedToolJobFactory", "semio_plugin");
   const canonicalOwner = (owner: string) => owner.replaceAll(/\s+/g, "").replace(/^semio_plugin::/, "");
-  if (!factory || !owned || !/type\s+Job\s*=/.test(factory) || !/fn\s+create_job\s*\(/.test(factory) || !/fn\s+execution_contract\s*\(/.test(factory)
+  if (!factory || !owned || !/type\s+Job\s*=/.test(factory) || !/fn\s+admit_job\s*\(|\b(?:retained_command|reserved_tool_job|typed_tool_job)_factory_admission!/.test(factory) || !/fn\s+execution_contract\s*\(/.test(factory)
     || canonicalOwner(toolJobResolveTypeAlias(source, owned.match(/type\s+Owner\s*=\s*([^;]+);/)?.[1] ?? "")) !== canonicalOwner(proof.ownerTypeName)) return false;
   const listExpression = owned.match(/const\s+TOOL_IDS\s*:[^=]+=\s*([^;]+);/)?.[1]?.trim();
   const listName = listExpression?.match(/^(?:[A-Za-z_][A-Za-z0-9_]*::)*([A-Z][A-Z0-9_]*)$/)?.[1];

@@ -72,20 +72,3 @@ pub fn slot(name: &str) -> Result<kinds::composite::GltfMaterialTextureSlot, Fau
         _ => return Err(refuse("unknown texture slot")),
     })
 }
-
-/// 🧵️ Puts texture `texture` into a material slot, keeping the slot's texture coordinate set and extensions, or empties the slot.
-pub fn set_texture(document: &GltfDocument, material: usize, slot_name: &str, texture: Option<usize>) -> Result<GltfMutation, Fault> {
-    let record = document.materials.get(material).ok_or_else(|| refuse("a material id is required"))?;
-    let surface = record.pbr_metallic_roughness.as_ref();
-    let plain = |info: Option<&GltfTextureInfo>| info.map(|info| (info.tex_coord, info.extensions.clone(), info.extras.clone()));
-    let current = match slot_name {
-        "baseColor" => plain(surface.and_then(|surface| surface.base_color_texture.as_ref())),
-        "metallicRoughness" => plain(surface.and_then(|surface| surface.metallic_roughness_texture.as_ref())),
-        "normal" => record.normal_texture.as_ref().map(|info| (info.tex_coord, info.extensions.clone(), info.extras.clone())),
-        "occlusion" => record.occlusion_texture.as_ref().map(|info| (info.tex_coord, info.extensions.clone(), info.extras.clone())),
-        _ => plain(record.emissive_texture.as_ref()),
-    };
-    let (tex_coord, extensions, extras) = current.unwrap_or((0, None, None));
-    let binding = texture.map(|index| GltfTextureInfo { index, tex_coord, extensions, extras });
-    Ok(kinds::change_material_texture::mutation(kinds::change_material_texture::GltfChangeMaterialTexturePayload { material, slot: slot(slot_name)?, binding, prune: false, restoring: false }))
-}

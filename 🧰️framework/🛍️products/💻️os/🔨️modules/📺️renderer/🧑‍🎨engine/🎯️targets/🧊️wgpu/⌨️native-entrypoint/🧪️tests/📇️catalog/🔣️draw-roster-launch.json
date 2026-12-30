@@ -1,0 +1,128 @@
+[
+  {
+    "case": "disabled",
+    "requested": false,
+    "variant": "other",
+    "profile": "prototype",
+    "runtime": {},
+    "outcome": null
+  },
+  {
+    "case": "matching",
+    "requested": true,
+    "variant": "draw",
+    "profile": "release",
+    "runtime": {
+      "variant": "draw",
+      "profile": "release",
+      "modules": [
+        {
+          "pluginId": "draw",
+          "wasmSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      ]
+    },
+    "outcome": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  {
+    "case": "wrong variant",
+    "requested": true,
+    "variant": "other",
+    "profile": "release",
+    "runtime": {
+      "variant": "draw",
+      "profile": "release",
+      "modules": [
+        {
+          "pluginId": "draw",
+          "wasmSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      ]
+    },
+    "outcome": "refused"
+  },
+  {
+    "case": "wrong runtime variant",
+    "requested": true,
+    "variant": "draw",
+    "profile": "release",
+    "runtime": {
+      "variant": "other",
+      "profile": "release",
+      "modules": [
+        {
+          "pluginId": "draw",
+          "wasmSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      ]
+    },
+    "outcome": "refused"
+  },
+  {
+    "case": "wrong profile",
+    "requested": true,
+    "variant": "draw",
+    "profile": "prototype",
+    "runtime": {
+      "variant": "draw",
+      "profile": "release",
+      "modules": [
+        {
+          "pluginId": "draw",
+          "wasmSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      ]
+    },
+    "outcome": "refused"
+  },
+  {
+    "case": "missing",
+    "requested": true,
+    "variant": "draw",
+    "profile": "release",
+    "runtime": {
+      "variant": "draw",
+      "profile": "release",
+      "modules": []
+    },
+    "outcome": "refused"
+  },
+  {
+    "case": "duplicate",
+    "requested": true,
+    "variant": "draw",
+    "profile": "release",
+    "runtime": {
+      "variant": "draw",
+      "profile": "release",
+      "modules": [
+        {
+          "pluginId": "draw",
+          "wasmSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        {
+          "pluginId": "draw",
+          "wasmSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      ]
+    },
+    "outcome": "refused"
+  },
+  {
+    "case": "invalid digest",
+    "requested": true,
+    "variant": "draw",
+    "profile": "release",
+    "runtime": {
+      "variant": "draw",
+      "profile": "release",
+      "modules": [
+        {
+          "pluginId": "draw",
+          "wasmSha256": "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+        }
+      ]
+    },
+    "outcome": "refused"
+  }
+]

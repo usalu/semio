@@ -20,6 +20,12 @@
       "packages": []
     },
     {
+      "name": "@semio-tech/filesystem-stat-walk-rs",
+      "root": "🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/📁️filesystem/🚶️stat-walk/📦️packages/🦀️rust/📋️project.json",
+      "packages": []
+    },
+    {
       "name": "@semio-tech/framework-job-replacement-rs",
       "root": "🧰️framework/🔨️modules/🧵️job/🧷️replacement/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🧵️job/🧷️replacement/📦️packages/🦀️rust/📋️project.json",
@@ -11478,6 +11484,12 @@
       "packages": []
     },
     {
+      "name": "semio-framework-holder-census",
+      "root": "🧰️framework/🔨️modules/🏃️process/🔎️holder-census/📦️packages/🦀️rust",
+      "manifest": "🧰️framework/🔨️modules/🏃️process/🔎️holder-census/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-framework-image-detach",
       "root": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust",
       "manifest": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust/Cargo.toml",
@@ -16234,6 +16246,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-gis-gismap-gis2d-transfer",
+      "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔁️transfer/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔁️transfer/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-gis-gismap-pdf-export",
       "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust/Cargo.toml",
@@ -16246,6 +16264,12 @@
       "packages": []
     },
     {
+      "name": "semio-s-artifact-gis-gisterrain-contour-commands",
+      "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📉️contours/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📉️contours/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
       "name": "semio-s-artifact-gis-gisterrain-editor-presentation",
       "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml",
@@ -16255,6 +16279,18 @@
       "name": "semio-s-artifact-gis-gisterrain-import-formats",
       "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-gis-gisterrain-overlay-commands",
+      "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗺️overlays/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗺️overlays/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-gis-gisterrain-snapshot",
+      "root": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🏔️gisterrain/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {
@@ -16417,6 +16453,12 @@
       "name": "semio-s-artifact-lowpoly-lowpoly-commands-paint",
       "root": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint/📦️packages/🦀️rust",
       "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint/📦️packages/🦀️rust/Cargo.toml",
+      "packages": []
+    },
+    {
+      "name": "semio-s-artifact-lowpoly-lowpoly-commands-transform",
+      "root": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️transform/📦️packages/🦀️rust",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️transform/📦️packages/🦀️rust/Cargo.toml",
       "packages": []
     },
     {

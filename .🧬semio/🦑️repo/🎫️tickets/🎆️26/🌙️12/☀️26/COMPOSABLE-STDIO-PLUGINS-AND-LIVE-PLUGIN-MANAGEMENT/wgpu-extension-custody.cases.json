@@ -1,0 +1,37 @@
+[
+  {
+    "name": "matching candidate replaces the current extension",
+    "identity": "fixture",
+    "version": "2.0.0",
+    "failure": null,
+    "accepted": true
+  },
+  {
+    "name": "foreign candidate cannot replace the current extension",
+    "identity": "foreign",
+    "version": "2.0.0",
+    "failure": null,
+    "accepted": false
+  },
+  {
+    "name": "stale candidate cannot replace the current extension",
+    "identity": "fixture",
+    "version": "1.0.0",
+    "failure": null,
+    "accepted": false
+  },
+  {
+    "name": "failed preparation preserves the current extension",
+    "identity": "fixture",
+    "version": "2.0.0",
+    "failure": "prepare",
+    "accepted": false
+  },
+  {
+    "name": "failed publication preserves the current extension",
+    "identity": "fixture",
+    "version": "2.0.0",
+    "failure": "publish",
+    "accepted": false
+  }
+]

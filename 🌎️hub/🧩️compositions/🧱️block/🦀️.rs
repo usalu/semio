@@ -14,8 +14,8 @@ semio_framework_dispatch_macros::dyn_enum_close! {
     pub enum BlockApps: PluginApp {
         Block2dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_block_2d_editor::Block2dPlayApp>>),
         Block2dViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_block_2d_viewer::Block2dViewer>>),
-        Block3dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_block_3d_editor::Block3dPlayApp>>),
-        Block3dViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_block_3d_viewer::Block3dViewer>>),
+        Block3dEditor(semio_s_artifact_block_3d::Block3dEditorApp),
+        Block3dViewer(semio_s_artifact_block_3d::Block3dViewerApp),
         Block5dEditor(VcsArtifactApp<EditorApp<semio_s_artifact_block_5d_editor::Block5dPlayApp>>),
         Block5dViewer(VcsArtifactApp<ViewerApp<semio_s_artifact_block_5d_viewer::Block5dViewer>>),
     }

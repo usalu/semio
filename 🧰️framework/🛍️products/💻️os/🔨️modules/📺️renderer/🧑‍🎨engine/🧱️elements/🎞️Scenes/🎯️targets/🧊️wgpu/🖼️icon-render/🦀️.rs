@@ -151,6 +151,9 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
             Paint::Drawing(percent, stale) => (stale, Some(percent), Some((IconRenderStatus::Rendering, ctx.theme.text_muted))),
             Paint::Failed => (None, None, Some((IconRenderStatus::Failed, ctx.theme.error))),
         };
+        with_icon_render_mask(ctx, fitted, &shape, |ctx| {
+            ctx.draw.push_solid([fitted.x, fitted.y, fitted.w, fitted.h], Rgba::new(1.0, 1.0, 1.0, 1.0));
+        });
         if let Some(shown) = drawing {
             let preview = icon_render_frame(content_frame, f64::from(shown.width), f64::from(shown.height), 0.0);
             ctx.draw.begin_srgb_paint();

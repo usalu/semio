@@ -8,12 +8,21 @@ export const DOCUMENT_SWITCH_CONTRACT_V1 = contract;
 
 /** 🧾️ `track` counts one load that brings the document in and answers how to report it done; `settled` waits for every counted load and says whether all of them brought their document in. */
 export type DocumentSwitchV1 = Readonly<{ name: string; signal: AbortSignal; track(): (loaded: boolean) => void; settled(): Promise<boolean>; cancel(): void; end(): void }>;
-export type DocumentSwitchesV1 = Readonly<{ current(): DocumentSwitchV1 | null; begin(name: string, cause?: "chosen" | "covering"): DocumentSwitchV1; choiceMark(): Readonly<{ running: boolean; made: number }>; subscribe(listener: () => void): () => void }>;
+/** 🗂️ `occupy` counts a report the program is still answering, until the returned release: a document chosen meanwhile waits for it, because a load that meets an unfinished answer never advances. */
+export type DocumentSwitchesV1 = Readonly<{ occupy(): () => void; occupied(): boolean; current(): DocumentSwitchV1 | null; begin(name: string, cause?: "chosen" | "covering"): DocumentSwitchV1; choiceMark(): Readonly<{ running: boolean; made: number }>; subscribe(listener: () => void): () => void }>;
 export type DocumentSwitchAdmissionV1 = "pass" | "drop" | "refuse";
 
+/** 🫧️ What the page sends by itself when another document takes a pane's place (focus lost, capture lost, the pointer leaving or moving with no button held): it carries nobody's intention,
+ * so it is dropped without a word. A press, a key, the wheel, a drop and a paste are not among them. */
+export function automaticConsequenceV1(action: string, args?: unknown): boolean {
+  if (contract.automaticActions.includes(action)) return true;
+  return /PointerMove$/u.test(action) && !(Number((args as Readonly<{ buttons?: unknown }> | null | undefined)?.buttons) > 0);
+}
+
 /** 🚦️ What a running switch does to one input: the program's own follow-ups and cancellations pass, ephemeral chrome notes and ticks are dropped, everything a person does is refused in words. */
-export function documentSwitchAdmissionV1(input: Readonly<{ action: string; origin: string; cancellation: boolean }>): DocumentSwitchAdmissionV1 {
+export function documentSwitchAdmissionV1(input: Readonly<{ action: string; origin: string; cancellation: boolean; args?: unknown }>): DocumentSwitchAdmissionV1 {
   if (input.cancellation) return "pass";
+  if (automaticConsequenceV1(input.action, input.args)) return "drop";
   if (contract.passingActions.includes(input.action)) return "pass";
   if (contract.droppedActions.includes(input.action) || contract.droppedOrigins.includes(input.origin)) return "drop";
   return contract.passingOrigins.includes(input.origin) ? "pass" : "refuse";
@@ -21,7 +30,19 @@ export function documentSwitchAdmissionV1(input: Readonly<{ action: string; orig
 
 /** 🗣️ Whether a person has to be told that an input was dropped: anything they chose outside the covered canvas. A stroke on the
  * canvas lies under the cover, and what the program or the clock sends is nobody's choice. */
-export const toldWhenDroppedV1 = (action: string, origin: string): boolean => !contract.passingOrigins.includes(origin) && !contract.droppedOrigins.includes(origin) && !contract.droppedActions.includes(action) && !/(Pointer(Down|Move|Up|Cancel)|Wheel)$/.test(action);
+export const toldWhenDroppedV1 = (action: string, origin: string): boolean => !contract.automaticActions.includes(action) && !contract.passingOrigins.includes(origin) && !contract.droppedOrigins.includes(origin) && !contract.droppedActions.includes(action) && !contract.waitingReports.includes(action) && !/(Pointer(Down|Move|Up|Cancel)|Wheel)$/.test(action);
+
+/** ⏲️ What a held command still needs when the opening ends: `live` says the press that asked for it still counts (a file
+ * dialog opens only shortly after one), and `tell` says in words that it was not carried out. */
+export type HeldCommandV1 = Readonly<{ live(): boolean; tell(): void }>;
+
+type DeclaredCommandsV1 = Readonly<{ commands?: readonly Readonly<{ id: string; kind: string }>[]; modes?: readonly Readonly<{ commands?: readonly Readonly<{ id: string; kind: string }>[] }>[] }>;
+
+/** 🫴️ Whether a command given during an opening is held until the drawing is there: one the shell carries out by reading the
+ * document or by asking the person first, never one that edits what they have not seen. */
+export function heldForOpeningV1(app: DeclaredCommandsV1, actionId: string): boolean {
+  return [...(app.commands ?? []), ...(app.modes ?? []).flatMap((mode) => mode.commands ?? [])].some((command) => command.id === actionId && contract.heldCommandKinds.includes(command.kind));
+}
 
 type OpeningOwner = Readonly<{
   program: string;
@@ -32,8 +53,9 @@ type OpeningOwner = Readonly<{
 
 /** 🚪️ The one state of an opening, from the person's choice (or the start) to the camera the program confirms: the cover shows it
  * and the input gate obeys it, so both begin and end together. A choice of state made meanwhile is kept, the last of each kind per owner,
- * and delivered when it ends. */
-export function createOpeningStateV1(): Readonly<{ active(): boolean; subscribe(listener: () => void): () => void; begin(): void; hold(): () => void; keep(kind: string, deliver: () => void, owner?: OpeningOwner): boolean; answers(claims: OpeningKeyClaimsV1): () => void; key(event: KeyboardEvent): "pass" | "swallow"; end(): void }> {
+ * and delivered when it ends. So is a held `command` (see {@link heldForOpeningV1}), for the program it was given to, as long
+ * as its press still counts; otherwise it is said not to have been carried out. */
+export function createOpeningStateV1(): Readonly<{ active(): boolean; subscribe(listener: () => void): () => void; begin(): void; hold(): () => void; keep(kind: string, deliver: () => void, owner?: OpeningOwner, command?: HeldCommandV1): boolean; answers(claims: OpeningKeyClaimsV1): () => void; key(event: KeyboardEvent): "pass" | "swallow"; end(): void }> {
   let open = false, holds = 0, owed = false, program: OpeningKeyClaimsV1 | null = null;
   const listeners = new Set<() => void>(), kept = new Map<string, () => void>();
   const become = (next: boolean): void => {
@@ -70,9 +92,9 @@ export function createOpeningStateV1(): Readonly<{ active(): boolean; subscribe(
       return () => { if (program === claims) program = null; };
     },
     key: (event: KeyboardEvent) => coveredKeyV1(event, open, program),
-    keep(kind: string, deliver: () => void, owner?: OpeningOwner) {
-      if (!open || !Object.hasOwn(contract.keptChoices, kind)) return false;
-      const scope = contract.keptChoices[kind as keyof typeof contract.keptChoices];
+    keep(kind: string, deliver: () => void, owner?: OpeningOwner, command?: HeldCommandV1) {
+      const scope = Object.hasOwn(contract.keptChoices, kind) ? contract.keptChoices[kind as keyof typeof contract.keptChoices] : command && "program";
+      if (!open || scope === undefined) return false;
       if (scope === "shell") {
         kept.set(kind, deliver);
         return true;
@@ -81,7 +103,9 @@ export function createOpeningStateV1(): Readonly<{ active(): boolean; subscribe(
       const key = JSON.stringify([kind, owner.program, scope === "window" ? owner.windowId : null]);
       kept.set(key, () => {
         if (scope === "window" && !owner.windowIsCurrent()) return;
-        if (owner.currentProgram() === owner.program) deliver();
+        if (owner.currentProgram() !== owner.program) return;
+        if (command && !command.live()) command.tell();
+        else deliver();
       });
       return true;
     },
@@ -89,17 +113,19 @@ export function createOpeningStateV1(): Readonly<{ active(): boolean; subscribe(
   });
 }
 
-/** ⌨️ What the focused program says a key would do while its view is covered: a `choice` of state (a tool or utility), a
- * `command` that edits the document, or nothing it knows; `tell` says in words that a key was not carried out. */
-export type OpeningKeyClaimsV1 = Readonly<{ claim(event: KeyboardEvent): "choice" | "command" | null; tell(): void }>;
+/** ⌨️ What the shell says a key would do while the view is covered: a shortcut of the `chrome` around the document, a
+ * `choice` the opening keeps (a tool, a utility or a held command), a `command` that edits the document, or nothing it
+ * knows; `tell` says in words that a key was not carried out. */
+export type OpeningKeyClaimsV1 = Readonly<{ claim(event: KeyboardEvent): "chrome" | "choice" | "command" | null; tell(): void }>;
 
-/** 🚦️ What the cover does with one key: a choice made during an opening passes on to the program's dispatcher, whose input
- * the opening keeps and delivers when the view is ready. A command is not kept, because it would edit a document the person
- * has not seen yet, and is said so. A key still held from before the cover only repeats and is left unsaid. */
+/** 🚦️ What the cover does with one key: a chrome shortcut touches no document and passes. A choice made during an opening
+ * passes on to the program's dispatcher, whose input the opening keeps and delivers when the view is ready. A command that
+ * edits is not kept, because it would edit a document the person has not seen yet, and is said so. A key still held from
+ * before the cover only repeats and is left unsaid. */
 export function coveredKeyV1(event: KeyboardEvent, opening: boolean, claims: OpeningKeyClaimsV1 | null): "pass" | "swallow" {
   if (event.repeat) return "swallow";
   const claim = claims?.claim(event) ?? null;
-  if (claim === "choice" && opening) return "pass";
+  if (claim === "chrome" || (claim === "choice" && opening)) return "pass";
   if (claim !== null) claims!.tell();
   return "swallow";
 }
@@ -114,7 +140,7 @@ export async function calmBeforeCameraV1(program: Parameters<typeof quietAfterLo
 export function createDocumentSwitchesV1(): DocumentSwitchesV1 {
   let current: DocumentSwitchV1 | null = null;
   const listeners = new Set<() => void>();
-  let choosing = false, made = 0;
+  let choosing = false, made = 0, running = 0;
   const publish = (next: DocumentSwitchV1 | null, chosen = false): void => {
     if (chosen || choosing) made++;
     choosing = chosen;
@@ -122,6 +148,15 @@ export function createDocumentSwitchesV1(): DocumentSwitchesV1 {
     for (const listener of [...listeners]) listener();
   };
   return Object.freeze({
+    occupy() {
+      let held = true;
+      running++;
+      return () => {
+        if (held) running--;
+        held = false;
+      };
+    },
+    occupied: () => running > 0,
     current: () => current,
     choiceMark: () => ({ running: choosing, made }),
     begin(name: string, cause: "chosen" | "covering" = "chosen"): DocumentSwitchV1 {
@@ -187,7 +222,7 @@ export async function coveredLoadV1<Result>(switches: DocumentSwitchesV1, load: 
 /** ⏳️ Holds a choice of another document until nothing opens the shown one any more, so it never cancels that load or
  * is overwritten by it; `false` when that did not happen within `patience`, and the choice has to be said to have failed. */
 export async function choiceAfterOpeningV1(switches: DocumentSwitchesV1, opening: () => boolean, patience = 20_000, pause: (milliseconds: number) => Promise<unknown> = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds))): Promise<boolean> {
-  for (let waited = 0; opening() || switches.current()?.name === ""; waited += 50) {
+  for (let waited = 0; opening() || switches.occupied() || switches.current()?.name === ""; waited += 50) {
     if (waited >= patience) {
       if (opening()) return false;
       const covering = switches.current();
@@ -229,6 +264,9 @@ export function createOpeningInputGateV1(): (input: Readonly<{ action: string; o
 
 /** 📷️ A state report: what a view says about itself only when it changes, so it must never be dropped. */
 export const documentStateReportV1 = (action: string): boolean => contract.stateReports.includes(action);
+
+/** 🗂️ A report a view makes only once, about a part of its content: it waits until nothing opens any more, and confirms no view. */
+export const documentWaitingReportV1 = (action: string): boolean => contract.waitingReports.includes(action);
 
 /** 📷️ Holds the latest state report of each view while the shown document opens: `after` answers `true` when a report is still
  * the latest once nothing opens any more, and `pending` says that one of a program instance (the first part of its view) is

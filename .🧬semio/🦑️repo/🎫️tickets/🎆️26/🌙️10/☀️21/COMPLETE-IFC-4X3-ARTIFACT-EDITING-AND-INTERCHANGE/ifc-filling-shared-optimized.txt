@@ -1,0 +1,273 @@
+
+export interface Ifc4x3WallOpening {
+  hostId: bigint;
+  position: { x: number; y: number; z: number };
+  length: number;
+  thickness: number;
+  height: number;
+  openingGuid: string;
+  relationGuid: string;
+}
+
+export interface Ifc4x3WallOpeningEdit { hostId: bigint; openingId: bigint; position: {x:number;y:number;z:number}; length:number; thickness:number; height:number; }
+type OpeningSelected = {point: IfcEntity; profile: IfcEntity; solid: IfcEntity; axis: IfcEntity; body: IfcEntity; placement: IfcEntity; shape: IfcEntity; opening: IfcEntity; x:number; y:number; z:number; length:number; thickness:number; height:number};
+type OpeningAdmissionResult = {selected: OpeningSelected | undefined; target:{context:bigint;metresPerUnit:number;nextId:bigint}; placement:IfcEntity; x:number;y:number;z:number;length:number;thickness:number;height:number;hostId:bigint;relationId:bigint | undefined; fillingContainment?: IfcEntity};
+type OpeningInspection = {hostId:bigint; relationId:bigint; position:{x:number;y:number;z:number};length:number;thickness:number;height:number};
+type OpeningAdmissionInput = {hostId?:bigint; openingId?:bigint; position?:{x:number;y:number;z:number}; length?:number; thickness?:number; height?:number};
+function* admitWallOpeningSteps(snapshot: IfcSnapshot, command: OpeningAdmissionInput, mode: "insert" | "edit" | "inspect", guid?: {openingGuid:string;relationGuid:string}): IfcIoSteps<OpeningAdmissionResult> {
+  if (!isIfc4x3(snapshot)) throw Error("opening.unsupported-host");
+  const records = new Map<bigint, IfcEntity>(), allContainments: IfcEntity[] = [], voidRelations: IfcEntity[] = [], voidUses = new Map<bigint, number>();
+  let project: IfcEntity | undefined, maximum = 0n;
+  for (const row of snapshot.entities) {
+    yield;
+    if (records.has(row.id)) throw Error("opening.unsupported-host");
+    records.set(row.id, row); if (row.id > maximum) maximum = row.id;
+    if (row.name === "IFCPROJECT") { if (project) throw Error("opening.unsupported-host"); project = row; }
+    if (guid && row.args[0]?.kind === "string" && (row.args[0].value === guid.openingGuid || row.args[0].value === guid.relationGuid) && ifcIsSubtype(row.name, "IFCROOT")) throw Error("opening.duplicate-guid");
+    if (row.name === "IFCRELCONTAINEDINSPATIALSTRUCTURE") allContainments.push(row);
+    if (row.name === "IFCRELVOIDSELEMENT") { voidRelations.push(row); const id=reference(attribute(row,"RelatedOpeningElement")); if (id !== undefined) voidUses.set(id,(voidUses.get(id) ?? 0)+1); }
+  }
+  const selectedRelations: IfcEntity[] = [];
+  for (const row of voidRelations) { yield; if (command.openingId !== undefined && reference(attribute(row,"RelatedOpeningElement")) === command.openingId) selectedRelations.push(row); }
+  if (mode !== "insert" && selectedRelations.length !== 1) throw Error("opening.unsupported-host");
+  const foundHost = selectedRelations[0] && reference(attribute(selectedRelations[0],"RelatingBuildingElement"));
+  const hostId = command.hostId ?? foundHost;
+  if (hostId === undefined || (foundHost !== undefined && hostId !== foundHost)) throw Error("opening.unsupported-host");
+  const containments: IfcEntity[] = [];
+  for (const row of allContainments) { yield; const members=attribute(row,"RelatedElements"); if (guid && mode === "inspect" && members?.kind !== "aggregate") throw Error("door.containment"); if (members?.kind === "aggregate") { let found=false; for (const member of members.value) { yield; if (reference(member) === hostId) found=true; } if (found) containments.push(row); } }
+  let hostVoidCount=0; for (const row of voidRelations) { yield; if (reference(attribute(row,"RelatingBuildingElement")) === hostId) hostVoidCount++; }
+  if (hostVoidCount > 255 || (mode === "insert" && hostVoidCount === 255)) throw Error("opening.limit");
+  if (!project || (mode === "insert" && maximum + 12n > lastId) || containments.length > 1) throw Error("opening.unsupported-host");
+  for (const relation of containments) {
+    const members = attribute(relation, "RelatedElements"), structure = records.get(reference(attribute(relation, "RelatingStructure")) ?? 0n);
+    if (members?.kind !== "aggregate" || !members.value.length || !structure || !ifcIsSubtype(structure.name, "IFCSPATIALELEMENT")) throw Error("opening.unsupported-host");
+    if (guid && mode === "inspect" && (relation.complex?.length || relation.args.length !== ifcAttributeDeclarations(relation.name)?.length || structure.name !== "IFCBUILDINGSTOREY" || structure.complex?.length)) throw Error("door.containment");
+    const seen = new Set<bigint>();
+    for (const member of members.value) {
+      yield;
+      const id = reference(member), row = id === undefined ? undefined : records.get(id);
+      if (id === undefined || seen.has(id) || !row || !ifcIsSubtype(row.name, "IFCPRODUCT") || (guid && mode === "inspect" && row.complex?.length)) throw Error("opening.unsupported-host");
+      seen.add(id);
+    }
+  }
+  const contexts = attribute(project, "RepresentationContexts");
+  if (contexts?.kind !== "aggregate") throw Error("opening.unsupported-host");
+  const modelContexts: IfcEntity[] = [];
+  for (const value of contexts.value) {
+    yield;
+    const row = records.get(reference(value) ?? 0n);
+    if (!row || row.name !== "IFCGEOMETRICREPRESENTATIONCONTEXT") continue;
+    const type = attribute(row, "ContextType"), dimension = attribute(row, "CoordinateSpaceDimension");
+    if (type?.kind === "string" && type.value === "Model" && dimension?.kind === "integer" && dimension.value === 3n) modelContexts.push(row);
+  }
+  if (modelContexts.length !== 1) throw Error("opening.unsupported-host");
+  const unitGraph = new Ifc4GeometryGraph(snapshot), unitWork = new LengthUnitWork(project.id, 0n);
+  let unit = unitWork.advance(unitGraph, 0n, 1);
+  while (unit.status === "pending") { yield; unit = unitWork.advance(unitGraph, 0n, 1); }
+  while (!unitWork.close(1)) yield;
+  if (unit.status !== "resolved") throw Error("opening.unsupported-host");
+  const target = {context: modelContexts[0]!.id, metresPerUnit: unit.metresPerUnit, nextId: maximum + 1n};
+  const host = records.get(hostId);
+  const entity = (value: IfcValue | undefined, name: string) => {
+    const id = reference(value), row = id === undefined ? undefined : records.get(id);
+    return row?.name === name && !row.complex?.length && row.args.length === ifcAttributeDeclarations(name)?.length ? row : undefined;
+  };
+  if (!host || host.name !== "IFCWALL" || host.complex?.length || host.args.length !== ifcAttributeDeclarations("IFCWALL")?.length) throw Error("opening.unsupported-host");
+  const placement = entity(attribute(host, "ObjectPlacement"), "IFCLOCALPLACEMENT");
+  if (!placement || !(yield* IfcGeometryGraph.placementValiditySteps(snapshot, [ref(placement.id)]))[0]) throw Error("opening.unsupported-host");
+  const shape = entity(attribute(host, "Representation"), "IFCPRODUCTDEFINITIONSHAPE");
+  const representations = shape && attribute(shape, "Representations");
+  if (representations?.kind !== "aggregate" || representations.value.length !== 1) throw Error("opening.unsupported-host");
+  const body = entity(representations.value[0], "IFCSHAPEREPRESENTATION"), items = body && attribute(body, "Items");
+  const identifier = body && attribute(body, "RepresentationIdentifier"), representationType = body && attribute(body, "RepresentationType");
+  if (!body || reference(attribute(body, "ContextOfItems")) !== target.context ||
+      identifier?.kind !== "string" || identifier.value !== "Body" ||
+      representationType?.kind !== "string" || representationType.value !== "SweptSolid" ||
+      items?.kind !== "aggregate" || items.value.length !== 1) throw Error("opening.unsupported-host");
+  const solid = entity(items.value[0], "IFCEXTRUDEDAREASOLID");
+  const profile = solid && entity(attribute(solid, "SweptArea"), "IFCRECTANGLEPROFILEDEF");
+  const vector = (value: IfcValue | undefined, name: string, field: string, values: number[]) => {
+    const row = entity(value, name), parts = row && attribute(row, field);
+    if (parts?.kind !== "aggregate" || parts.value.length !== values.length) return false;
+    try { return parts.value.every((part, index) => ifcNumber(part) === values[index]); } catch { return false; }
+  };
+  const identity = (value: IfcValue | undefined, dimension: 2 | 3) => {
+    if (value?.kind === "unset") return true;
+    const axis = entity(value, dimension === 3 ? "IFCAXIS2PLACEMENT3D" : "IFCAXIS2PLACEMENT2D");
+    if (!axis || !vector(attribute(axis, "Location"), "IFCCARTESIANPOINT", "Coordinates", dimension === 3 ? [0,0,0] : [0,0])) return false;
+    const referenceDirection = attribute(axis, "RefDirection");
+    if (dimension === 3) {
+      const direction = attribute(axis, "Axis");
+      if ((direction?.kind === "unset") !== (referenceDirection?.kind === "unset")) return false;
+      if (direction?.kind !== "unset" && !vector(direction, "IFCDIRECTION", "DirectionRatios", [0,0,1])) return false;
+    }
+    return referenceDirection?.kind === "unset" || vector(referenceDirection, "IFCDIRECTION", "DirectionRatios", dimension === 3 ? [1,0,0] : [1,0]);
+  };
+  const profileType = profile && attribute(profile, "ProfileType");
+  if (!solid || !profile || profileType?.kind !== "enum" || profileType.value !== "AREA" ||
+      !identity(attribute(profile, "Position"), 2) || !identity(attribute(solid, "Position"), 3) ||
+      !vector(attribute(solid, "ExtrudedDirection"), "IFCDIRECTION", "DirectionRatios", [0,0,1])) throw Error("opening.unsupported-host");
+  let hostLength: number, hostThickness: number, hostHeight: number;
+  try { hostLength = ifcNumber(attribute(profile, "XDim")); hostThickness = ifcNumber(attribute(profile, "YDim")); hostHeight = ifcNumber(attribute(solid, "Depth")); }
+  catch { throw Error("opening.unsupported-host"); }
+  if ([hostLength, hostThickness, hostHeight].some(value => !Number.isFinite(value) || value <= 0)) throw Error("opening.unsupported-host");
+  const scale = (value: number) => {
+    const result = value / target.metresPerUnit;
+    if (!Number.isFinite(result) || (value !== 0 && result === 0)) throw Error("opening.unit-conversion");
+    return result;
+  };
+  let selected: OpeningSelected | undefined;
+  const existingOpenings = new Set<bigint>();
+  const boxes: {x:number;z:number;length:number;height:number}[] = [];
+  for (const relation of voidRelations) {
+    yield;
+    if (reference(attribute(relation, "RelatingBuildingElement")) !== hostId) continue;
+    if (entity(ref(relation.id), "IFCRELVOIDSELEMENT") !== relation) throw Error("opening.unsupported-host");
+    const openingId = reference(attribute(relation, "RelatedOpeningElement"));
+    if (openingId === undefined || existingOpenings.has(openingId) || voidUses.get(openingId) !== 1) throw Error("opening.unsupported-host");
+    existingOpenings.add(openingId);
+    const opening = entity(ref(openingId), "IFCOPENINGELEMENT"), openingType = opening && attribute(opening, "PredefinedType");
+    if (!opening || openingType?.kind !== "enum" || openingType.value !== "OPENING") throw Error("opening.unsupported-host");
+    const existingPlacement = entity(attribute(opening, "ObjectPlacement"), "IFCLOCALPLACEMENT");
+    if (!existingPlacement || reference(attribute(existingPlacement, "PlacementRelTo")) !== placement.id) throw Error("opening.unsupported-host");
+    const existingAxis = entity(attribute(existingPlacement, "RelativePlacement"), "IFCAXIS2PLACEMENT3D");
+    const dir = existingAxis && attribute(existingAxis, "Axis"), refDir = existingAxis && attribute(existingAxis, "RefDirection");
+    if (!existingAxis || (dir?.kind === "unset") !== (refDir?.kind === "unset") ||
+        (dir?.kind !== "unset" && !vector(dir, "IFCDIRECTION", "DirectionRatios", [0,0,1])) ||
+        (refDir?.kind !== "unset" && !vector(refDir, "IFCDIRECTION", "DirectionRatios", [1,0,0]))) throw Error("opening.unsupported-host");
+    const origin = entity(attribute(existingAxis, "Location"), "IFCCARTESIANPOINT"), coordinates = origin && attribute(origin, "Coordinates");
+    if (coordinates?.kind !== "aggregate" || coordinates.value.length !== 3) throw Error("opening.unsupported-host");
+    let ox: number, oy: number, oz: number;
+    try { [ox, oy, oz] = coordinates.value.map(value => ifcNumber(value)) as [number, number, number]; } catch { throw Error("opening.unsupported-host"); }
+    const existingShape = entity(attribute(opening, "Representation"), "IFCPRODUCTDEFINITIONSHAPE");
+    const reps = existingShape && attribute(existingShape, "Representations");
+    if (reps?.kind !== "aggregate" || reps.value.length !== 1) throw Error("opening.unsupported-host");
+    const existingBody = entity(reps.value[0], "IFCSHAPEREPRESENTATION"), existingItems = existingBody && attribute(existingBody, "Items");
+    const existingIdentifier = existingBody && attribute(existingBody, "RepresentationIdentifier"), existingType = existingBody && attribute(existingBody, "RepresentationType");
+    if (!existingBody || reference(attribute(existingBody, "ContextOfItems")) !== target.context ||
+        existingIdentifier?.kind !== "string" || existingIdentifier.value !== "Body" || existingType?.kind !== "string" || existingType.value !== "SweptSolid" ||
+        existingItems?.kind !== "aggregate" || existingItems.value.length !== 1) throw Error("opening.unsupported-host");
+    const existingSolid = entity(existingItems.value[0], "IFCEXTRUDEDAREASOLID"), existingProfile = existingSolid && entity(attribute(existingSolid, "SweptArea"), "IFCRECTANGLEPROFILEDEF");
+    const existingProfileType = existingProfile && attribute(existingProfile, "ProfileType");
+    if (!existingSolid || !existingProfile || existingProfileType?.kind !== "enum" || existingProfileType.value !== "AREA" ||
+        !identity(attribute(existingProfile, "Position"), 2) || !identity(attribute(existingSolid, "Position"), 3) ||
+        !vector(attribute(existingSolid, "ExtrudedDirection"), "IFCDIRECTION", "DirectionRatios", [0,0,1])) throw Error("opening.unsupported-host");
+    let ol: number, ot: number, oh: number;
+    try { ol = ifcNumber(attribute(existingProfile, "XDim")); ot = ifcNumber(attribute(existingProfile, "YDim")); oh = ifcNumber(attribute(existingSolid, "Depth")); }
+    catch { throw Error("opening.unsupported-host"); }
+    if ([ox,oy,oz,ol,ot,oh].some(value => !Number.isFinite(value)) || ol <= 0 || ot <= 0 || oh <= 0 ||
+        !(ox-ol/2 > -hostLength/2 && ox+ol/2 < hostLength/2 && oz >= 0 && oz+oh < hostHeight &&
+          oy-ot/2 < -hostThickness/2 && oy+ot/2 > hostThickness/2)) throw Error("opening.unsupported-host");
+    if (openingId === command.openingId) {
+      if (!origin) throw Error("opening.unsupported-host");
+      if (!existingShape) throw Error("opening.unsupported-host");
+      selected = {point: origin, profile: existingProfile, solid: existingSolid, axis: existingAxis, body: existingBody, placement: existingPlacement, shape: existingShape, opening, x:ox, y:oy, z:oz, length:ol, thickness:ot, height:oh};
+      continue;
+    }
+    for (const box of boxes) {
+      yield;
+      const margin = 16 * Number.EPSILON * Math.max(1, Math.abs(box.x), Math.abs(ox), box.length, ol, Math.abs(box.z), Math.abs(oz), box.height, oh);
+      if (!(box.x+box.length/2+margin < ox-ol/2 || ox+ol/2+margin < box.x-box.length/2 ||
+            box.z+box.height+margin < oz || oz+oh+margin < box.z)) throw Error("opening.overlap");
+    }
+    boxes.push({x: ox, z: oz, length: ol, height: oh});
+  }
+
+  if (mode !== "insert" && !selected) throw Error("opening.unsupported-host");
+  if (mode === "inspect" && selected) for (const value of [selected.x,selected.y,selected.z,selected.length,selected.thickness,selected.height]) { const metres=value * target.metresPerUnit; if (!Number.isFinite(metres) || (value !== 0 && metres === 0)) throw Error("opening.unit-conversion"); }
+  const requested = mode === "inspect" ? {position:{x:selected!.x * target.metresPerUnit, y:selected!.y * target.metresPerUnit, z:selected!.z * target.metresPerUnit}, length:selected!.length * target.metresPerUnit, thickness:selected!.thickness * target.metresPerUnit, height:selected!.height * target.metresPerUnit} : command;
+  if (!requested.position || [requested.position.x, requested.position.y, requested.position.z, requested.length, requested.thickness, requested.height].some(value => typeof value !== "number" || !Number.isFinite(value)) || requested.length! <= 0 || requested.thickness! <= 0 || requested.height! <= 0) throw Error("opening.input");
+  const x = scale(requested.position!.x), y = scale(requested.position!.y), z = scale(requested.position!.z);
+  const length = scale(requested.length!), thickness = scale(requested.thickness!), height = scale(requested.height!);
+  if (!(x-length/2 > -hostLength/2 && x+length/2 < hostLength/2 && z >= 0 && z+height < hostHeight && y-thickness/2 < -hostThickness/2 && y+thickness/2 > hostThickness/2)) throw Error("opening.outside-host");
+  for (const box of boxes) { yield; const margin = 16 * Number.EPSILON * Math.max(1, Math.abs(box.x), Math.abs(x), box.length, length, Math.abs(box.z), Math.abs(z), box.height, height); if (!(box.x+box.length/2+margin < x-length/2 || x+length/2+margin < box.x-box.length/2 || box.z+box.height+margin < z || z+height+margin < box.z)) throw Error("opening.overlap"); }
+  if (selected) {
+  const selectedIds = new Map([[selected.point.id, selected.axis.id], [selected.axis.id, selected.placement.id], [selected.placement.id, selected.opening.id], [selected.profile.id, selected.solid.id], [selected.solid.id, selected.body.id], [selected.body.id, selected.shape.id], [selected.shape.id, selected.opening.id]]);
+  const openingRelation = selectedRelations[0]!;
+  const expected = new Map([...selectedIds, [command.openingId!, openingRelation.id]]);
+  const counts = new Map<bigint, number>();
+  function* values(object: Record<string, unknown>): Generator<unknown> { for (const key in object) if (Object.hasOwn(object,key)) yield object[key]; }
+  function* inspectReferences(value: unknown, owner: bigint | undefined): IfcIoSteps<void> {
+    const stack: Iterator<unknown>[] = [[value].values()];
+    while (stack.length) {
+      yield;
+      const frame = stack[stack.length-1]!, next = frame.next();
+      if (next.done) { stack.pop(); continue; }
+      const item = next.value;
+      if (!item || typeof item !== "object") continue;
+      if (Array.isArray(item)) { stack.push(item.values()); continue; }
+      const object = item as Record<string, unknown>;
+      if (object.kind === "reference" && typeof object.value === "bigint" && expected.has(object.value)) {
+        if (expected.get(object.value) !== owner) throw Error("opening.shared");
+        counts.set(object.value, (counts.get(object.value) ?? 0) + 1);
+      }
+      stack.push(values(object));
+    }
+  }
+  yield* inspectReferences(snapshot.header, undefined);
+  for (const row of snapshot.entities) { yield; yield* inspectReferences(row.args,row.id); yield* inspectReferences(row.complex,row.id); }
+  for (const [id] of expected) { yield; if (counts.get(id) !== 1) throw Error("opening.shared"); }
+  }
+  return {selected, target, placement, x,y,z,length,thickness,height,hostId,relationId:selectedRelations[0]?.id,...(guid && mode === "inspect" && containments[0] ? { fillingContainment: containments[0] } : {})};
+}
+
+/** 🪟️ Append one directly hosted rectangular through-opening as an atomic sparse diff. */
+export function* insertIfc4x3WallOpeningSteps(snapshot: IfcSnapshot, input: Ifc4x3WallOpening): IfcIoSteps<IfcDiff> {
+  if (!plain(input, ["hostId", "position", "length", "thickness", "height", "openingGuid", "relationGuid"]) ||
+      typeof input.hostId !== "bigint" || input.hostId < 1n ||
+      !plain(input.position, ["x", "y", "z"]) ||
+      [input.position.x, input.position.y, input.position.z].some(value => !Number.isFinite(value)) ||
+      [input.length, input.thickness, input.height].some(value => !Number.isFinite(value) || value <= 0) ||
+      typeof input.openingGuid !== "string" || !guidShape.test(input.openingGuid) ||
+      typeof input.relationGuid !== "string" || !guidShape.test(input.relationGuid) || input.openingGuid === input.relationGuid) throw Error("opening.input");
+  const command = {...input, position:{...input.position}};
+  const {target,placement,x,y,z,length,thickness,height} = yield* admitWallOpeningSteps(snapshot,command,"insert",input);
+  const {add, added} = entityBuilder(target.nextId, snapshot.entities.length);
+  const point = add("IFCCARTESIANPOINT", {Coordinates: agg([ifcReal(x), ifcReal(y), ifcReal(z)])});
+  const axis = add("IFCAXIS2PLACEMENT3D", {Location: point});
+  const openingPlacement = add("IFCLOCALPLACEMENT", {PlacementRelTo: ref(placement.id), RelativePlacement: axis});
+  const point2 = add("IFCCARTESIANPOINT", {Coordinates: agg([ifcReal(0), ifcReal(0)])});
+  const axis2 = add("IFCAXIS2PLACEMENT2D", {Location: point2});
+  const openingProfile = add("IFCRECTANGLEPROFILEDEF", {ProfileType: en("AREA"), Position: axis2, XDim: ifcReal(length), YDim: ifcReal(thickness)});
+  const direction = verticalDirection(add);
+  const openingSolid = add("IFCEXTRUDEDAREASOLID", {SweptArea: openingProfile, ExtrudedDirection: direction, Depth: ifcReal(height)});
+  const openingBody = add("IFCSHAPEREPRESENTATION", {ContextOfItems: ref(target.context), RepresentationIdentifier: txt("Body"), RepresentationType: txt("SweptSolid"), Items: agg([openingSolid])});
+  const openingShape = add("IFCPRODUCTDEFINITIONSHAPE", {Representations: agg([openingBody])});
+  const opening = add("IFCOPENINGELEMENT", {GlobalId: txt(input.openingGuid), ObjectPlacement: openingPlacement, Representation: openingShape, PredefinedType: en("OPENING")});
+  add("IFCRELVOIDSELEMENT", {GlobalId: txt(input.relationGuid), RelatingBuildingElement: ref(input.hostId), RelatedOpeningElement: opening});
+  return {entities: {added}};
+}
+
+/** 🪟️ Append one directly hosted rectangular through-opening as an atomic sparse diff. */
+export function* editIfc4x3WallOpeningSteps(snapshot: IfcSnapshot, input: Ifc4x3WallOpeningEdit): IfcIoSteps<IfcDiff> {
+  if (!plain(input, ["hostId", "openingId", "position", "length", "thickness", "height"]) ||
+      typeof input.hostId !== "bigint" || input.hostId < 1n || typeof input.openingId !== "bigint" || input.openingId < 1n ||
+      !plain(input.position, ["x", "y", "z"]) ||
+      [input.position.x, input.position.y, input.position.z].some(value => !Number.isFinite(value)) ||
+      [input.length, input.thickness, input.height].some(value => !Number.isFinite(value) || value <= 0)) throw Error("opening.input");
+  const command = {...input, position:{...input.position}};
+  const {selected: found,x,y,z,length,thickness,height} = yield* admitWallOpeningSteps(snapshot,command,"edit");
+  if (!found) throw Error("opening.unsupported-host");
+  const selected = found;
+  const equal = (left: IfcValue | undefined, right: IfcValue): boolean => {
+    if (left?.kind === "aggregate" && right.kind === "aggregate") return left.value.length === right.value.length && left.value.every((value, index) => equal(value, right.value[index]!));
+    try { return ifcNumber(left) === ifcNumber(right); } catch { return false; }
+  };
+  const modified = [[selected.point, {Coordinates: agg([ifcReal(x),ifcReal(y),ifcReal(z)])}], [selected.profile, {XDim: ifcReal(length), YDim: ifcReal(thickness)}], [selected.solid, {Depth: ifcReal(height)}]] as [IfcEntity, Record<string, IfcValue>][];
+  const changes = modified.flatMap(([row, fields]) => {
+    const args = Object.entries(fields).filter(([name,value]) => !equal(attribute(row,name),value)).map(([name,value]) => ({index: ifcAttributeDeclarations(row.name)!.findIndex(entry => entry.name === name),value}));
+    return args.length ? [{id:row.id,diff:{args:{modified:args}}}] : [];
+  });
+  return {entities: {modified: changes}};
+}
+
+/** 🔎 Inspect an exclusively editable wall opening in metres. */
+export function* inspectIfc4x3WallOpeningSteps(snapshot: IfcSnapshot, input: {hostId?: bigint; openingId: bigint}): IfcIoSteps<OpeningInspection | undefined> {
+  try {
+    if (!plain(input, input.hostId === undefined ? ["openingId"] : ["hostId","openingId"]) || typeof input.openingId !== "bigint" || input.openingId < 1n || (input.hostId !== undefined && (typeof input.hostId !== "bigint" || input.hostId < 1n))) return;
+    const result = yield* admitWallOpeningSteps(snapshot,input,"inspect");
+    const {hostId,relationId,target,x,y,z,length,thickness,height} = result;
+    if (relationId === undefined) return;
+    return {hostId,relationId,position:{x:x*target.metresPerUnit,y:y*target.metresPerUnit,z:z*target.metresPerUnit},length:length*target.metresPerUnit,thickness:thickness*target.metresPerUnit,height:height*target.metresPerUnit};
+  } catch { return; }
+}

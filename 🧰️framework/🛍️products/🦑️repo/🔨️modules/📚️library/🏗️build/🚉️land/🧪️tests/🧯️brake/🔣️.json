@@ -1,0 +1,215 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "not a fleet machine keeps the environment",
+   "machine": null,
+   "holds": {
+    "version": 1,
+    "holds": {
+     "self-reinstall": {
+      "reason": "daemon-freeze",
+      "released": []
+     },
+     "native": {
+      "reason": "grant",
+      "released": []
+     }
+    }
+   },
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin"
+   }
+  },
+  {
+   "name": "both held brakes",
+   "machine": {
+    "originId": "m07"
+   },
+   "holds": {
+    "version": 1,
+    "holds": {
+     "self-reinstall": {
+      "reason": "daemon-freeze",
+      "released": []
+     },
+     "native": {
+      "reason": "grant",
+      "released": []
+     }
+    }
+   },
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   }
+  },
+  {
+   "name": "only native held brakes",
+   "machine": {
+    "originId": "m07"
+   },
+   "holds": {
+    "version": 1,
+    "holds": {
+     "self-reinstall": {
+      "reason": "daemon-freeze",
+      "released": [
+       "m07"
+      ]
+     },
+     "native": {
+      "reason": "grant",
+      "released": []
+     }
+    }
+   },
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   }
+  },
+  {
+   "name": "only self-reinstall held brakes",
+   "machine": {
+    "originId": "m07"
+   },
+   "holds": {
+    "version": 1,
+    "holds": {
+     "self-reinstall": {
+      "reason": "daemon-freeze",
+      "released": []
+     },
+     "native": {
+      "reason": "grant",
+      "released": [
+       "m07"
+      ]
+     }
+    }
+   },
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   }
+  },
+  {
+   "name": "both released keeps the environment",
+   "machine": {
+    "originId": "m07"
+   },
+   "holds": {
+    "version": 1,
+    "holds": {
+     "self-reinstall": {
+      "reason": "daemon-freeze",
+      "released": [
+       "m07"
+      ]
+     },
+     "native": {
+      "reason": "grant",
+      "released": [
+       "m07"
+      ]
+     }
+    }
+   },
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin"
+   }
+  },
+  {
+   "name": "a missing hold file brakes",
+   "machine": {
+    "originId": "m07"
+   },
+   "holds": null,
+   "environment": {
+    "PATH": "/bin"
+   },
+   "expected": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   }
+  },
+  {
+   "name": "an operator opt-out stays the operator's",
+   "machine": {
+    "originId": "m07"
+   },
+   "holds": {
+    "version": 1,
+    "holds": {
+     "self-reinstall": {
+      "reason": "daemon-freeze",
+      "released": []
+     },
+     "native": {
+      "reason": "grant",
+      "released": []
+     }
+    }
+   },
+   "environment": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off"
+   },
+   "expected": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off"
+   }
+  },
+  {
+   "name": "a released machine lifts the brake a parent set",
+   "machine": {
+    "originId": "m07"
+   },
+   "holds": {
+    "version": 1,
+    "holds": {
+     "self-reinstall": {
+      "reason": "daemon-freeze",
+      "released": [
+       "m07"
+      ]
+     },
+     "native": {
+      "reason": "grant",
+      "released": [
+       "m07"
+      ]
+     }
+    }
+   },
+   "environment": {
+    "PATH": "/bin",
+    "SEMIO_REPO_SELF_REINSTALL": "off",
+    "SEMIO_REPO_SELF_REINSTALL_HELD": "self-reinstall"
+   },
+   "expected": {
+    "PATH": "/bin"
+   }
+  }
+ ]
+}

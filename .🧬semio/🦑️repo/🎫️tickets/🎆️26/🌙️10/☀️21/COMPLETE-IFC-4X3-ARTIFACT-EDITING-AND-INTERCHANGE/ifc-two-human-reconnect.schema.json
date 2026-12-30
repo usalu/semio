@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "valid",
+      "witness"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "valid": {
+        "type": "boolean"
+      },
+      "witness": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "spaceId",
+          "artifact",
+          "globalId",
+          "authenticated",
+          "outageMs",
+          "staleRejected",
+          "events",
+          "rows",
+          "exports",
+          "foreign",
+          "baselineGeometryDigest",
+          "targetType",
+          "staleBaseRevision",
+          "staleHeadBefore",
+          "staleHeadAfter",
+          "staleSubmittedName"
+        ],
+        "properties": {
+          "spaceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "artifact": {
+            "type": "string",
+            "minLength": 1
+          },
+          "globalId": {
+            "type": "string",
+            "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+          },
+          "authenticated": {
+            "const": true
+          },
+          "outageMs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30000
+          },
+          "staleRejected": {
+            "const": true
+          },
+          "events": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "head",
+                "actor",
+                "artifact",
+                "globalId",
+                "name"
+              ],
+              "properties": {
+                "head": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "actor": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "artifact": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "globalId": {
+                  "type": "string",
+                  "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "rows": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "stage",
+                "spaceId",
+                "documentId",
+                "head",
+                "a",
+                "b"
+              ],
+              "properties": {
+                "stage": {
+                  "enum": [
+                    "initial",
+                    "offline",
+                    "caught-up",
+                    "stale",
+                    "after-reconnect"
+                  ]
+                },
+                "spaceId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "head": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "a": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "actor",
+                    "session",
+                    "context",
+                    "artifact",
+                    "globalId",
+                    "revision",
+                    "name",
+                    "pending",
+                    "responsive"
+                  ],
+                  "properties": {
+                    "actor": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "session": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "context": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "artifact": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "globalId": {
+                      "type": "string",
+                      "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "pending": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "responsive": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "b": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "actor",
+                    "session",
+                    "context",
+                    "artifact",
+                    "globalId",
+                    "revision",
+                    "name",
+                    "pending",
+                    "responsive"
+                  ],
+                  "properties": {
+                    "actor": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "session": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "context": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "artifact": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "globalId": {
+                      "type": "string",
+                      "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+                    },
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "pending": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "responsive": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "exports": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "artifact",
+                "globalId",
+                "type",
+                "name",
+                "geometryDigest",
+                "actor",
+                "context"
+              ],
+              "properties": {
+                "artifact": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "globalId": {
+                  "type": "string",
+                  "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+                },
+                "type": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string"
+                },
+                "geometryDigest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "actor": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "context": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "foreign": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "artifact",
+              "globalId",
+              "beforeHead",
+              "afterHead",
+              "beforeName",
+              "afterName"
+            ],
+            "properties": {
+              "artifact": {
+                "type": "string",
+                "minLength": 1
+              },
+              "globalId": {
+                "type": "string",
+                "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+              },
+              "beforeHead": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "afterHead": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "beforeName": {
+                "type": "string"
+              },
+              "afterName": {
+                "type": "string"
+              }
+            }
+          },
+          "baselineGeometryDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "targetType": {
+            "type": "string",
+            "minLength": 1
+          },
+          "staleBaseRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "staleHeadBefore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "staleHeadAfter": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "staleSubmittedName": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

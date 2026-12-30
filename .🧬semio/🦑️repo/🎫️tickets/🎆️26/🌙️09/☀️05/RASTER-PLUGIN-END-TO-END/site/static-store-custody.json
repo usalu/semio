@@ -1,0 +1,62 @@
+{
+  "path": "/semio-backbone/document?uri=fixture&documentId=archive",
+  "first": [
+    128,
+    129,
+    0,
+    254
+  ],
+  "next": [
+    255,
+    0,
+    129,
+    127,
+    253
+  ],
+  "original": [
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10
+  ],
+  "expected": {
+    "created": 200,
+    "originalSeen": [
+      128,
+      129,
+      0,
+      254
+    ],
+    "updated": 200,
+    "stale": 409,
+    "reopened": [
+      255,
+      0,
+      129,
+      127,
+      253
+    ],
+    "write": 200,
+    "revision": 2,
+    "blobRows": [
+      true,
+      true,
+      true
+    ],
+    "type": "image/png",
+    "original": [
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10
+    ]
+  }
+}

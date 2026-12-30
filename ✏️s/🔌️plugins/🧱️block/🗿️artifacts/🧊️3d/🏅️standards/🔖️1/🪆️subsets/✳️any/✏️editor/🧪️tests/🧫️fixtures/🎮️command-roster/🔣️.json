@@ -32,7 +32,18 @@
     "importSnapshot",
     "openImportBrep",
     "exportBrepSource",
-    "exportPuzzleCatalog"
+    "exportPuzzleCatalog",
+    "deleteSelection",
+    "duplicateSelection",
+    "translateSelection",
+    "patchVortex",
+    "rotateSelection",
+    "dropVortex",
+    "focusSelection",
+    "standardView",
+    "patchMetadata",
+    "openImportMesh",
+    "importMesh"
   ],
   "leaveSurface": {
     "text": "leaveSurface",

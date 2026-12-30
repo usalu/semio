@@ -8,4 +8,6 @@ type FormsTryWindowConfig {
   refusals: Int @state(class: WINDOW_CONFIG)
   seenJson: String @state(class: WINDOW_CONFIG)
   answersJson: String @state(class: WINDOW_CONFIG)
+  shuffleSeed: Int @state(class: WINDOW_CONFIG)
+  delivered: Boolean @state(class: WINDOW_CONFIG)
 }

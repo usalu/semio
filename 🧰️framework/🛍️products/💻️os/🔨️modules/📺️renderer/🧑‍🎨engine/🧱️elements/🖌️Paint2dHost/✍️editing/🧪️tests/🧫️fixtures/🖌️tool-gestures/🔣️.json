@@ -8,5 +8,5 @@
   "keyboardDodge": { "layerId": "p", "kind": "dodge", "offsetX": 0, "offsetY": 0, "range": "shadows", "xs": [32.5, 32.5], "ys": [32.5, 32.5] },
   "pencil": { "layerId": "p", "tool": "pencil", "xs": [2, 22, 22], "ys": [32, 42, 42] },
   "claimedKeys": [{ "key": "[" }, { "key": "]" }, { "key": "a", "ctrlKey": true }, { "key": "d", "ctrlKey": true }, { "key": "a", "metaKey": true }, { "key": "d", "metaKey": true }],
-  "notices": { "locked": "This layer is locked. Unlock it to edit its pixels", "pixelsOnly": "Retouching works on layer pixels, not on the mask", "noSource": "Set a source point first: Alt-click the image, or press S at the pixel cursor" }
+  "notices": { "locked": "This layer is locked. Unlock it to edit its pixels", "pixelsOnly": "Retouching works on layer pixels, not on the mask", "noSource": "Choose a source point, Alt-click the image, or press S at the pixel cursor" }
 }

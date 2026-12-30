@@ -8,8 +8,8 @@
   "moveTo": "/document/nodes/1",
   "property": "/document/nodes/0/name",
   "afterReplace": {
-    "hidden": ["6:second:2:1"],
-    "folded": ["6:second:2:0"],
+    "hidden": ["6:second:2;1"],
+    "folded": ["6:second:2;0"],
     "frameEpoch": 8
   }
 }

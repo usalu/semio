@@ -10,8 +10,8 @@ function Example() {
   const [visible, setVisible] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const anchor = "top-left";
-  const onKeyDown = usePanelKeyboardOpenV1({ root: document, anchor, visible, tabId: "tools", body, onClose: () => setVisible(false) });
-  return <section onKeyDown={onKeyDown}>
+  usePanelKeyboardOpenV1({ root: document, anchor, visible, tabId: "tools", body, onClose: () => setVisible(false) });
+  return <section>
     <button id="trigger" data-tab-id="tools" onClick={event => { notePanelKeyboardOpenV1(event, document, anchor); setVisible(true); }}>Tools</button>
     {visible && <div ref={body}><input type="search" id="search" onKeyDown={event => {
       if (event.key === "Escape" && event.currentTarget.value) {

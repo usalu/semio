@@ -1,0 +1,23 @@
+# Worksheet path custody
+
+`WorksheetPathOwner` owns and pays for its normalized relationship path without storing references to movable workbook/read siblings or exposing writable storage. It binds a copied entry witness, unique source admission, read lease, original issuer and unique path admission. Each transition checks that authority; allocation, zero-fill, work and stale-safe release are charged. The borrowed worksheet target and the owner share the same relationship/path scan. The borrowed target also shares the part/root scan introduced for a future detached target.
+
+The language-neutral fixture covers relative, absolute, dot-segment and Unicode paths. Python `posixpath` independently confirmed the four expected paths in repo run `20261227T130348752Z-46035-50e2zm`. The Rust unit test uses the same fixture with the actual normalization cursor; the integrated Cargo run has not been admitted.
+
+`worksheet-path-owner-probe.py` compiles the live path owner and live relationship/normalization cursors against lightweight effect/source mocks. Its two tests passed for movement, neutral paths, replaced source/read rejection, temporary denial, cancellation after allocation, and stale-safe retirement. `worksheet-target-facade-probe.py` compiles the live borrowed target and both actual relationship/normalization cursors with mocked surrounding interfaces; two tests passed, including path exchange and root completion. `workbook-authority-identity-probe.py` checks the live authority comparison against moved and substituted sources with mocks. These native probes are not integrated Store or mounted application tests.
+
+The opaque path owner is a prerequisite, not a ready detached worksheet target and not registered as a Store action. The detached part/root owner and reborrow integration remain to be completed.
+
+## Detached worksheet target
+
+`DetachedWorksheetTarget` now reborrows the exact current path owner, workbook source and read for each paid step. Its private admission identity and the path owner's admission prevent replacement; it records no sibling references. `WorksheetRootScan` is shared with the existing borrowed target and resolves the part and validates the worksheet root incrementally. The returned target borrows the current source and immutable path only after validation. Retirement requires the same original path and issuer, even after revision staleness. Path custody also checks the immutable snapshot identity at retirement, as well as the lease and issuer.
+
+`worksheet-detached-target-probe.py` compiled the live detached target, path owner, shared scans and the real relationship/path normalization cursors against mocked framework, worksheet-part and XML namespace interfaces. Its two tests passed: movement of source and owners, source/path identity preservation, rejected replacement path and read, temporary funding denial, correct normalized path, and stale-safe close. The borrowed-facade probe passed again after sharing the root scan. The neutral path fixture and independent Python result above apply to the shared path resolver; this is not a real Store-backed integration or an independent XML namespace validation.
+
+`SheetInertCursor` currently accepts the borrowed `WorksheetTarget` concrete type and its retirement identity. Connecting it to this detached owner requires an authenticated shared target interface and matching evidence/retirement methods; that interface and workbook orchestration have not been implemented. No Store action or shortcut was registered. Integrated Cargo remains queued and was not rerun.
+
+## Eligibility cursor reborrow
+
+`SheetInertCursor` now uses one authenticated target-view and one paid eligibility implementation for both its original borrowed facade and `DetachedWorksheetView`. Detached admission rechecks the exact target/path/source/read, verifies that the resolved root belongs to the original read, and rejects the staged insertion root. Its tagged admission prevents a borrowed and detached target from colliding. Evidence and stale-safe retirement reauthenticate the same target. The outer workbook gate's detached evidence admission remains a separate integration step.
+
+The native `sheet-inert-owner-probe.py` ran four passing tests after the change, including the original borrowed facade and a detached cursor whose target, path, source and cursor all move while held. It checks evidence and rejects a substituted path for decision and retirement. This probe uses real eligibility/formula/worksheet traversal source with mocked target and framework interfaces; the separate detached-target probe covers actual owner source with mocked Store/part/XML interfaces. Neither is an integrated Store test, and no new Cargo job was started.

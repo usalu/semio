@@ -1,0 +1,43 @@
+{
+  "document": {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1, 2]}], "nodes": [{"name": "A"}, {"name": "B", "children": [3]}, {"name": "C"}, {"name": "D"}]}, 
+  "scenarios": [
+    {"name": "hidden", "steps": [
+      {"action": "gltfToggleHidden", "select": ["C"], "count": 4, "concealed": ["C"]}, 
+      {"action": "cut", "select": ["A"], "count": 3, "concealed": ["C"]}, 
+      {"action": "undo", "count": 4, "concealed": ["C"]}, 
+      {"action": "redo", "count": 3, "concealed": ["C"]}, 
+      {"action": "paste", "count": 4, "concealed": ["C"]}, 
+      {"action": "undo", "count": 3, "concealed": ["C"]}, 
+      {"action": "redo", "count": 4, "concealed": ["C"]}, 
+      {"action": "gltfDeleteSelection", "select": ["B"], "count": 2, "concealed": ["C"]}, 
+      {"action": "undo", "count": 4, "concealed": ["C"]}, 
+      {"action": "redo", "count": 2, "concealed": ["C"]}, 
+      {"action": "undo", "count": 4, "concealed": ["C"]}, 
+      {"action": "gltfDuplicateSelection", "select": ["B"], "count": 6, "concealed": ["C"]}, 
+      {"action": "undo", "count": 4, "concealed": ["C"]}, 
+      {"action": "redo", "count": 6, "concealed": ["C"]}, 
+      {"action": "gltfGroupSelection", "select": ["A", "B"], "count": 7, "concealed": ["C"]}, 
+      {"action": "undo", "count": 6, "concealed": ["C"]}, 
+      {"action": "redo", "count": 7, "concealed": ["C"]}, 
+      {"action": "gltfAddNode", "count": 8, "concealed": ["C"]}, 
+      {"action": "undo", "count": 7, "concealed": ["C"]}, 
+      {"action": "redo", "count": 8, "concealed": ["C"]}]}, 
+    {"name": "isolated", "steps": [
+      {"action": "gltfToggleIsolate", "select": ["B"], "count": 4, "concealed": ["A", "C"]}, 
+      {"action": "gltfAddNode", "count": 5, "concealed": ["A", "C"]}, 
+      {"action": "undo", "count": 4, "concealed": ["A", "C"]}, 
+      {"action": "redo", "count": 5, "concealed": ["A", "C"]}, 
+      {"action": "gltfDuplicateSelection", "select": ["B"], "count": 7, "concealed": ["A", "C"]}, 
+      {"action": "undo", "count": 5, "concealed": ["A", "C"]}, 
+      {"action": "redo", "count": 7, "concealed": ["A", "C"]}]}, 
+    {"name": "isolated root cut", "steps": [
+      {"action": "gltfToggleIsolate", "select": ["B"], "count": 4, "concealed": ["A", "C"]}, 
+      {"action": "cut", "select": ["B"], "count": 2, "concealed": []}, 
+      {"action": "undo", "count": 4, "concealed": ["A", "C"]}, 
+      {"action": "redo", "count": 2, "concealed": []}, 
+      {"action": "paste", "count": 4, "concealed": []}]}, 
+    {"name": "isolated with other nodes deleted", "steps": [
+      {"action": "gltfToggleIsolate", "select": ["C"], "count": 4, "concealed": ["A", "B", "D"]}, 
+      {"action": "gltfDeleteSelection", "select": ["A"], "count": 3, "concealed": ["B", "D"]}, 
+      {"action": "undo", "count": 4, "concealed": ["A", "B", "D"]}, 
+      {"action": "redo", "count": 3, "concealed": ["B", "D"]}]}]}

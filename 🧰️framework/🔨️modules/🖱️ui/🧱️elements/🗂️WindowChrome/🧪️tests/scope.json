@@ -1,0 +1,10 @@
+{
+  "mounted": [1, 1, 1],
+  "moved": [2, 1, 1],
+  "transfer": [true, true, 1],
+  "resized": [96, 48],
+  "authored": [true, "bottom", 0],
+  "nested": [false, true, true],
+  "cleared": [false, false, false],
+  "restored": [false, false, 0]
+}

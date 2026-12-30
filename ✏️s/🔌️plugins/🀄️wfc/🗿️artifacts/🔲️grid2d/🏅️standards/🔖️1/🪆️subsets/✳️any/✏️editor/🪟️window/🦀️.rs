@@ -184,7 +184,7 @@ pub enum Grid2dWindowConfigMutation {
     SetGridSnapEnabled(Grid2dWindowConfigSetGridSnapEnabled),
     SetGridFactor(Grid2dWindowConfigSetGridFactor),
 }
-semio_os_kernel::original_pack_value_operation_receiving!(Grid2dWindowConfigMutation);
+semio_os_kernel::original_decoded_operation_receiving!(Grid2dWindowConfigMutation);
 
 impl semio_plugin::WindowConfigApplyMutation<Grid2dWindowConfig> for Grid2dWindowConfigMutation {
     fn exchange(self, post: &mut Grid2dWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {

@@ -48,3 +48,14 @@ The live tree receives half-finished changes of other machines at any time. `~/.
 
 - Escape works in layers: it closes the open tool panel, then puts the tool away, then clears the selection.
 - Two clicks less than 50 ms apart count as one. Browser tests need a pause between them.
+
+## A copy that silently kept old files (2026-12-28)
+
+`site-copy.py` skipped a file when live had not changed since the last copy, without looking at the copy. 22 files patched by hand in the copy on 24 December therefore survived every refresh, and two release builds failed on `ToolRunJobSlot` although live was right. The script now compares the copied file too and counts `repaired`. Never patch a file in the copy by hand: put the patch into a script that `site-component.sh` runs.
+
+## Notes from the build of 2026-12-29
+
+- Interface version 28; the copy was refreshed as a whole. TypeScript alone: `python3 -I T/site-typescript.py ~/.rb/shooting`, then `SITE_TEST=<folder> sh T/site-refresh.sh`. It locks, bundles inside a memory reservation (an unreserved bundler gets killed) and clones the result.
+- The framework now builds static sites itself, so `site-build-pg.py` is gone from `site-bundle.sh`; the site declares `staticLocalStorage`, otherwise nothing is saved.
+- If the last link stays "on the fleet" without progress: `SHOOTING_FLEET=off SHOOTING_BUILD_MEMORY=3400 sh T/site-component.sh release`. It needs about 5 GB free.
+- Always compare date and size of `semio_hub_shooting_component.core.wasm` after a build: "all inputs unchanged" was once wrong (`component-product-coverage.md`).

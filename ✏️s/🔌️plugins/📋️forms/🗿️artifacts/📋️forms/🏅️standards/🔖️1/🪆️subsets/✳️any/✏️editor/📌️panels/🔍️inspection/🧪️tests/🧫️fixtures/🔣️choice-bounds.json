@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "id": "ordinary",
+      "valueUnit": "v",
+      "valueRepeat": 1,
+      "labelUnit": "L",
+      "labelRepeat": 1,
+      "valueEditable": true,
+      "labelEditable": true,
+      "overflowId": false
+    },
+    {
+      "id": "oversized-label-ascii",
+      "valueUnit": "v",
+      "valueRepeat": 1,
+      "labelUnit": "L",
+      "labelRepeat": 513,
+      "valueEditable": true,
+      "labelEditable": false,
+      "overflowId": false
+    },
+    {
+      "id": "oversized-label-utf8",
+      "valueUnit": "v",
+      "valueRepeat": 1,
+      "labelUnit": "é",
+      "labelRepeat": 257,
+      "valueEditable": true,
+      "labelEditable": false,
+      "overflowId": false
+    },
+    {
+      "id": "long-addressable-value",
+      "valueUnit": "v",
+      "valueRepeat": 490,
+      "labelUnit": "L",
+      "labelRepeat": 1,
+      "valueEditable": true,
+      "labelEditable": true,
+      "overflowId": true
+    },
+    {
+      "id": "unaddressable-value",
+      "valueUnit": "v",
+      "valueRepeat": 513,
+      "labelUnit": "L",
+      "labelRepeat": 1,
+      "valueEditable": false,
+      "labelEditable": false,
+      "overflowId": true
+    }
+  ]
+}

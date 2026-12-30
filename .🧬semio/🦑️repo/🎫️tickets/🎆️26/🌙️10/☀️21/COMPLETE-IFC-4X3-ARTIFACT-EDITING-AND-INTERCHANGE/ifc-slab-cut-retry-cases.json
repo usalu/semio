@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "unreferencedRows": 2048,
+  "firstId": 20000,
+  "draftName": "Slab inspection retry",
+  "sourceFile": "slab-inspection-retry.ifc",
+  "running": "Inspecting geometry",
+  "cancelled": "Cancelled"
+}

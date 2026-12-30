@@ -123,7 +123,7 @@ impl DecodedAppCommandOwner {
             return (true, 0, 0);
         };
         if self.archive_close.is_none() && self.close_stage == 0 {
-            if let AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } | AppCommand::CopyDocumentArchive { archive, .. } = command {
+            if let AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } | AppCommand::CopyDocumentArchive { archive, .. } | AppCommand::InspectDocumentArchive { archive, .. } = command {
                 self.archive_close = Some(PagedDocumentArchiveDecode::closing(std::mem::take(archive)));
             }
         }

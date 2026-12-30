@@ -1,0 +1,15 @@
+{
+ "reading": {"en": "Reading the journals …", "de": "Die Journale werden gelesen …"},
+ "read": {"en": "{events} journal events read.", "de": "{events} Journalereignisse gelesen."},
+ "checking": {"en": "Checked {done} of {total} writes on an outdated base.", "de": "{done} von {total} Schreibvorgängen auf veralteter Basis geprüft."},
+ "incomplete": {"en": "Not every journal could be read: the list may miss findings and name an old version as current.", "de": "Nicht jedes Journal war lesbar: Der Liste können Befunde fehlen, und sie kann einen alten Stand für den aktuellen halten."},
+ "coverage": {"en": "The oldest journal event still stored is from {oldest}; earlier writes cannot be checked.", "de": "Das älteste noch gespeicherte Journalereignis ist von {oldest}; frühere Schreibvorgänge lassen sich nicht prüfen."},
+ "finding": {"en": "{time} {origin} wrote over {priorOrigin}: {count} line(s) still missing in {path} ({merge}).", "de": "{time} {origin} hat {priorOrigin} überschrieben: {count} Zeile(n) fehlen weiterhin in {path} ({merge})."},
+ "clean": {"en": "a three-way merge would have kept them", "de": "ein Dreiwege-Zusammenführen hätte sie behalten"},
+ "conflict": {"en": "a three-way merge would have reported a conflict", "de": "ein Dreiwege-Zusammenführen hätte einen Konflikt gemeldet"},
+ "summary": {"en": "{findings} write(s) with missing lines, {lines} line(s); {unknown} could not be judged.", "de": "{findings} Schreibvorgänge mit fehlenden Zeilen, {lines} Zeile(n); {unknown} ließen sich nicht beurteilen."},
+ "onPurpose": {"en": "A missing line can also have been removed on purpose: look before restoring anything.", "de": "Eine fehlende Zeile kann auch absichtlich entfernt worden sein: erst ansehen, dann wiederherstellen."},
+ "noLanguage": {"en": "Name a language: --language en|de.", "de": "Nenne eine Sprache: --language en|de."},
+ "badHours": {"en": "--hours takes a positive number.", "de": "--hours erwartet eine positive Zahl."},
+ "cancelled": {"en": "Cancelled.", "de": "Abgebrochen."}
+}

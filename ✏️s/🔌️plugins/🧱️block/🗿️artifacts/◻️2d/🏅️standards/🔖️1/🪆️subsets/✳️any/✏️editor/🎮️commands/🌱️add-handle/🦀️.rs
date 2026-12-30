@@ -1,7 +1,7 @@
-//! 🌱️ 🌱️ Block 2D play app commands command — `add-handle`.
+//! 🌱️ `add-handle` command: a handle of the selected kind in the widest free gap of the rim.
 
 use semio_s_artifact_block_2d_mutations::Block2dMutation;
-use semio_s_artifact_block_2d_model::{Block2dHandleTemplate, Block2dSnapshot};
+use semio_s_artifact_block_2d_model::Block2dSnapshot;
 use crate::config::{Block2dConfig, Block2dConfigMutation};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -11,10 +11,5 @@ use semio_framework_value_derive::{FromValue, ToValue};
 pub struct AddHandle {}
 
 pub fn handle(_payload: &AddHandle, doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>) -> Result<Emit<Block2dMutation, Block2dConfigMutation>, Fault> {
-    let Some(handle_kind_id) = doc.snapshot.handle_kinds.first().map(|kind| kind.id.clone()) else {
-        return Ok(Emit::default());
-    };
-    let id = semio_s_artifact_block_2d_schema::next_id(doc.snapshot.handles.iter().map(|handle| handle.id.as_str()), "handle-");
-    let handle = Block2dHandleTemplate { id, handle_kind: handle_kind_id, angle: 0.0, radius: 0.36 };
-    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_handles::create_handle::create_handle(handle)]))
+    Ok(crate::edits::answer(crate::edits::add_handle(doc.snapshot, &crate::edits::Selection::default()), ""))
 }

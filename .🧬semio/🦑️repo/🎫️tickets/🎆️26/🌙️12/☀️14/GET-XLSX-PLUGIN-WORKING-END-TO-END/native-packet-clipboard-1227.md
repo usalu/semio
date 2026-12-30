@@ -1,0 +1,9 @@
+# Native clipboard packet admission
+
+The clipboard's first-party JSON lexer now decodes the native range directly into XLSX cell values. The previous reader built a complete untyped JSON tree, cloned cell strings into a second tree, and waited until then to enforce the cell limit. The current reader checks the 1 MiB wire limit first, stops at the cell and array limits during parsing, and uses the existing JSON lexer for numeric and string syntax. Plain-text paste still uses the shared TSV parser.
+
+Native packets must carry a nonempty rectangle that fits its claimed source coordinates. Repeated and unknown fields are refused, including duplicate formula entries. Array metadata must fit the copied rectangle, agree with its real anchor formula, and contain no overlaps. A bounded bitmap handles the overlap check. Invalid packets return a clipboard parse error before paste can write worksheet cells. The language-neutral JSON schema now also records per-array bounds and forbids empty rows. Exact rectangle shape, aggregate size, source extent, duplicate keys and array witnesses are runtime checks.
+
+The isolated Rust test compiled the actual native packet decoder, JSON lexer, and numeric and string parsing. It passed 13 authored packet cases and four capacity boundaries, including the 16,384-cell limit split across rows and the wire-byte limit. Independent Python JSON Schema and openpyxl checks covered the same neutral cases. See run 20261227T084835308Z-41766-wzitzw and [packet oracle](./native-packet-oracle.py). A live integration law exercises the actual paste route, independent Calamine output and undo. That test is queued through repo test-rust. It has not yet passed in the full app.
+
+This is the synchronous native reader used by normal clipboard paste. Its memory and range bounds are enforced inside the reader. A broader paid, cancellable clipboard operation and the full release browser run remain pending.

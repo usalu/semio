@@ -391,6 +391,92 @@
         "id": "r-1"
       },
       "after": []
+    },
+    {
+      "name": "a form that is not open yet refuses a new response",
+      "settings": {
+        "opensAt": "2030-01-01T09:00"
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      },
+      "error": "mutation.not-yet-open"
+    },
+    {
+      "name": "a form past its closing time refuses a new response",
+      "settings": {
+        "closesAt": "2020-01-01T00:00"
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      },
+      "error": "mutation.ended"
+    },
+    {
+      "name": "a form inside its schedule takes a response",
+      "settings": {
+        "opensAt": "2020-01-01T00:00",
+        "closesAt": "2030-01-01T09:00"
+      },
+      "before": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ],
+      "event": {
+        "mutation": "commitResponse",
+        "response": {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      },
+      "after": [
+        {
+          "id": "r-1",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        },
+        {
+          "id": "r-2",
+          "submittedAt": 1790545740000,
+          "definitionVersion": "v1",
+          "answers": []
+        }
+      ]
     }
   ]
 }

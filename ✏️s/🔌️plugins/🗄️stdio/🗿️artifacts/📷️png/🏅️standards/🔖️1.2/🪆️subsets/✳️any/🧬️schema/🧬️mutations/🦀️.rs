@@ -23,7 +23,7 @@ pub enum PngMutation {
     SetGamma(SetGamma),
     ReplaceSamples(ReplaceSamples),
 }
-dsl::original_pack_value_operation_receiving!(PngMutation);
+dsl::original_decoded_operation_receiving!(PngMutation);
 dsl::artifact_persisted_binary_operation!(PngMutation);
 
 #[cfg(any(test, feature = "testkit"))]

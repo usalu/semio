@@ -5,7 +5,7 @@ pub mod transient;
 
 use crate::editor::forms::support::{forms_action, ui_admit, ui_label, ui_text_value, ui_value_map, ui_value_text};
 use crate::editor::forms::terminology::{forms_play_labels, FormsLabels};
-use crate::schema::response::report::{answer_text, column_index, definition_columns, readable_timestamp, report, QuestionSummary, ReportColumn, ReportQuery, ReportWords, ResponseReport};
+use crate::schema::response::report::{answer_text, column_index, definition_columns, extend_columns, readable_timestamp, report, QuestionSummary, ReportColumn, ReportQuery, ReportWords, ResponseReport};
 use crate::schema::response::report::scoring::score;
 use crate::schema::response::FormsAnswer;
 use crate::FormsSnapshot;
@@ -33,6 +33,8 @@ pub const ANSWERS: &str = "forms-responses.answers";
 /// 🧮️ Response-by-question cells a render may fold itself; larger sets are computed by the command with progress.
 pub const INLINE_CELL_BUDGET: usize = 20_000;
 pub const TABLE_COLUMNS_SHOWN: usize = 8;
+/// 🎚️ Questions the sort choice holds beside the submission time, bounded by the contract's select items.
+const SORT_CHOICES: usize = semio_ui_contract::UI_FIXED_LIST_ITEMS - 1;
 
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
@@ -61,7 +63,8 @@ fn stamp(revision: &[u8; 32], state: &FormsResultsWindowTransient, locale: Local
 }
 
 pub fn fits_inline(spec: &FormsSnapshot) -> bool {
-    spec.responses.len().saturating_mul(spec.definition.steps.iter().map(|step| step.blocks.len()).sum::<usize>().max(1)) <= INLINE_CELL_BUDGET
+    let asked = spec.responses.len().saturating_mul(spec.definition.steps.iter().map(|step| step.blocks.len()).sum::<usize>().max(1));
+    asked.max(spec.responses.iter().map(|response| response.answers.len()).sum()) <= INLINE_CELL_BUDGET
 }
 
 static CHRONOLOGY: std::sync::Mutex<Vec<([u8; 32], bool, bool)>> = std::sync::Mutex::new(Vec::new());
@@ -103,6 +106,7 @@ pub fn change(spec: &FormsSnapshot, revision: &[u8; 32], mut state: FormsResults
         "oldestFirst" => { state.oldest_first = value == "true"; state.index = 0; }
         "index" => state.index = value.parse().unwrap_or(state.index),
         "column" => state.column = value.parse().unwrap_or(state.column),
+        "sortPage" => state.sort_page = value.parse().unwrap_or(state.sort_page),
         "open" => {
             if let Some(position) = id.and_then(|id| spec.responses.iter().position(|response| response.id == id)) {
                 let cached = state.stamp == stamp(revision, &state, locale) && !state.report.is_empty();
@@ -217,6 +221,17 @@ fn stack(key: &str, axis: ui::Axis, children: Vec<BuiltNode>) -> UiAssemblyResul
     Ok(node)
 }
 
+/// 🗃️ One page of the sort choice: the page, the number of pages and the offered column positions. Every question is on
+/// exactly one page, and the sorted question is offered on every page.
+pub fn sort_choices(total: usize, page: usize, selected: Option<usize>) -> (usize, usize, Vec<usize>) {
+    let size = if total > SORT_CHOICES { SORT_CHOICES - 1 } else { SORT_CHOICES };
+    let pages = total.div_ceil(size).max(1);
+    let page = page.min(pages - 1);
+    let range = page * size..total.min((page + 1) * size);
+    let kept = selected.filter(|at| *at < total && !range.contains(at));
+    (page, pages, kept.into_iter().chain(range).collect())
+}
+
 fn toolbar(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, labels: &FormsLabels, controls: &Controls<'_>, columns: &[ReportColumn]) -> UiAssemblyResult<BuiltNode> {
     let shown = view_of(state);
     let mut views = Vec::new();
@@ -228,12 +243,18 @@ fn toolbar(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, labels: &F
     search.accessibility.label = Some(ui_label(labels.search_responses.as_str())?);
     let mut sort = ui::select(ui_text_value(if state.sort.is_empty() { "submitted" } else { &state.sort })?);
     sort = ui_admit(sort.try_item(ui_text_value("submitted")?, ui_label(labels.submitted_at.as_str())?))?;
-    for column in columns.iter().take(31) {
+    let (page, pages, offered) = sort_choices(columns.len(), state.sort_page as usize, columns.iter().position(|column| column.id == state.sort));
+    for column in offered.into_iter().map(|at| &columns[at]) {
         sort = ui_admit(sort.try_item(ui_text_value(&column.id)?, ui_label(clip(&column.label))?))?;
     }
     let mut sort = controls.bind(sort.into(), &format!("{ROOT}.sort"), ui::Trigger::Change, "showResponses", controls.args("sort", None)?)?;
     sort.accessibility.label = Some(ui_label(labels.sort_by.as_str())?);
     let direction = controls.button(&format!("{ROOT}.direction"), if state.oldest_first { labels.oldest_first.as_str() } else { labels.newest_first.as_str() }, "list-filter", false, "oldestFirst", Some(if state.oldest_first { "false" } else { "true" }))?;
+    let mut query = vec![search, sort, direction];
+    if pages > 1 {
+        query.insert(1, controls.button(&format!("{ROOT}.sort-back"), labels.previous_sort_choices.as_str(), "chevron-left", page == 0, "sortPage", Some(&page.saturating_sub(1).to_string()))?);
+        query.insert(3, controls.button(&format!("{ROOT}.sort-next"), labels.next_sort_choices.as_str(), "chevron-right", page + 1 >= pages, "sortPage", Some(&(page + 1).to_string()))?);
+    }
     let mut exports = Vec::new();
     for (format, label) in [("csv", labels.export_csv.as_str()), ("json", labels.export_json.as_str()), ("xlsx", labels.export_xlsx.as_str())] {
         exports.push(controls.bind(ui::button(ui_label(label)?).icon(ui_text_value("download")?).disabled(spec.responses.is_empty()).into(), &format!("{ROOT}.export-{format}"), ui::Trigger::Activate, "exportResponses", ui_value_map([("format", ui_value_text(format)?)])?)?);
@@ -245,7 +266,7 @@ fn toolbar(spec: &FormsSnapshot, state: &FormsResultsWindowTransient, labels: &F
     tables.push(controls.bind(ui::button(ui_label(labels.import_table.as_str())?).icon(ui_text_value("import")?).into(), &format!("{ROOT}.import"), ui::Trigger::Activate, "importTableRequest", ui_value_map([])?)?);
     stack(&format!("{ROOT}.toolbar"), ui::Axis::Vertical, vec![
         stack(&format!("{ROOT}.views"), ui::Axis::Horizontal, views)?,
-        stack(&format!("{ROOT}.query"), ui::Axis::Horizontal, vec![search, sort, direction])?,
+        stack(&format!("{ROOT}.query"), ui::Axis::Horizontal, query)?,
         stack(&format!("{ROOT}.exports"), ui::Axis::Horizontal, exports)?,
         stack(&format!("{ROOT}.tables"), ui::Axis::Horizontal, tables)?,
     ])
@@ -355,7 +376,11 @@ pub fn render(spec: &FormsSnapshot, revision: Option<&[u8; 32]>, state: &FormsRe
     let windows = TreeWindows::for_body(view, BODY);
     let controls = Controls { view };
     let words = report_words(labels, view.locale);
-    let columns = definition_columns(&spec.definition);
+    let mut columns = definition_columns(&spec.definition);
+    if fits_inline(spec) {
+        let mut index = column_index(&columns);
+        for response in &spec.responses { extend_columns(&mut columns, &mut index, response); }
+    }
     let shown = view_of(state);
     let cached = revision.is_some_and(|revision| state.stamp == stamp(revision, state, view.locale)) && !state.report.is_empty();
     let ordered = cached || needs_order(spec, state, revision);

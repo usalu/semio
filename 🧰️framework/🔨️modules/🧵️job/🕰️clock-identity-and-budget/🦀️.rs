@@ -200,4 +200,8 @@ pub const BACKGROUND_LANE_FUEL: u64 = 20_000_000;
 pub const MAINTENANCE_LANE_WALL_US: u64 = 4_000;
 
 pub const MAINTENANCE_LANE_FUEL: u64 = 80_000_000;
+
+/// ⛽️ The least lent fuel a turn may hold to enter a retained job callback: a callback that outspends its lent fuel is refused
+/// and fails its job, so a nearly spent turn leaves the callback to the next one.
+pub const CALLBACK_TURN_FUEL_FLOOR: u64 = 4_096;
 //#endregion ⛽️Budget

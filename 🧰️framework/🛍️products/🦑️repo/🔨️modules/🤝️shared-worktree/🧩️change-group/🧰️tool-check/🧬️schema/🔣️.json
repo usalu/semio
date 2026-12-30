@@ -10,7 +10,7 @@
    "properties": {"implementationStore": {"type": "string"}, "uncheckedAfterMs": {"type": "null"}, "releaseBy": {"const": "hand"}, "releaseNeedsReason": {"const": true}, "shownFindings": {"type": "integer", "minimum": 1}},
    "const": {"implementationStore": ".🧬semio/🦑️repo/⚡️cache/implementation", "uncheckedAfterMs": null, "releaseBy": "hand", "releaseNeedsReason": true, "shownFindings": 100}
   },
-  "Kind": {"enum": ["missing-target", "unloadable-kind", "parse", "missing-export", "undeclared-site"]},
+  "Kind": {"enum": ["missing-target", "unloadable-kind", "parse", "missing-export", "missing-definition", "missing-member", "undeclared-site"]},
   "Finding": {"type": "object", "additionalProperties": false, "required": ["kind", "path", "line", "target", "importerGiven", "targetGiven"], "properties": {"distance": {"type": "integer", "minimum": 0}, "chain": {"type": "array", "items": {"type": "string"}}, "branch": {"type": ["string", "null"]}, "importerGiven": {"type": "boolean"}, "targetGiven": {"type": "boolean"}, "alreadyOnLive": {"type": "boolean"}, "sender": {"type": "object", "additionalProperties": false, "required": ["origin", "atMs"], "properties": {"origin": {"type": "string"}, "atMs": {"type": "number"}}}, "kind": {"$ref": "#/definitions/Kind"}, "path": {"type": "string"}, "line": {"type": "integer", "minimum": 0}, "target": {"type": ["string", "null"]}, "reason": {"type": "string"}}},
   "Verdict": {"type": "object", "additionalProperties": false, "required": ["kind", "reason"], "properties": {"kind": {"enum": ["passed", "red"]}, "reason": {"enum": ["passed", "red", "byHand"]}}},
   "Vectors": {

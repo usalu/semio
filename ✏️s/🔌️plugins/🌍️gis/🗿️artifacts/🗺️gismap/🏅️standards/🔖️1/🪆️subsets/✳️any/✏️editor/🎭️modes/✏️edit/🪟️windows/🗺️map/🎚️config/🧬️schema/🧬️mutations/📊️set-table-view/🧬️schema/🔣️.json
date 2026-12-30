@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/window/gis/map/config/mutation/set-table-view/schema.json",
+  "title": "SetTableView",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operation",
+    "value"
+  ],
+  "properties": {
+    "operation": {
+      "const": "setTableView"
+    },
+    "value": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Table view",
+          "de": "Tabellenansicht"
+        },
+        "group": "view",
+        "order": 10
+      }
+    }
+  }
+}

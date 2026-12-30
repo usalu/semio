@@ -1,0 +1,60 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "from": "c4d7a02af06c5d440fc10e91965c1434090ae80a56f6f6eb23f464f33a4810d6",
+    "pairs": [
+      [
+        "entityOrder: string[]; hasTextureMaps",
+        "entityOrder: string[]; entitiesByGlobalId: ReadonlyMap<string, string | string[]>; hasTextureMaps"
+      ],
+      [
+        "    searchPending = true;\n    updateControls();\n    const results: string[] = [];\n    let completed = 0;\n    for (const id of current.entityOrder) {\n      if (current.entities.get(id)?.globalId === rawQuery) results.push(id);\n      if (++completed % 1024 !== 0) continue;\n      searchResult.textContent = labels[language].searching + \" · \" + completed + \" / \" + current.entityOrder.length;\n      await hostContinuations.yieldContinuation();\n      if (generation !== searchGeneration || current !== model) return;\n    }\n    matched = results;",
+        "    const found = current.entitiesByGlobalId.get(rawQuery);\n    matched = typeof found === \"string\" ? [found] : found ?? [];"
+      ],
+      [
+        "async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Promise<Pick<Model, \"entities\" | \"entityOrder\" | \"hasTextureMaps\" | \"openingHosts\" | \"slabOpenings\">> {",
+        "function retainGlobalId(index: Map<string, string | string[]>, globalId: string | undefined, id: string): void {\n  if (!globalId) return;\n  const prior = index.get(globalId);\n  if (Array.isArray(prior)) prior.push(id);\n  else index.set(globalId, prior === undefined ? id : [prior, id]);\n}\n\nasync function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Promise<Pick<Model, \"entities\" | \"entityOrder\" | \"entitiesByGlobalId\" | \"hasTextureMaps\" | \"openingHosts\" | \"slabOpenings\">> {"
+      ],
+      [
+        "\n  const entityOrder: string[] = [];",
+        "\n  const entityOrder: string[] = [];\n  const entitiesByGlobalId = new Map<string, string | string[]>();"
+      ],
+      [
+        "    entityOrder.push(id);",
+        "    entityOrder.push(id);\n    retainGlobalId(entitiesByGlobalId, globalId, id);"
+      ],
+      [
+        "return { entities, entityOrder, hasTextureMaps",
+        "return { entities, entityOrder, entitiesByGlobalId, hasTextureMaps"
+      ],
+      [
+        "        const entityOrder: string[] = [];",
+        "        const entityOrder: string[] = [];\n        const entitiesByGlobalId = new Map<string, string | string[]>();"
+      ],
+      [
+        "          entityOrder.push(key);",
+        "          entityOrder.push(key);\n          retainGlobalId(entitiesByGlobalId, row.globalId, key);"
+      ],
+      [
+        "publishOpen({ source, placed, entities, entityOrder, hasTextureMaps: false",
+        "publishOpen({ source, placed, entities, entityOrder, entitiesByGlobalId, hasTextureMaps: false"
+      ],
+      [
+        "const { entities, entityOrder, hasTextureMaps",
+        "const { entities, entityOrder, entitiesByGlobalId, hasTextureMaps"
+      ],
+      [
+        "publishOpen({ source, placed, entities, entityOrder, hasTextureMaps,",
+        "publishOpen({ source, placed, entities, entityOrder, entitiesByGlobalId, hasTextureMaps,"
+      ],
+      [
+        "    structure?: Pick<Model, \"entities\" | \"entityOrder\" | \"hasTextureMaps\" | \"prismStoreys\" | \"spatial\" | \"openingHosts\" | \"slabOpenings\">;",
+        "    structure?: Pick<Model, \"entities\" | \"entityOrder\" | \"entitiesByGlobalId\" | \"hasTextureMaps\" | \"prismStoreys\" | \"spatial\" | \"openingHosts\" | \"slabOpenings\">;"
+      ],
+      [
+        "      current.entityOrder = staged.structure.entityOrder;",
+        "      current.entityOrder = staged.structure.entityOrder;\n      current.entitiesByGlobalId = staged.structure.entitiesByGlobalId;"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,21 @@
+# R9 Pages restore observables — 2026-12-28
+
+Read-only audit. No browser, build, source mutation or native relink. Exact static Pages route and the measured 69.32 s Merge restore are documented in large-reopen-cost-audit-2026-12-28.md; native phase instrumentation limitations are in r9-native-reopen-observation-2026-12-28.md.
+
+## Existing no-relink observable
+
+Frozen B ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts:229–301 calls documentOpeningV1.loading immediately before ports.load; the archive callback forwards completed and total to documentOpeningV1.counted. After the load returns, it reads the app archive for whole-document validation, restores kept windows and then signals drawing before refresh and opened. The same file in current live and B has SHA-256 c19cbebbc65f5238c44d4f3da0bd87ce9b9dafaa8e11324130923b479e2c333d.
+
+The already-packed DocumentOpeningGateV1 renders [data-semio-document-opening=loading], a first paragraph naming its current phase, and a progress element with native value/max only when the callback supplies a valid total. Its state maps completed >= total to Rebuilding the model and shownWhole to Drawing. An init-script MutationObserver on document subtree, armed before navigation, can record performance.now, gate presence, first paragraph and progress value/max only on change. Cap events and avoid reading original bytes. This splits page start to loading gate, time spent observing counter values, post-counter rebuilding/validation until drawing, and drawing until the gate disappears. A short-lived phase may be missed due to React batching; no valid total means no numerical split. Counters are aggregate, not proof of the internal native phase or CPU time. Include navigate/reload and shell/layer readiness marks and compare with a same-pack uninstrumented run.
+
+The path wraps guest load with keyboard finishing, source/attachment admission, coveredLoad and quietAfterLoad; later readAppDocumentArchive whole-document validation and kept-window restore are still inside the visible opening. Therefore the period following the last counted update is not automatically guest hydration and should not be labelled as such. Pre-gate time includes folder/backbone retrieval and event delivery; it is not itself an IndexedDB transaction measurement.
+
+## Additional independent observation
+
+For a separately authorized run, attach Chromium DevTools Protocol to the actual shard worker target and collect a bounded CPU profile only over the gate interval, then inspect WebAssembly function/group names and sample share. First check whether the packed component has useful symbols and whether the target is actually the actor owner; anonymous Wasm frames or browser scheduling samples cannot be attributed to DecodeHead. Profiling changes timing and must be compared with the unprofiled same workload. Existing WGPU TurnLedger is unrelated to archive actor work and its trace body in this bundle is empty; SEMIO_RUNTIME_DIAGNOSTICS does not by itself provide successful native archive phase timing. Full guest tracing can copy large payloads and is unsuitable for this bounded measurement.
+
+To isolate static IndexedDB body fetch from worker archive processing without relink, instrument the static-folder request/response timing in the packed site or browser network protocol, recording only request identity, timestamps and byte length; do not read/copy the archive a second time. Correlate with gate onset and account for service-worker interception and worker target boundaries. Verify the request is visible before relying on this split. A standalone additional IndexedDB get would not measure the actual request and would perturb caching and memory.
+
+## What improved
+
+The frozen R9 maintenance ladder matches the earlier 3b342e67ed54 SHA-256, so this audit has no evidence of a native ladder speedup. The live exact-head IndexedDB optimization addresses the separate optional browser-library checkpoint store, whereas the actual Pages restore uses the /semio static-folder store. It cannot be credited for the Pages timings. R9 repeated Merge restore 72.24 s versus 69.32 s under a smaller browser heap, but these are uncontrolled individual runs and do not establish an improvement.

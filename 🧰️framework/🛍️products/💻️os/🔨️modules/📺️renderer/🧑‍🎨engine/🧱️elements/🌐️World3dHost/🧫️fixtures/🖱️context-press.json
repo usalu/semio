@@ -1,0 +1,12 @@
+{
+  "platforms": [
+    { "platform": "MacIntel", "ctrlModifies": false },
+    { "platform": "Win32", "ctrlModifies": true }
+  ],
+  "panes": [
+    { "platform": "MacIntel", "domain": "vortex", "ctrlModifies": false },
+    { "platform": "MacIntel", "domain": "grip", "ctrlModifies": false },
+    { "platform": "Win32", "domain": "vortex", "ctrlModifies": true },
+    { "platform": "Win32", "domain": "grip", "ctrlModifies": true }
+  ]
+}

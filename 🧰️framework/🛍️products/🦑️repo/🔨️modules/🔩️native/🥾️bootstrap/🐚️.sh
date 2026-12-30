@@ -120,6 +120,7 @@ resolve_repo_root() {
 REPO_ROOT="$(resolve_repo_root)"
 BOOTSTRAP_COMMAND="${1:-setup}"
 LAUNCHER_DESTINATION=""
+BY_HAND=""
 case "$BOOTSTRAP_COMMAND" in
 launcher)
   shift
@@ -132,9 +133,13 @@ launcher)
   ;;
 setup|rust|node|rust-toolchain)
   shift || true
+  if [ "$BOOTSTRAP_COMMAND" = setup ] && [ "${1:-}" = --install-despite-hold ]; then
+    BY_HAND="$1"
+    shift
+  fi
   ;;
 *)
-  printf '%s\n' "usage: bash 🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh setup|rust|node|rust-toolchain|launcher [destination]" >&2
+  printf '%s\n' "usage: bash 🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh setup [--install-despite-hold]|rust|node|rust-toolchain|launcher [destination]" >&2
   exit 1
   ;;
 esac
@@ -149,6 +154,8 @@ PINS_FILE="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️module
 LAUNCHER_INSTALL="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🟨️.mjs"
 LAUNCHER_REGISTRY="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json"
 LAUNCHER_BIN="${XDG_DATA_HOME:-$HOME/.local/share}/semio/launcher/bin"
+NATIVE_HOLD="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/📤️publication/⌨️command/🟦️.ts"
+NATIVE_INSTALL="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📜️script.ts"
 INSTALLATION_VERIFY="$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs"
 BOOTSTRAP_REPO=""
 
@@ -1554,12 +1561,18 @@ repo_bootstrap() {
   fi
   cd "$REPO_ROOT"
   export SEMIO_WORKSPACE_ROOT="$REPO_ROOT"
+  node "$NATIVE_HOLD" "$REPO_ROOT" ${BY_HAND:+"$BY_HAND"} || return $?
   heal_dangling_dependency_links "$REPO_ROOT"
   log "Installing the native repository command…"
   (
     ensure_launcher || exit $?
     PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" "$BOOTSTRAP_REPO" dependencies ensure || exit $?
-    PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" "$BOOTSTRAP_REPO" run repo-mcp:install || return $?
+    if [ -n "$BY_HAND" ]; then
+      PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" "$BOOTSTRAP_REPO" run repo-mcp:build --configuration=release || exit $?
+      PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" SEMIO_BUILD_MODE=release "$BOOTSTRAP_REPO" "$NATIVE_INSTALL" install "$BY_HAND" || exit $?
+    else
+      PATH="$(dirname "$BOOTSTRAP_REPO"):$PATH" "$BOOTSTRAP_REPO" run repo-mcp:install || return $?
+    fi
   ) || return $?
   local installed
   installed="$(verified_repo)" || return $?

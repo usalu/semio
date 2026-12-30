@@ -1,2 +1,5 @@
 type Block5dConfig {
+  camera: BlockCamera3d @state(class: CONFIG)
 }
+
+type BlockCamera3d { _placeholder: Boolean }

@@ -6,6 +6,7 @@ import { expect, test, vi } from "vitest";
 import sharp from "sharp";
 import { fittedPictureSizeV1, oversizedPictureV1, oversizedPictureWordsV1, pictureMaximumPixelsV1 } from "../🟦️.ts";
 import { statedPictureSizeV1 } from "../📄️header/🟦️.ts";
+import { browserPictureCodec } from "../../📷️picture-import/🟦️.ts";
 import law from "./🔣️.json" with { type: "json" };
 import extents from "./📐️fit-extent.json" with { type: "json" };
 
@@ -22,8 +23,21 @@ for (const row of law.cases) test(row.name, async () => {
   expect(over!.fitted).toEqual({ width: row.over.width, height: row.over.height });
   expect(over!.fitted.width * over!.fitted.height).toBeLessThanOrEqual(law.limits.maximumPixels);
   expect(Math.abs(over!.fitted.width - (over!.fitted.height * row.width) / row.height)).toBeLessThan(2);
-  expect((await over!.scaled(new AbortController().signal)).name).toBe(row.over.name);
+  expect((await over!.scaled(new AbortController().signal))?.name).toBe(row.over.name);
   for (const locale of ["en", "de"]) expect(oversizedPictureWordsV1(over!, law.limits, locale).told).not.toMatch(/\{/u);
+});
+
+test("refuses a scaled file if even one encoded pixel exceeds the byte limit", async () => {
+  const { width, height, maximumBytes, colour } = law.minimumEncoding;
+  const bytes = await sharp({ create: { width, height, channels: 3, background: colour } }).png().toBuffer();
+  expect(bytes.byteLength).toBeGreaterThan(maximumBytes);
+  const close = vi.fn();
+  const encode = vi.fn(async () => new Uint8Array(bytes));
+  const file = new File([new Uint8Array(bytes)], "pixel.png", { type: "image/png" });
+  const oversized = await oversizedPictureV1(file, { maximumPixels: width * height, maximumBytes }, async () => ({ width, height, close, encode, opaque: true }));
+  expect(await oversized!.scaled(new AbortController().signal)).toBeUndefined();
+  expect(encode).toHaveBeenCalledExactlyOnceWith(width, height, "image/png", 0.92);
+  expect(close).toHaveBeenCalledTimes(2);
 });
 
 test("fitting never enlarges and never exceeds the bound", () => {
@@ -63,4 +77,46 @@ for (const row of law.preflight) test(`checks the ${row.name ?? row.format} ${ro
   const excess = await oversizedPictureV1(file, row.limits, codec);
   expect(Boolean(excess)).toBe(row.offered);
   expect(codec).toHaveBeenCalledTimes(row.offered ? 1 : 0);
+});
+
+test("a one-byte excess names the exact byte counts and preserves the literal file name", () => {
+  const { name, width, height, maximumBytes, fileBytes } = law.noticeBoundary;
+  const file = new File([], name, { type: "image/png" });
+  Object.defineProperty(file, "size", { value: fileBytes });
+  const fitted = fittedPictureSizeV1(width, height, width * height - 1);
+  const picture = { file, width, height, fitted, scaled: async () => undefined };
+  for (const locale of ["en", "de"] as const) {
+    const words = oversizedPictureWordsV1(picture, { maximumPixels: width * height, maximumBytes }, locale);
+    const bytes = new Intl.NumberFormat(locale, { style: "unit", unit: "byte", unitDisplay: "long" });
+    expect(words.told).toContain(name);
+    expect(words.told).toContain(bytes.format(fileBytes));
+    expect(words.told).toContain(bytes.format(maximumBytes));
+  }
+});
+
+for (const row of law.browserExtent) test(`reads oversized ${row.format} ${row.width}×${row.height} EXIF ${row.orientation} with ${row.bounded ? "a bounded probe" : "one exact decode"}`, async () => {
+  const format = row.format as "png" | "jpeg" | "webp";
+  const bytes = await sharp({ create: { width: row.width, height: row.height, channels: 3, background: "#436a83" } })
+    .withMetadata({ orientation: row.orientation }).toFormat(format).toBuffer();
+  const upright = (await sharp(bytes).metadata()).autoOrient;
+  const close = vi.fn();
+  const decode = vi.fn(async (_file: Blob, options: ImageBitmapOptions) => {
+    const source = options.imageOrientation === "none" ? row : upright;
+    const width = options.resizeWidth ?? source.width;
+    const height = options.resizeHeight ?? Math.round(source.height * width / source.width);
+    return { width, height, close };
+  });
+  vi.stubGlobal("createImageBitmap", decode);
+  try {
+    const file = new File([new Uint8Array(bytes)], `photo.${format}`, { type: `image/${format}` });
+    const offer = await oversizedPictureV1(file, { maximumPixels: 10_000, maximumBytes: file.size }, browserPictureCodec);
+    expect([offer?.width, offer?.height]).toEqual([upright.width, upright.height]);
+    expect(decode).toHaveBeenCalledTimes(1);
+    const resizeWidth = decode.mock.calls[0]?.[1].resizeWidth;
+    if (row.bounded) {
+      expect(resizeWidth).toBeGreaterThan(0);
+      expect(resizeWidth).toBeLessThanOrEqual(128);
+    } else expect(resizeWidth).toBeUndefined();
+    expect(close).toHaveBeenCalledTimes(1);
+  } finally { vi.unstubAllGlobals(); }
 });

@@ -438,6 +438,521 @@
      ]
     }
    ]
+  },
+  {
+   "id": "receipts-19:07-red",
+   "files": {
+    "r/🟦️.ts": "import schema from \"./🧬️schema/🔣️.json\" with {type:\"json\"};\nconst policy=schema.definitions.policy.const,identity=(s:string)=>[s];\nexport const name=(holder:string)=>policy.prefix+identity(holder)[0];\n",
+    "r/🧬️schema/🔣️.json": "{\"definitions\": {\"Reference\": {\"type\": \"object\"}}, \"$ref\": \"#/definitions/Reference\"}"
+   },
+   "last": {
+    "r/🟦️.ts": {
+     "./🧬️schema/🔣️.json": "r/🧬️schema/🔣️.json"
+    },
+    "r/🧬️schema/🔣️.json": {}
+   },
+   "members": [
+    "r/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-member",
+     "path": "r/🟦️.ts",
+     "line": 2,
+     "target": "r/🧬️schema/🔣️.json",
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ],
+   "shown": [
+    {
+     "path": "r/🟦️.ts",
+     "line": 2,
+     "kind": "missing-member",
+     "behind": 0,
+     "chain": [
+      "r/🟦️.ts"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "receipts-19:07-green",
+   "files": {
+    "r/🟦️.ts": "import schema from \"./🧬️schema/🔣️.json\" with {type:\"json\"};\nconst policy=schema.definitions.policy.const,identity=(s:string)=>[s];\nexport const name=(holder:string)=>policy.prefix+identity(holder)[0];\n",
+    "r/🧬️schema/🔣️.json": "{\"definitions\": {\"Reference\": {\"type\": \"object\"}, \"policy\": {\"const\": {\"prefix\": \"generation-\"}}}, \"$ref\": \"#/definitions/Reference\"}"
+   },
+   "last": {
+    "r/🟦️.ts": {
+     "./🧬️schema/🔣️.json": "r/🧬️schema/🔣️.json"
+    },
+    "r/🧬️schema/🔣️.json": {}
+   },
+   "members": [
+    "r/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "receipts-19:07-schema-alone-red",
+   "files": {
+    "r/🟦️.ts": "import schema from \"./🧬️schema/🔣️.json\" with {type:\"json\"};\nconst policy=schema.definitions.policy.const,identity=(s:string)=>[s];\nexport const name=(holder:string)=>policy.prefix+identity(holder)[0];\n",
+    "r/🧬️schema/🔣️.json": "{\"definitions\": {\"Reference\": {\"type\": \"object\"}}, \"$ref\": \"#/definitions/Reference\"}"
+   },
+   "last": {
+    "r/🟦️.ts": {
+     "./🧬️schema/🔣️.json": "r/🧬️schema/🔣️.json"
+    },
+    "r/🧬️schema/🔣️.json": {}
+   },
+   "members": [
+    "r/🧬️schema/🔣️.json"
+   ],
+   "findings": [
+    {
+     "kind": "missing-member",
+     "path": "r/🟦️.ts",
+     "line": 2,
+     "target": "r/🧬️schema/🔣️.json",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ],
+   "same": [
+    "r/🟦️.ts"
+   ],
+   "shown": [
+    {
+     "path": "r/🟦️.ts",
+     "line": 2,
+     "kind": "missing-member",
+     "behind": 0,
+     "chain": [
+      "r/🧬️schema/🔣️.json",
+      "r/🟦️.ts"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "member-forms-that-throw-red",
+   "files": {
+    "u/🟦️.ts": "import data from \"./d.json\" with {type:\"json\"};\nimport * as space from \"./d.json\" with {type:\"json\"};\nimport {limits as bounds} from \"./d.json\" with {type:\"json\"};\nimport * as code from \"./m.ts\";\nconst {low}=data.gone;\nconst section=data[\"limits\"],absent=section.gone;\nexport const a=absent.deeper;\nexport const b=data.list[5].name;\nexport const c=data?.gone.deeper;\ndata.gone();\nexport const d=space.gone.deeper;\nexport const e=bounds.gone.deeper;\nexport const f=code.gone.deeper;\nexport const g=Object.freeze({text:`${data.gone.deeper}`});\nexport class H extends code.Gone {}\nexport const i=data.nil.deeper;\nif(data.gone.deeper){}\nexport const j=[...data.gone.items];\nexport const k=String(data.gone[0].x);\n",
+    "u/d.json": "{\"limits\": {\"low\": 1, \"high\": 2}, \"name\": \"n\", \"nil\": null, \"list\": [{\"name\": \"a\"}, {\"name\": \"b\"}]}",
+    "u/m.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "./d.json": "u/d.json",
+     "./m.ts": "u/m.ts"
+    },
+    "u/d.json": {},
+    "u/m.ts": {}
+   },
+   "members": [
+    "u/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 5,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 7,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 8,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 9,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 10,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 11,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 12,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 13,
+     "target": "u/m.ts",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 14,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 15,
+     "target": "u/m.ts",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 16,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 17,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 18,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    },
+    {
+     "kind": "missing-member",
+     "path": "u/🟦️.ts",
+     "line": 19,
+     "target": "u/d.json",
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "what-does-not-surely-throw-is-silent",
+   "files": {
+    "u/🟦️.ts": "import data from \"./d.json\" with {type:\"json\"};\nimport * as code from \"./m.ts\";\nconst leaf=data.gone;\nexport const a=Object.freeze(data.limits.gone);\nexport const b=data.gone?.deeper;\nexport const c=data?.gone?.deeper.further;\nexport const d=data.gone&&data.gone.deeper;\nexport const e=data.name||data.gone.deeper;\nexport const f=data.name??data.gone.deeper;\nexport const g=data.gone?data.gone.deeper:1;\nexport function h(){return data.gone.deeper;}\nexport const i=()=>data.gone.deeper;\nexport class J{run(){return data.gone.deeper;}}\nif(data.gone){data.gone.deeper;}\ntry{data.gone.deeper;}catch{}\nfor(const x of [data.gone])data.gone.deeper;\nexport const k=\"low\" in data.limits;\nexport const l=typeof data.gone.deeper;\nexport const m=data.limits.toString.name;\nexport const n=data.list[1].name.length+data.name.length;\nconst {gone:{deep}={deep:1}}=data;\nexport const {limits:{low,high}}=data;\nlet p=data.gone;\np={x:1};\nexport const q=p.x;\nexport type T=typeof data.gone.deeper;\nexport const r=code.gone;\nexport const s=code.here.deeper;\nexport const t=data.gone?.();\n",
+    "u/d.json": "{\"limits\": {\"low\": 1, \"high\": 2}, \"name\": \"n\", \"nil\": null, \"list\": [{\"name\": \"a\"}, {\"name\": \"b\"}]}",
+    "u/m.ts": "export const here={deeper:1};\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "./d.json": "u/d.json",
+     "./m.ts": "u/m.ts"
+    },
+    "u/d.json": {},
+    "u/m.ts": {}
+   },
+   "members": [
+    "u/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "a-written-json-value-is-silent",
+   "files": {
+    "u/🟦️.ts": "import data from \"./d.json\" with {type:\"json\"};\nconst limits=data.limits;\nObject.assign(limits,{more:{deeper:1}});\nexport const a=data.limits.more.deeper;\n",
+    "u/d.json": "{\"limits\": {\"low\": 1, \"high\": 2}, \"name\": \"n\", \"nil\": null, \"list\": [{\"name\": \"a\"}, {\"name\": \"b\"}]}"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "./d.json": "u/d.json",
+     "./m.ts": "u/m.ts"
+    },
+    "u/d.json": {},
+    "u/m.ts": {}
+   },
+   "members": [
+    "u/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "definition-read-in-a-body-is-refused-by-the-builder-red",
+   "files": {
+    "r/🟦️.ts": "import schema from \"./🧬️schema/🔣️.json\" with {type:\"json\"};\nexport const a=()=>schema.definitions.policy.const;\n",
+    "r/🧬️schema/🔣️.json": "{\"definitions\": {\"Reference\": {\"type\": \"object\"}}, \"$ref\": \"#/definitions/Reference\"}"
+   },
+   "last": {
+    "r/🟦️.ts": {
+     "./🧬️schema/🔣️.json": "r/🧬️schema/🔣️.json"
+    },
+    "r/🧬️schema/🔣️.json": {}
+   },
+   "members": [
+    "r/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-definition",
+     "path": "r/🟦️.ts",
+     "line": 2,
+     "target": "r/🧬️schema/🔣️.json",
+     "importerGiven": true,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "name-gone-behind-export-star-red",
+   "files": {
+    "u/🟦️.ts": "import {gone,here} from \"../b/🟦️.ts\";\nexport const a=[gone,here];\n",
+    "b/🟦️.ts": "export * from \"../m/🟦️.ts\";\n",
+    "m/🟦️.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../b/🟦️.ts": "b/🟦️.ts"
+    },
+    "b/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "u/🟦️.ts",
+     "line": 1,
+     "target": "b/🟦️.ts",
+     "importerGiven": false,
+     "targetGiven": false
+    }
+   ]
+  },
+  {
+   "id": "unknown-export-star-is-silent",
+   "files": {
+    "u/🟦️.ts": "import {gone,here} from \"../b/🟦️.ts\";\nexport const a=[gone,here];\n",
+    "b/🟦️.ts": "export * from \"node:fs\";\nexport * from \"../m/🟦️.ts\";\n",
+    "m/🟦️.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../b/🟦️.ts": "b/🟦️.ts"
+    },
+    "b/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "export-star-cycle-and-types-are-silent",
+   "files": {
+    "u/🟦️.ts": "import {here,Shape} from \"../b/🟦️.ts\";\nexport const a:Shape=here;\n",
+    "b/🟦️.ts": "export * from \"../m/🟦️.ts\";\n",
+    "m/🟦️.ts": "export * from \"../b/🟦️.ts\";\nexport interface Shape{}\nexport const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../b/🟦️.ts": "b/🟦️.ts"
+    },
+    "b/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": []
+  },
+  {
+   "id": "re-export-of-a-gone-name-red",
+   "files": {
+    "u/🟦️.ts": "export {here,gone as other} from \"../m/🟦️.ts\";\n",
+    "m/🟦️.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "u/🟦️.ts",
+     "line": 1,
+     "target": "m/🟦️.ts",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ]
+  },
+  {
+   "id": "missing-default-red",
+   "files": {
+    "u/🟦️.ts": "import main,{here} from \"../m/🟦️.ts\";\nexport const a=[main,here];\n",
+    "m/🟦️.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "u/🟦️.ts",
+     "line": 1,
+     "target": "m/🟦️.ts",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ]
+  },
+  {
+   "id": "second-import-of-the-same-module-red",
+   "files": {
+    "u/🟦️.ts": "import {here} from \"../m/🟦️.ts\";\nimport {gone} from \"../m/🟦️.ts\";\nexport const a=[here,gone];\n",
+    "m/🟦️.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "u/🟦️.ts",
+     "line": 2,
+     "target": "m/🟦️.ts",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ]
+  },
+  {
+   "id": "direct-named-import-is-reported-once-red",
+   "files": {
+    "u/🟦️.ts": "import {gone} from \"../m/🟦️.ts\";\nexport const a=gone;\n",
+    "m/🟦️.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "u/🟦️.ts",
+     "line": 1,
+     "target": "m/🟦️.ts",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ]
+  },
+  {
+   "id": "named-import-of-a-gone-json-key-red",
+   "files": {
+    "u/🟦️.ts": "import {name,gone} from \"./d.json\" with {type:\"json\"};\nexport const a=[name,gone];\n",
+    "u/d.json": "{\"limits\": {\"low\": 1, \"high\": 2}, \"name\": \"n\", \"nil\": null, \"list\": [{\"name\": \"a\"}, {\"name\": \"b\"}]}"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "./d.json": "u/d.json"
+    },
+    "u/d.json": {}
+   },
+   "members": [
+    "u/d.json"
+   ],
+   "findings": [
+    {
+     "kind": "missing-export",
+     "path": "u/🟦️.ts",
+     "line": 1,
+     "target": "u/d.json",
+     "importerGiven": false,
+     "targetGiven": true
+    }
+   ],
+   "same": [
+    "u/🟦️.ts"
+   ]
+  },
+  {
+   "id": "erased-and-type-only-names-are-silent",
+   "files": {
+    "u/🟦️.ts": "import {type Other,here} from \"../m/🟦️.ts\";\nimport {gone} from \"../m/🟦️.ts\";\nimport type {Gone} from \"../m/🟦️.ts\";\nexport type {Gone as Again} from \"../m/🟦️.ts\";\nexport {type Other as More} from \"../m/🟦️.ts\";\nimport main from \"../m/🟦️.ts\";\nexport const a:Gone|Other=here;\n",
+    "m/🟦️.ts": "export const here=1;\n"
+   },
+   "last": {
+    "u/🟦️.ts": {
+     "../m/🟦️.ts": "m/🟦️.ts"
+    },
+    "m/🟦️.ts": {}
+   },
+   "members": [
+    "m/🟦️.ts"
+   ],
+   "findings": []
   }
  ],
  "verdicts": [

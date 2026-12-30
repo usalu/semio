@@ -28,8 +28,8 @@ pub fn export_publication(snapshot: &Block2dSnapshot, format: &str, locale: &str
         let json = within_rows.then(|| puzzle2d_manifest_fragment(snapshot).to_string());
         let Some(json) = json.filter(|content| content.len() <= 256 * 1024) else {
             let message = match language(locale) {
-                Some(Language::De) => "Der Puzzle-2D-Katalog überschreitet die Importgrenze.",
-                Some(Language::En) => "The Puzzle 2D catalog exceeds the import limit.",
+                Some(Language::De) => "Der Puzzle-2D-Katalog ist zu groß für den Export (höchstens 64 Griffarten und 64 Regeln, 256 KiB).",
+                Some(Language::En) => "The Puzzle 2D catalog is too large to export (at most 64 handle kinds and 64 rules, 256 KiB).",
                 None => "block2d.puzzle-catalog.capacity",
             };
             return Ok(Publication::Refused(message.into()));

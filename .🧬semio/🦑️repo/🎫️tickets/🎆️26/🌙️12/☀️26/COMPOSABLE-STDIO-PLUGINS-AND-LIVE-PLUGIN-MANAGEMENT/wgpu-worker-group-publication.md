@@ -1,0 +1,9 @@
+# Browser WGPU group publication
+
+The worker previously published one candidate at a time after the shell admitted the group. A reproduced failure expired the second staged owner before commit, and the earlier owner was already replaced when the worker reported the failure. The worker's separate activation registry could also hold an owner absent from the shell's captured resident set.
+
+The prepared worker handles now use the same activation transaction as React. Group commit verifies the staged handles and their captured predecessors, including absence for a genuinely new owner, and publishes all activation entries together. It updates the worker handle, contribution and blob-owner ledgers only after that succeeds. A rejected commit cancels the lease and disposes staged candidates. A retired predecessor's release is scoped to its exact registration and leaves the new worker owner in place. The group also checks its reserved resident and required owners at the synchronous commit door.
+
+Four language-neutral cases passed against SQLite through the actual WGPU loader and activation registry with a fixture actor transport. The cases cover a successful batch, foreign registration, displaced predecessor and late candidate expiry. Fourteen worker staging tests passed. The Hub-scoped route, worker retirement and cancellation proofs also passed. Direct Chrome execution verified the emitted worker doors. Chrome did not mount the WGPU renderer or exercise a packaged guest in this proof.
+
+The updated declared package covers 592 exact source modules across four entries and renders eight artifacts. The exact frame-worker bundle is 1,729,635 bytes with SHA-256 `bf65821a7861c1435dc73b79579df4b4e6487aa8841c65cbf3e391106519bc36`. The current declaration has no source or export drift. Managed JavaScript publication, Wasm, descriptors and mounted verification remain gated. See also [native ownership audit](native-group-predecessor-ownership-audit.md).

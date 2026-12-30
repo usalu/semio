@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+const ts:typeof import("typescript")=createRequire(import.meta.url)("typescript"),diff=createRequire(import.meta.url)("diff") as typeof import("diff");
+const patch=await readFile(new URL("./ifc-express-edition.patch",import.meta.url),"utf8"),parts=diff.parsePatch(patch);assert.equal(parts.length,1);
+const part=parts[0]!;assert.ok(part.oldFileName?.startsWith("a/"));const file=resolve(part.oldFileName.slice(2)),before=await readFile(file,"utf8"),after=diff.applyPatch(before,part);assert.equal(typeof after,"string");
+const options={target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,skipLibCheck:true,strict:true,noEmit:true};
+const host=ts.createCompilerHost(options),read=host.getSourceFile.bind(host);
+host.getSourceFile=(name,language,onError,createNew)=>resolve(name)===file?ts.createSourceFile(name,after as string,language,true):read(name,language,onError,createNew);
+const program=ts.createProgram([file,resolve(import.meta.dirname,"ifc-express-edition-snapshot.ts")],options,host),errors=ts.getPreEmitDiagnostics(program);
+assert.equal(errors.length,0,ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:process.cwd,getCanonicalFileName:file=>file,getNewLine:()=>"\n"}));
+console.log("Edition-aware evaluator and scoped adapter passed strict TypeScript.");

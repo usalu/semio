@@ -1,10 +1,11 @@
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync,type Stats} from "node:fs";
+import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,readdirSync,readlinkSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync,type Stats} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {mergeChangeRowsV1,type ChangeCursorV1,type ChangeRowV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
 import type {ChangeJournalClientV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+import {landLiveTextV1} from "../../📖️live-read/🟦️.ts";
 
 /** 🏷️ The declared policy of the change sync: the decision table, the manifest suffix and the age after which a full walk is due (`./🧬️schema/🔣️.json`). */
 export const STAGE_SYNC_POLICY_V1=Object.freeze({...schema.definitions.Policy.const});
@@ -33,13 +34,35 @@ export type StageSyncPlanV1=Readonly<{mode:"journal";rows:readonly ChangeRowV1[]
 /** 📥️ Reads the manifest of an overlay; undefined when missing, torn or foreign. */
 export function readStageSyncManifestV1(file:string):StageSyncManifestV1|undefined{
  try{
-  const value:unknown=JSON.parse(readFileSync(file,"utf8"));
+  const value:unknown=JSON.parse(landLiveTextV1(file));
   return validateJsonSchemaSubset(schema.definitions.Manifest,value,schema).length?undefined:value as StageSyncManifestV1;
  }catch{return undefined;}
 }
 
-/** 📤️ Writes the manifest of an overlay atomically (or removes it when there is no cursor, so the next run walks). */
-export function writeStageSyncManifestV1(file:string,manifest:StageSyncManifestV1|undefined):void{
+/** 🏷️ Why a run walks the whole tree instead of reading the change journal (`./🧬️schema/🔣️.json` `WalkReason`). */
+export type StageWalkReasonV1=string;
+/** 🏷️ Where the reason of a dropped record is kept: beside it. */
+export const stageWhyFileV1=(file:string):string=>file+".why";
+const reasonV1=(value:string):boolean=>(schema.definitions.WalkReason.enum as readonly string[]).includes(value);
+
+/** 🩺️ The record of an overlay, or why there is none to trust: the reason its removal was stated with, missing, unreadable, or written by another tool version. */
+export function stageRecordV1(file:string):Readonly<{record:StageSyncManifestV1;reason?:undefined}|{record?:undefined;reason:StageWalkReasonV1}>{
+ let text:string;
+ try{text=landLiveTextV1(file);}catch(error){
+  if((error as NodeJS.ErrnoException).code!=="ENOENT")return {reason:"record-unreadable"};
+  let why="";try{why=landLiveTextV1(stageWhyFileV1(file));}catch{}
+  return {reason:reasonV1(why)?why:"record-missing"};
+ }
+ try{
+  const value=JSON.parse(text) as {version?:unknown};
+  if(typeof value?.version==="number"&&value.version!==1)return {reason:"record-version"};
+  return validateJsonSchemaSubset(schema.definitions.Manifest,value,schema).length?{reason:"record-unreadable"}:{record:value as StageSyncManifestV1};
+ }catch{return {reason:"record-unreadable"};}
+}
+
+/** 📤️ Writes the manifest of an overlay atomically, or removes it so the next run walks; `why` states the reason that run will give. */
+export function writeStageSyncManifestV1(file:string,manifest:StageSyncManifestV1|undefined,why?:StageWalkReasonV1):void{
+ if(manifest!==undefined||why===undefined)rmSync(stageWhyFileV1(file),{force:true});else writeFileSync(stageWhyFileV1(file),why);
  if(manifest===undefined){rmSync(file,{force:true});return;}
  const temporary=file+"."+process.pid;
  writeFileSync(temporary,JSON.stringify(manifest));renameSync(temporary,file);
@@ -147,7 +170,7 @@ export async function stageSyncRowsV1(root:string,overlay:string,top:string,rows
 }
 
 /** 🧭️ Plans the sync of a run: the rows since the cursor of the manifest when the journal vouches for them (the paths the stage wrote last time are judged again), else a full walk with the reason; the cursor of a full walk is taken BEFORE it, so a change made during the walk is replayed by the next run. */
-export async function stagePlanSyncV1(input:Readonly<{manifest:string;journal:StageSyncJournalV1|null;warm:boolean;resync:boolean;names:readonly string[];walked:readonly string[];now:()=>number;render:(reason:string,detail?:string)=>string;signal?:AbortSignal}>):Promise<StageSyncPlanV1>{
+export async function stagePlanSyncV1(input:Readonly<{manifest:string;journal:StageSyncJournalV1|null;warm:boolean;resync:boolean;names:readonly string[];walked:readonly string[];now:()=>number;render:(reason:string,detail?:string)=>string;cold?:StageWalkReasonV1;signal?:AbortSignal}>):Promise<StageSyncPlanV1>{
  const policy=STAGE_SYNC_POLICY_V1,excluder=input.journal?.excluder()??(()=>false),names=new Set(input.names);
  const inside=(relative:string,roots:readonly string[]):boolean=>roots.some(root=>relative===root||relative.startsWith(root+"/"));
  const linked=(relative:string):boolean=>names.has(basename(relative))||(excluder(relative)&&!inside(relative,input.walked));
@@ -156,10 +179,11 @@ export async function stagePlanSyncV1(input:Readonly<{manifest:string;journal:St
   return Object.freeze({mode:"full" as const,reason,...taken!==undefined&&!("exact" in taken)?{cursor:taken}:{},linked,walk:input.walked});
  };
  if(input.journal===null)return full(input.render("disabled"));
- if(!input.warm)return full(input.render("cold"));
+ if(!input.warm)return full(input.render(input.cold??"cold"));
  if(input.resync)return full(input.render("forced"));
- const held=readStageSyncManifestV1(input.manifest);
- if(held===undefined)return full(input.render("manifest"));
+ const found=stageRecordV1(input.manifest),held=found.record;
+ if(held===undefined)return full(input.render(found.reason!));
+ if(held.epoch==="0".repeat(16))return full(input.render("no-cursor"));
  if(input.now()-held.at>policy.resyncAfterSeconds*1000)return full(input.render("aged"));
  const answer=await input.journal.since({epoch:held.epoch,seq:held.seq},[""],input.signal).catch(()=>undefined);
  if(answer===undefined)return full(input.render("unreachable"));

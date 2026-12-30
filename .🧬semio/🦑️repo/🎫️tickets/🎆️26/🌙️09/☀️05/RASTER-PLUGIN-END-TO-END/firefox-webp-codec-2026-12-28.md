@@ -1,0 +1,7 @@
+# Firefox WebP browser codec check
+
+The ticket-only `site/firefox-webp-codec-probe.ts` bundles the actual live `📷️picture-import/🟦️.ts` browser codec, serves it and the existing asymmetric eight-orientation WebP fixture on loopback, and drives the installed stock Firefox through its BiDi interface. Sharp independently decodes every output PNG and each auto-oriented WebP. The profile and server were closed and removed; the production codec and Chromium script were not edited.
+
+Both actual Firefox runs completed all eight cases but exited nonzero under the strict byte-equality assertion (`20261228T171722157Z-73404-i288ob` and `20261228T171746352Z-74017-ix3dc1`). All displayed dimensions matched Sharp. Across all output bytes, the maximum difference was one channel level; the same two source pixels already differed at orientation 1. The source of this decoder/rendering difference was not established.
+
+A separate deterministic permutation checker applied each EXIF transform to the exact Firefox orientation-1 pixels and matched all eight Firefox outputs byte for byte; every channel was also within one level of Sharp (`20261228T171829012Z-75141-q3iwl7`). Thus the tested orientation placement and dimensions pass this bounded cross-browser witness, but strict Firefox-versus-Sharp pixel identity does not. This does not cover the full Raster worker, cancellation, large WebPs, or other Firefox versions.

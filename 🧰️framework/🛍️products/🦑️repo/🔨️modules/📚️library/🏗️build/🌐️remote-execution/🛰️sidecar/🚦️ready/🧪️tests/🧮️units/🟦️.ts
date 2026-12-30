@@ -33,9 +33,9 @@ test("a stage's units are the growth of the counters between its start and its e
 });
 
 test("a run without a start or an end reading carries no units, and an emptied counter directory never counts negative",()=>{
- expect(readyTimingUnitsV1(null,{localHit:1,remoteHit:0,miss:0,stored:0,skipped:0})).toEqual({});
- expect(readyTimingUnitsV1({localHit:1,remoteHit:0,miss:0,stored:0,skipped:0},null)).toEqual({});
- expect(readyTimingUnitsV1({localHit:9,remoteHit:9,miss:9,stored:9,skipped:9},{localHit:0,remoteHit:0,miss:0,stored:0,skipped:0})).toEqual({units:{restoredLocal:0,restoredFleet:0,compiled:0,stored:0,skipped:0}});
+ expect(readyTimingUnitsV1(null,{localHit:1,remoteHit:0,miss:0,unanswered:0,silent:0,stored:0,skipped:0})).toEqual({});
+ expect(readyTimingUnitsV1({localHit:1,remoteHit:0,miss:0,unanswered:0,silent:0,stored:0,skipped:0},null)).toEqual({});
+ expect(readyTimingUnitsV1({localHit:9,remoteHit:9,miss:9,unanswered:0,silent:0,stored:9,skipped:9},{localHit:0,remoteHit:0,miss:0,unanswered:0,silent:0,stored:0,skipped:0})).toEqual({units:{restoredLocal:0,restoredFleet:0,compiled:0,stored:0,skipped:0}});
 });
 
 test("a timing row with units is written to the store and validates against the Timings schema; a row with a negative count is refused",async()=>{
@@ -62,7 +62,7 @@ test("the readiness loop records the units a stage run restored and compiled in 
   repoPresent:()=>true,human:()=>false,
   lease:createReadyLeaseV1({directory:temp("lease"),owner:"one",now:()=>Date.now()}),
   memory:()=>({availableMegabytes:8192,ok:true}),
-  units:()=>{readings++;return measured?{localHit:restored,remoteHit:0,miss:compiled,stored:0,skipped:0}:null;},
+  units:()=>{readings++;return measured?{localHit:restored,remoteHit:0,miss:compiled,unanswered:0,silent:0,stored:0,skipped:0}:null;},
   run:async()=>{runs++;restored+=40;compiled+=2;return{exit:runs===1?1:0,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:now,peakMegabytes:1,tail:[]};},
   status:{update:()=>undefined},say:()=>undefined,timing:row=>{rows.push(row);},
  };

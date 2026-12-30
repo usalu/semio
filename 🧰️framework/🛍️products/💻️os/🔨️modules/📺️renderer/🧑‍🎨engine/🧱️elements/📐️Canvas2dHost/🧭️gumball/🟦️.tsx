@@ -405,7 +405,7 @@ export function Canvas2dGumballOverlay({ layersJson, activeUtility, camera, view
   const bodies = handleEnabled("moveBody", config) ? (meta.bodies ?? []).map((body) => bodyScreen(body, view)) : [];
 
   return (
-    <svg ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onLostPointerCapture={onPointerCancel}>
+    <svg ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full touch-none" aria-hidden onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onLostPointerCapture={onPointerCancel}>
       {bodies.map((box, index) => (
         <rect key={index} className="cursor-move" style={{ pointerEvents: "all" }} x={box.x} y={box.y} width={box.width} height={box.height} fill="none" onPointerDown={(event) => onPointerDown("moveBody", event)} />
       ))}

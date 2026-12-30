@@ -1,0 +1,11 @@
+# Lowpoly release and fleet admission
+
+The catalogue, native preview test and scoped Rust setup still have live managed handles. No Lowpoly release artifact or new Pages candidate is available. The previously built Surface package is separate from the selected Lowpoly component.
+
+Current broker telemetry returned 16 execution workers and fleet host telemetry returned nine free hosts. Individual readiness is stricter than broker availability. Fresh positional probes found m20 and m21 degraded. m10, m14, m16, m17, m18 and m22 also lacked the requisite capability. The all-worker readiness command currently reports a store failure even though the same store is reachable by positional queries and host telemetry. The native all-worker roster used serial reads against a five-second store boundary. The source now uses bounded batches and reports deadline expiry separately from a store outage. The exact-source harness passed three cases. A native repo rebuild and live rerun are pending. [Readiness repair](fleet-readiness-store-asymmetry.md)
+
+The current authored checkout-test protocol accepts a named file and the requester’s applied source cut. Its result includes the worker and test verdict. The server requires empty output paths, so checkout tests cannot transfer a site or catalogue publication. The selected Rust operation test has been requested using the public remote-only tool. The remote-only test API observation timed out after 300 seconds without a verdict. The exact launcher PID 69743 is no longer present on recheck. Individual probe results are recorded in [fleet-worker-readiness-current.md](fleet-worker-readiness-current.md).
+
+The eight recorded sealed capture failures predate the current loader fix. The live owner chooses TSX for the exact NodeGraph source and parses it successfully. The existing managed tooling publication is queued for 1,024 MB. Starting another would duplicate that action.
+
+The React gallery uses the example’s published icon again. The focused case passed and the combined source sweep passed 152 tests and 958 assertions (`20261227T144443395Z-91616-qn1pcz`). [Gallery regression](example-picker-icon-current.md), [loader audit](nodegraph-capture-loader-audit.md), [promotion admission](sealed-promotion-admission.md), [catalogue ownership](catalog-release-alternative-design.md).

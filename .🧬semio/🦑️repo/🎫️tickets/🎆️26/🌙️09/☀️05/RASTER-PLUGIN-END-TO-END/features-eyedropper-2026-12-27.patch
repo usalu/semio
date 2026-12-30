@@ -1,0 +1,762 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
+@@ -35,10 +35,14 @@
+     pub magic_contiguous: bool,
+     #[state(config)]
+     pub sample_all_layers: bool,
++    #[state(config)]
++    pub eyedropper_sample_all: bool,
++    #[state(config)]
++    pub eyedropper_sample_size: u32,
+ }
+ 
+ impl Default for RasterPaintTools {
+-    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), magic_contiguous: true, sample_all_layers: false } }
++    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), magic_contiguous: true, sample_all_layers: false, eyedropper_sample_all: false, eyedropper_sample_size: 1 } }
+ }
+ 
+ semio_s_artifact_raster_raster_model::raster_native_default!(RasterPaintTools);
+@@ -49,6 +53,7 @@
+             && matches!(self.tonal_range.as_str(), "shadows" | "midtones" | "highlights" | "all")
+             && matches!(self.shape_kind.as_str(), "rectangle" | "roundedRectangle" | "ellipse" | "line" | "polygon")
+             && (3..=64).contains(&self.shape_sides)
++            && matches!(self.eyedropper_sample_size, 1 | 3 | 5)
+             && (self.text_edit.is_empty() || (self.text_edit.len() <= TEXT_EDIT_MAXIMUM_BYTES && (self.text_edit.starts_with("new:") || self.text_edit.starts_with("layer:"))))
+             && (self.gradient_stops.is_empty() || parse_gradient_stops(&self.gradient_stops).is_some())
+     }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
+@@ -1 +1 @@
+-{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous","sampleAllLayers"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"magicContiguous":{"type":"boolean"},"sampleAllLayers":{"type":"boolean"}}}
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous","sampleAllLayers","eyedropperSampleAll","eyedropperSampleSize"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"magicContiguous":{"type":"boolean"},"sampleAllLayers":{"type":"boolean"},"eyedropperSampleAll":{"type":"boolean"},"eyedropperSampleSize":{"enum":[1,3,5]}}}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
+@@ -18,7 +18,7 @@
+   for(const row of filters.invalid){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(false);expect(()=>parseRasterConfig(value)).toThrow();}
+ });
+ const paintTarget=(value:string):"mask"|"pixels"=>{if(value==="mask"||value==="pixels")return value;throw new Error(`Unknown paint target ${JSON.stringify(value)}`);};
+-const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",magicContiguous:true,sampleAllLayers:false}});
++const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",magicContiguous:true,sampleAllLayers:false,eyedropperSampleAll:false,eyedropperSampleSize:1}});
+ for(const row of fixture.cases) test(`brush style ${row.color} at hardness ${row.hardness}`,async()=>{
+   const value=config(row.color,row.hardness);
+   expect(validate(value)).toBe(true);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
+@@ -28,6 +28,8 @@
+   textEdit: String! @state(class: CONFIG)
+   magicContiguous: Boolean! @state(class: CONFIG)
+   sampleAllLayers: Boolean! @state(class: CONFIG)
++  eyedropperSampleAll: Boolean! @state(class: CONFIG)
++  eyedropperSampleSize: Int! @state(class: CONFIG)
+ }
+ 
+ type RasterSizeOptions {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
+@@ -832,7 +832,7 @@
+     "RasterPaintTools": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "magicContiguous", "sampleAllLayers"],
++      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "magicContiguous", "sampleAllLayers", "eyedropperSampleAll", "eyedropperSampleSize"],
+       "properties": {
+         "gradientShape": { "type": "string", "enum": ["linear", "radial"] },
+         "gradientDither": { "type": "boolean" },
+@@ -842,7 +842,9 @@
+         "shapeSides": { "type": "integer", "minimum": 3, "maximum": 64 },
+         "textEdit": { "type": "string", "pattern": "^$|^(new|layer):" },
+         "magicContiguous": { "type": "boolean" },
+-        "sampleAllLayers": { "type": "boolean" }
++        "sampleAllLayers": { "type": "boolean" },
++        "eyedropperSampleAll": { "type": "boolean" },
++        "eyedropperSampleSize": { "enum": [1, 3, 5] }
+       }
+     },
+     "RasterSizeOptions": {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
+@@ -46,6 +46,8 @@
+   uint32 shape_sides = 7;
+   bool magic_contiguous = 8;
+   bool sample_all_layers = 9;
++  bool eyedropper_sample_all = 10;
++  uint32 eyedropper_sample_size = 11;
+ }
+ 
+ message RasterSizeOptions {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
+@@ -161,10 +161,10 @@
+ }
+ 
+ /** 🖌️ Gradient shape, dithering and custom stops, and the tonal range of dodge and burn. */
+-export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;magicContiguous:boolean;sampleAllLayers:boolean}
++export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;magicContiguous:boolean;sampleAllLayers:boolean;eyedropperSampleAll:boolean;eyedropperSampleSize:number}
+ 
+ /** 🧮️ Validates the gradient and retouch settings. */
+ export function parseRasterPaintTools(value:unknown,at="$"):RasterPaintTools {
+-  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous","sampleAllLayers"]);
+-  return {gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`),sampleAllLayers:rasterRasterConfigGuardBoolean(row.sampleAllLayers,`${at}.sampleAllLayers`)};
++  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous","sampleAllLayers","eyedropperSampleAll","eyedropperSampleSize"]);
++  return {gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`),sampleAllLayers:rasterRasterConfigGuardBoolean(row.sampleAllLayers,`${at}.sampleAllLayers`),eyedropperSampleAll:rasterRasterConfigGuardBoolean(row.eyedropperSampleAll,`${at}.eyedropperSampleAll`),eyedropperSampleSize:rasterRasterConfigGuardInteger(row.eyedropperSampleSize,`${at}.eyedropperSampleSize`,{minimum:1,maximum:5})};
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs
+@@ -98,3 +98,11 @@
+     }
+     group("raster-gradient-stops", labels.gradient_stops.as_str(), children)
+ }
++
++/// 💧️ The eyedropper's sample window and whether it reads all layers.
++pub fn eyedropper(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
++    let sizes = [("1", labels.eyedropper_point.as_str()), ("3", labels.eyedropper_three.as_str()), ("5", labels.eyedropper_five.as_str())];
++    let all = WindowMeasure::Toggle { id: "raster-eyedropper-sample-all".into(), icon_id: "pipette".into(), label: Some(labels.wand_sample_all.as_str().to_owned()), pressed: config.paint_tools.eyedropper_sample_all, text: Some(labels.wand_sample_all.as_str().to_owned()), on_change: set_tool("eyedropperSampleAll") };
++    let size = select("raster-eyedropper-size".into(), labels.eyedropper_size.as_str(), config.paint_tools.eyedropper_sample_size.to_string(), &sizes, set_tool("eyedropperSampleSize"));
++    group("raster-tool-options-eyedropper", labels.eyedropper.as_str(), vec![size, all])
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
+@@ -12,7 +12,7 @@
+         "paintMagicEraser" => vec![fill::measure(config, labels, false, false), target::measure(config, labels)],
+         "selectWand" => vec![fill::measure(config, labels, false, true), selection::measure(config, labels), target::measure(config, labels)],
+         "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
+-        "sampleColor" => vec![target::measure(config, labels)],
++        "sampleColor" => vec![paint_tools::eyedropper(config, labels), target::measure(config, labels)],
+         "paintPencil" => vec![paint_tools::pencil(config, labels), target::measure(config, labels)],
+         "paintGradient" => vec![paint_tools::gradient(config, labels), target::measure(config, labels)],
+         "retouchClone" | "retouchHeal" | "retouchSmudge" | "retouchDodge" | "retouchBurn" => vec![paint_tools::retouch(tool, config, labels), target::measure(config, labels)],
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
+@@ -76,6 +76,8 @@
+   [
+     "sampleColor",
+     [
++      "setPaintTool",
++      "setPaintTool",
+       "setPaintTarget",
+       "setMaskValue"
+     ]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🖌️ `setPaintTool` — one setting of the gradient, retouch and shape tools: `gradientShape`, `gradientDither`, `tonalRange`,
+-//! `shapeSides`, `magicContiguous`, `sampleAllLayers` or an edit of the gradient's colour stops (`stopAt.N` and `stopAlpha.N` in percent, `stopColor.N`, `addStop`, `removeStop`,
++//! `shapeSides`, `magicContiguous`, `sampleAllLayers`, `eyedropperSampleAll`, `eyedropperSampleSize` or an edit of the gradient's colour stops (`stopAt.N` and `stopAlpha.N` in percent, `stopColor.N`, `addStop`, `removeStop`,
+ //! `resetStops`). Session state only.
+ 
+ use crate::config::{gradient_stops_text, resolved_gradient_stops, RasterConfig, RasterConfigMutation, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM};
+@@ -65,6 +65,8 @@
+         })?,
+         "magicContiguous" => tools.magic_contiguous = payload.value.as_bool()?,
+         "sampleAllLayers" => tools.sample_all_layers = payload.value.as_bool()?,
++        "eyedropperSampleAll" => tools.eyedropper_sample_all = payload.value.as_bool()?,
++        "eyedropperSampleSize" => tools.eyedropper_sample_size = payload.value.as_f64().or_else(|| payload.value.as_str()?.parse().ok()).filter(|size| [1.0, 3.0, 5.0].contains(size))? as u32,
+         "tonalRange" => tools.tonal_range = payload.value.as_str()?.to_string(),
+         "shapeSides" => tools.shape_sides = payload.value.as_f64().filter(|sides| sides.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(sides))? as u32,
+         _ => tools.gradient_stops = edit_stops(payload, config)?,
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs
+@@ -27,3 +27,12 @@
+     assert!(set(semio_framework_value::DslValue::String("no".into())).is_none());
+     assert!(super::stage(&super::SetPaintTool { name: "sampleAllLayers".into(), value: semio_framework_value::DslValue::Bool(true) }, &config).expect("a switch").sample_all_layers);
+ }
++
++#[test]
++fn the_eyedropper_takes_a_switch_and_one_of_three_sample_sizes() {
++    let config = crate::config::RasterConfig::default();
++    let stage = |name: &str, value| super::stage(&super::SetPaintTool { name: name.into(), value }, &config);
++    assert!(stage("eyedropperSampleAll", semio_framework_value::DslValue::Bool(true)).expect("a switch").eyedropper_sample_all);
++    assert_eq!(stage("eyedropperSampleSize", semio_framework_value::DslValue::String("5".into())).expect("a size").eyedropper_sample_size, 5);
++    assert!(stage("eyedropperSampleSize", semio_framework_value::DslValue::String("4".into())).is_none());
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -189,6 +189,11 @@
+         gradient_dither_off: native_en "Off", native_de "Aus", reuse_en "Off", reuse_de "Aus";
+         wand_contiguous: native_en "Contiguous", native_de "Zusammenhängend", reuse_en "Contiguous", reuse_de "Zusammenhängend";
+         wand_sample_all: native_en "Sample all layers", native_de "Alle Ebenen aufnehmen", reuse_en "Sample all layers", reuse_de "Alle Ebenen aufnehmen";
++        eyedropper: native_en "Eyedropper", native_de "Pipette", reuse_en "Eyedropper", reuse_de "Pipette";
++        eyedropper_size: native_en "Sample size", native_de "Aufnahmebereich", reuse_en "Sample size", reuse_de "Aufnahmebereich";
++        eyedropper_point: native_en "Point sample", native_de "Ein Pixel", reuse_en "Point sample", reuse_de "Ein Pixel";
++        eyedropper_three: native_en "3 × 3 average", native_de "Mittel aus 3 × 3", reuse_en "3 × 3 average", reuse_de "Mittel aus 3 × 3";
++        eyedropper_five: native_en "5 × 5 average", native_de "Mittel aus 5 × 5", reuse_en "5 × 5 average", reuse_de "Mittel aus 5 × 5";
+         gradient_stops: native_en "Color stops", native_de "Farbstopps", reuse_en "Color stops", reuse_de "Farbstopps";
+         gradient_stop: native_en "Stop", native_de "Stopp", reuse_en "Stop", reuse_de "Stopp";
+         gradient_stop_position: native_en "Position (%)", native_de "Position (%)", reuse_en "Position (%)", reuse_de "Position (%)";
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️scene-helpers/🦀️.rs
+@@ -82,6 +82,8 @@
+         tonal_range: runtime.paint_tools.tonal_range.clone(),
+         shape_kind: runtime.paint_tools.shape_kind.clone(),
+         shape_sides: runtime.paint_tools.shape_sides,
++        eyedropper_sample_all: runtime.paint_tools.eyedropper_sample_all,
++        eyedropper_sample_size: runtime.paint_tools.eyedropper_sample_size,
+     }
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🟦️.ts
+@@ -0,0 +1,32 @@
++/** 💧️ The eyedropper window, the TypeScript twin of `🦀️.rs`: the pixels around one pixel, clipped to the image and
++ * averaged by their opacity. */
++export type SampleSize = 1 | 3 | 5;
++
++function samples(pixels: ArrayLike<number>, width: number, height: number, x: number, y: number, size: number): number[][] | null {
++  if (!(x >= 0 && y >= 0 && x < width && y < height) || pixels.length < width * height * 4) return null;
++  const column = Math.floor(x), row = Math.floor(y), reach = Math.floor(size / 2), found: number[][] = [];
++  for (let v = Math.max(0, row - reach); v < Math.min(height, row + reach + 1); v++)
++    for (let u = Math.max(0, column - reach); u < Math.min(width, column + reach + 1); u++) {
++      const at = (v * width + u) * 4;
++      found.push([pixels[at]!, pixels[at + 1]!, pixels[at + 2]!, pixels[at + 3]!]);
++    }
++  return found;
++}
++
++/** 🎨️ The straight-alpha colour of the window of `size` around `x`, `y`; `null` outside the image. */
++export function windowAverage(pixels: ArrayLike<number>, width: number, height: number, x: number, y: number, size: number): [number, number, number, number] | null {
++  const found = samples(pixels, width, height, x, y, size);
++  if (!found) return null;
++  if (size <= 1) return found[0] as [number, number, number, number];
++  const alpha = found.reduce((sum, pixel) => sum + pixel[3]!, 0);
++  if (alpha === 0) return [0, 0, 0, 0];
++  const channel = (index: number) => Math.floor((found.reduce((sum, pixel) => sum + pixel[index]! * pixel[3]!, 0) + Math.floor(alpha / 2)) / alpha);
++  return [channel(0), channel(1), channel(2), Math.floor((alpha + Math.floor(found.length / 2)) / found.length)];
++}
++
++/** 🌗️ The mean of `of` over the window of `size` around `x`, `y`; `null` outside the image. */
++export function windowCoverage(pixels: ArrayLike<number>, width: number, height: number, x: number, y: number, size: number, of: (red: number, green: number, blue: number, alpha: number) => number): number | null {
++  const found = samples(pixels, width, height, x, y, size);
++  if (!found) return null;
++  return Math.floor((found.reduce((sum, pixel) => sum + of(pixel[0]!, pixel[1]!, pixel[2]!, pixel[3]!), 0) + Math.floor(found.length / 2)) / found.length);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🦀️.rs
+@@ -0,0 +1,40 @@
++//! 💧️ The eyedropper window: the pixels around one pixel, clipped to the image, averaged by their opacity.
++
++/// 📐️ The sample sizes the eyedropper offers: one pixel, 3 × 3 and 5 × 5.
++pub const SIZES: [u32; 3] = [1, 3, 5];
++
++fn window(pixels: &[u8], width: u32, height: u32, x: f64, y: f64, size: u32) -> Option<Vec<[u8; 4]>> {
++    if !(x >= 0.0 && y >= 0.0 && x < f64::from(width) && y < f64::from(height)) || pixels.len() < width as usize * height as usize * 4 {
++        return None;
++    }
++    let (x, y, reach) = (x as u32, y as u32, size / 2);
++    let columns = x.saturating_sub(reach)..(x + reach + 1).min(width);
++    Some((y.saturating_sub(reach)..(y + reach + 1).min(height)).flat_map(|row| columns.clone().map(move |column| (row as usize * width as usize + column as usize) * 4)).map(|at| [pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]]).collect())
++}
++
++/// 🎨️ The straight-alpha colour of the window of `size` around `x`, `y`; `None` outside the image. One pixel is returned
++/// unchanged, a larger window weighs each colour by its opacity and states the mean opacity.
++pub fn average(pixels: &[u8], width: u32, height: u32, x: f64, y: f64, size: u32) -> Option<[u8; 4]> {
++    let samples = window(pixels, width, height, x, y, size)?;
++    if size <= 1 {
++        return samples.first().copied();
++    }
++    let alpha: u64 = samples.iter().map(|pixel| u64::from(pixel[3])).sum();
++    if alpha == 0 {
++        return Some([0; 4]);
++    }
++    let channel = |index: usize| ((samples.iter().map(|pixel| u64::from(pixel[index]) * u64::from(pixel[3])).sum::<u64>() + alpha / 2) / alpha) as u8;
++    let count = samples.len() as u64;
++    Some([channel(0), channel(1), channel(2), ((alpha + count / 2) / count) as u8])
++}
++
++/// 🌗️ The mean of `of` over the window of `size` around `x`, `y`; `None` outside the image.
++pub fn coverage(pixels: &[u8], width: u32, height: u32, x: f64, y: f64, size: u32, of: impl Fn([u8; 4]) -> u8) -> Option<u8> {
++    let samples = window(pixels, width, height, x, y, size)?;
++    let count = samples.len() as u64;
++    Some(((samples.into_iter().map(|pixel| u64::from(of(pixel))).sum::<u64>() + count / 2) / count) as u8)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🧪️tests/🟦️.ts
+@@ -0,0 +1,32 @@
++/** 🧪️ The eyedropper window against its fixture and against `sharp`, which extracts the same window, flattens it over
++ * black (premultiplying) and takes the channel means. */
++import { expect, test } from "bun:test";
++import sharp from "sharp";
++
++import { windowAverage } from "../🟦️.ts";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++const images = fixture.images as Record<string, { width: number; height: number; pixels: number[] }>;
++
++test("every window averages as the fixture states", () => {
++  for (const { image, x, y, size, expected } of fixture.cases) {
++    const { width, height, pixels } = images[image]!;
++    expect(windowAverage(pixels, width, height, x, y, size)).toEqual(expected as [number, number, number, number] | null);
++  }
++});
++
++test("sharp finds the same means", async () => {
++  for (const { image, x, y, size, expected } of fixture.cases) {
++    if (!expected || size === 1 || expected[3] === 0) continue;
++    const { width, height, pixels } = images[image]!;
++    const reach = Math.floor(size / 2), left = Math.max(0, Math.floor(x) - reach), top = Math.max(0, Math.floor(y) - reach);
++    const area = { left, top, width: Math.min(width, Math.floor(x) + reach + 1) - left, height: Math.min(height, Math.floor(y) + reach + 1) - top };
++    const window = await sharp(Buffer.from(pixels), { raw: { width, height, channels: 4 } }).extract(area).raw().toBuffer();
++    const raw = { raw: { width: area.width, height: area.height, channels: 4 as const } };
++    const alpha = (await sharp(window, raw).stats()).channels[3]!.mean;
++    const flat = await sharp(window, raw).flatten({ background: "#000000" }).raw().toBuffer({ resolveWithObject: true });
++    const means = (await sharp(flat.data, { raw: { width: area.width, height: area.height, channels: flat.info.channels } }).stats()).channels;
++    expect(Math.abs(alpha - expected[3]!)).toBeLessThanOrEqual(0.5);
++    for (let channel = 0; channel < 3; channel++) expect(Math.abs((means[channel]!.mean * 255) / alpha - expected[channel]!)).toBeLessThanOrEqual(2);
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🧪️tests/🦀️.rs
+@@ -0,0 +1,22 @@
++//! 🧪️ The eyedropper window against its fixture.
++use super::*;
++
++#[test]
++fn every_window_averages_as_the_fixture_states() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let image = &fixture["images"][case["image"].as_str().unwrap()];
++        let pixels: Vec<u8> = serde_json::from_value(image["pixels"].clone()).unwrap();
++        let (width, height) = (image["width"].as_u64().unwrap() as u32, image["height"].as_u64().unwrap() as u32);
++        let found = average(&pixels, width, height, case["x"].as_f64().unwrap(), case["y"].as_f64().unwrap(), case["size"].as_u64().unwrap() as u32);
++        let expected: Option<[u8; 4]> = serde_json::from_value(case["expected"].clone()).unwrap();
++        assert_eq!(found, expected, "{case}");
++    }
++}
++
++#[test]
++fn coverage_is_the_rounded_mean_of_the_window() {
++    let pixels = [0, 0, 0, 255, 0, 0, 0, 0];
++    assert_eq!(coverage(&pixels, 2, 1, 0.0, 0.0, 3, |pixel| pixel[3]), Some(128));
++    assert_eq!(coverage(&pixels, 2, 1, 2.0, 0.0, 1, |pixel| pixel[3]), None);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1 @@
++{"images":{"mixed":{"width":3,"height":3,"pixels":[255,0,0,255,0,255,0,255,0,0,255,0,10,20,30,128,100,150,200,255,7,7,7,0,255,255,255,255,0,0,0,255,9,9,9,0]},"clear":{"width":2,"height":1,"pixels":[200,100,50,0,1,2,3,0]}},"cases":[{"image":"mixed","x":1.5,"y":1.5,"size":1,"expected":[100,150,200,255]},{"image":"mixed","x":2.0,"y":0.0,"size":1,"expected":[0,0,255,0]},{"image":"mixed","x":1.5,"y":1.5,"size":3,"expected":[112,122,85,156]},{"image":"mixed","x":0.0,"y":0.0,"size":3,"expected":[103,119,61,223]},{"image":"mixed","x":2.9,"y":2.9,"size":3,"expected":[50,75,100,128]},{"image":"mixed","x":0.25,"y":1.0,"size":5,"expected":[112,122,85,156]},{"image":"mixed","x":1.0,"y":1.0,"size":5,"expected":[112,122,85,156]},{"image":"mixed","x":3.0,"y":1.0,"size":1,"expected":null},{"image":"mixed","x":-0.5,"y":1.0,"size":3,"expected":null},{"image":"clear","x":0.0,"y":0.0,"size":3,"expected":[0,0,0,0]},{"image":"clear","x":0.0,"y":0.0,"size":1,"expected":[200,100,50,0]}]}
+--- a/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/🦀️.rs
+@@ -23,6 +23,9 @@
+ #[path="../../♻️retirement/🦀️.rs"]
+ pub mod retirement;
+ 
++#[path = "../../💧️sample/🦀️.rs"]
++pub mod sample;
++
+ #[path = "../../🌫️gaussian/🦀️.rs"]
+ pub mod gaussian;
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json
+@@ -10,7 +10,7 @@
+     "filterAmount": {"type": "number"},
+     "paintTools": {
+       "type": "object", "additionalProperties": false,
+-      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides"],
++      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "eyedropperSampleAll", "eyedropperSampleSize"],
+       "properties": {
+         "gradientShape": {"enum": ["linear", "radial"]},
+         "gradientDither": {"type": "boolean"},
+@@ -20,7 +20,9 @@
+         },
+         "tonalRange": {"enum": ["shadows", "midtones", "highlights", "all"]},
+         "shapeKind": {"enum": ["rectangle", "roundedRectangle", "ellipse", "line", "polygon"]},
+-        "shapeSides": {"type": "integer", "minimum": 3, "maximum": 64}
++        "shapeSides": {"type": "integer", "minimum": 3, "maximum": 64},
++        "eyedropperSampleAll": {"type": "boolean"},
++        "eyedropperSampleSize": {"enum": [1, 3, 5]}
+       }
+     },
+     "imageGrid": {
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
+@@ -97,10 +97,12 @@
+     pub tonal_range:String,
+     pub shape_kind:String,
+     pub shape_sides:u32,
++    pub eyedropper_sample_all:bool,
++    pub eyedropper_sample_size:u32,
+ }
+ 
+ impl Default for Paint2dPaintTools {
+-    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3}}
++    fn default()->Self{Self{gradient_shape:"linear".into(),gradient_dither:false,gradient_stops:Vec::new(),tonal_range:"midtones".into(),shape_kind:"rectangle".into(),shape_sides:3,eyedropper_sample_all:false,eyedropper_sample_size:1}}
+ }
+ 
+ impl Paint2dPaintTools {
+@@ -110,6 +112,7 @@
+         matches!(self.gradient_shape.as_str(),"linear"|"radial")
+             &&matches!(self.shape_kind.as_str(),"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon")
+             &&(3..=64).contains(&self.shape_sides)
++            &&matches!(self.eyedropper_sample_size,1|3|5)
+             &&matches!(self.tonal_range.as_str(),"shadows"|"midtones"|"highlights"|"all")
+             &&(self.gradient_stops.is_empty()||(2..=16).contains(&self.gradient_stops.len()))
+             &&self.gradient_stops.windows(2).all(|pair|pair[0].at<=pair[1].at)
+@@ -130,13 +133,13 @@
+ }
+ impl ToValue for Paint2dPaintTools {
+     fn to_value(&self)->DslValue{
+-        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);DslValue::Object(entries)
++        let mut entries=Vec::new();value_push(&mut entries,"gradientShape",&self.gradient_shape);value_push(&mut entries,"gradientDither",&self.gradient_dither);value_push(&mut entries,"gradientStops",&self.gradient_stops);value_push(&mut entries,"tonalRange",&self.tonal_range);value_push(&mut entries,"shapeKind",&self.shape_kind);value_push(&mut entries,"shapeSides",&self.shape_sides);value_push(&mut entries,"eyedropperSampleAll",&self.eyedropper_sample_all);value_push(&mut entries,"eyedropperSampleSize",&self.eyedropper_sample_size);DslValue::Object(entries)
+     }
+ }
+ impl FromValue for Paint2dPaintTools {
+     fn from_value(value:DslValue)->Result<Self,ValueError>{
+-        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides"])?;
+-        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?};
++        let entries=value.into_object()?;editing_fields(&entries,&["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","eyedropperSampleAll","eyedropperSampleSize"])?;
++        let tools=Self{gradient_shape:value_decode(&entries,"gradientShape")?,gradient_dither:value_decode(&entries,"gradientDither")?,gradient_stops:value_decode(&entries,"gradientStops")?,tonal_range:value_decode(&entries,"tonalRange")?,shape_kind:value_decode(&entries,"shapeKind")?,shape_sides:value_decode(&entries,"shapeSides")?,eyedropper_sample_all:value_decode(&entries,"eyedropperSampleAll")?,eyedropper_sample_size:value_decode(&entries,"eyedropperSampleSize")?};
+         if !tools.valid(){return Err(editing_error("invalid paint tool options"));}
+         Ok(tools)
+     }
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
+@@ -43,7 +43,7 @@
+ 
+ /** 🖌️ A 2D paint surface scene payload — mirrors the wasm `componentScene` node's `paint2d` field. */
+ export type Paint2dImageGrid={readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly bilinear:boolean};
+-export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean}};
++export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number;readonly eyedropperSampleAll:boolean;readonly eyedropperSampleSize:1|3|5};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean}};
+ export type Paint2dScene = {
+   readonly documentSyncJson: string;
+   readonly assetsJson: string;
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎚️paint2d-editing/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎚️paint2d-editing/🔣️.json
+@@ -1,9 +1,10 @@
+ {
+   "options": {"filterKind": "gamma", "filterAmount": 1.8, "imageGrid": {"x": 2, "y": 3, "width": 5, "height": 4, "bilinear": false}},
+   "initial": {"filterKind": "brightness", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 512, "height": 512, "bilinear": true}},
+-  "edge": {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6}},
++  "edge": {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 16384, "y": 16384, "width": 1, "height": 1, "bilinear": false}, "paintTools": {"gradientShape": "radial", "gradientDither": true, "gradientStops": [{"at": 0, "color": "#000000ff"}, {"at": 65536, "color": "#ffffff00"}], "tonalRange": "highlights", "shapeKind": "ellipse", "shapeSides": 6, "eyedropperSampleAll": true, "eyedropperSampleSize": 5}},
+   "invalid": [
+-    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "conic", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3}},
++    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "conic", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3, "eyedropperSampleAll": false, "eyedropperSampleSize": 1}},
++    {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}, "paintTools": {"gradientShape": "linear", "gradientDither": false, "gradientStops": [], "tonalRange": "midtones", "shapeKind": "rectangle", "shapeSides": 3, "eyedropperSampleAll": false, "eyedropperSampleSize": 2}},
+     {"filterKind": "sepia", "filterAmount": 0, "imageGrid": {"x": 0, "y": 0, "width": 1, "height": 1, "bilinear": true}},
+     {"filterKind": "invert", "filterAmount": 0},
+     {"filterKind": "invert", "filterAmount": 0, "imageGrid": {"x": -1, "y": 0, "width": 1, "height": 1, "bilinear": true}},
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+@@ -128,6 +128,9 @@
+     #[wasm_bindgen(js_name = cancelRender)]
+     pub fn cancel_render(&mut self){let mut state=self.mutate();state.host.cancel_uploads();state.host.cancel_composite();}
+ 
++    #[wasm_bindgen(js_name = sampleComposite)]
++    pub fn sample_composite(&self,x:f64,y:f64,size:u32)->Option<Vec<u8>>{self.state.borrow().host.sample_composite(x,y,size).map(|color|color.to_vec())}
++
+     #[wasm_bindgen(js_name = setCamera)]
+     pub fn set_camera(&mut self, x: f64, y: f64, zoom: f64) {
+         let mut state = self.state.borrow_mut();
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs
+@@ -21,8 +21,16 @@
+ }
+ 
+ impl RasterHost {
+-    /// 🎨️ Reads the selected layer's source pixel at a surface-local position.
++    /// 👁️ The displayed composite's colour in a window of `size` pixels around a world position; `None` outside the picture,
++    /// where nothing is painted and before a first picture exists.
++    pub fn sample_composite(&self, x:f64, y:f64, size:u32)->Option<[u8;4]>{
++        let output=self.composite.output.as_ref()?;
++        semio_framework_pixels::sample::average(&output.pixels,output.width,output.height,x-output.origin[0],y-output.origin[1],size).filter(|color|color[3]>0)
++    }
++
++    /// 🎨️ The eyedropper at a surface-local position: the composite when all layers are sampled, else the selected layer's source pixels.
+     pub fn sample_color_screen(&mut self, x:f64, y:f64)->Option<[u8;4]>{
++        if self.eyedropper_sample_all{let world=self.screen_to_world(x,y);return self.sample_composite(world.x,world.y,self.eyedropper_sample_size);}
+         let target=self.paint_target;
+         self.paint_target=PaintTarget::Pixels;
+         let intent=self.pixel_selection_intent(&[[x,y]]);
+@@ -30,13 +38,15 @@
+         self.sample_color_intent(intent?)
+     }
+ 
+-    /// 🎨️ Samples the selected layer at a keyboard cursor in image-pixel coordinates.
++    /// 🎨️ The eyedropper at a keyboard cursor in the selected layer's image-pixel coordinates.
+     pub fn sample_color_local(&mut self, x:f64, y:f64)->Option<[u8;4]>{
+         let target=self.paint_target;
+         self.paint_target=PaintTarget::Pixels;
+         let intent=self.pixel_selection_intent_local(&[[x,y]]);
+         self.paint_target=target;
+-        self.sample_color_intent(intent?)
++        let intent=intent?;
++        if self.eyedropper_sample_all{let world=Affine::new(intent.world)*Point::new(x,y);return self.sample_composite(world.x,world.y,self.eyedropper_sample_size);}
++        self.sample_color_intent(intent)
+     }
+ 
+     /// 🎭️ Reads the selected layer's mask coverage (0..255) at a surface-local position, while the mask is the paint target.
+@@ -57,8 +67,7 @@
+         if intent.target!="mask"||x<0.0 || y<0.0 || x>=f64::from(intent.width) || y>=f64::from(intent.height){return None;}
+         let Some(key)=intent.image_key.as_deref() else{return Some(255);};
+         let image=self.buffers.paint.get(key)?;
+-        let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;
+-        image.pixels.get(offset..offset+4)?.try_into().ok().map(semio_framework_pixels::compositing::layers::mask_coverage)
++        semio_framework_pixels::sample::coverage(&image.pixels,image.width,image.height,x,y,self.eyedropper_sample_size,semio_framework_pixels::compositing::layers::mask_coverage)
+     }
+ 
+     fn sample_color_intent(&self,intent:RasterSelectionIntent)->Option<[u8;4]>{
+@@ -67,8 +76,7 @@
+         let fallback=layer_pixel_buffer_key(&intent.layer_id);
+         let image=self.buffers.paint.get(intent.image_key.as_deref().unwrap_or(&fallback));
+         let Some(image)=image else{return intent.image_key.is_none().then_some([0,0,0,0]);};
+-        let offset=((y.floor() as usize)*image.width as usize+x.floor() as usize)*4;
+-        image.pixels.get(offset..offset+4)?.try_into().ok()
++        semio_framework_pixels::sample::average(&image.pixels,image.width,image.height,x,y,self.eyedropper_sample_size)
+     }
+ 
+     pub fn pixel_selection_intent(&self,points:&[[f64;2]])->Option<RasterSelectionIntent>{
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -61,6 +61,10 @@
+     pub(super) brush_hardness: f32,
+     pub(super) paint_target: PaintTarget,
+     pub(super) mask_value: u8,
++    /// 💧️ (a) Session setting: the eyedropper reads the composite instead of the selected layer.
++    pub(super) eyedropper_sample_all: bool,
++    /// 💧️ (a) Session setting: the edge length of the eyedropper window in pixels.
++    pub(super) eyedropper_sample_size: u32,
+     /// 🖐️ (c) Preview/Effect — pan interpolation anchor, discarded on release.
+     pub(super) pan_last: Option<Point>,
+     /// 👁️ (c) Preview/Effect — selection-chrome visibility toggle, UI rendering only.
+@@ -124,6 +128,8 @@
+             brush_hardness: 1.0,
+             paint_target: PaintTarget::Pixels,
+             mask_value: 255,
++            eyedropper_sample_all: false,
++            eyedropper_sample_size: 1,
+             paint_gesture: None,
+             held: Default::default(),
+             paint_edit: None,
+@@ -273,6 +279,7 @@
+     }
+     pub fn set_paint_target(&mut self,target:PaintTarget){if self.paint_target!=target{self.paint_target=target;self.invalidate_paint_gesture();}}
+     pub fn set_mask_value(&mut self,value:u8){self.mask_value=value;}
++    pub fn set_eyedropper(&mut self,sample_all:bool,size:u32){self.eyedropper_sample_all=sample_all;self.eyedropper_sample_size=size;}
+     pub fn set_brush_color(&mut self, color: [u8; 4]) { self.brush_color = color; }
+     pub fn set_brush_hardness(&mut self, hardness: f32) { self.brush_hardness = hardness.clamp(0.0, 1.0); }
+ 
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs
+@@ -1490,3 +1490,26 @@
+         assert!((actual[0] - expected[0]).abs() < 1e-9 && (actual[1] - expected[1]).abs() < 1e-9, "{}: {actual:?}", row["name"]);
+     }
+ }
++
++/// 💧️ Sampling all layers reads the composite through zoom and pan, skips transparency and leaves the layer sample alone.
++#[test]
++fn eyedropper_samples_the_composite_of_all_layers() {
++    let mut host = RasterHost::new();
++    host.set_size(100, 100, 1.0);
++    let transform = serde_json::json!({"x":0,"y":0,"a":1,"b":0,"c":0,"d":1});
++    host.sync_document_json(&serde_json::json!({"schema":"raster.document","layers":[{"kind":"pixel","id":"under","imageKey":"under","width":8,"height":8,"transform":transform},{"kind":"pixel","id":"over","imageKey":"over","width":8,"height":8,"transform":transform}]}).to_string()).unwrap();
++    let mut under = semio_framework_pixels::RasterImage::new(8, 8);
++    under.pixels[(4 * 8 + 4) * 4..(4 * 8 + 4) * 4 + 4].copy_from_slice(&[200, 40, 20, 255]);
++    host.upload_raster_image_key("under", &semio_framework_pixels::encode_png(&under).unwrap()).unwrap();
++    host.upload_raster_image_key("over", &semio_framework_pixels::encode_png(&semio_framework_pixels::RasterImage::new(8, 8)).unwrap()).unwrap();
++    host.sync_interaction(&["over".into()], None);
++    for _ in 0..1000 { if host.advance_composite(1 << 19).unwrap().done { break; } }
++    host.set_camera(4.5, 4.5, 8.0);
++    assert_eq!(host.sample_color_screen(50.0, 50.0), Some([0, 0, 0, 0]));
++    host.set_eyedropper(true, 1);
++    assert_eq!(host.sample_color_screen(50.0, 50.0), Some([200, 40, 20, 255]));
++    assert_eq!(host.sample_color_screen(58.0, 50.0), None);
++    host.set_eyedropper(true, 3);
++    assert_eq!(host.sample_color_screen(50.0, 50.0), Some([200, 40, 20, 28]));
++    assert_eq!(host.sample_color_local(4.5, 4.5), Some([200, 40, 20, 28]));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs
+@@ -81,6 +81,7 @@
+     if let Some(target)=match paint.paint_target.as_str(){"pixels"=>Some(PaintTarget::Pixels),"mask"=>Some(PaintTarget::Mask),_=>None}{
+         if cache.paint_target!=Some(target){host.set_paint_target(target);cache.paint_target=Some(target);changed=true;}
+     }
++    host.set_eyedropper(paint.editing_options.paint_tools.eyedropper_sample_all,paint.editing_options.paint_tools.eyedropper_sample_size);
+     if let Ok(value)=u8::try_from(paint.mask_value){if cache.mask_value!=Some(value){host.set_mask_value(value);cache.mask_value=Some(value);changed=true;}}
+     if cache.selection_json.as_deref() != Some(paint.selection_json.as_str()) || cache.hovered_id.as_deref() != paint.hovered_id.as_deref() {
+         let selected: Vec<String> = serde_json::from_str(&paint.selection_json).unwrap_or_default();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
+@@ -12,13 +12,15 @@
+   readonly tonalRange: TonalRange;
+   readonly shapeKind: "rectangle" | "roundedRectangle" | "ellipse" | "line" | "polygon";
+   readonly shapeSides: number;
++  readonly eyedropperSampleAll: boolean;
++  readonly eyedropperSampleSize: 1 | 3 | 5;
+ };
+ export type Point = readonly [number, number];
+ export type RetouchSource = { readonly layerId: string; readonly point: Point; readonly offset: Point | null };
+ export type ToolRefusal = "locked" | "hidden" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
+ 
+ /** 🎨️ The options a host paints with while the editor publishes none. */
+-export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3 };
++export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3, eyedropperSampleAll: false, eyedropperSampleSize: 1 };
+ 
+ /** 🧰️ The pixel tool each active utility id selects. */
+ export const surfaceTools: ReadonlyMap<string, Tool> = new Map<string, Tool>([
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -8,6 +8,7 @@
+ import { validateExtent, type PixelImage, type PixelPoint, type SelectionMerge } from "@semio-tech/framework/pixels/editing";
+ import { STROKE_POINT_CAP, cursorAnnouncement, keyboardCameraStep, keyboardMarquee, keyboardStampPath, rolloverStroke, stepKeyboardCursor, strokeLimitState, type PixelCursor } from "./⌨️keyboard/🟦️.ts";
+ import { layerPoint, pixelLayers, maskLayers, pixelGestureRevision, restoreSelection, paintSelectionOverlay, type PixelLayer } from "./🟦️.ts";
++import {windowAverage,windowCoverage} from "../../../../../../../../🔨️modules/🔲️pixels/💧️sample/🟦️.ts";
+ import {preparePixelSourceBytes,prepareBlankPixelSource,pixelReadbackView} from "./📥️source/🟦️.ts";
+ import {parsePaint2dAssets} from "../🖼️images/🟦️.ts";
+ import {DEFAULT_PAINT_TOOLS,alignSource,crossPath,guideGeometry,isRetouchTool,isStrokeTool,keyboardStrokePath,retouchFits,simplifiedPath,retouchStrokeArgs,setRetouchSource,sourceCursorPoint,strokePreview,surfaceTools,toolRefusal,usesSource,type PaintTools,type RetouchSource,type Tool,type ToolRefusal} from "./🖌️tools/🟦️.ts";
+@@ -42,6 +43,7 @@
+     noLayer: "Select a pixel layer to edit",
+     locked: "This layer is locked. Unlock it to edit its pixels",
+     hidden: "This layer is hidden. Show it to edit its pixels",
++    transparent: "Nothing is painted here; the foreground colour stays.",
+     stillWorking: "The last change is still being applied. Try again in a moment.",
+     pixelsOnly: "Retouching works on layer pixels, not on the mask",
+     contentLayer: "Painting changes pixels. Choose Turn into pixels first; the text or shape is then no longer editable.",
+@@ -71,6 +73,7 @@
+     noLayer: "Eine Pixelebene zum Bearbeiten auswählen",
+     locked: "Diese Ebene ist gesperrt. Zum Bearbeiten der Pixel entsperren",
+     hidden: "Diese Ebene ist ausgeblendet. Zum Bearbeiten der Pixel einblenden",
++    transparent: "Hier ist nichts gemalt; die Vordergrundfarbe bleibt.",
+     stillWorking: "Die letzte Änderung wird noch angewendet. Gleich erneut versuchen.",
+     pixelsOnly: "Retusche wirkt auf die Ebenenpixel, nicht auf die Maske",
+     contentLayer: "Malen ändert Pixel. Zuerst „In Pixel umwandeln“ wählen; Text oder Form sind danach nicht mehr bearbeitbar.",
+@@ -105,12 +108,13 @@
+   return [parts[0]??0,parts[1]??0,parts[2]??0];
+ }
+ 
+-/** 💧️ Reads the one pixel at `x`, `y` of a layer image without copying the rest of it, or `null` outside the image. */
+-async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,target:"pixels"|"mask",signal:AbortSignal,onProgress:(fraction:number)=>void):Promise<Uint8Array|null> {
++/** 💧️ Reads the window of `size` around the pixel at `x`, `y` of a layer image without copying the rest of it, with that
++ * pixel's place inside the window, or `null` outside the image. */
++async function sampleLayer(layer:PixelLayer,assetsJson:string,x:number,y:number,size:number,target:"pixels"|"mask",signal:AbortSignal,onProgress:(fraction:number)=>void):Promise<(ExactImage&{x:number;y:number})|null> {
+   validateExtent(layer.width,layer.height);
+   if(signal.aborted) throw new DOMException("Cancelled","AbortError");
+   const inside=(width:number,height:number)=>x>=0&&y>=0&&x<width&&y<height;
+-  if(!layer.imageKey) return inside(layer.width,layer.height)?(await prepareBlankPixelSource(1,1,target,{signal,onProgress})).pixels:null;
++  if(!layer.imageKey) return inside(layer.width,layer.height)?{width:1,height:1,x:0,y:0,pixels:(await prepareBlankPixelSource(1,1,target,{signal,onProgress})).pixels}:null;
+   const asset=parsePaint2dAssets(assetsJson)[layer.imageKey];
+   if(!asset?.data) throw new Error("Layer image is unavailable");
+   const bytes=await preparePixelSourceBytes(asset.data,{signal,onProgress});
+@@ -119,15 +123,16 @@
+     if(signal.aborted) throw new DOMException("Cancelled","AbortError");
+     validateExtent(bitmap.width,bitmap.height);
+     if(!inside(bitmap.width,bitmap.height)) return null;
+-    const canvas=document.createElement("canvas");canvas.width=1;canvas.height=1;
++    const reach=Math.floor(size/2),left=Math.max(0,x-reach),top=Math.max(0,y-reach),width=Math.min(bitmap.width,x+reach+1)-left,height=Math.min(bitmap.height,y+reach+1)-top;
++    const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+     const context=canvas.getContext("2d",{willReadFrequently:true});
+     if(!context) throw new Error("Pixel canvas is unavailable");
+-    context.drawImage(bitmap,x,y,1,1,0,0,1,1);
+-    return pixelReadbackView(context.getImageData(0,0,1,1).data);
++    context.drawImage(bitmap,left,top,width,height,0,0,width,height);
++    return {width,height,x:x-left,y:y-top,pixels:pixelReadbackView(context.getImageData(0,0,width,height).data)};
+   } finally { bitmap.close(); }
+ }
+ 
+-export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange,onPreview,composited}:{
++export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,assetExtentsJson,selectionJson,pixelSelectionJson,activeUtility,readUtility,readTool,brushSize,brushOpacity,brushColor,paintTarget:target,maskValue,selectionMerge:merge="replace",brushHardness=1,paintTools=DEFAULT_PAINT_TOOLS,camera,container,dispatch,onWheel,onCameraChange,onPreview,composited,sampleComposite}:{
+   /** 🛌️ Another tool edits the layer: this overlay takes no input but keeps showing what is not in a picture yet. */
+   suspended?:boolean;
+   documentJson:string;assetsJson:string;assetExtentsJson:string;selectionJson:string;pixelSelectionJson?:string;activeUtility:string;readUtility?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;readTool?:()=>Readonly<{value:string|null;generation:number;revision?:number;pending?:boolean}>;brushSize:number;brushOpacity:number;brushColor:string;paintTarget:"pixels"|"mask";maskValue:number;
+@@ -137,6 +142,8 @@
+   onPreview?:(preview:TransformPreview)=>void;
+   /** ⏳️ Whether the composite underneath shows the current document. */
+   composited?:()=>boolean;
++  /** 👁️ The colour the composite underneath shows around a world position. */
++  sampleComposite?:(x:number,y:number,size:number)=>Uint8Array|undefined;
+   dispatch:(action:string,args?:Record<string,unknown>,lifecycle?:ActionDispatchLifecycleV1)=>void|Promise<unknown>;onWheel:(event:WheelEvent<HTMLDivElement>)=>void;
+ }) {
+   const {i18n}=useTranslation();
+@@ -754,12 +761,23 @@
+   const selectAll=()=>{void run(signal=>signal.aborted?Promise.resolve():select("all", [], "replace"));};
+   const clearSelection=()=>{if(!submitted.current){cancel();if(pixelSelectionJson)void select("none");}};
+   const filterImage=(filter:string)=>{if(!active)return;if(active.locked){setHint(text?.locked??"");return;}const layerId=active.id;void run(()=>dispatchEdit("applyFilter",{layerId,filter,press:nextPress()}));};
+-  const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
++  const worldPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
+     const host=container.current,view=camera.current;
+-    if(!host || !view || !active) throw new Error("No active image");
++    if(!host || !view) throw new Error("No active image");
+     const area=box.current??=host.getBoundingClientRect();
+-    return layerPoint(active,view.x+(event.clientX-area.left-area.width/2)/view.zoom,view.y+(event.clientY-area.top-area.height/2)/view.zoom);
++    return [view.x+(event.clientX-area.left-area.width/2)/view.zoom,view.y+(event.clientY-area.top-area.height/2)/view.zoom];
+   };
++  const localPoint=(event:PointerEvent<HTMLDivElement>):PixelPoint=>{
++    if(!active) throw new Error("No active image");
++    return layerPoint(active,...worldPoint(event));
++  };
++  const hexColor=(pixel:Uint8Array|readonly number[])=>"#"+[...pixel.slice(0,3)].map(v=>v.toString(16).padStart(2,"0")).join("");
++  const samplesComposite=tool==="eyedropper"&&target==="pixels"&&paintTools.eyedropperSampleAll;
++  /** 👁️ Takes the colour the composite shows; a transparent place keeps the foreground colour and says so. */
++  const pickComposite=([x,y]:PixelPoint)=>{
++    const pixel=sampleComposite?.(x,y,paintTools.eyedropperSampleSize);
++    if(pixel){setHint("");setColor(hexColor(pixel));}else setHint((composited?.()===false?text?.stillWorking:text?.transparent)??"");
++  };
+   /** 🪣️ A fill names one point, so it is sent behind whatever is still being applied, like a stroke. */
+   const fill=(point:PixelPoint)=>{
+     if(!active) return;
+@@ -771,9 +789,9 @@
+     const x=Math.floor(point[0]),y=Math.floor(point[1]);
+     if(tool==="wand") {if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await select("wand",[point]);return;}
+     if(tool!=="eyedropper") return;
+-    const pixel=await sampleLayer(active,assetsJson,x,y,target,signal,p=>setProgress(p*0.2));
+-    if(!pixel) return;
+-    if(target==="mask")dispatch("setMaskValue",{value:maskCoverage(pixel[0]!,pixel[1]!,pixel[2]!,pixel[3]!)});else setColor("#"+[...pixel.slice(0,3)].map(v=>v.toString(16).padStart(2,"0")).join(""));
++    const size=paintTools.eyedropperSampleSize,found=await sampleLayer(active,assetsJson,x,y,size,target,signal,p=>setProgress(p*0.2));
++    if(!found) return;
++    if(target==="mask")dispatch("setMaskValue",{value:windowCoverage(found.pixels,found.width,found.height,found.x,found.y,size,maskCoverage)!});else setColor(hexColor(windowAverage(found.pixels,found.width,found.height,found.x,found.y,size)!));
+   };
+   const keyboardExtent=active?{width:active.width,height:active.height}:null;
+   const keyboardPaint=(event:KeyboardEvent<HTMLDivElement>):boolean=>{
+@@ -783,6 +801,13 @@
+     if(["+","=","-","0"].includes(event.key)&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}}
+     if(!painting&&view){const next=keyboardCameraStep(view,event.key);if(next){event.preventDefault();moveCamera(next,true);return true;}return false;}
+     if(!active||!keyboardExtent) return false;
++    if(samplesComposite&&event.key==="Enter"){
++      event.preventDefault();event.stopPropagation();
++      const at=cursor??{x:Math.floor(keyboardExtent.width/2),y:Math.floor(keyboardExtent.height/2)},[a,b,c,d,e,f]=active.matrix as [number,number,number,number,number,number];
++      if(!cursor){setCursor(at);setAnnouncement(cursorAnnouncement(locale??"",at,keyboardExtent));}
++      if(!event.repeat)pickComposite([a*(at.x+0.5)+c*(at.y+0.5)+e,b*(at.x+0.5)+d*(at.y+0.5)+f]);
++      return true;
++    }
+     const refused=(at:PixelCursor|null):boolean=>{
+       const reason:ToolRefusal|null=toolRefusal(tool,active,target,retouchSource.current);
+       setHint(reason?text?.[reason]??"":"");
+@@ -861,6 +886,7 @@
+     if(verdict.kind==="pinchBegin") {cancel();gestureGeneration.current=utilityVersion();pan.current=null;return;}
+     if(verdict.kind!=="single") return;
+     if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[event.clientX,event.clientY];return;}
++    if(samplesComposite&&event.button===0){pickComposite(worldPoint(event));return;}
+     setHint(active?"":text?.noLayer??"");
+     if(!active) return;
+     if(!ready) {setHint(active.visible?text?.stillWorking??"":text?.hidden??"");return;}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -302,6 +302,7 @@
+   const showPreview = useTransformPreview(sessionRef, scene.documentSyncJson, documentSyncRef);
+   const showRetouchPreview = useTransformPreview(sessionRef, scene.documentSyncJson, documentSyncRef);
+   const composited = useCallback(() => !sessionRef.current || (JSON.parse(sessionRef.current.renderProgressJson()) as { pending: boolean }).pending === false, []);
++  const sampleComposite = useCallback((x: number, y: number, size: number) => sessionRef.current?.sampleComposite?.(x, y, size), []);
+ 
+   const dispatch = useCallback(
+     (action: string, args?: Record<string, unknown>, lifecycle?: ActionDispatchLifecycleV1) => {
+@@ -913,7 +914,7 @@
+       {!isNavigator && !isViewer ? (
+         <CanvasPickMenu request={pickInteraction.pickMenu} hoveredKey={pickInteraction.menuHoveredKey} onHoverKey={pickInteraction.onMenuHoverKey} onPick={pickInteraction.onMenuPick} onDismiss={pickInteraction.dismissPickMenu} />
+       ) : null}
+-      {!isNavigator && !isViewer && <PixelEditingOverlay suspended={contentTools.has(scene.activeUtility)} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
++      {!isNavigator && !isViewer && <PixelEditingOverlay sampleComposite={sampleComposite} suspended={contentTools.has(scene.activeUtility)} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} activeUtility={scene.activeUtility} readUtility={readUtility} readTool={readTool} brushSize={scene.brushSize} brushOpacity={scene.brushOpacity} brushColor={scene.brushColor} paintTarget={scene.paintTarget} maskValue={scene.maskValue} selectionMerge={scene.selectionMerge} brushHardness={scene.brushHardness} paintTools={scene.editingOptions.paintTools} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onCameraChange={(next,ended)=>{previewCamera(next);if(ended)dispatchCamera();}} onPreview={showRetouchPreview} composited={composited} />}
+       {!isNavigator && !isViewer && <ContentEditingOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} activeUtility={scene.activeUtility} shapeKind={scene.editingOptions.paintTools?.shapeKind ?? "rectangle"} shapeSides={scene.editingOptions.paintTools?.shapeSides ?? 3} textEdit={scene.textEdit} camera={cameraRef} container={containerRef} dispatch={dispatch} />}
+       {!isNavigator && !isViewer && isTransformTool(scene.activeUtility) && <TransformOverlay tool={scene.activeUtility} documentJson={scene.documentSyncJson} assetsJson={scene.assetsJson} assetExtentsJson={paintWitness.assetsJson} selectionJson={scene.selectionJson} pixelSelectionJson={scene.pixelSelectionJson} paintTarget={scene.paintTarget} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} onPreview={showPreview} snap={viewSnap} />}
+       {!isNavigator && !isViewer && <ViewAidsOverlay documentJson={scene.documentSyncJson} assetExtentsJson={paintWitness.assetsJson} aids={scene.editingOptions.viewAids} grabGuides={scene.activeUtility === "selectLayers"} camera={cameraRef} container={containerRef} dispatch={dispatch} onWheel={onWheel} />}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
+@@ -165,6 +165,8 @@
+   renderFrame(): boolean;
+   renderProgressJson(): string;
+   cancelRender(): void;
++  /** 👁️ The displayed composite's colour around a world position, absent where nothing is shown. */
++  sampleComposite?(x: number, y: number, size: number): Uint8Array | undefined;
+   setCamera(x: number, y: number, zoom: number): void;
+   wheelScreen(sx: number, sy: number, deltaY: number): void;
+   pointerDownScreen(sx: number, sy: number, button: number): void;

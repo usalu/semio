@@ -195,6 +195,9 @@ export type PluginWasmHandle = {
    * polled status (`completed` of `total`). */
   readonly loadAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<void>;
   /** 📋️ Copies a complete archive into a detached new document identity, with cancellable progress. */
+  readonly inspectAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<void>;
+  /** 📑️ Streams exact replay frames through a strictly loaded disposable archive and reports covered frame positions. */
+  readonly readAppDocumentReplayCoverage?: (instanceId: number, documentId: string, frames: readonly Uint8Array[], signal: AbortSignal, progress?: (completed: number, total: number | null) => void) => Promise<readonly number[]>;
   readonly copyAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<void>;
   /** 🔀️ Merges a read-back of the document the instance already shows: its events join the instance's log and nothing is
    * replaced; answers what was taken and what the instance is ahead by, or the code of an archive it cannot merge. */

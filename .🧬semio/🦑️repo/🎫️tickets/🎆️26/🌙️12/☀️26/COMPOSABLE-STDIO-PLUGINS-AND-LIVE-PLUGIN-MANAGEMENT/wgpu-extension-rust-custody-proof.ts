@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import Parser from "web-tree-sitter";
+const root = new URL("../../../../../../../", import.meta.url);
+const renderer = new URL("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/", root);
+const bridge = await readFile(new URL("🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧰️document-render-plugin-install-and-native-loading/🦀️.rs", renderer), "utf8");
+const shell = await readFile(new URL("🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🧲️plugins/📨️command-dispatch/🦀️.rs", renderer), "utf8");
+await Parser.init();
+const parser = new Parser();
+parser.setLanguage(await Parser.Language.load(fileURLToPath(new URL("node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm", root))));
+const actions = await readFile(new URL("🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs", renderer), "utf8");
+for (const source of [bridge, shell, actions]) assert.equal(parser.parse(source)?.rootNode.hasError(), false);
+function inOrder(source: string, ...fragments: string[]) {
+  let offset = 0;
+  for (const fragment of fragments) {
+    const found = source.indexOf(fragment, offset);
+    assert(found >= offset, "missing or out of order: " + fragment);
+    offset = found + fragment.length;
+  }
+}
+const extension = bridge.slice(bridge.indexOf("pub async fn install_js_extension"), bridge.indexOf("pub async fn retire_js_extension"));
+inOrder(extension, 'get_fn(&lease, "cancel")', "ProgramBridgeEntry::from_js", "entry.manifest.plugin_id != extension_id", "validate(&entry)?", 'get_fn(&lease, "commit")', "commit.call0(&lease)", "register_extension_program", "cancel.call0(&lease)");
+inOrder(bridge.slice(bridge.indexOf("pub async fn retire_js_extension")), "JsFuture::from(promise).await", "unregister_extension_program");
+assert.match(shell, /#\[cfg\(target_arch = "wasm32"\)\]\s+pub async fn load_extension_record[^\n]+\n\s*self\.load_browser_store_record\(record, terminology, locale\)\.await/);
+const refresh = shell.slice(shell.indexOf("pub async fn refresh_extension_store"), shell.indexOf("pub fn plugin_install_precondition"));
+inOrder(refresh, "if has_program", "retire_js_extension(&id).await", "failures.push", "continue;", "retire_extension_host(&id)", "self.extensions.retain");
+const roster = shell.slice(shell.indexOf("pub fn parse_extension_store_records"));
+inOrder(roster, "serde_json::from_value", "validate_extension_record(record)?", "duplicate owner");
+inOrder(refresh, '"extension-store-list"', "parse_extension_store_records(&answer)?", "sync_js_extension_records", "if has_program", "entry.record == record", "self.load_browser_store_record(record,");
+const single = shell.slice(shell.indexOf("async fn load_browser_store_record"), shell.indexOf("pub async fn refresh_extension_store"));
+inOrder(single, "validate_extension_record(&record)?", "SHELL_EXTENSION_LEDGER_CAPACITY", "same_browser_identity", "install_js_extension_checked", "resolve_load_order", "}).await", "Err(error)", "if !had_program", "self.project_extension_record(record.clone())?", "self.plugins.retain");
+const begin = shell.slice(shell.indexOf("pub fn begin_browser_store_refresh"), shell.indexOf("pub fn poll_browser_store_refresh"));
+inOrder(begin, "ShellDetached::spawn_waking", "read_js_extension_store_groups", "parse_browser_store_groups", "sync_browser_extension_authority", "prepare_js_store_delta", "read_js_extension_store_groups", "parse_browser_store_groups", "sync_browser_extension_authority");
+const automatic = shell.slice(shell.indexOf("pub fn poll_browser_store_refresh"), shell.indexOf("async fn refresh_extension_store_inner"));
+inOrder(automatic, "answer.take()", "same_browser_identity", "partition_plugin_reload", "resolve_load_order", "commit_store_delta", "unregister_extension_program", "project_extension_record", "register_extension_program");
+const uninstall = actions.slice(actions.indexOf("pub async fn uninstall_extension"), actions.indexOf("pub fn apply_shell_uri"));
+inOrder(uninstall, "retire_js_extension(extension_id).await?", "self.plugins.plugins.retain", "self.plugins.extensions[index].program = None", "extension-store-uninstall", "answer.get(\"extensionId\")", "if let Err(error) = removed", "load_extension_record(record,", "self.plugins.extensions.remove(index)");
+console.log("Rust extension bridge and shell syntax, publication order, error recovery and retirement checks passed");
+const shellRoot = new URL("🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/", renderer);
+const boot = await readFile(new URL("🚰️frame-pumps/🥾️boot/🦀️.rs", shellRoot), "utf8");
+assert.equal(parser.parse(boot)?.rootNode.hasError(), false);
+inOrder(boot, "browser_extension_store_configured()", "self.plugins.refresh_extension_store(");
+const wgpu = new URL("🎯️targets/🧊️wgpu/", renderer);
+const lifecycle = await readFile(new URL("🪝️window-actions/🖱️pointer-input/🦀️.rs", shellRoot), "utf8");
+const deferred = await readFile(new URL("🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs", shellRoot), "utf8");
+const wasmRenderer = await readFile(new URL("🧊️renderer/🦀️.rs", wgpu), "utf8");
+const transport = await readFile(new URL("🚚️browser-frame-transport/🟦️.ts", wgpu), "utf8");
+const receive = await readFile(new URL("🎞️frame-worker/📨️receive/🟦️.ts", wgpu), "utf8");
+for (const source of [lifecycle, deferred, wasmRenderer]) assert.equal(parser.parse(source)?.rootNode.hasError(), false);
+inOrder(transport, "noteHostExtensionStoreChanged()", 'kind: "host-extension-store-changed", lifecycle: this.lifecycle');
+inOrder(receive, "if (message.lifecycle !== lifecycle)", 'message.kind === "host-extension-store-changed"', "bindings?.semioWgpuHostExtensionStoreChanged?.()", "frameTurns?.requestRuntimeWake()");
+inOrder(wasmRenderer, "js_name = semioWgpuHostExtensionStoreChanged", "shell::note_host_extension_store_change()");
+inOrder(lifecycle, "pub fn note_host_extension_store_change()", "extension_store_changed = true", "pub fn take_host_extension_store_change()", "std::mem::take");
+inOrder(deferred, "take_host_extension_store_change()", "poll_browser_store_refresh(", "sync_dock_tabs()", "push_contributions().await");
+console.log("The mount lifecycle wake reads the Store before projecting changes to the shell");

@@ -576,10 +576,13 @@ export function worldVorticesWithGumballPreview(
 ): readonly WorldVortexRecord[] {
   if (!preview || preview.instanceIds.length === 0) return vortices;
   const selected = new Set(preview.instanceIds);
+  const markerPivots = worldMarkerPivotsV1(vortices, selected);
   return vortices.map((vortex) => {
     const objectId = vortex.objectId ?? vortex.fullId.split(":")[0];
-    const owner = objectId ? owners.get(objectId) : undefined;
-    if (!objectId || !owner || !selected.has(objectId)) return vortex;
+    const marked = vortex.interactionId !== undefined && selected.has(vortex.interactionId);
+    const pivot = marked ? markerPivots.get(objectId ?? "") : undefined;
+    const owner = pivot ? { position: pivot, rotation: [0, 0, 0, 1] as const } : objectId && selected.has(objectId) ? owners.get(objectId) : undefined;
+    if (!owner) return vortex;
     const position = gumballPreviewOwnedWorldPoint(owner, preview.transformMode, preview.before, preview.after, preview.handleKind, vortex.position);
     const direction = vortex.direction
       ? gumballPreviewOwnedWorldDirection(owner, preview.transformMode, preview.before, preview.after, preview.handleKind, vortex.direction)
@@ -588,6 +591,18 @@ export function worldVorticesWithGumballPreview(
       ? vortex
       : { ...vortex, position, direction };
   });
+}
+
+/** 📍️ The centre each object's picked markers turn about: the mean of their positions, as the document turns them. */
+function worldMarkerPivotsV1(vortices: readonly WorldVortexRecord[], selected: ReadonlySet<string>): ReadonlyMap<string, readonly [number, number, number]> {
+  const sums = new Map<string, [number, number, number, number]>();
+  for (const vortex of vortices) {
+    if (vortex.interactionId === undefined || !selected.has(vortex.interactionId)) continue;
+    const key = vortex.objectId ?? vortex.fullId.split(":")[0] ?? "";
+    const sum = sums.get(key) ?? [0, 0, 0, 0];
+    sums.set(key, [sum[0] + vortex.position[0], sum[1] + vortex.position[1], sum[2] + vortex.position[2], sum[3] + 1]);
+  }
+  return new Map([...sums].map(([key, [x, y, z, count]]) => [key, [x / count, y / count, z / count] as const]));
 }
 
 /** 🌀 Maps committed attraction endpoints through an active gumball preview when they touch a transformed instance's vortices,

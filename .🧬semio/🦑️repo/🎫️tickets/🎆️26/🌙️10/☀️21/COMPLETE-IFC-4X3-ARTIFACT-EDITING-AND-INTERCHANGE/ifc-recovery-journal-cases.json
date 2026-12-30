@@ -1,0 +1,66 @@
+[
+  {
+    "action": "first",
+    "expected": null,
+    "batchId": "a",
+    "commands": [
+      "set A"
+    ],
+    "result": "commit",
+    "head": 1
+  },
+  {
+    "action": "append",
+    "expected": 1,
+    "batchId": "b",
+    "commands": [
+      "undo",
+      "redo"
+    ],
+    "result": "commit",
+    "head": 3
+  },
+  {
+    "action": "append",
+    "expected": 1,
+    "batchId": "c",
+    "commands": [
+      "set stale"
+    ],
+    "result": "conflict",
+    "head": 3
+  },
+  {
+    "action": "append",
+    "expected": 3,
+    "batchId": "b",
+    "commands": [
+      "undo",
+      "redo"
+    ],
+    "result": "duplicate",
+    "head": 3
+  },
+  {
+    "action": "discard",
+    "expected": 2,
+    "result": "conflict",
+    "head": 3
+  },
+  {
+    "action": "discard",
+    "expected": 3,
+    "result": "commit",
+    "head": null
+  },
+  {
+    "action": "first",
+    "expected": null,
+    "batchId": "d",
+    "commands": [
+      "resurrect"
+    ],
+    "result": "retired",
+    "head": null
+  }
+]

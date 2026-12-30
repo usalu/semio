@@ -1,0 +1,9 @@
+# Transform selection preview cancellation
+
+A moved selection's `lift` first walks selected spans with periodic yields, but then previously multiplied the alpha of every pixel in the selection's bounding rectangle in one uninterrupted loop. A large rectangle could therefore keep the interface busy and ignore cancellation for that whole pass, even after the first scan had become cancellable. This was source-proven; no browser timing was measured.
+
+Live `✍️editing/🔄️transform/🫙️preview-resources/🟦️.ts` now owns that exact alpha recurrence in `applyLiftCoverageV1`. It processes at most 262,144 pixels per turn, yields between turns, and checks the existing abort signal before each turn and on completion. `🔄️transform/🟦️.tsx` awaits it and returns null on cancellation, so the existing `finally` releases both temporary canvases and the existing resource owner closes its decoded bitmap. RGB bytes and rounding are unchanged. Canvas readback and PNG encoding are separate operations and are not made incremental by this change.
+
+The neutral `🧪️tests/preview-coverage.json` plus focused `preview-coverage.test.ts` exercise mixed alpha/coverage, adversarial two-pixel turn boundaries, cancellation before and between turns, untouched remainder, and invalid input; SQLite independently checks the exact nonnegative rounding result. The test was red before the helper (20261228T140956022Z-6730-rxk165) and passed 3 tests / 16 assertions (20261228T141042026Z-8889-vc45i1). The existing resource disposal suite passed 5 tests / 21 assertions (20261228T141025490Z-8166-oxcvbo). No mounted browser proof, B/Pages edits, download or production build was performed.
+
+The focused coverage loop and preview-owner call were mirrored into the frozen successor. All three coverage cases and 16 assertions passed there (20261228T141352333Z-27559-ghbmvj), and the five existing mounted Free Transform cases passed (20261228T141651178Z-50316-blifpa).

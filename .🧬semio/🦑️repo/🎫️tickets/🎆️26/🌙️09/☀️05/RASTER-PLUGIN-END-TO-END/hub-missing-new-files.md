@@ -1,0 +1,130 @@
+# New files of g1-m18 that the hub does not hold (28 December 01:25)
+
+Asked by the read route for 1413 files created here since 27 December 05:00: 111 are absent on `g1-server`, 7 differ. None was sent by any other route.
+
+## Imported, mounted or listed by a file that is not itself missing (10)
+
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🧫️fixtures/🔣️layer-kinds.json`
+  - used by `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/📏️capacity/🦀️.rs`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🧫️fixtures/🔣️.json`
+  - used by `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪫️load-grant-sweep/🦀️.rs`
+- `🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🐘️cumulative/🟦️.ts`
+  - used by `🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📜️script.ts`
+- `🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧬️schema/🔣️.json`
+  - used by `🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🟦️.ts`
+  - used by `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🧹️release.ts`
+  - used by `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/📐️fit-extent.json`
+  - used by `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.tsx`
+  - used by `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️emission-across-document-edit.json`
+  - used by `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🥊️strikes/🦀️.rs`
+  - used by `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs`
+
+## The other missing files
+
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/fit.test.ts`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/full.test.ts`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/grants.test.ts`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/header-extent.test.ts`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-canvas/🧪️tests/🟦️.ts`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-canvas/🧬️schema/🔣️.json`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🐍️.py`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🟦️.ts`
+- `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌅️sunset/🧪️tests/🧩️example/🟦️.ts`
+- `🌎️hub/🧩️compositions/🖨️raster/🧪️tests/🚫️unused-members/🔣️.json`
+- `🌎️hub/🧩️compositions/🖨️raster/🧪️tests/🚫️unused-members/🟦️.test.ts`
+- `🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/screens.test.ts`
+- `🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🖥️screens.json`
+- `🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🧪️tests/⛽️step-work.json`
+- `🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/🏗️initialization/🧪️tests/every-field-born.json`
+- `🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/🏗️initialization/🧪️tests/every-field-born.test.ts`
+- `🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/⚰️terminal-first-turn/terminal.test.ts`
+- `🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.test.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/🌫️gaussian/🟦️.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/🌫️gaussian/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/🎛️adjust/🧊️cube/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/💧️sample/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🔨️modules/🔲️pixels/🧼️decontaminate/🟦️.ts`
+- `🧰️framework/🔨️modules/🔲️pixels/🧼️decontaminate/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts`
+- `🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/package.json`
+- `🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🔨️modules/🛠️tool-machine/🫧️scrub/🧪️tests/reserved-arguments.test.ts`
+- `🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🧪️tests/🧹️release/🟦️.ts`
+- `🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🧫️fixtures/release-after-stall.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️raster-keyboard-journey/🟦️.tsx`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/⌨️raster-keyboard-journey/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🚦️import-landing/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🚦️import-landing/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🛬️import-outcome/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🛬️import-outcome/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🧪️tests/🧹️release/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🧪️tests/🧹️release/🧫️fixtures/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🧪️tests/🫙️empty-start/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🧪️tests/🫙️empty-start/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖱️marquee/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖱️marquee/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧫️fixtures/🪧️no-layer/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🪧️no-layer/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🧪️tests/🎯️inspector-target/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🧪️tests/🎯️inspector-target/🧫️fixtures/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🚚️import/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧪️tests/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧫️fixtures/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🧪️tests/🙋️question/🟦️.tsx`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🧪️tests/🙋️question/🧫️fixtures/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🧪️tests/🚧️supersede/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🧪️tests/🚫️unreadable-document/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🧪️tests/🚫️unreadable-document/🧫️fixtures/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/📏️core-bounds/🧪️tests/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/📏️core-bounds/🧪️tests/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🟦️.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🔣️.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🟨️.js`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/📇️live-catalog/🧪️tests/received-cut.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/📇️live-catalog/🧪️tests/received-cut.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🥊️strikes/🧪️tests/🦀️.rs`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/📋️project.json`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧪️tests/🛟️recovery-routes/🟦️.test.ts`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🧪️tests/🛟️recovery-routes/🧫️fixtures/🔣️.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/jsx-loader.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/jsx-loader.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🧪️tests/🚫️release-refusal/🔣️.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🚪️launch/🧪️tests/🚫️release-refusal/🟦️.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🚦️preflight/🧪️tests/module-paths.json`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🚦️preflight/🧪️tests/module-paths.test.ts`
+- `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🧠️module-meta/jsx-loader.json`

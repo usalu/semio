@@ -1,0 +1,89 @@
+  const existingCuts: {
+    x: number;
+    y: number;
+    length: number;
+    width: number;
+  }[] = [];
+  const owned = (child: IfcEntity, owner: IfcEntity) => {
+    if (expected.has(child.id)) throw Error("slab-cut.shared");
+    expected.set(child.id, owner.id);
+  };
+  for (const relation of hostVoids) {
+    yield;
+    if (existingCuts.length >= 255) throw Error("slab-cut.limit");
+    const opening = get(idOf(field(relation, "RelatedOpeningElement")), "IFCOPENINGELEMENT");
+    const kind = field(opening, "PredefinedType");
+    if (kind?.kind !== "enum" || kind.value !== "OPENING") throw Error("slab-cut.void");
+    const cutPlacement = get(idOf(field(opening, "ObjectPlacement")), "IFCLOCALPLACEMENT");
+    if (idOf(field(cutPlacement, "PlacementRelTo")) !== placement.id) throw Error("slab-cut.placement");
+    const cutAxis = get(idOf(field(cutPlacement, "RelativePlacement")), "IFCAXIS2PLACEMENT3D");
+    if (field(cutAxis, "Axis")?.kind !== "unset"
+      || field(cutAxis, "RefDirection")?.kind !== "unset") throw Error("slab-cut.alignment");
+    const point = get(idOf(field(cutAxis, "Location")), "IFCCARTESIANPOINT"),
+      coordinates = field(point, "Coordinates");
+    if (coordinates?.kind !== "aggregate" || coordinates.value.length !== 3) throw Error("slab-cut.placement");
+    const [x, y, z] = coordinates.value.map(value => ifcNumber(value));
+    if (x === undefined
+      || y === undefined
+      || z === undefined
+      || ![x, y, z].every(Number.isFinite)) throw Error("slab-cut.dimension");
+    const cutShape = get(idOf(field(opening, "Representation")), "IFCPRODUCTDEFINITIONSHAPE"),
+      cutReps = field(cutShape, "Representations");
+    if (cutReps?.kind !== "aggregate" || cutReps.value.length !== 1) throw Error("slab-cut.shape");
+    const cutBody = get(idOf(cutReps.value[0]), "IFCSHAPEREPRESENTATION"),
+      cutItems = field(cutBody, "Items"),
+      cutIdentifier = field(cutBody, "RepresentationIdentifier"),
+      cutBodyType = field(cutBody, "RepresentationType");
+    if (idOf(field(cutBody, "ContextOfItems")) !== context.id
+      || cutIdentifier?.kind !== "string"
+      || cutIdentifier.value !== "Body"
+      || cutBodyType?.kind !== "string"
+      || cutBodyType.value !== "SweptSolid"
+      || cutItems?.kind !== "aggregate"
+      || cutItems.value.length !== 1) throw Error("slab-cut.body");
+    const cutSolid = get(idOf(cutItems.value[0]), "IFCEXTRUDEDAREASOLID"),
+      cutProfile = get(idOf(field(cutSolid, "SweptArea")), "IFCRECTANGLEPROFILEDEF"),
+      profileKind = field(cutProfile, "ProfileType");
+    if (profileKind?.kind !== "enum"
+      || profileKind.value !== "AREA"
+      || !identity(field(cutProfile, "Position"), 2)
+      || field(cutSolid, "Position")?.kind !== "unset"
+      || !vector(field(cutSolid, "ExtrudedDirection"), "IFCDIRECTION", "DirectionRatios", [0, 0, 1])) throw Error("slab-cut.alignment");
+    const profileAxis = get(idOf(field(cutProfile, "Position")), "IFCAXIS2PLACEMENT2D"),
+      profilePoint = get(idOf(field(profileAxis, "Location")), "IFCCARTESIANPOINT"),
+      direction = get(idOf(field(cutSolid, "ExtrudedDirection")), "IFCDIRECTION");
+    if (field(profileAxis, "RefDirection")?.kind !== "unset") throw Error("slab-cut.alignment");
+    const cutLength = ifcNumber(field(cutProfile, "XDim")),
+      cutWidth = ifcNumber(field(cutProfile, "YDim")),
+      cutDepth = ifcNumber(field(cutSolid, "Depth"));
+    if (![cutLength, cutWidth, cutDepth, z + cutDepth].every(Number.isFinite)
+      || cutLength <= 0
+      || cutWidth <= 0
+      || cutDepth <= 0
+      || !(z < 0 && z + cutDepth > d)) throw Error("slab-cut.dimension");
+    const margin = 16 * Number.EPSILON * Math.max(1, Math.abs(x), Math.abs(y), l, w, cutLength, cutWidth);
+    if (!(x - cutLength / 2 > -l / 2 + margin
+      && x + cutLength / 2 < l / 2 - margin
+      && y - cutWidth / 2 > -w / 2 + margin
+      && y + cutWidth / 2 < w / 2 - margin)) throw Error("slab-cut.outside");
+    for (const prior of existingCuts) {
+      yield;
+      const separation = 16 * Number.EPSILON * Math.max(1, Math.abs(x), Math.abs(y), Math.abs(prior.x), Math.abs(prior.y), cutLength, cutWidth, prior.length, prior.width);
+      if (!(x + cutLength / 2 + separation < prior.x - prior.length / 2
+      || prior.x + prior.length / 2 + separation < x - cutLength / 2
+      || y + cutWidth / 2 + separation < prior.y - prior.width / 2
+      || prior.y + prior.width / 2 + separation < y - cutWidth / 2)) throw Error("slab-cut.overlap");
+    }
+    existingCuts.push({
+      x,
+      y,
+      length: cutLength,
+      width: cutWidth
+    });
+    const ownedChain: [IfcEntity, IfcEntity][] = [
+      [opening, relation], [cutPlacement, opening], [cutAxis, cutPlacement], [point, cutAxis],
+      [cutShape, opening], [cutBody, cutShape], [cutSolid, cutBody], [cutProfile, cutSolid],
+      [profileAxis, cutProfile], [profilePoint, profileAxis], [direction, cutSolid]
+    ];
+    for (const [child, owner] of ownedChain) owned(child, owner);
+  }

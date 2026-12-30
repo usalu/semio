@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC material source vectors",
+  "type": "object",
+  "required": ["wall", "column"],
+  "properties": {
+    "wall": {
+      "type": "object",
+      "required": ["fixture", "product", "relations", "sets", "members", "thicknesses", "unit"],
+      "properties": {
+        "fixture": { "type": "string" }, "product": { "type": "string" },
+        "relations": { "$ref": "#/$defs/identifiers" }, "sets": { "$ref": "#/$defs/identifiers" },
+        "members": { "$ref": "#/$defs/identifiers" }, "thicknesses": { "$ref": "#/$defs/identifiers" }, "unit": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "column": {
+      "type": "object",
+      "required": ["fixture", "product", "relations", "set", "member", "material", "profile", "cardinalPoint"],
+      "properties": {
+        "fixture": { "type": "string" }, "product": { "type": "string" }, "relations": { "$ref": "#/$defs/identifiers" },
+        "set": { "type": "string" }, "member": { "type": "string" }, "material": { "type": "string" },
+        "profile": { "type": "string" }, "cardinalPoint": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": { "identifiers": { "type": "array", "items": { "type": "string" } } },
+  "additionalProperties": false
+}

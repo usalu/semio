@@ -1,0 +1,8 @@
+[
+  {"name":"scheduled inside limits","manager":"scheduled","outdoor_c":10,"requested_c":24,"low_c":13,"high_c":35,"expected_c":24},
+  {"name":"scheduled below minimum","manager":"scheduled","outdoor_c":10,"requested_c":4,"low_c":13,"high_c":35,"expected_c":13},
+  {"name":"scheduled above maximum","manager":"scheduled","outdoor_c":10,"requested_c":47,"low_c":13,"high_c":35,"expected_c":35},
+  {"name":"reset below minimum","manager":"reset","outdoor_c":-10,"low_outdoor_c":-10,"high_outdoor_c":20,"low_reset_c":8,"high_reset_c":30,"low_c":13,"high_c":35,"expected_c":13},
+  {"name":"reset above maximum","manager":"reset","outdoor_c":20,"low_outdoor_c":-10,"high_outdoor_c":20,"low_reset_c":20,"high_reset_c":45,"low_c":13,"high_c":35,"expected_c":35},
+  {"name":"reset interpolates inside limits","manager":"reset","outdoor_c":5,"low_outdoor_c":-10,"high_outdoor_c":20,"low_reset_c":10,"high_reset_c":40,"low_c":13,"high_c":35,"expected_c":25}
+]

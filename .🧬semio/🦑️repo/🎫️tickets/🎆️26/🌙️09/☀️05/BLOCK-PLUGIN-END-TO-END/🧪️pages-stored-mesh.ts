@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { chromium, type Locator, type Page } from "playwright";
 import { Mesh } from "three";
 import { blake3 } from "@noble/hashes/blake3.js";
 import { unzipSync, zipSync } from "fflate";
 import { block3dSnapshotFromJsonText, block3dSnapshotToJsonText } from "../../../../../../../✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { decodePortableDocumentArchive } from "../../../../../../../🧰️framework/🔨️modules/🗃️portable-document-archive/🟦️.ts";
+import { openPortableArchiveBlobV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts";
+import { BYTE_CONTENT_TREE } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
+import { byteLink, parseByteFileUrl, readByteFile } from "../../../../../../../🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import fixture from "./🔣️stored-mesh-release.json" with { type: "json" };
 
 const vertexCount = fixture.columns * fixture.rows * 3;
@@ -198,7 +200,19 @@ async function storedMesh(page: Page, world: Locator, expected?: string): Promis
     });
     if (retained.length !== 1) return false;
     return instances.filter(instance => instance.meshId === retained[0].id).length === 1 && retained[0];
-  }, { surface, expected, minimumBytes: fixture.minimumBytes }, { timeout: 45_000 });
+  }, { surface, expected, minimumBytes: fixture.minimumBytes }, { timeout: 45_000 }).catch(async error => {
+    const evidence = await page.evaluate(surface => ({
+      url: location.href,
+      worlds: Array.from(document.querySelectorAll(`[data-surface-id="${surface}"][data-meshes-json]`)).map(node => ({
+        meshes: JSON.parse(node.getAttribute("data-meshes-json") ?? "[]").map((row: { id: string; url: string }) => ({ id: row.id, url: row.url.slice(0, 100) })),
+        instances: JSON.parse(node.getAttribute("data-instances-json") ?? "[]").map((row: { id: string; meshId: string }) => ({ id: row.id, meshId: row.meshId })),
+      })),
+      notices: Array.from(document.querySelectorAll('[data-semio-transient-notice], [role="alert"]')).map(node => node.textContent?.trim().slice(0, 350)),
+      visibleText: document.body.innerText.slice(0, 1000),
+    }), surface);
+    console.error(JSON.stringify({ expected, ...evidence }));
+    throw error;
+  });
   const mesh = await handle.jsonValue();
   assert.ok(mesh);
   const diagnostics = world.locator('[data-slot="world-mesh-failed"]');
@@ -207,6 +221,36 @@ async function storedMesh(page: Page, world: Locator, expected?: string): Promis
   assert.equal(await diagnostics.getAttribute("data-failed-meshes"), "0");
   assert.ok(await world.locator("canvas").first().isVisible());
   return mesh;
+}
+
+async function savedDocument(page: Page, hashes: string[]): Promise<string> {
+  const end = Date.now() + 20_000;
+  let observed: { id: string | null; recorded: boolean } | undefined;
+  while (Date.now() < end) {
+    observed = await page.evaluate(async expected => {
+      const id = localStorage.getItem("semio-local-documents:last");
+      if (!id) return { id, recorded: false };
+      const request = <T>(task: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+        task.onsuccess = () => resolve(task.result);
+        task.onerror = () => reject(task.error);
+      });
+      const db = await request(indexedDB.open("semio-local-documents"));
+      try {
+        if (!db.objectStoreNames.contains("references")) return { id, recorded: false };
+        const records = db.transaction(["heads", "references"]);
+        const [head, refs] = await Promise.all([
+          request(records.objectStore("heads").get([id])),
+          request(records.objectStore("references").get([id])),
+        ]);
+        return { id, recorded: head !== undefined && Array.isArray(refs) && expected.every(hash => refs.includes(hash)) };
+      } finally {
+        db.close();
+      }
+    }, hashes);
+    if (observed.id !== null && observed.recorded) return observed.id;
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error(`The active browser document never recorded the complete imported mesh: ${JSON.stringify(observed)}`);
 }
 
 async function download(page: Page, world: Locator, label: string, verb: string): Promise<FilePick> {
@@ -222,16 +266,38 @@ async function download(page: Page, world: Locator, label: string, verb: string)
   return { name, mimeType: name.endsWith(".zip") ? "application/zip" : "application/octet-stream", buffer: await readFile(path) };
 }
 
-async function consumeCatalog(page: Page, origin: URL, route: BlockRoute, file: FilePick, reference: string) {
+async function verifyMeshArchive(bytes: Buffer, url: string, original: Buffer): Promise<string[]> {
+  const signal = new AbortController().signal;
+  const portable = await openPortableArchiveBlobV1(new Blob([bytes]), { signal });
+  const reference = parseByteFileUrl(url);
+  assert.ok(reference);
+  const root = byteLink(reference);
+  assert.ok(root);
+  const blobs = new Map<string, Uint8Array>();
+  await portable.restore([root], BYTE_CONTENT_TREE, {
+    async put(hash, page) { blobs.set(hash, page); },
+    async get(hash) { return blobs.get(hash); },
+  }, signal);
+  const restored = await readByteFile(reference, async hash => blobs.get(hash), { signal });
+  assert.deepEqual(Buffer.from(restored), original);
+  await inspectGeometry(Uint8Array.from(restored).buffer);
+  return [...blobs.keys()];
+}
+
+async function consumeCatalog(page: Page, reader: Page, model: Buffer, origin: URL, route: BlockRoute, file: FilePick, reference: string, hashes: string[]) {
   const fixtureRoute = fixture.catalog.routes[route];
   const destination = new URL(origin);
   destination.searchParams.set("plugin", fixtureRoute.consumer);
-  assert.ok((await page.goto(destination.href))?.ok());
-  await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
-  await page.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
   const selector = `[data-slot="window"][id="${fixtureRoute.window}"] [data-instances-json]`;
-  const world = page.locator(selector).first();
-  await world.locator("canvas").first().waitFor({ timeout: 45_000 });
+  const mount = async (target: Page) => {
+    assert.ok((await target.goto(destination.href))?.ok());
+    await target.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
+    await target.locator("[data-semio-document-switch]").waitFor({ state: "hidden", timeout: 45_000 });
+    const mounted = target.locator(selector).first();
+    await mounted.locator("canvas").first().waitFor({ timeout: 45_000 });
+    return mounted;
+  };
+  const world = await mount(page);
   const baseline = await world.evaluate(node =>
     JSON.parse(node.getAttribute("data-instances-json") ?? "[]").map((row: { id: string }) => row.id) as string[]);
   assert.ok(baseline.length > 0);
@@ -254,11 +320,39 @@ async function consumeCatalog(page: Page, origin: URL, route: BlockRoute, file: 
     return mesh && instances.find(instance => instance.meshId === mesh.id && !instance.provisional &&
       !baseline.includes(instance.id) && (positions === null || instance.id in positions));
   }, { selector, board, baseline, reference }, { timeout: 45_000 });
-  assert.ok(await placed.jsonValue());
+  const placedId = (await placed.jsonValue()).id;
+  assert.ok(placedId);
   const diagnostics = world.locator('[data-slot="world-mesh-failed"]');
   await diagnostics.waitFor({ state: "attached", timeout: 20_000 });
   await world.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
   assert.equal(await diagnostics.getAttribute("data-failed-meshes"), "0");
+  const saved = await savedDocument(page, hashes);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 45_000 });
+  const waitForPlacement = (target: Page) => target.waitForFunction(({ selector, reference, placedId }) => {
+    const view = document.querySelector(selector);
+    const meshes: { id: string; url: string }[] = JSON.parse(view?.getAttribute("data-meshes-json") ?? "[]");
+    const instances: { id: string; meshId: string; provisional?: boolean }[] = JSON.parse(view?.getAttribute("data-instances-json") ?? "[]");
+    return instances.some(instance => instance.id === placedId && !instance.provisional &&
+      meshes.some(mesh => mesh.id === instance.meshId && mesh.url === reference));
+  }, { selector, reference, placedId }, { timeout: 45_000 });
+  await waitForPlacement(page);
+  assert.equal(await savedDocument(page, hashes), saved);
+  await world.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
+  assert.equal(await diagnostics.getAttribute("data-failed-meshes"), "0");
+
+  const archive = await download(page, world, "Export", "exportArtifactDocument");
+  assert.deepEqual((await verifyMeshArchive(archive.buffer, reference, model)).sort(), hashes.slice().sort());
+  const separateWorld = await mount(reader);
+  assert.equal(await separateWorld.evaluate((node, url) =>
+    JSON.parse(node.getAttribute("data-meshes-json") ?? "[]").some((mesh: MeshProjection) => mesh.url === url), reference), false);
+  await chooseFile(reader, await command(reader, separateWorld, "Import Document", "importArtifactDocument"), { ...archive, mimeType: "application/octet-stream" });
+  await waitForPlacement(reader);
+  await savedDocument(reader, hashes);
+  const reopened = separateWorld.locator('[data-slot="world-mesh-failed"]');
+  await reopened.waitFor({ state: "attached", timeout: 20_000 });
+  await separateWorld.getByRole("progressbar", { name: "Loading meshes" }).waitFor({ state: "hidden", timeout: 30_000 });
+  assert.equal(await reopened.getAttribute("data-failed-meshes"), "0");
 }
 
 const input = modelBytes();
@@ -266,6 +360,8 @@ assert.ok(input.length >= fixture.minimumBytes);
 await inspectGeometry(Uint8Array.from(input).buffer);
 const expected = referenceOf(input);
 if (process.argv[2] === "--fixture-only") {
+  const output = process.argv[3];
+  if (output) await writeFile(output, input);
   for (const route of fixture.routes as BlockRoute[]) await localPuzzleCatalogOracle(route, input);
   console.log(JSON.stringify({ meshBytes: input.length, vertexCount, reference: expected, independentLoader: "three", catalogChecks: ["block3d", "block5d"] }));
   process.exit(0);
@@ -279,6 +375,7 @@ const consumers = process.env.SEMIO_STORED_MESH_PUZZLE3D || process.env.SEMIO_ST
 } : undefined;
 for (const consumer of Object.values(consumers ?? {})) assert.equal(consumer.hostname, "127.0.0.1");
 const browser = await chromium.launch({ channel: process.argv[3] });
+const failures: unknown[] = [];
 try {
   for (const route of fixture.routes as BlockRoute[]) {
     const writer = await browser.newContext({ locale: "en-US", acceptDownloads: true, viewport: { width: 1440, height: 900 } });
@@ -295,13 +392,8 @@ try {
       const mesh = await storedMesh(page, world, expected);
       const completed = await download(page, world, "Export", "exportArtifactDocument");
       const archive = completed.buffer;
-      const portable = await decodePortableDocumentArchive(new Blob([archive]));
-      const attachments = portable.files.filter(file => file.reference === mesh.url);
-      assert.equal(attachments.length, 1);
-      assert.equal(attachments[0].bytes.size, Number(mesh.url.split(":")[2].slice(0, -1)));
-      const restored = await attachments[0]!.bytes.arrayBuffer();
-      assert.deepEqual(Buffer.from(restored), input);
-      await inspectGeometry(restored);
+      console.log(JSON.stringify({ route, archiveName: completed.name, archiveBytes: archive.length, format: archive.subarray(0, 20).toString("hex") }));
+      const hashes = await verifyMeshArchive(archive, mesh.url, input);
 
       await writer.close();
       const reopened = await reader.newPage();
@@ -313,6 +405,9 @@ try {
         name: completed.name, mimeType: "application/octet-stream", buffer: archive,
       });
       assert.deepEqual(await storedMesh(reopened, freshWorld, mesh.url), mesh);
+      console.log(JSON.stringify({ route, archiveReopened: true }));
+      const activeId = await savedDocument(reopened, hashes);
+      console.log(JSON.stringify({ route, archiveSaved: true, activeId }));
       await reopened.reload({ waitUntil: "domcontentloaded" });
       assert.deepEqual(await storedMesh(reopened, freshWorld, mesh.url), mesh);
       let catalogBytes: number | undefined;
@@ -320,17 +415,21 @@ try {
         const catalog = await download(reopened, freshWorld, "Export Puzzle Catalog", "exportPuzzleCatalog");
         checkCatalogArchive(catalog, route, input);
         catalogBytes = catalog.buffer.length;
-        const consumer = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 } });
+        const consumer = await browser.newContext({ locale: "en-US", acceptDownloads: true, viewport: { width: 1440, height: 900 } });
+        const freshConsumer = await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 } });
         try {
           const puzzle = await consumer.newPage();
-          puzzle.on("pageerror", error => errors.push(error.message));
-          await consumeCatalog(puzzle, consumers[route], route, catalog, mesh.url);
+          const restoredPuzzle = await freshConsumer.newPage();
+          for (const browserPage of [puzzle, restoredPuzzle]) browserPage.on("pageerror", error => errors.push(error.message));
+          await consumeCatalog(puzzle, restoredPuzzle, input, consumers[route], route, catalog, mesh.url, hashes);
         } finally {
-          await consumer.close();
+          await Promise.all([consumer.close(), freshConsumer.close()]);
         }
       }
       assert.deepEqual(errors, []);
       console.log(JSON.stringify({ route, points: vertexCount, reference: mesh.url, archiveBytes: archive.length, freshContext: true, reload: true, catalogBytes }));
+    } catch (error) {
+      failures.push(new Error(`${route} stored-mesh journey failed`, { cause: error }));
     } finally {
       await reader.close();
       await writer.close();
@@ -339,3 +438,5 @@ try {
 } finally {
   await browser.close();
 }
+
+if (failures.length) throw new AggregateError(failures, "Stored mesh release verification failed");

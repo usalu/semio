@@ -1,5 +1,8 @@
 //! 🧪️ Native authoring consumes the same independently validated decimal commands and STEP models.
 use super::*;
+use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::{IfcEntity, IfcTypedValue};
+use semio_s_artifact_stdio_ifc_4_mutations::standards::v4::subsets::any::schema::mutations::{insert_entity::InsertEntity, set_entity_arg::SetEntityArg};
+use semio_s_artifact_stdio_ifc4x3_express::metadata;
 fn original(value: &serde_json::Value) -> semio_framework_value::DslValue {
     let parsed = semio_framework_pack_json::parse(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     semio_framework_pack_json::to_dsl_value(&parsed)
@@ -97,7 +100,7 @@ fn borrowed_inverse_preimages_reject_duplicate_slots_and_insert_then_edit() {
                 }
             })
             .collect();
-        assert_eq!(independent_batch(&Reader { snapshot: &source, order: &[0] }, &mutations).is_ok(), case["admitted"].as_bool().unwrap(), "{}", case["name"]);
+        assert_eq!(check_inverse_preimages(&source, &[0], &mutations).is_ok(), case["admitted"].as_bool().unwrap(), "{}", case["name"]);
     }
 }
 
@@ -108,7 +111,7 @@ fn existing_template_definition_sets_are_checked_before_retained_identity_collis
     let case = cases["cases"].as_array().unwrap().iter().find(|case| case["name"] == fixture["sourceCase"]).unwrap();
     let mut source = crate::io::parse_ifc4x3_step(case["expected"].as_str().unwrap()).unwrap();
     let relation = source.entities.iter_mut().find(|entity| entity.name == fixture["relation"].as_str().unwrap()).unwrap();
-    let index = attributes(&relation.name).unwrap().iter().position(|attribute| attribute.name == fixture["field"].as_str().unwrap()).unwrap();
+    let index = metadata::entity(&relation.name).unwrap().all_attributes.iter().position(|attribute| attribute.name == fixture["field"].as_str().unwrap()).unwrap();
     let value = std::mem::take(&mut relation.args[index]);
     relation.args[index] = IfcValue::TypedValue(IfcTypedValue { name: fixture["type"].as_str().unwrap().into(), items: vec![IfcValue::Aggregate(vec![value])] });
     let error = work::test_plan(original(&case["application"]), &source, None).unwrap_err();

@@ -1,0 +1,7 @@
+{
+  "queueBudgetMs": 140,
+  "firstQueueMs": 80,
+  "executionMs": 50,
+  "secondQueueMs": 100,
+  "acceptedExecutionMs": 200
+}

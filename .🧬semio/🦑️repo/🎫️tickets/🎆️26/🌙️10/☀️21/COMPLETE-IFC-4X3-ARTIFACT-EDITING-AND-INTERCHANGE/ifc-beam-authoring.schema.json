@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "length", "width", "height", "x", "y", "accepted"],
+    "properties": {
+      "name": { "type": "string" },
+      "length": { "type": "number" },
+      "width": { "type": "number" },
+      "height": { "type": "number" },
+      "x": { "type": "number" },
+      "y": { "type": "number" },
+      "accepted": { "type": "boolean" }
+    }
+  }
+}

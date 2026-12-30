@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import Ajv2020 from 'ajv/dist/2020.js';
+const base='✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/👁️viewer';
+const fixture=JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/chart-categories.json`, 'utf8'));
+const schema=JSON.parse(readFileSync(`${base}/🎭️modes/👁️view/🪟️windows/🪟️main/chart-categories.schema.json`, 'utf8'));
+const valid=new Ajv2020().compile(schema); assert(valid(fixture));
+for(const v of [{series:[[1]]},{categories:[],series:[[]]},{categories:['a','b'],series:[[1]]},{categories:[''],series:[[1]]},{categories:Array(17).fill('a'),series:[Array(17).fill(1)]},{categories:['a'],series:Array(5).fill([1])},{categories:['a'],series:[[1]],numericCategories:[1,2]},{categories:['a'],series:[[1]],numericCategories:[1e101]}]) assert(!valid(v));
+const circles=JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/chart-line-category-circles.json`, 'utf8'));
+assert(valid(circles));
+assert(!valid({...circles,series:[...circles.series,...circles.series]}));
+assert(!valid({...circles,lineMarker:'square'}));
+console.log('Ajv verified bounded aligned category fixture');

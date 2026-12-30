@@ -41,6 +41,29 @@ test("keeps a replacement when the shell rebinds the same program mid-load", asy
   }
 }, 90_000);
 
+const isolatedly = async <Result>(command: "replaceTwice" | "replaceUnkept" | "saveReplaced"): Promise<Result> => {
+  const isolated = await browser.newContext();
+  try {
+    return await (await tab(isolated)).evaluate((name) => (window as unknown as { harness: Record<string, () => Promise<unknown>> }).harness[name]!(), command) as Result;
+  } finally {
+    await isolated.close();
+  }
+};
+
+test("a replaced drawing hands its byte files on, without asking the program for its whole history", async () => {
+  const { first, second, written } = await isolatedly<{ first: string[]; second: string[]; written: string }>("replaceTwice");
+  expect(first).toEqual([written]);
+  expect(second).toEqual(first);
+}, 90_000);
+
+test("the drawing a replacement left behind is saved with the byte files it names", async () => {
+  expect(await isolatedly<unknown>("saveReplaced")).toEqual({ named: true, carried: true });
+}, 90_000);
+
+test("a replacement that cannot be kept gives its program's content up, so retiring it keeps no copy", async () => {
+  expect(await isolatedly<unknown>("replaceUnkept")).toEqual({ failed: true, abandoned: true });
+}, 90_000);
+
 test("the first visit starts a new drawing, the next loads it before it is shown, a second tab opens it as a viewer", async () => {
   const first = await tab(), visit = await start(first);
   expect([visit.role, visit.calls, visit.view.shown, visit.view.activeId === visit.key]).toEqual(["editor", [["create", "editor"]], false, true]);

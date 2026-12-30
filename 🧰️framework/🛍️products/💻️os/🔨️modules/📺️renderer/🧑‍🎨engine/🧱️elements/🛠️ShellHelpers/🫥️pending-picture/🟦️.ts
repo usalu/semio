@@ -4,6 +4,7 @@
  *
  * @see {@link https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#dom-createimagebitmap createImageBitmap} */
 import { readStatedPictureSizeV1 } from "../📐️picture-limit/📄️header/🟦️.ts";
+import { drawPictureOrientationV1, readWebpOrientationV1 } from "../📷️picture-import/🧭️webp-orientation/🟦️.ts";
 
 /** 🖼️ The longest side of the decoded stand-in; the surface stretches it to the size the picture arrives at. */
 export const PENDING_PICTURE_SIDE_V1 = 1024;
@@ -122,14 +123,47 @@ export function createPendingPicturesV1() {
 
 /** 🎞️ The stand-in of `file` through the browser's own scaled decode, with the size its pixels have as displayed. */
 export async function decodePendingPictureV1(file: Blob, current: () => boolean): Promise<Readonly<{ image: ImageBitmap; width: number; height: number }> | undefined> {
-  if (!current() || typeof createImageBitmap !== "function" || !file.type.startsWith("image/")) return undefined;
+  if (!current() || typeof createImageBitmap !== "function") return undefined;
+  let webp = false;
+  if (file.type === "image/webp" || file.type === "" || file.type === "application/octet-stream") {
+    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    if (!current()) return undefined;
+    webp = head.length >= 12 && head[0] === 82 && head[1] === 73 && head[2] === 70 && head[3] === 70 && head[8] === 87 && head[9] === 69 && head[10] === 66 && head[11] === 80;
+  }
+  if (!webp && !file.type.startsWith("image/")) return undefined;
   const stated = await readStatedPictureSizeV1(file);
   if (!current() || !stated || !stated.width || !stated.height) return undefined;
   const longest = Math.max(stated.width, stated.height), shortest = Math.min(stated.width, stated.height);
   if (longest > shortest * PENDING_PICTURE_SIDE_V1) return undefined;
-  const width = Math.min(shortest, Math.floor(PENDING_PICTURE_SIDE_V1 * shortest / longest));
-  const image = await createImageBitmap(file, { resizeWidth: width, resizeQuality: "medium" });
-  if (!current()) { image.close(); return undefined; }
-  const turned = image.width > image.height !== stated.width > stated.height && image.width !== image.height;
-  return { image, width: turned ? stated.height : stated.width, height: turned ? stated.width : stated.height };
+  if (!webp) {
+    const width = Math.min(shortest, Math.floor(PENDING_PICTURE_SIDE_V1 * shortest / longest));
+    const image = await createImageBitmap(file, { resizeWidth: width, resizeQuality: "medium" });
+    if (!current()) { image.close(); return undefined; }
+    const turned = image.width > image.height !== stated.width > stated.height && image.width !== image.height;
+    return { image, width: turned ? stated.height : stated.width, height: turned ? stated.width : stated.height };
+  }
+  const orientation = await readWebpOrientationV1(file);
+  if (!current()) return undefined;
+  const width = Math.min(stated.width, Math.floor(PENDING_PICTURE_SIDE_V1 * stated.width / longest));
+  const image = await createImageBitmap(file.type === "image/webp" ? file : new Blob([file], { type: "image/webp" }), { resizeWidth: width, resizeQuality: "medium", imageOrientation: "none" });
+  if (!current() || image.width < 1 || image.height < 1 || image.width > PENDING_PICTURE_SIDE_V1 || image.height > PENDING_PICTURE_SIDE_V1) { image.close(); return undefined; }
+  const displayedWidth = orientation >= 5 ? stated.height : stated.width, displayedHeight = orientation >= 5 ? stated.width : stated.height;
+  if (orientation === 1) return { image, width: displayedWidth, height: displayedHeight };
+  let canvas: OffscreenCanvas | HTMLCanvasElement | undefined;
+  try {
+    const canvasWidth = orientation >= 5 ? image.height : image.width, canvasHeight = orientation >= 5 ? image.width : image.height;
+    if (typeof OffscreenCanvas === "function") canvas = new OffscreenCanvas(canvasWidth, canvasHeight);
+    else if (typeof document !== "undefined") { canvas = document.createElement("canvas"); canvas.width = canvasWidth; canvas.height = canvasHeight; }
+    if (!canvas) return undefined;
+    const context = canvas.getContext("2d");
+    if (!context) return undefined;
+    drawPictureOrientationV1(context as OffscreenCanvasRenderingContext2D, image, canvasWidth, canvasHeight, orientation);
+    if (!current()) return undefined;
+    const oriented = "transferToImageBitmap" in canvas ? canvas.transferToImageBitmap() : await createImageBitmap(canvas);
+    if (!current()) { oriented.close(); return undefined; }
+    return { image: oriented, width: displayedWidth, height: displayedHeight };
+  } finally {
+    image.close();
+    if (canvas) { canvas.width = 0; canvas.height = 0; }
+  }
 }

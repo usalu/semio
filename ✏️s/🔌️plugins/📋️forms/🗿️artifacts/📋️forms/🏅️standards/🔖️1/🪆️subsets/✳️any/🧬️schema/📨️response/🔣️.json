@@ -265,11 +265,11 @@
         "size": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 4194304
+          "maximum": 655360
         },
         "content": {
           "type": "array",
-          "maxItems": 4194304,
+          "maxItems": 655360,
           "items": {
             "type": "integer",
             "minimum": 0,

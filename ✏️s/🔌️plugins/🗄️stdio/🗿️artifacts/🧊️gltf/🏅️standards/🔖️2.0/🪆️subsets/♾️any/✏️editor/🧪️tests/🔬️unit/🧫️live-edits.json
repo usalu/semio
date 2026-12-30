@@ -1,0 +1,27 @@
+{
+  "document": {
+    "asset": { "version": "2.0" },
+    "extensionsUsed": ["KHR_lights_punctual"],
+    "extensions": { "KHR_lights_punctual": { "lights": [{ "type": "point" }] } },
+    "accessors": [
+      { "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [0, 0, 0] },
+      { "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [0, 0, 0] }
+    ],
+    "meshes": [{ "primitives": [{ "attributes": { "POSITION": 0 }, "targets": [{ "POSITION": 1 }] }] }],
+    "materials": [{ "name": "M" }],
+    "nodes": [{ "name": "N", "mesh": 0 }],
+    "scenes": [{ "nodes": [0] }],
+    "scene": 0
+  },
+  "presses": [
+    { "name": "base colour", "action": "gltfSetMaterial", "args": { "id": "material-0", "field": "baseColor" }, "tick": "#808080", "commit": "#000000", "refused": "red", "pointer": "/materials/0/pbrMetallicRoughness/baseColorFactor/0", "expected": 0.0 },
+    { "name": "metallic slider", "action": "gltfSetMaterial", "args": { "id": "material-0", "field": "metallic" }, "tick": 0.5, "commit": 0.25, "refused": "much", "pointer": "/materials/0/pbrMetallicRoughness/metallicFactor", "expected": 0.25 },
+    { "name": "new extension slider", "action": "gltfSetMaterial", "args": { "id": "material-0", "field": "clearcoat" }, "tick": 0.5, "commit": 0.75, "refused": "much", "pointer": "/materials/0/extensions/KHR_materials_clearcoat/clearcoatFactor", "expected": 0.75 },
+    { "name": "light colour", "action": "gltfSetProperty", "args": { "id": "light-0", "field": "color" }, "tick": "#808080", "commit": "#000000", "refused": "red", "pointer": "/extensions/KHR_lights_punctual/lights/0/color/0", "expected": 0.0 },
+    { "name": "morph weight slider", "action": "gltfSetProperty", "args": { "id": "node-0", "field": "weight", "row": "0" }, "tick": 0.5, "commit": 0.25, "refused": "much", "pointer": "/nodes/0/weights/0", "expected": 0.25 },
+    { "name": "position", "action": "gltfSetTransform", "args": { "id": "node-0", "field": "translation", "axis": "x" }, "tick": 2, "commit": 3, "refused": "far", "pointer": "/nodes/0/translation/0", "expected": 3.0 }
+  ],
+  "views": [
+    { "name": "exposure slider", "action": "gltfSetViewOption", "args": { "option": "exposure" }, "tick": 2, "commit": 3, "refused": "bright" }
+  ]
+}

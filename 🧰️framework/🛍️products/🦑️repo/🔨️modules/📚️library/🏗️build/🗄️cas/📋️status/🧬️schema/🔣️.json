@@ -11,6 +11,8 @@
   "dependencies": {
     "partition": ["reserveBytes", "reserveDistanceBytes"],
     "reserveBytes": ["partition"],
+    "keepFreeBytes": ["partition", "refusalCapBytes"],
+    "refusalCapBytes": ["keepFreeBytes"],
     "reserveDistanceBytes": ["partition"]
   },
   "properties": {
@@ -18,6 +20,8 @@
     "root": {"type": "string", "minLength": 1},
     "role": {"$ref": "#/definitions/Role"},
     "reserveBytes": {"$ref": "#/definitions/Size"},
+    "keepFreeBytes": {"$ref": "#/definitions/Size"},
+    "refusalCapBytes": {"$ref": "#/definitions/Size"},
     "reserveDistanceBytes": {"type": "integer"},
     "capBytes": {"$ref": "#/definitions/Size"},
     "budgetCapBytes": {"$ref": "#/definitions/Size"},

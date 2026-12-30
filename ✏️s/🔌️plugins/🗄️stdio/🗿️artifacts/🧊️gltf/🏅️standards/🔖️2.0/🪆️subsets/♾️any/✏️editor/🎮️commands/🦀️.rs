@@ -2,20 +2,19 @@
 
 use crate::viewer::gltf::surface::config::{GltfViewConfig, GltfViewConfigMutation};
 use crate::viewer::gltf::surface::math::{self, Matrix};
-use crate::viewer::gltf::surface::view::{self, flattened, folded_of, hidden_of, member, remember, row, subtree};
+use crate::viewer::gltf::surface::view::{self, flattened, member, row};
 use crate::viewer::gltf::surface::gizmo;
 pub use crate::viewer::gltf::surface::view::CommandRow;
 pub use crate::viewer::gltf::surface::view::{number, string, VIEW_COMMANDS};
 use crate::viewer::gltf::surface::{entity_id, entity_index, DOMAIN, GRANULARITY};
 use semio_framework_value::DslValue;
-use semio_plugin::app::TransactionPhase;
 use semio_plugin::{Effect, Fault};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::{self, shown_scene, GltfTransform};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::*;
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations as kinds;
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::GltfMutation;
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::composite::{self, GltfCompositeResult, GltfLight, GltfLightKind, GltfNodeParent, GltfShape};
-use crate::viewer::gltf::surface::faults::refuse;
+use crate::viewer::gltf::surface::faults::{refuse, refuse_with};
 use std::collections::BTreeSet;
 
 #[path = "🧰️records/🦀️.rs"]
@@ -24,6 +23,16 @@ pub mod records;
 pub mod properties;
 #[path = "📥️import/🦀️.rs"]
 pub mod import;
+#[path = "📋️clipboard/🦀️.rs"]
+pub mod clipboard;
+#[path = "🧩️extensions/🦀️.rs"]
+pub mod extensions;
+#[path = "👗️variants/🦀️.rs"]
+pub mod variants;
+pub use extensions::{FieldKind, EXTENSION_FIELDS};
+
+/// ✂️ The command the Source window's Apply sends its change ranges to.
+pub const SPLICE_SOURCE_ID: &str = "gltfSpliceSource";
 
 /// 📇️ Every document command of the editor, in manifest order; the view commands are [`VIEW_COMMANDS`].
 pub const COMMANDS: &[CommandRow] = &[
@@ -57,6 +66,7 @@ pub const COMMANDS: &[CommandRow] = &[
     row("gltfSetProperty", ("Set Property", "Eigenschaft setzen"), ("Sets one field of a texture, sampler, camera, light, animation or the asset.", "Setzt ein Feld von Textur, Sampler, Kamera, Licht, Animation oder Datei."), true),
     CommandRow { id: "gltfCleanUnused", name: ("Remove Unused", "Ungenutztes entfernen"), description: ("Deletes materials, meshes and cameras nothing uses.", "Löscht Materialien, Netze und Kameras, die nirgends verwendet werden."), edits: true, destructive: true, shortcuts: &[] },
     CommandRow { id: "gltfOpenFiles", name: ("Open or Import Files", "Dateien öffnen oder importieren"), description: ("Chooses files to open, to add to the scene or to use as a picture.", "Wählt Dateien zum Öffnen, zum Hinzufügen zur Szene oder als Bild."), edits: false, destructive: false, shortcuts: &[("mod+o", "mode", "open"), ("mod+i", "mode", "add")] },
+    CommandRow { id: SPLICE_SOURCE_ID, name: ("Apply Source Changes", "Quelltextänderungen anwenden"), description: ("Applies the changed ranges of the Source window to the document.", "Wendet die geänderten Bereiche des Quelle-Fensters auf das Dokument an."), edits: true, destructive: true, shortcuts: &[] },
     row("importAbort", ("Cancel Import", "Import abbrechen"), ("Forgets the files of a cancelled pick.", "Verwirft die Dateien einer abgebrochenen Auswahl."), false),
     row("gltfImportFiles", ("Read Files", "Dateien einlesen"), ("Reads the chosen files.", "Liest die gewählten Dateien ein."), true),
     row("gltfExportFile", ("Save File As", "Datei speichern als"), ("Downloads the document as a self-contained .glb or .gltf file.", "Lädt das Dokument als eigenständige .glb- oder .gltf-Datei herunter."), false),
@@ -69,8 +79,6 @@ pub struct Plan {
     pub config: Vec<GltfViewConfigMutation>,
     pub effects: Vec<Effect>,
     pub select: Option<Vec<String>>,
-    /// 🎚️ The drag this plan belongs to and whether it streams, commits or aborts.
-    pub gesture: Option<(String, TransactionPhase)>,
 }
 
 fn transform_mutation(node: usize, transform: GltfTransform) -> GltfMutation {
@@ -215,52 +223,9 @@ fn set_material(document: &GltfDocument, args: &DslValue) -> Result<Vec<GltfMuta
         Some("alphaCutoff") => Ok(vec![kinds::change_material_alpha_cutoff::mutation(kinds::change_material_alpha_cutoff::GltfChangeMaterialAlphaCutoffPayload { material: index, value: unit(args)? })]),
         Some("occlusionStrength") => Ok(vec![kinds::change_material_occlusion_strength::mutation(kinds::change_material_occlusion_strength::GltfChangeMaterialOcclusionStrengthPayload { material: index, value: unit(args)? })]),
         Some("normalScale") => Ok(vec![kinds::change_material_normal_scale::mutation(kinds::change_material_normal_scale::GltfChangeMaterialNormalScalePayload { material: index, value: number(args, "value").ok_or_else(|| refuse("a number is required"))? })]),
-        Some(field) => extension_field(document, index, field, args),
+        Some(field) => extensions::material_field(document, index, field, args),
         _ => Err(refuse("unknown material field")),
     }
-}
-
-/// 🧩️ The material extensions the inspector edits: field, extension, member and kind.
-pub const EXTENSION_FIELDS: &[(&str, &str, &str, FieldKind)] = &[
-    ("clearcoat", "KHR_materials_clearcoat", "clearcoatFactor", FieldKind::Unit),
-    ("clearcoatRoughness", "KHR_materials_clearcoat", "clearcoatRoughnessFactor", FieldKind::Unit),
-    ("transmission", "KHR_materials_transmission", "transmissionFactor", FieldKind::Unit),
-    ("specular", "KHR_materials_specular", "specularFactor", FieldKind::Unit),
-    ("specularColor", "KHR_materials_specular", "specularColorFactor", FieldKind::Color),
-    ("sheenColor", "KHR_materials_sheen", "sheenColorFactor", FieldKind::Color),
-    ("sheenRoughness", "KHR_materials_sheen", "sheenRoughnessFactor", FieldKind::Unit),
-    ("iridescence", "KHR_materials_iridescence", "iridescenceFactor", FieldKind::Unit),
-    ("anisotropy", "KHR_materials_anisotropy", "anisotropyStrength", FieldKind::Unit),
-    ("attenuationColor", "KHR_materials_volume", "attenuationColor", FieldKind::Color),
-    ("ior", "KHR_materials_ior", "ior", FieldKind::Number),
-    ("emissiveStrength", "KHR_materials_emissive_strength", "emissiveStrength", FieldKind::Number),
-];
-
-/// 🎛️ How an extension member is edited.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum FieldKind {
-    Unit,
-    Color,
-    Number,
-}
-
-fn extension_field(document: &GltfDocument, index: usize, field: &str, args: &DslValue) -> Result<Vec<GltfMutation>, Fault> {
-    use kinds::change_material_extensions::{GltfChangeMaterialExtensionsPayload, GltfDataPresence};
-    let (_, extension, name, kind) = EXTENSION_FIELDS.iter().find(|row| row.0 == field).ok_or_else(|| refuse("unknown material field"))?;
-    let value = match kind {
-        FieldKind::Unit => GltfJson::Number(unit(args)?),
-        FieldKind::Color => GltfJson::Array(linear_of_hex(string(args, "value").unwrap_or_default())?.into_iter().map(GltfJson::Number).collect()),
-        FieldKind::Number => GltfJson::Number(number(args, "value").filter(|value| *value >= 0.0 && (field != "ior" || *value == 0.0 || *value >= 1.0)).ok_or_else(|| refuse("the value is out of range"))?),
-    };
-    let current = document.materials[index].extensions.as_ref();
-    let entry = records::with_member(current.and_then(|extensions| records::member(extensions, extension)), name, value);
-    let data = GltfDataPresence::Present { value: records::with_member(current, extension, entry) };
-    let mut mutations = Vec::new();
-    if !document.extensions_used.iter().any(|used| used == extension) {
-        mutations.push(kinds::add_used_extension::mutation(kinds::add_used_extension::GltfDeclareUsedExtensionPayload { extension: extension.to_string(), position: document.extensions_used.len() }));
-    }
-    mutations.push(kinds::change_material_extensions::mutation(GltfChangeMaterialExtensionsPayload { material: index, data }));
-    Ok(mutations)
 }
 
 fn member_bool(args: &DslValue, key: &str) -> Option<bool> {
@@ -295,8 +260,8 @@ pub fn hex_of_linear(color: [f64; 3]) -> String {
     format!("#{red:02x}{green:02x}{blue:02x}")
 }
 
-fn rename(document: &GltfDocument, args: &DslValue) -> Result<Vec<GltfMutation>, Fault> {
-    let id = string(args, "id").ok_or_else(|| refuse("an id is required"))?;
+fn rename(document: &GltfDocument, args: &DslValue, selected: &[String]) -> Result<Vec<GltfMutation>, Fault> {
+    let id = string(args, "id").or_else(|| if let [id] = selected { Some(id.as_str()) } else { None }).ok_or_else(|| refuse("an id is required"))?;
     let value = string(args, "value").map(str::to_string).filter(|value| !value.is_empty());
     if let Some(node) = entity_index(id, "node").filter(|index| *index < document.nodes.len()) {
         let node = u32::try_from(node).map_err(|_| refuse("a node index past u32"))?;
@@ -311,25 +276,54 @@ fn rename(document: &GltfDocument, args: &DslValue) -> Result<Vec<GltfMutation>,
     Err(refuse("this entity cannot be renamed yet"))
 }
 
+/// 🖼️ The bytes and MIME type of an embedded or data-URI image.
+fn image_file(snapshot: &GltfSnapshot, index: usize) -> Option<(Vec<u8>, String)> {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_data_uri;
+    let image = snapshot.document.images.get(index)?;
+    if let Some(view) = image.buffer_view {
+        let view = snapshot.document.buffer_views.get(view)?;
+        let bytes = snapshot.buffers.get(view.buffer)?.get(view.byte_offset..view.byte_offset.checked_add(view.byte_length)?)?;
+        return Some((bytes.to_vec(), image.mime_type.clone().unwrap_or_else(|| "image/png".into())));
+    }
+    let uri = image.uri.as_deref()?;
+    let declared = uri.strip_prefix("data:")?.split([';', ',']).next().filter(|mime| mime.starts_with("image/"));
+    let mime = image.mime_type.as_deref().or(declared)?.to_string();
+    Some((decode_data_uri(uri).ok()?, mime))
+}
+
+/// 💾️ Saves image `index` under its own name with the extension of its type.
+fn export_image(snapshot: &GltfSnapshot, index: usize) -> Result<Effect, Fault> {
+    let (bytes, mime_type) = image_file(snapshot, index).ok_or_else(|| refuse("the picture cannot be read"))?;
+    let extension = match mime_type.as_str() {
+        "image/jpeg" => "jpg",
+        "image/webp" => "webp",
+        "image/ktx2" => "ktx2",
+        "image/png" => "png",
+        _ => "bin",
+    };
+    let name: String = snapshot.document.images[index].name.as_deref().unwrap_or_default().chars().filter(|letter| letter.is_alphanumeric() || matches!(letter, '-' | '_' | ' ' | '.')).take(64).collect();
+    let stem = name.rsplit_once('.').map_or(name.as_str(), |(stem, _)| stem).trim_matches([' ', '.']);
+    let filename = if stem.is_empty() { format!("image-{index}.{extension}") } else { format!("{stem}.{extension}") };
+    Ok(Effect::DownloadMediaExport { filename, mime_type, data: semio_framework_io_base64::base64_standard_encode(&bytes), encoding: Some("base64".into()) })
+}
+
 fn export(snapshot: &GltfSnapshot, args: &DslValue) -> Result<Effect, Fault> {
     use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::{
         io::{data_uri::is_valid_data_uri, export::export_self_contained},
         schema::snapshot::GltfSourceForm,
     };
-    let missing_buffer = snapshot.document.buffers.iter().enumerate().any(|(index, buffer)| {
-        snapshot.buffers.get(index).is_none_or(|bytes| bytes.len() < buffer.byte_length)
-    });
-    let missing_image = snapshot.document.images.iter().any(|image| {
-        image.uri.as_deref().is_some_and(|uri| !is_valid_data_uri(uri))
-    });
-    if missing_buffer || missing_image {
-        return Err(refuse("the document has missing external resources"));
+    let external = |uri: Option<&str>, kind: &str, index: usize| uri.filter(|uri| !uri.starts_with("data:")).map_or_else(|| format!("{kind} {index}"), str::to_string);
+    let buffers = snapshot.document.buffers.iter().enumerate().filter(|(index, buffer)| snapshot.buffers.get(*index).is_none_or(|bytes| bytes.len() < buffer.byte_length)).map(|(index, buffer)| external(buffer.uri.as_deref(), "buffer", index));
+    let images = snapshot.document.images.iter().enumerate().filter(|(_, image)| image.uri.as_deref().is_some_and(|uri| !is_valid_data_uri(uri))).map(|(index, image)| external(image.uri.as_deref(), "image", index));
+    let missing = buffers.chain(images).collect::<Vec<_>>().join(", ");
+    if !missing.is_empty() {
+        return Err(refuse_with("the document has missing external resources", &[("file", &missing, &missing)]));
     }
     let (format, filename, mime_type) = match string(args, "format") {
         Some("gltf") => (GltfSourceForm::Json, "model.gltf", "model/gltf+json"),
         _ => (GltfSourceForm::Glb, "model.glb", "model/gltf-binary"),
     };
-    let bytes = export_self_contained(snapshot, format).map_err(|_| refuse("the file cannot be written"))?;
+    let bytes = export_self_contained(snapshot, format).map_err(|error| refuse_with("the file cannot be written", &[("file", filename, filename), ("reason", &error, &error)]))?;
     let data = semio_framework_io_base64::base64_standard_encode(&bytes);
     Ok(Effect::DownloadMediaExport { filename: filename.into(), mime_type: mime_type.into(), data, encoding: Some("base64".into()) })
 }
@@ -382,34 +376,9 @@ fn camera_angle() -> f64 {
     crate::viewer::gltf::surface::camera::FIELD_OF_VIEW.to_radians()
 }
 
-/// 📌️ Keeps the hidden and folded nodes of this view across a change of the node count, and the sets of the previous count for undo.
-fn carried(config: &GltfViewConfig, before: usize, after: usize, hidden: &[u32], folded: &[u32], document_id: &str) -> Vec<GltfViewConfigMutation> {
-    let mut changes = Vec::new();
-    if before == after {
-        return changes;
-    }
-    if !config.hidden.is_empty() {
-        changes.push(GltfViewConfigMutation::Hidden(remember(&remember(&config.hidden, document_id, before, &hidden_of(config, document_id, before)), document_id, after, hidden)));
-    }
-    if !config.collapsed.is_empty() {
-        changes.push(GltfViewConfigMutation::Collapsed(remember(&remember(&config.collapsed, document_id, before, &folded_of(config, document_id, before)), document_id, after, folded)));
-    }
-    changes
-}
-
-/// 🌱️ Carries the node sets of the view over the nodes a plan adds, unless the plan already set them.
-fn keep_view(mut planned: Plan, document: &GltfDocument, config: &GltfViewConfig, document_id: &str) -> Plan {
-    let grown = planned.mutations.iter().filter(|mutation| matches!(mutation, GltfMutation::CreateNode(_))).count();
-    if grown > 0 {
-        let count = document.nodes.len();
-        planned.config.extend(carried(config, count, count + grown, &hidden_of(config, document_id, count), &folded_of(config, document_id, count), document_id));
-    }
-    planned
-}
-
 /// 📥️ What arrived files do to the document of `instance` and to its view.
 pub fn plan_import(args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, instance: u32, document_id: &str) -> Result<Plan, Fault> {
-    import::receive(args, snapshot, instance, config, document_id).map(|planned| keep_view(planned, &snapshot.document, config, document_id))
+    import::receive(args, snapshot, instance, config, document_id)
 }
 
 /// 🫳️ A dragged outliner row lands inside the target, or beside it at the dropped edge.
@@ -445,18 +414,10 @@ fn drop_node(snapshot: &GltfSnapshot, child: usize, target: &str, position: Opti
     Ok(mutations)
 }
 
-/// 🧠️ Plans `tool` over the open document and view. A drag of one control is ONE undo step: its ticks stream into the transaction of its gesture, the release commits it. View commands apply each tick directly.
+/// 🧠️ Plans `tool` over the open document and view. A press of a continuous control is the framework's: every tick and the release plan the same absolute
+/// mutations, which the host previews provisionally and commits as ONE undo step, so no command opens a transaction of its own.
 pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Result<Plan, Fault> {
-    let args = flattened(args);
-    if VIEW_COMMANDS.iter().any(|command| command.id == tool) {
-        return plan_once(tool, &args, snapshot, config, selected, document_id);
-    }
-    let Some(gesture) = string(&args, "gesture").map(str::to_string) else { return plan_once(tool, &args, snapshot, config, selected, document_id) };
-    if args.get("abort").is_some_and(|reason| !matches!(reason, DslValue::Null)) {
-        return Ok(Plan { gesture: Some((gesture, TransactionPhase::Abort)), ..Plan::default() });
-    }
-    let phase = if member_bool(&args, "commit") == Some(false) { TransactionPhase::Stream } else { TransactionPhase::Commit };
-    plan_once(tool, &args, snapshot, config, selected, document_id).map(|planned| Plan { gesture: Some((gesture, phase)), ..planned })
+    plan_once(tool, &flattened(args), snapshot, config, selected, document_id)
 }
 
 fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Result<Plan, Fault> {
@@ -467,7 +428,7 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
         return planned.map(|config| Plan { config, ..Plan::default() });
     }
     let planned = match tool {
-        "gltfRenameEntity" => mutations(rename(document, args)?),
+        "gltfRenameEntity" => mutations(rename(document, args, selected)?),
         "gltfSetTransform" => mutations(set_transform(document, args)?),
         "translateSelection" => {
             let delta = triple(["dx", "dy", "dz"], 0.0);
@@ -482,21 +443,10 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
             mutations(drag(snapshot, args, selected, |pivot| about(pivot, math::compose([0.0; 3], [0.0, 0.0, 0.0, 1.0], scale)))?)
         }
         "gltfDeleteSelection" => {
-            let chosen = chosen_nodes(document, selected);
-            let deletions = composed(composite::delete_nodes(snapshot, &chosen, false))?;
-            let mut removed = BTreeSet::new();
-            chosen.into_iter().for_each(|root| {
-                subtree(document, root, &mut removed);
-            });
-            let count = document.nodes.len();
-            let shifted = |index: u32| (!removed.contains(&(index as usize))).then(|| index - removed.range(..index as usize).count() as u32);
-            let hidden: Vec<u32> = hidden_of(config, document_id, count).into_iter().filter_map(shifted).collect();
-            let folded: Vec<u32> = folded_of(config, document_id, count).into_iter().filter_map(shifted).collect();
-            let changes = carried(config, count, count - removed.len(), &hidden, &folded, document_id);
-            Plan { mutations: deletions, config: changes, select: Some(Vec::new()), ..Plan::default() }
+            Plan { mutations: composed(composite::delete_nodes(snapshot, &chosen_nodes(document, selected), false))?, select: Some(Vec::new()), ..Plan::default() }
         }
         "gltfDuplicateSelection" => created(snapshot, composed(composite::duplicate_nodes(snapshot, &chosen_nodes(document, selected)))?),
-        "gltfGroupSelection" => created(snapshot, composed(composite::group_nodes(snapshot, &chosen_nodes(document, selected), None))?),
+        "gltfGroupSelection" => created(snapshot, composed(composite::group_nodes(snapshot, &chosen_nodes(document, selected), Some("Group")))?),
         "gltfReparentNode" => {
             let child = string(args, "id").and_then(|id| entity_index(id, "node")).ok_or_else(|| refuse("a node id is required"))?;
             let target = string(args, "targetId").or_else(|| string(args, "target_id")).ok_or_else(|| refuse("a target is required"))?;
@@ -627,11 +577,7 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
         }
         "gltfSetTexture" => {
             let material = string(args, "id").and_then(|id| entity_index(id, "material")).filter(|index| *index < document.materials.len()).ok_or_else(|| refuse("a material id is required"))?;
-            let texture = index_arg(args, "value")?;
-            if texture.is_some_and(|texture| texture >= document.textures.len()) {
-                return Err(refuse("the number names no texture"));
-            }
-            mutations(vec![records::set_texture(document, material, string(args, "slot").unwrap_or_default(), texture)?])
+            mutations(extensions::set_slot(document, material, args)?)
         }
         "gltfSetProperty" => mutations(properties::set_property(snapshot, args)?),
         "gltfOpenFiles" => Plan { effects: vec![import::request(args)], ..Plan::default() },
@@ -642,10 +588,10 @@ fn plan_once(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &Gltf
         }
         "gltfSetMaterial" => mutations(set_material(document, args)?),
         "gltfCleanUnused" => mutations(composed(composite::remove_unused(snapshot))?),
-        "gltfExportFile" => Plan { effects: vec![export(snapshot, args)?], ..Plan::default() },
+        "gltfExportFile" => Plan { effects: vec![match index_arg(args, "image")? { Some(image) => export_image(snapshot, image)?, None => export(snapshot, args)? }], ..Plan::default() },
         _ => return Err(refuse("unknown command")),
     };
-    Ok(keep_view(planned, document, config, document_id))
+    Ok(planned)
 }
 
 /// 🕹️ The selection write a plan asks for.

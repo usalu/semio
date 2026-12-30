@@ -1,0 +1,22 @@
+{
+  "id": "demo",
+  "nodes": 7,
+  "meshes": 7,
+  "primitives": 7,
+  "materials": 7,
+  "textures": 1,
+  "skins": 0,
+  "morphTargets": 0,
+  "animations": [
+    {
+      "name": "Turn",
+      "channels": 1
+    }
+  ],
+  "lights": [],
+  "cameras": [],
+  "extensionsUsed": [
+    "KHR_materials_clearcoat",
+    "KHR_materials_emissive_strength"
+  ]
+}

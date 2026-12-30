@@ -66,7 +66,7 @@ const isEntry = (value: unknown): value is WindowConfigPackEntry => {
   return typeof entry === "object" && entry !== null && typeof entry.window_id === "string" && typeof entry.window_kind_id === "string" && ArrayBuffer.isView(entry.envelope_pack);
 };
 
-/** 📦️ Keeps and restores the packs. `documentOf` names the document an instance shows now; a document without an identity is captured once it gets one. Every failure is silent for the person. */
+/** 📦️ Keeps and restores the packs. `documentOf` names the document an instance shows now; a document without an identity is captured once it gets one, and what the person set in a window before that outlives the restore. Every failure is silent for the person. */
 export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = indexedDbKeptConfigShelfV1(), opening: Pick<typeof documentOpeningV1, "get"> = documentOpeningV1) {
   const held = new Map<string, readonly WindowConfigPackEntry[]>();
   const pending = new WeakMap<KeptConfigProgramV1, Map<number, { next: (() => Promise<void>) | null }>>();
@@ -149,11 +149,13 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
     async restore(program: KeptConfigProgramV1, instanceId: number, document: string): Promise<void> {
       if (shelf === null) return;
       cancel(program, instanceId);
-      unnamed.get(program)?.delete(instanceId);
+      const moved = unnamed.get(program)?.delete(instanceId) === true;
       await quietly(async () => {
         const kept = held.get(document) ?? (await shelf.get(keyOf(document)));
         const entries = Array.isArray(kept) ? kept.filter(isEntry) : [];
+        const own = moved ? await program.readWindowConfigPacks(instanceId) : [];
         for (const entry of entries) {
+          if (own.some((set) => set.window_id === entry.window_id && set.window_kind_id === entry.window_kind_id)) continue;
           try {
             await program.loadWindowConfigPack(instanceId, entry);
           } catch (error) {
@@ -161,6 +163,10 @@ export function createKeptWindowConfigsV1(shelf: KeptConfigShelfV1 | null = inde
           }
         }
         remember(document, entries);
+        if (!moved) return;
+        const present = await program.readWindowConfigPacks(instanceId);
+        const next = await beside(document, present.map((entry) => ({ ...entry, envelope_pack: Uint8Array.from(entry.envelope_pack) as unknown as readonly number[] })), "capture");
+        if (next !== null) await store(document, next);
       });
     },
     async forget(document: string): Promise<void> {

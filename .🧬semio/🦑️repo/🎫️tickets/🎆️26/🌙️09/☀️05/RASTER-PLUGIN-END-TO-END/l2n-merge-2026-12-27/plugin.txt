@@ -1,0 +1,117 @@
+# l2n merge, new agent: plugin, store, value, replication, kernel Rust
+# conflict 16, two-way 6, obsolete 0, clean 87, equivalent 5
+# class<TAB>path<TAB>note; base/result/merged/conflicts copies under ~/.l/l2n/<kind>/<path>
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: paged-batches-64k
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: save-without-text-log-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/🗄️durable-group/🧪️tests/🥧️companion/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: bound-transaction-law
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: receiving-in-hydration-on-l2n, receiving-stall-names-quote-on-l2n, stall-text-type-fix-on-l2n, batched-receiving-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🚶️hydration-step/🏁️retirement-and-finish/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: reopen-after-image-import-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs	5 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: reopen-after-image-import-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/📦️document-archive-commands/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: document-full-guard-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/🎟️typed/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: refused-command-retired-on-l2n, refused-command-followup-on-l2n, intent-waits-for-admission-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: reopen-after-image-import-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget, law-bare-identity-reexport-on-l2
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs	1 overlapping hunk(s); base: reversed 1 named patch(es), equals e44eaeaa8e4; patches: save-without-text-log-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: undo-during-import-on-queued-laws, cancel-refusal-names-authority-on-l2n, cancel-after-rebase-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget, site-host-crossing-on-p6, many-steps-per-visit-on-l2n, worker-close-never-stalls-silently-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs	2 overlapping hunk(s); base: reversed 2 named patch(es), equals e44eaeaa8e4; patches: refused-command-retired-on-l2n, intent-waits-for-admission-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	1 overlapping hunk(s); base: reversed 1 named patch(es); patches: input-order-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs	1 overlapping hunk(s); base: reversed 1 named patch(es), equals e44eaeaa8e4; patches: save-without-text-log-on-l2n
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🌉️call/🦀️.rs	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs	from l1 or merged by hand; patches: turn-identity-work
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	from l1 or merged by hand; patches: intent-waits-for-admission-on-l2n, save-without-text-log-on-l2n
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs	changed around the fork and the named patches do not reverse
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪜️maintenance-ladder/🦀️.rs	from l1 or merged by hand
+clean	🧰️framework/🔨️modules/🌱️value/♻️retirement/📋️collection/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: retirement-in-pages-on-l2n, whole-release-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/♻️retirement/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: retirement-in-pages-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧫️fixtures/🧮️plain-elements/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: retirement-in-pages-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/♻️retirement/🧪️tests/🧮️plain-elements/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: retirement-in-pages-on-l2n, whole-release-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/📋️list/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: batched-receiving-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/📦️paged/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: batched-receiving-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/🔗️source-hold/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: site-host-crossing-on-p6
+clean	🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: poisoned-birth-law-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: poisoned-birth-law-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/🏗️initialization/🧪️tests/every-field-born.json	new file; patches: every-field-born-law-on-l2n
+clean	🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: wire-fragments-on-l2n, wire-fragments-grant-fix-on-l2n
+clean	🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: document-byte-runs-on-l2n
+clean	🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: batched-receiving-on-l2n, document-byte-runs-on-l2n
+clean	🧰️framework/🔨️modules/🎠️kernel/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🔨️modules/🎭️actor/⏱️scheduler-and-scene/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: lifetime-totals-u64
+clean	🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/💼️job/🏠️state/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🎭️actor/🏛️kernel-core/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: lifetime-totals-u64
+clean	🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.json	new file; patches: archive-command-ceiling-on-l2n, memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🎞️live/📥️lifted/🏪️store/📣️replay-invalidation-announcements-and-transactions/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: save-without-text-log-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: reopen-after-image-import-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🔭️history-preview/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📒️store-log-operations/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/📬️store-owners-batch-fold-and-history/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🖱️store-cursor-operations/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️command/🛬️receiving/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-receiving-batched-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/❄️cold-apply/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔁️replay/⏩️replay-owned-state-operations/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🏠️local-only-operation/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: one-operation-limit-laws-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧫️fixtures/🧫️local-only-operation/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: one-operation-limit-laws-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️atomic-actor-send.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: actor-wire-length-prefix-on-l2n, actor-wire-bounds-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📤️original-outbox/edit-sizes.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: actor-wire-bounds-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/📥️atomic-inbox.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: actor-wire-length-prefix-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: actor-wire-bounds-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔗️backbone/🧩️atomic-transport.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: actor-wire-length-prefix-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🕰️history/🏁️replay/📬️publication/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-bound-follows-edit-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: save-without-text-log-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌌️bin-04/🔬️unit/⬅️backbone-attach-undo-and-text-fidelity-laws/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/📮️bound-transaction/🦀️.rs	new file; patches: bound-transaction-law
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧪️published-reload/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-bound-follows-edit-on-l2n, operation-bound-law-sizes-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️undo-person/🔣️.json	new file; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: local-operation-payload-bound-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-bound-follows-edit-on-l2n, wire-fragments-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📦️output/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-bound-follows-edit-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: wire-fragments-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧳️original/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: wire-fragments-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️fold/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: receiving-in-hydration-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📒️time-travel-ledger/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: staged-birth-missing-fields-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🔀️supersession-ledger/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🧵️instance/🪄️supersede-authoring-and-extension/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/⌨️command-ingress-turn/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: turn-identity-work
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: memory-follows-device-on-l2n-0507
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🕰️clock-binding/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: clock-shortcut-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🔣️.json	new file; patches: jco-byte-lists-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏇️mounted-owner/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget, retirement-in-pages-on-l2n, whole-release-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/⚠️failure/🧪️tests/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: many-steps-per-visit-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/🧬️context/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/admission.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/📥️paged-parent.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: paged-receive-progress, paged-batches-64k
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧪️tests/🪫️receiver-idle/🦀️.rs	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/📚️history-records/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🧫️fixtures/🪫️receiver-idle/🔣️.json	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🎟️fixture-dispatch-steps-and-document-loading/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🏗️registered-app-construction-and-typed-operation-settlement/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🧾️source-rejection-anchors-and-host-lane/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: intent-waits-for-admission-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-2/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: dropped-stroke-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/📡️host-events-intents-and-streamed-tick/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/🎟️registration/🧪️tests/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: poisoned-birth-law-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/🧪️tests/🪟️native-window/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: poisoned-birth-law-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏁️close-maintenance/🪜️maintenance-ladder/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: retirement-in-pages-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/📨️dispatch/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: staged-birth-missing-fields-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: paged-receive-progress
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📜️history/📥️staging/⏪️time-travel/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: dropped-stroke-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🗃️archive-merge/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs	merged with live's later edits; base: reversed 1 named patch(es); patches: undo-during-import-on-queued-laws
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🗃️document-load/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧫️fixtures/🔣️.json	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🧬️schema/🔣️.json	; base: unchanged 24 06:04 to 25 01:02

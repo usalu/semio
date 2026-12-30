@@ -106,3 +106,28 @@ fn signed_query_proves_only_the_requested_extent_within_reply_budget() {
     assert!(classify(b"semio-blob:invalid").is_none());
     assert!(classify(b"").is_none());
 }
+
+#[test]
+fn every_kind_of_history_transition_can_be_listed() {
+    let id = protocol::ArtifactId("document".into());
+    let actor = protocol::ActorId("actor".into());
+    let at = protocol::HybridLogicalTimestamp::new(1, 1);
+    let transitions = [
+        protocol::HistoryTransition::Branch { alternative_id: "alternative".into(), name: "other".into(), checkpoint_id: "checkpoint".into() },
+        protocol::HistoryTransition::Checkout { checkpoint_id: "checkpoint".into(), alternative_id: None },
+        protocol::HistoryTransition::Supersede(protocol::TransitionSupersede { scope: None, inputs: Vec::new() }),
+        protocol::HistoryTransition::Members { members: Vec::new() },
+    ];
+    let envelopes: Vec<_> = transitions.iter().map(|transition| protocol::history_transition_envelope(transition, &id, &actor, Vec::new(), at)).collect();
+    assert!(archive_safe_transitions(envelopes.iter()), "a checkpoint line, a branch, a supersession or member events never make a document unlistable");
+}
+
+#[test]
+fn a_stored_reference_line_contributes_its_byte_files() {
+    let reference = protocol::ByteReference { root: [7; 32], byte_size: 12 };
+    let line = protocol::StoredReference::line(&[reference.into()]).unwrap();
+    let mut roots = std::collections::BTreeMap::new();
+    archive_collect_line(&mut roots, &line).unwrap();
+    assert_eq!(roots.get(&[7; 32]), Some(&12));
+    assert!(archive_collect_line(&mut roots, "not a reference line").is_none());
+}

@@ -1,0 +1,969 @@
+{
+ "document": {
+  "asset": {
+   "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+   {
+    "nodes": [
+     0
+    ]
+   }
+  ],
+  "nodes": [
+   {
+    "mesh": 0
+   }
+  ],
+  "meshes": [
+   {
+    "primitives": [
+     {
+      "attributes": {
+       "POSITION": 0,
+       "NORMAL": 3,
+       "TANGENT": 4,
+       "TEXCOORD_0": 5,
+       "TEXCOORD_1": 6
+      },
+      "targets": [
+       {
+        "POSITION": 1
+       },
+       {
+        "POSITION": 2
+       }
+      ],
+      "material": 0
+     }
+    ],
+    "extras": {
+     "targetNames": [
+      "up",
+      "out"
+     ]
+    }
+   }
+  ],
+  "materials": [
+   {
+    "name": "A",
+    "pbrMetallicRoughness": {
+     "metallicFactor": 0.5
+    }
+   },
+   {
+    "name": "B"
+   }
+  ],
+  "textures": [
+   {
+    "source": 0
+   },
+   {
+    "source": 0
+   }
+  ],
+  "images": [
+   {
+    "uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+    "name": "Red square"
+   }
+  ],
+  "buffers": [
+   {
+    "byteLength": 240,
+    "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAAAAAACAPwAAgD8AAAAAAAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/"
+   }
+  ],
+  "bufferViews": [
+   {
+    "buffer": 0,
+    "byteOffset": 0,
+    "byteLength": 36,
+    "target": 34962
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 36,
+    "byteLength": 36,
+    "target": 34962
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 72,
+    "byteLength": 36,
+    "target": 34962
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 108,
+    "byteLength": 36,
+    "target": 34962
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 144,
+    "byteLength": 48,
+    "target": 34962
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 192,
+    "byteLength": 24,
+    "target": 34962
+   },
+   {
+    "buffer": 0,
+    "byteOffset": 216,
+    "byteLength": 24,
+    "target": 34962
+   }
+  ],
+  "accessors": [
+   {
+    "bufferView": 0,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "bufferView": 1,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     1
+    ],
+    "max": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "bufferView": 2,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3",
+    "min": [
+     0,
+     0,
+     1
+    ],
+    "max": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "bufferView": 3,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC3"
+   },
+   {
+    "bufferView": 4,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC4"
+   },
+   {
+    "bufferView": 5,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC2"
+   },
+   {
+    "bufferView": 6,
+    "componentType": 5126,
+    "count": 3,
+    "type": "VEC2"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "clearcoatAndDispersion",
+   "steps": [
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "clearcoat",
+      "value": "0.5"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "dispersion",
+      "value": "0.1"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "thickness",
+      "value": "2"
+     }
+    }
+   ],
+   "patch": {
+    "materials": [
+     {
+      "name": "A",
+      "pbrMetallicRoughness": {
+       "metallicFactor": 0.5
+      },
+      "extensions": {
+       "KHR_materials_clearcoat": {
+        "clearcoatFactor": 0.5
+       },
+       "KHR_materials_dispersion": {
+        "dispersion": 0.1
+       },
+       "KHR_materials_volume": {
+        "thicknessFactor": 2
+       }
+      }
+     },
+     {
+      "name": "B"
+     }
+    ],
+    "extensionsUsed": [
+     "KHR_materials_clearcoat",
+     "KHR_materials_dispersion",
+     "KHR_materials_volume"
+    ]
+   }
+  },
+  {
+   "name": "volumeAndIridescence",
+   "steps": [
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "attenuationDistance",
+      "value": "3"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "attenuationColor",
+      "value": "#ffffff"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "iridescenceThicknessMaximum",
+      "value": "500"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "anisotropyRotation",
+      "value": "90"
+     }
+    }
+   ],
+   "patch": {
+    "materials": [
+     {
+      "name": "A",
+      "pbrMetallicRoughness": {
+       "metallicFactor": 0.5
+      },
+      "extensions": {
+       "KHR_materials_volume": {
+        "attenuationDistance": 3,
+        "attenuationColor": [
+         1,
+         1,
+         1
+        ]
+       },
+       "KHR_materials_iridescence": {
+        "iridescenceThicknessMaximum": 500
+       },
+       "KHR_materials_anisotropy": {
+        "anisotropyRotation": 1.5707963267948966
+       }
+      }
+     },
+     {
+      "name": "B"
+     }
+    ],
+    "extensionsUsed": [
+     "KHR_materials_volume",
+     "KHR_materials_iridescence",
+     "KHR_materials_anisotropy"
+    ]
+   }
+  },
+  {
+   "name": "blankNumberCleansUp",
+   "steps": [
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "dispersion",
+      "value": "0.1"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "dispersion",
+      "value": ""
+     }
+    }
+   ],
+   "patch": {}
+  },
+  {
+   "name": "unlit",
+   "steps": [
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "unlit",
+      "value": "true"
+     }
+    }
+   ],
+   "patch": {
+    "materials": [
+     {
+      "name": "A",
+      "pbrMetallicRoughness": {
+       "metallicFactor": 0.5
+      },
+      "extensions": {
+       "KHR_materials_unlit": {}
+      }
+     },
+     {
+      "name": "B"
+     }
+    ],
+    "extensionsUsed": [
+     "KHR_materials_unlit"
+    ]
+   }
+  },
+  {
+   "name": "unlitOff",
+   "steps": [
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "unlit",
+      "value": "true"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "unlit",
+      "value": "false"
+     }
+    }
+   ],
+   "patch": {}
+  },
+  {
+   "name": "removeExtension",
+   "steps": [
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "specular",
+      "value": "0.25"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "specularColor",
+      "value": "#000000"
+     }
+    },
+    {
+     "tool": "gltfSetMaterial",
+     "args": {
+      "id": "material-0",
+      "field": "removeExtension",
+      "value": "KHR_materials_specular"
+     }
+    }
+   ],
+   "patch": {}
+  },
+  {
+   "name": "clearcoatNormalSlot",
+   "steps": [
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "clearcoatNormal",
+      "value": "1"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "clearcoatNormal",
+      "field": "offsetX",
+      "value": "0.5"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "clearcoatNormal",
+      "field": "rotation",
+      "value": "90"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "clearcoatNormal",
+      "field": "scale",
+      "value": "0.8"
+     }
+    }
+   ],
+   "patch": {
+    "materials": [
+     {
+      "name": "A",
+      "pbrMetallicRoughness": {
+       "metallicFactor": 0.5
+      },
+      "extensions": {
+       "KHR_materials_clearcoat": {
+        "clearcoatNormalTexture": {
+         "index": 1,
+         "scale": 0.8,
+         "extensions": {
+          "KHR_texture_transform": {
+           "offset": [
+            0.5,
+            0
+           ],
+           "rotation": 1.5707963267948966
+          }
+         }
+        }
+       }
+      }
+     },
+     {
+      "name": "B"
+     }
+    ],
+    "extensionsUsed": [
+     "KHR_materials_clearcoat",
+     "KHR_texture_transform"
+    ]
+   }
+  },
+  {
+   "name": "extensionSlotEmptied",
+   "steps": [
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "sheenColor",
+      "value": "0"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "sheenColor",
+      "field": "scaleX",
+      "value": "2"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "sheenColor",
+      "value": "none"
+     }
+    }
+   ],
+   "patch": {}
+  },
+  {
+   "name": "coreSlotTransform",
+   "steps": [
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "baseColor",
+      "value": "0"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "baseColor",
+      "field": "scaleY",
+      "value": "2"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "baseColor",
+      "field": "texCoord",
+      "value": "1"
+     }
+    }
+   ],
+   "patch": {
+    "materials": [
+     {
+      "name": "A",
+      "pbrMetallicRoughness": {
+       "metallicFactor": 0.5,
+       "baseColorTexture": {
+        "index": 0,
+        "texCoord": 1,
+        "extensions": {
+         "KHR_texture_transform": {
+          "scale": [
+           1,
+           2
+          ]
+         }
+        }
+       }
+      }
+     },
+     {
+      "name": "B"
+     }
+    ],
+    "extensionsUsed": [
+     "KHR_texture_transform"
+    ]
+   }
+  },
+  {
+   "name": "coreTransformReset",
+   "steps": [
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "baseColor",
+      "value": "0"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "baseColor",
+      "field": "offsetY",
+      "value": "1"
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "baseColor",
+      "field": "offsetY",
+      "value": ""
+     }
+    },
+    {
+     "tool": "gltfSetTexture",
+     "args": {
+      "id": "material-0",
+      "slot": "baseColor",
+      "value": "none"
+     }
+    }
+   ],
+   "patch": {}
+  },
+  {
+   "name": "variants",
+   "steps": [
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "add"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "add"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "name",
+      "value": "Red"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "material",
+      "mesh": "0",
+      "primitive": "0",
+      "value": "1"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-1",
+      "field": "material",
+      "mesh": "0",
+      "primitive": "0",
+      "value": "1"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "material",
+      "mesh": "0",
+      "primitive": "0",
+      "value": "0"
+     }
+    }
+   ],
+   "patch": {
+    "extensions": {
+     "KHR_materials_variants": {
+      "variants": [
+       {
+        "name": "Red"
+       },
+       {
+        "name": "Variant 2"
+       }
+      ]
+     }
+    },
+    "extensionsUsed": [
+     "KHR_materials_variants"
+    ],
+    "meshes": [
+     {
+      "primitives": [
+       {
+        "attributes": {
+         "POSITION": 0,
+         "NORMAL": 3,
+         "TANGENT": 4,
+         "TEXCOORD_0": 5,
+         "TEXCOORD_1": 6
+        },
+        "targets": [
+         {
+          "POSITION": 1
+         },
+         {
+          "POSITION": 2
+         }
+        ],
+        "material": 0,
+        "extensions": {
+         "KHR_materials_variants": {
+          "mappings": [
+           {
+            "material": 1,
+            "variants": [
+             1
+            ]
+           },
+           {
+            "material": 0,
+            "variants": [
+             0
+            ]
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "extras": {
+       "targetNames": [
+        "up",
+        "out"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "variantRemovedShiftsMappings",
+   "steps": [
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "add"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "add"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "material",
+      "mesh": "0",
+      "primitive": "0",
+      "value": "1"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-1",
+      "field": "material",
+      "mesh": "0",
+      "primitive": "0",
+      "value": "1"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "remove"
+     }
+    }
+   ],
+   "patch": {
+    "extensions": {
+     "KHR_materials_variants": {
+      "variants": [
+       {
+        "name": "Variant 2"
+       }
+      ]
+     }
+    },
+    "extensionsUsed": [
+     "KHR_materials_variants"
+    ],
+    "meshes": [
+     {
+      "primitives": [
+       {
+        "attributes": {
+         "POSITION": 0,
+         "NORMAL": 3,
+         "TANGENT": 4,
+         "TEXCOORD_0": 5,
+         "TEXCOORD_1": 6
+        },
+        "targets": [
+         {
+          "POSITION": 1
+         },
+         {
+          "POSITION": 2
+         }
+        ],
+        "material": 0,
+        "extensions": {
+         "KHR_materials_variants": {
+          "mappings": [
+           {
+            "material": 1,
+            "variants": [
+             0
+            ]
+           }
+          ]
+         }
+        }
+       }
+      ],
+      "extras": {
+       "targetNames": [
+        "up",
+        "out"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "lastVariantRemoved",
+   "steps": [
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "add"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "material",
+      "mesh": "0",
+      "primitive": "0",
+      "value": "1"
+     }
+    },
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "variant-0",
+      "field": "remove"
+     }
+    }
+   ],
+   "patch": {}
+  },
+  {
+   "name": "nodeWeight",
+   "steps": [
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "node-0",
+      "field": "weight",
+      "row": "1",
+      "value": "0.75"
+     }
+    }
+   ],
+   "patch": {
+    "nodes": [
+     {
+      "mesh": 0,
+      "weights": [
+       0,
+       0.75
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "meshWeight",
+   "steps": [
+    {
+     "tool": "gltfSetProperty",
+     "args": {
+      "id": "mesh-0",
+      "field": "weight",
+      "row": "0",
+      "value": "0.25"
+     }
+    }
+   ],
+   "patch": {
+    "meshes": [
+     {
+      "primitives": [
+       {
+        "attributes": {
+         "POSITION": 0,
+         "NORMAL": 3,
+         "TANGENT": 4,
+         "TEXCOORD_0": 5,
+         "TEXCOORD_1": 6
+        },
+        "targets": [
+         {
+          "POSITION": 1
+         },
+         {
+          "POSITION": 2
+         }
+        ],
+        "material": 0
+       }
+      ],
+      "extras": {
+       "targetNames": [
+        "up",
+        "out"
+       ]
+      },
+      "weights": [
+       0.25,
+       0
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

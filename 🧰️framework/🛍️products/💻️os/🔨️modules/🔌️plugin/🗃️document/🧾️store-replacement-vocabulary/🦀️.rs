@@ -81,6 +81,7 @@ pub enum ArtifactStoreReplacementRefusal {
     Invariant { leg: ArtifactStoreReplacementLeg, detail: &'static str },
     InitializerAdmissionRejected,
     InitializerFailed(ArtifactStoreRefusalCode),
+    InitializerInterrupted,
     Cancelled,
     MemberOpenRejected { ordinal: usize, diagnostic: store::MemberOpenDiagnostic },
     MemberIdentityMismatch { ordinal: usize, expected: usize },
@@ -133,7 +134,7 @@ impl ArtifactStoreReplacementRefusal {
     pub(super) fn leg(self) -> ArtifactStoreReplacementLeg {
         match self {
             Self::Invariant { leg, .. } => leg,
-            Self::InitializerAdmissionRejected | Self::InitializerFailed(_) => ArtifactStoreReplacementLeg::Initializer,
+            Self::InitializerAdmissionRejected | Self::InitializerFailed(_) | Self::InitializerInterrupted => ArtifactStoreReplacementLeg::Initializer,
             Self::Cancelled | Self::MemberOpenRejected { .. } | Self::MemberIdentityMismatch { .. } | Self::MemberFactoryRefused { .. } => ArtifactStoreReplacementLeg::Members,
             Self::ClosureRejected { .. } | Self::ClosureMemberCount { .. } => ArtifactStoreReplacementLeg::Closure,
             Self::PublicationGuard(_) | Self::PublicationAuthorityRejected => ArtifactStoreReplacementLeg::RetainedPublication,
@@ -145,6 +146,7 @@ impl ArtifactStoreReplacementRefusal {
             Self::Invariant { .. } => "invariant",
             Self::InitializerAdmissionRejected => "initializer-admission-rejected",
             Self::InitializerFailed(_) => "initializer-failed",
+            Self::InitializerInterrupted => "initializer-interrupted",
             Self::Cancelled => "cancelled",
             Self::MemberOpenRejected { .. } => "member-open-rejected",
             Self::MemberIdentityMismatch { .. } => "member-identity-mismatch",
@@ -161,6 +163,7 @@ impl ArtifactStoreReplacementRefusal {
             Self::Invariant { detail, .. } => detail.to_string(),
             Self::InitializerAdmissionRejected => "the app's document-store initialization job was refused admission to the interactive worker lane".to_string(),
             Self::InitializerFailed(code) => format!("the app's document-store initialization job faulted or was cancelled before it produced a candidate, reporting `{}`; its `build_document_store_initialization_job` refused this envelope, or the envelope's schema/id/history failed that job's own validation", code.text()),
+            Self::InitializerInterrupted => "the turn that ran the app's document-store initialization job ended before it recorded an outcome; the document was not judged".to_string(),
             Self::Cancelled => "the replacement was cancelled before its member set reached candidate readiness".to_string(),
             Self::MemberOpenRejected { ordinal, diagnostic } => format!("owned member {ordinal} was rejected by its typed open ({diagnostic:?})"),
             Self::MemberIdentityMismatch { ordinal, expected } => format!("owned member open returned ordinal {ordinal} while the sealed set expected {expected}, or its artifact/owner reference changed across the open"),
@@ -183,16 +186,21 @@ impl ArtifactStoreReplacementRefusal {
         }
     }
 
+    /// 🔁️ Whether the refusal judged the host's turn instead of the document, so the same load may simply run again.
+    pub fn retryable(self) -> bool {
+        matches!(self, Self::InitializerAdmissionRejected | Self::InitializerInterrupted)
+    }
+
     /// 🛑️ The `plugin.document-load.failed` fault a whole-document load reports the moment its replacement refused, while the
     /// refused owners still retire: a cancellation is the caller's own, so it names no fault and the retirement is awaited.
     pub fn load_fault(self) -> Option<Fault> {
-        (!matches!(self, Self::Cancelled)).then(|| semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, format!("document archive replacement failed its {} leg: {}", self.leg().slug(), self.detail())))
+        (!matches!(self, Self::Cancelled)).then(|| semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, format!("document archive replacement failed its {} leg: {}", self.leg().slug(), self.detail())).with_retryable(self.retryable()))
     }
 
     /// 🧯️ The typed fault the host reports instead of the one-sentence collapse.
     pub fn into_fault(self) -> Fault {
         let leg = self.leg();
-        Fault::new(FaultOrigin::Plugin, FaultCode::new(format!("plugin.internal.document-archive-replacement.{}", self.slug())), format!("document archive replacement failed its {} leg: {}", leg.slug(), self.detail()))
+        Fault::new(FaultOrigin::Plugin, FaultCode::new(format!("plugin.internal.document-archive-replacement.{}", self.slug())), format!("document archive replacement failed its {} leg: {}", leg.slug(), self.detail())).with_retryable(self.retryable())
     }
 }
 
@@ -214,6 +222,7 @@ where
     pub session_rejected: ManuallyDrop<Option<semio_plugin_ownership::reserved_job_session::RefusedWorkerSource<ArtifactStoreInitializationJob<P, Mutation>>>>,
     pub outcome_pending: bool,
     pub(super) outcome_terminal: Option<StoreInitializerOutcome>,
+    pub(super) turn_refused: bool,
     pub terminal_target: Option<ActiveArtifactStoreReplacementState>,
     pub resume_pending: bool,
     /// ⏱️ Monotonic instant the initializer's worker first answered `Idle` in the current unbroken run (`None` = the worker is producing outcomes).

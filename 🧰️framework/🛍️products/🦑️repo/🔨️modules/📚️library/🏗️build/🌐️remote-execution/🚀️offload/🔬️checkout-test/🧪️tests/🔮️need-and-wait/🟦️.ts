@@ -34,8 +34,8 @@ test("a busy fleet answers with the soonest prediction of the scheduler across t
  const predictions=[20000,undefined,12000,undefined];
  const ports=(values:readonly (number|undefined)[])=>({replica:replica(["g1-m09","g1-m10"]),openSession:async()=>session,ship:built,now:()=>clock,sleep:(async(milliseconds:number)=>{clock+=milliseconds;}) as never,execute:(async()=>{const after=values[calls++%values.length];return {kind:"declined",reason:"no-idle-machine",detail:"nobody",...after===undefined?{}:{retryAfterMilliseconds:after}};}) as never});
  const ask=(values:readonly (number|undefined)[])=>offloadCheckoutTestV1({root:directory,memoRoot:directory,environment:{},file:"lib/a.ts",budgetSeconds:60,language:"en",retryMilliseconds:7000,ports:ports(values)});
- expect(await ask(predictions)).toEqual({kind:"local",reason:"no-idle-machine",detail:"nobody",retryAfterMilliseconds:12000});
+ expect(await ask(predictions)).toEqual({kind:"local",reason:"no-idle-machine",detail:"nobody",submitted:true,retryAfterMilliseconds:12000});
  calls=0;clock=0;
  const none=await ask([undefined]);
- expect(none).toEqual({kind:"local",reason:"no-idle-machine",detail:"nobody"});
+ expect(none).toEqual({kind:"local",reason:"no-idle-machine",detail:"nobody",submitted:true});
 }));

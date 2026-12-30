@@ -17,8 +17,8 @@
     {
       "name": "Full Answer Byte Ceiling",
       "unit": "a",
-      "repeat": 16384,
-      "maximumBytes": 16384
+      "repeat": 131072,
+      "maximumBytes": 131072
     }
   ],
   "invalidJson": [

@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "a surface with no chrome keeps its whole height", "surface": { "left": 259, "right": 1094, "top": 29, "bottom": 847 }, "chrome": [], "insetPx": 0 },
+    { "name": "the utilities rows and pane chips lift the bar above the highest of them", "surface": { "left": 259, "right": 1094, "top": 29, "bottom": 847 }, "chrome": [{ "left": 259, "right": 559, "top": 822, "bottom": 871 }, { "left": 985, "right": 1095, "top": 823, "bottom": 847 }], "insetPx": 25 },
+    { "name": "chrome below or beside the surface reserves nothing", "surface": { "left": 259, "right": 1094, "top": 29, "bottom": 847 }, "chrome": [{ "left": 259, "right": 333, "top": 847, "bottom": 871 }, { "left": 1094, "right": 1168, "top": 823, "bottom": 847 }], "insetPx": 0 },
+    { "name": "chrome in the upper half reserves nothing", "surface": { "left": 0, "right": 375, "top": 96, "bottom": 696 }, "chrome": [{ "left": 0, "right": 100, "top": 96, "bottom": 140 }], "insetPx": 0 },
+    { "name": "a collapsed row reserves nothing", "surface": { "left": 0, "right": 375, "top": 96, "bottom": 696 }, "chrome": [{ "left": 0, "right": 100, "top": 660, "bottom": 660 }], "insetPx": 0 }
+  ]
+}

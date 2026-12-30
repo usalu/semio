@@ -1,0 +1,37 @@
+{
+  "limit": 32767,
+  "cases": [
+    {
+      "id": "ascii-at-limit",
+      "character": "x",
+      "repeat": 32767,
+      "suffix": "",
+      "encodedPayloadBytes": 32767,
+      "accept": true
+    },
+    {
+      "id": "ascii-over-limit",
+      "character": "x",
+      "repeat": 32768,
+      "suffix": "",
+      "encodedPayloadBytes": 32768,
+      "accept": false
+    },
+    {
+      "id": "quotes-at-limit",
+      "character": "'",
+      "repeat": 16383,
+      "suffix": "x",
+      "encodedPayloadBytes": 32767,
+      "accept": true
+    },
+    {
+      "id": "quotes-over-limit",
+      "character": "'",
+      "repeat": 16384,
+      "suffix": "",
+      "encodedPayloadBytes": 32768,
+      "accept": false
+    }
+  ]
+}

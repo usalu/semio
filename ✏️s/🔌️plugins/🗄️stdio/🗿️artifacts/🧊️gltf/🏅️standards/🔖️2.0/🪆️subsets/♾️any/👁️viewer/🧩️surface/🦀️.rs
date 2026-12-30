@@ -31,6 +31,8 @@ pub mod faults;
 pub mod gizmo;
 #[path = "👓️view/🦀️.rs"]
 pub mod view;
+#[path = "🧬️lineage/🦀️.rs"]
+pub mod lineage;
 #[path = "🗃️cache/🦀️.rs"]
 pub mod cache;
 #[path = "🪟️windows/🦀️.rs"]

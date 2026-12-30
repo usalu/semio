@@ -1,5 +1,9 @@
 # Compacting the journals: what it would do now
 
+> **Corrected on 28 December, 20:25 (found by worker-readiness, checked in log and source).** What stops the nightly run is not the text file. After "The code of the worktree does not start" the sealed code runs instead, writes its snapshot and then fails with `ENOTDIR … v1/deletes/._g1-m07`: the ledger reads macOS's `._<machine>` files as folders. That happens while it gathers what to keep, just before it would collect contents.
+> **So until the decision: do not repair that code, and do not delete the `._*` files in `/Users/Shared/semio-store/v1/deletes`** (17 today). Either one lets the next run at 03:30 collect two weeks at once. The run of 28 December did not get that far (ended from outside, exit 143, sender unknown).
+> What it would collect: contents nobody refers to, older than 3 hours. That includes new files a worker uploaded but could not publish, unless the worker touches them again. The sentence below about the text file is therefore wrong as a reason; leaving the file alone does no harm.
+
 28 December 2026, 06:30. Read and calculated; nothing was run.
 
 ## Is there a designed one, and why does it not run?
@@ -36,3 +40,36 @@ One full read seems to cost about 47 s (a short pass took that on m11 and m22; i
 ## Recommendation
 
 Not today. If it is wanted later: first m22 up to date and m12 decided, a full copy of the segments beside the store, then once by hand, not by the nightly service.
+
+## The hold (28 December, 20:45)
+
+`compaction-hold-stage`: a switch in the tree, `🗜️compaction/✋️hold/🔣️.json`. Asked by `📜️script.ts` before any code is chosen, and again by the two removing functions. Missing or unreadable means held. Exit 79.
+
+| Way in | Runs | Sees the hold |
+|---|---|---|
+| nightly job `compact --collect-blobs` | script | yes, also when it would fall back to sealed older code |
+| script `compaction --apply`, automatic compaction of the script daemon | script | yes |
+| `repo replica compaction --apply`, also called by the disk recovery | installed native program | **no**; stopped by the store's lock `v1/compaction.lock`, dated ahead by the main session to 4 January, 20:00 |
+| `repo replica compact`, by hand only | installed native program | **no**, and it takes no lock; only a word to all sessions |
+
+Saved: all contents nobody refers to, 34,691 files, 1.75 GB, in `~/.local/share/semio/unreferenced-contents-2026-12-28/`.
+
+**Snapshots fill the hub:** 159 files, 52 GB, about 3.3 GB a day since 13 December. Removing old ones alone would be a smaller step than the whole compaction. Open: does a machine that is far behind still need an older one?
+
+## Letting it run again: only after the user's yes, in this order
+
+Two brakes hold it: the switch in the tree (script ways) and the lock folder in the store (the native way, also the disk recovery). Both have to go; the lock last, because from then on the disk recovery can start the compaction by itself.
+
+1. **Before:** the stuck new files are published; m12 and m22 are up to date or given up; the machines that report `sync: false` are looked at (the rule for journal parts does not wait for them); a fresh copy of the journals and of the contents nobody refers to (`unreferenced-contents.py`, `save-unreferenced.py`).
+2. **Repair the ledger** (`🔁️replica/🧯️delete-breaker/🗑️ledger/🟦️.ts` must skip `._*` names). Without it the script way still ends at `._g1-m07`, just before it collects contents.
+3. **Switch:** in `🗜️compaction/✋️hold/🔣️.json` set `"held": false` and state the new date and reason. Wait until all machines have it. Without a reason in both languages the release does not count.
+4. **Look first:** `repo replica compaction --plan` names what would go and removes nothing.
+5. **Lock:** remove the folder `/Users/Shared/semio-store/v1/compaction.lock` (dated ahead to 4 January, 20:00; from 22:00 that day it no longer holds by itself).
+6. **Run once by hand and watch,** not by the nightly job.
+
+To hold again: `"held": true` in the switch, and the lock folder dated ahead. The second is needed until a native program that knows the switch runs everywhere.
+
+
+## One more condition (28 December, 23:57, decided with the main session)
+
+The collection also removes contents that no journal names. Such a content can be the only copy of an edit that was never sent: the sync copies a text into the store before its checks, and later may replace the author's file. So the collection must not run again before these contents (34,691 on 28 December, 1.75 GB, copied to `~/.local/share/semio/unreferenced-contents-2026-12-28/`) are matched with the `lost/` folders and with the unsent files of the machines.

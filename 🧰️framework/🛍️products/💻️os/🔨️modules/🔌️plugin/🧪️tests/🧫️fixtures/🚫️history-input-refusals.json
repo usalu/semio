@@ -1,0 +1,29 @@
+{
+  "refusals": [
+    {
+      "code": "value",
+      "en": "This field does not accept that value. The previous value is kept.",
+      "de": "Dieses Feld nimmt diesen Wert nicht an. Der bisherige Wert bleibt."
+    },
+    {
+      "code": "item",
+      "en": "This entry cannot be added or removed here.",
+      "de": "Dieser Eintrag lässt sich hier weder hinzufügen noch entfernen."
+    },
+    {
+      "code": "rule",
+      "en": "This value is outside what the field allows, for example its range or length. The previous value is kept.",
+      "de": "Dieser Wert liegt außerhalb dessen, was das Feld erlaubt, etwa Bereich oder Länge. Der bisherige Wert bleibt."
+    },
+    {
+      "code": "result",
+      "en": "With this change the step would no longer be valid. The previous value is kept.",
+      "de": "Mit dieser Änderung wäre der Schritt nicht mehr gültig. Der bisherige Wert bleibt."
+    },
+    {
+      "code": "unavailable",
+      "en": "This step cannot be edited here.",
+      "de": "Dieser Schritt lässt sich hier nicht bearbeiten."
+    }
+  ]
+}

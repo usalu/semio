@@ -1,0 +1,11 @@
+{
+  "document": { "width": 8, "height": 8, "layers": [{ "id": "base", "name": "Base" }, { "id": "top", "name": "Top" }], "selected": "base" },
+  "brushSize": { "before": 24, "key": "]", "after": 25 },
+  "tool": { "key": "b", "id": "paintBrush" },
+  "stroke": { "keys": "{ArrowRight}{ArrowDown}{Enter}", "layerId": "base", "tool": "brush", "xs": [5.5, 5.5], "ys": [5.5, 5.5] },
+  "opacity": { "layerId": "top", "typed": "0.5", "value": 0.5, "before": 1 },
+  "undo": { "action": "undo", "chord": "mod+z", "keys": "{Control>}z{/Control}" },
+  "inspection": { "en": "Inspection", "de": "Inspektion" },
+  "opacityLabel": { "en": "Opacity", "de": "Deckkraft" },
+  "layersLabel": { "en": "Layers", "de": "Ebenen" }
+}

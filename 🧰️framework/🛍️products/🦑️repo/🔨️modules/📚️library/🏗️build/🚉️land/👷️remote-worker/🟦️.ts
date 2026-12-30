@@ -1,4 +1,4 @@
-import {lstatSync,mkdirSync,readdirSync,rmSync,statSync} from "node:fs";
+import {readFileSync,lstatSync,mkdirSync,readdirSync,rmSync,statSync} from "node:fs";
 import {join} from "node:path";
 import type {CheckoutTestOverlayPortV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/👷️worker/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
@@ -7,6 +7,7 @@ import {snapshotRetireBaseV1} from "../../📸️snapshot/🪨️lane-store/🟦
 import {landBuildOverlayV1,landOverlayRootV1} from "../🪟️overlay/🟦️.ts";
 import {cleanRemoteRootsV1,remoteOverlayClaimV1,remoteOverlayMarkV1,remoteOverlayUnmarkV1} from "../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {stagedDiskDigestV1,stagedTextDriftV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧾️text/🟦️.ts";
 
 /** 👷️ The overlay port of a worker: builds the overlay of the delta on this checkout (`landBuildOverlayV1`, the same one a local check builds) below the overlay base, one folder per request, and sweeps the folders of earlier requests older than an hour. The policy is read per request, so one the schema refuses fails that request and not the start of the worker. */
 export function landWorkerOverlayV1(root:string,environment:NodeJS.ProcessEnv,policy:()=>LandPolicyV1=readLandPolicyV1,now:()=>number=Date.now):CheckoutTestOverlayPortV1{
@@ -26,8 +27,10 @@ export function landWorkerOverlayV1(root:string,environment:NodeJS.ProcessEnv,po
   try{
    remoteOverlayMarkV1(directory);marked=true;
    await landBuildOverlayV1(root,directory,changeset,{},limits);
+   const onDisk=(path:string):Uint8Array|undefined=>{try{return readFileSync(join(directory,path));}catch{return undefined;}},drift=stagedTextDriftV1(request.entries,onDisk);
+   if(drift!==undefined)throw Error("staged-text-differs: "+drift);
    let disposed=false;
-   return {directory,dispose:()=>{if(disposed)return;disposed=true;try{rmSync(directory,{recursive:true,force:true});}catch(error){release();throw error;}void snapshotRetireBaseV1(directory,environment).then(retired=>{if(retired)remoteOverlayUnmarkV1(directory);}).catch(()=>{}).finally(release);}};
+   return {directory,text:()=>stagedDiskDigestV1(request.entries,onDisk),dispose:()=>{if(disposed)return;disposed=true;try{rmSync(directory,{recursive:true,force:true});}catch(error){release();throw error;}void snapshotRetireBaseV1(directory,environment).then(retired=>{if(retired)remoteOverlayUnmarkV1(directory);}).catch(()=>{}).finally(release);}};
   }catch(error){try{if(marked){rmSync(directory,{recursive:true,force:true});remoteOverlayUnmarkV1(directory);}}finally{release();}throw error;}
  };
 }

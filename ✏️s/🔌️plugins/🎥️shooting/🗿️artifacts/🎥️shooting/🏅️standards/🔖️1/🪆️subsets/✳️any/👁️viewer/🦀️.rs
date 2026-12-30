@@ -5,7 +5,7 @@
 //! MUST NOT import anything from the sibling editor module (`policyViewerPurityBreaches`).
 
 use crate::viewer::shooting::modes::view;
-use crate::viewer::shooting::modes::view::windows::scene;
+use crate::viewer::shooting::modes::view::windows::{drawing, scene};
 use crate::{ShootingSnapshot, SHOOTING_DIALECT, SHOOTING_DOCUMENT_SCHEMA};
 use semio_plugin::ArtifactView;
 use semio_plugin::ArtifactViewer;
@@ -20,6 +20,8 @@ use semio_plugin::NoPresenceMutation;
 use semio_plugin::NoTransient;
 use semio_plugin::NoTransientMutation;
 use semio_plugin::ViewEmit;
+use semio_plugin::{DomainTopology, GranularityDefinition, HierarchyProvider, HoverSpec, InteractionDefinition, InteractionRef, InteractionTopology, MergeMode, SelectionMethod, SelectionMode, SelectionSpec, TopologyNode};
+use std::collections::{BTreeMap, HashMap};
 use semio_plugin::Viewer;
 use semio_framework_2d_compute::EngineHandles;
 
@@ -45,6 +47,19 @@ impl protocol::OpBinary for ShootingViewCommand {
 //#endregion 🔖️Command
 
 //#region 🔖️Viewer
+/// 🪪️ The surface id the shot chooser addresses.
+const SHOOTING_VIEW_CONTROLLER_ID: &str = "s.shooting.shooting@1/*#viewer";
+
+/// 🧭️ Both window bodies, drawn for the chosen shots.
+fn render_body(body_key: &str, snapshot: &ShootingSnapshot, chosen: &[String], locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    match body_key {
+        scene::BODY_KEY => scene::render(snapshot, drawing::chosen_shot(snapshot, chosen), locale),
+        drawing::BODY_KEY => drawing::render(snapshot, chosen, locale),
+        _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("shooting.viewer.ui.capacity", "viewer label admission failed")),
+    }
+    .map(semio_plugin::built_to_component_tree)
+}
+
 #[derive(Default, Clone, Copy)]
 pub struct ShootingViewer;
 
@@ -102,19 +117,49 @@ impl ArtifactViewer for ShootingViewer {
         Ok(ViewEmit::default())
     }
 
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
+        let ordered = doc.snapshot.shots.iter().map(|shot| TopologyNode { id: shot.id.clone(), granularity: drawing::SHOT_GRANULARITY.into(), parent: None }).collect();
+        Ok(InteractionTopology { domains: BTreeMap::from([(drawing::SHOT_DOMAIN.to_string(), DomainTopology { ordered })]) })
+    }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        match body_key {
-            scene::BODY_KEY => scene::render(doc.snapshot, view_state.locale),
-            _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("shooting.viewer.ui.capacity", "viewer label admission failed")),
-        }
-        .map(semio_plugin::built_to_component_tree)
+        render_body(body_key, doc.snapshot, &[], view_state.locale)
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Self::Snapshot>,
+        _cfg: &ConfigView<'_, Self::Config>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &semio_plugin::app::InteractionView<'_>,
+        _cx: &mut semio_plugin::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        render_body(body_key, doc.snapshot, &interaction.selection(drawing::SHOT_DOMAIN).ids, view_state.locale).map(Some).map_err(Into::into)
+    }
+
+    fn window_measures_with_request_context(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel, _transient: &semio_plugin::TransientView<'_, Self::Transient>, interaction: &semio_plugin::app::InteractionView<'_>) -> HashMap<String, Vec<semio_plugin::WindowMeasure>> {
+        HashMap::from([(drawing::WINDOW_KIND_ID.to_string(), drawing::window_measures(doc.snapshot, &interaction.selection(drawing::SHOT_DOMAIN).ids, SHOOTING_VIEW_CONTROLLER_ID, view_state.locale))])
     }
 }
 //#endregion 🔖️Viewer
 
 //#region 🔖️Manifest
 pub fn create_shooting_viewer() -> semio_plugin::AppDefinition {
-    Viewer::builder(SHOOTING_DIALECT).document(["semio", "shooting"]).icon_id("camera").mode_def(view::definition()).default_mode_id(view::SHOOTING_VIEW_MODE_VIEW).window_kind_def(scene::definition()).default_layout(view::layout()).build_definition()
+    Viewer::builder(SHOOTING_DIALECT).document(["semio", "shooting"]).icon_id("camera").mode_def(view::definition()).default_mode_id(view::SHOOTING_VIEW_MODE_VIEW).window_kind_def(scene::definition())
+        .window_kind_def(drawing::definition())
+        .default_layout(view::layout())
+        .interaction(InteractionDefinition {
+            id: drawing::SHOT_DOMAIN.into(),
+            label: semio_ui_locale::LocalizedLabel::native("Shots", "Aufnahmen"),
+            granularities: vec![GranularityDefinition { id: drawing::SHOT_GRANULARITY.into(), label: semio_ui_locale::LocalizedLabel::native("Shot", "Aufnahme"), icon_id: "image".into() }],
+            hierarchy: HierarchyProvider::Flat,
+            hover: HoverSpec::default(),
+            selection: SelectionSpec { modes: vec![SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace], transitive: false, broadcast: false },
+        })
+        .window_kind_interactions(drawing::WINDOW_KIND_ID, vec![InteractionRef::new(drawing::SHOT_DOMAIN)])
+        .build_definition()
 }
 //#endregion 🔖️Manifest
 

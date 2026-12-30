@@ -12,6 +12,9 @@ pub struct RemoveVortex {
     pub id: String,
 }
 
-pub fn handle(payload: &RemoveVortex, _doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
+pub fn handle(payload: &RemoveVortex, doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>) -> Result<Emit<Block3dMutation, Block3dConfigMutation>, Fault> {
+    if !doc.snapshot.vortices.iter().any(|vortex| vortex.id == payload.id) {
+        return Ok(Emit::default());
+    }
     Ok(Emit::mutations(vec![semio_s_artifact_block_3d_mut_vortices::delete_vortex::delete_vortex(payload.id.clone())]))
 }

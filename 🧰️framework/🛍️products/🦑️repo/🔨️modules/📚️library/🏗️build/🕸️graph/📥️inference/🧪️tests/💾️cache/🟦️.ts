@@ -167,6 +167,16 @@ test("every synthesized playground target carries the decision its row names and
       expect(decisionOf(target), name).toEqual([row.sessions.class, row.sessions.reason]);
       expect(target.cache, name).toBe(row.sessions.cache);
     }
+    const admissionCases = (await import("./🔣️admission.json")).default;
+    const nodes = await import("../../📦️project-nodes/🟨️.mjs");
+    await rm(join(root, "variants/alpha/site.json"));
+    for (const sample of admissionCases) {
+      const admission = sample.targets === null ? undefined : {targets:{"@semio-tech/framework-os-dev":sample.targets}};
+      const selectedAlpha = sample.targets === null || sample.targets.some(target => ajv.validate({enum:["build-alpha-react-release","build-all-playground-cdn-sites"]}, target));
+      expect(selectedAlpha, sample.id).toBe(sample.missingRequired);
+      const run = () => api.playgroundPreparationTargets(files, root, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript", {generator:row.generator}, contributions, {workspaceRoot:root,preparationControl:{advance:async()=>{}}}, nodes.playgroundPreparationSelectionV1(admission, "@semio-tech/framework-os-dev"));
+      if (sample.missingRequired) await expect(run()).rejects.toThrow(); else expect(Object.keys(await run()).length > 0).toBe(sample.hasTargets);
+    }
     const catalog = api.collectPlaygroundCatalog(files, root, contributions), sites = api.pluginSiteTargetsForCrate("components/a", catalog, "staging", root);
     expect(Object.keys(sites).sort()).toEqual(["build", ...row.variants.map((variant) => "build-" + variant.name + "-site")].sort());
     for (const [name, target] of Object.entries<any>(sites)) {

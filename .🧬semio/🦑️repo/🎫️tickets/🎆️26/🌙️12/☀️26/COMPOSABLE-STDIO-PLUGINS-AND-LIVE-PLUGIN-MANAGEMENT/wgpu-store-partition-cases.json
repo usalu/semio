@@ -1,0 +1,129 @@
+[
+  {
+    "name": "independent selected closure",
+    "selected": [
+      "a",
+      "b",
+      "c"
+    ],
+    "blocked": [
+      "a"
+    ],
+    "edges": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "safe": [
+      "c"
+    ],
+    "held": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "joint idle update",
+    "selected": [
+      "a",
+      "b",
+      "c"
+    ],
+    "blocked": [],
+    "edges": [
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "safe": [
+      "a",
+      "b",
+      "c"
+    ],
+    "held": []
+  },
+  {
+    "name": "unchanged dependent protects replacement",
+    "selected": [
+      "a",
+      "b",
+      "c"
+    ],
+    "blocked": [
+      "owner"
+    ],
+    "edges": [
+      [
+        "owner",
+        [
+          "a"
+        ]
+      ],
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "safe": [
+      "c"
+    ],
+    "held": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "new edge protects both candidates",
+    "selected": [
+      "a",
+      "b",
+      "c"
+    ],
+    "blocked": [
+      "a"
+    ],
+    "edges": [
+      [
+        "a",
+        []
+      ],
+      [
+        "a",
+        [
+          "b"
+        ]
+      ],
+      [
+        "c",
+        []
+      ]
+    ],
+    "safe": [
+      "c"
+    ],
+    "held": [
+      "a",
+      "b"
+    ]
+  }
+]

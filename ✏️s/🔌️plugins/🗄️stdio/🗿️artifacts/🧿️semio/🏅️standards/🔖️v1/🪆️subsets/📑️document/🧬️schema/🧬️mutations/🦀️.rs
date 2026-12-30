@@ -117,7 +117,7 @@ pub enum SemioDocumentMutation {
     /// ✍️ Replaces the mime/bytes of the image with id `id`.
     SetImageBytes(set_image_bytes::SetImageBytes),
 }
-dsl::original_pack_value_operation_receiving!(SemioDocumentMutation);
+dsl::original_decoded_operation_receiving!(SemioDocumentMutation);
 dsl::artifact_persisted_binary_operation!(SemioDocumentMutation);
 
 /// 🏷️ The declared mutation vocabulary of `stdio.semio.document`, in `SemioDocumentMutation`'s own

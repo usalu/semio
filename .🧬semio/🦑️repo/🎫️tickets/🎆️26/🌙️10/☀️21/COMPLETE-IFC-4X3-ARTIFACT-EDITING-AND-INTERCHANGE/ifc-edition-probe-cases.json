@@ -1,0 +1,14 @@
+{
+  "editions": [
+    "IFC4",
+    "IFC2X3",
+    "IFC4X3_ADD2"
+  ],
+  "commentBytes": 900000,
+  "invalid": [
+    "missing-schema",
+    "ambiguous-schema",
+    "unterminated-comment",
+    "malformed-string"
+  ]
+}

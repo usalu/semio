@@ -1,0 +1,7 @@
+# Unobserved actor operation holds
+
+Guest typed-operation terminal pages and their acknowledgement route are independent of the renderer's `operationCompletion` subscription. The worker now registers an action's exact owner and child for internal accounting whenever it has an admission hold, including an unobserved start. The existing bounded completion registry releases that hold only after the terminal's guest acknowledgement and the original worker action result have both crossed. It suppresses the renderer completion packet for unobserved operations; its observation return remains false so the existing unobserved fault-refusal route is preserved. Actions without an accounting owner remain conservatively unconfirmed.
+
+The registry still has its 4,096-entry bound: a terminal that never arrives cannot be treated as settled, and exhausting the bound can refuse a later start. The worker has no public readiness endpoint, and these tests do not establish renderer host-effect or all input ingress coverage.
+
+Initial red 20261228T160358491Z-53702-5tvbut showed unobserved entries still emitted/claimed the old observation. Focused run 20261228T160440468Z-54831-bkjzpv passed 26 tests and 120 assertions across internal completion order, real turn-effect UI-intent routing with an unobserved fault, exact publication receipt worker routing, actor action and retirement. The turn tests use real wire-frame decoding and controlled guest ports, not a mounted native actor. No browser, bundle or full typecheck was run.

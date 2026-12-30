@@ -61,7 +61,7 @@ pub enum SemioDrawingMutation {
     ChangeStrokeColor(change_stroke_color::ChangeStrokeColor),
     ChangeStrokeWidth(change_stroke_width::ChangeStrokeWidth),
 }
-dsl::original_pack_value_operation_receiving!(SemioDrawingMutation);
+dsl::original_decoded_operation_receiving!(SemioDrawingMutation);
 dsl::artifact_persisted_binary_operation!(SemioDrawingMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioDrawingMutation` variant, in declaration order — the

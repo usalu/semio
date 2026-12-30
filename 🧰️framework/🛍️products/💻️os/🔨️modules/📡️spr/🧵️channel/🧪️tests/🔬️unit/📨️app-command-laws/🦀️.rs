@@ -110,6 +110,7 @@ async fn app_command_read_artifact_round_trips() {
 #[semio_framework_async_macros::async_test]
 async fn app_command_recursive_document_archive_round_trips() {
     assert_command_round_trips(&AppCommand::LoadDocumentArchive { seq: 10, archive: sample_document_archive() }).await;
+    assert_command_round_trips(&AppCommand::InspectDocumentArchive { seq: 11, archive: sample_document_archive() }).await;
     assert_command_round_trips(&AppCommand::MergeDocumentArchive { seq: 13, archive: sample_document_archive() }).await;
     assert_command_round_trips(&AppCommand::ReadDocumentArchive { seq: 11 }).await;
     assert_command_round_trips(&AppCommand::PollDocumentArchiveLoad { seq: 12, operation: 10 }).await;

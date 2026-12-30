@@ -1,0 +1,7 @@
+# Raster image preview handoff identity
+
+The resolved asset cache reused an interim image record when its PNG bytes exactly matched the eventually delivered image. The asset still identified the interim digest and advertised the content reference even though the requested image was present. A preview handoff must reflect arrival and retain the correct identity independently of byte equality. The Raster scene projection uses the asset child handle for identity while encoding the first image frame for display, so separate source records can legitimately supply the same visible preview bytes.
+
+The cache now compares the interim identity along with its payload and resolves each requested body once per pass. The neutral fixture simulates a stand-in, arrival with identical PNG bytes, a different stand-in with those same bytes, and then unavailable pixels. The two-pixel PNG is encoded and decoded independently by Sharp. The old code kept the interim identity at arrival in run 20261228T134635236Z-74985-v76e2e. The corrected image transport passed four focused cases and 23 assertions in live run 20261228T134728874Z-76556-3qdfmo and frozen run 20261228T134844538Z-78869-cs6fs3. This verifies asset record ownership and cache retirement, without a packed browser run.
+
+The broader mounted image-content suite then passed all 32 cases in both the frozen (20261228T135212591Z-83919-dhybtw) and live (20261228T135231515Z-84292-txalm3) source trees. These cases test the interpreter and Paint2dHost paths, not a Linux, Windows, or packed browser release.

@@ -6,6 +6,7 @@
     "https://json.schemas.assets.semio-tech.com/app/raster/raster/presence/schema.json": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/raster/raster/artifact.json": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/raster/raster/command/layer-content/schema.json": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔤️layer-content/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/raster/raster/command/transform-canvas/schema.json": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-canvas/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/raster/raster/content.json": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔤️content/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/raster/raster/diff.json": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/raster/raster/editor/mask-from-selection.json": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎭️mask-from-selection/🧬️schema/🔣️.json",

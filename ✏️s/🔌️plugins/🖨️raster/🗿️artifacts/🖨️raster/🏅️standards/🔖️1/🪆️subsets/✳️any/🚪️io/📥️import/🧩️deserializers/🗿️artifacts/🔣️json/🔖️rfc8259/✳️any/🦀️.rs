@@ -1,6 +1,7 @@
 //! 📥️ raster ← json: the document tree, its asset children re-materialized from `assetContents`.
 use crate::export::serializers::artifacts::json::v_rfc8259::any::ASSET_CONTENTS;
-use crate::mint_raster_asset_child;
+use crate::semio_image_snapshot_from_raster_asset;
+use semio_s_artifact_raster_raster_model::image_content_child_handle;
 use semio_framework_value::{DslValue, FromValue};
 use semio_s_artifact_raster_raster_model::snapshot::{retire_raster_snapshot, RasterSnapshot};
 use semio_s_artifact_raster_raster_model::{RasterImageAsset, RASTER_DOCUMENT_SCHEMA};
@@ -31,8 +32,13 @@ pub fn deserialize(from: &JsonSnapshot) -> Result<RasterSnapshot, String> {
     if snapshot.schema.is_empty() {
         snapshot.schema = RASTER_DOCUMENT_SCHEMA.into();
     }
+    let unique: std::collections::BTreeSet<&str> = contents.iter().map(|(id, _)| id.as_str()).collect();
+    if contents.len() != snapshot.assets.len() || unique.len() != contents.len() || unique.iter().any(|id| !snapshot.assets.contains_key(id)) {
+        retire_raster_snapshot(snapshot);
+        return Err("json import: every document asset requires content".into());
+    }
     for (id, content) in &contents {
-        let restored = asset_content(content).filter(|_| snapshot.assets.contains_key(id)).map(|asset| mint_raster_asset_child(id, &asset));
+        let restored = asset_content(content).filter(|_| snapshot.assets.contains_key(id)).and_then(|asset| semio_image_snapshot_from_raster_asset(&asset).ok()).map(|image| image_content_child_handle(id, &image).with_local_owner(std::sync::Arc::new(image)));
         match (restored, snapshot.assets.get_mut(id)) {
             (Some(child), Some(slot)) => *slot = child,
             _ => {

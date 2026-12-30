@@ -3,7 +3,8 @@ import {spawnSync} from "node:child_process";
 import {lstatSync,mkdirSync,mkdtempSync,readFileSync,readlinkSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {stageBindNestedDependenciesV1} from "../../🟦️.ts";
+import {landBindOverlayV1} from "../../../🪟️overlay/🟦️.ts";
+import {readLandPolicyV1} from "../../../🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 
 const put=(root:string,files:Record<string,string>)=>{for(const[path,text]of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);}};
@@ -15,7 +16,7 @@ test("the nested packages of a real folder resolve into the overlay as the pytho
   for(const[path,target]of Object.entries(fixture.links)){mkdirSync(dirname(join(live,path)),{recursive:true});symlinkSync(target,join(live,path),"junction");}
   symlinkSync(join(live,fixture.folder,"node_modules"),nested,"junction");
   for(let pass=0;pass<2;pass++){
-   stageBindNestedDependenciesV1(live,overlay);
+   landBindOverlayV1(live,overlay,readLandPolicyV1(),new Set([fixture.folder,"🧰️framework"]));
    expect(lstatSync(nested).isSymbolicLink()).toBe(false);
    const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),live,overlay],{encoding:"utf8"});
    expect(JSON.parse(oracle.stdout)).toEqual(fixture.expected);

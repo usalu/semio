@@ -89,7 +89,7 @@ async fn definition_declares_the_world_3d_surface_and_body_key() {
 #[test]
 fn inline_mesh_identity_uses_stable_asset_id() {
     let asset = ShootingAsset { id: "asset-7".into(), name: "inline".into(), url: format!("data:model/gltf-binary;base64,{}", "QUJD".repeat(1000)), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None };
-    assert_eq!(super::asset_mesh_id(&asset), "mesh:shooting:asset-7");
+    assert_eq!(crate::standards::v1::subsets::any::io::text::snapshot::shooting_asset_mesh_id(&asset), "mesh:shooting:asset-7");
 }
 
 #[test]

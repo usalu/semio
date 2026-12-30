@@ -1,0 +1,7 @@
+# React group selection across source changes
+
+React clears source-owned group rows in layout, before the next source can accept a group action. Discovery, action selection, progress, and terminal results retain the identity of the source’s current activation in the shell. Returning to an earlier source object does not revive pending work from its previous activation. Catalog updates within one source still reach active selection checks.
+
+The actual lifecycle hook reproduced a stale selection between layout and passive effects in `20261227T151805447Z-31544-2ovdxo`, sending the removed member to the new source’s installer. A second red case reused the original source object and reproduced an old cancelled result during the new activation in `20261227T151918259Z-40620-eg1unz`. Both passed after the change in `20261227T152002284Z-46506-5ecjoc`, including the SQLite membership comparison and earlier discovery, cancellation, dependency, and retirement cases. Chromium exercised the real settings, lifecycle, descriptor admission, and activation-registry swaps in the same document in `20261227T152000901Z-46508-hdnc0j`, using fixture providers. Scoped whitespace checks passed in `20261227T152000954Z-46509-gfoj9t`.
+
+The mounted browser checks still observe user-facing group outcomes and document continuity. Fixture tests supply the stronger incumbent-to-successor identity checks. No runtime testing endpoint was added. See [React mounted owner audit](react-mounted-reload-owner-audit.md) and [WGPU mounted owner audit](wgpu-mounted-reload-owner-audit.md).

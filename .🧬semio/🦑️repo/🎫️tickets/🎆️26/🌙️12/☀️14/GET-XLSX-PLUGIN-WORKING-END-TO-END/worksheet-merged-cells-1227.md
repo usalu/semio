@@ -1,0 +1,11 @@
+# Authored merged-cell values and edit boundaries
+
+The XLSX editor and viewer now read authored merge ranges through the same bounded SpreadsheetML cursor used for array overlap validation. A valid range retains its editable anchor. A covered coordinate displays no hidden source value and has a localized accessible label referring to the anchor. A merge extends worksheet presentation far enough to include its boundary. Visible cell spanning, merge and unmerge commands, and navigation that forwards covered coordinates to the anchor remain open.
+
+The direct cell edit planner rejects writes to covered coordinates with a localized notice. The clipboard preflight rejects the entire paste when it contains a nonempty covered-cell entry. Empty padding is skipped, preserving any authored covered-cell style metadata. Copy excludes hidden values while keeping the merge anchor in its original location. Clipboard operations do not change authored merge geometry. The normal mounted SetCell route uses the guarded planner. Details/Source raw XML editing remains an explicit separate route. See `merge-mounted-route-audit.md`.
+
+The isolated Rust probe passed six neutral cases using the actual range, prefix, attribute and merge scanners and the actual clipboard preflight. It checked small grants, Strict and Transitional roots, local and foreign namespace bindings, adjacent anchors, the grid boundary and malformed ranges after valid ranges. It also checked that a two-cell paste fails atomically on a covered value, and that empty padding does not enter the mutation batch. Openpyxl independently confirmed valid merge bounds, inaccessible covered data, and the anchor and merge after save and reopen. Native grid binding and generated XLSX regression laws are added but unrun because host admission is pending. The separate canonical save fidelity law and its transitional input oracle are described in `save-reopen-fidelity-audit.md`.
+
+The native release and component inventory remain live. A read-only local leaked-process collector has not returned a result and provides no evidence of safely reclaimable memory. The Pages checkout awaits a verified current release.
+
+[Microsoft Excel merge behavior](https://support.microsoft.com/en-au/excel/get-started/merge-and-unmerge-cells-in-excel)

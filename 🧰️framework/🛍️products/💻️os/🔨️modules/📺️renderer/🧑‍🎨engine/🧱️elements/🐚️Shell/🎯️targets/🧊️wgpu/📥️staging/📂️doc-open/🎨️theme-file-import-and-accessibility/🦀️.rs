@@ -290,9 +290,15 @@ pub fn read_picked_file(path: &std::path::Path, max_file_bytes: Option<u32>) -> 
 /// 📤️ Opens the native file picker; one entry per selected file in selection order, or the refusal (`import-size-limit` for a file above `max_file_bytes`, `import-failed` for an unreadable one) that a person is told about.
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn request_file_open_answer(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> FileOpenAnswer {
+    let (paths, extensions) = native_pick_paths(accept, multiple).await;
+    read_file_open_answer(paths, extensions.first().map(String::as_str), read_as, max_file_bytes)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) async fn native_pick_paths(accept: &str, multiple: bool) -> (Vec<std::path::PathBuf>, Vec<String>) {
     let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
     let paths = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions.clone(), multiple)).await;
-    read_file_open_answer(paths, extensions.first().map(String::as_str), read_as, max_file_bytes)
+    (paths, extensions)
 }
 
 /// 📤️ Reads picked or dropped files; one entry per file in order, or the refusal a person is told about.

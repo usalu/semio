@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portable catalog picker bindings",
+  "$comment": "Produced only from validated members of the selected ZIP. The original manifest text is forwarded separately as payload.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fileCatalog", "fileCatalogAssets"],
+  "properties": {
+    "fileCatalog": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "fileCatalogAssets": {
+      "type": "string",
+      "contentMediaType": "application/json",
+      "contentSchema": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 32,
+        "propertyNames": { "pattern": "^(?:[0-9]|[12][0-9]|3[01])$" },
+        "additionalProperties": { "type": "string", "pattern": "^semio-blob:[0-9a-f]{64}:[1-9][0-9]*b$" }
+      }
+    }
+  }
+}

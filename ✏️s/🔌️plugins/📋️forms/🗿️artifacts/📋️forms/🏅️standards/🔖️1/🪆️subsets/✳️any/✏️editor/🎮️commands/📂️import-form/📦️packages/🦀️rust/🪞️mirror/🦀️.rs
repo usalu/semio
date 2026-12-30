@@ -114,6 +114,8 @@ pub mod editor {
             pub mod import_table_request;
             #[path = "../../../../🖊️open-fill/🦀️.rs"]
             pub mod open_fill;
+            #[path = "../../../../🌐️open-thanks-link/🦀️.rs"]
+            pub mod open_thanks_link;
             #[path = "../../../../📥️import-table-file/🦀️.rs"]
             pub mod import_table_file;
             #[path = "../../../../↩️discard-response/🦀️.rs"]

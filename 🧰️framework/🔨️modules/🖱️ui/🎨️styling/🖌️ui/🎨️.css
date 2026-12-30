@@ -80,7 +80,7 @@
 }
 
 /* 📱️ A phone is a touch surface: its top bar and window tabs are 44 px targets (WCAG 2.5.5). */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 499px) {
   :root,
   [data-ui-theme] {
     --navbar-band-height: round(nearest, max(var(--navbar-height), var(--layout-touch-min)), var(--device-pixel));

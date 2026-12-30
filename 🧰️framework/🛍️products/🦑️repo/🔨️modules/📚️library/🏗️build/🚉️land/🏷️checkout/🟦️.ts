@@ -1,6 +1,7 @@
-import {existsSync,readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
+import {existsSync,readdirSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
 
 const protocol=schema.definitions.Protocol.const;
 /** 🏷️ The declared record of an overlay base (`./🧬️schema/🔣️.json`). */
@@ -31,7 +32,7 @@ export function writeLandCheckoutRecordV1(base:string,root:string):void{
 /** 📖️ Reads the record of a base, `null` when there is none or it is not a record of this protocol. */
 export function readLandCheckoutRecordV1(base:string):LandCheckoutRecordV1|null{
  try{
-  const text=readFileSync(landCheckoutRecordPathV1(base),"utf8");
+  const text=landLiveTextV1(landCheckoutRecordPathV1(base));
   if(text.length>protocol.maximumRecordBytes)return null;
   const row=JSON.parse(text) as Partial<LandCheckoutRecordV1>;
   return row.version===1&&typeof row.root==="string"&&row.root!==""&&Number.isSafeInteger(row.dev)&&Number.isSafeInteger(row.ino)?Object.freeze({version:1,root:row.root,dev:row.dev!,ino:row.ino!}):null;
@@ -48,7 +49,7 @@ export function landOverlayBaseLockedV1(base:string,alive:(pid:number)=>boolean)
  try{
   return readdirSync(base).some(name=>{
    if(!name.endsWith(protocol.lockSuffix))return false;
-   try{const pid=Number(readFileSync(join(base,name,protocol.lockPidName),"utf8"));return Number.isSafeInteger(pid)&&pid>0&&alive(pid);}catch{return false;}
+   try{const pid=Number(landLiveTextV1(join(base,name,protocol.lockPidName)));return Number.isSafeInteger(pid)&&pid>0&&alive(pid);}catch{return false;}
   });
  }catch{return false;}
 }

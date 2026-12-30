@@ -1,7 +1,8 @@
 //! 🧪️ Two file commands share the actual mounted instance session.
 use super::*;
+use super::super::pending::PickIdentity;
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
-use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,EmptyArtifactInstanceOperationOwner};
+use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};
 #[test]
 fn mounted_session_stages_original_files_across_commands(){
  let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🗃️pending/🧪️tests/pick.json")).unwrap();let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let owner=ArtifactInstanceOperationOwnerHandle::new(Box::new(EmptyArtifactInstanceOperationOwner));let key=PickKey{sequence:fixture["sequence"].as_str(),mode:fixture["mode"].as_str(),id:None,slot:None};let mut pointer=Vec::new();let mut begin_access=ArtifactInferenceSessionAccess::default();let mut begun=false;for _ in 0..10000{if begun{break}caller.work_turn(grant,4096,|cx|{begun=with_session(&owner,&mut begin_access,cx,|session,cx|session.begin_sequence(key.sequence.unwrap(),cx))?.unwrap_or(false);Ok(())}).unwrap()}assert!(begun);caller.retire_owned(begin_access,grant);

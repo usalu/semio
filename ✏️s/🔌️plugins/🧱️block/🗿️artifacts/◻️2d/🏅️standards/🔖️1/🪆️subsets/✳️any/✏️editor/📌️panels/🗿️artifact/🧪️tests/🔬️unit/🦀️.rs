@@ -29,6 +29,7 @@ fn container_of(json: &str, key: &str) -> (u64, u64, Vec<String>) {
 }
 
 fn project(document: &Block2dSnapshot, windows: &TreeWindows<'_>) -> String {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let labels = block2d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let node = render(document, labels, windows).expect("document tree renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("document projection")

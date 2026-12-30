@@ -1,0 +1,32 @@
+{
+  "files": {
+    "entry.ts": "import{node as a}from\"./a.tsx\";import{node as b}from\"./b.jsx\";export async function runCapturedBuildSourceV1(){console.log(JSON.stringify({a:{tag:a.type,children:a.props.children,marker:a.marker??\"native\"},b:{tag:b.type,children:b.props.children,marker:b.marker??\"native\"}}));}",
+    "a.tsx": "export const node=<div>{2}</div>;",
+    "b.jsx": "export const node=<span>{3}</span>;",
+    "runtime.js": "export function jsxDEV(type,props){return {type,props,marker:\"admitted\"}}"
+  },
+  "expected": {
+    "a": {
+      "tag": "div",
+      "children": 2,
+      "marker": "admitted"
+    },
+    "b": {
+      "tag": "span",
+      "children": 3,
+      "marker": "admitted"
+    }
+  },
+  "native": {
+    "a": {
+      "tag": "div",
+      "children": 2,
+      "marker": "native"
+    },
+    "b": {
+      "tag": "span",
+      "children": 3,
+      "marker": "native"
+    }
+  }
+}

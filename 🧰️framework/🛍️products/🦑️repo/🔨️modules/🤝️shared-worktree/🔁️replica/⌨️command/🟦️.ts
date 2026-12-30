@@ -5,6 +5,7 @@ import {homedir,tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {isAbsolute,resolve} from "node:path";
 import {groupV1,macosReplicaAgentV1,peerStorePathV1,platformV1,readTopologyV1,responsibleBinaryV1} from "../../🗺️topology/🟦️.ts";
+import {COMPACTION_HELD_EXIT_V1,compactionHoldV1} from "../../🗜️compaction/✋️hold/🟦️.ts";
 import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,requestRepairV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
 import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
 import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
@@ -760,10 +761,12 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
   say(`consolidate.${result.outcome}`,{packs:result.packsBefore,bytes:formatReplicaBytesV1(result.bytesBefore),retired:result.retired,freed:formatReplicaBytesV1(result.bytesFreed),objects:result.objects??0});
   return {exitCode:["failed","unpublished","space","locked"].includes(result.outcome)?1:0};
  }
+ const hold=parsed.operation==="compact"||parsed.operation==="compaction"&&parsed.flags.has("--apply")&&!parsed.flags.has("--plan")?compactionHoldV1(options.worktree):undefined;
+ if(hold!==undefined){context.notice(hold.line);return {exitCode:COMPACTION_HELD_EXIT_V1};}
  if(parsed.operation==="compaction"){
   const plan=parsed.flags.has("--plan"),apply=parsed.flags.has("--apply");
   if(plan===apply)throw Error(both("error.compaction"));
-  const result=await fleetCompactV1(storeRoot,options.originId,options.compaction!,apply?"apply":"plan",signal,sink,Date.now,{blobs:!parsed.flags.has("--no-blobs")});
+  const result=await fleetCompactV1(storeRoot,options.originId,options.compaction!,apply?"apply":"plan",signal,sink,Date.now,{blobs:!parsed.flags.has("--no-blobs"),worktree:options.worktree});
   if(result.skipped==="locked"||result.skipped==="refused"||result.skipped==="empty"||result.skipped==="nosnapshot"){say(`compaction.${result.skipped}`);return {exitCode:result.skipped==="locked"||result.skipped==="refused"?1:0};}
   for(const [origin,why] of Object.entries(result.ignored))say("compaction.ignored",{origin,why:`@compaction.why.${why}`});
   say(apply?"compaction.done":"compaction.plan",{entries:result.entries,segments:result.segments,segmentbytes:formatReplicaBytesV1(result.segmentBytes),blobs:result.blobs,blobbytes:formatReplicaBytesV1(result.blobBytes),pending:result.pending,pendingbytes:formatReplicaBytesV1(result.pendingBytes),snapshots:result.snapshots});
@@ -772,7 +775,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
  }
  if(parsed.operation==="compact"){
   await rotateServiceLogsV1();
-  const result=await compactV1(storeRoot,options.originId,options.retentionDays!,signal,sink,Date.now,{collectBlobs:parsed.flags.has("--collect-blobs")});
+  const result=await compactV1(storeRoot,options.originId,options.retentionDays!,signal,sink,Date.now,{collectBlobs:parsed.flags.has("--collect-blobs"),worktree:options.worktree});
   say("compact.done",{segments:result.segments,blobs:result.blobs,snapshots:result.snapshots,staging:result.staging,bytes:formatReplicaBytesV1(result.bytes)});
   return {exitCode:0};
  }

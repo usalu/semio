@@ -1,0 +1,112 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🈳️empty-state/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🈳️empty-state/🟦️.tsx
+@@ -1,6 +1,6 @@
+ /** 🈳️ The message and starts a surface with nothing to show draws over itself ({@link ./🧬️schema/🔣️.json}). */
+ import { cn, registerEscapeKeeperV1, SharedBorderPrompt, SharedBorderRow } from "@semio-tech/ui-react";
+-import { createContext, useContext, useEffect, useId, useRef, useState } from "../⚛️react-port/🟦️.ts";
++import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "../⚛️react-port/🟦️.ts";
+ 
+ export type SurfaceEmptyActionV1 = Readonly<{ action: string; label: string; args?: Readonly<Record<string, unknown>> }>;
+ export type SurfaceEmptyStateV1 = Readonly<{ message: string; actions: readonly SurfaceEmptyActionV1[] }>;
+@@ -30,6 +30,11 @@
+   return { message: value.message, actions };
+ }
+ 
++/** 📍️ Where the starts stand: centred at the lower edge of the free area, under the window's tabs and above its tools. */
++const PLACE = "pointer-events-none absolute inset-0 z-40 flex flex-col items-center justify-end px-2 pt-16 pb-10";
++/** 🪧️ The one opaque box they stand in, so they read on every drawing; only its buttons take the pointer, and it scrolls where the window is too low. */
++const BOX = "pointer-events-none flex max-h-full min-h-0 max-w-full flex-col overflow-y-auto bg-background text-foreground [&_button]:pointer-events-auto";
++
+ const CELL = { type: "button", "data-slot": "shared-border-row-cell", "data-shared-border-cell": "", className: "flex min-h-11 min-w-11 max-w-full flex-auto items-center justify-center px-3 py-1 text-sm leading-5 [overflow-wrap:anywhere]" } as const;
+ 
+ /** 🈳️ One set of localized starts for canvas, world and graph surfaces. */
+@@ -49,6 +54,12 @@
+     }
+     return registerEscapeKeeperV1(event => event.target instanceof Node && !!overlay.current?.contains(event.target));
+   }, [expanded, picking]);
++  useLayoutEffect(() => {
++    const element = overlay.current;
++    return () => {
++      if (element?.contains(element.ownerDocument.activeElement)) element.parentElement?.closest<HTMLElement>("[tabindex]")?.focus({ preventScroll: true });
++    };
++  }, []);
+   const collapse = () => {
+     setPicking(false);
+     toggle.current?.focus();
+@@ -59,14 +70,14 @@
+     else setPicking(open => !open);
+   };
+   return (
+-    <div {...attributes} ref={overlay} className={cn("pointer-events-none absolute inset-0 z-40 flex p-2", className)} data-surface-empty-state=""
++    <div {...attributes} ref={overlay} className={cn(PLACE, className)} data-surface-empty-state=""
+       onKeyDown={event => {
+         if (event.key !== "Escape" || !expanded || event.nativeEvent.isComposing || event.defaultPrevented) return;
+         event.preventDefault();
+         event.stopPropagation();
+         collapse();
+       }}>
+-      <SharedBorderPrompt message={state.message}>
++      <div className={BOX} data-surface-empty-box=""><SharedBorderPrompt message={state.message}>
+         {(actions.length > 0 || starts?.openRecent) && (
+           <SharedBorderRow wrap framed={false} data-shared-border-cell="" className="select-none">
+             {actions.map(entry => {
+@@ -88,7 +99,7 @@
+             ))}
+           </SharedBorderRow>
+         )}
+-      </SharedBorderPrompt>
++      </SharedBorderPrompt></div>
+     </div>
+   );
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🈳️empty-state/🧪️tests/🈳️overlay/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🈳️empty-state/🧪️tests/🈳️overlay/🟦️.tsx
+@@ -107,3 +107,24 @@
+   expect(loaded).toEqual([examples[1]]);
+   expect(toggle.getAttribute("aria-expanded")).toBe("false");
+ });
++
++it("stands centred at the lower edge on an opaque box that only takes clicks on its buttons", () => {
++  const view = render(<SurfaceEmptyStateOverlayV1 state={surfaceEmptyStateV1(fixture.valid[0])!} run={() => {}} />);
++  const place = view.container.querySelector<HTMLElement>("[data-surface-empty-state]")!;
++  const box = view.container.querySelector<HTMLElement>("[data-surface-empty-box]")!;
++  expect(box.parentElement).toBe(place);
++  for (const name of ["absolute", "inset-0", "flex-col", "items-center", "justify-end", "pt-16", "pb-10", "pointer-events-none"]) expect(place.classList.contains(name), name).toBe(true);
++  for (const name of ["bg-background", "max-w-full", "max-h-full", "overflow-y-auto", "pointer-events-none", "[&_button]:pointer-events-auto"]) expect(box.classList.contains(name), name).toBe(true);
++  expect(box.querySelectorAll("button").length).toBeGreaterThan(0);
++});
++
++it("hands the focus back to its surface when the first content takes it away", () => {
++  const state = surfaceEmptyStateV1(fixture.valid[0])!;
++  const at = (empty: boolean) => <div tabIndex={0} data-testid="surface">{empty && <SurfaceEmptyStateOverlayV1 state={state} run={() => {}} />}</div>;
++  const view = render(at(true));
++  const button = view.container.querySelector<HTMLButtonElement>("button")!;
++  button.focus();
++  expect(document.activeElement).toBe(button);
++  view.rerender(at(false));
++  expect(document.activeElement).toBe(view.container.querySelector("[data-testid=surface]"));
++});
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/🟦️.tsx
+@@ -260,12 +260,18 @@
+   );
+ }
+ 
+-/** 💬️ A framed message and its actions, with optional urgent announcement. */
++/** 💬️ A framed message and its actions. A screen reader hears the message once, politely (at once with `alert`), and
++ * finds the actions in a group of that name. The polite region is filled after it is mounted, since a region that arrives
++ * already filled goes unannounced. */
+ export function SharedBorderPrompt({ message, alert = false, children }: { readonly message: React.ReactNode; readonly alert?: boolean; readonly children?: React.ReactNode }) {
+-  return <SharedBorderRow orientation="vertical" className="max-w-full">
+-    <div data-shared-border-cell="" role={alert ? "alert" : undefined} className="min-w-0 px-single py-1 text-sm [overflow-wrap:anywhere]">{message}</div>
++  const id = React.useId();
++  const [said, setSaid] = React.useState(alert);
++  React.useEffect(() => setSaid(true), []);
++  const row = <SharedBorderRow orientation="vertical" className="max-w-full">
++    <div id={id} data-shared-border-cell="" role={alert ? "alert" : "status"} className="min-w-0 px-single py-1 text-sm [overflow-wrap:anywhere]">{said ? message : null}</div>
+     {children}
+   </SharedBorderRow>;
++  return children ? <div role="group" aria-labelledby={id} className="flex min-w-0 max-w-full flex-col">{row}</div> : row;
+ }
+ 
+ export { useSharedBorderFrameRef, useSharedBorderBox, sharedBorderlessBoxProps };

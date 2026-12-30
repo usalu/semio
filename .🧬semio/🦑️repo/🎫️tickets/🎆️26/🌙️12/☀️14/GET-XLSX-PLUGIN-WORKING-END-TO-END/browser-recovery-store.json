@@ -1,0 +1,69 @@
+[
+  [
+    "successful recovery",
+    "success",
+    [
+      "create",
+      "references",
+      "write"
+    ],
+    true
+  ],
+  [
+    "stale before creation",
+    "stale",
+    [],
+    false
+  ],
+  [
+    "retired during reference preparation",
+    "retired",
+    [
+      "create",
+      "references",
+      "discard"
+    ],
+    false
+  ],
+  [
+    "quota refusal rolls back empty entry",
+    "quota",
+    [
+      "create",
+      "references",
+      "write",
+      "discard"
+    ],
+    false
+  ],
+  [
+    "a conflicting saved head remains discoverable",
+    "conflict",
+    [
+      "create",
+      "references",
+      "write"
+    ],
+    false
+  ],
+  [
+    "reference failure rolls back empty entry",
+    "reference-error",
+    [
+      "create",
+      "references",
+      "discard"
+    ],
+    false
+  ],
+  [
+    "a committed copy survives later retirement",
+    "retired-after-write",
+    [
+      "create",
+      "references",
+      "write"
+    ],
+    true
+  ]
+]

@@ -20,7 +20,6 @@ use super::view::{transform_clip_coordinates, DrawingView};
 use crate::request::IconRenderHatch;
 
 const HEALING_LENGTH: f64 = 0.5;
-const MINIMUM_LENGTH: f64 = 0.25;
 const SEGMENT_CAPACITY: usize = super::SVG_OUTPUT_CAPACITY / 64;
 const NONE: u32 = u32::MAX;
 const RELEASE: usize = 4096;
@@ -54,6 +53,8 @@ pub(super) struct Settings {
     pub crease_angle: f64,
     pub intersection_lines: bool,
     pub styles: [Option<LineStyle>; 4],
+    /// 🫧️ Size below which lines connected to nothing else are left out: the thinnest line, at most one CSS pixel of the sheet.
+    pub fragment_extent: f64,
     pub line_easing: f64,
 }
 
@@ -135,7 +136,7 @@ pub(super) struct Pass {
 impl Pass {
     pub(super) fn new(settings: Settings) -> Self {
         let dimensions = settings.view.dimensions;
-        let cleanup = Cleanup::new(Options { healing_length: HEALING_LENGTH, minimum_length: MINIMUM_LENGTH, hidden: settings.styles[3].is_some() });
+        let cleanup = Cleanup::new(Options { healing_length: HEALING_LENGTH, minimum_extent: settings.fragment_extent, hidden: settings.styles[3].is_some() });
         Self {
             settings,
             stage: PassStage::Faces,

@@ -16,20 +16,19 @@
         "social": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["image", "width", "height"],
-          "properties": { "image": { "type": "string" }, "width": { "type": "integer", "minimum": 1 }, "height": { "type": "integer", "minimum": 1 } }
+          "required": ["image", "width", "height", "source"],
+          "properties": { "image": { "type": "string" }, "width": { "type": "integer", "minimum": 1 }, "height": { "type": "integer", "minimum": 1 }, "source": { "type": "string", "pattern": "\\.png$" } }
+        },
+        "icons": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object", "additionalProperties": false, "required": ["size", "source"], "properties": { "size": { "type": "integer", "minimum": 1 }, "source": { "type": "string", "pattern": "\\.png$" } } }
         },
         "readme": {
           "type": "object",
           "additionalProperties": false,
           "required": ["en", "de"],
           "properties": { "en": { "type": "string" }, "de": { "type": "string" } }
-        },
-        "notFound": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["en", "de"],
-          "properties": { "en": { "$ref": "#/$defs/notFound" }, "de": { "$ref": "#/$defs/notFound" } }
         }
       }
     },
@@ -53,12 +52,6 @@
         "preview": { "type": "string" },
         "previewFaults": { "type": "string" }
       }
-    },
-    "notFound": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["title", "message", "home"],
-      "properties": { "title": { "type": "string" }, "message": { "type": "string" }, "home": { "type": "string" } }
     }
   }
 }

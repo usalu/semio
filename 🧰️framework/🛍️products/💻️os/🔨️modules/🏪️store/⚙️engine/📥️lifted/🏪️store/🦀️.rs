@@ -59,7 +59,7 @@ use semio_os_store_initialization_runtime::lifted_store::artifact_initial_digest
 use semio_os_store_initialization_runtime::lifted_store::ArtifactStoreInitializationOwnerCatalog;
 use semio_os_store_initialization_runtime::lifted_store::ArtifactStoreInitializationRuntime;
 pub use semio_os_store_engine_core::lifted_store::StoreLog;
-pub use semio_os_store_engine_core::lifted_store::RetainedTransitionKeySearch;
+pub use semio_os_store_engine_core::lifted_store::{RetainedCommittedEditSearch, RetainedTransitionKeySearch};
 pub use semio_os_store_engine_core::lifted_store::StoreOwners;
 use semio_os_store_engine_core::lifted_store::StoreWire;
 use semio_os_store_engine_core::lifted_store::StoreCursor;

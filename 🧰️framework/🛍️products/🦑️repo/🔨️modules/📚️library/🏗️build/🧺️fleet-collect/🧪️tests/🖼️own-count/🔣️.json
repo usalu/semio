@@ -1,0 +1,94 @@
+{
+ "rule": "The class answers what it gave back by its own count; what it passed over with the line that says why; nothing due said as such; the free space of the host volume before and after as a figure of its own.",
+ "cases": [
+  {
+   "name": "something given back while others write",
+   "free": [
+    4,
+    3
+   ],
+   "oversize": [],
+   "remaining": [],
+   "lines": [
+    "Image dependencies before -> after: file 20.00 GiB -> 19.93 GiB, used inside 1.00 GiB -> 1.00 GiB, free on the host 4.00 GiB -> 3.00 GiB, 67.18 MiB given back / Image dependencies vorher -> nachher"
+   ],
+   "bytes": 70443336,
+   "items": [
+    "dependencies"
+   ],
+   "kept": [],
+   "hostGain": 0
+  },
+  {
+   "name": "a retired image while others write",
+   "free": [
+    4,
+    4
+   ],
+   "oversize": [
+    [
+     "rust",
+     96
+    ]
+   ],
+   "remaining": [
+    [
+     "rust",
+     2
+    ]
+   ],
+   "lines": [
+    "collected"
+   ],
+   "bytes": 100931731456,
+   "items": [
+    "rust"
+   ],
+   "kept": [],
+   "hostGain": 0
+  },
+  {
+   "name": "an image in use is passed over",
+   "free": [
+    4,
+    4
+   ],
+   "oversize": [],
+   "remaining": [],
+   "lines": [
+    "Image rust is busy: nothing given back / Image rust ist belegt",
+    "Image tools: a command waits for it, nothing started / Image tools"
+   ],
+   "bytes": 0,
+   "items": [],
+   "kept": [
+    [
+     "image-passed-over",
+     2
+    ]
+   ],
+   "hostGain": 0
+  },
+  {
+   "name": "nothing due",
+   "free": [
+    4,
+    9
+   ],
+   "oversize": [],
+   "remaining": [],
+   "lines": [
+    "collected"
+   ],
+   "bytes": 0,
+   "items": [],
+   "kept": [
+    [
+     "nothing-due",
+     1
+    ]
+   ],
+   "hostGain": 5368709120
+  }
+ ]
+}

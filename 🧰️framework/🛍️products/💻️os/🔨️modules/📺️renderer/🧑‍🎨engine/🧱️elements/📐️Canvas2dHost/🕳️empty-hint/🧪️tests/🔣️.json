@@ -1,0 +1,22 @@
+[
+  {
+    "layers": "[]",
+    "empty": true
+  },
+  {
+    "layers": "[{}]",
+    "empty": false
+  },
+  {
+    "layers": "[{\"role\":\"meta\"}]",
+    "empty": false
+  },
+  {
+    "layers": "{}",
+    "empty": false
+  },
+  {
+    "layers": "[",
+    "empty": false
+  }
+]

@@ -35,7 +35,9 @@ semio-s-artifact-block-3d-editor-config = { workspace = true }
 semio-s-artifact-block-3d-editor-modes = { workspace = true }
 semio-s-artifact-block-3d-io = { workspace = true }
 semio-s-artifact-block-3d-model = { workspace = true }
+semio-s-artifact-block-3d-mut-meta = { workspace = true }
 semio-s-artifact-block-3d-mut-representations = { workspace = true }
+semio-s-artifact-block-3d-mut-representations-2 = { workspace = true }
 semio-s-artifact-block-3d-mut-vortex-kinds = { workspace = true }
 semio-s-artifact-block-3d-mut-vortices = { workspace = true }
 semio-s-artifact-block-3d-mutations = { workspace = true }

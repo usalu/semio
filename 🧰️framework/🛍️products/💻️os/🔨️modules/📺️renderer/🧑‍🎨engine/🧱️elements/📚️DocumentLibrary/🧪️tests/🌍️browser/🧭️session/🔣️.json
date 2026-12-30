@@ -6,5 +6,10 @@
     "outcome": "applied",
     "newKey": true,
     "hostRenders": 2
+  },
+  "kept": {
+    "file": "the byte file of the first replacement",
+    "declaringArgument": "fileReferenceAbove",
+    "refusal": "app.message: archive-byte-references.history-unavailable"
   }
 }

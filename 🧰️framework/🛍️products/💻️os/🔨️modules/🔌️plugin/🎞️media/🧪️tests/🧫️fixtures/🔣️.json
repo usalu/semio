@@ -30,6 +30,11 @@
   "port": "value:out",
   "schema": "fixture.intrinsic",
   "maximumTurns": 4096,
+  "exportRefusal": {
+    "refusedPort": "refused:out",
+    "answeredPort": "artifact:out",
+    "code": "plugin.internal"
+  },
   "exporterFault": {
     "port": "value:out",
     "message": "original 雪 failure",

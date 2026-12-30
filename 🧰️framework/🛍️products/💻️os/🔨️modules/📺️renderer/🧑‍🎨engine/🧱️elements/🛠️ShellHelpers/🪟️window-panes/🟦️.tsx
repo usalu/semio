@@ -69,7 +69,6 @@ export function buildActionCategoryTree(
 ): TreeDataSection[] {
   const categories = actionCategories(actions, appLabelsOverlay);
   const expandedAction = expandedActionId ? actions.find((action) => action.id === expandedActionId) : undefined;
-  const actionDisabled = (id: string) => disabled && !FRAMEWORK_RESERVED_ACTION_IDS.has(id);
   const sections: TreeDataSection[] = [];
   for (const category of categories) {
     const categoryActions = actions.filter((action) => actionCategoryId(action) === category.id);
@@ -79,7 +78,7 @@ export function buildActionCategoryTree(
       defaultOpen: true,
       items: categoryActions.map((action): TreeDataItem => {
         const icon = action.iconId ? <Icon icon={action.iconId as IconName} size="small" /> : undefined;
-        const rowDisabled = actionDisabled(action.id);
+        const rowDisabled = utilityBlocksAction(disabled, action.id);
         const rowClassName = rowDisabled ? "opacity-50" : undefined;
         const label = actionRowLabel(action.label, action.description);
         if (!actionRequiresStagedForm(action)) {
@@ -99,7 +98,7 @@ export function buildActionCategoryTree(
       const staged = stagedArgsByKey[actionStageKey(windowId, expandedAction.id)] ?? {};
       const effective = effectiveActionArgs(expandedAction.args, staged);
       const missing = unresolvedActionArgs(expandedAction.args, effective);
-      const formDisabled = actionDisabled(expandedAction.id);
+      const formDisabled = utilityBlocksAction(disabled, expandedAction.id);
       const request = presentValueRequestV1(staged);
       const waiting = request?.state;
       const executeDisabled = formDisabled || waiting !== undefined || missing.length > 0;
@@ -155,6 +154,18 @@ export type WindowActionPaneProps = {
   readonly appLabelsOverlay?: PluginAppLabelsOverlay;
 };
 
+function utilityBlocksAction(disabled: boolean, action: string): boolean {
+  return disabled && !FRAMEWORK_RESERVED_ACTION_IDS.has(action);
+}
+
+function WindowActionTree({ sections }: { readonly sections: TreeDataSection[] }): ReactElement {
+  return (
+    <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+      <Tree className="min-h-[var(--size-workbench)] flex-auto overflow-x-hidden overflow-y-auto overscroll-contain" sections={sections} showLines={false} sortableSections={false} />
+    </div>
+  );
+}
+
 /**
  * 🎛️ The per-window Actions rail body (P1/P2), grouped into categories like the command panel. Zero-arg
  * actions fire directly; arg-carrying actions expand a locally-buffered staged form (same inline
@@ -166,11 +177,7 @@ export type WindowActionPaneProps = {
 export function WindowActionPane(props: WindowActionPaneProps): ReactElement {
   const { windowId, controllerId, actions, expandedActionId, stagedArgsByKey, disabled, onExpandedChange, onStageArg, onResetArgs, onExecute, appLabelsOverlay } = props;
   const sections = buildActionCategoryTree(windowId, controllerId, actions, expandedActionId, stagedArgsByKey, disabled, onExpandedChange, onStageArg, onResetArgs, onExecute, appLabelsOverlay);
-  return (
-    <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-      <Tree className="shrink-0" sections={sections} showLines={false} sortableSections={false} />
-    </div>
-  );
+  return <WindowActionTree sections={sections} />;
 }
 
 /** 🗂️ The window measure group that is a window's catalogue (Rust `CATALOGUE_MEASURE_ID`). */
@@ -190,7 +197,7 @@ export function windowCatalogueGroups(measures: readonly WindowMeasure[] | undef
 
 /** 🗂️ The tree of one published catalogue: a section per category, a row per entry with its icon, chord and, when it cannot be
  * used now, its reason; the running tool is marked. The tree's own search field covers every row. */
-export function buildWindowCatalogueTree(groups: readonly CatalogueGroup[], state: CatalogueState | undefined, onExecute: (descriptor: ActionDescriptor) => void): TreeDataSection[] {
+export function buildWindowCatalogueTree(groups: readonly CatalogueGroup[], state: CatalogueState | undefined, onExecute: (descriptor: ActionDescriptor) => void, gated = false): TreeDataSection[] {
   const unusable = new Set(state?.disabled ?? []);
   return groups.map((group) => ({
     id: group.id,
@@ -199,8 +206,8 @@ export function buildWindowCatalogueTree(groups: readonly CatalogueGroup[], stat
     items: group.children
       .filter((child): child is CatalogueRow => child.kind === "toggle")
       .map((row): TreeDataItem => {
-        const disabled = unusable.has(row.id);
-        const reason = disabled ? (state?.reason ?? undefined) : undefined;
+        const disabled = unusable.has(row.id) || utilityBlocksAction(gated, row.onChange.action);
+        const reason = unusable.has(row.id) ? (state?.reason ?? undefined) : undefined;
         const pressed = row.pressed === true || row.id === `${CATALOGUE_MEASURE_ID}.${state?.running}`;
         const chord = row.text ? formatKeybindingShortcut(row.text) : undefined;
         return {
@@ -222,12 +229,8 @@ export function buildWindowCatalogueTree(groups: readonly CatalogueGroup[], stat
 }
 
 /** 🗂️ The Actions rail body of an app that publishes a catalogue. */
-export function WindowCataloguePane({ groups, state, onExecute }: { readonly groups: readonly CatalogueGroup[]; readonly state: CatalogueState | undefined; readonly onExecute: (descriptor: ActionDescriptor) => void }): ReactElement {
-  return (
-    <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-      <Tree className="shrink-0" sections={buildWindowCatalogueTree(groups, state, onExecute)} showLines={false} sortableSections={false} />
-    </div>
-  );
+export function WindowCataloguePane({ groups, state, onExecute, disabled = false }: { readonly disabled?: boolean; readonly groups: readonly CatalogueGroup[]; readonly state: CatalogueState | undefined; readonly onExecute: (descriptor: ActionDescriptor) => void }): ReactElement {
+  return <WindowActionTree sections={buildWindowCatalogueTree(groups, state, onExecute, disabled)} />;
 }
 
 /** 🧰️ Slice of the {@link ActionPaneState} the {@link windowActionPaneNode} builder reads. */
@@ -262,10 +265,13 @@ export function windowActionPaneNode(
   engagement?: WindowEngagement,
   measures?: readonly WindowMeasure[],
 ): ReactNode {
+  const activeUtilityId = actionPane.activeUtilityByWindowId[windowId] ?? null;
+  const activeUtility = activeUtilityId ? (app.utilities ?? []).find((utility) => utility.id === activeUtilityId) : undefined;
+  const disabled = Boolean(activeUtility && activeUtility.allowsActionsWhileActive === false);
   const groups = app.scopes?.windowCatalogue ? windowCatalogueGroups(measures) : undefined;
   if (groups) {
     const state = engagement?.controls?.find((control): control is CatalogueState => control.kind === "catalogueState");
-    return <WindowCataloguePane groups={groups} state={state} onExecute={(descriptor) => onAction(inputActionWithWindowV1(descriptor, windowId))} />;
+    return <WindowCataloguePane disabled={disabled} groups={groups} state={state} onExecute={(descriptor) => onAction(inputActionWithWindowV1(descriptor, windowId))} />;
   }
   const resolvedActions = resolveWindowPaneActionsV1(app, windowKind);
   if (resolvedActions.length === 0) return undefined;
@@ -275,9 +281,6 @@ export function windowActionPaneNode(
     description: actionDescriptionText(action, terminology, locale),
     args: action.args.map((def) => resolveActionArgDef(def, action.id, appLabelsOverlay, terminology, locale, manifests, selectedArtifactKinds)),
   }));
-  const activeUtilityId = actionPane.activeUtilityByWindowId[windowId] ?? null;
-  const activeUtility = activeUtilityId ? (app.utilities ?? []).find((utility) => utility.id === activeUtilityId) : undefined;
-  const disabled = Boolean(activeUtility && activeUtility.allowsActionsWhileActive === false);
   return (
     <WindowActionPane
       windowId={windowId}

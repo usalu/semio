@@ -27,10 +27,29 @@ pub fn framing(bounds: ([f64; 3], [f64; 3]), direction: [f64; 3]) -> Vec<f64> {
     vec![eye[0], eye[1], eye[2], centre[0], centre[1], centre[2], FIELD_OF_VIEW]
 }
 
-/// 📄️ The camera lane of seven numbers.
-pub fn camera_json(camera: &[f64]) -> String {
+/// 📄️ The camera lane of `[eye, target, fov]` and, for a parallel view the host has already scaled, its zoom. An empty
+/// `projection` leaves the host's default; a chosen one is sent as the World3d projection spec and keeps the pose as it is.
+pub fn camera_json(camera: &[f64], projection: &str) -> String {
     let number = |at: usize| camera.get(at).copied().filter(|value| value.is_finite()).unwrap_or_default();
-    format!("{{\"position\":[{},{},{}],\"target\":[{},{},{}],\"fov\":{}}}", number(0), number(1), number(2), number(3), number(4), number(5), if number(6) > 0.0 { number(6) } else { FIELD_OF_VIEW })
+    let fov = if number(6) > 0.0 { number(6) } else { FIELD_OF_VIEW };
+    let lens = match projection {
+        "orthographic" => {
+            let zoom = if number(7) > 0.0 { format!(",\"zoom\":{}", number(7)) } else { String::new() };
+            format!("{zoom},\"projection\":{{\"mode\":{{\"kind\":\"orthographic\"}},\"orientation\":{{\"type\":\"free\"}}}},\"projectionFrame\":\"preserveCamera\"")
+        }
+        "perspective" => format!(",\"projection\":{{\"mode\":{{\"kind\":\"threePoint\",\"fov\":{fov}}},\"orientation\":{{\"type\":\"free\"}}}},\"projectionFrame\":\"preserveCamera\""),
+        _ => String::new(),
+    };
+    format!("{{\"position\":[{},{},{}],\"target\":[{},{},{}],\"fov\":{fov}{lens}}}", number(0), number(1), number(2), number(3), number(4), number(5))
+}
+
+/// 📦️ The cube around the target whose bounding sphere [`framing`] placed the eye of `camera` for, so that a host that
+/// has to choose a parallel zoom frames the same content.
+pub fn framed_bounds(camera: &[f64]) -> ([f64; 3], [f64; 3]) {
+    let number = |at: usize| camera.get(at).copied().filter(|value| value.is_finite()).unwrap_or_default();
+    let distance = (0..3).map(|axis| (number(axis) - number(axis + 3)).powi(2)).sum::<f64>().sqrt();
+    let half = (distance * (FIELD_OF_VIEW.to_radians() / 2.0).sin() / 1.1).max(1e-6) / 3f64.sqrt();
+    (std::array::from_fn(|axis| number(axis + 3) - half), std::array::from_fn(|axis| number(axis + 3) + half))
 }
 
 #[cfg(test)]

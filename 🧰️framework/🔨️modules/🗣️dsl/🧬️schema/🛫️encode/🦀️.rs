@@ -12,16 +12,16 @@ pub use projection_work::{
 pub use semio_framework_value_paged_text::paged_text::TextReadView;
 
 /// 🔎️ One immutable authored field at an ordinal path, without constructing a source mirror.
-pub enum FieldProjectionView<'a>{Absent,Bool(bool),Int(i64),UInt(u64),Float(f64),Enum(u32),Text(&'a str),TextSource(semio_framework_value_paged_text::paged_text::TextReadView<'a>),Bytes(&'a [u8]),BytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),Record(&'static [u16]),List(usize),Tuple(usize),Map(usize),Block,Statements(usize),Wire(Option<bool>),Expr(&'a dyn BorrowedExpressionSource),IntrinsicNull,IntrinsicBool(bool),IntrinsicNumber(semio_framework_value::Number),IntrinsicText(&'a str),IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView<'a>),IntrinsicBytes(&'a [u8]),IntrinsicBytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),IntrinsicArray(usize),IntrinsicObject(usize)}
+pub enum FieldProjectionView<'a>{Absent,Bool(bool),Int(i64),UInt(u64),Float(f64),Enum(u32),Text(&'a str),TextSource(TextReadView<'a>),Bytes(&'a [u8]),BytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),Record(&'static [u16]),List(usize),Tuple(usize),Map(usize),Block,Statements(usize),Wire(Option<bool>),Expr(&'a dyn BorrowedExpressionSource),IntrinsicNull,IntrinsicBool(bool),IntrinsicNumber(semio_framework_value::Number),IntrinsicText(&'a str),IntrinsicTextSource(TextReadView<'a>),IntrinsicBytes(&'a [u8]),IntrinsicBytesSource(&'a dyn semio_framework_value::paged::ByteReadSource),IntrinsicArray(usize),IntrinsicObject(usize)}
 
 impl<'a> FieldProjectionView<'a> {
     /// 🧵️ Lends a native chunk owner directly to a bounded intrinsic Pack cursor.
     pub fn intrinsic_native_text(text: &'a (dyn semio_framework_value::paged::Utf8Text + Sync)) -> Self {
-        Self::IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView::from_native(text))
+        Self::IntrinsicTextSource(TextReadView::from_native(text))
     }
     /// 📄️ Lends paged UTF-8 directly to a bounded intrinsic Pack cursor without flattening its owner.
     pub fn intrinsic_paged_text<const N: usize>(text: &'a semio_framework_value::paged::PagedUtf8<N>) -> Self {
-        Self::IntrinsicTextSource(semio_framework_value_paged_text::paged_text::TextReadView::from_chunks(text.retained_chunks(), text.len()))
+        Self::IntrinsicTextSource(TextReadView::from_chunks(text.retained_chunks(), text.len()))
     }
 }
 
@@ -31,11 +31,11 @@ mod tests;
 
 /// 🌱️ The retained operation keeps this source immutable until projection and publication finish.
 pub trait FieldProjectionSource{
+    /// 🪙️ Sources requiring an allocation effect refuse direct traversal and byte reads.
+    fn projection_requires_funding(&self)->bool{false}
     /// 🪪️ Identifies the retained original payload even when its inline ownership header moves.
     fn projection_identity(&self)->usize{self as *const Self as *const () as usize}
     fn projection_view(&self,path:&[usize])->Result<FieldProjectionView<'_>,ValueError>;
-    /// 🚧️ Requires every traversal and replay projection to use the funded ports.
-    fn projection_requires_funding(&self)->bool{false}
     /// ⏱️ Quotes a bounded extra Work ceiling without traversing or allocating the original field.
     fn projection_work_demand(&self,_path:&[usize])->Result<u64,ValueError>{Ok(0)}
     /// 📬️ Borrows one field under the caller's original effect; denial returns None before visiting it.
@@ -51,14 +51,14 @@ pub trait FieldProjectionSource{
     /// ⏱️ Quotes a bounded extra Work ceiling without visiting the original ranked key.
     fn projection_key_work_demand(&self,_path:&[usize],_index:usize)->Result<u64,ValueError>{Ok(0)}
     /// 📬️ Borrows one ranked key under the caller's original effect without retaining a replacement owner.
-    fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_value_paged_text::paged_text::TextReadView<'a>>,ValueError>{
+    fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<TextReadView<'a>>,ValueError>{
         let work=self.projection_key_work_demand(path,index)?;
         if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),semio_framework_value::RetirementDemand{depth:1,..Default::default()})||effect.remaining_work_units()?<work{return Ok(None)}
         if work!=0{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"nonzero key projection Work requires its authored funded port"))}
         self.projection_key_view(path,index).map(Some)
     }
     /// 🌿️ Borrows native key bytes without requiring contiguous string custody.
-    fn projection_key_view(&self,path:&[usize],index:usize)->Result<semio_framework_value_paged_text::paged_text::TextReadView<'_>,ValueError>{self.projection_key(path,index).map(semio_framework_value_paged_text::paged_text::TextReadView::from_str)}
+    fn projection_key_view(&self,path:&[usize],index:usize)->Result<TextReadView<'_>,ValueError>{self.projection_key(path,index).map(TextReadView::from_str)}
 }
 impl<T:DslField> FieldProjectionSource for T{
     fn projection_identity(&self)->usize{DslField::projection_identity(self)}
@@ -66,6 +66,31 @@ impl<T:DslField> FieldProjectionSource for T{
     fn projection_key(&self,path:&[usize],index:usize)->Result<&str,ValueError>{DslField::projection_key(self,path,index)}
     fn projection_key_view(&self, path: &[usize], index: usize) -> Result<TextReadView<'_>, ValueError> {
         DslField::projection_key_view(self, path, index)
+    }
+}
+
+/// 🪙️ Pays one projection read from the caller's effect: false while the grant cannot cover it, so the read waits for a later turn.
+pub fn pay_projection_work(work:u64,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<bool,ValueError>{
+    if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(),semio_framework_value::RetirementDemand{depth:1,..Default::default()})||effect.remaining_work_units()?<work{return Ok(false)}
+    if !effect.performed(work)?{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"field projection exceeded its Work grant"))}
+    Ok(true)
+}
+
+#[cfg(test)]
+mod projection_payment_tests {
+    use super::*;
+
+    #[test]
+    fn a_quoted_projection_read_waits_for_a_grant_that_covers_it_and_is_charged_once() {
+        use semio_framework_value::{AuthoringWallet, RetainedCloneGrant};
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+        let mut wallet = AuthoringWallet::new(grant, 1024);
+        let short = wallet.run(grant, 2, |effect| pay_projection_work(3, effect)).unwrap().unwrap();
+        assert!(!short.output.unwrap());
+        assert_eq!(short.performed, 0);
+        let paid = wallet.run(grant, 3, |effect| pay_projection_work(3, effect)).unwrap().unwrap();
+        assert!(paid.output.unwrap());
+        assert_eq!(paid.performed, 3);
     }
 }
 

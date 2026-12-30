@@ -826,7 +826,7 @@ fn flush_paint2d_transform(scene: &UiComponentSceneNode, input: &mut semio_ui_wg
     Ok(true)
 }
 
-/** 🕹️ `transformLayer{layerId,controls}`, `transformSelection{layerId,target,controls,filter}`, `nudgeLayer{dx,dy}` or `cropCanvas{x,y,width,height}`. */
+/** 🕹️ `transformLayer{layerId,controls}`, `transformSelection{layerId,target,controls,filter}`, `nudgeLayer{layerId,dx,dy}` or `cropCanvas{x,y,width,height}`. */
 fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::TransformEdit, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
     use semio_framework_surface::paint::TransformEdit;
     const CONTROL_KEYS: [&str; 13] = ["controls", "pivotX", "pivotY", "translateX", "translateY", "scaleX", "scaleY", "rotationDegrees", "skewXDegrees", "skewYDegrees", "flipHorizontal", "flipVertical", "constrainProportions"];
@@ -840,7 +840,7 @@ fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_
             fields.extend(["layerId", layer_id.as_str(), "target", target.name(), "filter", filter]);
             fields.extend(CONTROL_KEYS);
         }
-        TransformEdit::Nudge { .. } => fields.extend(["dx", "dy"]),
+        TransformEdit::Nudge { layer_id, .. } => fields.extend(["layerId", layer_id.as_str(), "dx", "dy"]),
         TransformEdit::Crop { .. } => fields.extend(["x", "y", "width", "height"]),
     }
     let bytes = semio_ui_action::checked_action_string_bytes(&fields)?;
@@ -859,7 +859,8 @@ fn write_paint2d_transform(scene: &UiComponentSceneNode, edit: &semio_framework_
                 builder.string(Some("filter"), filter)?;
                 Some(controls)
             }
-            TransformEdit::Nudge { dx, dy } => {
+            TransformEdit::Nudge { layer_id, dx, dy } => {
+                builder.string(Some("layerId"), layer_id)?;
                 builder.number(Some("dx"), *dx)?;
                 builder.number(Some("dy"), *dy)?;
                 None

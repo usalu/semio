@@ -1,0 +1,42 @@
+[
+  {
+    "name": "an unrelated plugin joins during admission",
+    "initial": null,
+    "final": "1.0.0",
+    "dependency": null,
+    "pin": null,
+    "expected": "complete"
+  },
+  {
+    "name": "an unrelated plugin upgrades during admission",
+    "initial": "1.0.0",
+    "final": "2.0.0",
+    "dependency": null,
+    "pin": null,
+    "expected": "complete"
+  },
+  {
+    "name": "an unrelated plugin retires during admission",
+    "initial": "1.0.0",
+    "final": null,
+    "dependency": null,
+    "pin": null,
+    "expected": "complete"
+  },
+  {
+    "name": "a new dependent accepts the replacement",
+    "initial": null,
+    "final": "1.0.0",
+    "dependency": "b",
+    "pin": null,
+    "expected": "complete"
+  },
+  {
+    "name": "a new dependent requires the old generation",
+    "initial": null,
+    "final": "1.0.0",
+    "dependency": "b",
+    "pin": "1.0.0",
+    "expected": "refused"
+  }
+]

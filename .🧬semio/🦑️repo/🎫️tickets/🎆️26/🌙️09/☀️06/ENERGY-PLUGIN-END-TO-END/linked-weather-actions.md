@@ -1,0 +1,7 @@
+# Linked weather actions after a read
+
+The Energy simulation window now retains Open weather file and Read station after an EPW summary becomes available. The same controls remain available while viewing a completed run. An active station read still displays its live progress, and unsupported or unreadable sources still show their specific notice. The authored link and completed result remain independent of opening the file.
+
+The shell now checks the requesting model's original effect owner before the open and after its asynchronous completion. Closing or replacing the requesting model during the open no longer restores a stale tab entry or dispatches the station follow-up to a retired owner. The late-dispatch path uses the same owner check. A neutral closure table observed both regressions against the previous code (`20261228T035041220Z-74299-n1csgk`). The updated binding suite passed 19 tests and 45 assertions with an independent SQLite decision table (`20261228T035058077Z-75041-1v36u5`).
+
+The native control regression checks both locales using the neutral station-control fixture. The three touched Rust files passed grammar parsing (`20261228T035403167Z-83557-pqf91m`, `20261228T035404598Z-83600-of656s`, `20261228T035404810Z-83612-88dotz`). The imported-weather Playwright scenario now opens the real linked file after its summary has appeared and checks the same model's station on return. The scenario and fixture loaded successfully (`20261228T035403168Z-83554-iza3v7`). Native compilation and execution against the actual candidate remain pending.

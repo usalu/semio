@@ -7,7 +7,7 @@ steps=[
   { id=full-name label="Full name" kind=text required=true }
   { id=bio label=Bio kind=longText placeholder="Short introduction" }
   { id=age label=Age kind=number min=13 max=120 }
-  { id=avatar label=Avatar kind=image src="" }
+  { id=avatar label=Avatar kind=image }
   { id=resume label=Resume kind=file accept=".pdf,.doc,.docx" }
  ] }
  { id=preferences title=Preferences description="Customize your experience." questions=[

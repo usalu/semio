@@ -1,0 +1,1 @@
+{"unit":"x","repeat":20000,"question":{"id":"q","label":"Q","kind":"single"},"option":{"value":"a","label":"A"},"replacement":"https://example.com/image.png","labels":[{"locale":"en","image":"Remove image","source":"Remove source","present":"Image source is set"},{"locale":"de","image":"Bild entfernen","source":"Quelle entfernen","present":"Bildquelle ist festgelegt"}]}

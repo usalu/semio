@@ -1,0 +1,11 @@
+# Saved-head thumbnail custody
+
+The browser authority now exposes a verified head snapshot with document identity, the complete persisted head, and a per-document generation. The head and checkpoint are read in one transaction; the checkpoint bytes are independently hashed and rejected if damaged. The generation is stored separately in meta, preserving existing head and thumbnail record shapes. It advances on a new head, purge, and duplication so an old head cannot become authoritative again when an ID is reused.
+
+A thumbnail write compares that entire identity and head in the same write transaction as the existing raw-byte thumbnail record. The current scheduler captures a head before its export, checks revision and shell lifecycle, and uses the compare-and-store operation. Failed comparison leaves the previous picture intact. Existing Pages thumbnail records remain raw bytes.
+
+This prevents a delayed export from overwriting a picture for a newer saved head, including another tab and purge/recreation. It does not prove that the existing mounted native export rendered the captured snapshot: it still renders live state. The retained snapshot must be carried into an immutable native picture export before this can satisfy the saved-revision picture contract.
+
+The language-neutral thumbnail fixture drives memory-store cases for stale saves, document identity and ID reuse. The actual Bun store and scheduler suites passed 18 tests using repo tools exec --light; Ajv validates the saved-head schema and Node independently checks its SHA-256. A filtered two-tab IndexedDB test passed against installed Chrome. Playwright's bundled Chromium was absent. The managed narrow test-file and typecheck calls timed out after 300 seconds; blocker g1-m15-632 records the tooling delay. All changed absolute paths are below 256 bytes.
+
+The scheduler regression exercises a delayed first picture rejected by the authority while a second saved revision is pending. It confirms the newer job still runs. Lifecycle guards reject dirty, switched, failed or aborted work before write, but the live exporter does not bind pixels to the snapshot and these guards are not a substitute for that missing native contract.

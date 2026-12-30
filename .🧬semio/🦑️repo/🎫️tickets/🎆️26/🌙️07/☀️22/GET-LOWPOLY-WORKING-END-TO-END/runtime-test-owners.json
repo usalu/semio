@@ -1,0 +1,25 @@
+{
+  "runner": "🌎️hub/🧩️compositions/💠️lowpoly/📦️packages/🦀️rust/📜️script.ts",
+  "owners": [
+    {
+      "package": "semio-s-artifact-lowpoly-lowpoly-kit",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️kit/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "package": "semio-s-artifact-lowpoly-lowpoly-mut-geometry",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕸️geometry/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "package": "semio-s-artifact-lowpoly-lowpoly-model",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "package": "semio-s-artifact-lowpoly-lowpoly-editor",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml"
+    },
+    {
+      "package": "semio-s-artifact-lowpoly-lowpoly-modes",
+      "manifest": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust/Cargo.toml"
+    }
+  ]
+}

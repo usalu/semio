@@ -54,8 +54,8 @@ use layout_conversion_and_drop_zones::{
 mod tab_chrome_and_layout_edits;
 pub use tab_chrome_and_layout_edits::{
     diff_dock_node, dock_tab_actions, dock_tab_chip, even_layout, find_stack_path,
-    mode_dock_device_for_width, node_at, remove_window_from_layout, truncate_label_to_width,
-    MODE_DOCK_MOBILE_MAX_WIDTH_PX, MODE_DOCK_TABLET_MAX_WIDTH_PX, MODE_DOCK_TAB_MAX_WIDTH_PX,
+    mode_dock_device_for_viewport, node_at, remove_window_from_layout, truncate_label_to_width,
+    MODE_DOCK_MOBILE_MAX_HEIGHT_PX, MODE_DOCK_MOBILE_MAX_WIDTH_PX, MODE_DOCK_TABLET_MAX_WIDTH_PX, MODE_DOCK_TAB_MAX_WIDTH_PX,
 };
 use tab_chrome_and_layout_edits::{
     collapse_layout_node, collect_corner_tab_bars_for_stack, collect_stack_corner_tab_bars,

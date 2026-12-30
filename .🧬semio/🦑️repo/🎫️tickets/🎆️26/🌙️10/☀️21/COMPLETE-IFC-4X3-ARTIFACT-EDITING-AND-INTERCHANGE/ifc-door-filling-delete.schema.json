@@ -1,0 +1,69 @@
+{
+  "title": "Direct IFC door filling deletion test vector",
+  "type": "object",
+  "properties": {
+    "host": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "storey": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "containment": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "opening": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "voidRelation": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "door": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "fillRelation": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+\\.ifc$"
+    },
+    "doorRecord": {
+      "type": "string",
+      "pattern": "^#[1-9][0-9]*=IFCDOOR\\(.*\\);$"
+    },
+    "fillRecord": {
+      "type": "string",
+      "pattern": "^#[1-9][0-9]*=IFCRELFILLSELEMENT\\(.*\\);$"
+    },
+    "retained": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "host",
+    "storey",
+    "containment",
+    "opening",
+    "voidRelation",
+    "door",
+    "fillRelation",
+    "source",
+    "doorRecord",
+    "fillRecord",
+    "retained"
+  ],
+  "additionalProperties": false
+}

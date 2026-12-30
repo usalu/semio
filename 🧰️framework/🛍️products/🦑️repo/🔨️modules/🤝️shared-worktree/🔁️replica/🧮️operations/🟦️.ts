@@ -6,6 +6,7 @@ import {cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,planRetirementV1,pr
 import {canaryLimitsV1,canaryReasonV1,createCanaryTrackerV1,decideCanaryV1,maximumWaitMsV1,readRefusalsV1,type CanaryLimitsV1,type CanaryPeerV1,type CanaryTrackerV1,type CanaryVerdictV1} from "../../🚦️canary/🟦️.ts";
 import {compileIgnoreV1,hashFileV1,scanSharedV1,sharedV1} from "../../🚧️boundary/🟦️.ts";
 import {NO_REFUSED_PATHS_V1,codeSnapshotDirectoryV1,existingCompanionsV1,importClosureV1,listStoreCodeV1,moduleSourcesV1,readBeatV1,readHealthV1,readRefusedPathsV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+import {compactionHoldV1,requireCompactionReleasedV1} from "../../🗜️compaction/✋️hold/🟦️.ts";
 import {createLagSnapshotV1} from "../../🗜️compaction/🧲️lag-snapshot/🟦️.ts";
 import {readAttestationV1,readAttestationsV1,readPublishObservationV1,readRetirementsV1} from "../../🩺️attest/🟦️.ts";
 import {CompactTableV1,ReplicaBookV1,localPathsV1} from "../📇️book/🟦️.ts";
@@ -202,8 +203,8 @@ async function referencesSinceV1(storeRoot:string,cursors:Record<string,FleetCur
 }
 
 /** 🗜️ Compacts the own part of a store: writes a snapshot, then deletes this origin's sealed segments below the snapshot cursor and older own snapshots, and with `collectBlobs` (group servers only, default off, because a worker's view of the other origins may lag) also the blobs unreferenced by the folded manifest, all only when older than `retentionDays`; another origin's directory is never touched. Blobs are collected as a stream: each blob directory is listed entry by entry and at most 2,048 doomed blobs per worker wait for deletion, so memory follows the live tree and not the garbage; before every deletion batch the events published since the fold are added to the references, and a segment that vanished meanwhile stops the collection. `progress` (stage `compact`, directories done of 256, `count` blobs and `bytes` removed so far) is reported per directory and the signal cancels between files. Every compaction also removes staging files in `<store>/v1/tmp` older than 6 hours (leftovers of a `kill -9`, also those of the relay and of other origins). */
-export async function compactV1(storeRoot:string,originId:string,retentionDays:number,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now,options:Readonly<{collectBlobs?:boolean}>={}):Promise<CompactResultV1>{
- requireOriginIdV1(originId);
+export async function compactV1(storeRoot:string,originId:string,retentionDays:number,signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now,options:Readonly<{collectBlobs?:boolean;worktree?:string}>={}):Promise<CompactResultV1>{
+ requireOriginIdV1(originId);requireCompactionReleasedV1(options.worktree);
  let incomplete=false;
  const track:ReplicaSinkV1=event=>{if(event.event==="rejoin-required")incomplete=true;sink(event);};
  const snapshot=await snapshotV1(storeRoot,originId,signal,track),limit=now()-retentionDays*86_400_000,store=storePathsV1(storeRoot);
@@ -262,8 +263,8 @@ export async function compactV1(storeRoot:string,originId:string,retentionDays:n
 export type FleetCompactResultV1=Readonly<{mode:"plan"|"apply";snapshot:string|null;entries:number;segments:number;segmentBytes:number;blobs:number;blobBytes:number;pending:number;pendingBytes:number;snapshots:number;ignored:Readonly<Record<string,string>>;skipped:"locked"|"refused"|"empty"|"nosnapshot"|"aborted"|null}>;
 
 /** 🎴️ Compacts the whole store so that the cost of joining, catching up and rebuilding follows the live paths and not the history: writes a snapshot of the fold (one machine; two writing at once is safe, each snapshot is a complete fold written by tmp, fsync and rename), checks the snapshot by reading it whole, removes the journal segments of every origin that the snapshot covers, that every fresh origin with synchronisation on has attested to have passed and that are older than `safetyHours` (origins silent for `staleHours`, off or retired do not hold it back and resume from the snapshot when they return), reclaims blobs that neither the snapshot nor a later event names and that are older than `safetyHours` (see `reclaimBlobsV1`), removes snapshots beyond the newest two and writes `compaction.json`. In `plan` mode nothing is written: it measures against the newest existing snapshot. `apply` holds the store-wide compaction lock; a held lock gives `locked`. Cancellable, with `progress` events of the stages `retire` and `reclaim`. */
-export async function fleetCompactV1(storeRoot:string,originId:string,settings:CompactionSettingsV1,mode:"plan"|"apply",signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now,options:Readonly<{blobs?:boolean}>={}):Promise<FleetCompactResultV1>{
- requireOriginIdV1(originId);
+export async function fleetCompactV1(storeRoot:string,originId:string,settings:CompactionSettingsV1,mode:"plan"|"apply",signal?:AbortSignal,sink:ReplicaSinkV1=()=>{},now:()=>number=Date.now,options:Readonly<{blobs?:boolean;worktree?:string}>={}):Promise<FleetCompactResultV1>{
+ requireOriginIdV1(originId);if(mode==="apply")requireCompactionReleasedV1(options.worktree);
  const safety=settings.safetyHours*3_600_000,stale=settings.staleHours*3_600_000,blank:FleetCompactResultV1={mode,snapshot:null,entries:0,segments:0,segmentBytes:0,blobs:0,blobBytes:0,pending:0,pendingBytes:0,snapshots:0,ignored:{},skipped:null};
  const work=async():Promise<FleetCompactResultV1>=>{
   let ref:SnapshotRefV1|undefined;
@@ -299,13 +300,13 @@ const compacting=new WeakSet<ReplicaV1>(),compactedAt=new WeakMap<ReplicaV1,numb
 /** 🃏️ The automatic compaction of the group server (origin `<group>-server`), off unless `replica.compaction.automatic` is set: at most every ten minutes it compares the newest snapshot with the heads and runs `fleetCompactV1` in `apply` mode when there is none, when it is `snapshotEvents` events behind, or when it is behind at all and `safetyHours` old (so that segments and blobs that have come of age are removed once a day). Returns the running promise, or `undefined` when nothing was started; never throws. */
 export function autoCompactV1(replica:ReplicaV1,signal?:AbortSignal):Promise<void>|undefined{
  const {settings}=replica,{compaction}=settings,now=settings.now();
- if(!compaction.automatic||settings.originId!==`${settings.groupId}-server`||compacting.has(replica)||now-(compactedAt.get(replica)??-Infinity)<autoCompactMilliseconds)return undefined;
+ if(!compaction.automatic||settings.originId!==`${settings.groupId}-server`||compacting.has(replica)||now-(compactedAt.get(replica)??-Infinity)<autoCompactMilliseconds||compactionHoldV1(settings.worktree)!==undefined)return undefined;
  compactedAt.set(replica,now);compacting.add(replica);
  return (async()=>{
   const heads=new Map<string,FleetHeadV1|undefined>();
   for(const origin of await listOriginsV1(settings.storeRoot))heads.set(origin,await readHeadV1(settings.storeRoot,origin));
   const newest=(await listSnapshotsV1(settings.storeRoot))[0],behind=estimateEventsBehindV1(newest?.cursors??{},heads);
-  if(newest===undefined||behind>=compaction.snapshotEvents||behind>0&&now-newest.mtimeMs>=compaction.safetyHours*3_600_000)await fleetCompactV1(settings.storeRoot,settings.originId,compaction,"apply",signal,event=>replica.say(event as Omit<ReplicaEventV1,"version">),settings.now);
+  if(newest===undefined||behind>=compaction.snapshotEvents||behind>0&&now-newest.mtimeMs>=compaction.safetyHours*3_600_000)await fleetCompactV1(settings.storeRoot,settings.originId,compaction,"apply",signal,event=>replica.say(event as Omit<ReplicaEventV1,"version">),settings.now,{worktree:settings.worktree});
  })().catch(error=>{if(signal?.aborted!==true)noteOnce(replica,`compaction:${messageOf(error)}`,{event:"error",stage:"compaction",message:messageOf(error)});}).finally(()=>{compacting.delete(replica);});
 }
 

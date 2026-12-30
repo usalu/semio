@@ -17,8 +17,8 @@ for (const locale of ["en", "de"] as const) {
         minimum: button.style.minInlineSize,
       }));
       expect(choices).toEqual([
-        { language: "en", label: "English", pressed: String(locale === "en"), minimum: mobile ? "2.75rem" : "" },
-        { language: "de", label: "Deutsch", pressed: String(locale === "de"), minimum: mobile ? "2.75rem" : "" },
+        { language: "en", label: "English (EN)", pressed: String(locale === "en"), minimum: mobile ? "2.75rem" : "" },
+        { language: "de", label: "Deutsch (DE)", pressed: String(locale === "de"), minimum: mobile ? "2.75rem" : "" },
       ]);
     });
   }

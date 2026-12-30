@@ -1,0 +1,11 @@
+# WGPU retirement retry
+
+The worker previously released its activation entry, blob-owner entry and handle ledgers in a finally block even when actor retirement rejected. The reproduced failure left no registration for the original actor while the shell was still waiting for retirement to succeed.
+
+The worker now keeps the exact activation entry and handle until actor retirement completes. A retiring handle refuses new work, and ordinary install reuse and group reload prerequisites require a currently published owner. The next retirement request can retry cleanup of the same handle. A failed cleanup cannot admit a replacement through the normal fresh-install route.
+
+The shell's explicit extension uninstall confirms worker retirement before removing its active projection. It also checks the Store's exact removal acknowledgement. If storage removal fails after worker retirement, the shell attempts recovery using the retained record. The shell clears its now-retired program reference before that recovery so a failed recovery does not display the disposed program as loaded.
+
+The actual worker loader passed successful retirement and failure/retry cases against SQLite with a fixture actor transport. The injected failure retained the exact owner, made it unavailable for new work, refused a competing fresh publication and released its registration after retry. The scoped Hub and eight browser reload/retirement cases passed. Chromium ran the current emitted worker's successful extension lifecycle using fixture receipts. The exact frame-worker SHA-256 is `da9a1c036aafdd07e9652ddb5faa75b30d0eb8cd9f57388d8d8586ea32aef02a`. All 592 declared browser modules and eight rendered package artifacts remain accounted for. The Rust shell sources passed parsing and source-order checks. Linked Wasm and actual packaged Play guests remain unverified.
+
+The Store currently replaces the installed payload at the existing extension directory after preparation. Browser module URLs identify that directory, so an already-issued URL does not pin the old bytes for a later fetch. The worker's ownership retry covers live actor retirement independently of that storage boundary. The versioned storage follow-up is still open.

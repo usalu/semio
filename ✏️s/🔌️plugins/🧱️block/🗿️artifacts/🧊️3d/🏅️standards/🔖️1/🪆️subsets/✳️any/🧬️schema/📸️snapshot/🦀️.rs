@@ -242,16 +242,9 @@ pub fn vortex_kinds_of(snapshot: &Block3dSnapshot) -> Vec<Block3dVortexKind> {
 /// radius of air around it, the render host's own default (twin of puzzle3d's `PUZZLE3D_FIT_PADDING`).
 pub const BLOCK3D_FIT_PADDING: f64 = 1.25;
 
-/// 🎯️ Document IDENTITY for the world `fit` lane: WHICH object kind this document is and WHICH
-/// representation meshes it delivers — never where its vortices currently sit. `WorldAutoFit` refits
-/// once per revision, so this is the difference between "frame the example that was just loaded" and
-/// "yank the camera on every vortex drag".
-///
-/// Without the lane a world window is framed solely by the document's authored `camera3d`, and a
-/// document whose representation mesh lies outside that camera's frustum renders a viewport with no
-/// visible geometry at all — measured on the curated `hexagonal-cut-concrete-forest-left` example
-/// (its camera is authored around the 0.36 m rim ring at the origin, while the representation GLB is
-/// an ~11 m × 4.7 m slab reaching away from it).
+/// 🎯️ Names the framing a world window owes: it changes when another document is shown (its kind or authored camera) and when
+/// the document gains its first mesh or loses its last one. Adding, removing, importing or retargeting a representation beside
+/// others keeps it, so an edit never moves a view that already shows geometry.
 ///
 /// The bounds themselves stay unpublished (`world3d_fit_json(..., None)`, as puzzle3d does): a
 /// representation is a mesh URL, so this crate knows what it asked for but never how big the
@@ -260,10 +253,10 @@ pub fn block3d_world_fit_revision(snapshot: &Block3dSnapshot) -> u32 {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     snapshot.object_kind.id.hash(&mut hasher);
-    for representation in &snapshot.representations {
-        representation.id.hash(&mut hasher);
-        representation.mesh_url.hash(&mut hasher);
+    for value in snapshot.camera3d.position.into_iter().chain(snapshot.camera3d.target).chain([snapshot.camera3d.zoom]) {
+        value.to_bits().hash(&mut hasher);
     }
+    snapshot.representations.iter().any(|representation| representation.mesh_url.as_deref().is_some_and(|url| !url.trim().is_empty())).hash(&mut hasher);
     (hasher.finish() >> 32) as u32
 }
 

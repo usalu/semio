@@ -1,0 +1,13 @@
+# Descriptor retry handoff
+
+The ordered release launcher waits for the actual descriptor publisher to exit successfully before starting the downstream verifier. The follower checks the final matching managed receipt against the full stdio owner command and requires a finished result with exit code zero. Earlier success, nested runs, retry exit 75, and a still-running replacement never authorize the canonical descriptor, Hub, or mounted renderer checks.
+
+The stale-receipt case reproduced the failure (`20261228T032117385Z-95326-5j6d1r`). After the fix, all fourteen release-binding vectors agreed with the SQLite oracle (`20261228T032232005Z-97579-cijkpq`). The five launcher vectors and complete-roster checks passed in two tests with 23 assertions (`20261228T032232013Z-97582-u94qoe`). The mounted stage check verifies publication exit precedes the follower launch (`20261228T032232264Z-97583-020k8p`). The separately rerun release-plan closure passed against SQLite (`20261228T031951068Z-92292-nrqz6f`).
+
+The current publisher was already running before this change. Its ongoing graph and the native Rust run continue under their existing managed processes. The final product descriptor receipt and actual mounted gate remain pending.
+
+At 03:28 UTC the same publisher had completed 1,594 owner checks, verified 2,521,149 memo rows, and moved from hashing the file inventory to verifying the sealed receipt against the tree. The publisher and native Rust test were both live. The current attempt had emitted no new descriptor receipt.
+
+At 03:29 UTC the same publisher answered and verified the graph, selected 17 build targets, and queued to grow its scheduler reservation from 640 MB. The native Rust test was still active and listed ahead of descriptor execution for capacity. The current authored 3D and video checks passed (`20261228T032849801Z-11354-06ub0p` and `20261228T032849786Z-11352-0t30qb`). The native tag law matched nine SQLite cases and the full mounted closure matched SQLite (`20261228T032849785Z-11353-46pxzl` and `20261228T032849803Z-11351-4malj0`). These do not replace the live descriptor and mounted results.
+
+A current canonical pair check at 03:41:54 UTC (`20261228T034154265Z-36640-6oexkv`) still accepted exactly the base stdio pair and rejected twelve extensions. The verifier reports the first failed parallel read. It reported the missing video Pack, and the subsequent probe found the video semantic file absent (`20261228T034214104Z-37106-0oci5u`). At 04:02 UTC the verifier still accepted one pair (`20261228T040201361Z-97330-il1l8h`). A direct check at that point confirmed both video files were absent (`20261228T040209846Z-97623-qavdnz`).

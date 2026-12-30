@@ -1,0 +1,68 @@
+[
+ {
+  "name": "two measured runs that do not fit refuse",
+  "freeGiB": 25,
+  "keepGiB": 4,
+  "samplesGiB": [
+   24,
+   23
+  ],
+  "guessGiB": 27,
+  "verdict": "refuse",
+  "needGiB": 23
+ },
+ {
+  "name": "exactly enough is admitted",
+  "freeGiB": 27,
+  "keepGiB": 4,
+  "samplesGiB": [
+   24,
+   23
+  ],
+  "guessGiB": 23,
+  "verdict": "admit",
+  "needGiB": 23
+ },
+ {
+  "name": "one measured run only warns",
+  "freeGiB": 25,
+  "keepGiB": 4,
+  "samplesGiB": [
+   24
+  ],
+  "guessGiB": 27,
+  "verdict": "warn",
+  "needGiB": 27
+ },
+ {
+  "name": "a guess without a measured run only warns",
+  "freeGiB": 10,
+  "keepGiB": 4,
+  "samplesGiB": [],
+  "guessGiB": 8,
+  "verdict": "warn",
+  "needGiB": 8
+ },
+ {
+  "name": "a warm run among cold ones lowers the certain need, so it only warns",
+  "freeGiB": 25,
+  "keepGiB": 4,
+  "samplesGiB": [
+   24,
+   1,
+   24
+  ],
+  "guessGiB": 27,
+  "verdict": "warn",
+  "needGiB": 27
+ },
+ {
+  "name": "room for the guess is admitted",
+  "freeGiB": 60,
+  "keepGiB": 4,
+  "samplesGiB": [],
+  "guessGiB": 24,
+  "verdict": "admit",
+  "needGiB": 24
+ }
+]

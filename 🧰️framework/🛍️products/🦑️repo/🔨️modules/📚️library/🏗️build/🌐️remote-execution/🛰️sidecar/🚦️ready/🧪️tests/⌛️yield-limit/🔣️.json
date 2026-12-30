@@ -1,0 +1,26 @@
+{
+ "cases": [
+  {"name": "not degraded", "record": null, "overdueMilliseconds": 36000000, "changed": false, "yields": true},
+  {"name": "degraded, nothing withheld", "record": {"capabilitiesWithheld": [], "attempts": 3, "nextAttemptMs": 1000000}, "overdueMilliseconds": 36000000, "changed": false, "yields": true},
+  {"name": "degraded without a due time (held stage)", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 3, "nextAttemptMs": null}, "overdueMilliseconds": 36000000, "changed": false, "yields": true},
+  {"name": "not yet due", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 3, "nextAttemptMs": 1000000}, "overdueMilliseconds": -60000, "changed": false, "yields": true},
+  {"name": "due, below the limit", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 3, "nextAttemptMs": 1000000}, "overdueMilliseconds": 899999, "changed": false, "yields": true},
+  {"name": "at the limit", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 3, "nextAttemptMs": 1000000}, "overdueMilliseconds": 900000, "changed": false, "yields": false},
+  {"name": "over the limit", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 3, "nextAttemptMs": 1000000}, "overdueMilliseconds": 960000, "changed": false, "yields": false},
+  {"name": "degraded at the first failure", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 1, "nextAttemptMs": 1000000}, "overdueMilliseconds": 900000, "changed": false, "yields": false},
+  {"name": "fourth failure, below 30 min", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 4, "nextAttemptMs": 1000000}, "overdueMilliseconds": 1799999, "changed": false, "yields": true},
+  {"name": "fourth failure, at 30 min", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 4, "nextAttemptMs": 1000000}, "overdueMilliseconds": 1800000, "changed": false, "yields": false},
+  {"name": "fifth failure, below 60 min", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 5, "nextAttemptMs": 1000000}, "overdueMilliseconds": 3599999, "changed": false, "yields": true},
+  {"name": "fifth failure, at 60 min", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 5, "nextAttemptMs": 1000000}, "overdueMilliseconds": 3600000, "changed": false, "yields": false},
+  {"name": "sixth failure, below the ceiling", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 6, "nextAttemptMs": 1000000}, "overdueMilliseconds": 7199999, "changed": false, "yields": true},
+  {"name": "35 failures, at the ceiling", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 35, "nextAttemptMs": 1000000}, "overdueMilliseconds": 7200000, "changed": false, "yields": false},
+  {"name": "51 failures, below the ceiling", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 51, "nextAttemptMs": 1000000}, "overdueMilliseconds": 7199999, "changed": false, "yields": true},
+  {"name": "51 failures, changed input, below the plain limit", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 51, "nextAttemptMs": 1000000}, "overdueMilliseconds": 899999, "changed": true, "yields": true},
+  {"name": "51 failures, changed input, at the plain limit", "record": {"capabilitiesWithheld": ["cargo", "run"], "attempts": 51, "nextAttemptMs": 1000000}, "overdueMilliseconds": 900000, "changed": true, "yields": false}
+ ],
+ "loop": [
+  {"name": "a busy worker runs a failed workspace after the limit and waits longer after each further failure", "code": "stage-failed", "attempts": 4, "changed": false, "stale": ["workspace"], "failures": 99, "runs": ["workspace", "workspace"], "limitsMinutes": [30, 60]},
+  {"name": "a changed input of the failed stage is tried after the plain limit", "code": "dependency-capacity", "attempts": 35, "changed": true, "stale": ["workspace"], "failures": 99, "runs": ["workspace"], "limitsMinutes": [15]},
+  {"name": "several overdue stages run one after the other", "code": "stage-failed", "attempts": 3, "changed": false, "stale": ["dependencies", "workspace"], "failures": 0, "runs": ["dependencies", "workspace"], "limitsMinutes": [15]}
+ ]
+}

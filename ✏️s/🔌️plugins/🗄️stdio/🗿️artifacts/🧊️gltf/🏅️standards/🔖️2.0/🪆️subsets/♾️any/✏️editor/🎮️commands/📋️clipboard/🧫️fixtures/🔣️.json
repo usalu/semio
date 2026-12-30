@@ -1,0 +1,221 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "scene": 0,
+    "scenes": [
+      {
+        "nodes": [
+          0,
+          2
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "name": "Frame",
+        "translation": [
+          1,
+          2,
+          3
+        ],
+        "children": [
+          1
+        ]
+      },
+      {
+        "name": "Leaf",
+        "translation": [
+          0,
+          1,
+          0
+        ],
+        "mesh": 0
+      },
+      {
+        "name": "Other",
+        "mesh": 1
+      }
+    ],
+    "meshes": [
+      {
+        "name": "Small",
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0
+            },
+            "material": 0
+          }
+        ]
+      },
+      {
+        "name": "Large",
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 1
+            },
+            "material": 1
+          }
+        ]
+      }
+    ],
+    "materials": [
+      {
+        "name": "Red"
+      },
+      {
+        "name": "Blue"
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC3",
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "bufferView": 1,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC3",
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          2,
+          2,
+          0
+        ]
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteOffset": 0,
+        "byteLength": 36
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 36,
+        "byteLength": 36
+      }
+    ],
+    "buffers": [
+      {
+        "byteLength": 72,
+        "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAEAAAAAA"
+      }
+    ]
+  },
+  "copies": [
+    {
+      "selected": [
+        "node-1"
+      ],
+      "nodes": [
+        "Leaf"
+      ],
+      "roots": [
+        0
+      ],
+      "translation": [
+        1,
+        3,
+        3
+      ],
+      "meshes": [
+        "Small"
+      ],
+      "materials": [
+        "Red"
+      ],
+      "bytes": 36
+    },
+    {
+      "selected": [
+        "node-1",
+        "node-0"
+      ],
+      "nodes": [
+        "Frame",
+        "Leaf"
+      ],
+      "roots": [
+        0
+      ],
+      "translation": [
+        1,
+        2,
+        3
+      ],
+      "meshes": [
+        "Small"
+      ],
+      "materials": [
+        "Red"
+      ],
+      "bytes": 36
+    },
+    {
+      "selected": [
+        "node-2",
+        "material-0"
+      ],
+      "nodes": [
+        "Other"
+      ],
+      "roots": [
+        0
+      ],
+      "translation": null,
+      "meshes": [
+        "Large"
+      ],
+      "materials": [
+        "Blue"
+      ],
+      "bytes": 36
+    }
+  ],
+  "paste": {
+    "selected": [
+      "node-0"
+    ],
+    "nodes": [
+      "Frame",
+      "Leaf",
+      "Other",
+      "Leaf 2",
+      "Frame 2"
+    ],
+    "select": [
+      "node-4"
+    ],
+    "meshes": 3,
+    "materials": 3
+  },
+  "cut": {
+    "selected": [
+      "node-0"
+    ],
+    "nodes": [
+      "Other"
+    ]
+  }
+}

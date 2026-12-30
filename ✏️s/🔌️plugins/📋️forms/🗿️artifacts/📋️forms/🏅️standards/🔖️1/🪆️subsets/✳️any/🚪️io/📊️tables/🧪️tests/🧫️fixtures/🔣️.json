@@ -24,7 +24,7 @@
       { "questionId": "name", "label": "Name, \"legal\"", "kind": "text", "value": "null" }
     ] }
   ],
-  "definitionHeader": ["stepId", "stepTitle", "stepDescription", "id", "kind", "label", "description", "required", "placeholder", "default", "min", "max", "step", "unit", "text", "options", "fields", "schema", "src", "accept", "exampleId", "params", "condition"],
+  "definitionHeader": ["stepId", "stepTitle", "stepDescription", "id", "kind", "label", "description", "required", "placeholder", "default", "min", "max", "step", "unit", "text", "options", "fields", "schema", "src", "accept", "exampleId", "params", "condition", "expression", "score"],
   "definitionKeys": [["who", "name"], ["who", "age"], ["who", "color"], ["empty", ""]],
   "responsesGrid": [
     ["responseId", "submittedAt", "definitionVersion", "name", "age", "color"],

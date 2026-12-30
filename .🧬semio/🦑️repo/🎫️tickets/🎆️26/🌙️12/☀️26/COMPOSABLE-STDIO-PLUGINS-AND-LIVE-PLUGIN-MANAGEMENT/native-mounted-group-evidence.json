@@ -1,0 +1,352 @@
+{
+  "host": "native-host",
+  "session": "session-1",
+  "space": "studio",
+  "offer": "17",
+  "groups": [
+    {
+      "tag": "3d-artifacts",
+      "steps": [
+        {
+          "action": "load",
+          "terminal": "succeeded",
+          "generation": "one",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "bim",
+            "block",
+            "cad",
+            "demonstrator",
+            "fem",
+            "gis",
+            "lowpoly",
+            "procedural",
+            "process",
+            "puzzle",
+            "remodel",
+            "stdio-bim",
+            "stdio-cad",
+            "stdio-mesh",
+            "wfc"
+          ],
+          "retained": [
+            "stdio-office"
+          ]
+        },
+        {
+          "action": "reload",
+          "terminal": "succeeded",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "bim",
+            "block",
+            "cad",
+            "demonstrator",
+            "fem",
+            "gis",
+            "lowpoly",
+            "procedural",
+            "process",
+            "puzzle",
+            "remodel",
+            "stdio-bim",
+            "stdio-cad",
+            "stdio-mesh",
+            "wfc"
+          ],
+          "retained": [
+            "stdio-office"
+          ]
+        },
+        {
+          "action": "cancel",
+          "terminal": "cancelled",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "bim",
+            "block",
+            "cad",
+            "demonstrator",
+            "fem",
+            "gis",
+            "lowpoly",
+            "procedural",
+            "process",
+            "puzzle",
+            "remodel",
+            "stdio-bim",
+            "stdio-cad",
+            "stdio-mesh",
+            "wfc"
+          ],
+          "retained": [
+            "stdio-office"
+          ]
+        },
+        {
+          "action": "unload",
+          "terminal": "succeeded",
+          "generation": null,
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [],
+          "retained": [
+            "stdio-office"
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "spreadsheets",
+      "steps": [
+        {
+          "action": "load",
+          "terminal": "succeeded",
+          "generation": "one",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio-office"
+          ],
+          "retained": []
+        },
+        {
+          "action": "reload",
+          "terminal": "succeeded",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio-office"
+          ],
+          "retained": []
+        },
+        {
+          "action": "cancel",
+          "terminal": "cancelled",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio-office"
+          ],
+          "retained": []
+        },
+        {
+          "action": "unload",
+          "terminal": "succeeded",
+          "generation": null,
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [],
+          "retained": []
+        }
+      ]
+    },
+    {
+      "tag": "video",
+      "steps": [
+        {
+          "action": "load",
+          "terminal": "succeeded",
+          "generation": "one",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "animate",
+            "stdio-video"
+          ],
+          "retained": []
+        },
+        {
+          "action": "reload",
+          "terminal": "succeeded",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "animate",
+            "stdio-video"
+          ],
+          "retained": []
+        },
+        {
+          "action": "cancel",
+          "terminal": "cancelled",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "animate",
+            "stdio-video"
+          ],
+          "retained": []
+        },
+        {
+          "action": "unload",
+          "terminal": "succeeded",
+          "generation": null,
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [],
+          "retained": []
+        }
+      ]
+    },
+    {
+      "tag": "semio-artifacts",
+      "steps": [
+        {
+          "action": "load",
+          "terminal": "succeeded",
+          "generation": "one",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio-semio"
+          ],
+          "retained": []
+        },
+        {
+          "action": "reload",
+          "terminal": "succeeded",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio-semio"
+          ],
+          "retained": []
+        },
+        {
+          "action": "cancel",
+          "terminal": "cancelled",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio-semio"
+          ],
+          "retained": []
+        },
+        {
+          "action": "unload",
+          "terminal": "succeeded",
+          "generation": null,
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [],
+          "retained": []
+        }
+      ]
+    },
+    {
+      "tag": "stdio",
+      "steps": [
+        {
+          "action": "load",
+          "terminal": "succeeded",
+          "generation": "one",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio",
+            "stdio-bim",
+            "stdio-binary",
+            "stdio-cad",
+            "stdio-documents",
+            "stdio-image",
+            "stdio-media",
+            "stdio-mesh",
+            "stdio-office",
+            "stdio-pdf",
+            "stdio-semio",
+            "stdio-text",
+            "stdio-video"
+          ],
+          "retained": []
+        },
+        {
+          "action": "reload",
+          "terminal": "succeeded",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio",
+            "stdio-bim",
+            "stdio-binary",
+            "stdio-cad",
+            "stdio-documents",
+            "stdio-image",
+            "stdio-media",
+            "stdio-mesh",
+            "stdio-office",
+            "stdio-pdf",
+            "stdio-semio",
+            "stdio-text",
+            "stdio-video"
+          ],
+          "retained": []
+        },
+        {
+          "action": "cancel",
+          "terminal": "cancelled",
+          "generation": "two",
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [
+            "stdio",
+            "stdio-bim",
+            "stdio-binary",
+            "stdio-cad",
+            "stdio-documents",
+            "stdio-image",
+            "stdio-media",
+            "stdio-mesh",
+            "stdio-office",
+            "stdio-pdf",
+            "stdio-semio",
+            "stdio-text",
+            "stdio-video"
+          ],
+          "retained": []
+        },
+        {
+          "action": "unload",
+          "terminal": "succeeded",
+          "generation": null,
+          "session": "session-1",
+          "host": "native-host",
+          "offer": "17",
+          "members": [],
+          "retained": []
+        }
+      ]
+    }
+  ]
+}

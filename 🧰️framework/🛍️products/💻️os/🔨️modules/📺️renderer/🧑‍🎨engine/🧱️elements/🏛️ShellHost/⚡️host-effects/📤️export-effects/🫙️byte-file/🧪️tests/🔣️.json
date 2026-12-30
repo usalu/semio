@@ -1,0 +1,16 @@
+{
+  "abovebytes": 524288,
+  "maximumBytes": 67108864,
+  "grid": 260,
+  "formats": [
+    { "extension": "obj", "metresPerUnit": 1, "zUp": false },
+    { "extension": "stl", "metresPerUnit": 0.001, "zUp": true },
+    { "extension": "ply", "metresPerUnit": 1, "zUp": true },
+    { "extension": "glb", "metresPerUnit": 1, "zUp": false }
+  ],
+  "refused": [
+    { "name": "truncated.glb", "text": "glTF", "statement": "malformed" },
+    { "name": "points.obj", "text": "v 0 0 0\n", "statement": "empty" },
+    { "name": "outside.gltf", "text": "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"uri\":\"part.bin\",\"byteLength\":4}]}", "statement": "external" }
+  ]
+}

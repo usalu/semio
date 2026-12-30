@@ -4,7 +4,9 @@ import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {resolve} from "node:path";
-import {fleetManifestDivergedOriginsV1,readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
+import {headJudgementV1,unprovenHeadsV1,type HeadJudgementMemoryV1} from "./⚖️judgement/🟦️.ts";
+import {listOriginsV1} from "../../../../../../🤝️shared-worktree/📒️journal/🟦️.ts";
+import {fleetManifestDivergedOriginsV1,freshSecondsV1,headAuthorityV1,readAttestationV1} from "../../../../../../🤝️shared-worktree/🩺️attest/🟦️.ts";
 import {readNativeReplicaCutV1,readReplicaCutV1} from "../../../../../../🤝️shared-worktree/🔁️replica/✂️live-cut/🟦️.ts";
 import {readFleetMachineV1} from "../../../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {collectReadyWorkersV1,hasStoredWorkersAsyncV1,readNamedReadyWorkerV1,type ReadyWorkerRowV1} from "../../../🛰️sidecar/🚦️ready/🩺️workers/🟦️.ts";
@@ -143,15 +145,17 @@ export function fleetCheckoutReplicaV1(root:string,now:()=>number=Date.now,reade
   }
  };
  const workers=(signal:AbortSignal,selected?:string,requireSidecarBeat?:true):ReturnType<typeof readWorkers>=>selected===undefined?readyCensusV1<ReadyWorkerRowV1>({file:censusFile(),store,now,live:()=>liveWorkers(signal),refresh:storedWorkers}):liveWorkers(signal,selected,requireSidecarBeat);
-let divergedMemo:Readonly<{at:number;origins:ReadonlySet<string>}>|undefined;
-/** 🧭️ The origins the fleet report judges `diverged` in their head content (`manifestHeads`: another head than the authority at equal cursors, or stale puts held back): they claim `sync` but must not take remote work. Read at most every 20 s. A report that is unreadable or not read within `divergence.milliseconds` leaves the last complete judgement in force for `divergence.staleMilliseconds`; without one the observation fails, since a machine that may hold another tree never takes a gate. */
+const judged:HeadJudgementMemoryV1={};
+/** 🧭️ The origins the fleet report judges `diverged` in their head content (`manifestHeads`: another head than the authority at equal cursors, or stale puts held back): they claim `sync` but must not take remote work. A report that is not read within `divergence.milliseconds` costs only the machines whose own record does not prove their heads; the last complete judgement is shared by all processes of this checkout (`⚖️judgement`). Without any of them the observation fails, since a machine that may hold another tree never takes a gate.
+ * @see ./⚖️judgement/🟦️.ts */
 const headDiverged=async(signal:AbortSignal):Promise<ReadonlySet<string>>=>{
-  if(divergedMemo!==undefined&&now()-divergedMemo.at<20_000)return divergedMemo.origins;
-  const{milliseconds,staleMilliseconds}=observation.divergence;
-  const report=await runBoundedOffloadPhaseV1(bounded=>fleetManifestDivergedOriginsV1(store,now(),bounded),{cancelled:signal,milliseconds,responsive:responsiveFor(milliseconds)}).catch(()=>undefined);
+  const{milliseconds,freshMilliseconds,staleMilliseconds}=observation.divergence;
+  const bounded=async<T>(work:(signal:AbortSignal)=>Promise<T>):Promise<T|undefined>=>{const phase=await runBoundedOffloadPhaseV1(work,{cancelled:signal,milliseconds,responsive:responsiveFor(milliseconds)});return phase.kind==="done"?phase.value:undefined;};
+  const origins=await headJudgementV1({memory:judged,file:resolve(root,".cache","f","ready-divergence.json"),store,now,freshMilliseconds,staleMilliseconds,
+   full:()=>bounded(active=>fleetManifestDivergedOriginsV1(store,now(),active)),
+   unproven:()=>bounded(async active=>unprovenHeadsV1(new Map(await Promise.all((await listOriginsV1(store)).map(async name=>[name,await readAttestationV1(store,name,active)] as const))),headAuthorityV1.origins,now(),freshSecondsV1*1000))});
   signal.throwIfAborted();
-  if(report?.kind==="done"){divergedMemo={at:now(),origins:report.value};return report.value;}
-  if(divergedMemo!==undefined&&now()-divergedMemo.at<staleMilliseconds)return divergedMemo.origins;
+  if(origins!==undefined)return origins;
   const say=(language:"en"|"de")=>observation.messages[language].unjudged.replace("{path}",()=>store).replace("{milliseconds}",String(milliseconds));
   throw new CheckoutReplicaObservationErrorV1(say("en"),say("de"));
 };

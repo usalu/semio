@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "edition": "IFC4",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+      "entityId": "30",
+      "attribute": "Description",
+      "argumentIndex": 3,
+      "before": null,
+      "after": "East facade",
+      "beforeLine": "#30= IFCBUILDINGELEMENTPROXY('1csV6umSb0px7vDxobGEN_',#3054,'NOTDEFINED',$,$,#32,#29,$,.NOTDEFINED.);",
+      "afterLine": "#30= IFCBUILDINGELEMENTPROXY('1csV6umSb0px7vDxobGEN_',#3054,'NOTDEFINED','East facade',$,#32,#29,$,.NOTDEFINED.);"
+    },
+    {
+      "edition": "IFC2X3",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/placed-extrusion.ifc",
+      "entityId": "17",
+      "attribute": "Description",
+      "argumentIndex": 3,
+      "before": null,
+      "after": "East facade",
+      "beforeLine": "#17=IFCWALL('0abcdefghijklmnopqrstu',$,'Placed Wall',$,$,#16,#12,$);",
+      "afterLine": "#17=IFCWALL('0abcdefghijklmnopqrstu',$,'Placed Wall','East facade',$,#16,#12,$);"
+    }
+  ]
+}

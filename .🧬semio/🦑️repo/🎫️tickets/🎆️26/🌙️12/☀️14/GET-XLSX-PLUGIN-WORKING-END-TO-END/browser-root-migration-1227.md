@@ -1,0 +1,11 @@
+# Browser shell ownership and release entrypoints
+
+The XLSX browser dependency scan found 13 missing exports and six unresolved relative imports across 1,963 files in run 20261227T105203223Z-82427-05ogyy. The shared renderer migration had removed realm-level services while several consumers still expected them. The 10:57 scan traversed six entries and 1,968 files with zero faults and zero unresolved imports in run 20261227T105743142Z-12255-krexjm.
+
+- The shell root now owns its input barrier, keyboard dispatch chain and browser-document activity. Host effects, canvas camera reports, document-open covers and dropped-file deferral read the matching owner. Holding or retiring a command uses its resolved app instance and window. Utility shortcuts record physical author intent before queued gesture phases and pass the same ordering mark through activation.
+- Canvas2d, World3d, search and shell document transfers share their shell's gesture registry. The World3d host again mounts the existing picture-export hook. That hook currently reports export errors through the console and has no progress or cancellation interface.
+- The bytes import follows the worker outbox owner. Language selection resolves inside the mounted shell and uses the existing locale setter and lock. The document library now has scoped activity, ordered name refresh and epoch-fenced writer ownership.
+
+The root keyboard law passed 7/7 in 20261227T105742603Z-12254-bjkvqp after the new owner assertion failed on the previous source. Eight changed root module entrypoints had zero lexical, syntax or same-module arity errors in 20261227T105837836Z-16958-9lnuxp. The independent esbuild link scan tests import closure. The mounted input, gesture and picture tests counted 52, 90 and 5 passing cases respectively. The LanguageSwitch React/jsdom probe passed. Its mounted Vitest run was cancelled during capacity admission. Document-library adapter laws passed 5/5 in 20261227T105743253Z-12315-6hjx6a; full browser journeys still require the release artifact.
+
+At 10:58 the only managed release was still queued before startup. The release owner directory has no Vite index or artifact manifest, and the Pages checkout has the Dec 25 receipt. See [release-capacity-1058.md](./release-capacity-1058.md).

@@ -1,0 +1,9 @@
+{
+  "composition": "semio-hub-energy",
+  "component": "semio-hub-energy-component",
+  "excluded": "semio-s-artifact-stdio-xlsx",
+  "preserved": "semio-s-artifact-stdio-semio",
+  "formatOwner": "semio-hub-stdio",
+  "profile": "release",
+  "componentType": "cdylib"
+}

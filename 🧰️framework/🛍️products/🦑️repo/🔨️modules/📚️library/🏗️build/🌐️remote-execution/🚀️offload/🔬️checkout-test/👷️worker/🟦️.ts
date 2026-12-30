@@ -1,4 +1,6 @@
 import {createTestFileProgramHoldV1,testFileVerdictKindV1} from "../../../../🔬️test-file/🩺️program-end/🟦️.ts";
+import sealed from "../../../../🏛️sealed/🔣️.json" with {type:"json"};
+import {provenBytesV1} from "../🧾️text/🟦️.ts";
 import {TEST_FILE_PLACE_VARIABLE_V1} from "../../../../🔬️test-file/🚫️banned/🟦️.ts";
 import {remoteExecutionAvailableMegabytesV1} from "../../../🌡️load/🟦️.ts";
 import {launcherFleetReaderV1} from "../../../../🚢️fleet-status/📥️readers/🦀️native/🟦️.ts";
@@ -25,6 +27,7 @@ import portSchema from "../🍽️serves/🧬️schema/🔣️.json" with {type:
 import type {SealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🟦️.ts";
 import {createCheckoutTestPinnedStateV1} from "../🪢️pinned/🟦️.ts";
 import type {ToolSourcesV1} from "../🧷️tool-sources/🟦️.ts";
+import {sealedStoredJobEnvironmentV1} from "../../../../🏛️sealed/🟦️.ts";
 import {proveSealedLiveExactV1} from "../../../../🏛️sealed/🪞️live-exact/🛫️run/🟦️.ts";
 import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {promotionCauseTextV1,promotionCleanV1,promotionFaultV1,type PromotionCauseV1,type PromotionFaultV1} from "../🩺️cause/🟦️.ts";
@@ -63,8 +66,8 @@ export type CheckoutTestPreviousStatePortV1=(cut:string,signal:AbortSignal,wante
  * @see ../../../../🦀️test-rust/📸️retained/🚚️transport/👷️worker.ts */
 export const checkoutRunEnvironmentV1=(run:Readonly<{env:Readonly<Record<string,string>>;prepareSnapshot?:boolean;reserved?:boolean}>,reservation:Readonly<Record<string,string>>|undefined):Readonly<Record<string,string>>=>reservation===undefined?run.env:run.reserved?{...run.env,...reservation}:run.prepareSnapshot?{...run.env,...snapshotPreparationCarryV1(reservation)}:run.env;
 
-/** 🧱️ Builds the overlay of a changeset on the replica of this machine (its tree plus the delta, `read` returns the bytes of a written entry by its digest) and hands it back with its disposal. */
-export type CheckoutTestOverlayPortV1=(request:Readonly<{nonce:string;entries:readonly CheckoutTestOverlayEntryV1[];read:(after:string)=>Promise<Uint8Array>}>)=>Promise<Readonly<{directory:string;dispose:()=>void}>>;
+/** 🧱️ Builds the overlay of a changeset on the replica of this machine (its tree plus the delta, `read` returns the bytes of a written entry by its digest) and hands it back with its disposal and with `text`, which reads the staged paths back from disk; it is asked after the run, so a test that changed its own staged files answers with another text, which the caller does not take, nor an answer without one. */
+export type CheckoutTestOverlayPortV1=(request:Readonly<{nonce:string;entries:readonly CheckoutTestOverlayEntryV1[];read:(after:string)=>Promise<Uint8Array>}>)=>Promise<Readonly<{directory:string;text?:()=>string;dispose:()=>void}>>;
 
 /** 🦀️ The command line of the cargo gate in the overlay `root`: the crates the manifest paths name, in the Cargo workspace they share, `repo cargo ... check ... [--manifest-path <workspace>] --jobs N -p crate...` with N from the memory this machine has free now (the memory cap of the Rust gate policy at most). */
 const cargoArgumentsV1=async(repo:string,root:string,manifests:readonly string[],family?:string):Promise<readonly string[]>=>{
@@ -151,7 +154,7 @@ const wantedOf=(value:unknown):string|undefined=>{const named=(value as{implemen
   const cut=(await input.replica.cut(signal))??request.cut;
   if(overlay!==undefined){
    let built:Awaited<ReturnType<CheckoutTestOverlayPortV1>>;
-   try{built=await input.overlay!({nonce:request.nonce,entries:overlay.entries,read:after=>inputs!(checkoutTestOverlayInputV1(after))});}
+   try{built=await input.overlay!({nonce:request.nonce,entries:overlay.entries,read:after=>provenBytesV1(after,name=>inputs!(checkoutTestOverlayInputV1(name)))});}
    catch(error){return{kind:"refuse",reason:"not-ready",message:checkoutTestBothV1("refusal.overlay",{detail:String((error as Error)?.message??error).slice(0,200)})};}
    const typecheck=overlay.gate.kind==="typecheck",cargo=overlay.gate.kind==="cargo",environment={...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,[TEST_FILE_PLACE_VARIABLE_V1]:"worker",SEMIO_LANGUAGE:request.language,SEMIO_WORKSPACE_ROOT:built.directory,SEMIO_MACHINE_STATE_DIRECTORY:machinePathV1(input.root,".cache"),...request.environment};
    let command:readonly string[];
@@ -160,27 +163,30 @@ const wantedOf=(value:unknown):string|undefined=>{const named=(value as{implemen
    let released=false;
    const release=():void=>{if(!released){released=true;built.dispose();}};
    return{
-    kind:"run",argv:command,cwd:built.directory,nonce:request.nonce,origin:input.replica.origin,env:environment,
+    kind:"run",argv:command,cwd:built.directory,nonce:request.nonce,origin:input.replica.origin,env:sealedStoredJobEnvironmentV1(environment,built.directory),
     dispose:release,
     async finish(streams){
+     const text=built.text?.();
      release();
-     const text=new TextDecoder(),tail=text.decode(streams.stdout)+text.decode(streams.stderr);
+     const decoder=new TextDecoder(),tail=decoder.decode(streams.stdout)+decoder.decode(streams.stderr);
+     requireStoredToolsServedV1(streams.exitCode,tail);
      let result:unknown;
      if(typecheck)result={kind:"typecheck",exitCode:streams.exitCode,tail:tail.slice(-policy.limits.maximumTailCharacters)};
-     else if(cargo){const {brokenParseCargoV1}=await import("../../../../💥️broken/🟦️.ts"),parsed=brokenParseCargoV1(text.decode(streams.stdout),[built.directory]);result={kind:"cargo",exitCode:streams.exitCode,errors:Object.fromEntries(parsed.errors),built:[...parsed.built],tail:text.decode(streams.stderr).slice(-policy.limits.maximumTailCharacters)};}
-     else try{result=JSON.parse(text.decode(streams.stdout));}catch{return streams;}
-     return{exitCode:streams.exitCode,stderr:streams.stderr,stdout:new TextEncoder().encode(JSON.stringify({version:1,origin:input.replica.origin,cut,result}))};
+     else if(cargo){const {brokenParseCargoV1}=await import("../../../../💥️broken/🟦️.ts"),parsed=brokenParseCargoV1(decoder.decode(streams.stdout),[built.directory]);result={kind:"cargo",exitCode:streams.exitCode,errors:Object.fromEntries(parsed.errors),built:[...parsed.built],tail:decoder.decode(streams.stderr).slice(-policy.limits.maximumTailCharacters)};}
+     else try{result=JSON.parse(decoder.decode(streams.stdout));}catch{return streams;}
+     return{exitCode:streams.exitCode,stderr:streams.stderr,stdout:new TextEncoder().encode(JSON.stringify({version:1,origin:input.replica.origin,cut,...text===undefined?{}:{text},result}))};
     },
    };
   }
   const verdictDirectory=mkdtempSync(join(input.scratch??tmpdir(),"semio-checkout-verdict-")),verdict=join(verdictDirectory,"verdict.json"),dispose=():void=>{rmSync(verdictDirectory,{recursive:true,force:true});};
   return{
    kind:"run",argv:input.argv?.(input.repo,request.file)??[input.repo,"test-file","--json","--",request.file],cwd:input.root,nonce:request.nonce,origin:input.replica.origin,
-   env:{...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,[TEST_FILE_PLACE_VARIABLE_V1]:"worker",[verdictVariable]:verdict,SEMIO_LANGUAGE:request.language,...request.stretchBasisPoints===undefined?{}:stretchEnvironmentV1(request.stretchBasisPoints),...request.environment},
+   env:sealedStoredJobEnvironmentV1({...Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined)),[policy.environment.mode]:policy.environment.workerMode,[TEST_FILE_PLACE_VARIABLE_V1]:"worker",[verdictVariable]:verdict,SEMIO_LANGUAGE:request.language,...request.stretchBasisPoints===undefined?{}:stretchEnvironmentV1(request.stretchBasisPoints),...request.environment},input.root),
    dispose,
    async finish(streams){
     let text:string|undefined;
     try{text=readFileSync(verdict,"utf8");}catch{text=undefined;}finally{dispose();}
+    requireStoredToolsServedV1(streams.exitCode,new TextDecoder().decode(streams.stderr));
     const faulted=(reason:CheckoutTestFaultReasonV1):Streams=>({exitCode:streams.exitCode,stderr:streams.stderr,stdout:new TextEncoder().encode(JSON.stringify(checkoutTestFaultV1({origin:input.replica.origin,cut,reason,streams})))});
     if(text===undefined){programs.record(true);return faulted("no-verdict");}
     let result:unknown;
@@ -273,6 +279,12 @@ export async function detectWorkerCheckoutTestsV1(root:string,environment:Enviro
    const {beginRetainedRustTransportV1}=await import("../../../../🦀️test-rust/📸️retained/🚚️transport/👷️worker.ts");
    return beginRetainedRustTransportV1({root,worker:replica.origin,environment:stage,bytes,schedule,signal});
   }});
+}
+
+/** 🚫️ A job whose stored tools could not serve it verified nothing: the run fails as a fault of this worker, never as a verdict on the code. */
+export function requireStoredToolsServedV1(exitCode:number,output:string):void{
+ const {exit,notVerified}=sealed.promotion.stored;
+ if(exitCode===exit&&output.includes(notVerified))throw Error(output.split("\n").find(line=>line.includes(notVerified))!);
 }
 
 /** 🔏️ The implementation port of a real worker, one single flight (`🛫️flight`): a cut is served without any spawn when the sealed snapshot of every entry is exactly the live tree (`🏛️sealed/🪞️live-exact`, on its own thread, bounded by `proofMilliseconds`), else `SEMIO_REPO_SEAL=promote repo test-file` runs in the checkout (the mode runs nothing and exits 1 while the tree is blocked) and its exit status 0 is the proof that the sealed snapshot is the live tree. The promotion is bounded with its whole process tree (`🛫️flight/🪓️deadline`): `limitMilliseconds` of building and `waitLimitMilliseconds` of waiting for memory count apart; a failure keeps the tail of its output, and a run memory ended (at the waiting limit, or a publication that gave up waiting) is told as `memory`. Every proof outcome is counted and said in both languages (`note`), at most once per outcome in `proofLineMilliseconds`, so a proof that never succeeds is visible. */

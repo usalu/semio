@@ -86,7 +86,7 @@ pub enum PlyMutation {
     RemoveRow(remove_row::RemoveRow),
     SetRowProperty(set_row_property::SetRowProperty),
 }
-dsl::original_pack_value_operation_receiving!(PlyMutation);
+dsl::original_decoded_operation_receiving!(PlyMutation);
 dsl::artifact_persisted_binary_operation!(PlyMutation);
 
 /// 🏷️ Kebab-case spelling of every `PlyMutation` variant, in declaration order — the vocabulary the

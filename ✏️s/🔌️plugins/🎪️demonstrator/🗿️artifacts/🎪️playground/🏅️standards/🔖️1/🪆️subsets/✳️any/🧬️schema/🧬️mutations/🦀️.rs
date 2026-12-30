@@ -13,7 +13,7 @@ pub use super::change_schema::{ChangeSchema, KINDS};
 pub enum PlaygroundMutation {
     ChangeSchema(ChangeSchema),
 }
-dsl::original_pack_value_operation_receiving!(PlaygroundMutation);
+dsl::original_decoded_operation_receiving!(PlaygroundMutation);
 dsl::artifact_persisted_binary_operation!(PlaygroundMutation);
 //#endregion 🔖️Aggregate
 

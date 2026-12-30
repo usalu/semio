@@ -195,7 +195,7 @@ impl protocol::OpBinary for GridWindowConfigMutation {
     }
 }
 
-protocol::original_pack_value_operation_receiving!(GridWindowConfigMutation);
+protocol::original_decoded_operation_receiving!(GridWindowConfigMutation);
 
 pub struct GridWindowConfigOwner;
 

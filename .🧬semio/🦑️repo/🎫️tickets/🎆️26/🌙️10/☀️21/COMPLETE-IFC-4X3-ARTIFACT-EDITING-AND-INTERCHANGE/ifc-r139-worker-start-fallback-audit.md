@@ -1,0 +1,32 @@
+# R139 IFC4.3 worker-start fallback feasibility
+
+Read-only audit. No source was changed and no browser or test ran.
+
+## Current behavior and failure classification
+
+edition.ts:203–225 checks cancellation, constructs a same-origin module Worker, posts the source Blob, and handles progress, detected, typed detect-error, generic worker error and messageerror. Constructor exceptions escape directly. Async onerror becomes a generic Error and onmessageerror a separate generic Error; constructor/postMessage exceptions also remain untyped. There is no ready handshake. Consequently neither message text nor absence of prior progress reliably distinguishes module startup/load failure from execution failure after the worker started. A first worker error can occur before any progress; do not infer startup from timing or swallow a genuine execution/protocol error. app.ts:1849–1864 handles abort and typed encoding, then on other detection failures reads the complete file strictly before rethrowing. app.ts:1868–1895 uses EditionSession for IFC4/IFC2X3, whereas IFC4X3_ADD2 continues through existing main-thread parse at 1896–1909.
+
+A stable narrow boundary would explicitly tag synchronous Worker construction failure and have the actual worker send an authenticated protocol-ready message after module initialization and before accepting detection. Only creation failure or a genuine pre-ready load failure is worker-start unavailability; explicitly distinguish clone/transport failure if separately admitted. After ready, typed parse/encoding errors, generic execution/protocol errors, progress callback exceptions and abort must propagate and must not trigger fallback. A silent worker is not proof of unsupported startup; any timeout is a policy decision and must not masquerade as an authenticated startup failure. Constructor Error names alone are not a cross-browser proof. Handshake state, close/late-message handling and the existing disposal path need tests. Catching arbitrary Error at app.ts:1859 is unsafe.
+
+## Can the existing probe be reused?
+
+The same probeIfcEdition and detectIfcEdition are the correct shared grammar and UTF-8 implementation (edition.ts:50–58,173–196). Their main-thread direct invocation is not yet a fully responsive fallback: the probe reads geometrically growing Blob prefixes and yields between attempts, but detectIfcEdition synchronously invokes readPart21Header over each entire prefix. Its one-million work budget caps parser work, not an event-loop time slice; AbortSignal cannot react to a Cancel event until synchronous parsing returns. The parser scans comments synchronously (Part 21 contract 🟦️.ts:53–64,79–89); the existing progress callback does not yield. Prefix length may grow to the entire source. Thus unlimited reuse would reintroduce the R138 UI freeze and cannot claim cancellation during the parse.
+
+A conservative first IFC4.3-only option is a separately admitted, measured upper bound on the fallback probe prefix, using the same actual parser; reject a header that needs more as worker unavailable rather than misclassifying it as malformed. That bound must be proven to preserve responsiveness on supported devices and preserve partial UTF-8 handling; an arbitrary size or a claimed guarantee from maxWork is insufficient. A fully general solution is to make the shared header parser cooperatively resumable, retain grammar and actual source state, and yield/cancel between bounded parsing steps; it is broader work. Signal checks before and after each await, between probes, before publication and after any fallback failure remain required. If the decoded edition is IFC4 or IFC2X3, explicitly report worker unavailable without opening or publishing a replacement; never apply the IFC4.3 parser to those editions.
+
+For malformed/unsupported/encoding results, preserve the current typed reason and strict full-source UTF-8 error precedence, including invalid bytes beyond an otherwise valid header. For success the existing IFC4.3 full fatal read and parse still validate whole-file encoding. Check cancellation before starting the fallback and before every commit; no fallback or full reread after cancellation. Blob read failures remain errors rather than edition diagnoses. A source-size or short-prefix policy refusal is not an unsupported edition.
+
+## Minimal deterministic regression plan
+
+Use language-neutral fixtures for valid IFC4X3, valid IFC4 and IFC2X3, malformed and ambiguous headers, invalid UTF-8 inside and after header, UTF-8 multibyte split across the prefix boundary, and a valid comment beyond the fallback bound. Stub only the worker transport and exercise real shared detection. Cases:
+
+1. Constructor failure and explicit pre-ready load failure invoke fallback; a valid bounded IFC4X3 proceeds through the existing full read and byte-preserving export, retaining the original document until commit.
+2. An explicit ready then worker execution error, malformed response or messageerror does not fallback. Abort before startup, during prefix read and after a yielded step settles as cancellation, with no worker, fallback, full read or publication continuing afterward as applicable.
+3. IFC4 and IFC2X3 are not handed to IFC4X3 parser and retain the prior model with clear worker-unavailable feedback. Oversized/incomplete fallback header is explicitly unavailable/inconclusive, not malformed. Bad UTF-8 and malformed/ambiguous inputs preserve error priority and do not publish.
+4. Force a long comment and independently record event-loop turns and progress. A bounded fallback should yield and allow cancellation before completion; a tiny measured bound must refuse before exceeding its admitted synchronous work. Test a post-ready late message after cancellation and a replacement open against the operation generation fence.
+
+A real exact-pin stock Firefox and WebKit test must finally cover unavailable module worker, progress/cancel and ordinary recovery without synthesizing worker success. These are proposed tests, not existing receipts.
+
+## Current audited source pins
+
+Receipt 20261228T164302835Z-13935-ca279t: edition.ts SHA-256 e9e363b77f949ddc95fa33c68c5e4c2b3b537d7416d408bcde11f7c2ce8fcf30; app.ts 7dd965c53ea69bb9d8218d9cdf13f6898aeef62427f5c2c242638dd20eda2844; shared Part 21 contract 247ad3ea1c23566c9f5b9c540b6687d7593e3770e601d0f6997f08980c64fd1c. Prototype path is ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/; contract path is ✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/📐️part21/🟦️.ts.

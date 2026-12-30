@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"array","minItems":8,"items":{"type":"object","required":["name","variant","accepted"],"additionalProperties":false,"properties":{"name":{"type":"string"},"variant":{"type":"string"},"accepted":{"type":"boolean"},"radius":{"type":"number"},"depth":{"type":"number"}}}}

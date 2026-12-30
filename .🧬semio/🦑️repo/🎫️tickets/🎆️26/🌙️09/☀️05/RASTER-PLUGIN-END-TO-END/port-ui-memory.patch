@@ -1,0 +1,266 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -11,9 +11,10 @@
+ /// 📐️ The most pixels one imported picture keeps. A folder archive carries a document's snapshot and its history together and
+ /// was measured at 2.6 times the raw pixels of its images, so one image may take a 2.6th of the archive as RGBA8.
+ pub const PICTURE_MAXIMUM_PIXELS: u32 = (semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 26 * 10 / 4) as u32;
+-/// 🧮️ Guest bytes the program needs per pixel of the picture it works on: one 4 MP import was measured at 332 MB of guest
+-/// memory, 79 bytes per pixel, and flatten and merge hold further copies. It bounds a 512 MiB phone at 2048 by 2048.
+-pub const PICTURE_PEAK_BYTES_PER_PIXEL: u32 = 128;
++/// 🧮️ Guest bytes the program needs per pixel of the picture it works on: the buffers alive while two picture-sized layers
++/// are merged and saved (93 bytes), plus what one measured import used beyond its own listed buffers (51 bytes). The
++/// buffers are listed in `🧪️tests/picture-memory.json`.
++pub const PICTURE_PEAK_BYTES_PER_PIXEL: u32 = 145;
+ /// ✉️ Bytes of one synced operation kept for everything that is not pixels.
+ pub const SYNC_ENVELOPE_RESERVE: usize = 4096;
+ /// 📡️ Raw pixel bytes of one image that still travel in one synced operation.
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/picture-memory.json
+@@ -0,0 +1,39 @@
++{
++  "buffers": {
++    "jpegCoefficients": {"bytesPerPixel": 12, "is": "i32 per sample, three full-resolution components"},
++    "jpegSamples": {"bytesPerPixel": 3, "is": "u8 per sample, three components"},
++    "decodedPixels": {"bytesPerPixel": 4, "is": "RGBA8 of the decoder; moved, not copied, into the history operation"},
++    "uprightPixels": {"bytesPerPixel": 4, "is": "second RGBA8 of a picture its EXIF orientation turns"},
++    "diffAsset": {"bytesPerPixel": 4, "is": "diff_add_asset clones the image"},
++    "snapshotAsset": {"bytesPerPixel": 4, "is": "mint_raster_image_child clones the image into the asset owner"},
++    "pngFilteredRows": {"bytesPerPixel": 4, "is": "filter byte and RGBA8 rows"},
++    "pngDeflate": {"bytesPerPixel": 4, "is": "deflate output, incompressible picture"},
++    "pngZlib": {"bytesPerPixel": 4, "is": "zlib stream copied from the deflate output"},
++    "pngFile": {"bytesPerPixel": 4, "is": "assembled PNG"},
++    "base64": {"bytesPerPixel": 5.333334, "is": "base64 of the PNG"},
++    "base64Quoted": {"bytesPerPixel": 5.333334, "is": "the same text in quotes"},
++    "sceneMemo": {"bytesPerPixel": 5.333334, "is": "shared text the scene keeps per image"},
++    "sceneLane": {"bytesPerPixel": 5.333334, "is": "assets lane that carries the image inline"},
++    "historyText": {"bytesPerPixel": 10.666667, "is": "one image as base64 in the operation log, whose string holds old and new storage while it grows"},
++    "compositeSource": {"bytesPerPixel": 4, "is": "copy of one source image for compositing"},
++    "compositeOutput": {"bytesPerPixel": 4, "is": "composited RGBA8"}
++  },
++  "operations": {
++    "import": {
++      "decode": ["jpegCoefficients", "jpegSamples", "decodedPixels", "uprightPixels"],
++      "commit": ["decodedPixels", "diffAsset", "snapshotAsset"],
++      "encode": ["decodedPixels", "snapshotAsset", "pngFilteredRows", "pngDeflate", "pngZlib", "pngFile"],
++      "text": ["decodedPixels", "snapshotAsset", "pngFile", "base64", "base64Quoted", "sceneMemo"],
++      "save": ["decodedPixels", "snapshotAsset", "sceneMemo", "historyText"]
++    },
++    "mergeTwoLayers": {
++      "composite": ["decodedPixels", "decodedPixels", "snapshotAsset", "snapshotAsset", "sceneMemo", "sceneMemo", "compositeSource", "compositeSource", "compositeOutput"],
++      "commit": ["decodedPixels", "decodedPixels", "snapshotAsset", "snapshotAsset", "sceneMemo", "sceneMemo", "decodedPixels", "diffAsset", "snapshotAsset"],
++      "encode": ["decodedPixels", "decodedPixels", "snapshotAsset", "snapshotAsset", "sceneMemo", "sceneMemo", "decodedPixels", "snapshotAsset", "pngFilteredRows", "pngDeflate", "pngZlib", "pngFile"],
++      "text": ["decodedPixels", "decodedPixels", "snapshotAsset", "snapshotAsset", "sceneMemo", "sceneMemo", "decodedPixels", "snapshotAsset", "pngFile", "base64", "base64Quoted", "sceneMemo"],
++      "save": ["decodedPixels", "decodedPixels", "snapshotAsset", "snapshotAsset", "sceneMemo", "sceneMemo", "decodedPixels", "snapshotAsset", "sceneMemo", "historyText", "historyText", "historyText", "historyText", "historyText"]
++    }
++  },
++  "measuredImport": {"guestBytes": 332000000, "pixels": 4191372},
++  "bytesPerPixel": 145
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🧪️tests/🦀️.rs
+@@ -76,3 +76,15 @@
+ fn enlarging_one_of_two_layers_keeps_their_shared_image_counted() {
+     assert_resize_rows(true);
+ }
++
++#[test]
++fn the_bytes_per_pixel_bound_is_the_sum_of_the_listed_buffers() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("picture-memory.json")).unwrap();
++    let peak = |operation: &str| {
++        fixture["operations"][operation].as_object().unwrap().values().map(|alive| alive.as_array().unwrap().iter().map(|buffer| fixture["buffers"][buffer.as_str().unwrap()]["bytesPerPixel"].as_f64().unwrap()).sum::<f64>()).fold(0.0, f64::max)
++    };
++    let measured = fixture["measuredImport"]["guestBytes"].as_f64().unwrap() / fixture["measuredImport"]["pixels"].as_f64().unwrap();
++    let bound = (peak("mergeTwoLayers") + measured - peak("import")).ceil() as u64;
++    assert_eq!(fixture["bytesPerPixel"].as_u64().unwrap(), bound);
++    assert_eq!(u64::from(PICTURE_PEAK_BYTES_PER_PIXEL), bound);
++}
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts
+@@ -5,6 +5,47 @@
+ export const GUEST_MEMORY_GRANT_V1 = schema.const;
+ 
+ export type GuestMemoryDeviceClassV1 = keyof typeof schema.const.deviceCeilingBytes;
++export interface GuestMemoryDeviceSignalsV1 {
++  readonly platform?: string;
++  readonly maxTouchPoints?: number;
++  readonly coarsePointer?: boolean;
++  readonly screenWidth?: number;
++  readonly screenHeight?: number;
++  readonly memoryGiB?: number;
++}
++export interface GuestMemoryDeviceViewV1 {
++  readonly navigator?: { readonly platform?: string; readonly maxTouchPoints?: number; readonly deviceMemory?: number };
++  readonly screen?: { readonly width: number; readonly height: number };
++  readonly matchMedia?: (query: string) => { readonly matches: boolean };
++}
++
++/** 📱️ The device class of these signals; the screen, never the window, so a narrow desktop window is no phone and a phone held sideways stays one. */
++export function guestMemoryDeviceClassV1(signals: GuestMemoryDeviceSignalsV1): GuestMemoryDeviceClassV1 {
++  const { phoneShortSideMaximumPx, memoryCeilingGiB } = schema.const.device;
++  const { platform = "", maxTouchPoints = 0, coarsePointer = false, screenWidth = Number.NaN, screenHeight = Number.NaN, memoryGiB = Number.POSITIVE_INFINITY } = signals;
++  const tablet = platform.startsWith("iPad") || (platform === "MacIntel" && maxTouchPoints > 1);
++  const form = /^(iPhone|iPod)/u.test(platform) ? "mobile" : tablet ? "tablet" : !coarsePointer ? "desktop" : Math.min(screenWidth, screenHeight) > phoneShortSideMaximumPx ? "tablet" : "mobile";
++  if (memoryGiB <= memoryCeilingGiB.mobile) return "mobile";
++  return memoryGiB <= memoryCeilingGiB.tablet && form === "desktop" ? "tablet" : form;
++}
++
++/** 🔎️ The signals a window offers; a host without one offers none and counts as a desktop. */
++export function readGuestMemoryDeviceSignalsV1(view: GuestMemoryDeviceViewV1): GuestMemoryDeviceSignalsV1 {
++  return {
++    platform: view.navigator?.platform,
++    maxTouchPoints: view.navigator?.maxTouchPoints,
++    memoryGiB: view.navigator?.deviceMemory,
++    coarsePointer: view.matchMedia?.("(pointer: coarse)").matches,
++    screenWidth: view.screen?.width,
++    screenHeight: view.screen?.height,
++  };
++}
++
++let hostDevice: GuestMemoryDeviceClassV1 | undefined;
++
++/** 🖥️ The device class of this page, decided the first time it is asked and kept. */
++export const hostGuestMemoryDeviceV1 = (): GuestMemoryDeviceClassV1 => (hostDevice ??= guestMemoryDeviceClassV1(readGuestMemoryDeviceSignalsV1(globalThis as unknown as GuestMemoryDeviceViewV1)));
++
+ export interface GuestMemoryDeclarationV1 {
+   readonly wantedBytes?: number | null;
+   readonly minimumBytes?: number | null;
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts
+@@ -1,9 +1,10 @@
+ import { expect, test } from "bun:test";
+ import budget from "../../🧬️schema/🔣️.json" with { type: "json" };
+ import cases from "../🧫️fixtures/🔣️.json" with { type: "json" };
++import devices from "../🧫️fixtures/📱️devices.json" with { type: "json" };
+ import wire from "../🧫️fixtures/🪢️wire.json" with { type: "json" };
+ import { encodePackValue } from "../../../../🎁️packs/🟦️.ts";
+-import { GUEST_MEMORY_GRANT_V1, guestMemoryGrantBytesV1, guestMemoryQuotasV1, grantWasmMemoryStreamV1, type GuestMemoryDeviceClassV1 } from "../🟦️.ts";
++import { GUEST_MEMORY_GRANT_V1, guestMemoryDeviceClassV1, readGuestMemoryDeviceSignalsV1, guestMemoryGrantBytesV1, guestMemoryQuotasV1, grantWasmMemoryStreamV1, type GuestMemoryDeviceClassV1 } from "../🟦️.ts";
+ 
+ const PAGE = GUEST_MEMORY_GRANT_V1.pageBytes, MIB = 1048576, LINKED = budget.properties.maximumBytes.const;
+ const guest = (...limits: number[]) => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 5, limits.length + 1, 1, ...limits, 7, 10, 1, 6, 109, 101, 109, 111, 114, 121, 2, 0]);
+@@ -48,3 +49,9 @@
+   expect(hex({ memoryBytes: wire.grantedBytes })).toBe(wire.floatHex);
+   expect(guestMemoryQuotasV1(null)).toEqual({});
+ });
++
++test("a page's device class follows its pointer, screen, platform and reported memory", () => {
++  for (const { name, signals, device } of devices) expect([name, guestMemoryDeviceClassV1(signals)]).toEqual([name, device]);
++  const view = { navigator: { platform: "MacIntel", maxTouchPoints: 5, deviceMemory: 8 }, screen: { width: 1024, height: 1366 }, matchMedia: (query: string) => ({ matches: query === "(pointer: coarse)" }) };
++  expect(readGuestMemoryDeviceSignalsV1(view)).toEqual({ platform: "MacIntel", maxTouchPoints: 5, memoryGiB: 8, coarsePointer: true, screenWidth: 1024, screenHeight: 1366 });
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/📱️devices.json
+@@ -0,0 +1,17 @@
++[
++  {"name": "a desktop computer", "signals": {"platform": "Win32", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 2560, "screenHeight": 1440, "memoryGiB": 8}, "device": "desktop"},
++  {"name": "a Mac", "signals": {"platform": "MacIntel", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 1512, "screenHeight": 982}, "device": "desktop"},
++  {"name": "a touch laptop with a mouse pointer", "signals": {"platform": "Win32", "maxTouchPoints": 10, "coarsePointer": false, "screenWidth": 1366, "screenHeight": 768, "memoryGiB": 8}, "device": "desktop"},
++  {"name": "a small laptop with 4 GiB", "signals": {"platform": "Linux x86_64", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 1366, "screenHeight": 768, "memoryGiB": 4}, "device": "tablet"},
++  {"name": "a desktop monitor turned upright", "signals": {"platform": "Win32", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 900, "screenHeight": 1600, "memoryGiB": 8}, "device": "desktop"},
++  {"name": "an iPhone", "signals": {"platform": "iPhone", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 390, "screenHeight": 844}, "device": "mobile"},
++  {"name": "an iPhone held sideways", "signals": {"platform": "iPhone", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 932, "screenHeight": 430}, "device": "mobile"},
++  {"name": "an iPad", "signals": {"platform": "iPad", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 820, "screenHeight": 1180}, "device": "tablet"},
++  {"name": "a large iPad in desktop mode", "signals": {"platform": "MacIntel", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 1024, "screenHeight": 1366}, "device": "tablet"},
++  {"name": "an iPad in desktop mode with a trackpad", "signals": {"platform": "MacIntel", "maxTouchPoints": 5, "coarsePointer": false, "screenWidth": 1194, "screenHeight": 834}, "device": "tablet"},
++  {"name": "an Android phone held sideways", "signals": {"platform": "Linux armv8l", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 915, "screenHeight": 412, "memoryGiB": 8}, "device": "mobile"},
++  {"name": "an Android tablet", "signals": {"platform": "Linux armv8l", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 1280, "screenHeight": 800, "memoryGiB": 8}, "device": "tablet"},
++  {"name": "an Android tablet with 2 GiB", "signals": {"platform": "Linux armv7l", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 1280, "screenHeight": 800, "memoryGiB": 2}, "device": "mobile"},
++  {"name": "a touch screen of unknown size", "signals": {"coarsePointer": true}, "device": "mobile"},
++  {"name": "a host with no window", "signals": {}, "device": "desktop"}
++]
+--- a/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json
+@@ -2,10 +2,11 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://json.schemas.assets.semio-tech.com/framework/guest-memory/grant/schema.json",
+   "title": "GuestMemoryGrant",
+-  "description": "How much linear memory one plugin guest may grow to on one device: what the plugin declares it wants (`defaultBytes` when it declares nothing), capped by the device class; a grant below what the plugin declares as its minimum is refused. The host writes the grant as the `maximum` of the component's core memory when it loads the module (above or below the linked value) and hands it to the guest as the `memoryBytes` quota of `instance-open`. A grant is a ceiling on growth; nothing is committed in advance.",
++  "description": "How much linear memory one plugin guest may grow to on one device: what the plugin declares it wants (`defaultBytes` when it declares nothing), capped by the device class; a grant below what the plugin declares as its minimum is refused. The host writes the grant as the `maximum` of the component's core memory when it loads the module (above or below the linked value) and hands it to the guest as the `memoryBytes` quota of `instance-open`. A grant is a ceiling on growth; nothing is committed in advance. The device class is read once per page: an iPhone is a phone and an iPad a tablet (also in its desktop mode, a Mac platform with several touch points); otherwise a coarse primary pointer is a phone when the shorter side of the screen is at most `phoneShortSideMaximumPx` (or unknown) and a tablet above it, and a fine pointer is a desktop. A reported `navigator.deviceMemory` within `memoryCeilingGiB` lowers the class to that one.",
+   "const": {
+     "pageBytes": 65536,
+     "defaultBytes": 536870912,
+-    "deviceCeilingBytes": { "desktop": 2147483648, "tablet": 1073741824, "mobile": 536870912 }
++    "deviceCeilingBytes": { "desktop": 2147483648, "tablet": 1073741824, "mobile": 536870912 },
++    "device": { "phoneShortSideMaximumPx": 743, "memoryCeilingGiB": { "mobile": 2, "tablet": 4 } }
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts
+@@ -8,6 +8,7 @@
+ import { rendererResidentLedger } from "@semio-tech/framework-canvas-ts/renderer-resident";
+ import type { ShardCommandIngressPage, ShardEventEnvelope } from "@semio-tech/framework-actor/shard-client/wire";
+ import { coerceTurnResult, type WireTurnResult } from "../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
++import { hostGuestMemoryDeviceV1 } from "../../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ 
+ // #endregion 🔌️Imports
+ 
+@@ -130,7 +131,7 @@
+ let sharedActivationRegistry: ActivationRegistry | null = null;
+ 
+ export function getActivationRegistry(): ActivationRegistry {
+-  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET });
++  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: hostGuestMemoryDeviceV1 });
+   return sharedActivationRegistry;
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -11,6 +11,7 @@
+ import { SemioFaultError, type Effect } from "@semio-tech/framework";
+ import { takeDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+ import { preselectedEffectV1, preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
++import { hostGuestMemoryDeviceV1 } from "../../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ import { oversizedPictureV1, oversizedPictureWordsV1, pictureMaximumPixelsV1 } from "../../../🛠️ShellHelpers/📐️picture-limit/🟦️.ts";
+ import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+@@ -344,7 +345,7 @@
+   const transfers = core.documentTransferRef.current;
+   const current = () => isCurrentEffectOwner(effectOwner);
+   const title = picked.map((file) => file.name).join(", ");
+-  const maximumPixels = pictureMaximumPixelsV1(baseSession.app, importAction || "importSnapshot", core.mobile ? "mobile" : "desktop");
++  const maximumPixels = pictureMaximumPixelsV1(baseSession.app, importAction || "importSnapshot", hostGuestMemoryDeviceV1());
+   if (maximumPixels !== undefined && maxFileBytes !== undefined && selected !== undefined && picked === selected) {
+     const limits = { maximumPixels, maximumBytes: maxFileBytes };
+     for (const file of selected) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -1,6 +1,6 @@
+ import { PACKED_LOAD_SCOPE_PREFIX } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts";
+ import { createOpeningLossRegistry } from "./opening-loss.ts";
+-import { elementsSurfaceDeviceForWidth } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
++import { hostGuestMemoryDeviceV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+ import { createActorTrapRegistryV1 } from "./actor-trap.ts";
+ import { createDeadActorRouterV1 } from "./dead-actor.ts";
+ /** 🛰️ The process-wide actor-runtime singletons: shared shard client and activation registry, shard-loss recovery records, the boot shard-lost fault and the isolated-job drive store.
+@@ -327,7 +327,7 @@
+  * consumer of this singleton, exactly what `autoStartMetricsPublisher` exists to prevent. */
+ let sharedActivationRegistry: ActivationRegistry | null = null;
+ export function getActivationRegistry(): ActivationRegistry {
+-  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: () => elementsSurfaceDeviceForWidth(globalThis.screen?.width ?? Number.NaN) });
++  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: hostGuestMemoryDeviceV1 });
+   return sharedActivationRegistry;
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🔣️.json
+@@ -1,8 +1,9 @@
+ {
+   "limits": {"maximumPixels": 16777216, "maximumBytes": 16777216},
+   "bounds": [
+-    {"name": "a phone is bounded by its memory", "device": "mobile", "pixels": 8065967, "bytesPerPixel": 128, "expected": 4194304},
+-    {"name": "a desktop is bounded by what a document holds", "device": "desktop", "pixels": 8065967, "bytesPerPixel": 128, "expected": 8065967},
++    {"name": "a phone is bounded by its memory", "device": "mobile", "pixels": 8065967, "bytesPerPixel": 145, "expected": 3702558},
++    {"name": "a tablet has its own bound", "device": "tablet", "pixels": 8065967, "bytesPerPixel": 145, "expected": 7405116},
++    {"name": "a desktop is bounded by what a document holds", "device": "desktop", "pixels": 8065967, "bytesPerPixel": 145, "expected": 8065967},
+     {"name": "a program that states no memory need keeps its own limit", "device": "mobile", "pixels": 8065967, "bytesPerPixel": null, "expected": 8065967}
+   ],
+   "cases": [
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🟦️.ts
+@@ -33,5 +33,5 @@
+ 
+ for (const row of law.bounds) test(row.name, () => {
+   const args = [{ id: "pictureMaximumPixels", schema: { max: row.pixels } }, ...(row.bytesPerPixel === null ? [] : [{ id: "picturePeakBytesPerPixel", schema: { max: row.bytesPerPixel } }])];
+-  expect(pictureMaximumPixelsV1({ commands: [{ id: "importPngFile", args }] } as never, "importPngFile", row.device as "mobile" | "desktop")).toBe(row.expected);
++  expect(pictureMaximumPixelsV1({ commands: [{ id: "importPngFile", args }] } as never, "importPngFile", row.device as "mobile" | "tablet" | "desktop")).toBe(row.expected);
+ });

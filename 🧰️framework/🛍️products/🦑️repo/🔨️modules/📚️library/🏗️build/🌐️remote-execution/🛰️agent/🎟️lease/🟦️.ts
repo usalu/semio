@@ -1,3 +1,4 @@
+import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import {hostFloorMegabytesV1,type HostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {newHostCapacityIdV1,tryHoldHostCapacityV1,type HostRunV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import {readHostWardenStateV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
@@ -46,7 +47,8 @@ export type RemoteExecutionLeaseOptionsV1=Readonly<{
  view:()=>Promise<RemoteExecutionHostViewV1>;now:()=>number;control:Parameters<typeof tryHoldHostCapacityV1>[0]["control"];
 }>;
 
-/** 🎟️ The reservation of a worker: every job the fleet gives this machine, a gate action included, holds a grant of the host capacity gate of this machine (operation `remote-execution`, lent class, the megabytes of {@link remoteExecutionLeaseMegabytesV1}, observed from the memory of the job's process group) for as long as it runs. The grant is what `repo capacity status` lists and what the warden reads: the processes below the worker's pid are admitted work, never a heavy tree without a grant. A gate that cannot hold the grant right now (load, pressure, the queue of local work) refuses the job with its reason, and the worker reports itself busy. */
+/** 🎟️ The reservation of a worker: every job the fleet gives this machine, a gate action included, holds a grant of the host capacity gate of this machine (operation `remote-execution`, lent class, the megabytes of {@link remoteExecutionLeaseMegabytesV1}, observed from the memory of the job's process group) for as long as it runs. The grant is what `repo capacity status` lists and what the warden reads: the processes below the worker's pid are admitted work, never a heavy tree without a grant. A gate that cannot hold the grant right now (load, pressure, the queue of local work) refuses the job with its reason, and the worker reports itself busy. A ledger that another process writes at this moment answers like a queue: as long as the view of the machine shows nothing that holds the job back, the lease asks again after each pause of `ledger.busyRetryMilliseconds`. A reason that the protocol does not know goes along as `why`.
+ * @see ../../🌡️load/🧮️need/🧬️schema/🔣️.json */
 export function createRemoteExecutionLeaseV1(options:RemoteExecutionLeaseOptionsV1):RemoteExecutionReserveV1{
  const {directory,policy,environment,simulated,view,now,control}=options;
  return async(task,run)=>{
@@ -56,7 +58,7 @@ export function createRemoteExecutionLeaseV1(options:RemoteExecutionLeaseOptions
    const lineage=remoteExecutionLeaseLineageV1(task.needClass),host=(await view()).host,capacity=host.totalMegabytes-hostFloorMegabytesV1(policy,host);
    await updateHostEstimateStoreV1(directory,policy,store=>recordHostOutcomeV1(policy,store,lineage,{operation:"remote-execution",jobs:1,peakMegabytes:Math.min(run.peakMegabytes,hostLearnCeilingV1(policy,Math.max(0,capacity))),defaultMegabytes:Math.max(1,megabytes),activeMilliseconds:run.activeMilliseconds,peakAtMilliseconds:run.peakAtMilliseconds,endedAtMs:run.endedAtMs,keepPeak:true}),{now});
   };
-  const result=await tryHoldHostCapacityV1({directory,policy,control,environment,now,learn,observe:async()=>task.observedMegabytes(),
+  const hold=()=>tryHoldHostCapacityV1({directory,policy,control,environment,now,learn,observe:async()=>task.observedMegabytes(),
    request:{id:newHostCapacityIdV1(),operation:"remote-execution",label:remoteExecutionLeaseLabelV1(task.needClass),priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:megabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true},
    ...simulated?{sample:async()=>({host:{...(await view()).host,atMs:now()} as HostSampleV1,swappedOutMegabytes:null})}:{warden:()=>readHostWardenStateV1(directory)},
    review:(host,grants,at)=>{
@@ -67,6 +69,16 @@ export function createRemoteExecutionLeaseV1(options:RemoteExecutionLeaseOptions
     return simulated?{host:sample,grants}:withReadyStageV1({host:sample,grants},readReadyStageClaimV1(directory,at),at);
    },
   },handle=>run({id:handle.id,environment:handle.environment,megabytes}));
-  return result.admit?result:{admit:false,reason:remoteExecutionLeaseRefusalV1(result.reason)};
+  let result=await hold();
+  for(const pause of REMOTE_EXECUTION_NEED_POLICY_V1.ledger.busyRetryMilliseconds){
+   if(result.admit||result.reason!=="queue-order"||control.signal.aborted)break;
+   const seen=admitRemoteExecutionActionV1({view:await view(),running:0,concurrency:1,nowMs:now(),policy,megabytes,held:[]});
+   if(!seen.admit)break;
+   await sleepUnlessAborted(pause,control.signal);
+   if(!control.signal.aborted)result=await hold();
+  }
+  if(result.admit)return result;
+  const reason=remoteExecutionLeaseRefusalV1(result.reason);
+  return {admit:false,reason,...reason===result.reason?{}:{why:result.reason}};
  };
 }

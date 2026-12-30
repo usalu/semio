@@ -1,8 +1,8 @@
 //! 🌲️ The outliner and the findings-and-statistics bodies, shared by the editor and the read-only viewer.
 
 use super::config::GltfViewConfig;
-use super::view::{folded_of, hidden_of, PRESETS, VIEW_CHOICES};
-use super::{cache, entity_index, outline, text, DOMAIN};
+use super::view::{concealed_of, folded_of, isolated_of, PRESETS, VIEW_CHOICES};
+use super::{cache, entity_index, outline, text, DOMAIN, GRANULARITY};
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
 use semio_plugin::{tree_item_desc, tree_item_with_action, ActionFactory, BuiltNode, Buildable, HasBase, HasChildren, PanelTreeBuilder, PluginAssemblyError, TreeWindows, UiAssemblyResult, UiText};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::GltfSeverity;
@@ -39,16 +39,31 @@ fn text_of_long_value(bytes: usize) -> String {
     format!("{bytes} B · JSON")
 }
 
-/// ✍️ A text row that dispatches `action` with `args` and the typed `value` when it changes.
+/// ✍️ A row that dispatches `action` with `args` and the typed `value`: a typed text or number applies once on Enter or when the field loses
+/// focus and Escape drops the draft; a colour previews live and is one undo step per press.
 pub fn input_row(id: &str, caption: &str, kind: InputKind, value: &str, controller: &'static str, action: &str, args: Option<semio_plugin::UiValue>) -> UiAssemblyResult<BuiltNode> {
+    field_row(id, caption, kind, value, controller, action, args, matches!(kind, InputKind::Text | InputKind::Number))
+}
+
+/// 🔎️ A text row that dispatches on every keystroke, for a filter that changes nothing but the view.
+pub fn filter_row(id: &str, caption: &str, value: &str, controller: &'static str, action: &str) -> UiAssemblyResult<BuiltNode> {
+    field_row(id, caption, InputKind::Text, value, controller, action, None, false)
+}
+
+#[expect(clippy::too_many_arguments, reason = "one control and the command it dispatches")]
+fn field_row(id: &str, caption: &str, kind: InputKind, value: &str, controller: &'static str, action: &str, args: Option<semio_plugin::UiValue>, on_commit: bool) -> UiAssemblyResult<BuiltNode> {
     if value.len() > LONG_VALUE {
         return tree_item_desc(id, label(&format!("{caption}: {}…", clipped(value, 120)))?, Some(text_of_long_value(value.len())));
     }
     let (action, args) = ActionFactory::new(controller).action(action, args)?;
     let mut input = ui::input(kind).value(UiText::try_from_str(value).ok_or_else(full)?).try_id(format!("{id}.input")).map_err(|_| full())?;
+    let trigger = if on_commit { Trigger::Commit } else { Trigger::Change };
+    if on_commit {
+        input = input.commit(UiText::try_from_str("blur").ok_or_else(full)?);
+    }
     input = match args {
-        Some(args) => input.try_on_with(Trigger::Change, action, args),
-        None => input.try_on(Trigger::Change, action),
+        Some(args) => input.try_on_with(trigger, action, args),
+        None => input.try_on(trigger, action),
     }
     .map_err(|_| full())?;
     let caption = label(caption)?;
@@ -68,11 +83,32 @@ fn input_accessible_name_matches_its_visible_caption() {
     }
 }
 
+#[cfg(test)]
+#[test]
+fn every_outliner_control_has_an_accessible_name() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    fn check(node: &BuiltNode, controls: &mut usize) {
+        if matches!(node.component, ui::Component::Input(_) | ui::Component::Select(_) | ui::Component::Slider(_) | ui::Component::Toggle(_)) {
+            assert!(node.accessibility.label.is_some(), "{:?}", node.component);
+            *controls += 1;
+        }
+        node.children.iter().for_each(|child| check(child, controls));
+    }
+    for locale in [Locale::En, Locale::De] {
+        let mut controls = 0;
+        view_rows(&GltfSnapshot::default(), &GltfViewConfig::default(), locale, "gltf").unwrap().iter().for_each(|row| check(row, &mut controls));
+        assert!(controls > 3, "{controls}");
+    }
+}
+
 /// 🌳️ The outliner: search and folding, the scene and node tree, then the document's resources. Rows select in the shared domain; only the visible window of rows is built.
 #[expect(clippy::too_many_arguments, reason = "the document, its view, and the window it is drawn in")]
 pub fn outliner(snapshot: &GltfSnapshot, document_id: &str, config: &GltfViewConfig, selected: &[String], windows: &TreeWindows<'_>, locale: Locale, controller: &'static str, editable: bool) -> UiAssemblyResult<BuiltNode> {
     let folded = if config.query.trim().is_empty() { folded_of(config, document_id, snapshot.document.nodes.len()) } else { Vec::new() };
-    let rows = outline::search(outline::node_rows(&snapshot.document, &hidden_of(config, document_id, snapshot.document.nodes.len()), &folded, locale), &config.query);
+    let concealed = concealed_of(config, &snapshot.document, document_id);
+    let mut rows = outline::node_rows(&snapshot.document, &[], &folded, locale);
+    rows.iter_mut().for_each(|row| row.hidden = entity_index(&row.id, "node").is_some_and(|index| concealed.contains(&index)));
+    let rows = outline::search(rows, &config.query);
     let resources = outline::search(outline::resource_rows(&snapshot.document, locale), &config.query);
     let row = |row: &outline::OutlineRow| {
         let indent = "\u{2003}".repeat(row.depth.min(24));
@@ -88,8 +124,9 @@ pub fn outliner(snapshot: &GltfSnapshot, document_id: &str, config: &GltfViewCon
         }
         builder.try_build().map_err(|_| full())
     };
-    let mut tools = vec![input_row("gltf-outliner.search", text(locale, "Search", "Suchen"), InputKind::Text, &config.query, controller, "gltfSearch", None)?];
-    for (action, en, de) in [("gltfExpandAll", "Expand all", "Alle ausklappen"), ("gltfCollapseAll", "Collapse all", "Alle einklappen")] {
+    let mut tools = vec![filter_row("gltf-outliner.search", text(locale, "Search", "Suchen"), &config.query, controller, "gltfSearch")?];
+    let isolate = if isolated_of(config, document_id, snapshot.document.nodes.len()).is_empty() { ("Isolate selection", "Auswahl isolieren") } else { ("Leave isolation", "Isolierung beenden") };
+    for (action, en, de) in [("gltfExpandAll", "Expand all", "Alle ausklappen"), ("gltfCollapseAll", "Collapse all", "Alle einklappen"), ("gltfToggleHidden", "Hide or show selection", "Auswahl ein- oder ausblenden"), ("gltfToggleIsolate", isolate.0, isolate.1), ("gltfShowAll", "Show all", "Alle einblenden")] {
         tools.push(tree_item_with_action(format!("gltf-outliner.action:{action}"), label(text(locale, en, de))?, None, ActionFactory::new(controller).action(action, None)?)?);
     }
     let nodes_title = if rows.is_empty() && config.query.is_empty() { text(locale, "Empty: open a file or choose an example", "Leer: Datei öffnen oder Beispiel wählen") } else { text(locale, "Scenes", "Szenen") };
@@ -130,8 +167,10 @@ fn map_of(entries: &[(&str, &str)]) -> UiAssemblyResult<semio_plugin::UiValue> {
     Ok(semio_plugin::UiValue::Map(map.finish()))
 }
 
-fn control_row(id: &str, caption: &str, child: BuiltNode) -> UiAssemblyResult<BuiltNode> {
-    ui::tree_item(label(caption)?).try_id(id).map_err(|_| full())?.try_child(child).map_err(|_| full())?.try_build().map_err(|_| full())
+fn control_row(id: &str, caption: &str, mut child: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    let caption = label(caption)?;
+    child.accessibility.label = Some(caption.clone());
+    ui::tree_item(caption).try_id(id).map_err(|_| full())?.try_child(child).map_err(|_| full())?.try_build().map_err(|_| full())
 }
 
 /// 👗️ The material variants a select can offer: the first thirty with short names, and the chosen one.
@@ -142,10 +181,10 @@ fn variant_options<'a>(variants: &'a [String], chosen: &str, locale: Locale) -> 
     options
 }
 
-/// 👓️ The view controls: shading, lighting, tone mapping, variant, exposure, grid, framing and view presets.
+/// 👓️ The view controls: shading, lighting, tone mapping, projection, variant, exposure, grid, framing and view presets.
 fn view_rows(snapshot: &GltfSnapshot, config: &GltfViewConfig, locale: Locale, controller: &'static str) -> UiAssemblyResult<Vec<BuiltNode>> {
     let mut rows = Vec::new();
-    for (option, en, de, chosen, default) in [("shading", "Shading", "Darstellung", &config.shading, "material"), ("lighting", "Lighting", "Beleuchtung", &config.lighting, "studio"), ("toneMapping", "Tone mapping", "Tonwertkurve", &config.tone_mapping, "neutral")] {
+    for (option, en, de, chosen, default) in [("shading", "Shading", "Darstellung", &config.shading, "material"), ("lighting", "Lighting", "Beleuchtung", &config.lighting, "studio"), ("toneMapping", "Tone mapping", "Tonwertkurve", &config.tone_mapping, "neutral"), ("projection", "Projection", "Projektion", &config.projection, "perspective")] {
         let options: Vec<(&str, &str)> = VIEW_CHOICES.iter().filter(|row| row.0 == option).map(|(_, value, en, de)| (*value, text(locale, en, de))).collect();
         rows.push(select_row(option, text(locale, en, de), if chosen.is_empty() { default } else { chosen }, &options, controller)?);
     }
@@ -178,7 +217,7 @@ fn view_rows(snapshot: &GltfSnapshot, config: &GltfViewConfig, locale: Locale, c
 }
 
 /// 🩺️ Statistics of the document and every finding, most severe first.
-pub fn findings(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn findings(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, windows: &TreeWindows<'_>, locale: Locale, controller: &'static str) -> UiAssemblyResult<BuiltNode> {
     let assembly = cache::assembly(snapshot, revision);
     let counts = assembly.statistics.clone();
     let statistics: Vec<(&str, u64)> = vec![
@@ -206,7 +245,11 @@ pub fn findings(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, wind
                 GltfSeverity::Info => text(locale, "Note", "Hinweis"),
             };
             let message = finding.message.resolve(semio_ui_locale::Terminology::Native, locale);
-            tree_item_desc(format!("gltf-findings.problem:{index}"), label(&format!("{severity}: {message}"))?, Some(finding.pointer.clone()))
+            let (id, caption) = (format!("gltf-findings.problem:{index}"), label(&format!("{severity}: {message}"))?);
+            let Some(target) = outline::pointed_entity(&snapshot.document, &finding.pointer) else { return tree_item_desc(id, caption, Some(finding.pointer.clone())) };
+            let targets = format!("[{{\"granularity\":\"{GRANULARITY}\",\"id\":\"{target}\"}}]");
+            let args = map_of(&[("domainId", DOMAIN), ("targets", &targets), ("merge", "replace"), ("method", "pick")])?;
+            tree_item_with_action(id, caption, Some(finding.pointer.clone()), ActionFactory::new(controller).action(semio_plugin::INTERACTION_SELECT_ACTION_ID, Some(args))?)
         })?
         .window_section(windows, "gltf-findings.statistics", Some(label(text(locale, "Statistics", "Statistik"))?), true, &statistics, |(name, value)| tree_item_desc(format!("gltf-findings.statistic:{name}"), label(&format!("{name}: {value}"))?, None))?
         .build()

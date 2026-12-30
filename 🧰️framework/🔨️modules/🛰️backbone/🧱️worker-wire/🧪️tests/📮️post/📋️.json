@@ -1,0 +1,10 @@
+{
+  "request": {
+    "kind": "send",
+    "documentId": "d",
+    "clientInstanceId": "00000000-0000-4000-8000-000000000001",
+    "message": { "kind": "externalChanged" }
+  },
+  "sentBytesAfterTransfer": 0,
+  "repetitions": 2
+}

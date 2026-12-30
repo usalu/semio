@@ -1,0 +1,9 @@
+{
+  "fixture": "ifc-wall-opening-authored.ifc",
+  "opening": "33",
+  "filling": "49",
+  "panelProfile": "40",
+  "originalThickness": 0.03,
+  "invalidThickness": 0.6,
+  "editedThickness": 0.18
+}

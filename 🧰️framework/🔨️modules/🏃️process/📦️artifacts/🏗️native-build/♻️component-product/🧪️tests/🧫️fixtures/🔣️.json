@@ -14,6 +14,11 @@
  },
  "sources": ["plugin/draw/Cargo.toml", "plugin/draw/build.rs", "draw/lib.rs", "draw/shapes/rect.rs"],
  "watched": "cargo:rerun-if-changed=icons\ncargo::rerun-if-changed=theme.json\ncargo:rustc-check-cfg=cfg(x)\n",
+ "closure": {
+  "compiled": { "unit": "compiled", "sources": ["plugin/draw/Cargo.toml", "plugin/draw/build.rs"] },
+  "reused": { "unit": "reused", "sources": ["draw/lib.rs", "draw/shapes/rect.rs"] },
+  "changed": { "draw/lib.rs": "pub mod shapes; // edited\n" }
+ },
  "cases": [
   { "name": "changed locks of packages outside the built workspace keep the stored component", "write": { "plugin/draw/Cargo.lock": "version = 4\n# newer\n", "draw/Cargo.lock": "version = 4\n# newer\n" }, "hit": true },
   { "name": "a changed lock of the built workspace is a miss with its file", "write": { "Cargo.lock": "version = 4\n# newer\n" }, "names": "Cargo.lock" },

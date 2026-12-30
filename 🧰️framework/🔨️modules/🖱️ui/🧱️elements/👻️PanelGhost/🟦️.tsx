@@ -1,4 +1,5 @@
 /** 🌳️ Owns the panel ghost and interaction command contexts that drag surfaces, trees and layouts share. */
+import { selectionToggleModifierV1 } from "../../🔨️modules/🔤️keybinding-text-interpretation/🟦️.ts";
 import * as React from "react";
 import { shellOwnsInputV1, useShellScopeOptional } from "../🐚️ShellScope/🟦️.tsx";
 import { shellInputRootV1 } from "../../🔨️modules/🐚️shell-input/🟦️.ts";
@@ -22,7 +23,7 @@ import { markGhostTreeInteraction, resolveHoverRow } from "../🌳️Tree/🧭�
  */
 export function interactionMergeFromModifiers(modifiers: { readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean; readonly altKey?: boolean }): MergeMode {
   if (modifiers.shiftKey === true) return "range";
-  if (modifiers.ctrlKey === true || modifiers.metaKey === true) return "invertive";
+  if (selectionToggleModifierV1(modifiers)) return "invertive";
   if (modifiers.altKey === true) return "subtractive";
   return "replace";
 }

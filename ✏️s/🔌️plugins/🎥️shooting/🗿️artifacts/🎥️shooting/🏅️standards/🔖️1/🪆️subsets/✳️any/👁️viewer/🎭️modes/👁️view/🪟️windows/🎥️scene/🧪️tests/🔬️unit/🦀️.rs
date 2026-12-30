@@ -36,16 +36,14 @@ async fn definition_declares_the_world_3d_surface_and_body_key() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn render_produces_a_scene_node_for_the_default_document() {
+async fn render_frames_the_active_model_of_the_default_document() {
     let snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
-    let node = render(&snapshot, semio_plugin::Locale::En).expect("viewer scene");
+    let node = render(&snapshot, active_shot(&snapshot), semio_plugin::Locale::En).expect("viewer scene");
     let scene: World3dScene = semio_plugin::artifact_app_laws::built_surface_scene(&node).expect("assembled scene");
     assert!(scene.meshes_json.contains("/mesh/🧊️base.glb"));
+    let fit: Value = semio_framework_pack_json::parse(scene.fit_json.as_deref().expect("a viewer frames its model"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fit json");
+    assert_eq!(fit.get("enabled").and_then(Value::as_bool), Some(true));
+    assert_eq!(fit.get("revision").and_then(Value::as_u64), Some(u64::from(crate::standards::v1::subsets::any::io::text::snapshot::shooting_model_framing_revision(&snapshot))));
+    assert!(scene.camera_json.contains("preserveCamera"));
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("retire viewer scene");
-}
-
-#[test]
-fn inline_mesh_identity_uses_stable_asset_id() {
-    let asset = ShootingAsset { id: "asset-7".into(), name: "inline".into(), url: format!("data:model/gltf-binary;base64,{}", "QUJD".repeat(1000)), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None };
-    assert_eq!(super::asset_mesh_id(&asset), "mesh:shooting:asset-7");
 }

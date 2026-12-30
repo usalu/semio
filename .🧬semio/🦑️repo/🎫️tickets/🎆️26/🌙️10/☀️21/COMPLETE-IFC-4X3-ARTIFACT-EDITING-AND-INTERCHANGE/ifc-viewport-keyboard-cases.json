@@ -1,0 +1,68 @@
+[
+  {
+    "id": "orbit-left",
+    "key": "ArrowLeft",
+    "modifier": "none",
+    "effect": "orbit"
+  },
+  {
+    "id": "pan-left",
+    "key": "ArrowLeft",
+    "modifier": "shift",
+    "effect": "pan"
+  },
+  {
+    "id": "home",
+    "key": "Home",
+    "modifier": "none",
+    "effect": "fit"
+  },
+  {
+    "id": "plus",
+    "key": "+",
+    "modifier": "shift",
+    "effect": "zoom"
+  },
+  {
+    "id": "meta-page-zoom",
+    "key": "=",
+    "modifier": "meta",
+    "effect": "delegate"
+  },
+  {
+    "id": "ctrl-page-zoom",
+    "key": "=",
+    "modifier": "ctrl",
+    "effect": "delegate"
+  },
+  {
+    "id": "alt-history",
+    "key": "ArrowLeft",
+    "modifier": "alt",
+    "effect": "delegate"
+  },
+  {
+    "id": "meta-scroll-start",
+    "key": "Home",
+    "modifier": "meta",
+    "effect": "delegate"
+  },
+  {
+    "id": "composing",
+    "key": "ArrowDown",
+    "modifier": "compose",
+    "effect": "delegate"
+  },
+  {
+    "id": "earlier-handled",
+    "key": "ArrowUp",
+    "modifier": "handled",
+    "effect": "delegate"
+  },
+  {
+    "id": "plain-space",
+    "key": " ",
+    "modifier": "none",
+    "effect": "delegate"
+  }
+]

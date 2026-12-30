@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Recorded judgement of the fleet's heads",
+  "description": "EN: The last complete judgement which machines hold other heads than the authority, kept beside the checkout so that the next process has it too: with its store and the time it was taken, never extended. DE: Das letzte vollständige Urteil, welche Maschinen andere Köpfe halten als die Autorität, neben dem Checkout aufbewahrt, damit auch der nächste Prozess es hat: mit seinem Speicher und dem Zeitpunkt, nie verlängert.",
+  "definitions": {
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "store",
+        "takenMs",
+        "origins"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "store": {
+          "type": "string",
+          "minLength": 1
+        },
+        "takenMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "origins": {
+          "type": "array",
+          "maxItems": 512,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Browser input owner link and mounted laws
+
+The shell held-controls production module called the missing `captureEditorInputOwner`, causing queued keyboard and button handlers to throw. The shared editor input module now captures the exact owning window node and its app, session, window and document identity attributes; queued input is rejected when that owner is reused or changed. The neutral `owner-cases.json` drives a mounted DOM law for a document change in a reused window. The mounted React Testing Library/jsdom harness independently observes the button and notice.
+
+The 2D canvas navigation and 3D rig both imported the missing `editorCanvasOwnsKey`. The shared helper now admits a key only from the addressed canvas (or its focused descendant for a body event), and leaves editable elements, controls, composition and already-consumed events alone. The focused DOM law exercises two canvases, native Space handling, fit, input and button ownership, and composition; the 3D rig module loads in that law but WebGL and the rig component are not mounted.
+
+The consolidated jsdom run `20261227T105418844Z-94345-r88767` passed 52 tests across both 3D held-input files, the worksheet table suite, and the canvas ownership law. Post-run source inspection confirmed both pending focus resets, the editable-cell barrier path, and held-grid replay remain present. The existing canvas keyboard-cursor test references missing `meta.json` and `windows.json` fixture files and was not claimed as run. No full browser build or platform event test was run.

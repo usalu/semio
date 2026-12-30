@@ -80,7 +80,8 @@ const terrain = async () => {
 };
 
 const { chromium } = await loadPlaywrightV1(workspace);
-const browser = await chromium.launch({ ...browserLaunchOptionsV1(), channel: "chromium" });
+const graphics = process.env.SEMIO_SITE_SOFTWARE_GPU || process.platform !== "darwin" ? {} : { args: ["--use-angle=metal", "--ignore-gpu-blocklist", "--enable-gpu"], ignoreDefaultArgs: ["--disable-gpu"] };
+const browser = await chromium.launch({ ...browserLaunchOptionsV1(), ...graphics, channel: "chromium" });
 let context, traffic, journey;
 
 const watch = (context, host) => {
@@ -172,8 +173,17 @@ const framed = async name => {
   await page.screenshot({ path: join(output, `${journey.id}-after-${name}.png`) });
   const box = await page.locator("[data-surface-id] canvas").first().boundingBox();
   const clip = { x: box.x + 320, y: box.y + 120, width: box.width - 400, height: box.height - 220 };
-  const pixels = await sharp(await page.screenshot({ clip })).greyscale().raw().toBuffer();
-  const share = pixels.reduce((sum, value) => sum + (value < 190), 0) / pixels.length;
+  const cell = 10, columns = Math.floor(clip.width / cell), rows = Math.floor(clip.height / cell);
+  const free = await page.evaluate(({ clip, cell, columns, rows }) => Array.from({ length: columns * rows }, (_, at) => document.elementFromPoint(clip.x + (at % columns + 0.5) * cell, clip.y + (Math.floor(at / columns) + 0.5) * cell)?.closest("[data-surface-id]")?.querySelector("canvas") != null), { clip, cell, columns, rows });
+  const { data: pixels, info } = await sharp(await page.screenshot({ clip })).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const cells = free.flatMap((open, at) => {
+    if (!open) return [];
+    const mean = [0, 0, 0];
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) for (let part = 0; part < 3; part++) mean[part] += pixels[((Math.floor(at / columns) * cell + y) * info.width + at % columns * cell + x) * 3 + part] / cell ** 2;
+    return [mean];
+  });
+  const ground = [0, 1, 2].map(part => cells.map(mean => mean[part]).sort((a, b) => a - b)[Math.floor(cells.length / 2)]);
+  const share = cells.filter(mean => mean.some((value, part) => Math.abs(value - ground[part]) > 10)).length / cells.length;
   journey.measures[`${name} share of 3D view`] = Number(share.toFixed(4));
   journey.expect(share >= 0.02, `the 3D view does not frame ${name}: models fill ${(share * 100).toFixed(2)} % of it`);
   const image = preview().locator("img");
@@ -193,7 +203,7 @@ const keys = async name => {
 };
 
 const downloaded = async act => {
-  const pending = page.waitForEvent("download", { predicate: item => !item.suggestedFilename().endsWith(".ops"), timeout: 180_000 });
+  const pending = page.waitForEvent("download", { predicate: item => item.suggestedFilename() !== "shooting.snapshot.json", timeout: 180_000 });
   pending.catch(() => {});
   const started = performance.now();
   await act();
@@ -245,10 +255,16 @@ const takenOver = async (view, what) => {
   journey.expect(camera && direction(camera).every((value, axis) => Math.abs(value - direction(view)[axis]) < 0.01), `${what}: the shot took over ${JSON.stringify(camera)}, the 3D view looks through ${JSON.stringify(view)}`);
 };
 const orbit = async () => {
-  const box = await scene().locator("canvas").first().boundingBox();
-  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.25);
+  const canvas = scene().locator("canvas").first();
+  const [x, y, width, height] = await canvas.evaluate(node => {
+    const box = node.getBoundingClientRect();
+    const host = node.closest("[data-surface-id]");
+    const [across, down] = [[0.3, 0.25], [0.75, 0.25]].find(([across, down]) => host.contains(document.elementFromPoint(box.left + box.width * across, box.top + box.height * down))) ?? [0.5, 0.5];
+    return [box.left + box.width * across, box.top + box.height * down, box.width, box.height];
+  });
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.42, box.y + box.height * 0.4, { steps: 12 });
+  await page.mouse.move(x + width * 0.12, y + height * 0.15, { steps: 12 });
   await page.mouse.up();
   await page.waitForTimeout(1_000);
 };
@@ -308,6 +324,10 @@ const coldLoad = async () => {
   await page.reload({ waitUntil: "domcontentloaded" });
   await ready();
   journey.measures.warmMs = Math.round(performance.now() - warm);
+  await page.locator(".semio-icon-render-host img").first().waitFor({ timeout: 90_000 });
+  await page.waitForTimeout(2_000);
+  const said = await page.getByText(/is still opening/).allInnerTexts();
+  journey.expect(!said.length, `a start nobody touched says: ${said.join(" | ")}`);
   journey.expect(!traffic.failed.length, `failed requests: ${traffic.failed.join(", ")}`);
   journey.expect(!traffic.console.length, `console errors: ${traffic.console.join(" | ")}`);
   journey.expect(!traffic.foreign.length, `requests to another host: ${traffic.foreign.join(", ")}`);
@@ -561,9 +581,10 @@ const reload = async () => {
 };
 
 const unnamedButtons = async what => {
-  const unnamed = await page.getByRole("button").count() - await page.getByRole("button", { name: /\S/ }).count();
+  const nameless = page.getByRole("button", { name: /^\s*$/ });
+  const unnamed = await nameless.count();
   if (!unnamed) return;
-  const samples = await page.getByRole("button").evaluateAll(all => all.filter(node => !(node.getAttribute("aria-label") || node.getAttribute("aria-labelledby") || node.getAttribute("title") || node.textContent.trim())).slice(0, 8).map(node => node.outerHTML.slice(0, 160)));
+  const samples = await nameless.evaluateAll(all => all.slice(0, 8).map(node => node.outerHTML.slice(0, 160)));
   journey.expect(false, `${what}: ${unnamed} buttons without an accessible name ${samples.join(" ")}`);
 };
 const rowNamed = text => root.getByRole("treeitem", { name: text }).first();
@@ -607,7 +628,7 @@ const languagesAndAccess = async () => {
   await says(L.model_kept_in_browser.en.replace("{name}", "🏠️house"), "390 px import");
   await page.screenshot({ path: join(output, "8-mobile-imported.png") });
   journey.expect(!await rowNamed(L.model_asset.en).isVisible(), "390 px: the full-screen panel stays open after the import");
-  await page.getByRole("tab", { name: "Icon", exact: true }).tap();
+  await page.getByRole("tab", { name: L.window_icon.en, exact: true }).tap();
   const image = preview().locator("img");
   await image.waitFor({ state: "visible", timeout: 90_000 });
   const shown = await image.boundingBox();
@@ -626,6 +647,7 @@ const languagesAndAccess = async () => {
   journey.expect(!await page.getByText(/Hub and Spaces/).count(), "390 px: the menu offers hub entries");
 
   await boot();
+  await drawing("the drawing before the first key");
   await chooseFile(house.file, () => page.keyboard.press(chord("importAssetRequest")));
   await page.waitForTimeout(3_000);
   const file = await downloaded(() => page.keyboard.press(chord("exportActiveShot")));
@@ -778,6 +800,250 @@ const transform = async () => {
   journey.expect(!traffic.undeclared.length, `undeclared actions: ${traffic.undeclared.join(" | ")}`);
 };
 
+const throttledReloads = async () => {
+  await prepare();
+  const before = await snapshot();
+  await page.waitForTimeout(3_000);
+  const processor = await context.newCDPSession(page);
+  const failed = page.locator('[data-semio-document-opening="failed"]'), loading = page.locator('[data-semio-document-opening="loading"]');
+  for (const [index, rate] of [4, 6, 8, 4, 6, 8, 4, 6].entries()) {
+    await processor.send("Emulation.setCPUThrottlingRate", { rate });
+    await page.setViewportSize(index % 2 ? { width: 1440, height: 900 } : { width: 375, height: 812 });
+    const started = performance.now();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await ready();
+    await waitUntil(`reload ${index + 1} to open the saved document`, async () => await failed.count() > 0 || !await loading.count(), 300_000, 500);
+    journey.measures[`reload ${index + 1} at ${rate}x ms`] = Math.round(performance.now() - started);
+    journey.expect(!await failed.count(), `reload ${index + 1} at ${rate}x CPU ended on the recovery screen`);
+    if (await failed.count()) break;
+  }
+  await processor.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const after = await snapshot();
+  for (const key of ["assets", "shots", "activeAssetId", "activeShotId"]) journey.expect(isDeepStrictEqual(after[key], before[key]), `${key} changed across the throttled reloads`);
+};
+
+/** 🖼️ Fails unless the outlines of the model, not the shot frame, span a good part of the 3D view around its middle without leaving it. */
+const framesModel = async what => {
+  const box = await scene().locator("canvas").first().boundingBox();
+  const clip = { x: box.x + box.width * 0.1, y: box.y + box.height * 0.1, width: box.width * 0.8, height: box.height * 0.8 };
+  let seen;
+  const framed = await eventually(async () => {
+    const { data, info } = await sharp(await page.screenshot({ clip, style: "[data-icon-shot-frame] { visibility: hidden }" })).greyscale().raw().toBuffer({ resolveWithObject: true });
+    let left = info.width, top = info.height, right = 0, bottom = 0;
+    for (let at = 0; at < data.length; at += info.channels) if (data[at] < 100) {
+      const x = at / info.channels % info.width, y = Math.floor(at / info.channels / info.width);
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y);
+    }
+    seen = { span: Math.max((right - left) / info.width, (bottom - top) / info.height), x: (left + right) / 2 / info.width, y: (top + bottom) / 2 / info.height };
+    return seen.span >= 0.35 && Math.abs(seen.x - 0.5) < 0.2 && Math.abs(seen.y - 0.5) < 0.2 && left > 0 && top > 0 && right < info.width - 1 && bottom < info.height - 1;
+  });
+  journey.expect(framed, `${what} does not frame the model: ${JSON.stringify(seen)}`);
+};
+
+const roleRoundTrip = async () => {
+  await boot();
+  const role = name => page.locator(`[id="playground.navbar.roles.${name}"]`).click();
+  const paneOpen = async () => await page.locator('[id="framework.window.shootingScene.measures.fold"]').count() > 0;
+  const rows = page.locator('[id="framework.panel.artifact"][aria-pressed="true"], [id="framework.panel.artifact"][aria-expanded="true"]');
+  const noNotice = async what => journey.expect(!await page.getByText(/last change was not made|no other view to switch to/).count(), `${what} shows a notice`);
+  const { shots, activeShotId } = await snapshot();
+  await openArtifact();
+  await page.locator('[id="framework.window.shootingScene.measures.unfold"]').click();
+  await orbit();
+  const left = await viewCamera();
+  await role("editor");
+  await page.waitForTimeout(1_500);
+  await noNotice("choosing the active role");
+  await role("viewer");
+  await page.locator('[id="framework.window.shootingViewDrawing"]').waitFor({ timeout: 90_000 });
+  await drawing("the viewer's drawing");
+  const opened = await viewCamera();
+  await framesModel("the viewer's 3D view");
+  await inked(await scene().locator("canvas").first().screenshot(), "the viewer's 3D view");
+  await page.screenshot({ path: join(output, `${journey.id}-viewer.png`) });
+  await orbit();
+  journey.expect(!sameCamera(opened, await viewCamera()), "the viewer's 3D view does not orbit");
+  await page.locator('[id="framework.window.shootingViewDrawing.measures.unfold"]').click();
+  const chooser = page.locator('[id="framework.window.shootingViewDrawing.measures"]');
+  const group = chooser.getByRole("button", { name: L.shot.en, exact: true });
+  if (await group.getAttribute("aria-expanded") !== "true") await group.click();
+  for (const shot of shots) journey.expect(await chooser.getByRole("checkbox", { name: shot.label, exact: true }).waitFor({ timeout: 10_000 }).then(() => true, () => false), `the viewer offers no choice of the shot "${shot.label}"`);
+  const other = shots.find(shot => shot.id !== activeShotId);
+  await redrawn("the viewer's other shot", () => chooser.getByRole("checkbox", { name: other.label, exact: true }).click());
+  journey.expect(await page.getByText(`${other.label} · `).first().isVisible(), `choosing "${other.label}" does not show its drawing`);
+  await role("editor");
+  await drawing("the editor's drawing after the round trip");
+  journey.expect(await eventually(async () => sameCamera(left, await viewCamera())), `the editor's view was not kept: ${JSON.stringify(left)} became ${JSON.stringify(await viewCamera())}`);
+  journey.expect(await eventually(async () => await rows.count() > 0), "the Artifact panel was closed by the round trip");
+  journey.expect(await eventually(paneOpen), "the scene's window options were folded by the round trip");
+  await page.waitForTimeout(3_000);
+  await noNotice("the round trip");
+};
+
+/** 🔲️ A zoomed parallel view and a zoomed perspective view are drawn as their shot frame over the 3D view holds them. */
+const currentViewFraming = async () => {
+  await prepare();
+  for (const [name, key] of [["parallel", views.find(view => view.view === "top").keys], ["perspective", views.find(view => view.view === "perspective").keys]]) {
+    await keys(key);
+    await page.waitForTimeout(1_500);
+    const canvas = await scene().locator("canvas").first().boundingBox();
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await page.mouse.wheel(0, -1_200);
+    await page.waitForTimeout(1_500);
+    const seen = await viewCamera(), box = await scene().boundingBox(), guide = await scene().locator("[data-icon-shot-frame]").first().boundingBox();
+    await keys(chord("useCurrentView"));
+    const document = await waitDocument(`the ${name} view to be taken over`, document => activeShot(document).autoFit === false, 60_000);
+    const shot = activeShot(document), camera = document.savedCameras.find(entry => entry.id === shot.cameraId).camera;
+    journey.expect(Math.abs(guide.width / guide.height - shot.width / shot.height) < 0.02, `${name}: the frame guide is ${Math.round(guide.width)}x${Math.round(guide.height)} for a sheet of ${shot.width}x${shot.height}`);
+    const factor = name === "parallel" ? shot.width / Math.min(box.width, box.height * shot.width / shot.height) : box.height / Math.min(box.height, box.width * shot.height / shot.width);
+    journey.expect(Math.abs(camera.zoom / (seen.zoom * factor) - 1) < 0.02, `${name}: the shot zoom is ${camera.zoom}, the frame shows ${seen.zoom * factor}`);
+    await filled(decoded(await drawing()), `${name} zoomed view`);
+    await page.screenshot({ path: join(output, `${journey.id}-${name}.png`) });
+    await choose(L.shot_framing.en, L.shot_framing_fit.en);
+  }
+};
+
+/** 💾️ The orbit and zoom left in the 3D view are the ones a reload shows. */
+const reloadPose = async () => {
+  await prepare();
+  await orbit();
+  const box = await scene().locator("canvas").first().boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(3_000);
+  const left = await viewCamera();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await ready();
+  await skipTour();
+  await drawing("the drawing after reload", 300_000);
+  await page.waitForTimeout(5_000);
+  const back = await viewCamera();
+  for (const key of ["position", "target", "up", "zoom"]) journey.expect(isDeepStrictEqual(back[key], left[key]), `the reload changed the ${key} of the 3D view from ${JSON.stringify(left[key])} to ${JSON.stringify(back[key])}`);
+};
+
+/** 📐️ Sheet sizes, the dashed style, the DXF of the sheet and the zoom of the drawing preview. */
+const sheetsAndDxf = async () => {
+  await prepare();
+  await openInspector();
+  const paper = `A3 ${L.sheet_landscape.en}`;
+  await redrawn("A3 landscape", () => choose(L.field_sheet_size.en, paper));
+  let shot = activeShot(await snapshot());
+  const millimetres = side => shot[side] / (shot.resolution ?? 96) * 25.4;
+  journey.expect(Math.abs(millimetres("width") - 420) < 0.3 && Math.abs(millimetres("height") - 297) < 0.3, `${paper} is ${millimetres("width")}x${millimetres("height")} mm`);
+  await redrawn("A3 at 150 dpi", () => type(L.field_resolution.en, 150));
+  shot = activeShot(await snapshot());
+  journey.expect(Math.abs(millimetres("width") - 420) < 0.2 && Math.abs(millimetres("height") - 297) < 0.2, `${paper} at 150 dpi is ${millimetres("width")}x${millimetres("height")} mm`);
+  const dashed = decoded(await redrawn("dashed hidden lines", () => choose(L.style_preset.en, L.style_dashed_hidden.en))).toString("utf8");
+  journey.expect(/stroke-dasharray/.test(dashed), "the dashed style draws no dashed line");
+  const file = await downloaded(() => invoke(commands.exportActiveShotDxf.en)), text = file.bytes.toString("utf8");
+  journey.measures["DXF ms"] = file.milliseconds;
+  journey.measures["DXF bytes"] = file.bytes.length;
+  journey.expect(file.name === `${shot.label}.dxf`, `the DXF is named ${file.name}`);
+  const { default: Parser } = await import("dxf-parser").catch(() => ({}));
+  if (Parser) journey.expect(new Parser().parseSync(text).entities.length > 10, "the DXF holds hardly any entity");
+  else journey.notes.push("no DXF parser installed: only the structure was read");
+  journey.expect(/^\s*0\r?\nSECTION/.test(text) && /\nEOF\s*$/.test(text), "the DXF is not framed by SECTION and EOF");
+  const viewport = page.locator("[data-drawing-viewport]").first(), controls = page.locator("[data-drawing-controls]").first();
+  const percent = async () => Number.parseInt(await controls.locator("output").textContent(), 10);
+  const fitted = await percent();
+  await controls.getByRole("button").nth(1).click();
+  journey.expect(await eventually(async () => await percent() > fitted), `zooming in leaves the drawing at ${await percent()} %`);
+  await viewport.hover();
+  const before = await percent();
+  await page.mouse.wheel(0, -300);
+  journey.expect(await eventually(async () => await percent() > before), "the wheel does not zoom the drawing");
+  await page.screenshot({ path: join(output, `${journey.id}-zoomed.png`) });
+  await controls.getByRole("button", { name: "Fit", exact: false }).first().click();
+  journey.expect(await eventually(async () => await percent() === fitted), `fitting ends at ${await percent()} %, it began at ${fitted} %`);
+};
+
+/** 🌲️ Every example of the list opens and is drawn, and the first one comes back, on a first and on a returning visit. */
+const examples = async () => {
+  await boot();
+  await openExamples("first visit");
+  await page.waitForTimeout(3_000);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await ready();
+  await openExamples("returning visit");
+};
+const openExamples = async visit => {
+  await drawing("the first example's drawing");
+  const list = page.getByRole("combobox", { name: "Example", exact: true });
+  await list.click();
+  const names = await page.getByRole("option").allInnerTexts();
+  await page.keyboard.press("Escape");
+  journey.expect(names.length > 1, `the list offers only ${names.join(", ")}`);
+  for (const name of [...names.slice(1), names[0]]) {
+    const before = await drawing(), started = performance.now();
+    await list.click();
+    await page.getByRole("option", { name, exact: true }).click();
+    const cover = page.getByText("Reading your document", { exact: true });
+    const image = await waitUntil(`the drawing of "${name}" on a ${visit}`, async () => { const now = await drawn(); return now && now !== before && !await cover.isVisible() ? now : null; }, 30_000, 50);
+    journey.measures[`${visit}: ${name}`] = Math.round(performance.now() - started);
+    await inked(decoded(image), `the drawing of "${name}"`);
+    await page.waitForTimeout(1_500);
+    await page.screenshot({ path: join(output, `16-${visit}-${name}.png`) });
+  }
+};
+
+/** 📚️ A returning visitor starts a new document, finds the old one in the library with its picture and gets it back whole. */
+const documentLibrary = async () => {
+  await prepare();
+  const kept = await snapshot();
+  await page.waitForTimeout(4_000);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await ready();
+  await drawing("the drawing after the reload");
+  const library = page.locator("[data-semio-document-library]"), rows = library.locator("[data-semio-document-id]");
+  const openLibrary = async () => {
+    await page.getByText("File", { exact: true }).first().click();
+    await page.getByText("Documents in this browser…", { exact: true }).first().click();
+    await library.waitFor({ timeout: 10_000 });
+  };
+  await openLibrary();
+  await library.locator('[data-semio-action="create"]').click();
+  await library.waitFor({ state: "detached", timeout: 20_000 });
+  await waitDocument("a new document without the house", document => !document.assets.some(asset => asset.url === house.url));
+  await drawing("the drawing of the new document");
+  await page.waitForTimeout(4_000);
+  await openLibrary();
+  journey.expect(await rows.count() === 2, `the library lists ${await rows.count()} documents instead of 2`);
+  const pictures = library.locator('[data-semio-document-thumbnail="image"]');
+  journey.expect(await eventually(async () => await pictures.count() === 2, 10_000), `the library shows ${await pictures.count()} pictures for 2 documents`);
+  await page.screenshot({ path: join(output, "17-library.png") });
+  await rows.filter({ hasNotText: "Open now" }).first().getByRole("button").first().click();
+  await library.waitFor({ state: "detached", timeout: 20_000 });
+  const back = await waitDocument("the document with the house", document => activeModel(document, house));
+  journey.expect(isDeepStrictEqual(back.shots, kept.shots), "the reopened document lost or changed shots");
+  await drawing("the drawing of the reopened document");
+};
+
+/** 📱️ The folded Search control must not cover the drawing in either phone orientation. */
+const mobileSearchClearance = async () => {
+  for (const [name, viewport] of [["landscape", { width: 812, height: 375 }], ["portrait", { width: 390, height: 844 }]]) {
+    await boot({ viewport, touch: true });
+    await page.getByRole("tab", { name: L.window_icon.en, exact: true }).tap();
+    const host = page.locator(".semio-icon-render-host:visible").first();
+    const image = host.locator("img").first();
+    await image.waitFor({ state: "visible", timeout: 90_000 });
+    const window = host.locator('xpath=ancestor::*[@data-slot="window"][1]');
+    const chip = window.locator('[data-slot="window-search-overlay"] [id$=".search.toggle"]');
+    await chip.waitFor({ state: "visible", timeout: 20_000 });
+    const [control, drawingBox] = await Promise.all([chip.boundingBox(), host.boundingBox()]);
+    assert.ok(control && drawingBox && control.width > 0 && control.height > 0 && drawingBox.width > 0 && drawingBox.height > 0, `${name}: missing Search or drawing bounds`);
+    const overlap = Math.max(0, Math.min(control.x + control.width, drawingBox.x + drawingBox.width) - Math.max(control.x, drawingBox.x)) * Math.max(0, Math.min(control.y + control.height, drawingBox.y + drawingBox.height) - Math.max(control.y, drawingBox.y));
+    journey.measures[`${name} Search overlap pixels`] = overlap;
+    journey.expect(overlap <= 1, `${name}: Search overlaps the drawing by ${overlap} square pixels`);
+    journey.expect(await image.evaluate(node => { const r = node.getBoundingClientRect(); return node.closest(".semio-icon-render-host").contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), `${name}: the drawing center is covered`);
+    await chip.tap();
+    await window.locator('[data-slot="window-search-body"]').waitFor({ state: "visible", timeout: 10_000 });
+    await chip.tap();
+    await window.locator('[data-slot="window-search-body"]').waitFor({ state: "hidden", timeout: 10_000 });
+    await page.screenshot({ path: join(output, `18-${name}.png`) });
+  }
+};
+
 const all = [
   ["1", "cold load and warm reload", coldLoad],
   ["2", "example scene: 3D view and live drawing", exampleScene],
@@ -789,6 +1055,14 @@ const all = [
   ["8", "German and English, 390 px touch, keyboard, accessible names", languagesAndAccess],
   ["9", "browser without JSPI", withoutJspi],
   ["10", "select and transform in the 3D view", transform],
+  ["11", "editor to viewer and back: framed, drawing, view and layout kept", roleRoundTrip],
+  ["12", "throttled reloads keep a saved document open", throttledReloads],
+  ["13", "use current view takes the framing seen", currentViewFraming],
+  ["14", "reload puts the 3D view back exactly", reloadPose],
+  ["15", "paper sizes, dashed lines, DXF and preview zoom", sheetsAndDxf],
+  ["16", "every example opens and is drawn", examples],
+  ["17", "document library: new, listed with picture, reopened", documentLibrary],
+  ["18", "phone Search clearance and interaction", mobileSearchClearance],
 ];
 const selected = all.filter(([id]) => !only || only.split(",").includes(id));
 assert.ok(selected.length, `no journey matches ${only}`);

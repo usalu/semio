@@ -1,0 +1,111 @@
+{
+ "version": 1,
+ "size": 24,
+ "limit": 64,
+ "rows": [
+  {
+   "name": "one full part",
+   "declared": 24,
+   "affected": 0,
+   "shared": 0,
+   "parts": [
+    24
+   ],
+   "omitted": 0,
+   "hub": 24
+  },
+  {
+   "name": "one more than a part",
+   "declared": 25,
+   "affected": 0,
+   "shared": 0,
+   "parts": [
+    24,
+    1
+   ],
+   "omitted": 0,
+   "hub": 25
+  },
+  {
+   "name": "two full parts",
+   "declared": 48,
+   "affected": 0,
+   "shared": 0,
+   "parts": [
+    24,
+    24
+   ],
+   "omitted": 0,
+   "hub": 48
+  },
+  {
+   "name": "one more than two parts",
+   "declared": 49,
+   "affected": 0,
+   "shared": 0,
+   "parts": [
+    24,
+    24,
+    1
+   ],
+   "omitted": 0,
+   "hub": 49
+  },
+  {
+   "name": "affected at the limit",
+   "declared": 0,
+   "affected": 64,
+   "shared": 0,
+   "parts": [
+    24,
+    24,
+    16
+   ],
+   "omitted": 0,
+   "hub": 24
+  },
+  {
+   "name": "one affected above the limit",
+   "declared": 0,
+   "affected": 65,
+   "shared": 0,
+   "parts": [
+    24,
+    24,
+    16
+   ],
+   "omitted": 1,
+   "hub": 24
+  },
+  {
+   "name": "a declared test is not an affected one",
+   "declared": 1,
+   "affected": 65,
+   "shared": 1,
+   "parts": [
+    24,
+    24,
+    17
+   ],
+   "omitted": 0,
+   "hub": 24
+  },
+  {
+   "name": "the landing of 5a8: every declared test, the nearest affected ones",
+   "declared": 90,
+   "affected": 3079,
+   "shared": 0,
+   "parts": [
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    10
+   ],
+   "omitted": 3015,
+   "hub": 90
+  }
+ ]
+}

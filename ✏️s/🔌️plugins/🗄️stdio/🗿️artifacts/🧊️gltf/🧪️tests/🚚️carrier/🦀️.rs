@@ -13,9 +13,19 @@ fn binary_chunk(bytes: &[u8]) -> &[u8] {
     &bytes[start + 8..start + 8 + u32::from_le_bytes(bytes[start..start + 4].try_into().unwrap()) as usize]
 }
 
+/// ⚖️ The value glTF gives `value`: one number type, and `byteOffset` 0 when it is absent.
+fn meaning(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => number.as_f64().unwrap().into(),
+        serde_json::Value::Array(items) => items.iter().map(meaning).collect(),
+        serde_json::Value::Object(fields) => fields.iter().filter(|(key, field)| key.as_str() != "byteOffset" || field.as_u64() != Some(0)).map(|(key, field)| (key.clone(), meaning(field))).collect::<serde_json::Map<_, _>>().into(),
+        other => other.clone(),
+    }
+}
+
 fn accessors_and_meshes(bytes: &[u8]) -> (serde_json::Value, serde_json::Value) {
     let document = document(bytes);
-    (document["accessors"].clone(), document["meshes"].clone())
+    (meaning(&document["accessors"]), meaning(&document["meshes"]))
 }
 
 #[test]

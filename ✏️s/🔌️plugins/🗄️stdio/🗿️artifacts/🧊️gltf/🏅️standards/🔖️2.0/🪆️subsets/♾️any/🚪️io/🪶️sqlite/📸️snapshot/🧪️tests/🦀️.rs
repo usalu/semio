@@ -105,8 +105,8 @@ fn sqlite_snapshot_gltf_erased_binary_and_text_preserve_every_owned_field() {
         let limits = SqliteDatabaseLimits::default();
         let database = snapshot.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true,limits)).unwrap();
         for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
-            let payload = semio_s_artifact_stdio_contract::testing::with_encoding(|native_owner| (codec.import)(&snapshot.schema, &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap().value;
-            let restored = semio_s_artifact_stdio_contract::testing::with_decoding(|native_owner| (codec.export)(&snapshot.schema, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap().value;
+            let payload = semio_s_artifact_stdio_contract::testing::import_sqlite(&codec, &snapshot.schema, &dialect, database.clone(), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap().value;
+            let restored = semio_s_artifact_stdio_contract::testing::export_sqlite(&codec, &snapshot.schema, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap().value;
             assert_eq!(restored, database);
         }
     }
@@ -254,8 +254,8 @@ fn sqlite_snapshot_gltf_deep_owned_extras_erased_payloads_have_bounded_wire_dept
     let codec = <GltfSnapshot as ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot>::sqlite_snapshot_codec().expect("actual GLTF owned provider");
     let dialect = semio_framework_artifact_reference::ArtifactDialect { artifact_kind: "s.stdio.gltf".into(), standard: "2.0".into(), subset: "*".into() };
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
-        let payload = semio_s_artifact_stdio_contract::testing::with_encoding(|native_owner| (codec.import)(&snapshot.schema, &dialect, &mut Some(database.clone()), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap().value;
-        let restored = semio_s_artifact_stdio_contract::testing::with_decoding(|native_owner| (codec.export)(&snapshot.schema, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap().value;
+        let payload = semio_s_artifact_stdio_contract::testing::import_sqlite(&codec, &snapshot.schema, &dialect, database.clone(), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap().value;
+        let restored = semio_s_artifact_stdio_contract::testing::export_sqlite(&codec, &snapshot.schema, &dialect, &payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap().value;
         assert_eq!(restored, database);
     }
 }
@@ -366,6 +366,7 @@ fn sqlite_snapshot_gltf_controlled_binding_retires_deep_completed_fields_after_f
             };
             let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024 * 1024, &mut callback);
             assert!(Retained::from_record_controlled(&fields, &mut control).is_err());
+            drop(control);
             assert!(reached, "cancel inside actual extras reconstruction");
             let mut callback = |_: semio_framework_value_native_owned::native_decoding::NativeDecodeProgress| true;
             let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(64 * 1024 * 1024, &mut callback);
@@ -433,8 +434,8 @@ fn sqlite_snapshot_gltf_independent_later_root_owner_failure_retires_completed_e
 #[test]
 fn sqlite_snapshot_gltf_curated_demo_uses_actual_owned_flat_native_records() {
     let demo = crate::standards::v2_0::subsets::any::schema::demo_gltf_snapshot();
-    let text = fixture_text!("../../../../../../📚️examples/🎬️demo/🖼️assets/🗣️.dsl.semio");
-    let bytes = include_bytes!("../../../../📚️examples/🎬️demo/🖼️assets/🎒️.pack.semio");
+    let text = fixture_text!("../../../../../../🧬️schema/🧬️mutations/🧪️tests/📜️facet-conformance/🧫️fixtures/🗣️.dsl.semio");
+    let bytes = include_bytes!("../../../../🧬️schema/🧬️mutations/🧪️tests/📜️facet-conformance/🧫️fixtures/🎒️.pack.semio");
     assert_eq!(pack::snapshot::ArtifactDsl::print_dsl(&demo), text);
     assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&demo), bytes);
     assert_eq!(<GltfSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).unwrap(), demo);
@@ -445,7 +446,7 @@ fn sqlite_snapshot_gltf_curated_demo_uses_actual_owned_flat_native_records() {
 fn sqlite_snapshot_gltf_curated_metabolism_pack_is_current_owned_logical_state() {
     let snapshot = crate::standards::v2_0::subsets::any::io::import::decode_glb(&std::fs::read(fixture_path!("../../../../../../🖼️assets/🌱️metabolism/🏙️metabolism-model/🧊️.glb")).expect("the committed fixture is readable")[..]).unwrap();
     let bytes = include_bytes!("../../../../📚️examples/🌱️metabolism/🖼️assets/🎒️.pack.semio");
-    assert!(pack::snapshot::ArtifactPack::encode_pack(&snapshot).as_slice() == bytes, "curated metabolism Pack must match the actual current owned native record graph");
+    assert_eq!(pack::snapshot::ArtifactPack::encode_pack(&snapshot).as_slice(), bytes, "curated metabolism Pack must match the actual current owned native record graph");
     assert_eq!(<GltfSnapshot as pack::snapshot::ArtifactPack>::decode_pack(bytes).unwrap(), snapshot);
 }
 
@@ -479,10 +480,10 @@ fn sqlite_snapshot_gltf_native_owned_decode_controls_physical_and_typed_material
     let limits = SqliteDatabaseLimits { max_value_bytes: 128 * 1024 * 1024, ..SqliteDatabaseLimits::default() };
     let expected = value.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true,limits)).unwrap();
     for payload in [store::io::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(&value)), store::io::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(&value))] {
-        let restored = semio_s_artifact_stdio_contract::testing::with_decoding(|native_owner| GltfSnapshot::decode_sqlite_snapshot_native(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap();
+        let restored = semio_s_artifact_stdio_contract::testing::decode_native::<GltfSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap();
         assert_eq!(restored.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true,limits)).unwrap(), expected);
         GltfSnapshot::retire_sqlite_snapshot(restored);
-        assert!(semio_s_artifact_stdio_contract::testing::with_decoding(|native_owner| GltfSnapshot::decode_sqlite_snapshot_native(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_value_bytes: 4096, ..limits }), native_owner)).is_err());
+        assert!(semio_s_artifact_stdio_contract::testing::decode_native::<GltfSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits { max_value_bytes: 4096, ..limits })).is_err());
         let mut interior = false;
         let mut progress = |event: store::sqlite_snapshot::SqliteSnapshotProgress| {
             if event.phase == store::sqlite_snapshot::SqliteSnapshotPhase::DecodeNative && event.completed >= 256 && event.completed < event.total {
@@ -492,7 +493,7 @@ fn sqlite_snapshot_gltf_native_owned_decode_controls_physical_and_typed_material
                 true
             }
         };
-        assert!(semio_s_artifact_stdio_contract::testing::with_decoding(|native_owner| GltfSnapshot::decode_sqlite_snapshot_native(&payload, &mut SqliteSnapshotControl::new(&mut progress, limits), native_owner)).is_err());
+        assert!(semio_s_artifact_stdio_contract::testing::decode_native::<GltfSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut progress, limits)).is_err());
         assert!(interior, "must cancel inside known actual native work");
     }
     GltfSnapshot::retire_sqlite_snapshot(value);
@@ -511,9 +512,9 @@ fn sqlite_snapshot_gltf_genuine_native_output_preserves_paid_full_word_state() {
                 events.push(p);
                 true
             };
-            let payload = semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut accept, |control| semio_s_artifact_stdio_contract::testing::with_encoding(|native_owner| snapshot.encode_sqlite_snapshot_native(encoding, control, native_owner))).unwrap();
+            let payload = semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut accept, |control| semio_s_artifact_stdio_contract::testing::encode_native(&snapshot, encoding, control)).unwrap();
             assert!(events.iter().any(|p| p.phase == SqliteSnapshotPhase::EncodeNative && p.total > 0 && p.completed == p.total));
-            let actual = semio_s_artifact_stdio_contract::testing::with_decoding(|native_owner| GltfSnapshot::decode_sqlite_snapshot_native(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits), native_owner)).unwrap();
+            let actual = semio_s_artifact_stdio_contract::testing::decode_native::<GltfSnapshot>(&payload, &mut SqliteSnapshotControl::new(&mut |_| true, limits)).unwrap();
             assert_eq!(actual.to_sqlite_database(&mut SqliteSnapshotControl::new(&mut |_| true,limits)).unwrap(), expected);
             GltfSnapshot::retire_sqlite_snapshot(actual);
         }
@@ -529,15 +530,15 @@ fn sqlite_snapshot_gltf_genuine_native_output_rejects_limits_and_cancels_during_
     snapshot.document.asset.generator = Some(work["textUnit"].as_str().unwrap().repeat(work["repeat"].as_u64().unwrap() as usize));
     let limits = SqliteDatabaseLimits::default();
     for encoding in [SnapshotEncoding::Binary, SnapshotEncoding::Text] {
-        let payload = semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut |_| true, |control| semio_s_artifact_stdio_contract::testing::with_encoding(|native_owner| snapshot.encode_sqlite_snapshot_native(encoding, control, native_owner))).unwrap();
+        let payload = semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut |_| true, |control| semio_s_artifact_stdio_contract::testing::encode_native(&snapshot, encoding, control)).unwrap();
         assert!(match payload {
             store::io::IoPayload::Binary(v) => !v.is_empty(),
             store::io::IoPayload::Text(v) => !v.is_empty(),
         });
         for limits in [SqliteDatabaseLimits { max_value_bytes: work["refusedBytes"].as_u64().unwrap() as usize, ..limits }, SqliteDatabaseLimits { max_file_bytes: 1, ..limits }] {
-            assert!(semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut |_| true, |control| semio_s_artifact_stdio_contract::testing::with_encoding(|native_owner| snapshot.encode_sqlite_snapshot_native(encoding, control, native_owner))).is_err());
+            assert!(semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut |_| true, |control| semio_s_artifact_stdio_contract::testing::encode_native(&snapshot, encoding, control)).is_err());
         }
-        assert!(semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut |_| false, |control| semio_s_artifact_stdio_contract::testing::with_encoding(|native_owner| snapshot.encode_sqlite_snapshot_native(encoding, control, native_owner))).is_err());
+        assert!(semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut |_| false, |control| semio_s_artifact_stdio_contract::testing::encode_native(&snapshot, encoding, control)).is_err());
         let mut reached = false;
         let mut progress = |p: store::sqlite_snapshot::SqliteSnapshotProgress| {
             if p.phase == SqliteSnapshotPhase::EncodeNative && p.total >= 65536 && p.completed >= 65536 && p.completed < p.total {
@@ -547,7 +548,7 @@ fn sqlite_snapshot_gltf_genuine_native_output_rejects_limits_and_cancels_during_
                 true
             }
         };
-        assert!(semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut progress, |control| semio_s_artifact_stdio_contract::testing::with_encoding(|native_owner| snapshot.encode_sqlite_snapshot_native(encoding, control, native_owner))).is_err());
+        assert!(semio_s_artifact_stdio_contract::testing::with_sqlite_recipient(limits, &mut progress, |control| semio_s_artifact_stdio_contract::testing::encode_native(&snapshot, encoding, control)).is_err());
         assert!(reached);
     }
     GltfSnapshot::retire_sqlite_snapshot(snapshot);

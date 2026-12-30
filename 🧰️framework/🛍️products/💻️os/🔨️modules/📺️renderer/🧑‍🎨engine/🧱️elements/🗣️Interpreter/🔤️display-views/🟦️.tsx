@@ -226,6 +226,7 @@ export function ProgressView({ record }: { readonly record: UiNodeRecord }) {
       aria-valuetext={value.valueText ?? undefined}
       aria-busy={value.busy ? true : undefined}
       {...aria}
+      aria-label={record.accessibility.label ?? (value.valueText || undefined)}
       className="bg-muted h-tiny w-full min-w-0 overflow-hidden rounded-full"
     >
       {describedBy}

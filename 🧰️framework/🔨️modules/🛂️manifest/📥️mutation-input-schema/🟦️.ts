@@ -580,6 +580,26 @@ function inputSchemaReader(schema: string | unknown, resolver: InputSchemaResolv
     };
   };
 
+  /** 🫥️ The Rust `present` twin: the `entries` of an object the schema `found` describes, without the optional `null` members. */
+  const present = (found: readonly ResolvedInput[], entries: Record<string, unknown>, depth: number): Record<string, unknown> => {
+    const required = (key: string): boolean => found.some((member) => Array.isArray(member.node.required) && member.node.required.includes(key));
+    return Object.fromEntries(
+      Object.entries(entries)
+        .filter(([key, value]) => value !== null || required(key))
+        .map(([key, value]) => {
+          const member = found.find((candidate) => isObject(candidate.node.properties) && key in candidate.node.properties);
+          return [key, member ? presentValue(member.document, (member.node.properties as JsonObject)[key]!, value, depth + 1) : value];
+        }),
+    );
+  };
+
+  const presentValue = (document: string | null, node: Json, value: unknown, depth: number): unknown => {
+    if (depth >= INPUT_REF_DEPTH || value === null || typeof value !== "object") return value;
+    const resolved = resolve(document, node, "");
+    if (Array.isArray(value)) return resolved.node.items === undefined ? value : value.map((item) => presentValue(resolved.document, resolved.node.items as Json, item, depth + 1));
+    return present(members(resolved, "", 0, []), value as Record<string, unknown>, depth);
+  };
+
   const members = (object: ResolvedInput, pointer: string, depth: number, found: ResolvedInput[]): ResolvedInput[] => {
     if (depth === INPUT_REF_DEPTH) fail("malformed", pointer, "an allOf composition exceeds 32 levels");
     found.push(object);
@@ -704,14 +724,15 @@ function inputSchemaReader(schema: string | unknown, resolver: InputSchemaResolv
         if (typeof chosen !== "string") return fail("malformed", "", `a union payload names its variant in ${key}`);
         target = found.find((variant) => variant.value === chosen)?.member ?? fail("malformed", "", `${chosen} is no variant of this payload union`);
       }
-      for (const member of members(target, "", 0, [])) {
+      const found = members(target, "", 0, []);
+      for (const member of found) {
         for (const [key, node] of Object.entries(isObject(member.node.properties) ? member.node.properties : {})) {
           if (key in entries) continue;
           const constant = resolve(member.document, node, inputPointer("", key)).node.const;
           if (constant !== undefined) entries[key] = constant;
         }
       }
-      return entries;
+      return present(found, entries, 0);
     },
   };
 }

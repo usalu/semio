@@ -17,9 +17,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh, type PerspectiveCamera } from "three";
 import fixture from "../🧫️fixtures/⏯️tool-run-trace-mount.json" with { type: "json" };
 import surfaceStackFixture from "../🧫️fixtures/surface-stack.json" with { type: "json" };
+import markerMarqueeFixture from "../../🧫️fixtures/🔲️marker-marquee.json" with { type: "json" };
+import dragGestureFixture from "../../🧫️fixtures/🧲️surface-drag-gesture.json" with { type: "json" };
+import viewMenuFixture from "../../🧫️fixtures/🔍️view-menu.json" with { type: "json" };
+import surfaceBrushFixture from "../../🧫️fixtures/🖌️surface-brush.json" with { type: "json" };
+import itemMenuFixture from "../../🧫️fixtures/🖱️item-context-menu.json" with { type: "json" };
+import menuOrderFixture from "../../🧫️fixtures/🖱️menu-event-order.json" with { type: "json" };
+import contextPressFixture from "../../🧫️fixtures/🖱️context-press.json" with { type: "json" };
+import markerLookFixture from "../../🧫️fixtures/🎨️marker-look.json" with { type: "json" };
+import { worldMarkerColorV1 } from "../../🧱️instance-layers/🌪️vortex-markers/🎨️marker-look/🟦️.ts";
 import computeLocaleFixture from "../🧫️fixtures/⏳️compute-locale.json" with { type: "json" };
 import selectionEscapeFixture from "../🧫️fixtures/selection-escape.json" with { type: "json" };
 import cameraFitRemount from "../🧫️fixtures/camera-fit-remount.json" with { type: "json" };
+import keptPoseFixture from "../../🧫️fixtures/💾️kept-pose.json" with { type: "json" };
+import { KeptViewDocumentContext, keptViewStorageKeyV1 } from "../../../💾️kept-view/🟦️.ts";
+import { documentOpeningV1 } from "../../../🏛️ShellHost/🛟️browser-recovery/🟦️.ts";
 import cameraSyncFixture from "../🧫️fixtures/📷️camera-sync.json" with { type: "json" };
 import type { WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
 import { usePreviewChannel, type PreviewChannel } from "../../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
@@ -106,6 +118,7 @@ vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
 import { setRuntimeDiagnostics } from "../../../🏛️ShellHost/🟦️.tsx";
 import { World3dHost } from "../../🟦️.tsx";
 import { WorldVortexMarkers } from "../../🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
+import { world3dMarkerReleases } from "../../🔗️instance-selection/🟦️.ts";
 import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext, World3dWindowViewStoreV1 } from "../../🪟️window-view-store/🟦️.tsx";
 import { buildMeshVisuals, disposeMeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { world3dComponentInteractionTarget } from "../../🔗️instance-selection/🟦️.ts";
@@ -241,6 +254,26 @@ describe("🎬️ world 3d host tool run trace mount", () => {
     }
   });
 
+  it.each(cameraSyncFixture.cases)("reports the shot viewport and the opening view only to declared poses for $app.id", ({ app, openingReports }) => {
+    const { frame, viewport: [width, height] } = cameraSyncFixture.shot;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width!);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(height!);
+    const onAction = vi.fn(async (_action: { action: string; args?: Record<string, unknown>; provenance?: { origin: string } }) => {});
+    const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
+    const opening = documentActivityForRootV1(scope.rootRef).openingStateV1;
+    opening.begin();
+    try {
+      const view = render(<ShellScopeProvider scope={scope}>{createElement(World3dCameraSyncContext.Provider, { value: allowsWorld3dCameraSync(app) }, sceneNode(null, { frameJson: JSON.stringify(frame) }, onAction))}</ShellScopeProvider>);
+      const reports = onAction.mock.calls.map(([action]) => action).filter(({ action }) => action === "setCamera")
+        .map(({ args, provenance }) => (args?.resized ? { resized: true } : { origin: provenance?.origin }));
+      expect(reports.sort((left, right) => Number("origin" in left) - Number("origin" in right))).toEqual(openingReports);
+      view.unmount();
+    } finally {
+      opening.end();
+      disposeShellI18nInstance(scope.i18n);
+    }
+  });
+
   it("keeps local wheel navigation through delayed opening and wheel acknowledgements", async () => {
     vi.useFakeTimers();
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
@@ -297,6 +330,44 @@ describe("🎬️ world 3d host tool run trace mount", () => {
       disposeShellI18nInstance(scope.i18n);
       vi.useRealTimers();
     }
+  });
+
+  it.each(keptPoseFixture.reopened.cases)("reopens $name", ({ name, posed, centred, projection, seen, zoom }) => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const { viewport: [width, height], sheet: [sheetWidth, sheetHeight], kept } = keptPoseFixture.reopened;
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width!);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(height!);
+    const { original, positions, padding, firstRevision } = cameraFitRemount;
+    const world = {
+      fitJson: JSON.stringify({ enabled: centred, revision: firstRevision, padding }),
+      frameJson: JSON.stringify({ width: sheetWidth, height: sheetHeight, shape: "rectangle" }),
+      instancesJson: JSON.stringify([original]),
+      meshesJson: JSON.stringify([{ id: original.meshId, data: { positions, indices: [0, 1, 2], normals: [] } }]),
+    };
+    const open = (document: string) => {
+      recorded.camera!.position.set(10, -10, 10);
+      recorded.camera!.zoom = 1;
+      recorded.frames.length = 0;
+      documentOpeningV1.loading(document);
+      const view = render(createElement(KeptViewDocumentContext.Provider, { value: document }, sceneNode(null, world)));
+      act(runFrames);
+      act(() => documentOpeningV1.opened(document));
+      act(runFrames);
+      const shown = JSON.parse(view.container.querySelector(".semio-world-3d-host")!.getAttribute("data-viewport-camera-json")!);
+      view.unmount();
+      return shown;
+    };
+    const first = open(`first:${name}`);
+    localStorage.setItem(keptViewStorageKeyV1(name), JSON.stringify({ "trace-window:1": { ...kept, fitRevision: firstRevision, projection, posed, viewport: seen } }));
+    const reopened = open(name);
+    if (zoom === null) {
+      expect([reopened.position, reopened.target, reopened.zoom]).toEqual([first.position, first.target, first.zoom]);
+    } else {
+      expect([reopened.position, reopened.target]).toEqual([kept.position, kept.target]);
+      expect(reopened.zoom).toBeCloseTo(zoom, 3);
+    }
+    const stored = JSON.parse(localStorage.getItem(keptViewStorageKeyV1(name))!)["trace-window:1"];
+    expect([stored.posed, stored.viewport]).toEqual([posed, [width, height]]);
   });
 
   it("retains the first fitted camera when the same window remounts with edited geometry", () => {
@@ -1135,6 +1206,15 @@ it("leaves viewer vortex markers inert while editor markers remain pickable", ()
   expect(hit(false).onPointerOver).toBeUndefined();
 });
 
+it("marks the release a vortex marker answered, so the instance pick leaves that selection alone", () => {
+  const noop = () => {};
+  const props = { vortices: [{ fullId: "part:grip", position: [0, 0, 0] as const }], palette: { neutral: { lineColor: "#888888" } } as never, brushMode: false, interactive: true, onHover: noop, onVortexSelect: noop, onBrushPlace: noop, onVortexPointerArm: noop, onVortexPointerMove: noop, onVortexPointerUp: noop, onConnectDragHover: noop, onConnectDragDrop: noop };
+  const nativeEvent = new Event("pointerup");
+  (WorldVortexMarkers(props) as any).props.children[0].props.children[0].props.onPointerUp({ stopPropagation: noop, nativeEvent });
+  expect(world3dMarkerReleases.has(nativeEvent)).toBe(true);
+  expect(world3dMarkerReleases.has(new Event("pointerup"))).toBe(false);
+});
+
 it.each(selectionEscapeFixture)("$name gives Escape to the selected drawing", async (row) => {
   const actions: { action: string; args?: Record<string, unknown> }[] = [];
   const view = render(sceneNode(null, {
@@ -1155,4 +1235,531 @@ it.each(selectionEscapeFixture)("$name gives Escape to the selected drawing", as
     expect(actions.filter(action => action.action === "clearSelection" || action.action === "worldPick").map(action => action.action)).toEqual(row.expected ? [row.expected] : []);
     expect(event.defaultPrevented).toBe(row.expected !== null);
   } finally { view.unmount(); }
+});
+
+it.each(viewMenuFixture.cases)("adds the fit rows with their keys to the World context menu of $name", async ({ ids, focusEnabled }) => {
+  const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(async () => [{ id: "app", label: "App action", action: "deleteSelection" }]);
+  const view = render(sceneNode(null, { selectionJson: JSON.stringify({ ids }) }, undefined, request));
+  try {
+    const host = view.container.querySelector(".semio-world-3d-host")!;
+    await act(async () => { host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 150, clientY: 150 })); });
+    const rows = () => [...document.body.querySelectorAll('[role="menuitem"]')];
+    await vi.waitFor(() => expect(rows().length).toBeGreaterThan(0));
+    for (const [label, shortcut] of viewMenuFixture.rows) expect(rows().some((row) => row.textContent!.includes(label!) && row.textContent!.includes(shortcut!.slice(-1)))).toBe(true);
+    const focus = rows().find((row) => row.textContent!.includes("Focus selection"))!;
+    expect(focus.getAttribute("aria-disabled") === "true" || focus.hasAttribute("data-disabled") || focus.hasAttribute("disabled")).toBe(!focusEnabled);
+  } finally {
+    view.unmount();
+  }
+});
+
+it.each(markerMarqueeFixture.cases)("selects with a marquee: $name", async ({ domain, vortices, shift, expected }) => {
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  recorded.camera?.position.set(10, -10, 10);
+  recorded.camera?.lookAt(0, 0, 0);
+  recorded.camera?.updateMatrixWorld(true);
+  const view = render(sceneNode(null, {
+    domainId: domain, domainGranularityId: "object", referencesJson: "[]",
+    instancesJson: JSON.stringify([{ id: "block", meshId: "none", position: [0, 0, 0] }]),
+    meshesJson: "[]",
+    vorticesJson: JSON.stringify(vortices),
+    selectionJson: JSON.stringify({ ids: [], selectionMode: "mesh" }),
+  }, async (action) => void actions.push(action)));
+  try {
+    const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+    host.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800, toJSON: () => ({}) });
+    runFrames();
+    const at = (type: string, clientX: number, clientY: number) => act(async () => { host.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY, shiftKey: shift })); });
+    await at("pointerdown", 5, 5);
+    await at("pointermove", 400, 400);
+    await at("pointermove", 795, 795);
+    await at("pointerup", 795, 795);
+    const selections = actions.filter((action) => action.action === "interactionSelect");
+    expect(selections).toHaveLength(1);
+    expect(selections[0]!.args!.domainId).toBe(domain);
+    expect(JSON.parse(String(selections[0]!.args!.targets))).toEqual(expected);
+    expect(selections[0]!.args!.merge).toBe(shift ? "additive" : "replace");
+  } finally {
+    view.unmount();
+  }
+});
+
+/** 🧲️ The DOM stands in for the instance layer's groups here; they are given the drawn three.js children a GLB leaves, with no inline mesh data. */
+it("drags a marker over the drawn surface: press, move, Escape and release", async () => {
+  const three = await import("three");
+  const law = dragGestureFixture;
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  recorded.camera?.position.set(10, -10, 10);
+  recorded.camera?.lookAt(0, 0, 0);
+  recorded.camera?.updateMatrixWorld(true);
+  const view = render(sceneNode(null, {
+    domainId: "vortex", domainGranularityId: "surface", referencesJson: "[]", meshesJson: "[]",
+    instancesJson: JSON.stringify([{ id: law.surface.objectId, meshId: "drawn-only", position: [0, 0, 0] }]),
+    vorticesJson: JSON.stringify([law.marker]),
+    selectionJson: JSON.stringify({ ids: [], selectionMode: "mesh" }),
+  }, async (action) => void actions.push(action)));
+  try {
+    const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+    host.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800, toJSON: () => ({}) });
+    runFrames();
+    const geometry = new three.BufferGeometry().setAttribute("position", new three.Float32BufferAttribute(law.surface.positions, 3));
+    geometry.setIndex(law.surface.indices);
+    const instance = new three.Group();
+    instance.userData = { world3dInstanceRoot: true, world3dInstanceId: law.surface.objectId };
+    instance.add(new three.Mesh(geometry, new three.MeshBasicMaterial({ side: three.DoubleSide })));
+    instance.updateMatrixWorld(true);
+    for (const element of view.container.querySelectorAll("group")) {
+      Object.defineProperties(element, { updateWorldMatrix: { configurable: true, value: () => {} }, visible: { configurable: true, value: true }, userData: { configurable: true, value: {} }, children: { configurable: true, value: [instance] } });
+    }
+    const marker = () => [...view.container.querySelectorAll("mesh")].map((element) => (element as unknown as Record<string, unknown>)[Object.keys(element).find((name) => name.startsWith("__reactProps$"))!] as { onPointerDown?: (event: unknown) => void; position?: number[] }).find((props) => props.onPointerDown && props.position)!;
+    const pointer = (target: EventTarget, type: string, [clientX, clientY]: number[]) => {
+      const event = new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY });
+      Object.defineProperty(event, "pointerId", { value: 7 });
+      target.dispatchEvent(event);
+    };
+    const press = async () => act(async () => {
+      marker().onPointerDown!({ stopPropagation: () => {}, button: 0, pointerId: 7, clientX: law.press[0], clientY: law.press[1] });
+      pointer(host, "pointerdown", law.press);
+    });
+    const moved = () => vi.waitFor(async () => {
+      await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+      expect(marker().position![2]).toBeCloseTo(0, 6);
+    });
+
+    await press();
+    await act(async () => pointer(window, "pointermove", law.move));
+    await moved();
+    const shown = marker().position!;
+    const ray = new three.Raycaster();
+    ray.setFromCamera(new three.Vector2((law.move[0]! / 800) * 2 - 1, -((law.move[1]! / 800) * 2 - 1)), recorded.camera!);
+    const expected = ray.intersectObject(instance, true)[0]!.point.toArray();
+    expected.forEach((value, at) => expect(shown[at]).toBeCloseTo(value, 6));
+    await act(async () => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
+    expect(marker().position).toEqual(law.marker.position);
+    await act(async () => { pointer(window, "pointerup", law.move); pointer(host, "pointerup", law.move); });
+    expect(actions.filter((action) => action.action === law.marker.surfaceDropAction || action.action === "interactionSelect")).toEqual([]);
+
+    await press();
+    await act(async () => pointer(window, "pointermove", law.move));
+    await moved();
+    await act(async () => { pointer(host, "pointerup", law.move); pointer(window, "pointerup", law.move); });
+    await vi.waitFor(() => expect(actions.filter((action) => action.action === law.marker.surfaceDropAction)).toHaveLength(1));
+    const drop = actions.find((action) => action.action === law.marker.surfaceDropAction)!.args!;
+    expect(drop.id).toBe(law.marker.interactionId);
+    expect(drop.objectId).toBe(law.surface.objectId);
+    expected.forEach((value, at) => expect((drop.position as number[])[at]).toBeCloseTo(value, 6));
+    expect(drop.normal).toEqual([0, 0, 1]);
+    expect(actions.some((action) => action.action === "interactionSelect")).toBe(false);
+  } finally {
+    view.unmount();
+  }
+});
+
+/** 🖌️ The drawn mesh is all the pane has of the part, as with a GLB: no inline mesh data reaches the host. */
+it("previews, places and leaves with the surface brush on a drawn surface", async () => {
+  const three = await import("three");
+  const law = surfaceBrushFixture;
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  recorded.camera?.position.set(10, -10, 10);
+  recorded.camera?.lookAt(0, 0, 0);
+  recorded.camera?.updateMatrixWorld(true);
+  const view = render(sceneNode(null, {
+    domainId: "vortex", domainGranularityId: "surface", referencesJson: "[]", meshesJson: "[]", vorticesJson: "[]",
+    instancesJson: JSON.stringify([{ id: law.surface.objectId, meshId: "drawn-only", position: [0, 0, 0] }]),
+    selectionJson: JSON.stringify({ ids: [], selectionMode: "mesh" }),
+    interactionJson: JSON.stringify({ activeUtility: "surfaceBrush" }),
+  }, async (action) => void actions.push(action)));
+  try {
+    const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+    host.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800, toJSON: () => ({}) });
+    runFrames();
+    const geometry = new three.BufferGeometry().setAttribute("position", new three.Float32BufferAttribute(law.surface.positions, 3));
+    geometry.setIndex(law.surface.indices);
+    const instance = new three.Group();
+    instance.userData = { world3dInstanceRoot: true, world3dInstanceId: law.surface.objectId };
+    instance.add(new three.Mesh(geometry, new three.MeshBasicMaterial({ side: three.DoubleSide })));
+    instance.updateMatrixWorld(true);
+    for (const element of view.container.querySelectorAll("group")) {
+      Object.defineProperties(element, { updateWorldMatrix: { configurable: true, value: () => {} }, visible: { configurable: true, value: true }, userData: { configurable: true, value: {} }, children: { configurable: true, value: [instance] } });
+    }
+    const wrapper = document.createElement("div");
+    wrapper.style.cssText = "width:100%;height:100%;touch-action:none";
+    const inner = wrapper.appendChild(document.createElement("div"));
+    const canvas = inner.appendChild(document.createElement("canvas"));
+    canvas.dataset.engine = "three.js";
+    canvas.style.pointerEvents = "none";
+    host.prepend(wrapper);
+    const overlay = host.appendChild(document.createElement("div"));
+    const button = overlay.appendChild(document.createElement("button"));
+    const pointer = (type: string, [clientX, clientY]: number[], target: Element = wrapper) => act(async () => {
+      const event = new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY, relatedTarget: type === "pointerout" ? document.body : null });
+      Object.defineProperty(event, "pointerId", { value: 3 });
+      target.dispatchEvent(event);
+    });
+    const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 60)); });
+    const surfaceActions = () => actions.filter((action) => action.action.startsWith("worldSurface"));
+    const expected = ([x, y]: number[]) => {
+      const ray = new three.Raycaster();
+      ray.setFromCamera(new three.Vector2((x! / 800) * 2 - 1, -((y! / 800) * 2 - 1)), recorded.camera!);
+      return ray.intersectObject(instance, true)[0]?.point.toArray();
+    };
+    const lands = (action: { args?: Record<string, unknown> }, at: number[]) => {
+      expect(action.args!.objectId).toBe(law.surface.objectId);
+      expect(action.args!.normal).toEqual(law.normal);
+      expect(action.args!.windowId).toBe("trace-window:1");
+      expected(at)!.forEach((value, axis) => expect((action.args!.position as number[])[axis]).toBeCloseTo(value, 6));
+    };
+    const refusal = () => view.container.querySelector('[data-slot="surface-brush-refusal"]')!.textContent;
+    expect(expected(law.empty)).toBeUndefined();
+
+    for (const control of [overlay, button]) {
+      await pointer("pointermove", law.hover, control);
+      await pointer("pointerdown", law.place, control);
+      await pointer("pointerup", law.place, control);
+    }
+    await settle();
+    expect(surfaceActions()).toEqual([]);
+
+    await pointer("pointermove", law.hover);
+    await vi.waitFor(async () => { await settle(); expect(surfaceActions()).toHaveLength(1); });
+    expect(surfaceActions()[0]!.action).toBe("worldSurfaceHover");
+    lands(surfaceActions()[0]!, law.hover);
+
+    await pointer("pointermove", law.empty);
+    await settle();
+    await pointer("pointermove", law.empty);
+    await settle();
+    expect(surfaceActions().slice(1).map((action) => action.action)).toEqual(["worldSurfaceLeave"]);
+
+    actions.length = 0;
+    await pointer("pointerdown", law.place);
+    await pointer("pointerup", law.place);
+    await settle();
+    expect(surfaceActions().map((action) => action.action)).toEqual(["worldSurfacePlace"]);
+    lands(surfaceActions()[0]!, law.place);
+    expect(refusal()).toBe("");
+
+    actions.length = 0;
+    await pointer("pointerdown", law.place);
+    await pointer("pointerup", law.drag);
+    await settle();
+    expect(surfaceActions()).toEqual([]);
+
+    await pointer("pointerdown", law.empty);
+    await pointer("pointerup", law.empty);
+    await settle();
+    expect(surfaceActions()).toEqual([]);
+    for (const text of [law.noSurface.en, law.noSurface.de]) expect(refusal()).toContain(text);
+
+    await pointer("pointermove", law.hover);
+    await vi.waitFor(async () => { await settle(); expect(surfaceActions()).toHaveLength(1); });
+    expect(refusal()).toBe("");
+    await pointer("pointerout", law.hover);
+    await settle();
+    expect(surfaceActions().map((action) => action.action)).toEqual(["worldSurfaceHover", "worldSurfaceLeave"]);
+    expect(actions.some((action) => action.action === "interactionSelect")).toBe(false);
+  } finally {
+    view.unmount();
+  }
+});
+
+/** 🎨️ Kind colours reach the marker material in a spelling three.js reads; selection and hover also differ in size. */
+it("draws markers in their kind colour and enlarges the selected and hovered ones", async () => {
+  const three = await import("three");
+  const law = markerLookFixture;
+  for (const { authored, hex } of law.colors) expect(new three.Color(worldMarkerColorV1(authored)).getHexString()).toBe(hex);
+  const view = render(sceneNode(null, {
+    referencesJson: "[]",
+    vorticesJson: JSON.stringify(law.markers.map((marker, index) => ({ ...marker, objectId: "part", vortexKind: "k", color: law.colors[0]!.authored, position: [index * 2, 0, 0], direction: [0, 0, 1], radius: 0.3 }))),
+  }));
+  try {
+    runFrames();
+    const props = (element: Element) => (element as unknown as Record<string, unknown>)[Object.keys(element).find((name) => name.startsWith("__reactProps$"))!] as Record<string, unknown>;
+    const radii = [...view.container.querySelectorAll("spheregeometry")].map((element) => (props(element).args as number[])[0]!);
+    const points = radii.filter((_, index) => index % 2 === 1);
+    law.markers.forEach((marker, index) => expect(points[index]! / points[0]!).toBeCloseTo(marker.scale, 6));
+    const colors = [...view.container.querySelectorAll("meshstandardmaterial")].map((element) => props(element).color);
+    expect(colors).toContain(worldMarkerColorV1(law.colors[0]!.authored));
+    expect(colors).not.toContain(law.colors[0]!.authored);
+  } finally {
+    view.unmount();
+  }
+});
+
+/** 🖱️ Right click, long press and the menu key take the same item a left click takes: a marker before the part under it. */
+it.each(itemMenuFixture.cases)("context menu of $name", async (row) => {
+  const law = itemMenuFixture;
+  const three = await import("three");
+  const scene = law.scenes[row.scene]!;
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(async () => [{ id: "duplicate", label: "Duplicate", action: "duplicateSelection" }]);
+  recorded.camera?.position.set(10, -10, 10);
+  recorded.camera?.lookAt(0, 0, 0);
+  recorded.camera?.updateMatrixWorld(true);
+  const view = render(sceneNode(null, {
+    ...(scene.domain ? { domainId: scene.domain } : {}), domainGranularityId: scene.granularity, referencesJson: "[]",
+    meshesJson: JSON.stringify([{ id: "slab", data: { positions: law.slab.positions, indices: law.slab.indices } }]),
+    instancesJson: JSON.stringify([{ id: law.slab.id, meshId: "slab", position: [0, 0, 0], interactionId: law.slab.interactionId, interactionGranularityId: law.slab.interactionGranularityId }]),
+    vorticesJson: JSON.stringify(scene.markers.map((marker) => ({ fullId: marker.fullId, objectId: law.slab.id, vortexKind: "k", interactionId: marker.id, interactionGranularityId: scene.granularity, position: marker.position, direction: [0, 0, 1], radius: 0.3 }))),
+    selectionJson: JSON.stringify({ ids: row.selected }),
+    interactionJson: JSON.stringify({ activeUtility: "select", ...(row.hit || !scene.domain ? {} : { hoveredVortexFullId: "r0:stale" }) }),
+  }, async (action) => void actions.push(action), request));
+  try {
+    const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+    host.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800, toJSON: () => ({}) });
+    runFrames();
+    const projected = new three.Vector3(...(row.at as [number, number, number])).project(recorded.camera!);
+    const [clientX, clientY] = [(projected.x * 0.5 + 0.5) * 800, (-projected.y * 0.5 + 0.5) * 800];
+    await act(async () => { host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX, clientY })); });
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    const picks = actions.filter((action) => action.action === "interactionSelect" || action.action === "clearSelection");
+    expect(picks.map((action) => action.action)).toEqual(row.action ? [row.action] : []);
+    const surface = request.mock.calls[0]![0].surface!;
+    expect(surface.hits).toEqual(row.hit ? [{ domain: row.hit[0], id: row.hit[1] }] : []);
+    expect(surface.selection.flatMap((group) => group.ids)).toEqual(row.held);
+  } finally {
+    view.unmount();
+  }
+});
+
+it("context menu of the menu key and of a long press follows the same rule", async () => {
+  const law = itemMenuFixture;
+  const three = await import("three");
+  const scene = law.scenes[0]!;
+  const actions: { action: string }[] = [];
+  const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(async () => [{ id: "duplicate", label: "Duplicate", action: "duplicateSelection" }]);
+  recorded.camera?.position.set(10, -10, 10);
+  recorded.camera?.lookAt(0, 0, 0);
+  recorded.camera?.updateMatrixWorld(true);
+  const view = render(sceneNode(null, {
+    domainId: scene.domain, domainGranularityId: scene.granularity, referencesJson: "[]", meshesJson: "[]", instancesJson: "[]",
+    vorticesJson: JSON.stringify(scene.markers.map((marker) => ({ fullId: marker.fullId, objectId: law.slab.id, vortexKind: "k", interactionId: marker.id, position: marker.position, direction: [0, 0, 1], radius: 0.3 }))),
+    selectionJson: JSON.stringify({ ids: ["vortex:v1"] }),
+    interactionJson: JSON.stringify({ activeUtility: "select", hoveredVortexFullId: scene.markers[0]!.fullId }),
+  }, async (action) => void actions.push(action), request));
+  try {
+    const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+    host.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800, toJSON: () => ({}) });
+    runFrames();
+    await act(async () => { host.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })); });
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(request.mock.calls[0]![0].surface!.hits).toEqual([]);
+    expect(request.mock.calls[0]![0].surface!.selection.flatMap((group) => group.ids)).toEqual(["vortex:v1"]);
+    const projected = new three.Vector3(...(scene.markers[0]!.position as [number, number, number])).project(recorded.camera!);
+    const touch = new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: (projected.x * 0.5 + 0.5) * 800, clientY: (-projected.y * 0.5 + 0.5) * 800 });
+    Object.defineProperties(touch, { pointerType: { value: "touch" }, pointerId: { value: 9 }, isPrimary: { value: true } });
+    await act(async () => { host.dispatchEvent(touch); await new Promise((resolve) => setTimeout(resolve, 700)); });
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    expect(request.mock.calls[1]![0].surface!.hits).toEqual([{ domain: "vortex", id: scene.markers[0]!.id }]);
+    expect(actions.some((action) => action.action === "openVortexSuggestions")).toBe(false);
+  } finally {
+    view.unmount();
+  }
+});
+
+type ElementProps = { onPointerDown?: (event: unknown) => void; position?: unknown; userData?: Record<string, unknown>; raycast?: unknown };
+const elementProps = (element: Element) => (element as unknown as Record<string, unknown>)[Object.keys(element).find((name) => name.startsWith("__reactProps$"))!] as ElementProps;
+
+/** 🧱️ A block pane with its slab and two connection points, both selected. */
+function mountItemScene(domain: string, actions: { action: string; args?: Record<string, unknown> }[], world: Record<string, unknown> = {}) {
+  const law = menuOrderFixture;
+  recorded.camera?.position.set(10, -10, 10);
+  recorded.camera?.lookAt(0, 0, 0);
+  recorded.camera?.updateMatrixWorld(true);
+  const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(async () => [{ id: "duplicate", label: "Duplicate", action: "duplicateSelection" }]);
+  const view = render(sceneNode(null, {
+    domainId: domain, domainGranularityId: domain, referencesJson: "[]",
+    meshesJson: JSON.stringify([{ id: "slab", data: law.slab }]),
+    instancesJson: JSON.stringify([{ id: "r0", meshId: "slab", position: [0, 0, 0], interactionId: "surface:r0", interactionGranularityId: "surface" }]),
+    vorticesJson: JSON.stringify([law.marker, law.other].map((position, index) => ({ fullId: `r0:v${index}`, objectId: "r0", vortexKind: "k", interactionId: `${domain}:v${index}`, interactionGranularityId: domain, position, direction: [0, 0, 1], radius: 0.3 }))),
+    selectionJson: JSON.stringify({ ids: [`${domain}:v0`, `${domain}:v1`] }),
+    interactionJson: JSON.stringify({ activeUtility: "select" }),
+    ...world,
+  }, async (action) => void actions.push(action), request));
+  const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+  host.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 800, bottom: 800, width: 800, height: 800, toJSON: () => ({}) });
+  runFrames();
+  return { view, host, request };
+}
+
+async function screenPoint(point: readonly number[]): Promise<{ clientX: number; clientY: number }> {
+  const three = await import("three");
+  const projected = new three.Vector3(point[0], point[1], point[2]).project(recorded.camera!);
+  return { clientX: (projected.x * 0.5 + 0.5) * 800, clientY: (-projected.y * 0.5 + 0.5) * 800 };
+}
+
+function raise(target: EventTarget, type: string, at: { clientX: number; clientY: number }, init: { button?: number; detail?: number; pointerType?: string } = {}): void {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: init.button ?? 0, detail: init.detail ?? 1, ...at });
+  if (type.startsWith("pointer")) Object.defineProperties(event, { pointerType: { value: init.pointerType ?? "mouse" }, pointerId: { value: 11 }, isPrimary: { value: true } });
+  target.dispatchEvent(event);
+}
+
+/** 🖱️ A press reaches every object on its ray, nearest first, until one stops it; a part that takes it must not take a marker's. */
+it.each(menuOrderFixture.secondaryPresses)("menu event order: $name", async (row) => {
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  const { view, host } = mountItemScene("vortex", actions, { meshesJson: "[]" });
+  try {
+    const meshes = [...view.container.querySelectorAll("mesh")].map(elementProps);
+    const marker = meshes.find((props) => props.onPointerDown && props.userData?.world3dMarkerPress === true)!;
+    const part = meshes.find((props) => props.onPointerDown && props.raycast && props.userData?.world3dMarkerPress === undefined)!;
+    expect([Boolean(marker), Boolean(part)]).toEqual([true, true]);
+    const at = await screenPoint(menuOrderFixture.marker);
+    await act(async () => {
+      let stopped = false;
+      const event = { button: row.button, nativeEvent: { button: row.button }, shiftKey: false, ctrlKey: false, metaKey: false, pointerId: 11, ...at, stopPropagation: () => void (stopped = true), intersections: row.order.map((name) => ({ object: { userData: name === "marker" ? { world3dMarkerPress: true } : {} } })) };
+      for (const name of row.order) if (!stopped) (name === "marker" ? marker : part).onPointerDown!(event);
+      raise(host, "pointerdown", at, { button: row.button });
+      if (row.button === 2) raise(host, "contextmenu", at, { button: 2 });
+      raise(row.button === 2 ? host : window, "pointerup", at, { button: row.button });
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    const picks = actions.filter((action) => action.action === "interactionSelect" || action.action === "clearSelection").map((action) => String(action.args?.targets));
+    expect(picks.filter((targets) => targets.includes("surface:r0"))).toEqual([]);
+    if (row.button === 2) expect(picks).toEqual([]);
+  } finally {
+    view.unmount();
+  }
+});
+
+/** 👆️ The release of a long press raises a click where the finger lifts; only a press that begins on the open menu chooses a row. */
+it.each(menuOrderFixture.longPresses)("menu event order: the release of a long press on $name runs nothing", async (row) => {
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  const { view, host, request } = mountItemScene(row.domain, actions, { selectionJson: JSON.stringify({ ids: [] }) });
+  try {
+    const at = await screenPoint(row.at === "marker" ? menuOrderFixture.marker : menuOrderFixture.empty);
+    const chosen = () => actions.filter((action) => action.action === "duplicateSelection");
+    const item = () => [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) => element.textContent!.includes("Duplicate"))!;
+    await act(async () => { raise(host, "pointerdown", at, { pointerType: "touch" }); await new Promise((resolve) => setTimeout(resolve, 700)); });
+    await vi.waitFor(() => expect(item()).toBeDefined());
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(Number.parseFloat(item().closest<HTMLElement>('[style*="fixed"]')!.style.left)).toBeGreaterThanOrEqual(at.clientX + 24);
+    await act(async () => {
+      raise(host, "pointerup", at, { pointerType: "touch" });
+      for (const type of ["mousedown", "mouseup", "click"]) raise(item(), type, at);
+    });
+    expect(chosen()).toEqual([]);
+    expect(item()).toBeDefined();
+    await act(async () => {
+      raise(item(), "pointerdown", at, { pointerType: "touch" });
+      raise(item(), "pointerup", at, { pointerType: "touch" });
+      for (const type of ["mousedown", "mouseup", "click"]) raise(item(), type, at);
+    });
+    expect(chosen()).toHaveLength(1);
+  } finally {
+    view.unmount();
+  }
+});
+
+it("menu event order: a right button held over the opened menu and released chooses nothing", async () => {
+  const actions: { action: string }[] = [];
+  const { view, host } = mountItemScene("vortex", actions);
+  try {
+    const at = await screenPoint(menuOrderFixture.marker);
+    await act(async () => { raise(host, "pointerdown", at, { button: 2 }); raise(host, "contextmenu", at, { button: 2 }); });
+    const item = () => [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) => element.textContent!.includes("Duplicate"))!;
+    await vi.waitFor(() => expect(item()).toBeDefined());
+    await act(async () => { raise(item(), "pointerup", at, { button: 2 }); raise(item(), "click", at); });
+    expect(actions.filter((action) => action.action === "duplicateSelection")).toEqual([]);
+  } finally {
+    view.unmount();
+  }
+});
+
+it("menu event order: the menu key after hovering a connection point opens the selection's menu", async () => {
+  const actions: { action: string }[] = [];
+  const { view, host, request } = mountItemScene("vortex", actions, { interactionJson: JSON.stringify({ activeUtility: "select", hoveredVortexFullId: "vortex:v0" }) });
+  try {
+    await act(async () => { host.dispatchEvent(new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true, cancelable: true })); });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
+    expect(actions.filter((action) => action.action === "openVortexSuggestions")).toEqual([]);
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(request.mock.calls[0]![0].surface!.selection.flatMap((group) => group.ids)).toEqual(["vortex:v0", "vortex:v1"]);
+  } finally {
+    view.unmount();
+  }
+});
+
+/** 🖱️ Ctrl with the primary button on a connection point: on Apple platforms exactly a right click, elsewhere a toggle. */
+it.each(contextPressFixture.panes)("menu event order: ctrl click on a $domain marker on $platform", async (row) => {
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue(row.platform);
+  const actions: { action: string; args?: Record<string, unknown> }[] = [];
+  const law = menuOrderFixture;
+  const { view, host, request } = mountItemScene(row.domain, actions, {
+    meshesJson: "[]",
+    vorticesJson: JSON.stringify([law.marker, law.other].map((position, index) => ({ fullId: `r0:v${index}`, objectId: "r0", vortexKind: "k", interactionId: `${row.domain}:v${index}`, interactionGranularityId: row.domain, position, direction: [0, 0, 1], radius: 0.3 }))),
+  });
+  try {
+    const meshes = [...view.container.querySelectorAll("mesh")].map(elementProps);
+    const marker = meshes.find((props) => props.onPointerDown && props.userData?.world3dMarkerPress === true)!;
+    const part = meshes.find((props) => props.onPointerDown && props.raycast && props.userData?.world3dMarkerPress === undefined)!;
+    const at = await screenPoint(law.marker);
+    const ctrl = (target: EventTarget, type: string) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ctrlKey: true, detail: 1, ...at });
+      Object.defineProperties(event, { pointerType: { value: "mouse" }, pointerId: { value: 11 }, isPrimary: { value: true } });
+      target.dispatchEvent(event);
+    };
+    await act(async () => {
+      let stopped = false;
+      const press = { button: 0, ctrlKey: true, shiftKey: false, metaKey: false, pointerId: 11, ...at, nativeEvent: { button: 0, ctrlKey: true }, stopPropagation: () => void (stopped = true), intersections: [{ object: { userData: { world3dMarkerPress: true } } }, { object: { userData: {} } }] };
+      marker.onPointerDown!(press);
+      if (!stopped) part.onPointerDown!(press);
+      ctrl(host, "pointerdown");
+      if (!row.ctrlModifies) ctrl(host, "contextmenu");
+      (marker as unknown as { onPointerUp: (event: unknown) => void }).onPointerUp(press);
+      ctrl(host, "pointerup");
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 60)); });
+    const picks = actions.filter((action) => action.action === "interactionSelect" || action.action === "clearSelection");
+    if (row.ctrlModifies) {
+      expect(picks.map((action) => [action.args!.targets, action.args!.merge === "replace"])).toEqual([[JSON.stringify([{ granularity: row.domain, id: `${row.domain}:v0` }]), false]]);
+      expect(request).not.toHaveBeenCalled();
+    } else {
+      expect(picks).toEqual([]);
+      expect(request).toHaveBeenCalledTimes(1);
+      expect(request.mock.calls[0]![0].surface!.selection.flatMap((group) => group.ids)).toEqual([`${row.domain}:v0`, `${row.domain}:v1`]);
+    }
+  } finally {
+    view.unmount();
+    platform.mockRestore();
+  }
+});
+
+/** ⌨️ A long press leaves focus in its menu: the compatibility mouse events of the release must not take it, so Escape closes and focus returns. */
+it("menu event order: escape closes the menu a long press opened", async () => {
+  const actions: { action: string }[] = [];
+  const { view, host } = mountItemScene("vortex", actions);
+  try {
+    const at = await screenPoint(menuOrderFixture.marker);
+    host.focus();
+    await act(async () => { raise(host, "pointerdown", at, { pointerType: "touch" }); await new Promise((resolve) => setTimeout(resolve, 700)); });
+    const menu = () => document.body.querySelector<HTMLElement>('[role="menu"]');
+    await vi.waitFor(() => expect(menu()).not.toBeNull());
+    await vi.waitFor(() => expect(menu()!.contains(document.activeElement) || menu() === document.activeElement).toBe(true));
+    await act(async () => {
+      raise(host, "pointerup", at, { pointerType: "touch" });
+      const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0, ...at });
+      if (host.dispatchEvent(down)) host.focus();
+      for (const type of ["mouseup", "click"]) raise(host, type, at);
+    });
+    await act(async () => { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
+    await vi.waitFor(() => expect(menu()).toBeNull());
+    expect(document.activeElement).toBe(host);
+  } finally {
+    view.unmount();
+  }
+});
+
+it("shows focusing once when the app offers it itself", async () => {
+  const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(async () => [{ id: "focus", label: "Focus selection", action: "focusSelection" }]);
+  const view = render(sceneNode(null, { selectionJson: JSON.stringify({ ids: ["vortex:v1"] }) }, undefined, request));
+  try {
+    const host = view.container.querySelector(".semio-world-3d-host")!;
+    await act(async () => { host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 150, clientY: 150 })); });
+    const rows = () => [...document.body.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent!);
+    await vi.waitFor(() => expect(rows().length).toBeGreaterThan(0));
+    expect(rows().filter((text) => text.includes("Focus selection"))).toHaveLength(1);
+    expect(rows().some((text) => text.includes("Fit view"))).toBe(true);
+  } finally {
+    view.unmount();
+  }
 });

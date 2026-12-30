@@ -103,7 +103,7 @@ fn webp_texture_preview_uses_scene_selection_and_available_fallback() {
 }
 
 #[test]
-fn required_basisu_is_visible_in_inspector_without_promoting_optional_fallback() {
+fn only_unsupported_required_extensions_are_noticed_in_the_inspector() {
     use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::{self, GltfSeverity};
 
     let fixture: serde_json::Value = serde_json::from_str(include_str!("basisu-required.json")).unwrap();
@@ -119,4 +119,36 @@ fn required_basisu_is_visible_in_inspector_without_promoting_optional_fallback()
         let selected = scene_assembly::texture_image_data(&snapshot, 0).map(|(index, _, _)| index as u64);
         assert_eq!(selected, case["selectedCore"].as_u64(), "{}", case["name"]);
     }
+}
+
+#[test]
+fn morph_sliders_joints_slot_pickers_and_variants_are_offered_in_both_languages() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("🦴️rig.json")).unwrap();
+    let snapshot = parse_gltf_document(law["document"].to_string().as_bytes()).unwrap();
+    let strings = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_string()).collect::<Vec<_>>();
+    for (locale, key) in [(Locale::En, "En"), (Locale::De, "De")] {
+        let expected = &law["languages"][key];
+        let node = rows(&snapshot, "node-0", locale);
+        let sliders: Vec<(String, f64)> = node.iter().filter_map(|row| match row { Row::Slider { caption, value, action: "gltfSetProperty", .. } => Some((caption.clone(), *value)), _ => None }).collect();
+        assert_eq!(sliders.iter().map(|(caption, _)| caption.clone()).collect::<Vec<_>>(), strings(&expected["morph"]));
+        assert_eq!(serde_json::json!(sliders.iter().map(|(_, value)| *value).collect::<Vec<_>>()), serde_json::json!(law["weights"].as_array().unwrap().iter().map(|value| value.as_f64().unwrap()).collect::<Vec<_>>()));
+        let joints: Vec<(String, String)> = node.iter().filter_map(|row| match row { Row::Button { caption, action: "interactionSelect", args, .. } => Some((caption.clone(), args[1].1.clone())), _ => None }).collect();
+        assert_eq!(joints.iter().map(|(caption, _)| caption.clone()).collect::<Vec<_>>(), strings(&expected["skin"]));
+        for ((_, targets), target) in joints.iter().zip(strings(&law["targets"])) {
+            assert_eq!(serde_json::from_str::<serde_json::Value>(targets).unwrap(), serde_json::json!([{"granularity": "entity", "id": target}]));
+        }
+        assert!(node.iter().any(|row| matches!(row, Row::Button { caption, .. } if caption == expected["variant"].as_str().unwrap())));
+        let material = rows(&snapshot, "material-0", locale);
+        assert!(material.iter().any(|row| matches!(row, Row::Select { key, caption, value, options, action: "gltfSetTexture", .. }
+            if key == "slot.clearcoat" && caption == expected["slot"].as_str().unwrap() && value == "none" && options == &[("none".to_string(), expected["none"].as_str().unwrap().to_string()), ("0".to_string(), "Freckles".to_string())])));
+        assert_eq!(material.iter().filter(|row| matches!(row, Row::Select { action: "gltfSetTexture", .. })).count(), TEXTURE_SLOTS.len());
+    }
+}
+
+#[test]
+fn a_picker_past_the_select_capacity_keeps_the_current_entry_and_takes_a_number() {
+    let rows = picker(Locale::En, "k".into(), "c".into(), Some(90), 100, |at| at.to_string(), "None", "gltfSetTexture", Vec::new());
+    let [Row::Select { value, options, .. }, Row::Input { .. }] = rows.as_slice() else { panic!("expected a select and a number") };
+    assert_eq!((value.as_str(), options.len()), ("90", 32));
+    assert!(options.iter().any(|(option, _)| option == "90"));
 }

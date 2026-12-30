@@ -149,3 +149,29 @@ One root, `✏️s/🧑‍💻dev/📖️stories/🎭️shell/🧪️.story.tsx`
 With both redirected (`~/.local/share/semio/ui-closure-stage`): part 0 5467 files, the 81 roots 7018 instead of 10417, the shell story 4211. No split by closure and no larger booking would then be needed; the memory figure is still to be measured (`ui/measure.sh`).
 
 Also: `b7-2-source-stage` has 6 outdated bases of its own (the 25 counted earlier are mostly covered by stages below it).
+
+## Result of the sample over all areas (runs of 27 December 07:57 to 10:16, evaluated 28 December 20:20)
+
+520 files in ten runs, both compilers over the same files and all they import. Compared by file and line.
+
+| Area | 5.9.3: errors, peak, seconds | 7.0.2: errors, peak, seconds |
+| --- | --- | --- |
+| library code (l / w) | 80 / 70, 7,443 / 6,447 MB, 110 / 115 s | 82 / 72, 2,539 / 2,059 MB, 25 / 34 s |
+| library tests (l / w) | 73 / 70, 6,687 / 6,658 MB, 148 / 112 s | 75 / 75, 2,148 / 2,034 MB, 34 / 41 s |
+| library tests with fixtures (l / w) | 77 / 76, 7,969 / 6,572 MB, 145 / 110 s | 79 / 78, 2,497 / 2,253 MB, 32 / 17 s |
+| rest of the framework | 89, 10,045 MB, 160 s | 92, 3,251 MB, 35 s |
+| plugins | 105, 9,830 MB, 193 s | 107, 2,930 MB, 38 s |
+| hub and sites | 141, 8,081 MB, 138 s | 143, 2,591 MB, 33 s |
+| UI (`.tsx`) | 376, 13,054 MB, 266 s | 381, 4,088 MB, 59 s |
+
+- **Only 5.9.3 reports: 3 lines,** all "Cannot find module" for a file that exists now (`browser-host` 34, `flight.tsx` 10, `emitter/contract` 66). Inferred: the file arrived between the two runs. No real error of the sample is missed by 7.0.2.
+- **Only 7.0.2 reports: 10 lines.** Three are the same kind of arrival (`bootstrap` 130, 131, 136). Two are `green-heal/🔌️real` 38 and 39, repaired in the switch stage. Five are repaired by `strict-types-stage` (cad `action-execution` 524, `line-visibility` 407, `host-io` 521, `AgentBridge` twice).
+- Above 3 GB with 7.0.2: UI (4,088 MB) and the rest of the framework (3,251 MB) in ONE run. The switch checks at most 96 files per part; for UI `ui-closure-stage` removes about half of the loaded files (not measured).
+- Peak is the physical footprint of `time -l`; one run each.
+
+## State, 28 December 20:20
+
+Rebased onto live (four files, one of them generated anew from the merged catalogue; live's compact catalogue lacked the flag `--compiler-placement`). `after` is empty, since `b7-2-source` is live. Land `strict-types-stage` before it. Tests: not run yet on this base.
+- 29 December, 03:48: the proof over the three differing files is NOT there yet. The run ended with "VALID", but 5.9.3 had listed no file at all (0 files, 77 s, 2,378 MB): it broke off, and the script had dropped its exit code. The script refuses such a run now; queued again.
+- 29 December, 05:44 to 05:49: the proof over the three files is there. Both compilers ended by themselves, 6,823 files read, none changed meanwhile: NO error in the three files in either version, and no line that only 5.9.3 reports. Both report the import made to miss. Still open: 7.0.2 reports 120 errors against 35, among them `bun:ffi` and `bun:jsc` "cannot find module", which 5.9.3 resolves; that must be explained before the switch.
+- 29 December, 07:25: `repo stage test` of the 18 files ran at last (1,823 s, on the hub): 10 green, 8 red (typecheck, frozen snapshot, need-and-wait, need-placement, lease, tool registry, tool resolve, edit-health). The bases of the stage have moved since; rebase first, then judge the reds against live. Not handed over.

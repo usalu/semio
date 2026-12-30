@@ -10,6 +10,8 @@ import { createMemoryStoragePort } from "@semio-tech/framework";
 import { afterEach, expect, it, vi } from "vitest";
 import { autosaveReleaseV1, commitFocusedFieldV1, documentNameV1, documentTitleV1, freeDocumentNameV1, lastDocumentKeyV1, lastDocumentStoresV1, LOCAL_DOCUMENT_COMMANDS_V1, localDocumentRowsV1, recallLastDocumentV1, ReleasedDocumentsV1, rememberLastDocumentV1 } from "../../🟦️.ts";
 import { CurrentDocumentNameV1, LocalDocumentsDialogV1, useDocumentTitleV1 } from "../../🟦️.tsx";
+import { createShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react";
+import { ShellSiteNavigation } from "../../../../🧭️SiteNavigation/🟦️.tsx";
 import schema from "../../🧬️schema/🔣️.json";
 import fixture from "../../🧫️fixtures/🔣️.json";
 
@@ -185,4 +187,20 @@ it("names the open document in the page title, also where the app states no titl
   expect(document.title).toBe(documentTitleV1("House", "App"));
   view.rerender(<Title owns={false} base="Other" name="School" />);
   expect(document.title).toBe(documentTitleV1("House", "App"));
+});
+
+it("keeps the document's name in the page title when the site changes language", async () => {
+  const texts = (en: string, de: string) => ({ en, de });
+  const navigation = { title: texts("Blocks", "Bausteine"), label: texts("Editors", "Editoren"), home: { href: "/", name: texts("Start", "Start") }, recovery: { title: texts("Stopped", "Angehalten"), message: texts("Reload", "Neu laden"), reload: texts("Reload", "Neu laden"), back: texts("Back", "Zurück") }, editors: [{ current: true, href: "/", name: texts("Block", "Baustein"), purpose: texts("Parts", "Teile") }] };
+  const i18n = createShellI18nInstance("en");
+  const Page = ({ name }: { readonly name: string | null }) => {
+    useDocumentTitleV1(true, "Studio", name);
+    return <UiI18nProvider instance={i18n}><ShellSiteNavigation navigation={navigation} /></UiI18nProvider>;
+  };
+  const view = render(<Page name="Halle" />);
+  await React.act(async () => { await i18n.changeLanguage("de"); });
+  expect([document.documentElement.lang, document.title]).toEqual(["de", "Halle — Studio"]);
+  view.rerender(<Page name={null} />);
+  await React.act(async () => { await i18n.changeLanguage("en"); });
+  expect(document.title).toBe("Blocks");
 });

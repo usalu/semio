@@ -1,0 +1,15 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -1133,7 +1133,11 @@
+         if matches!(seen.state, protocol::DocumentArchiveLoadState::Ready)
+             && self.ingest.document_archive_loads.get(operation).is_some_and(|load| !load.is_merge())
+         {
+-            semio_plugin_retained_command_operation::typed_operation::with_turn_identity(cx, async |identity| self.render_ctx().initialize_document_interaction(identity, true).await).await.map_err(|error| error.into_fault())??;
++            let initialized = semio_plugin_retained_command_operation::typed_operation::with_turn_identity(cx, async |identity| self.render_ctx().initialize_document_interaction(identity, true).await).await;
++            if let Err(fault) = initialized.map_err(|error| error.into_fault()).and_then(|opened| opened) {
++                self.ingest.acknowledge_document_archive_load(operation)?;
++                return Err(fault);
++            }
+         }
+         Ok(seen)
+     }

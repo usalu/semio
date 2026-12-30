@@ -1,0 +1,37 @@
+{
+ "description": "What a clean-up has to free when it was called for bytes that are about to arrive: the bytes held, the bytes arriving and the mark of the cap decide, and a pass aims at the low mark. The first three cases are the figures of the cache host on 29 December 2026 (two calls answered idle, one was cut short).",
+ "highWatermark": 0.9,
+ "lowWatermark": 0.75,
+ "cases": [
+  {"name": "04:42, 0.29 GB arriving puts 48.78 GB over the mark of 49.04 GB", "heldBytes": 48782502454, "arrivingBytes": 291637840, "capBytes": 54492397568, "collectBytes": 8204842118},
+  {"name": "04:44, 0.06 GB arriving puts 50.20 GB over the mark of 50.25 GB", "heldBytes": 50195364875, "arrivingBytes": 55875976, "capBytes": 55834574848, "collectBytes": 8375309715},
+  {"name": "04:57, 0.61 GB arriving puts 49.74 GB over the mark of 49.77 GB", "heldBytes": 49740031186, "arrivingBytes": 613615176, "capBytes": 55297703936, "collectBytes": 8880368410},
+  {"name": "04:42 without what arrives stays below the mark", "heldBytes": 48782502454, "arrivingBytes": 0, "capBytes": 54492397568, "collectBytes": 0},
+  {"name": "nothing arrives above the mark", "heldBytes": 50000000000, "arrivingBytes": 0, "capBytes": 54492397568, "collectBytes": 9130701824},
+  {"name": "what arrives still fits below the mark", "heldBytes": 48000000000, "arrivingBytes": 1000000000, "capBytes": 54492397568, "collectBytes": 0},
+  {"name": "a running pass goes on to the low mark with what arrives", "heldBytes": 41000000000, "arrivingBytes": 1000000000, "capBytes": 54492397568, "running": true, "collectBytes": 1130701824},
+  {"name": "what cannot go stays the aim, and what arrives comes on top of it", "heldBytes": 49000000000, "arrivingBytes": 500000000, "capBytes": 54492397568, "floorBytes": 45000000000, "collectBytes": 4000000000}
+ ],
+ "store": {
+  "capBytes": 54400,
+  "objectBytes": 512,
+  "cases": [
+   {"name": "what arrives puts the store over its mark", "objects": 95, "arrivingBytes": 512, "evicted": 17},
+   {"name": "what arrives fits below the mark", "objects": 95, "arrivingBytes": 200, "evicted": 0},
+   {"name": "nothing arrives below the mark", "objects": 95, "arrivingBytes": 0, "evicted": 0},
+   {"name": "nothing arrives above the mark", "objects": 96, "arrivingBytes": 0, "evicted": 17}
+  ]
+ },
+ "partition": {
+  "totalBytes": 100000,
+  "usedBytes": 89600,
+  "highUsedFraction": 0.9,
+  "lowUsedFraction": 0.8,
+  "objects": 95,
+  "objectBytes": 512,
+  "cases": [
+   {"name": "what arrives puts the partition over its mark", "arrivingBytes": 1000, "evicted": 21},
+   {"name": "nothing arrives below the partition mark", "arrivingBytes": 0, "evicted": 0}
+  ]
+ }
+}

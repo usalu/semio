@@ -1,4 +1,4 @@
-//! 🔀️ A block kind's geometry in and out of files: the first representation with a mesh is what a mesh file shows, a glTF or GLB
+//! 🔀️ A block kind's geometry in and out of files: a mesh file holds the representations the editor shows, a glTF or GLB
 //! file becomes one more representation whose url carries the mesh, and the 3d and 5d editors share the download, the file picker,
 //! the format choice and the notices. The 2d editor shares the file plumbing.
 
@@ -20,6 +20,14 @@ pub const IMPORT_FILE_BYTES: usize = 4 * 1024 * 1024;
 pub const IMPORT_PAYLOAD_BYTES: usize = IMPORT_FILE_BYTES.div_ceil(3) * 4 + 256;
 /// 🎒️ Raw wire bytes of one import command: the payload, its name and the envelope.
 pub const IMPORT_RAW_BYTES: usize = IMPORT_PAYLOAD_BYTES + 4096;
+/// 🧊️ What the mesh picker and a mesh drop take.
+pub const MESH_EXTENSIONS: [&str; 5] = [".glb", ".gltf", ".obj", ".stl", ".ply"];
+/// 🗃️ What the block file picker and a block file drop take.
+pub const DOCUMENT_EXTENSIONS: [&str; 3] = [".json", ".zip", ".txt"];
+/// 🐘️ The largest mesh file a mesh import takes, and the largest GLB it keeps beside the document.
+pub const MESH_FILE_BYTES: usize = 64 * 1024 * 1024;
+/// 🪶️ The largest mesh file and GLB that travel inside the document as a `data:` URL.
+pub const MESH_INLINE_BYTES: usize = 512 * 1024;
 /// 📤️ The largest file one export streams.
 pub const EXPORT_BYTES: usize = ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES;
 
@@ -38,14 +46,23 @@ pub fn exported_representation(representations: &[BlockRepresentation]) -> Optio
     representations.iter().find(|representation| representation.mesh_url.as_deref().is_some_and(|url| !url.is_empty())).or_else(|| representations.first())
 }
 
-/// 📤️ The exported representation as one mesh or picture file, one node at the origin.
+/// 📤️ The exported representation as one mesh or picture file, one node at the origin. A representation without readable
+/// geometry is refused: a file never holds a stand-in.
 pub fn export_representation(representations: &[BlockRepresentation], format: AssemblyFormat) -> Result<Exported, String> {
     let representation = exported_representation(representations).ok_or("the block has no representation")?;
     let bytes = representation.mesh_url.as_deref().and_then(mesh_bytes);
     let name = if representation.name.is_empty() { &representation.id } else { &representation.name };
     let piece = Piece { name: name.clone(), geometry: bytes.as_deref(), translation: [0.0; 3], rotation: [0.0, 0.0, 0.0, 1.0], scale: [1.0; 3] };
-    export_assembly(&[piece], format)
+    let exported = export_assembly(&[piece], format)?;
+    if !mesh_export::unreadable(&exported.losses).is_empty() {
+        return Err(format!("no readable geometry for representation {name}"));
+    }
+    Ok(exported)
 }
+
+/// 📤️ What the editor's mesh export holds, and why it refuses.
+#[path = "📤️mesh-export/🦀️.rs"]
+pub mod mesh_export;
 
 /// 📏️ The longest mesh url one representation edit may carry: the store admits one edit of at most 1 MiB.
 pub const PART_URL_BYTES: usize = 1_000_000;
@@ -77,21 +94,20 @@ fn representation_with_url(file_name: &str, mesh_url: String, existing: &[&str])
 pub mod mesh_reference;
 
 /// 📣️ One notice naming everything a mesh or picture file does not hold: losses, further representations and templates.
-pub fn mesh_notice(losses: &[Loss], representations: usize, templates: usize, kind: Templates, language: Language) -> Option<String> {
+pub fn mesh_notice(losses: &[Loss], others: usize, templates: usize, kind: Templates, language: Language) -> Option<String> {
     let mut lines: Vec<String> = losses.iter().map(|loss| loss.message(language)).collect();
-    let others = representations.saturating_sub(1);
     if others > 0 {
         lines.push(match language {
-            Language::En => format!("Only the first representation with a mesh was exported; {others} other representation(s) were not"),
-            Language::De => format!("Nur die erste Darstellung mit Netz wurde exportiert; {others} weitere Darstellung(en) fehlen"),
+            Language::En => format!("{others} other representation(s) were not exported."),
+            Language::De => format!("{others} weitere Darstellung(en) wurden nicht exportiert."),
         });
     }
     if templates > 0 {
         lines.push(match (language, kind) {
-            (Language::En, Templates::Vortices) => format!("{templates} vortex template(s) are not geometry and were not exported"),
-            (Language::De, Templates::Vortices) => format!("{templates} Wirbelvorlage(n) sind keine Geometrie und wurden nicht exportiert"),
-            (Language::En, Templates::Grips) => format!("{templates} grip template(s) are not geometry and were not exported"),
-            (Language::De, Templates::Grips) => format!("{templates} Griffvorlage(n) sind keine Geometrie und wurden nicht exportiert"),
+            (Language::En, Templates::Vortices) => format!("{templates} vortex template(s) are not geometry and were not exported."),
+            (Language::De, Templates::Vortices) => format!("{templates} Wirbelvorlage(n) sind keine Geometrie und wurden nicht exportiert."),
+            (Language::En, Templates::Grips) => format!("{templates} grip template(s) are not geometry and were not exported."),
+            (Language::De, Templates::Grips) => format!("{templates} Griffvorlage(n) sind keine Geometrie und wurden nicht exportiert."),
         });
     }
     (!lines.is_empty()).then(|| lines.join("\n"))
@@ -135,6 +151,7 @@ pub fn media_type(format: &str) -> &'static str {
         "pdf" => "application/pdf",
         "dxf" => "image/vnd.dxf",
         "dwg" => "image/vnd.dwg",
+        mesh_export::MESH_PARTS_FORMAT => mesh_export::MESH_PARTS_MEDIA_TYPE,
         other => AssemblyFormat::from_extension(other).map_or("application/octet-stream", AssemblyFormat::media_type),
     }
 }
@@ -165,6 +182,11 @@ pub fn publication(filename: String, format: &str, bytes: &[u8], notice: Option<
     download(filename, media_type, bytes, notice).map(Publication::Segmented)
 }
 
+/// 🟰️ The answer to an imported file that equals the open document: the shell says so, nothing changes.
+pub fn identical_import_effect() -> Effect {
+    Effect::PublishEvent { topic: "shell.import.identical".to_string(), payload: Vec::new() }
+}
+
 /// 🗂️ The file picker that re-dispatches `importSnapshot` with the picked bytes as a `data:` URL.
 pub fn open_effect(request: u64, extensions: &[&str]) -> Effect {
     Effect::RequestFileOpen {
@@ -178,6 +200,19 @@ pub fn open_effect(request: u64, extensions: &[&str]) -> Effect {
     }
 }
 
+/// 🧊️ The mesh picker that answers with `importMesh`: the host converts to GLB and keeps a large one beside the document.
+pub fn mesh_open_effect(request: u64) -> Effect {
+    Effect::RequestFileOpen {
+        max_file_bytes: Some(MESH_FILE_BYTES as u32),
+        req: semio_plugin::RequestId(request),
+        accept: MESH_EXTENSIONS.join(","),
+        read_as: Some("dataUrl".into()),
+        import_action: "importMesh".into(),
+        multiple: false,
+        args: None,
+    }
+}
+
 /// 🚫️ Why one import was refused.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
@@ -185,6 +220,11 @@ pub enum Refusal {
     PartTooLarge,
     InvalidCatalogReference,
     Unreadable,
+    MeshUnsupported,
+    MeshDamaged,
+    MeshNeedsFile,
+    MeshEmpty,
+    MeshTooLarge,
 }
 
 impl Refusal {
@@ -192,12 +232,22 @@ impl Refusal {
         match (language, self) {
             (Language::En, Self::TooLarge) => "The file is too large to import (4 MiB at most).",
             (Language::De, Self::TooLarge) => "Die Datei ist zu groß zum Importieren (höchstens 4 MiB).",
-            (Language::En, Self::PartTooLarge) => "The mesh is too large for one representation (about 700 kB as GLB at most).",
-            (Language::De, Self::PartTooLarge) => "Das Netz ist zu groß für eine Darstellung (als GLB höchstens etwa 700 kB).",
+            (Language::En, Self::PartTooLarge) => "The mesh is too large for one representation (about 750 kB as GLB at most).",
+            (Language::De, Self::PartTooLarge) => "Das Netz ist zu groß für eine Darstellung (als GLB höchstens etwa 750 kB).",
             (Language::En, Self::InvalidCatalogReference) => "Use a Block 3D file whose catalog reference matches its vortex kinds.",
             (Language::De, Self::InvalidCatalogReference) => "Verwende eine 3D-Block-Datei, deren Katalogreferenz zu ihren Wirbelarten passt.",
             (Language::En, Self::Unreadable) => "The file could not be read; the document is unchanged.",
             (Language::De, Self::Unreadable) => "Die Datei konnte nicht gelesen werden; das Dokument ist unverändert.",
+            (Language::En, Self::MeshUnsupported) => "This is not a mesh the editor reads. Use GLB, glTF, OBJ, STL or PLY.",
+            (Language::De, Self::MeshUnsupported) => "Dieses Netz kann der Editor nicht lesen. Verwende GLB, glTF, OBJ, STL oder PLY.",
+            (Language::En, Self::MeshDamaged) => "The mesh file is damaged or incomplete; the document is unchanged.",
+            (Language::De, Self::MeshDamaged) => "Die Netzdatei ist beschädigt oder unvollständig; das Dokument ist unverändert.",
+            (Language::En, Self::MeshNeedsFile) => "The mesh needs further files. Export it as one .glb, or as a .gltf with embedded data.",
+            (Language::De, Self::MeshNeedsFile) => "Das Netz benötigt weitere Dateien. Exportiere es als einzelne .glb oder als .gltf mit eingebetteten Daten.",
+            (Language::En, Self::MeshEmpty) => "The file contains no surfaces or lines.",
+            (Language::De, Self::MeshEmpty) => "Die Datei enthält weder Flächen noch Linien.",
+            (Language::En, Self::MeshTooLarge) => "The mesh is larger than 64 MiB. Reduce its triangles and import it again.",
+            (Language::De, Self::MeshTooLarge) => "Das Netz ist größer als 64 MiB. Verringere die Dreiecke und importiere es erneut.",
         }
     }
 }
@@ -255,12 +305,12 @@ fn representation_format_arg(extra: Option<(&str, &str, &str)>) -> semio_plugin:
         option("json", "JSON — the whole block", "JSON – der gesamte Block"),
         option("zip", "ZIP — the whole block as an archive", "ZIP – der gesamte Block als Archiv"),
         option("txt", "Text — the whole block", "Text – der gesamte Block"),
-        option("glb", "GLB — first representation as a 3D model", "GLB – erste Darstellung als 3D-Modell"),
-        option("gltf", "glTF — first representation as a 3D model", "glTF – erste Darstellung als 3D-Modell"),
-        option("obj", "OBJ — surfaces of the first representation, no materials", "OBJ – Flächen der ersten Darstellung, ohne Materialien"),
-        option("stl", "STL — surfaces of the first representation, no materials", "STL – Flächen der ersten Darstellung, ohne Materialien"),
-        option("ply", "PLY — surfaces of the first representation, no materials", "PLY – Flächen der ersten Darstellung, ohne Materialien"),
-        option("png", "PNG — a picture of the first representation", "PNG – ein Bild der ersten Darstellung"),
+        option("glb", "GLB — the shown representations as a 3D model", "GLB – die angezeigten Darstellungen als 3D-Modell"),
+        option("gltf", "glTF — the shown representations as a 3D model", "glTF – die angezeigten Darstellungen als 3D-Modell"),
+        option("obj", "OBJ — surfaces of the shown representations, no materials", "OBJ – Flächen der angezeigten Darstellungen, ohne Materialien"),
+        option("stl", "STL — surfaces of the shown representations, no materials", "STL – Flächen der angezeigten Darstellungen, ohne Materialien"),
+        option("ply", "PLY — surfaces of the shown representations, no materials", "PLY – Flächen der angezeigten Darstellungen, ohne Materialien"),
+        option("png", "PNG — a picture of the shown representations", "PNG – ein Bild der angezeigten Darstellungen"),
     ];
     if let Some((value, en, de)) = extra { formats.push(option(value, en, de)); }
     semio_plugin::ActionArgDef::select("format", label("Format", "Format"), formats).default_value(&"json")

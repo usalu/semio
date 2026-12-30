@@ -1,0 +1,5 @@
+# Find discovery native probe
+
+The probe in `find-discovery-probe.rs` compiles the live `🔎️find/discovery.rs` with native rustc against local stand-ins matching the used retained-effect, read-capture, identity and snapshot interfaces. It completed successfully and confirmed the live module's types and borrowing against those modeled interfaces. The stand-ins do not prove compatibility with the actual Store or effect admission implementation.
+
+The probe exercised zero-byte target, a single 150-byte allocation, refusal to initialize when only eight copy bytes are granted, four-byte initialization segments with a twelve-byte copy grant, zero-initialization, refusal to grow an established allocation, source-binding mismatch on close, insufficient-release-grant pending, cancellation of an unused capture, authenticated discovery result, and close ordering of worksheet path, workbook path, read transfer, then read retirement. The modeled identity supplied requests for both buffers and completed in 11 discovery turns. No app source was edited for this probe.

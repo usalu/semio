@@ -1,0 +1,11 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "CompactionHold",
+ "description": "EN: the deliberate hold of the store compaction. Only a readable document of version 1 with `held: false` releases it; a missing, unreadable or malformed one holds. DE: das bewusste Anhalten der Verdichtung des Speichers. Nur ein lesbares Dokument der Version 1 mit `held: false` gibt sie frei; ein fehlendes, unlesbares oder fehlerhaftes hält sie an.",
+ "$ref": "#/definitions/Hold",
+ "definitions": {
+  "Text": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}},
+  "Hold": {"type": "object", "additionalProperties": false, "required": ["version", "held", "since", "reason"], "properties": {"$schema": {"type": "string"}, "version": {"const": 1}, "held": {"type": "boolean"}, "since": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}, "reason": {"$ref": "#/definitions/Text"}}},
+  "Vectors": {"type": "object", "additionalProperties": false, "required": ["cases"], "properties": {"cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "text", "held", "stated"], "properties": {"id": {"type": "string"}, "text": {"type": ["string", "null"]}, "held": {"type": "boolean"}, "stated": {"type": "boolean"}}}}}}
+ }
+}

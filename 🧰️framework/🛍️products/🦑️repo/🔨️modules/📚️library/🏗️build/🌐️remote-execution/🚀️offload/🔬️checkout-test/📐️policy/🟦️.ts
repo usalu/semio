@@ -37,7 +37,7 @@ export type CheckoutTestOverlayV1=Readonly<{entries:readonly CheckoutTestOverlay
 export const checkoutTestOverlayInputV1=(after:string):string=>`checkout-test/overlay/${after}`;
 
 /** 📬️ What the worker returns on its standard output: the origin that ran the file, the cut it held, and the structured result of `repo test-file --json`. */
-export type CheckoutTestResultV1=Readonly<{version:1;origin:string;cut:CheckoutTestCutV1;result:unknown}>;
+export type CheckoutTestResultV1=Readonly<{version:1;origin:string;cut:CheckoutTestCutV1;text?:string;result:unknown}>;
 
 /** 🚨️ Why a worker could give no verdict: the test run wrote no verdict file (it died, was killed or crashed first) or wrote one that is not JSON. */
 export type CheckoutTestFaultReasonV1="no-verdict"|"invalid-verdict";

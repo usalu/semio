@@ -1,0 +1,38 @@
+/** 🧾️ Imports a model and lists what the browser holds of it. Usage: bun references-probe.mjs <origin> <model file> */
+import { join } from "node:path";
+import { stat } from "node:fs/promises";
+import { loadPlaywrightV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
+import { findWorkspaceRoot } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { browserLaunchOptionsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+const [origin, model] = process.argv.slice(2), mod = process.platform === "darwin" ? "Meta" : "Control";
+const { chromium } = await loadPlaywrightV1(findWorkspaceRoot());
+const browser = await chromium.launch({ ...browserLaunchOptionsV1(), args: ["--use-angle=metal", "--ignore-gpu-blocklist"], channel: "chromium" });
+const fresh = async file => {
+  const page = await (await browser.newContext({ locale: "en-US", viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage();
+  await page.addInitScript(() => { delete window.showSaveFilePicker; delete window.showOpenFilePicker; });
+  page.on("console", message => { if (["warning", "error"].includes(message.type())) console.log("  ", message.text().slice(0, 260)); });
+  page.on("filechooser", chooser => chooser.setFiles(file));
+  await page.goto(origin);
+  await page.locator(".semio-icon-render-host img").first().waitFor({ timeout: 60_000 });
+  await page.waitForTimeout(3_000);
+  return page;
+};
+const menu = async (page, entry) => { await page.getByText("File", { exact: true }).first().click(); await page.getByText(entry, { exact: true }).first().click(); };
+const picture = page => page.locator(".semio-icon-render-host img").first().getAttribute("src");
+const first = await fresh(model);
+await first.keyboard.press(`${mod}+i`);
+await first.waitForTimeout(6_000);
+const rows = await first.evaluate(async () => {
+  const out = [];
+  for (const { name } of await indexedDB.databases()) {
+    const db = await new Promise((ok, no) => { const open = indexedDB.open(name); open.onsuccess = () => ok(open.result); open.onerror = () => no(open.error); });
+    for (const store of db.objectStoreNames) {
+      const [keys, values] = await new Promise(ok => { const t = db.transaction(store).objectStore(store); const keys = t.getAllKeys(), values = t.getAll(); values.onsuccess = () => ok([keys.result, values.result]); });
+      keys.forEach((key, i) => { const v = values[i]; out.push(`${name} ${store} ${JSON.stringify(key).slice(0, 90)} ${JSON.stringify(v, (k, x) => x instanceof Uint8Array || x instanceof ArrayBuffer ? `<${x.byteLength} bytes>` : x).slice(0, 220)}`); });
+    }
+    db.close();
+  }
+  return out;
+});
+console.log(rows.join("\n"));
+await browser.close();

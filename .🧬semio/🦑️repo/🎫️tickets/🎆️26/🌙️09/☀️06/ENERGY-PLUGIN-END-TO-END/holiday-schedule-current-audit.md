@@ -1,0 +1,9 @@
+# Holiday schedule current audit
+
+Scenario 93b authors a daily schedule and selects, clears, undoes and redoes the annual holiday reference; it does not set holiday dates or run a simulation. The current annual lookup and incremental kernel lookup both compare the full (year, month, day) tuple and use the holiday daily profile before annual rules when the reference is present. The schedule unit file covers Sunday-first weekly date mapping, not holiday dates. Existing mutation fixture and catalogue regression cover the reference path as described in holiday-selector-trace.md; they do not prove the rebuilt browser flow.
+
+The epJSON compact importer has a separate concrete limitation: it creates annual schedules with no holiday reference and no dates, and explicitly treats special-day profiles as approximations. Its diagnostic can miss a loss when a holiday profile equals one weekday but differs from others: it suppresses the warning if any already-seen weekday matches the profile. This is not a complete implementation of special-day import. No product change was made during this audit. Browser verification still needs scenario 93b against a rebuilt component, including selection, undo, redo and clear; annual use needs a dated holiday run and import requires an explicit special-day acceptance test.
+
+## Diagnostic correction
+
+Compact import now reports each unsupported selector as not kept even when its values match an already-seen weekday. The neutral holiday-notice fixture covers a match on Monday but difference on Tuesday and a second season that differs despite an earlier match. A native parser regression consumes it; native compilation and execution were not run. The independent Ajv/string-profile oracle passed in repo run 20261228T031516247Z-80532-x5tky0 (one test, five assertions). It validates the case, not the Rust parser. This does not add special-day import or verify the browser scenario.

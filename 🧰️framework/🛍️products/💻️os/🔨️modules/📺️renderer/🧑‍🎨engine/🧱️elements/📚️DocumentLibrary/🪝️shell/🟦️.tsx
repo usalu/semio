@@ -1,4 +1,5 @@
 import { createDocumentPictureTrackerV1 } from "../🖼️thumbnail/🌐️browser/🟦️.ts";
+import { useBeforeUnloadGuardV1 } from "../../🏛️ShellHost/🚪️close-guard/🟦️.tsx";
 import { documentActivityForRootV1 } from "../🧭️session/🪟️activity/🟦️.ts";
 import { useEditorCoverV1 } from "../../🚦️input-order/🪟️cover/🟦️.ts";
 import { SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
@@ -17,9 +18,14 @@ import { browserBlobHolderV1, BROWSER_DOCUMENT_FILE_V1, browserLibraryV1, docume
 import { browserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { DocumentLibraryV1, documentLibraryFilesV1, documentLibraryTextV1, type DocumentLibraryCommandV1 } from "../🟦️.tsx";
 import { createBrowserTabV1, type BrowserTabV1 } from "../../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
-import { browserReferenceBookV1, chooseStartupDocumentV1, keepUnmergedV1, storeRecoveredV1, watchStartV1, drawingFailedToLoadV1, START_WATCH_V1, takeOpeningFaultV1, freshHistoryV1, settleForHandoverV1, BROWSER_LAST_DOCUMENT_KEY_V1, type BrowserDocumentRoleV1 } from "../🧭️session/🟦️.ts";
+import { leaveDocumentV1, replaceUnattachedV1, storeShownAgainV1, switchShownV1, settlePreviousDocumentV1 } from "../🧳️previous/🟦️.ts";
+import { documentChangeCountV1 } from "../../🏛️ShellHost/🗃️browser-documents/🟦️.ts";
+import { readEmbeddedSiteV1, siteDocumentExampleV1 } from "../../../../../🧑‍💻dev/🌐️site/🟦️.ts";
+import { storeHeldDocumentV1, storeImportedDocumentV1 } from "../📥️imported/🟦️.ts";
+import { browserReferenceBookV1, chooseStartupDocumentV1, keepUnmergedV1, storeRecoveredV1, watchStartV1, openingAfterStallV1, openingOverV1, followNewerV1, visibleWaitV1, drawingFailedToLoadV1, START_WATCH_V1, takeOpeningFaultV1, freshHistoryV1, settleForHandoverV1, BROWSER_LAST_DOCUMENT_KEY_V1, type BrowserDocumentRoleV1 } from "../🧭️session/🟦️.ts";
+import { pluginUiRefusedV1 } from "../../🔌️PluginRuntime/🧺️handle-ui-intake/rejection.ts";
 import { browserLibraryBlobsV1, createBrowserDocumentV1, createCreatedDocumentsV1, openBrowserDocumentV1, type BrowserDocumentProgramV1 } from "../🚪️opening/🟦️.ts";
-import { BrowserSaveStateV1 } from "../💾️save-state/🟦️.tsx";
+import { BrowserSaveStateV1, browserSaveTruthV1, leaveAsksV1, saveStateNameV1 } from "../💾️save-state/🟦️.tsx";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { BusySignV1 } from "../../🏛️ShellHost/⏳️busy-sign/🟦️.tsx";
 import { startingCoverV1 } from "../🚪️starting-cover/🟦️.ts";
@@ -28,10 +34,11 @@ import { StorageLimitNoticeV1 } from "../🧱️storage-limit/🟦️.tsx";
 import { StuckProgramCoverV1 } from "../🪤️stuck-program/🟦️.tsx";
 import { calmBeforeCameraV1, choiceAfterOpeningV1 } from "../../🏛️ShellHost/🔀️document-switch/🟦️.ts";
 import { DocumentSwitchCoverV1 } from "../../🏛️ShellHost/🔀️document-switch/🟦️.tsx";
-import { archiveDeclaresByteFilesV1, readArchiveByteReferencesV1 } from "../../🏛️ShellHost/📤️document-transfer-tabs/📦️archive-byte-references/🟦️.ts";
+import { keptWindowConfigsV1 } from "../../💾️kept-view/🪟️window-configs/🟦️.ts";
+import { archiveByteFileLinesV1, archiveDeclaresByteFilesV1, byteReferenceLinesV1, readArchiveByteReferencesV1 } from "../../🏛️ShellHost/📤️document-transfer-tabs/📦️archive-byte-references/🟦️.ts";
 import { archiveByteFileStoreV1 } from "../../🏛️ShellHost/📤️document-transfer-tabs/🫧️byte-files/🟦️.ts";
 import { keepBrowserImagesV1, type BrowserArchiveBlobSourceV1 } from "../../../../../🏪️store/🌐️browser-store/🫧️images/🟦️.ts";
-import { storedReferenceLine } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { abandonProgramContentV1, reclaimProgramContentV1 } from "../../🏛️ShellHost/🚪️program-retirement/🟦️.ts";
 
 /** 🚩️ Whether this build keeps documents in the browser. */
 export const shellBrowserDocumentsV1 = (flag: string | undefined, dataDirectory?: string): boolean => flag === "1" && (dataDirectory === undefined || dataDirectory === "/@browser" || dataDirectory.startsWith("/@browser/"));
@@ -59,14 +66,16 @@ export type ShellDocumentHostV1 = Readonly<{
   publish(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, name: string, task: ShellDocumentTaskV1): Promise<boolean>;
   instance?(): number | null;
   /** ⏳️ Waits until every input already given to the shown program has run. */
-  quiesce?(): Promise<void>;
+  quiesce?(): Promise<boolean | void>;
   /** ⏳️ Whether the shown document is still being read back. */
   opening?(): boolean;
   /** 💬️ Says one sentence to the person. */
-  notify?(sentence: string): void;
+  notify?(sentence: string, action?: Readonly<{ label: string; available(): boolean; run(): void }>): void;
   close(receipt: ShellDocumentReceiptV1): void;
   destroy(handle: PluginWasmHandle, instanceId: number): Promise<void>;
   transfer(name: string, signal: AbortSignal, run: (task: ShellDocumentTaskV1) => Promise<void>): Promise<void>;
+  /** 📥️ Imports a document archive as a new document and says whether it did; a refusal is told by the shell. */
+  importArchive(file: File): Promise<boolean>;
 }>;
 
 const libraries = new WeakMap<object, ReturnType<typeof createShellDocumentsV1>>();
@@ -109,8 +118,13 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
         noteLoadedArchiveV1(`${handle.pluginId}:${instanceId}`, present, false);
         return present;
       },
-      identity: async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id,
+      identity: async () => {
+        const documentId = (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;
+        if (documentId !== null) await keptWindowConfigsV1.restore(handle, instanceId, documentId);
+        return documentId;
+      },
       attach: async (documentId, key) => {
+        await takeLeaveOfTwinV1(host, handle, instanceId, documentId, key);
         receipt = await attachBrowserProgramV1(host, handle, app, instanceId, documentId, key, role, task.signal);
         document.receipt = receipt ?? undefined;
         return receipt !== null;
@@ -126,12 +140,23 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
   type Session = Readonly<{ store: BrowserStoreV1; library: BrowserLibraryV1; references(id: string): readonly string[]; blobs: BrowserBlobsV1; tab: BrowserTabV1; persistence?: BrowserPersistenceV1 }>;
   type ActiveDocument = Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; role: BrowserDocumentRoleV1 }> & { receipt?: ShellDocumentReceiptV1 };
   let active: ActiveDocument | null = null;
+  let unfollow: (() => void) | undefined;
+  const follow = (id: string, role: BrowserDocumentRoleV1 | undefined): void => {
+    unfollow?.();
+    unfollow = undefined;
+    if (role !== "viewer") return;
+    void browserSession().then(({ store }) => {
+      if (state.activeId !== id || state.viewer !== true || unfollow !== undefined) return;
+      unfollow = followNewerV1({ id, subscribe: (listener) => store.subscribe(listener), show: () => { if (state.activeId === id && state.viewer === true && state.handover === undefined) reopen(id, "viewer"); }, quiet: 1_500, delay: (run, milliseconds) => { const waiting = setTimeout(run, milliseconds); return () => clearTimeout(waiting); } });
+    });
+  };
   const shown = (id: string, document: ActiveDocument | null): void => {
     if (state.activeId !== null && state.activeId !== id) browserDocumentWritersV1.releaseIfUnused(tab, state.activeId);
     active = document;
     trackDocumentPictureV1(id, document);
     globalThis.localStorage?.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, id);
     publish({ shown: false, activeId: id, command: undefined, rename: undefined, viewer: document?.role === "viewer", handover: undefined, ...(document?.role === "editor" ? { cut: false } : {}) });
+    follow(id, document?.role);
   };
   let tab: BrowserTabV1 | null = null;
 
@@ -171,7 +196,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
   /** 🎟️ Lends the library’s owning tab to browser-backed document attachments. */
   const browserDocumentTabV1 = async (): Promise<BrowserTabV1> => (await browserSession()).tab;
   const savedBrowserBlobHashesV1 = async (key: string): Promise<readonly string[]> => (await browserSession()).store.references(key);
-  const browserDocumentWritersV1 = createBrowserDocumentWritersV1(browserDocumentTabV1);
+  const browserDocumentWritersV1 = createBrowserDocumentWritersV1(browserDocumentTabV1, () => host?.notify?.(documentLibraryTextV1(globalThis.document?.documentElement.lang || "en", "otherEntry")));
   const releaseBrowserDocumentBindingV1 = browserDocumentWritersV1.release;
 
   /** 🪧️ Observes the current stored name of one browser document. */
@@ -188,7 +213,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     return entry && entry.key === key ? entry.name : null;
   }
 
-  type ViewState = Readonly<{ shown: boolean; activeId: string | null; openingId?: string; reopening?: boolean; stalled?: Readonly<{ id: string; name: string }>; unstored?: boolean; viewer?: boolean; cut?: boolean; handover?: "giving" | "lost" | "busy"; persistence?: BrowserPersistenceV1; unsaved?: boolean; failure?: Readonly<{ code: string; message?: string }>; command?: Readonly<{ kind: DocumentLibraryCommandV1; serial: number }>; rename?: Readonly<{ key: string; serial: number }> }>;
+  type ViewState = Readonly<{ shown: boolean; activeId: string | null; openingId?: string; reopening?: boolean; stalled?: Readonly<{ id: string; name: string }>; unstored?: boolean; viewer?: boolean; cut?: boolean; retryStore?(): void; handover?: "giving" | "lost" | "busy"; persistence?: BrowserPersistenceV1; unsaved?: boolean; failure?: Readonly<{ code: string; message?: string }>; command?: Readonly<{ kind: DocumentLibraryCommandV1; serial: number }>; rename?: Readonly<{ key: string; serial: number }> }>;
   let host: ShellDocumentHostV1 | null = null;
   let state: ViewState = { shown: false, activeId: null };
   const listeners = new Set<() => void>();
@@ -203,49 +228,79 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
   /** 🩺️ [`watchStartV1`] of one opening of this page. The start is judged by the picture on the canvas, a later opening by the
    * program coming to rest; an opening without a camera is not judged ([`cameraThereV1`]). */
   function watchThisOpeningV1(id: string, program: string, name: string, bound: Promise<unknown>, shown: Promise<unknown>, signs: ReturnType<typeof currentSignsV1>): void {
-    let changed = false;
+    let changed = false, touched = false;
+    const superseded = () => currentSignsV1() !== signs || (state.activeId !== null && state.activeId !== id);
+    const touch = (): void => { touched = true; };
+    for (const type of ["keydown", "pointerdown"] as const) globalThis.addEventListener?.(type, touch, { capture: true });
+    const untouch = (): void => { for (const type of ["keydown", "pointerdown"] as const) globalThis.removeEventListener?.(type, touch, { capture: true }); };
     void browserSession().then(({ store }) => {
       const stop = store.subscribe((change) => { if (change.id === id) changed = true; });
       void signs.answered.then(async () => {
         const opened = loadedBytesV1(program);
-        if (opened !== undefined && currentSignsV1() === signs) await store.prove(id, opened);
+        if (opened !== undefined && !superseded()) await store.prove(id, opened);
       }).catch((error: unknown) => console.warn("[os-shell] the opened version could not be marked", error));
+      openingOverV1({ answered: signs.answered, shown, viewer: () => state.viewer === true, superseded, end: () => openingStateV1.end() });
       void watchStartV1({
         bound,
         delivered: signs.delivered,
         answered: signs.answered,
         shown,
+        refused: pluginUiRefusedV1(program),
         confirmed: signs.confirmed,
-        camera: () => cameraThereV1(signs),
-        changed: () => changed || state.unsaved === true,
-        superseded: () => currentSignsV1() !== signs || (state.activeId !== null && state.activeId !== id),
+        camera: () => state.viewer !== true && cameraThereV1(signs),
+        changed: () => changed || touched || state.unsaved === true,
+        superseded,
         stored: async () => (await store.read(id)) !== null,
-        wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+        wait: (milliseconds) => visibleWaitV1(milliseconds, {
+          hidden: () => globalThis.document?.visibilityState === "hidden",
+          subscribe: (listener) => { globalThis.document?.addEventListener("visibilitychange", listener); return () => globalThis.document?.removeEventListener("visibilitychange", listener); },
+        }),
         now: Date.now,
         reloadedAt: () => Number(globalThis.sessionStorage?.getItem(RELOADED_KEY + id) ?? 0) || null,
         reload: (at) => {
           globalThis.sessionStorage?.setItem(RELOADED_KEY + id, String(at));
           globalThis.localStorage?.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, id);
+          globalThis.location.reload();
           publish({ reopening: true });
-          setTimeout(() => globalThis.location.reload(), 400);
         },
         stuck: () => {
           if (!documentSwitchesV1.choiceMark().running) documentSwitchesV1.current()?.end();
           publish({ shown: true, stalled: { id, name } });
+          openingAfterStallV1({
+            changed: changed || state.unsaved === true,
+            answered: signs.answered,
+            shown,
+            superseded,
+            end: () => openingStateV1.end(),
+            clear: () => { if (state.stalled?.id === id) publish({ stalled: undefined, shown: false }); },
+          });
         },
         log: (line) => console.warn(`[os-shell] ${line}`),
       }).then((outcome) => {
-        if (outcome === "alive" || outcome === "stuck") openingStateV1.end();
-      }).finally(stop);
+        if (outcome === "alive" && !superseded()) openingStateV1.end();
+      }).finally(() => { stop(); untouch(); });
+    });
+  }
+
+  /** 📂️ The program answered that it has the document open and stores it: the sign of life every kind of window has, also one without a camera. */
+  const documentOpenV1 = (signs: ReturnType<typeof currentSignsV1>): void => {
+    signs.deliver();
+    signs.answer();
+  };
+
+  /** 🧘️ Once the program of an opening rests, asks for its camera; a document without one has nothing left to wait for, so its cover ends. */
+  function restOpeningV1(document: ActiveDocument, signs: ReturnType<typeof currentSignsV1>): Promise<void> {
+    return calmBeforeCameraV1(document.handle, document.instanceId, signs).then(() => {
+      if (currentSignsV1() !== signs) return;
+      askCameraV1();
+      if (!cameraThereV1(signs)) openingStateV1.end();
     });
   }
 
   /** 🩺️ Watches a drawing opened after the start: it must come to rest and confirm its camera. */
   function watchLaterOpeningV1(id: string, name: string, document: ActiveDocument, signs: ReturnType<typeof currentSignsV1>): void {
-    const rest = calmBeforeCameraV1(document.handle, document.instanceId, signs).then(() => {
-      askCameraV1();
-      if (!cameraThereV1(signs)) openingStateV1.end();
-    });
+    documentOpenV1(signs);
+    const rest = restOpeningV1(document, signs);
     watchThisOpeningV1(id, `${document.handle.pluginId}:${document.instanceId}`, name, Promise.resolve(), rest, signs);
   }
 
@@ -263,7 +318,13 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
       pending = null;
       boundStart();
       setTimeout(() => void attachBrowserProgramV1(next, opened.handle, opened.app, opened.instanceId, opened.documentId, opened.key, opened.role, new AbortController().signal).then(
-        (receipt) => receipt === null ? publish({ shown: true }) : shown(opened.key, { ...opened, receipt }),
+        (receipt) => {
+          if (receipt === null) return publish({ shown: true });
+          shown(opened.key, { ...opened, receipt });
+          if (opened.recovered) next.notify?.(browserStoreTextV1(opened.locale.startsWith("de") ? "de" : "en", "recovered"));
+          documentOpenV1(currentSignsV1());
+          void restOpeningV1(opened, currentSignsV1()).catch((error: unknown) => console.warn("[os-shell] the startup document did not come to rest", error));
+        },
         (error: unknown) => { console.error("[os-shell] the startup document could not be bound", error); publish({ shown: true }); },
       ).finally(() => { starting = false; }), 0);
     },
@@ -312,6 +373,27 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     globalThis.location.reload();
   }
 
+  /** 💾️ Writes a stored drawing and every byte file it names to a file of the person's, from the store alone; `false` when one
+   * of them could not be read and the file is without it. */
+  async function saveStoredV1(locale: string, id: string, name: string): Promise<boolean> {
+    const { store, blobs } = await browserSession(), file = await storedDocumentFileV1(store, blobs, id, name);
+    await saveBrowserFileV1({ document: globalThis.document }, file.name, file.bytes, { description: documentLibraryTextV1(locale, "fileKind"), mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` });
+    return file.complete;
+  }
+
+  /** 🧰️ The backup a recovery screen offers of drawing `key` of this browser's library, the open one unless named: the file the
+   * library saves, with its byte files; `undefined` where the library keeps no such drawing. */
+  function storedBackupV1(locale: string, key: string | undefined = state.activeId ?? state.openingId): (() => Promise<void>) | undefined {
+    if (key === undefined || state.unstored) return undefined;
+    return () => saveStoredV1(locale, key, documentLibraryTextV1(locale, "untitled")).then(
+      (complete) => { if (!complete) host?.notify?.(documentLibraryTextV1(locale, "savedWithoutImages")); },
+      (error: unknown) => {
+        console.error("[os-shell] the stored drawing could not be taken", error);
+        host?.notify?.(documentLibraryTextV1(locale, "unreadableStored"));
+      },
+    );
+  }
+
   /** 🧊️ Says that a drawing's load stood still and offers the three ways on; none of them writes to that drawing. */
   function StalledDocumentV1({ locale, id, name, sentence = "stalled" }: Readonly<{ locale: string; id: string; name: string; sentence?: "stalled" | "takesLong" }>): React.ReactElement {
     const [said, setSaid] = React.useState<"noPrevious" | "unreadableStored" | "savedWithoutImages">();
@@ -332,12 +414,10 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
       await openAsNewV1(id, kept.bytes, documentLibraryTextV1(locale, "previousName", { name }));
     });
     const saveStored = act(async () => {
-      const { store, blobs } = await browserSession(), file = await storedDocumentFileV1(store, blobs, id, name);
-      await saveBrowserFileV1({ document: globalThis.document }, file.name, file.bytes, { description: documentLibraryTextV1(locale, "fileKind"), mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` });
-      if (!file.complete) setSaid("savedWithoutImages");
+      if (!(await saveStoredV1(locale, id, name))) setSaid("savedWithoutImages");
     });
     const actionClass = "min-h-[24px] min-w-0 grow px-single py-single hover:bg-muted/40 pointer-coarse:min-h-[44px] [overflow-wrap:anywhere]";
-    return <SharedBorderRow role="alert" wrap edges={["bottom"]} className="relative z-10 max-h-[45%] shrink-0 overflow-y-auto overscroll-contain bg-background text-sm">
+    return <SharedBorderRow role="alert" wrap edges={["bottom"]} scrollable={{ frameClassName: "z-10 max-h-[45%] shrink-0 bg-background" }} className="text-sm">
       <p data-shared-border-cell="" className="min-w-0 grow px-double py-single [overflow-wrap:anywhere]">{documentLibraryTextV1(locale, said ?? sentence, { name })}</p>
       <button type="button" {...sharedBorderlessBoxProps} data-shared-border-cell="" className={actionClass} onClick={() => globalThis.location.reload()}>{documentLibraryTextV1(locale, "reload")}</button>
       {opened !== undefined && <button type="button" {...sharedBorderlessBoxProps} data-shared-border-cell="" className={actionClass} onClick={openOpened}>{documentLibraryTextV1(locale, "openOpened", { time: new Date(opened).toLocaleString(locale) })}</button>}
@@ -367,10 +447,13 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
             if (entry.id === (host?.activeKey?.() ?? view.activeId)) return publish({ shown: false, command: undefined, rename: undefined });
             await opening(entry.name || documentLibraryTextV1(locale, "untitled"), signal, async (port, cancel, roleOf) => { await roleOf(entry.id); await openBrowserDocumentV1(port, entry, cancel); return entry.id; });
           }}
+          openArchive={async (file) => {
+            if (await host?.importArchive(file)) publish({ shown: false, command: undefined, rename: undefined });
+          }}
           create={(signal) => opening(documentLibraryTextV1(locale, "untitled"), signal, (port, cancel) => {
             const schema = host?.primaryApp()?.io?.artifactSchema;
             if (!schema) throw new Error("browser-document.program-unavailable");
-            return createBrowserDocumentV1(port, ready.library, schema, cancel);
+            return createBrowserDocumentV1(port, ready.library, schema, cancel, bornExampleV1());
           })} />}
     </div>;
   }
@@ -400,11 +483,12 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     const signs = renewSignsV1(openingFaultV1("later"), START_WATCH_V1.switchCalm);
     openingStateV1.begin();
     const release = openingStateV1.hold(), switching = documentSwitchesV1.begin(name);
+    const left = active?.receipt === undefined || state.activeId === null ? null : { document: active, id: state.activeId, role: active.role };
     try {
       await bound.transfer(name, AbortSignal.any([signal, switching.signal]), async (task) => {
         let role: BrowserDocumentRoleV1 = "editor", document: ActiveDocument | null = null;
         const activeId = await run(
-          { store, start: (schema) => startShellProgramV1(bound, schema, name, task, role, (started) => { document = started; }) },
+          { store, start: (schema) => startShellProgramV1(bound, schema, name, task, role, (started) => { document = started; }), recovered: () => bound.notify?.(browserStoreTextV1(globalThis.document?.documentElement.lang.startsWith("de") ? "de" : "en", "recovered")) },
           task.signal,
           async (id, forced) => {
             claimed = id;
@@ -424,6 +508,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
       openingStateV1.end();
       if (claimed !== null && newClaimEpoch !== undefined) browserDocumentWritersV1.releaseIfUnused(tab, claimed, newClaimEpoch);
       if (claimed !== null && !signal.aborted && (drawingFailedToLoadV1(error) || await hasOpenedVersionV1(claimed))) publish({ shown: true, stalled: { id: claimed, name } });
+      if (left !== null && left.document.receipt === undefined) queueMicrotask(() => void restoreLeftV1(left));
       throw error;
     } finally {
       release();
@@ -431,11 +516,30 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     }
   }
 
+  /** 📄️ The example a new document of this page already is, as the page's site declares it. */
+  const bornExampleV1 = (): string | undefined => (typeof document === "undefined" ? undefined : siteDocumentExampleV1(readEmbeddedSiteV1(document)));
+
+  /** 🧬️ The example the stored document was born from: `undefined` while unknown, `null` for none. */
+  function useBrowserDocumentOriginV1(key: string | undefined): string | null | undefined {
+    const [entry, setEntry] = React.useState<Readonly<{ key: string; origin: string | null }> | null>(null);
+    React.useEffect(() => {
+      if (key === undefined) return;
+      let live = true, stop = (): void => {};
+      void browserSession().then(({ library }) => {
+        if (live) stop = observeBrowserDocumentNameV1(library, key, () => {}, origin => setEntry({ key, origin }));
+      }, () => { if (live) setEntry(null); });
+      return () => { live = false; stop(); };
+    }, [key]);
+    return entry && entry.key === key ? entry.origin : undefined;
+  }
+
+  const reopenV1 = async (id: string, role: BrowserDocumentRoleV1): Promise<void> => {
+    const { library } = await browserSession(), entry = (await library.list()).find((row) => row.id === id);
+    if (entry === undefined) throw new Error("browser-document.entry-unavailable");
+    await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => { await roleOf(id, role); await openBrowserDocumentV1(port, entry, signal); return id; });
+  };
   const reopen = (id: string, role: BrowserDocumentRoleV1): void => {
-    void browserSession().then(async ({ library }) => {
-      const entry = (await library.list()).find((row) => row.id === id);
-      if (entry) await openInShell(entry.name, new AbortController().signal, async (port, signal, roleOf) => { await roleOf(id, role); await openBrowserDocumentV1(port, entry, signal); return id; });
-    }).catch((error: unknown) => console.error("[os-shell] the document could not be reopened", error));
+    void reopenV1(id, role).catch((error: unknown) => console.error("[os-shell] the document could not be reopened", error));
   };
 
   const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -457,7 +561,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     else reopen(id, "viewer");
   }
 
-  let pending: (ActiveDocument & Readonly<{ app: AppDefinition; documentId: string; key: string }>) | null = null;
+  let pending: (ActiveDocument & Readonly<{ app: AppDefinition; documentId: string; key: string; recovered: boolean; locale: string }>) | null = null;
 
   /** 🚪️ [`startingCoverV1`] of a start of this page: its ways out use the store alone. */
   function coverStartV1(locale: string, id: string, name: string, schema: string, cancel: () => void): ReturnType<typeof startingCoverV1> {
@@ -472,13 +576,9 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
         if (bytes === null) return "noPrevious";
         await openAsNewV1(id, bytes, documentLibraryTextV1(locale, "previousName", { name: titled }));
       },
-      save: async () => {
-        const { store, blobs } = await browserSession(), file = await storedDocumentFileV1(store, blobs, id, titled);
-        await saveBrowserFileV1({ document: globalThis.document }, file.name, file.bytes, { description: documentLibraryTextV1(locale, "fileKind"), mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` });
-        return file.complete ? undefined : "savedWithoutImages";
-      },
+      save: async () => ((await saveStoredV1(locale, id, titled)) ? undefined : "savedWithoutImages"),
       fresh: async () => {
-        const key = await (await browserSession()).library.create("", schema);
+        const key = await (await browserSession()).library.create("", schema, bornExampleV1());
         globalThis.localStorage?.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, key);
         globalThis.location.reload();
       },
@@ -496,7 +596,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     try {
       const { store, library, tab } = await browserSession();
       const chosen = chooseStartupDocumentV1(await store.list(), globalThis.localStorage?.getItem(BROWSER_LAST_DOCUMENT_KEY_V1) ?? null, schema);
-      const key = chosen?.id ?? await library.create("", schema), previous = tab.epoch(key), claim = await tab.claim(key), { role } = claim;
+      const key = chosen?.id ?? await library.create("", schema, bornExampleV1()), previous = tab.epoch(key), claim = await tab.claim(key), { role } = claim;
       newClaimEpoch = claim.role === "editor" && previous !== claim.epoch ? claim.epoch : undefined;
       opened = { id: key, name: chosen?.name ?? "" };
       publish({ openingId: key });
@@ -506,6 +606,7 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
       if (app === undefined) throw new Error("browser-document.open-elsewhere");
       instanceId = await handle.createApp(app.id, browserActorV1());
       const stored = await store.read(key);
+      const recovered = stored?.recovered === true;
       if (stored !== null) {
         await handle.loadAppDocumentArchive(instanceId, decodeDocumentArchiveBytes(stored.bytes), signal, cover?.progress);
         signal.throwIfAborted();
@@ -518,7 +619,9 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
       const documentId = (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;
       signal.throwIfAborted();
       if (documentId === null) throw new Error("browser-document.identity-unavailable");
-      pending = { handle, app, instanceId, documentId, key, role };
+      await keptWindowConfigsV1.restore(handle, instanceId, documentId);
+      signal.throwIfAborted();
+      pending = { handle, app, instanceId, documentId, key, role, recovered, locale };
       const bound = new Promise<void>((resolve) => { boundStart = resolve; });
       const signs = renewSignsV1(openingFaultV1("start"));
       watchThisOpeningV1(key, `${handle.pluginId}:${instanceId}`, chosen?.name ?? "", bound, signs.presented, signs);
@@ -602,10 +705,16 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
         },
         references: () => store.references(id),
         keep: async (archive, references) => {
-          const key = await library.create(name, entry.schema), written = await store.write(key, archive, null, { schema: entry.schema, references });
-          if (written.ok) return key;
-          await library.remove(key);
-          throw new Error(`browser-document.not-stored: ${written.reason}`);
+          const { blobs } = await browserSession();
+          return storeHeldDocumentV1({
+            create: () => library.create(name, entry.schema),
+            hold: async (key) => {
+              if (references.length > 0) await blobs.hold(browserBlobHolderV1(key), references);
+              return [...new Set([...references, ...await keepBrowserByteFilesV1({ handle: document.handle, app: host!.primaryApp()!, instanceId: document.instanceId, signal }, key, archive)])];
+            },
+            write: (key, held) => store.write(key, archive, null, { schema: entry.schema, references: held }),
+            discard: (key) => library.remove(key),
+          });
         },
         open: (key) => openInShell(name, signal, async (port, cancel, roleOf) => {
           const kept = (await library.list()).find((row) => row.id === key)!;
@@ -621,23 +730,45 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     });
   }
 
+  const missingFilesTold = new Set<string>();
+  /** 🕳️ Says once per file that a document names one this device does not hold; the document is stored all the same. */
+  const tellMissingFileV1 = (hash: string): void => {
+    if (missingFilesTold.has(hash)) return;
+    missingFilesTold.add(hash);
+    console.warn(`[os-shell] a listed file is not on this device: ${hash}`);
+    host?.notify?.(documentLibraryTextV1(globalThis.document?.documentElement.lang ?? "", "missingFile"));
+  };
+
   /** 🫧️ Keeps the byte files `archive` declares with the stored drawing `key` and answers their references. */
   async function keepBrowserByteFilesV1(port: Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; signal: AbortSignal; source?: BrowserArchiveBlobSourceV1 }>, key: string, archive: Uint8Array): Promise<readonly string[]> {
-    const declared = archiveDeclaresByteFilesV1(port.app) ? await readArchiveByteReferencesV1(port.handle, port.instanceId, decodeDocumentArchiveBytes(archive), port.signal) : [];
-    const line = storedReferenceLine(declared);
-    return keepBrowserImagesV1(archiveByteFileStoreV1(), key, line === null ? [] : [line], port.signal, undefined, port.source);
+    return keepBrowserImagesV1(archiveByteFileStoreV1(), key, await archiveByteFileLinesV1(port.handle, port.app, port.instanceId, decodeDocumentArchiveBytes(archive), port.signal), port.signal, undefined, port.source, tellMissingFileV1);
+  }
+
+  /** 📌️ Holds under drawing `key` the byte files the running program's document uses now and answers their blobs; one that
+   * cannot be read throws. */
+  async function keepPresentByteFilesV1(port: Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; signal: AbortSignal }>, key: string, archive: Uint8Array): Promise<readonly string[]> {
+    return keepBrowserImagesV1(archiveByteFileStoreV1(), key, await archiveByteFileLinesV1(port.handle, port.app, port.instanceId, decodeDocumentArchiveBytes(archive), port.signal), port.signal, undefined, undefined, tellMissingFileV1);
+  }
+
+  /** 🧬️ The byte files of the drawing a load made out of drawing `replaced`: every one `replaced` ever stored, which the way
+   * back to it still names, and those the loaded content names. That content brings no history of its own, so the program is
+   * not asked for its whole history, which it cannot tell once a load is recorded in it. */
+  async function keepReplacementByteFilesV1(port: Parameters<typeof keepPresentByteFilesV1>[0], replaced: string, key: string, archive: Uint8Array): Promise<readonly string[]> {
+    const { store, blobs } = await browserSession(), held = await store.references(replaced);
+    if (held.length > 0) await blobs.hold(browserBlobHolderV1(key), held);
+    return [...new Set([...held, ...await keepPresentByteFilesV1(port, key, archive)])];
   }
 
   /** 🆕️ A document a program's own command created, kept in this browser through the same binding the library opens with. */
-  async function keepInBrowserV1<T>(port: Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; name: string; schema: string; signal: AbortSignal; source?: BrowserArchiveBlobSourceV1; current(): boolean; identity(): Promise<string | null>; archive(): Promise<Uint8Array>; attach(documentId: string, binding: Extract<PersistenceBinding, { kind: "browser" }>): Promise<T | null>; close(receipt: T): Promise<void> }>): Promise<T> {
-    const { store, library } = await browserSession(), key = await library.create(port.name, port.schema);
+  async function keepInBrowserV1<T>(port: Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; name: string; schema: string; origin?: string; signal: AbortSignal; source?: BrowserArchiveBlobSourceV1; current(): boolean; identity(): Promise<string | null>; archive(): Promise<Uint8Array>; references?(key: string, archive: Uint8Array): Promise<readonly string[]>; attach(documentId: string, binding: Extract<PersistenceBinding, { kind: "browser" }>): Promise<T | null>; close(receipt: T): Promise<void> }>): Promise<T> {
+    const { store, library } = await browserSession(), key = await library.create(port.name, port.schema, port.origin);
     let receipt: T | null = null, binding: Extract<PersistenceBinding, { kind: "browser" }> | undefined;
     const check = (): void => { port.signal.throwIfAborted(); if (!port.current()) throw new Error("browser-document.program-retired"); };
     try {
       check();
       const archive = await port.archive();
       check();
-      const references = await keepBrowserByteFilesV1(port, key, archive);
+      const references = await (port.references?.(key, archive) ?? keepBrowserByteFilesV1(port, key, archive));
       check();
       const written = await store.write(key, archive, null, { schema: port.schema, references });
       if (!written.ok) throw new Error(`browser-document.not-stored: ${written.reason}`);
@@ -659,30 +790,49 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     }
   }
 
-  /** 📥️ Keeps a program an imported document file brought in as a stored document of its own and makes it the shown one. */
-  async function keepImportedProgramV1(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, name: string, signal: AbortSignal, source: BrowserArchiveBlobSourceV1): Promise<string | null> {
+  /** 📥️ Keeps a program an imported document file brought in as a stored document of its own, stored before `publish` shows it. */
+  async function keepImportedProgramV1(handle: PluginWasmHandle, app: AppDefinition, instanceId: number, name: string, signal: AbortSignal, source: BrowserArchiveBlobSourceV1 | undefined, publish: () => Promise<boolean>): Promise<string | null> {
     const bound = host, schema = app.io?.artifactSchema;
-    if (bound === null || !schema || !handle.readAppDocumentArchive) return null;
-    let key = "";
+    if (bound === null || !schema || !handle.readAppDocumentArchive) {
+      await publish();
+      return null;
+    }
+    const { store, library } = await browserSession(), port = { handle, app, instanceId, signal, source };
+    let binding: Extract<PersistenceBinding, { kind: "browser" }> | undefined;
     openingStateV1.begin();
-    const receipt = await keepInBrowserV1({
-      handle, app, instanceId, name, schema, signal, source, current: () => host?.currentProgram(handle, app, instanceId) === true,
-      identity: async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id,
-      archive: async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal)),
-      attach: (documentId, binding) => { key = binding.key!; return bound.attach(handle, app, instanceId, documentId, key, binding); },
-      close: async receipt => bound.close(receipt),
-    }).catch(error => { openingStateV1.end(); throw error; });
-    const opened: ActiveDocument = { handle, app, instanceId, role: "editor", receipt };
-    shown(key, opened);
-    watchLaterOpeningV1(key, name, opened, renewSignsV1(openingFaultV1("later"), START_WATCH_V1.switchCalm));
-    return key;
+    try {
+      const key = await storeImportedDocumentV1({
+        list: () => library.list(),
+        create: (free) => library.create(free, schema),
+        archive: async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal)),
+        references: (kept, archive) => keepBrowserByteFilesV1(port, kept, archive),
+        write: (kept, archive, references) => store.write(kept, archive, null, { schema, references }),
+        publish,
+        discard: async (kept) => { await library.remove(kept); await library.purge(kept); },
+      }, name);
+      const documentId = (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;
+      if (documentId === null) throw new Error("browser-document.identity-unavailable");
+      await keptWindowConfigsV1.restore(handle, instanceId, documentId);
+      const receipt = await browserDocumentWritersV1.open(key, { handle, instanceId }, signal, (next) => { binding = next; return bound.attach(handle, app, instanceId, documentId, key, next); });
+      if (receipt === null) throw new Error("browser-document.attachment-refused");
+      createdDocuments.keep(documentId, key);
+      const opened: ActiveDocument = { handle, app, instanceId, role: "editor", receipt };
+      shown(key, opened);
+      watchLaterOpeningV1(key, name, opened, renewSignsV1(openingFaultV1("later"), START_WATCH_V1.switchCalm));
+      return key;
+    } catch (error) {
+      openingStateV1.end();
+      if (binding !== undefined) await browserDocumentWritersV1.release(binding);
+      throw error;
+    }
   }
 
   /** 💽️ Stores the open document as it is right now, over whatever its own writes have stored by then. */
-  async function storePresentV1(store: BrowserStoreV1, id: string, present: Uint8Array): Promise<void> {
+  async function storePresentV1(store: BrowserStoreV1, id: string, present: Uint8Array, references: readonly string[]): Promise<void> {
     const epoch = tab?.epoch(id);
+    if (epoch === undefined) throw new Error("browser-document.claim-lost");
     for (let attempt = 0; ; attempt++) {
-      const written = await store.write(id, present, (await store.read(id))?.revision ?? null, epoch === undefined ? {} : { epoch });
+      const written = await store.write(id, present, (await store.read(id))?.revision ?? null, { references, epoch });
       if (written.ok) return;
       if (written.reason !== "conflict" || attempt >= 4) throw new Error(`browser-document.not-stored: ${written.reason}`);
     }
@@ -692,12 +842,12 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
 
   /** 🔁️ Runs a load that replaces the content of the shown document, without losing that document: it is stored as it is,
    * released, and what the load brought in is kept as a document of its own. A refused load leaves the old one open. */
-  function replaceBrowserDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean): Promise<T> {
+  function replaceBrowserDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean, about: Readonly<{ origin?: string; locale: string }>): Promise<T> {
     const next = replacing.catch(() => undefined).then(async () => {
       openingStateV1.begin();
       const release = openingStateV1.hold();
       try {
-        const outcome = await replaceShownDocumentV1(name, load, applied);
+        const outcome = await replaceShownDocumentV1(name, load, applied, about);
         release();
         if (!applied(outcome)) openingStateV1.end();
         return outcome;
@@ -711,12 +861,92 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     return next;
   }
 
-  async function replaceShownDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean): Promise<T> {
+  /** 🚪️ [`leaveDocumentV1`] of the shown library document: stored under its own entry, or kept as a new one where this tab lost its claim. */
+  async function leaveShownV1(bound: ShellDocumentHostV1, id: string, document: Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number }>, locale: string) {
+    const { handle, app, instanceId } = document, schema = app.io!.artifactSchema!, signal = new AbortController().signal;
+    const { store, library } = await browserSession();
+    let copied = false;
+    const left = await leaveDocumentV1({
+      quiesce: async () => {
+        const settled = await bound.quiesce?.();
+        if (settled === false) host?.notify?.(documentLibraryTextV1(locale, "stillWorking"));
+        return settled;
+      },
+      archive: async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal)),
+      claimed: () => tab?.epoch(id) !== undefined,
+      store: async (bytes) => { if (storageLimitV1.storable(handle, instanceId, bytes)) await storePresentV1(store, id, bytes, await keepPresentByteFilesV1({ handle, app, instanceId, signal }, id, bytes)); },
+      keepCopy: async (bytes) => {
+        const copy = documentLibraryTextV1(locale, "recovered", { time: new Date().toLocaleString(locale) });
+        const { blobs } = await browserSession();
+        await storeHeldDocumentV1({
+          create: () => library.create(copy, schema),
+          hold: (key) => keepBrowserByteFilesV1({ handle, app, instanceId, signal }, key, bytes),
+          write: (key, references) => store.write(key, bytes, null, { schema, references }),
+          discard: (key) => library.remove(key),
+        });
+        copied = true;
+        host?.notify?.(documentLibraryTextV1(locale, "recoveredNote", { name: copy }));
+      },
+      entry: async () => (await library.list()).find((entry) => entry.id === id),
+      revision: async () => (await store.read(id))?.revision,
+      changes: async () => {
+        const history = await handle.readHistory(instanceId);
+        return documentChangeCountV1({ editCount: history.editCount ?? 0, entries: Object.fromEntries((history.upserts ?? []).map((entry, index) => [String(index), entry])) });
+      },
+    });
+    return { ...left, copied };
+  }
+
+  /** 👯️ Copies of one document carry one document id, and a tab holds one session per id: before the entry `key` is attached,
+   * the shown program of its twin is left like any other document and given up, so that retiring it keeps nothing. */
+  async function takeLeaveOfTwinV1(bound: ShellDocumentHostV1, handle: PluginWasmHandle, instanceId: number, documentId: string, key: string): Promise<void> {
+    const shownNow = active, id = state.activeId, receipt = shownNow?.receipt;
+    if (shownNow === null || id === null || receipt === undefined || (shownNow.handle === handle && shownNow.instanceId === instanceId) || bound.instance?.() !== shownNow.instanceId) return;
+    if ((await shownNow.handle.readAppDocumentIdentity(shownNow.instanceId)).parent_document_id !== documentId) return;
+    if (shownNow.role === "editor" && shownNow.app.io?.artifactSchema && shownNow.handle.readAppDocumentArchive) await leaveShownV1(bound, id, shownNow, globalThis.document?.documentElement.lang || "en");
+    abandonProgramContentV1(shownNow.handle, shownNow.instanceId);
+    shownNow.receipt = undefined;
+    bound.close(receipt);
+  }
+
+  type LeftDocument = Readonly<{ document: ActiveDocument; id: string; role: BrowserDocumentRoleV1 }>;
+
+  /** 🩹️ An opening failed after the shown twin was given up: it is reopened, else its program is attached again, else what is on screen is kept, the way [`storeShownV1`] does. */
+  function restoreLeftV1(left: LeftDocument): Promise<void> {
+    const { document, id, role } = left;
+    return storeShownV1(globalThis.document?.documentElement.lang || "en", [
+      () => reopenV1(id, role),
+      async () => {
+        const bound = host, documentId = (await document.handle.readAppDocumentIdentity(document.instanceId)).parent_document_id;
+        if (bound === null || documentId === null || bound.instance?.() !== document.instanceId) throw new Error("browser-document.program-unavailable");
+        const receipt = await attachBrowserProgramV1(bound, document.handle, document.app, document.instanceId, documentId, id, role, new AbortController().signal);
+        if (receipt === null) throw new Error("browser-document.attachment-refused");
+        reclaimProgramContentV1(document.handle, document.instanceId);
+        shown(id, { ...document, receipt });
+      },
+    ]);
+  }
+
+  async function replaceShownDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean, about: Readonly<{ origin?: string; locale: string }>): Promise<T> {
     const bound = host, id = state.activeId, document = active, app = bound?.primaryApp() ?? null, schema = app?.io?.artifactSchema;
     const receipt = document?.receipt;
     if (bound === null || id === null || document === null || document.role !== "editor" || receipt === undefined || app === null || !schema || bound.instance?.() !== document.instanceId || !document.handle.readAppDocumentArchive) {
+      const instance = bound?.instance?.() ?? null;
       try {
-        return await load();
+        if (bound === null || document === null || document.role !== "editor" || app === null || !schema || instance === null || !document.handle.readAppDocumentArchive) return await load();
+        const { handle } = document, signal = new AbortController().signal;
+        const keep = async (called: string): Promise<void> => {
+          let key = "";
+          const kept = await keepInBrowserV1({ handle, app, instanceId: instance, name: called, schema, signal, current: () => host?.currentProgram(handle, app, instance) === true, identity: async () => (await handle.readAppDocumentIdentity(instance)).parent_document_id, archive: async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instance, signal)), attach: (documentId, binding) => { key = binding.key!; return bound.attach(handle, app, instance, documentId, key, binding); }, close: async (value) => bound.close(value) });
+          shown(key, { handle, app, instanceId: instance, role: "editor", receipt: kept });
+        };
+        return await replaceUnattachedV1({
+          keepPresent: () => keep(documentLibraryTextV1(about.locale, "recovered", { time: new Date().toLocaleString(about.locale) })),
+          load,
+          applied,
+          keepLoaded: () => keep(name),
+          tell: () => void storeShownV1(about.locale).then(() => host?.notify?.(documentLibraryTextV1(about.locale, "recoveryFailed"))),
+        });
       } finally {
         openingStateV1.end();
       }
@@ -724,35 +954,54 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     const { handle, instanceId } = document, signal = new AbortController().signal;
     const identity = async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;
     const archive = async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal));
-    const [previous, present] = [await identity(), await archive()];
+    const previous = await identity();
     if (previous === null) throw new Error("browser-document.identity-unavailable");
-    const { store } = await browserSession();
-    let loaded = false;
+    const { library } = await browserSession();
+    const { before, copied } = await leaveShownV1(bound, id, { handle, app, instanceId }, about.locale);
     const rebind = async (): Promise<void> => {
       document.receipt = await attachBrowserProgramV1(bound, handle, app, instanceId, previous, id, "editor", signal) ?? undefined;
-      if (document.receipt === undefined) reopen(id, "editor");
+      if (document.receipt === undefined) throw new Error("browser-document.attachment-refused");
     };
-    bound.close(receipt);
-    document.receipt = undefined;
-    try {
-      if (storageLimitV1.storable(handle, instanceId, present)) await storePresentV1(store, id, present);
-      const outcome = await load();
-      if (!applied(outcome)) {
-        await rebind();
-        return outcome;
-      }
-      loaded = true;
+    return await switchShownV1({
+      close: () => {
+        bound.close(receipt);
+        document.receipt = undefined;
+      },
+      load,
+      applied,
+      rebind,
+      recover: (loaded) => storeShownV1(about.locale, loaded ? [] : [rebind]),
+      keep: async () => {
+        let key = "";
+        const receipt = await keepInBrowserV1({ handle, app, instanceId, name, schema, origin: about.origin, signal, current: () => host?.currentProgram(handle, app, instanceId) === true, identity, archive, references: (kept, stored) => keepReplacementByteFilesV1({ handle, app, instanceId, signal }, id, kept, stored), attach: (documentId, binding) => { key = binding.key!; return bound.attach(handle, app, instanceId, documentId, key, binding); }, close: async value => bound.close(value) });
+        const opened: ActiveDocument = { handle, app, instanceId, role: "editor", receipt };
+        shown(key, opened);
+        watchLaterOpeningV1(key, name, opened, renewSignsV1(openingFaultV1("later"), START_WATCH_V1.switchCalm));
+        const settled = await settlePreviousDocumentV1(before, async (gone) => { await library.remove(gone); await library.purge(gone); });
+        if (settled.kept && !copied) host?.notify?.(documentLibraryTextV1(about.locale, "kept", { name: before.entry?.name || documentLibraryTextV1(about.locale, "untitled") }), { label: documentLibraryTextV1(about.locale, "back"), available: () => state.activeId === key, run: () => reopen(id, "editor") });
+      },
+    });
+  }
+
+  /** 🩹️ Stores the shown program after a step failed: by the ways given (back onto its old entry), else as an entry of its own. */
+  async function storeShownV1(locale: string, ways: readonly (() => Promise<void>)[] = []): Promise<void> {
+    const bound = host, app = bound?.primaryApp() ?? null, schema = app?.io?.artifactSchema;
+    const handle = bound?.programs().find((program) => program.app.id === app?.id)?.handle;
+    const own = async (): Promise<void> => {
+      const instanceId = bound?.instance?.() ?? null;
+      if (bound === null || app === null || !schema || !handle?.readAppDocumentArchive || instanceId === null) throw new Error("browser-document.program-unavailable");
+      const signal = new AbortController().signal, name = documentLibraryTextV1(locale, "recovered", { time: new Date().toLocaleString(locale) });
       let key = "";
-      const receipt = await keepInBrowserV1({ handle, app, instanceId, name, schema, signal, current: () => host?.currentProgram(handle, app, instanceId) === true, identity, archive, attach: (documentId, binding) => { key = binding.key!; return bound.attach(handle, app, instanceId, documentId, key, binding); }, close: async value => bound.close(value) });
-      const opened: ActiveDocument = { handle, app, instanceId, role: "editor", receipt };
-      shown(key, opened);
-      watchLaterOpeningV1(key, name, opened, renewSignsV1(openingFaultV1("later"), START_WATCH_V1.switchCalm));
-      return outcome;
-    } catch (error) {
-      if (loaded) reopen(id, "editor");
-      else await rebind();
-      throw error;
-    }
+      const receipt = await keepInBrowserV1({ handle, app, instanceId, name, schema, signal, current: () => host?.currentProgram(handle, app, instanceId) === true, identity: async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id, archive: async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal)), attach: (documentId, binding) => { key = binding.key!; return bound.attach(handle, app, instanceId, documentId, key, binding); }, close: async (value) => bound.close(value) });
+      shown(key, { handle, app, instanceId, role: "editor", receipt });
+    };
+    await storeShownAgainV1({
+      ways: [...ways, own],
+      wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+      alive: () => host !== null,
+      failing: (retryStore) => publish({ retryStore }),
+      recovered: () => publish({ retryStore: undefined }),
+    });
   }
 
   /** 🫥️ The switch cover over the canvas, unless another view of this binding already lies there. */
@@ -773,8 +1022,10 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
   /** 📄️ The open document as it is right now, stored or not, as the bytes of a file. */
   async function presentFile(locale: string): Promise<Readonly<{ name: string; bytes: Uint8Array }>> {
     if (state.unstored) {
-      const name = documentLibraryTextV1(locale, "untitled"), archive = encodeDocumentArchiveBytes(await active!.handle.readAppDocumentArchive!(active!.instanceId, new AbortController().signal));
-      return { name, bytes: await documentFileV1({ name, schema: "" }, archive, []) };
+      const signal = new AbortController().signal, name = documentLibraryTextV1(locale, "untitled"), archive = encodeDocumentArchiveBytes(await active!.handle.readAppDocumentArchive!(active!.instanceId, signal));
+      const held = await keepPresentByteFilesV1({ ...active!, signal }, "unstored", archive);
+      const parts = await Promise.all(held.map(async (hash) => (await archiveByteFileStoreV1().get(hash))!));
+      return { name, bytes: await documentFileV1({ name, schema: "" }, archive, parts) };
     }
     const { library, references } = await browserSession(), id = host?.activeKey?.() ?? state.activeId;
     if (id === null) throw new Error("browser-document.not-open");
@@ -783,7 +1034,8 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     const shown = state.activeId !== id
       ? await (host?.readArchive?.(id, new AbortController().signal) ?? Promise.reject(new Error("browser-document.archive-unavailable")))
       : active === null || active.role === "viewer" || !active.handle.readAppDocumentArchive ? undefined : encodeDocumentArchiveBytes(await active.handle.readAppDocumentArchive(active.instanceId, new AbortController().signal));
-    const present = shown === undefined || beyondStorageV1(shown) ? undefined : { archive: shown, references: references(id), name, schema: entry?.schema ?? "" };
+    const running = state.activeId === id && active !== null && shown !== undefined ? await keepPresentByteFilesV1({ ...active, signal: new AbortController().signal }, id, shown) : [];
+    const present = shown === undefined || beyondStorageV1(shown) ? undefined : { archive: shown, references: [...references(id), ...running], name, schema: entry?.schema ?? "" };
     return { name, bytes: await library.file(id, present) };
   }
 
@@ -796,15 +1048,19 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
   /** 💾️ The top-bar cell of a shell that keeps its documents in the browser: the save state once a document is open. */
   function ShellDocumentSaveStateV1({ locale, status, following }: Readonly<{ locale: string; status?: ArtifactSyncStatus | null; following?: boolean }>): React.ReactElement | null {
     const view = React.useSyncExternalStore(documentLibraryViewV1.subscribe, documentLibraryViewV1.snapshot, documentLibraryViewV1.snapshot);
-    if (host === null || view.shown || (view.activeId === null && host.activeKey?.() == null && !view.unstored)) return null;
+    const saved = status === undefined ? undefined : deriveSavedStateV1(status);
+    const failure = view.unstored ? { code: "browser-unavailable" } : view.retryStore ? { code: "write-not-confirmed" } : status?.writeFailure ?? view.failure;
+    const entry = host !== null && (view.unstored === true || host.activeKey?.() != null);
+    const truth = browserSaveTruthV1({ entry: entry, store: saved?.kind ?? "unknown", settled: view.unsaved });
+    const present = host !== null && !(view.activeId === null && host.activeKey?.() == null && !view.unstored);
+    useBeforeUnloadGuardV1(leaveAsksV1(present ? saveStateNameV1({ ...truth, failure, handover: view.handover, viewer: following ?? view.viewer, cut: view.cut }) : null));
+    if (!present || view.shown) return null;
     const save = async (): Promise<void> => {
       const file = await presentFile(locale);
       await saveBrowserFileV1(window, file.name, file.bytes, { description: documentLibraryTextV1(locale, "title"), mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` });
     };
     const failed = (doing: string) => (error: unknown) => console.error(`[os-shell] ${doing} failed`, error);
-    const saved = status === undefined ? undefined : deriveSavedStateV1(status);
-    const failure = view.unstored ? { code: "browser-unavailable" } : status?.writeFailure ?? view.failure;
-    return <StorageLimitNoticeV1 locale={locale}><BrowserSaveStateV1 locale={locale} unsaved={saved === undefined || saved.kind === "unknown" ? view.unsaved : saved.kind === "unsaved"} failure={failure} viewer={following ?? view.viewer} cut={view.cut} handover={view.handover} onTakeOver={takeOver} onSaveFile={() => void save().catch(failed("saving the document as a file"))} onOpenCopy={() => void openCopy(locale).catch(failed("opening the document as a copy"))} /></StorageLimitNoticeV1>;
+    return <StorageLimitNoticeV1 locale={locale}><BrowserSaveStateV1 locale={locale} {...truth} failure={failure} onRetry={view.retryStore} viewer={following ?? view.viewer} cut={view.cut} handover={view.handover} onTakeOver={takeOver} onSaveFile={() => void save().catch(failed("saving the document as a file"))} onOpenCopy={() => void openCopy(locale).catch(failed("opening the document as a copy"))} /></StorageLimitNoticeV1>;
   }
 
   /** 🧊️ While a document is handed over, or after it was taken by force, nothing of it takes input. */
@@ -818,9 +1074,9 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
   function ShellDocumentLibraryV1({ locale }: Readonly<{ locale: string }>): React.ReactElement | null {
     const view = React.useSyncExternalStore(documentLibraryViewV1.subscribe, documentLibraryViewV1.snapshot, documentLibraryViewV1.snapshot);
     if (host === null) return null;
-    if (view.reopening) return <SharedBorderRow role="status" edges={["bottom"]} className="max-h-[35%] shrink-0 justify-center overflow-y-auto bg-background px-double py-single text-center text-sm [overflow-wrap:anywhere]">{documentLibraryTextV1(locale, "openingAgain")}</SharedBorderRow>;
+    if (view.reopening) return <SharedBorderRow role="status" edges={["bottom"]} wrap scrollable={{ frameClassName: "max-h-[35%] shrink-0 bg-background" }} className="justify-center px-double py-single text-center text-sm">{documentLibraryTextV1(locale, "openingAgain")}</SharedBorderRow>;
     if (view.shown) return <ShownDocumentLibrary locale={locale} view={view} />;
-    if (view.unstored) return <SharedBorderRow role="status" edges={["bottom"]} className="max-h-[35%] shrink-0 justify-center overflow-y-auto bg-background px-double py-single text-center text-sm [overflow-wrap:anywhere]">{localizedLabelTextV1({ en: browserStoreTextV1("en", "unavailable"), de: browserStoreTextV1("de", "unavailable") }, locale)}</SharedBorderRow>;
+    if (view.unstored) return <SharedBorderRow role="status" edges={["bottom"]} wrap scrollable={{ frameClassName: "max-h-[35%] shrink-0 bg-background" }} className="justify-center px-double py-single text-center text-sm">{localizedLabelTextV1({ en: browserStoreTextV1("en", "unavailable"), de: browserStoreTextV1("de", "unavailable") }, locale)}</SharedBorderRow>;
     return view.handover === "giving" || view.handover === "lost" ? <FrozenDocumentV1 locale={locale} handover={view.handover} /> : null;
   }
 
@@ -843,12 +1099,15 @@ function createShellDocumentsV1(activity: ReturnType<typeof documentActivityForR
     browserDocumentWritersV1,
     releaseBrowserDocumentBindingV1,
     useBrowserDocumentNameV1,
+    storeShownV1,
+    useBrowserDocumentOriginV1,
     documentStartingV1,
     documentLibraryViewV1,
     documentLibraryMenuEntriesV1,
     shellBrowserStartupV1,
     recoverBrowserDocumentV1,
     freshHistoryOfferV1,
+    storedBackupV1,
     startFreshHistoryV1,
     keepInBrowserV1,
     openCreatedBrowserDocumentV1,

@@ -37,6 +37,17 @@ pub(super) const BLOCK3D_RETAINED_TOOL_IDS: &[&str] = &[
     "exportPuzzleCatalog",
     "openImportSnapshot",
     "importSnapshot",
+    "deleteSelection",
+    "duplicateSelection",
+    "translateSelection",
+    "patchVortex",
+    "rotateSelection",
+    "dropVortex",
+    "focusSelection",
+    "standardView",
+    "patchMetadata",
+    "openImportMesh",
+    "importMesh",
 ];
 const BLOCK3D_RETAINED_PAYLOAD_SCHEMA: &str = "block.3d.tool-command.v1";
 pub(super) const BLOCK3D_RETAINED_RAW_BYTES: usize = 65_536;
@@ -55,7 +66,16 @@ pub(super) const BLOCK3D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "removeRepresentation", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "addVortexKind", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "removeVortexKind", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "addVortex", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "addVortex", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+    ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "patchVortex", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "dropVortex", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "focusSelection", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "standardView", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "patchMetadata", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "removeVortex", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "edit", lanes: &[ArtifactToolPublicationLane::HostOnly] },
@@ -77,6 +97,8 @@ pub(super) const BLOCK3D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContrac
     ArtifactToolPublicationContract { tool_id: "exportPuzzleCatalog", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "openImportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "openImportMesh", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "importMesh", lanes: &[ArtifactToolPublicationLane::Artifact] },
 ];
 
 pub(super) fn block3d_retained_contract() -> ToolExecutionContract {
@@ -98,12 +120,12 @@ pub(super) fn block3d_retained_reduce(
     snapshot: &Block3dSnapshot,
     config: &Block3dConfig,
     history: &semio_plugin::HistoryView,
-    _interaction: &crate::protocol::InteractionState,
+    interaction: &crate::protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Block3dPlayApp>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<Block3dMutation, Block3dConfigMutation, NoDraftMutation>, Fault> {
-    command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
+    crate::with_selection(command, interaction).dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
 }
 
 pub(super) struct Block3dWindowPreviewWork {
@@ -285,14 +307,18 @@ impl ArtifactCommandWork<EditorApp<Block3dPlayApp>> for Block3dFileWork {
                 _ => None,
             };
             if let Some(format) = export_format {
-                return Ok(match export_snapshot::export_publication(input.snapshot, format, locale)? {
+                let window_id = input.context.and_then(|context| context.view_state.as_deref()).and_then(|view| view.window_id.as_deref()).unwrap_or(BLOCK3D_DEFAULT_WINDOW_ID);
+                let shown = export_snapshot::window_meshes(input.snapshot, input.config, window_id, crate::brep_surface_selection(input.interaction));
+                return Ok(match export_snapshot::export_shown(input.snapshot, &shown, format, locale)? {
                     Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
                     Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
                     Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
                 });
             }
             Ok(match input.command {
-                Block3dCommand::OpenImportSnapshot(_) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_s_plugin_block_exchange::open_effect(open_import_snapshot::BLOCK3D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::IMPORT_EXTENSIONS))),
+                Block3dCommand::OpenImportSnapshot(_) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_s_plugin_block_exchange::open_effect(open_import_snapshot::BLOCK3D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::DOCUMENT_EXTENSIONS))),
+                Block3dCommand::OpenImportMesh(_) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_s_plugin_block_exchange::mesh_open_effect(open_import_mesh::BLOCK3D_MESH_REQUEST))),
+                Block3dCommand::ImportMesh(payload) => ArtifactCommandWorkStep::Complete(import_mesh::import_mesh_answer(payload, input.snapshot, locale)),
                 Block3dCommand::ImportSnapshot(payload) => ArtifactCommandWorkStep::Complete(import_snapshot::import_answer(payload, input.snapshot, locale)?),
                 _ => return Err(Fault::from("block3d-file-route-mismatch")),
             })
@@ -322,7 +348,7 @@ impl ArtifactCommandWork<EditorApp<Block3dPlayApp>> for Block3dBrepPickerWork {
         if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < RawMediaIntent::ISSUE_WORK + 5 || cx.retained_grant().maximum_depth < 2 || !charge.fits(cx.retained_grant()) { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); }
         let mut original = None;
         if !RawMediaIntent::issue(loan, [0; 8], ORIGINAL_MEDIA_COMMAND_KIND, semio_s_plugin_block_hubs::brep::INLINE_CARRIER_MAX_BYTES, &mut original, cx)? { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); }
-        let Some(args) = issue_args(original.as_ref().expect("admitted BRep picker has a typed intent"), cx)? else { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); };
+        let Some(args) = issue_args(original.as_ref().ok_or_else(|| Fault::from("block3d-brep-picker-intent-missing"))?, cx)? else { return Ok(ArtifactCommandWorkStep::Pending { stage: "brep-picker-admission", preview: b"" }); };
         let accept = ".sbrep".to_owned();
         let import_action = "import-media".to_owned();
         let lexical = accept.capacity() + import_action.capacity();
@@ -552,7 +578,7 @@ mod brep_fragment_tests {
             fixture["pageLimit"].as_u64().unwrap() as usize,
         );
         for row in fixture["readCases"].as_array().unwrap() {
-            let number = |name| row[name].as_u64().unwrap() as usize;
+            let number = |name: &str| row[name].as_u64().unwrap() as usize;
             let grant = RetainedCloneGrant {
                 maximum_items: number("availableItems"),
                 maximum_copy_bytes: number("availableCopy"),

@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Whether a dangling import of the overlay is caused by the stage or already dangles on the live tree",
+  "type": "object", "additionalProperties": false, "required": ["version", "cases"],
+  "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "row", "staged", "live", "verdict"], "properties": {
+      "name": {"type": "string"},
+      "row": {"$ref": "#/definitions/Dangling"},
+      "staged": {"type": "array", "items": {"type": "string"}},
+      "live": {"oneOf": [{"const": "fault"}, {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["specifier"], "properties": {"specifier": {"type": "string"}, "path": {"type": "string"}}}}]},
+      "verdict": {"enum": ["caused", "live-red"]}
+    }}}
+  },
+  "definitions": {
+    "Dangling": {"type": "object", "additionalProperties": false, "required": ["kind", "file", "specifier"], "properties": {"kind": {"enum": ["module", "json-file", "json-key"]}, "file": {"type": "string"}, "specifier": {"type": "string"}, "path": {"type": "string"}}}
+  }
+}

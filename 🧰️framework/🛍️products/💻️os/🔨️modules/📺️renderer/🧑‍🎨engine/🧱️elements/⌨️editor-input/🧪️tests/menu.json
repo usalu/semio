@@ -1,0 +1,60 @@
+[
+  {
+    "name": "context menu",
+    "key": "ContextMenu",
+    "expected": true
+  },
+  {
+    "name": "shift f10",
+    "key": "F10",
+    "shiftKey": true,
+    "expected": true
+  },
+  {
+    "name": "f10 alone",
+    "key": "F10",
+    "expected": false
+  },
+  {
+    "name": "ctrl",
+    "key": "ContextMenu",
+    "ctrlKey": true,
+    "expected": false
+  },
+  {
+    "name": "alt",
+    "key": "ContextMenu",
+    "altKey": true,
+    "expected": false
+  },
+  {
+    "name": "meta",
+    "key": "ContextMenu",
+    "metaKey": true,
+    "expected": false
+  },
+  {
+    "name": "repeat",
+    "key": "ContextMenu",
+    "repeat": true,
+    "expected": false
+  },
+  {
+    "name": "composition",
+    "key": "ContextMenu",
+    "isComposing": true,
+    "expected": false
+  },
+  {
+    "name": "prevented",
+    "key": "ContextMenu",
+    "prevented": true,
+    "expected": false
+  },
+  {
+    "name": "native composition",
+    "key": "ContextMenu",
+    "nativeComposing": true,
+    "expected": false
+  }
+]

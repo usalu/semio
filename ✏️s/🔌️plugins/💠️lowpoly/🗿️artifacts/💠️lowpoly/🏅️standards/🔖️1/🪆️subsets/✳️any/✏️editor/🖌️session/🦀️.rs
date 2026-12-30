@@ -372,7 +372,7 @@ semio_plugin::transient_root! {
     fields: { paint: Vec<LowpolyWindowPaint>, uv: Vec<LowpolyUvDrag> },
 }
 
-semio_os_kernel::original_pack_value_operation_receiving!(LowpolyTransientMutation);
+semio_os_kernel::original_decoded_operation_receiving!(LowpolyTransientMutation);
 
 impl semio_framework_pack_json::ArtifactCanonicalJsonTree for LowpolyTransientMutation {
     fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {

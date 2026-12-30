@@ -10,7 +10,7 @@ import { APP_COMMAND_TAGS, assertProjectionPageSize, exactMediaExportFrame, read
 /** 📤️ `tag u8 | fields` — the TS twin of `protocol_channel::encode_app_command` (agreed contract). */
 export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
   const out: number[] = [];
-  const archive = "LoadDocumentArchive" in cmd ? [APP_COMMAND_TAGS.LoadDocumentArchive, cmd.LoadDocumentArchive] as const : "CopyDocumentArchive" in cmd ? [APP_COMMAND_TAGS.CopyDocumentArchive, cmd.CopyDocumentArchive] as const : "MergeDocumentArchive" in cmd ? [APP_COMMAND_TAGS.MergeDocumentArchive, cmd.MergeDocumentArchive] as const : null;
+  const archive = "InspectDocumentArchive" in cmd ? [APP_COMMAND_TAGS.InspectDocumentArchive, cmd.InspectDocumentArchive] as const : "LoadDocumentArchive" in cmd ? [APP_COMMAND_TAGS.LoadDocumentArchive, cmd.LoadDocumentArchive] as const : "CopyDocumentArchive" in cmd ? [APP_COMMAND_TAGS.CopyDocumentArchive, cmd.CopyDocumentArchive] as const : "MergeDocumentArchive" in cmd ? [APP_COMMAND_TAGS.MergeDocumentArchive, cmd.MergeDocumentArchive] as const : null;
   if (archive) { out.push(archive[0]); writeVarintU64(out, archive[1].seq); return encodeDocumentArchiveWithPrefix(archive[1].archive, Uint8Array.from(out)); }
   if ("ReadDocumentIdentity" in cmd) {
     out.push(APP_COMMAND_TAGS.ReadDocumentIdentity);
@@ -283,6 +283,8 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
       return { ReadWindowConfigs: { seq: readVarintU64(bytes, pos) } };
     case APP_COMMAND_TAGS.LoadDocumentArchive:
       return { LoadDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
+    case APP_COMMAND_TAGS.InspectDocumentArchive:
+      return { InspectDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
     case APP_COMMAND_TAGS.CopyDocumentArchive:
       return { CopyDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
     case APP_COMMAND_TAGS.MergeDocumentArchive:

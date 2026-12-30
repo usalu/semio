@@ -9,12 +9,13 @@ use semio_framework_value::{RetirementDemand, ValueError};
 pub struct InlineBrepReceiving {
     admission: OriginalConstructionAdmission,
     receiver: Option<OriginalBrepReceiving>,
+    admitted: bool,
 }
 
 impl InlineBrepReceiving {
     /// ⏭️ Advances the same immutable Pack under the mounted turn's original Source.
     pub fn step(&mut self, carrier: &PreparedSourceCarrier, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
-        if self.receiver.is_none() || !self.admission.terminal_is_empty() {
+        if !self.admitted {
             cx.set_stage("brep-decode-admission");
             let limits = crate::pack::PackLimits {
                 max_file_len: INLINE_SOURCE_MAX_DECODED_BYTES as u64,
@@ -23,7 +24,11 @@ impl InlineBrepReceiving {
                 max_items: 4096,
                 ..Default::default()
             };
-            OriginalBrepReceiving::admit(carrier.pack(), limits, &mut self.admission, &mut self.receiver, cx)?;
+            self.admitted = OriginalBrepReceiving::admit(carrier.pack(), limits, &mut self.admission, &mut self.receiver, cx)?;
+            return Ok(false);
+        }
+        if !self.admission.terminal_is_empty() {
+            self.admission.close_step(cx)?;
             return Ok(false);
         }
         let receiver = self.receiver.as_mut().expect("BRep receiver settled before decode");

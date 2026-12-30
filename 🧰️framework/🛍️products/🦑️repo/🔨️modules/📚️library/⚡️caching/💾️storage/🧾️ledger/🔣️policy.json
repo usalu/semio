@@ -264,6 +264,25 @@
       }
     },
     {
+      "id": "stage-rescue",
+      "root": "host",
+      "kind": "tree",
+      "directory": ".r",
+      "budget": {
+        "bytes": 4294967296
+      },
+      "managed": {
+        "owner": "stage-rescue"
+      },
+      "writers": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🟦️.ts"
+      ],
+      "purpose": {
+        "en": "Files copied out of removed stage overlays with their record, and the journal of the removals; never removed automatically, only the memory of an unfinished comparison goes with its overlay.",
+        "de": "Aus entfernten Stage-Overlays gerettete Dateien mit Vermerk und das Protokoll dazu; nie automatisch entfernt, nur der Merker eines unfertigen Vergleichs geht mit seinem Overlay."
+      }
+    },
+    {
       "id": "run-records",
       "root": "native",
       "kind": "tree",

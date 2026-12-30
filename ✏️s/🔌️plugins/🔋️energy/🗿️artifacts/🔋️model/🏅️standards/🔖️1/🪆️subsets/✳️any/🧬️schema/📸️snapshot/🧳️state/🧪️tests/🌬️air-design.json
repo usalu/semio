@@ -1,0 +1,37 @@
+{
+  "designs": [
+    {
+      "id": 90,
+      "air_loop_id": 70,
+      "availability_schedule_id": 1,
+      "setpoint_manager_id": 80,
+      "minimum_supply_temperature_c": 13,
+      "maximum_supply_temperature_c": 35,
+      "fan_pressure_pa": 600,
+      "fan_efficiency": 0.6,
+      "heating": {"source": "NaturalGas", "efficiency": 0.9, "capacity_w": 20000},
+      "cooling": {"capacity_w": 15000, "cop": 3.2, "sensible_heat_ratio": 0.75},
+      "economizer": {"FixedDryBulb": {"lockout_c": 19}},
+      "heat_recovery_effectiveness": 0.7,
+      "terminals": [
+        {"zone_id": 1, "supply_flow_m3_s": 0.2, "reheat": {"source": "Electricity", "efficiency": 1, "capacity_w": 1500}},
+        {"zone_id": 2, "supply_flow_m3_s": 0.3, "reheat": null}
+      ]
+    },
+    {
+      "id": 91,
+      "air_loop_id": 71,
+      "availability_schedule_id": 2,
+      "setpoint_manager_id": 81,
+      "minimum_supply_temperature_c": 12,
+      "maximum_supply_temperature_c": 40,
+      "fan_pressure_pa": 0,
+      "fan_efficiency": 1,
+      "heating": null,
+      "cooling": null,
+      "economizer": null,
+      "heat_recovery_effectiveness": null,
+      "terminals": [{"zone_id": 3, "supply_flow_m3_s": 0.1, "reheat": null}]
+    }
+  ]
+}

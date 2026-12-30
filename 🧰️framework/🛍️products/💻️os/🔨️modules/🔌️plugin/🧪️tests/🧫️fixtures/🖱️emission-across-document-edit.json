@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "verb": "fixtureViewSetting", "editAt": "never", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
+    { "verb": "fixtureViewSetting", "editAt": "beforePublication", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
+    { "verb": "fixtureViewSetting", "editAt": "duringConfigPublication", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
+    { "verb": "fixtureViewSetting", "editAt": "beforePublication", "config": false, "loadsDocument": false, "refused": false, "rerun": false },
+    { "verb": "fixtureViewSetting", "editAt": "beforePublication", "config": false, "loadsDocument": true, "refused": true, "rerun": false },
+    { "verb": "setGraphParameter", "editAt": "never", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
+    { "verb": "setGraphParameter", "editAt": "beforePublication", "config": true, "loadsDocument": false, "refused": true, "rerun": true },
+    { "verb": "setGraphParameter", "editAt": "duringConfigPublication", "config": true, "loadsDocument": false, "refused": true, "rerun": true },
+    { "verb": "setGraphParameter", "editAt": "afterConfigCommit", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
+    { "verb": "setGraphParameter", "editAt": "beforePublication", "config": false, "loadsDocument": false, "refused": true, "rerun": true }
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "opaque frames get separate volatile preferences",
+    "url": "about:blank",
+    "blocked": true
+  },
+  {
+    "id": "an ordinary origin keeps its native storage and values",
+    "url": "https://example.test/",
+    "blocked": false
+  }
+]

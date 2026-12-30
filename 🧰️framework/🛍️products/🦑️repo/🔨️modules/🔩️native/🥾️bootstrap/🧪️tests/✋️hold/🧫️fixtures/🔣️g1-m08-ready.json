@@ -1,0 +1,15 @@
+{
+ "origin": "g1-m08",
+ "read": "2026-12-28T21:20",
+ "file": "📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts",
+ "sha256": "69a32bc71eab239072254b79ca18f0607fc68029c0b2dcf20c6bac1d70e9e405",
+ "bytes": 313046,
+ "function": "export function readyStageCommandV1(stage:ReadyStageV1,root:string,home:string,environment:Readonly<Record<string,string|undefined>>,lend:boolean=false,heal:boolean=false):ReadyStageCommandV1|undefined{\n const env=readyToolWarmEnvironmentV1(stage,stagePathV1(environment,root,home)),windows=process.platform===\"win32\";\n delete env[snapshotProgressProtocolV1.environment];\n if(stage.name===\"workspace\"&&stage.kind===\"repo\")env[snapshotProgressProtocolV1.environment]=snapshotProgressProtocolV1.enabled;\n Object.assign(env,readyStageSourceEnvironmentV1(stage,heal));\n if(stage.capacityPriority!==undefined)env[P.capacityPriorityEnvironment]=stage.capacityPriority;\n else if(lend)env[P.capacityPriorityEnvironment]=RELEASE_YIELD_POLICY_V1.demand.lendPriority;\n if(stage.kind===\"repo\"){\n  Object.assign(env,readyStagePromotionEnvironmentV1(stage));\n  const command=readyRepoBinaryV1(home,environment);\n  return command===undefined?undefined:{command,args:stage.arguments,env:selfReinstallBrakeForRootV1(root,env)};\n }\n const script=join(root,...(windows?P.bootstrap.windows:P.bootstrap.unix));\n env.REPO_BOOTSTRAP_INSTALL_ONLY=\"1\";\n return windows?{command:\"powershell.exe\",args:[\"-NoProfile\",\"-ExecutionPolicy\",\"Bypass\",\"-File\",script,...stage.arguments],env:selfReinstallBrakeForRootV1(root,env)}:{command:\"bash\",args:[script,...stage.arguments],env:selfReinstallBrakeForRootV1(root,env)};\n}\n",
+ "stage": {
+  "name": "native",
+  "kind": "bootstrap",
+  "arguments": [
+   "setup"
+  ]
+ }
+}

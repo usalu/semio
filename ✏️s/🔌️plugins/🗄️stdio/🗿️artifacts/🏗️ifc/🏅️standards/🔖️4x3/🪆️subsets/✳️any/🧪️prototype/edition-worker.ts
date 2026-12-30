@@ -1,3 +1,4 @@
+import {IFC_LABEL_MAX_CODE_UNITS,validateLabelPayload,validatePrivateScalar,type PrivateScalarValue} from "../../../../../🔎️details/✏️edit/private_label.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
 import { LengthUnitWork, DEFAULT_LENGTH_UNIT_LIMITS } from "../../../../../📐️geometry/📏️units/🟦️.ts";
 import type { GeometryGraph } from "../../../../../📐️geometry/📖️graph/🟦️.ts";
@@ -24,6 +25,7 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
  if (!Number.isSafeInteger(graph.length) || graph.length < 1 || graph.length > DEFAULT_LENGTH_UNIT_LIMITS.entities) return undefined;
  signal?.throwIfAborted();
  const source = graph.sourceIdentity(), length = graph.length, index = new Map<bigint, number>();
+ const declaredRoots = new Set<bigint>();
  const slice = 256;
  let work = 0, project: bigint | undefined, unit: LengthUnitWork | undefined;
  const checkpoint = () => {
@@ -44,11 +46,17 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
   }
   if (project === undefined || graph.sourceIdentity() !== source || graph.length !== length) return undefined;
   const root = graph.entity(index.get(project)!), contexts = graph.values.aggregate(root?.args[7]);
-  if (!contexts || contexts.length !== 1) return undefined;
-  const contextRoot = graph.values.reference(contexts[0]);
-  if (contextRoot === undefined) return undefined;
-  const rootIndex = index.get(contextRoot), contextEntity = rootIndex === undefined ? undefined : graph.entity(rootIndex);
-  if (!contextEntity || contextEntity.name !== "IFCGEOMETRICREPRESENTATIONCONTEXT" || contextEntity.constituentCount !== 1) return undefined;
+  if (!contexts?.length || contexts.length > length) return undefined;
+  for (const value of contexts) {
+   const id = graph.values.reference(value);
+   if (id === undefined || declaredRoots.has(id)) return undefined;
+   const ordinal = index.get(id), context = ordinal === undefined ? undefined : graph.entity(ordinal);
+   if (!context || context.name !== "IFCGEOMETRICREPRESENTATIONCONTEXT" || context.constituentCount !== 1) return undefined;
+   declaredRoots.add(id);
+   const pending = checkpoint();
+   if (pending) await pending;
+  }
+  let shapeRoot: bigint | undefined;
   for (let i = 0; i < length; i++) {
    const entity = graph.entity(i);
    if (!entity) return undefined;
@@ -56,18 +64,20 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
     if (entity.constituentCount !== 1) return undefined;
     let id = graph.values.reference(entity.args[0]);
     const seen = new Set<bigint>();
-    while (id !== contextRoot) {
-     if (id === undefined || seen.has(id) || seen.size >= DEFAULT_LENGTH_UNIT_LIMITS.depth) return undefined;
+    while (id !== undefined && !declaredRoots.has(id)) {
+     if (seen.has(id) || seen.size >= DEFAULT_LENGTH_UNIT_LIMITS.depth) return undefined;
      seen.add(id);
      const ordinal = index.get(id), context = ordinal === undefined ? undefined : graph.entity(ordinal);
      if (!context || context.constituentCount !== 1 || context.name !== "IFCGEOMETRICREPRESENTATIONSUBCONTEXT") return undefined;
      id = graph.values.reference(context.args[6]);
      { const pending = checkpoint(); if (pending) await pending; }
     }
+    if (id === undefined || (shapeRoot !== undefined && shapeRoot !== id)) return undefined;
+    shapeRoot = id;
    }
    { const pending = checkpoint(); if (pending) await pending; }
   }
-  if (graph.sourceIdentity() !== source || graph.length !== length) return undefined;
+  if (shapeRoot === undefined || graph.sourceIdentity() !== source || graph.length !== length) return undefined;
   unit = new LengthUnitWork(project, 0n);
   for (;;) {
    signal?.throwIfAborted();
@@ -80,9 +90,11 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
  } finally {
   if (unit) while (!unit.close(slice)) await hostContinuations.yieldContinuation();
   let retired = 0;
-  for (const id of index.keys()) {
-   index.delete(id);
-   if (++retired % slice === 0 && index.size) await hostContinuations.yieldContinuation();
+  for (const lookup of [index, declaredRoots]) {
+   for (const id of lookup.keys()) {
+    lookup.delete(id);
+    if (++retired % slice === 0) await hostContinuations.yieldContinuation();
+   }
   }
  }
 }
@@ -92,11 +104,17 @@ const worker = globalThis as unknown as {
   postMessage: (message: EditionMessage) => void;
 };
 
+type PropertyWorkControl={signal:AbortSignal;yieldControl:()=>Promise<void>;progress:(phase:string,completed:number,total:number)=>void};
 type Editor = {
   owner: {
     readonly revision: string;
     readonly canUndo: boolean;
     readonly canRedo: boolean;
+    readProperties(revision:string,product:bigint,requestId:string,progress:(work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"properties"}>>;
+    setPrivateScalar(revision:string,request:Extract<EditionEdit,{kind:"setPrivateScalar"}>,control:PropertyWorkControl):Promise<EditionChange>;
+    checkPrivateScalar(revision:string,request:{product:bigint;set:bigint;relation:bigint;property:bigint},requestId:string,expected:"IFCBOOLEAN"|"IFCINTEGER"|"IFCTEXT",progress:(phase:string,work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"property-scalar-eligibility"}>>;
+    setPrivateLabel(revision: string, request: Extract<EditionEdit, {kind:"setPrivateLabel"}>, control: PropertyWorkControl): Promise<EditionChange>;
+    checkPrivateLabel(revision:string,request:{product:bigint;set:bigint;relation:bigint;property:bigint},requestId:string,progress:(phase:string,work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"property-eligibility"}>>;
     setName(revision: string, id: bigint, value: string | null): EditionChange;
     setDescription(revision: string, id: bigint, value: string | null): EditionChange;
     setObjectType(revision: string, id: bigint, value: string | null): EditionChange;
@@ -104,6 +122,8 @@ type Editor = {
     setLongName(revision: string, id: bigint, value: string | null): EditionChange;
     setFileName(revision: string, value: string): EditionChange;
     undo(revision: string): EditionChange;
+    undoControlled(revision: string, control: PropertyWorkControl): Promise<EditionChange>;
+    redoControlled(revision: string, control: PropertyWorkControl): Promise<EditionChange>;
     redo(revision: string): EditionChange;
   };
   export: () => Promise<Blob>;
@@ -127,7 +147,10 @@ function state(owner: Editor["owner"]): EditionEditState {
   return { revision: owner.revision, canUndo: owner.canUndo, canRedo: owner.canRedo };
 }
 
-function change(owner: Editor["owner"], revision: string, edit: EditionEdit): EditionChange {
+async function change(owner: Editor["owner"], revision: string, edit: EditionEdit): Promise<EditionChange> {
+  const control:PropertyWorkControl={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};
+  if(edit.kind==="setPrivateScalar"){if(Object.keys(edit).length!==6||![edit.product,edit.set,edit.relation,edit.property].every(id=>typeof id==="bigint"&&id>0n))throw Error("ifc.scalar.input");const value=validatePrivateScalar(edit.value);if(value.kind==="text"){const encoded=writeIfcStepValue({kind:"string",value:value.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.text.exchange-length");}return await owner.setPrivateScalar(revision,{...edit,value},control);}
+  if(edit.kind==="setPrivateLabel"){if(Object.keys(edit).length!==6||![edit.product,edit.set,edit.relation,edit.property].every(id=>typeof id==="bigint"&&id>0n)||typeof edit.value!=="string")throw Error("ifc.label.input");if(edit.value.length>IFC_LABEL_MAX_CODE_UNITS)throw Error("ifc.label.length");validateLabelPayload({value:edit.value});const encoded=writeIfcStepValue({kind:"string",value:edit.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.label.exchange-length");return await owner.setPrivateLabel(revision,edit,control);}
   if (edit.kind === "set" || edit.kind === "setDescription" || edit.kind === "setObjectType" || edit.kind === "setTag" || edit.kind === "setLongName") {
     const objectType = edit.kind === "setObjectType", tag = edit.kind === "setTag", name = edit.kind === "set", longName = edit.kind === "setLongName";
     if (objectType && edit.value === null) throw new Error("ifc.object-type.clear-unsupported");
@@ -140,7 +163,7 @@ function change(owner: Editor["owner"], revision: string, edit: EditionEdit): Ed
     return longName ? owner.setLongName(revision, edit.id, edit.value) : name ? owner.setName(revision, edit.id, edit.value) : tag ? owner.setTag(revision, edit.id, edit.value) : objectType ? owner.setObjectType(revision, edit.id, edit.value) : owner.setDescription(revision, edit.id, edit.value);
   }
   if (edit.kind === "setFileName") return owner.setFileName(revision, edit.value);
-  return edit.kind === "undo" ? owner.undo(revision) : owner.redo(revision);
+  return edit.kind === "undo" ? await owner.undoControlled(revision,control) : await owner.redoControlled(revision,control);
 }
 
 function preview(entities: EditionEntity[], scene: GeometryScene, fileName?: string, metresPerUnit?: number): EditionPreview {
@@ -189,9 +212,13 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
   const objectChanges = new Map<bigint, string | null>();
   const tagChanges = new Map<bigint, string | null>();
   const longNameChanges = new Map<bigint, string | null>();
+  const labelChanges = new Map<bigint, {slot:number;value:string}>();
+  const scalarChanges = new Map<bigint,{slot:number;value:PrivateScalarValue}>();
   let fileNameChange: string | undefined;
   const record = (applied: EditionChange) => {
-    if ("kind" in applied) fileNameChange = applied.value;
+    if ("kind" in applied && applied.kind === "property-scalar") scalarChanges.set(applied.id,{slot:applied.slot,value:applied.value});
+    else if ("kind" in applied && applied.kind === "property") labelChanges.set(applied.id,{slot:applied.slot,value:applied.value});
+    else if ("kind" in applied) fileNameChange = applied.value;
     else (applied.field === "longName" ? longNameChanges : applied.field === "tag" ? tagChanges : applied.field === "objectType" ? objectChanges : applied.field === "description" ? descriptionChanges : nameChanges).set(applied.id, applied.value);
   };
   const outputControl = { progress: ({ phase, completed, total }: { phase: string; completed: number; total: number }) => progress(phase, completed, total) };
@@ -213,7 +240,7 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
     opened = { owner, record,
       export: () => exportEarlierIfcSource(original, source,
         sourceSlots(model.entities.length, index => { const entity = model.entities[index]!; return entity.complex?.length ? undefined : { id: entity.id, typeName: entity.name }; }, ifc4AttributeDeclarations, nameChanges, descriptionChanges, objectChanges, tagChanges, longNameChanges),
-        fileNameChange, outputControl),
+        fileNameChange, outputControl, labelChanges, scalarChanges),
       spatial: () => projectEarlierIfcSpatial("IFC4", model, progress) };
     if (request.preview) {
       for (const entity of model.entities) {
@@ -244,7 +271,7 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
       }
       scene = projectIfc4(model, undefined, projectProgress);
       const graph = new Ifc4GeometryGraph(model);
-      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 67 + 256));
+      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
     }
   } else {
     const model = decodeIfc2x3(source, options);
@@ -254,7 +281,7 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
     opened = { owner, record,
       export: () => exportEarlierIfcSource(original, source,
         sourceSlots(model.document.instances.length, index => { const instance = model.document.instances[index]!; return instance.entities.length === 1 ? { id: instance.id, typeName: instance.entities[0]!.typeName } : undefined; }, ifc2x3AttributeDeclarations, nameChanges, descriptionChanges, objectChanges, tagChanges, longNameChanges),
-        fileNameChange, outputControl),
+        fileNameChange, outputControl, labelChanges, scalarChanges),
       spatial: () => projectEarlierIfcSpatial("IFC2X3", model, progress) };
     if (request.preview) {
       for (const instance of model.document.instances) {
@@ -287,14 +314,15 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
       }
       scene = projectIfc2x3(model, undefined, projectProgress);
       const graph = new Ifc2x3GeometryGraph(model.document);
-      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 67 + 256));
+      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
     }
   }
   const rows = new Map(entities.map(row => [row.id, row]));
   for (const [index, edit] of request.replay.entries()) {
-    const applied = change(opened.owner, opened.owner.revision, edit);
+    const applied = await change(opened.owner, opened.owner.revision, edit);
     opened.record(applied);
-    if ("kind" in applied) {
+    if ("kind" in applied && (applied.kind === "property"||applied.kind === "property-scalar")) {
+    } else if ("kind" in applied) {
       fileName = applied.value;
     } else {
       const row = rows.get(applied.id);
@@ -331,8 +359,14 @@ worker.onmessage = async ({ data }) => {
     }
     if (data.kind === "open") return await open(data);
     if (!editor || data.revision !== editor.owner.revision) throw new Error("The IFC worker revision changed");
-    if (data.kind === "edit") {
-      const applied = change(editor.owner, data.revision, data.edit);
+    if(data.kind==="property-scalar-eligibility"){const {revision,requestId,product,set,relation,property,expected}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128||expected!=="IFCBOOLEAN"&&expected!=="IFCINTEGER"&&expected!=="IFCTEXT")throw Error("ifc.scalar.input");worker.postMessage(await editor.owner.checkPrivateScalar(revision,{product,set,relation,property},requestId,expected,progress));} else if (data.kind === "property-eligibility") {
+      const {revision,requestId,product,set,relation,property}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128)throw Error("ifc.label.input");
+      const result=await editor.owner.checkPrivateLabel(revision,{product,set,relation,property},requestId,progress);worker.postMessage(result);
+    } else if (data.kind === "properties") {
+      const result=await editor.owner.readProperties(data.revision,data.product,data.requestId,(work,limit)=>progress("edition-properties",work,limit));
+      worker.postMessage(result);
+    } else if (data.kind === "edit") {
+      const applied = await change(editor.owner, data.revision, data.edit);
       editor.record(applied);
       worker.postMessage({ kind: "edited", change: applied, state: state(editor.owner) });
     } else if (data.kind === "spatial") {

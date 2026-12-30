@@ -419,3 +419,139 @@ async fn checkpoint_transitions_resolve_against_each_replicas_own_edits() {
     assert_eq!(a.snapshot().expect("a"), b.snapshot().expect("b"));
     assert_eq!(a.current_checkpoint_id().await, b.current_checkpoint_id().await, "the later commit in HLC order is current on both replicas");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn remote_ingest_outcomes_do_not_equate_acceptance_with_commit() {
+    use semio_os_spr::causal::CausalIdentityObservation as State;
+    let law: serde_json::Value = serde_json::from_str(include_str!("ingest-outcomes.json")).unwrap();
+    let row = |id: &str| law["cases"].as_array().unwrap().iter().find(|row| row["id"] == id).unwrap();
+    let mut store = fresh_demo_store().await;
+    let accepted = foreign_mutation_envelope("peer", DemoMutation::SetN(SetN { n: 2 })).await;
+    let report = store.ingest_remote(accepted.clone()).await.unwrap();
+    assert_eq!(report.accepted, row("committed")["result"] == "accepted");
+    assert_eq!(store.snapshot().unwrap().n, row("committed")["snapshot"].as_i64().map(|n| n as i32));
+    let report = store.ingest_remote(accepted.clone()).await.unwrap();
+    assert_eq!(report.accepted, row("duplicate")["result"] == "accepted");
+    assert_eq!(store.snapshot().unwrap().n, row("duplicate")["snapshot"].as_i64().map(|n| n as i32));
+    let mut conflicting = foreign_mutation_envelope("peer", DemoMutation::SetN(SetN { n: 9 })).await;
+    conflicting.mutation_id = accepted.mutation_id.clone();
+    assert_eq!(store.ingest_remote(conflicting.clone()).await.is_err(), row("conflicting")["result"] == "error");
+    assert_eq!(store.snapshot().unwrap().n, row("conflicting")["snapshot"].as_i64().map(|n| n as i32));
+    let mut pending = accepted.clone();
+    pending.mutation_id.0 = "pending-outcome".into();
+    pending.dependencies.push(MutationId("missing-outcome-dependency".into()));
+    let report = store.ingest_remote(pending.clone()).await.unwrap();
+    assert_eq!(report.accepted, row("pending")["result"] == "accepted");
+    assert_eq!(store.snapshot().unwrap().n, row("pending")["snapshot"].as_i64().map(|n| n as i32));
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 128 };
+    for (id, envelope) in [("committed", &accepted), ("duplicate", &accepted), ("conflicting", &accepted), ("pending", &pending)] {
+        let admitted = store.causal_identity_observation(envelope, grant, 1 << 20);
+        let mut cursor = admitted.result.unwrap().0.unwrap();
+        for _ in 0..10_000 {
+            if cursor.result().is_some() { break; }
+            cursor.advance(grant, 257).result.unwrap();
+        }
+        let observed = match cursor.result().unwrap() { State::CausallyApplied => "applied", State::Pending => "pending", _ => "not-applied" };
+        assert_eq!(observed, row(id)["causal"].as_str().unwrap(), "{id}");
+    }
+    let mut rejected = fresh_demo_store().await;
+    rejected.set_merge_policy(semio_os_spr::MergePolicy::Normal);
+    let delete = mutation_envelope_at("deleter", "outcome-delete", DemoMutation::DeleteN(DeleteN {}), HybridLogicalTimestamp::new(1, 100), Vec::new());
+    let modify = mutation_envelope_at("modifier", "outcome-rejected", DemoMutation::SetN(SetN { n: 42 }), HybridLogicalTimestamp::new(2, 200), Vec::new());
+    rejected.ingest_remote(delete).await.unwrap();
+    let before = rejected.applied_edit_ids().to_vec();
+    let report = rejected.ingest_remote(modify).await.unwrap();
+    assert_eq!(report.accepted, row("rejected")["result"] == "accepted");
+    assert_eq!(rejected.snapshot().unwrap().n, row("rejected")["snapshot"].as_i64().map(|n| n as i32));
+    assert_eq!(rejected.applied_edit_ids(), before.as_slice());
+    for value in [accepted, conflicting, pending] {
+        let mut retired = semio_framework_value::retirement::controlled::ControlledRetirement::retain(value);
+        test_support::drive_retirement(&mut retired).expect("test input retires");
+    }
+    close_demo_artifact_store(&mut rejected);
+    close_demo_artifact_store(&mut store);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn committed_edit_candidate_is_bound_to_document_schema_and_revision() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("committed-edit-search.json")).unwrap();
+    let mut store = fresh_demo_store().await;
+    let original = foreign_mutation_envelope("peer", DemoMutation::SetN(SetN { n: 2 })).await;
+    store.ingest_remote(original.clone()).await.unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 128 };
+    for row in law["cases"].as_array().unwrap() {
+        let mut incoming = original.clone();
+        match row["change"].as_str().unwrap() {
+            "mutation" => incoming.mutation_id.0.push_str("-other"),
+            "document" => incoming.document_id.0.push_str("-other"),
+            "schema" => incoming.diff.schema.0.push_str("-other"),
+            _ => {}
+        }
+        let admitted = store.begin_committed_edit_search(&incoming, grant, 1 << 20);
+        if row["refused"].as_bool() == Some(true) {
+            assert!(admitted.result.is_err());
+        } else {
+            let mut cursor = admitted.result.unwrap().0.unwrap();
+            assert_eq!(store.advance_committed_edit_search(&mut cursor, grant, 0).work, 0);
+            for _ in 0..10_000 {
+                if cursor.finished() { break; }
+                store.advance_committed_edit_search(&mut cursor, grant, 1 << 20).result.unwrap();
+            }
+            assert!(cursor.finished());
+            assert_eq!(cursor.candidate().is_some(), row["candidate"].as_bool().unwrap());
+            if let Some((key, operation)) = cursor.candidate() {
+                let blocked = store.committed_edit_read_key(&cursor, RetainedCloneGrant { maximum_items: 0, ..grant }, 1 << 20);
+                assert!(blocked.result.unwrap().0.is_none());
+                assert_eq!(blocked.work, 0);
+                let (read, index) = store.committed_edit_read_key(&cursor, grant, 1 << 20).result.unwrap().0.unwrap();
+                assert_eq!((read.key, index), (key, operation));
+            }
+        }
+        let mut retired = semio_framework_value::retirement::controlled::ControlledRetirement::retain(incoming);
+        test_support::drive_retirement(&mut retired).unwrap();
+    }
+    let mut cursor = store.begin_committed_edit_search(&original, grant, 1 << 20).result.unwrap().0.unwrap();
+    test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: 3 })], transaction: None }).await.unwrap();
+    assert!(store.advance_committed_edit_search(&mut cursor, grant, 1 << 20).result.is_err());
+    drop(cursor);
+    let transaction = semio_os_spr::TransactionRef { id: "tx-00000000000000d1".into(), tool: "s.demo@1/*#editor#drag".into() };
+    test_support::dispatch_test_command(&mut store, ArtifactCommand::AppendTransaction { mutations: vec![DemoMutation::SetN(SetN { n: 4 })], transaction: transaction.clone() }).await.unwrap();
+    assert!(store.begin_committed_edit_search(&original, grant, 1 << 20).result.is_err());
+    test_support::dispatch_test_command(&mut store, ArtifactCommand::CommitTransaction { transaction_id: transaction.id }).await.unwrap();
+    let mut retired = semio_framework_value::retirement::controlled::ControlledRetirement::retain(original);
+    test_support::drive_retirement(&mut retired).unwrap();
+    close_demo_artifact_store(&mut store);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn parent_replay_probe_returns_original_loan_and_never_issues_unqualified_coverage() {
+    for cut in [None, Some(0usize), Some(1), Some(4), Some(20)] {
+        let envelope = create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "demo", DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer);
+        let mut store = ArtifactStore::bare(envelope).await;
+        store.install_document_store_owners_exact(demo_closable_store_owners()).unwrap_or_else(|(error, _)| panic!("owner install refused: {error}"));
+        let original = foreign_mutation_envelope("peer", DemoMutation::SetN(SetN { n: 2 })).await;
+        store.ingest_remote(original.clone()).await.unwrap();
+        let grant = RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+        let mut search = store.begin_committed_edit_search(&original, grant, 1 << 20).result.unwrap().0.unwrap();
+        while !search.finished() { store.advance_committed_edit_search(&mut search, grant, 1 << 20).result.unwrap(); }
+        assert!(search.candidate().is_some());
+        let mut probe = store.admit_parent_replay_probe(search, grant, 1 << 20).result.unwrap().0.unwrap();
+        let mut wallet = semio_framework_value::AuthoringWallet::new(grant, 1 << 30);
+        for turn in 0..100_000 {
+            if probe.terminal_is_empty() || cut.is_some_and(|cut| turn >= cut) { break; }
+            let step = wallet.run_invoked(grant, 1 << 20, |effect| probe.step(&mut store, effect)).unwrap().unwrap().output;
+            step.unwrap();
+        }
+        if cut.is_some() { probe.cancel(); }
+        for _ in 0..100_000 {
+            if probe.terminal_is_empty() { break; }
+            wallet.run_invoked(grant, 1 << 20, |effect| probe.step(&mut store, effect)).unwrap().unwrap().output.unwrap();
+        }
+        assert!(probe.terminal_is_empty());
+        assert!(probe.refusal().is_some());
+        drop(probe);
+        let mut retired = semio_framework_value::retirement::controlled::ControlledRetirement::retain(original);
+        test_support::drive_retirement(&mut retired).unwrap();
+        close_demo_artifact_store(&mut store);
+    }
+}

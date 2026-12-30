@@ -1,0 +1,26 @@
+[
+  [
+    "    slabCutOutside: \"Place the opening inside the slab.\", slabCutInvalid: \"Use finite centre coordinates and positive opening dimensions.\",",
+    "    slabCutOutside: \"Place the opening inside the slab.\", slabCutInvalid: \"Use finite centre coordinates and positive opening dimensions.\",\n    slabCutOverlap: \"Keep the new opening separate from existing slab openings.\","
+  ],
+  [
+    "    slabCutOutside: \"Platzieren Sie die Öffnung innerhalb der Decke.\", slabCutInvalid: \"Geben Sie endliche Mittelpunktskoordinaten und positive Öffnungsabmessungen ein.\",",
+    "    slabCutOutside: \"Platzieren Sie die Öffnung innerhalb der Decke.\", slabCutInvalid: \"Geben Sie endliche Mittelpunktskoordinaten und positive Öffnungsabmessungen ein.\",\n    slabCutOverlap: \"Halten Sie Abstand zu den vorhandenen Deckenöffnungen.\","
+  ],
+  [
+    "      else if (failure instanceof Error && failure.message === \"slab-cut.outside\") setStatus(\"slabCutOutside\");",
+    "      else if (failure instanceof Error && failure.message === \"slab-cut.outside\") setStatus(\"slabCutOutside\");\n      else if (failure instanceof Error && failure.message === \"slab-cut.overlap\") setStatus(\"slabCutOverlap\");"
+  ],
+  [
+    "    slabCutUnavailable: \"This slab does not have a supported rectangular body for a new opening.\",",
+    "    slabCutUnavailable: \"The slab body or an existing opening is outside the supported rectangular scope.\","
+  ],
+  [
+    "    slabCutUnavailable: \"Diese Decke hat keinen unterstützten rechteckigen Körper für eine neue Öffnung.\",",
+    "    slabCutUnavailable: \"Der Deckenkörper oder eine vorhandene Öffnung liegt ausserhalb des unterstützten rechteckigen Bereichs.\","
+  ],
+  [
+    "  const owner = selection && source?.edition === \"IFC4X3_ADD2\" && !model?.typePreview && !model?.slabOpenings?.has(selection) ? selection : undefined;",
+    "  const owner = selection && source?.edition === \"IFC4X3_ADD2\" && !model?.typePreview ? selection : undefined;"
+  ]
+]

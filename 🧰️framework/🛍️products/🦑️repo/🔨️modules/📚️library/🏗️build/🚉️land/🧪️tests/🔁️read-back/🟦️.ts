@@ -1,6 +1,7 @@
 /** 🔁️ Contract: the read-back of an applied batch retries a read that fails or returns other bytes, accepts a disjoint edit of someone else on top of the landing, and rolls back every applied row including the one whose read-back failed.
  * @see ../../🟦️.ts
  * @see ../../🧺️batch/🟦️.ts */
+import {landEmptySuiteTablesV1} from "../🗂️suite-tables/🟦️.ts";
 import {expect,test} from "bun:test";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -21,7 +22,7 @@ const mini=(directory:string,overrides:Partial<Record<string,unknown>>={}):{root
  write(root,"package.json","{}");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
  write(root,"landings.md","# landings\n");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,retain:false,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]},...overrides} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,retain:false,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules",...landEmptySuiteTablesV1(root)]},...overrides} as unknown as LandPolicyV1;
  return {root,limits,cache,stage};
 };
 const stub:LandFlowPortsV1={running:async()=>[],bench:async()=>({passed:true,lines:[]}),typecheck:async()=>({passed:true,lines:[]}),tests:async()=>({passed:true,lines:[]}),rust:async()=>({passed:true,lines:[]})};

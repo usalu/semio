@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "clean close",
+      "menu": "ok",
+      "stopped": false,
+      "log": [],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "name": "known observer notice",
+      "menu": "ok",
+      "stopped": false,
+      "log": [
+        "uncaught ResizeObserver loop completed with undelivered notifications."
+      ],
+      "errors": [],
+      "ok": true
+    },
+    {
+      "name": "menu unavailable",
+      "menu": "no menu File",
+      "stopped": false,
+      "log": [],
+      "errors": [],
+      "ok": false
+    },
+    {
+      "name": "retired actor",
+      "menu": "ok",
+      "stopped": true,
+      "log": [],
+      "errors": [],
+      "ok": false
+    },
+    {
+      "name": "actor fault",
+      "menu": "ok",
+      "stopped": false,
+      "log": [
+        "original-turn.native-return-refused: authority"
+      ],
+      "errors": [],
+      "ok": false
+    },
+    {
+      "name": "page error",
+      "menu": "ok",
+      "stopped": false,
+      "log": [],
+      "errors": [
+        "TypeError: actor retired"
+      ],
+      "ok": false
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+[
+  {"text":"Waiting for host capacity","alive":true,"state":"waiting","run":null},
+  {"text":"Waiting for host capacity","alive":false,"state":"stopped","run":null},
+  {"text":"[components] repo run exited with status 1","alive":true,"state":"waiting","run":null},
+  {"text":"Waiting for host capacity\nRun 20261227T043113749Z-28465-34mt7e: output and log","alive":false,"state":"completed","run":"20261227T043113749Z-28465-34mt7e"},
+  {"text":"Run 20261227T043113749Z-28465-34mt7e ended with exit code 1","alive":false,"state":"stopped","run":null}
+]

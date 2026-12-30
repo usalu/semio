@@ -39,14 +39,30 @@ pub(super) fn archive_safe_transition_payload(payload: &(impl semio_framework_va
     position == length
 }
 
+/// 🧾️ Whether every history transition can be read, so that the byte files it names can be listed: undo, redo, checkpoint,
+/// branch, checkout, repin, supersession, load and member events alike.
 pub(super) fn archive_safe_transitions<'a>(transitions: impl Iterator<Item = &'a protocol::MutationEnvelope>) -> bool {
-    let mut count = 0usize; let mut bytes = 0usize;
-    for transition in transitions {
-        let Some(next) = count.checked_add(1) else { return false }; count = next;
-        let Some(total) = bytes.checked_add(transition.diff.payload.len()) else { return false }; bytes = total;
-        if count > 1024 || bytes > 65_536 || !protocol::is_history_transition(transition) || transition.references.is_some() || !transition.inverse.payload.is_empty() || transition.inverse.schema != transition.diff.schema || !archive_safe_transition_payload(&transition.diff.payload) { return false; }
+    for transition in transitions.filter(|transition| protocol::peek_history_load(&transition.diff.payload).is_none()) {
+        if !protocol::is_history_transition(transition) { return false; }
+        if !archive_safe_transition_payload(&transition.diff.payload) && protocol::decode_history_transition(&transition.diff.payload).is_err() { return false; }
     }
     true
+}
+
+/// 📜️ Collects the byte files one stored reference line names; `None` for a line that does not read.
+pub(super) fn archive_collect_line(roots: &mut BTreeMap<[u8; 32], u64>, line: &str) -> Option<()> {
+    for reference in protocol::StoredReference::parse(line)?.iter() {
+        if let protocol::StoredReference::Bytes(reference) = reference { archive_collect_references(roots, std::slice::from_ref(reference))?; }
+    }
+    Some(())
+}
+
+/// 📥️ The load records of a history, each keeping the document on its other side.
+pub(super) fn archive_kept_loads<'a>(transitions: impl Iterator<Item = &'a protocol::MutationEnvelope>) -> Option<Vec<protocol::HistoryLoad>> {
+    transitions.filter(|transition| protocol::peek_history_load(&transition.diff.payload).is_some()).map(|transition| match protocol::decode_history_transition(&transition.diff.payload) {
+        Ok(protocol::HistoryTransition::Load(load)) => Some(load),
+        _ => None,
+    }).collect()
 }
 
 fn archive_v2_push(output: &mut String, text: &str) -> Option<()> {

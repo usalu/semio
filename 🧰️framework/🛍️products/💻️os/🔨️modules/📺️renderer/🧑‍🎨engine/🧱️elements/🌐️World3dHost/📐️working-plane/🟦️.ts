@@ -1,8 +1,10 @@
 /** 📐️ The working plane of an armed tool: the guest states it in the scene's selection lane, the host intersects the pointer ray with it.
  * @see ../🧬️schema/🧭️engagement/🔣️.json */
-import { Vector3, type Camera as ThreeCamera } from "three";
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+import { Ray as ThreeRay, Vector3, type Camera as ThreeCamera } from "three";
 import { contextPickV1 } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
-import { world3dInstanceInteractionTarget } from "../🔗️instance-selection/🟦️.ts";
+import { world3dInstanceInteractionTarget, world3dMarkerInteractionTarget, worldVortexHitProxy } from "../🔗️instance-selection/🟦️.ts";
+import type { WorldVortexRecord } from "../🔭️scene-schema/🟦️.ts";
 import type { World3dSection } from "@semio-tech/framework";
 import { resolveClickInstanceId, worldRayFromNdc } from "../🎯️marquee-and-bridges/🟦️.tsx";
 
@@ -76,22 +78,48 @@ const NAVIGATION_HINTS = {
 
 /** 🧭️ How to move the camera while a tool holds the left button. */
 export function world3dArmedNavigationHint(locale: string | undefined): string {
-  return NAVIGATION_HINTS[(locale ?? "en").toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en"];
+  return localizedLabelTextV1(NAVIGATION_HINTS, locale ?? "");
 }
 
-/** 🖱️ What a context menu opened by pointer (secondary button, long press, ctrl click) is about: the instance drawn there (`id`) and the `interactionSelect` that selects it first when it is not selected yet. A menu from the keyboard, empty space, a running gesture or a component selection picks nothing. */
+/** 🎯️ The marker whose press target lies under the pointer, the nearest first. This is the marker a left click takes, also where a part partly covers it. */
+export function world3dPointedMarkerV1(markers: readonly WorldVortexRecord[], press: { readonly clientX: number; readonly clientY: number }, rect: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }, camera: ThreeCamera): WorldVortexRecord | null {
+  const ray = worldRayFromNdc(((press.clientX - rect.left) / rect.width) * 2 - 1, -(((press.clientY - rect.top) / rect.height) * 2 - 1), camera);
+  if (!ray) return null;
+  const line = new ThreeRay(new Vector3(...ray.origin.toArray()), new Vector3(...ray.direction.toArray()));
+  let nearest: WorldVortexRecord | null = null;
+  let distance = Infinity;
+  const met = new Vector3();
+  for (const marker of markers) {
+    const centre = new Vector3(marker.position[0], marker.position[1], marker.position[2]);
+    const radius = worldVortexHitProxy(marker.radius).radius;
+    if (line.distanceSqToPoint(centre) > radius * radius || !line.intersectSphere({ center: centre, radius } as never, met)) continue;
+    const along = met.distanceTo(line.origin);
+    if (along < distance) [nearest, distance] = [marker, along];
+  }
+  return nearest;
+}
+
+type WorldContextPickV1 = { readonly id: string | null; readonly kind: "object" | "vortex"; readonly empty?: true; readonly pick: ReturnType<typeof contextPickV1> | { readonly action: "clearSelection"; readonly args: Record<string, never> } };
+
+/** 🖱️ What a context menu opened by pointer (secondary button, long press, ctrl click) is about, by the left click's rule: the marker under the pointer, else the instance drawn there, with the `interactionSelect` that selects it first when it is not selected yet. On empty space a scene that offers selection (it names an interaction domain) clears it, so that the empty-space menu opens. A menu from the keyboard, a running gesture or a component selection picks nothing. */
 export function world3dContextPickV1(
   press: { readonly button: number; readonly ctrlKey: boolean; readonly clientX: number; readonly clientY: number },
-  state: { readonly domainId: string | null | undefined; readonly granularity: string; readonly selection: { readonly ids?: readonly string[]; readonly componentIds?: readonly unknown[]; readonly engagementGesture?: boolean }; readonly instances: Parameters<typeof resolveClickInstanceId>[0]; readonly meshes: Parameters<typeof resolveClickInstanceId>[1]; readonly rect: { readonly left: number; readonly top: number }; readonly camera: Parameters<typeof resolveClickInstanceId>[4] | null; readonly section?: World3dSection },
-): { readonly id: string | null; readonly pick: ReturnType<typeof contextPickV1> } {
-  const none = { id: null, pick: null };
+  state: { readonly domainId: string | null | undefined; readonly granularity: string; readonly selection: { readonly ids?: readonly string[]; readonly componentIds?: readonly unknown[]; readonly engagementGesture?: boolean }; readonly instances: Parameters<typeof resolveClickInstanceId>[0]; readonly meshes: Parameters<typeof resolveClickInstanceId>[1]; readonly markers?: readonly WorldVortexRecord[]; readonly rect: DOMRect | { readonly left: number; readonly top: number }; readonly camera: Parameters<typeof resolveClickInstanceId>[4] | null; readonly section?: World3dSection },
+): WorldContextPickV1 {
+  const none = { id: null, kind: "object", pick: null } as const;
   if ((press.button !== 2 && !press.ctrlKey) || !state.camera) return none;
-  const id = resolveClickInstanceId(state.instances, state.meshes, { x: press.clientX - state.rect.left, y: press.clientY - state.rect.top }, state.rect as DOMRect, state.camera, state.section) ?? null;
-  if (id === null) return none;
   const selected = state.selection.ids ?? [];
-  if (!state.domainId || state.selection.engagementGesture === true || (state.selection.componentIds?.length ?? 0) > 0 || selected.includes(id)) return { id, pick: null };
+  const held = !state.domainId || state.selection.engagementGesture === true || (state.selection.componentIds?.length ?? 0) > 0;
+  const marker = state.markers?.length ? world3dPointedMarkerV1(state.markers, press, state.rect as DOMRect, state.camera) : null;
+  if (marker) {
+    const target = world3dMarkerInteractionTarget("vortex", marker.fullId, marker);
+    return { id: target.id, kind: "vortex", pick: held || selected.includes(target.id) ? null : contextPickV1({ domainId: state.domainId!, granularity: target.granularity }, target.id, selected) };
+  }
+  const id = resolveClickInstanceId(state.instances, state.meshes, { x: press.clientX - state.rect.left, y: press.clientY - state.rect.top }, state.rect as DOMRect, state.camera, state.section) ?? null;
+  if (id === null) return { ...none, empty: true, pick: !held && selected.length > 0 ? { action: "clearSelection", args: {} } : null };
+  if (held || selected.includes(id)) return { id, kind: "object", pick: null };
   const target = world3dInstanceInteractionTarget(state.instances, id, state.granularity);
-  return { id, pick: contextPickV1({ domainId: state.domainId, granularity: target.granularity }, target.id, selected) };
+  return { id, kind: "object", pick: contextPickV1({ domainId: state.domainId!, granularity: target.granularity }, target.id, selected) };
 }
 
 /** 🧹️ Whether the select tool shows a selection a touch user can clear. */

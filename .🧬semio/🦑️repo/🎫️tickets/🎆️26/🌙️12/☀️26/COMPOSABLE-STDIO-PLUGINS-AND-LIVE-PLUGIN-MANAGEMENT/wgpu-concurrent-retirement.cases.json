@@ -1,0 +1,115 @@
+[
+  {
+    "name": "unrelated single retirement",
+    "edges": [],
+    "candidate": [],
+    "ids": [
+      "b"
+    ],
+    "scoped": false,
+    "heldRetirement": false,
+    "retired": true,
+    "reloaded": true
+  },
+  {
+    "name": "selected owner is protected",
+    "edges": [],
+    "candidate": [],
+    "ids": [
+      "a"
+    ],
+    "scoped": false,
+    "heldRetirement": false,
+    "retired": false,
+    "reloaded": true
+  },
+  {
+    "name": "transitive resident prerequisite is protected",
+    "edges": [
+      [
+        "a",
+        "p"
+      ],
+      [
+        "p",
+        "b"
+      ]
+    ],
+    "candidate": [
+      "p"
+    ],
+    "ids": [
+      "b"
+    ],
+    "scoped": false,
+    "heldRetirement": false,
+    "retired": false,
+    "reloaded": true
+  },
+  {
+    "name": "new requirement refused after retirement",
+    "edges": [],
+    "candidate": [
+      "b"
+    ],
+    "ids": [
+      "b"
+    ],
+    "scoped": false,
+    "heldRetirement": false,
+    "retired": true,
+    "reloaded": false
+  },
+  {
+    "name": "new requirement refused while retirement drains",
+    "edges": [],
+    "candidate": [
+      "b"
+    ],
+    "ids": [
+      "b"
+    ],
+    "scoped": false,
+    "heldRetirement": true,
+    "retired": true,
+    "reloaded": false
+  },
+  {
+    "name": "another batch remains exclusive",
+    "edges": [],
+    "candidate": [],
+    "ids": [
+      "b",
+      "p"
+    ],
+    "scoped": false,
+    "heldRetirement": false,
+    "retired": false,
+    "reloaded": true
+  },
+  {
+    "name": "scoped retirement remains exclusive",
+    "edges": [],
+    "candidate": [],
+    "ids": [
+      "b"
+    ],
+    "scoped": true,
+    "heldRetirement": false,
+    "retired": false,
+    "reloaded": true
+  },
+  {
+    "name": "cancelling reload keeps unrelated retirement ownership",
+    "edges": [],
+    "candidate": [],
+    "ids": [
+      "b"
+    ],
+    "scoped": false,
+    "heldRetirement": true,
+    "cancelReload": true,
+    "retired": true,
+    "reloaded": false
+  }
+]

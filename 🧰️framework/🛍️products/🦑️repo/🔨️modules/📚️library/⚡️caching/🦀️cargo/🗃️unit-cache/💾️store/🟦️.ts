@@ -123,7 +123,7 @@ export function traceDifferencesV1(rows:readonly Readonly<{trace?:UnitTraceV1}>[
 }
 
 /** 🔎️ One unit lookup with the named components of its key (`Lookup` in the schema). */
-export type UnitLookupV1={version:1;atMs:number;lane:string;attempt?:string;pid:number;crate:string;key:string;remote?:string;outcome:"local-hit"|"fleet-hit"|"miss";slot?:string;components:Record<string,string>;entryMissReasons?:readonly EntryMissReasonV1[];values?:Record<string,string>;trace?:UnitTraceV1};
+export type UnitLookupV1={version:1;atMs:number;lane:string;attempt?:string;pid:number;crate:string;key:string;remote?:string;outcome:"local-hit"|"fleet-hit"|"miss"|"unanswered"|"silent";slot?:string;components:Record<string,string>;entryMissReasons?:readonly EntryMissReasonV1[];values?:Record<string,string>;trace?:UnitTraceV1};
 
 const logFiles=(root:string,name:string):[string,string]=>unitHistoryFilesV1(join(root,layout.lookups,name));
 const lookupFiles=(root:string):[string,string]=>logFiles(root,policy.lookups.file);

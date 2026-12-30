@@ -11,6 +11,7 @@ import { durableOutbox, type DurableRecord } from "../🗄️durable/🟦️.ts"
 import { atomicEditBackbone, bindDurableOutbox, durableOutboxBound, restoreToOutbox } from "../🟦️.ts";
 import { restoreAtomicHubEdit } from "../../📦️atomic-hub-group/🟦️.ts";
 import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
+import { documentSharingKeyV1 } from "../../🪪️sharing-key/🟦️.ts";
 import { archiveBinding, setStatus } from "../../🚦️document-status/🟦️.ts";
 import { type AtomicEdit } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
 
@@ -28,7 +29,7 @@ async function sessionUser(state: ArtifactState): Promise<string | undefined> {
 
 function bind(state: ArtifactState, user: string): void {
   if (durableOutboxBound(state)) return;
-  const writer = outbox()!.writer({ user, document: state.runtimeKey }, ({ fault }) => {
+  const writer = outbox()!.writer({ user, document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) }, ({ fault }) => {
     if (fault !== undefined) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
     else if (state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
   });
@@ -78,7 +79,7 @@ async function adopt(state: ArtifactState, replayed: boolean): Promise<Restored>
   });
   if (beyondReplayV1(records)) {
     const channel = new BroadcastChannel(UNREPLAYED_CHANNEL_V1);
-    channel.postMessage({ document: state.config.documentId });
+    channel.postMessage({ document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) });
     channel.close();
     return { singles: [], edits: [] };
   }

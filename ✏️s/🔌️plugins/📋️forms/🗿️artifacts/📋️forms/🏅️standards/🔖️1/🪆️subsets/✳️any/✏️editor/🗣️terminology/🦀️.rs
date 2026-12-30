@@ -228,6 +228,8 @@ semio_ui_locale::app_labels! {
         next_response: native_en "Next Response", native_de "Nächste Antwort", reuse_en "Next Response", reuse_de "Nächste Antwort";
         previous_columns: native_en "Previous Questions", native_de "Vorherige Fragen", reuse_en "Previous Questions", reuse_de "Vorherige Fragen";
         next_columns: native_en "Next Questions", native_de "Nächste Fragen", reuse_en "Next Questions", reuse_de "Nächste Fragen";
+        previous_sort_choices: native_en "Earlier Sort Questions", native_de "Frühere Sortierfragen", reuse_en "Earlier Sort Questions", reuse_de "Frühere Sortierfragen";
+        next_sort_choices: native_en "Later Sort Questions", native_de "Weitere Sortierfragen", reuse_en "Later Sort Questions", reuse_de "Weitere Sortierfragen";
         answered: native_en "Answered", native_de "Beantwortet", reuse_en "Answered", reuse_de "Beantwortet";
         average: native_en "Average", native_de "Mittelwert", reuse_en "Average", reuse_de "Mittelwert";
         median: native_en "Median", native_de "Median", reuse_en "Median", reuse_de "Median";
@@ -259,6 +261,12 @@ semio_ui_locale::app_labels! {
         review_step: native_en "Review before submitting", native_de "Vor dem Absenden prüfen", reuse_en "Review before submitting", reuse_de "Vor dem Absenden prüfen";
         closed_form: native_en "Closed for responses", native_de "Für Antworten geschlossen", reuse_en "Closed for responses", reuse_de "Für Antworten geschlossen";
         response_limit: native_en "Response limit", native_de "Höchstzahl an Antworten", reuse_en "Response limit", reuse_de "Höchstzahl an Antworten";
+        opens_at: native_en "Opens at (UTC)", native_de "Öffnet am (UTC)", reuse_en "Opens at (UTC)", reuse_de "Öffnet am (UTC)";
+        closes_at: native_en "Closes at (UTC)", native_de "Schließt am (UTC)", reuse_en "Closes at (UTC)", reuse_de "Schließt am (UTC)";
+        shuffle_questions: native_en "Shuffle questions", native_de "Fragen mischen", reuse_en "Shuffle questions", reuse_de "Fragen mischen";
+        shuffle_options: native_en "Shuffle choices", native_de "Auswahlmöglichkeiten mischen", reuse_en "Shuffle choices", reuse_de "Auswahlmöglichkeiten mischen";
+        thanks_link_label: native_en "Link label", native_de "Linktext", reuse_en "Link label", reuse_de "Linktext";
+        thanks_link_url: native_en "Link address (https)", native_de "Linkadresse (https)", reuse_en "Link address (https)", reuse_de "Linkadresse (https)";
         rule_min_length: native_en "Minimum length", native_de "Mindestlänge", reuse_en "Minimum length", reuse_de "Mindestlänge";
         rule_max_length: native_en "Maximum length", native_de "Höchstlänge", reuse_en "Maximum length", reuse_de "Höchstlänge";
         rule_pattern: native_en "Pattern", native_de "Muster", reuse_en "Pattern", reuse_de "Muster";
@@ -276,6 +284,7 @@ semio_ui_locale::app_labels! {
         appearance_heart: native_en "Hearts", native_de "Herzen", reuse_en "Hearts", reuse_de "Herzen";
         appearance_numbers: native_en "Numbers", native_de "Zahlen", reuse_en "Numbers", reuse_de "Zahlen";
         allow_other: native_en "Allow another answer", native_de "Eigene Antwort erlauben", reuse_en "Allow another answer", reuse_de "Eigene Antwort erlauben";
+        row_list: native_en "Rows", native_de "Zeilen", reuse_en "Rows", reuse_de "Zeilen";
         matrix_rows: native_en "Rows, one per line", native_de "Zeilen, eine je Zeile", reuse_en "Rows, one per line", reuse_de "Zeilen, eine je Zeile";
         option_lines: native_en "All choices, one per line", native_de "Alle Auswahlmöglichkeiten, eine je Zeile", reuse_en "All choices, one per line", reuse_de "Alle Auswahlmöglichkeiten, eine je Zeile";
         alt_text: native_en "Alternative text", native_de "Alternativtext", reuse_en "Alternative text", reuse_de "Alternativtext";

@@ -1,0 +1,185 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
+@@ -8,7 +8,7 @@
+ export type EarlierIfcEdition = "IFC4" | "IFC2X3";
+ export type IfcEdition = EarlierIfcEdition | "IFC4X3_ADD2";
+ export type EditionEntity = { id: bigint; globalId?: string; typeName: string; name: string | undefined; editable: boolean; optional: boolean; description?: string; descriptionEditable: boolean; descriptionOptional: boolean; objectType?: string; objectTypeEditable: boolean; tag?: string; tagEditable: boolean; longName?: string; longNameEditable: boolean };
+-export type EditionPreview = { entities: EditionEntity[]; meshes: IfcTriangleMesh[]; findings: IfcExchangeDiagnostic[]; limited: boolean; fileName?: string };
++export type EditionPreview = { entities: EditionEntity[]; meshes: IfcTriangleMesh[]; findings: IfcExchangeDiagnostic[]; limited: boolean; fileName?: string; metresPerUnit?: number };
+ export type EditionEdit = { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setObjectType"; id: bigint; value: string | null } | { kind: "setTag"; id: bigint; value: string | null } | { kind: "setLongName"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
+ export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
+ export type EditionChange = { id: bigint; value: string | null; field?: "description" | "objectType" | "tag" | "longName" } | { kind: "header"; field: "fileName"; value: string };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
+@@ -1,3 +1,7 @@
++import { LengthUnitWork, DEFAULT_LENGTH_UNIT_LIMITS } from "../../../../../📐️geometry/📏️units/🟦️.ts";
++import type { GeometryGraph } from "../../../../../📐️geometry/📖️graph/🟦️.ts";
++import { Ifc4GeometryGraph } from "../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
++import { Ifc2x3GeometryGraph } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
+ import { decodeIfc4 } from "../../../../4️⃣4/🪆️subsets/✳️any/🚪️io/🟦️.ts";
+ import { Ifc4NameOwner, ifc4SupportsLongName } from "../../../../4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts";
+ import { ifc4AttributeDeclarations, ifc4IsSubtype } from "../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📚️catalog/🟦️.ts";
+@@ -14,6 +18,62 @@
+ import { detectIfcEdition, probeIfcEdition, ifcEditionFailureReason } from "./edition.ts";
+ import { IfcUtf8Error, readIfcUtf8 } from "../🚪️io/control.ts";
+ import type { EditionChange, EditionEdit, EditionEditState, EditionEntity, EditionMessage, EditionPreview, EditionRequest } from "./edition.ts";
++
++async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (work: number) => void = () => {}, signal?: AbortSignal): Promise<number | undefined> {
++ if (!Number.isSafeInteger(graph.length) || graph.length < 1 || graph.length > DEFAULT_LENGTH_UNIT_LIMITS.entities) return undefined;
++ signal?.throwIfAborted();
++ const source = graph.sourceIdentity(), length = graph.length, index = new Map<bigint, number>();
++ let work = 0, project: bigint | undefined, unit: LengthUnitWork | undefined;
++ const checkpoint = () => { signal?.throwIfAborted(); if (++work % 256 === 0) { progress(work); return new Promise<void>(resolve => setTimeout(resolve, 0)); } };
++ try {
++  for (let i = 0; i < length; i++) {
++   const entity = graph.entity(i);
++   if (!entity || entity.id <= 0n || index.has(entity.id)) return undefined;
++   index.set(entity.id, i);
++   if (entity.name === "IFCPROJECT") { if (project !== undefined || entity.constituentCount !== 1) return undefined; project = entity.id; }
++   if (entity.name === "IFCMAPPEDITEM" || entity.name === "IFCREPRESENTATIONMAP") return undefined;
++   { const pending = checkpoint(); if (pending) await pending; }
++  }
++  if (project === undefined || graph.sourceIdentity() !== source || graph.length !== length) return undefined;
++  const root = graph.entity(index.get(project)!), contexts = graph.values.aggregate(root?.args[7]);
++  if (!contexts || contexts.length !== 1) return undefined;
++  const contextRoot = graph.values.reference(contexts[0]);
++  if (contextRoot === undefined) return undefined;
++  const rootIndex = index.get(contextRoot), contextEntity = rootIndex === undefined ? undefined : graph.entity(rootIndex);
++  if (!contextEntity || contextEntity.name !== "IFCGEOMETRICREPRESENTATIONCONTEXT" || contextEntity.constituentCount !== 1) return undefined;
++  for (let i = 0; i < length; i++) {
++   const entity = graph.entity(i);
++   if (!entity) return undefined;
++   if (entity.name === "IFCSHAPEREPRESENTATION" || entity.name === "IFCSHAPEMODEL") {
++    if (entity.constituentCount !== 1) return undefined;
++    let id = graph.values.reference(entity.args[0]);
++    const seen = new Set<bigint>();
++    while (id !== contextRoot) {
++     if (id === undefined || seen.has(id) || seen.size >= DEFAULT_LENGTH_UNIT_LIMITS.depth) return undefined;
++     seen.add(id);
++     const ordinal = index.get(id), context = ordinal === undefined ? undefined : graph.entity(ordinal);
++     if (!context || context.constituentCount !== 1 || context.name !== "IFCGEOMETRICREPRESENTATIONSUBCONTEXT") return undefined;
++     id = graph.values.reference(context.args[6]);
++     { const pending = checkpoint(); if (pending) await pending; }
++    }
++   }
++   { const pending = checkpoint(); if (pending) await pending; }
++  }
++  if (graph.sourceIdentity() !== source || graph.length !== length) return undefined;
++  unit = new LengthUnitWork(project, 0n);
++  for (;;) {
++   signal?.throwIfAborted();
++   const result = unit.advance(graph, 0n, 256);
++   if (result.status === "resolved") return result.metresPerUnit;
++   if (result.status !== "pending") return undefined;
++   progress(work += 256);
++   await new Promise<void>(resolve => setTimeout(resolve, 0));
++  }
++ } finally {
++  if (unit) while (!unit.close(256)) await new Promise<void>(resolve => setTimeout(resolve, 0));
++  while (index.size) { for (let i = 0; i < 256 && index.size; i++) index.delete(index.keys().next().value!); if (index.size) await new Promise<void>(resolve => setTimeout(resolve, 0)); }
++ }
++}
+ 
+ const worker = globalThis as unknown as {
+   onmessage: (event: MessageEvent<EditionRequest>) => void;
+@@ -71,13 +131,13 @@
+   return edit.kind === "undo" ? owner.undo(revision) : owner.redo(revision);
+ }
+ 
+-function preview(entities: EditionEntity[], scene: GeometryScene, fileName?: string): EditionPreview {
++function preview(entities: EditionEntity[], scene: GeometryScene, fileName?: string, metresPerUnit?: number): EditionPreview {
+   const meshes = scene.meshes.map(mesh => ({
+     entityId: mesh.representation, productId: mesh.product, name: mesh.label,
+     positions: mesh.vertices, indices: mesh.triangles.flat(),
+   }));
+   const findings = scene.issues.map(issue => ({ code: "geometry.preview", severity: "warning" as const, message: issue.reason, entityIds: [issue.entity] }));
+-  return { entities, meshes, findings, limited: scene.status !== "complete", fileName };
++  return { entities, meshes, findings, limited: scene.status !== "complete", fileName, metresPerUnit };
+ }
+ 
+ function sourceSlots(count: number, rowAt: (index: number) => { id: bigint; typeName: string } | undefined,
+@@ -130,6 +190,7 @@
+     return "continue" as const;
+   };
+   let scene: GeometryScene | undefined;
++  let metresPerUnit: number | undefined;
+   let opened: Editor;
+   let fileName: string | undefined;
+   if (request.edition === "IFC4") {
+@@ -170,6 +231,8 @@
+         });
+       }
+       scene = projectIfc4(model, undefined, projectProgress);
++      const graph = new Ifc4GeometryGraph(model);
++      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 67 + 256));
+     }
+   } else {
+     const model = decodeIfc2x3(source, options);
+@@ -211,6 +274,8 @@
+         });
+       }
+       scene = projectIfc2x3(model, undefined, projectProgress);
++      const graph = new Ifc2x3GeometryGraph(model.document);
++      metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 67 + 256));
+     }
+   }
+   const rows = new Map(entities.map(row => [row.id, row]));
+@@ -226,7 +291,7 @@
+     progress("edition-replay", index + 1, request.replay.length);
+   }
+   editor = opened;
+-  worker.postMessage({ kind: "opened", preview: scene && preview(entities, scene, fileName), state: state(opened.owner) });
++  worker.postMessage({ kind: "opened", preview: scene && preview(entities, scene, fileName, metresPerUnit), state: state(opened.owner) });
+ }
+ 
+ worker.onmessage = async ({ data }) => {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
+@@ -312,7 +312,7 @@
+ type EntitySlot = { id: bigint; globalId?: string; typeName: string; fields: Map<TextField, TextSlot>; typeProduct: boolean };
+ type ModelSource =
+   | ({ edition: "IFC4X3_ADD2" } & ({ snapshot: IfcSnapshot; history?: never } | { snapshot?: never; history: IfcEditHistory }))
+-  | { edition: EarlierIfcEdition; session: EditionSession; filename: string; history?: never };
++  | { edition: EarlierIfcEdition; session: EditionSession; filename: string; metresPerUnit?: number; history?: never };
+ type Preview = { meshes: IfcTriangleMesh[]; center: Point; radius: number; work: number; bounds: MeshBounds; meshBounds: ReadonlyMap<IfcTriangleMesh, MeshBounds>; productBounds: ReadonlyMap<string, MeshBounds>; findings: IfcExchangeDiagnostic[]; limited?: boolean; textures?: ReadonlyMap<IfcTriangleMesh, ViewTexture>; texture?: PreviewTextures };
+ type ModelVisibility = { hidden: ReadonlySet<string>; view: Preview };
+ type Model = {
+@@ -674,8 +674,16 @@
+ findingPrevious.onclick = () => { findingPage--; showDiagnostics(); };
+ findingNext.onclick = () => { findingPage++; showDiagnostics(); };
+ 
++function measurementDistance(first: readonly number[], second: readonly number[], scale: number | undefined): number | undefined {
++ if (scale === undefined || !Number.isFinite(scale) || scale <= 0) return undefined;
++ const source = Math.hypot(second[0]! - first[0]!, second[1]! - first[1]!, second[2]! - first[2]!);
++ const distance = source * scale;
++ return Number.isFinite(distance) && (source === 0 || distance > 0) ? distance : undefined;
++}
++
+ function measurementAvailable(): boolean {
+-  return model?.source.edition === "IFC4X3_ADD2" && !model.typePreview && !!placedPreview(model)?.meshes.length;
++  const scale = model?.source.edition === "IFC4X3_ADD2" ? 1 : model?.source.metresPerUnit;
++  return scale !== undefined && Number.isFinite(scale) && scale > 0 && !model?.typePreview && !!placedPreview(model)?.meshes.length;
+ }
+ 
+ function updateMeasurement(miss = false): void {
+@@ -693,8 +701,9 @@
+     measureStatus.textContent = miss ? text.measureMiss + " · " + next : next;
+     return;
+   }
+-  const distance = Math.hypot(second[0] - first[0], second[1] - first[1], second[2] - first[2]);
+-  measureStatus.textContent = Number.isFinite(distance)
++  const scale = model?.source.edition === "IFC4X3_ADD2" ? 1 : model?.source.metresPerUnit;
++  const distance = measurementDistance(first, second, scale);
++  measureStatus.textContent = distance !== undefined
+     ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false }).format(distance) + " m"
+     : text.measureRange;
+ }
+@@ -1891,7 +1900,7 @@
+         const framing = await frameModel(outcome.meshes, control);
+         const products = await productMeshes(outcome.meshes, control);
+         control.signal.throwIfAborted();
+-        const source = { edition, session, filename };
++        const source = { edition, session, filename, metresPerUnit: outcome.metresPerUnit };
+         const placed = { meshes: outcome.meshes, findings: outcome.findings, limited: outcome.limited, ...framing };
+         const fileName: IfcValue[] | undefined = outcome.fileName === undefined ? undefined : [{ kind: "string", value: outcome.fileName }];
+         publishOpen({ source, placed, entities, entityOrder, hasTextureMaps: false, fileName, productMeshes: products, original, filename, binding });

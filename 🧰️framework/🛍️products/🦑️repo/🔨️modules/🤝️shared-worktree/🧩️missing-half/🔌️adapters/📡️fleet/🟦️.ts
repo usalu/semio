@@ -4,6 +4,7 @@ import{createHash}from"node:crypto";
 import{existsSync,mkdirSync,readFileSync,readdirSync,renameSync,statSync,writeFileSync}from"node:fs";
 import{dirname,join}from"node:path";
 import policy from "../../🔣️.json";
+import{compileIgnoreV1,sharedV1}from"../../../🚧️boundary/🟦️.ts";
 import{excludedPathV1,newFoldersV1,holderOfV1,messageV1,missingHalvesV1,placementRefusalV1,unpublishedV1,tugOfWarV1,type EntryV1,type TugV1,type CandidateV1,type MissingV1,type SourceFactsV1,type TreeViewV1}from"../../🟦️.ts";
 
 export type PutV1={origin:string;hlc:string;path:string;sha256:string;deleted?:true;set?:{id:string;size:number}};
@@ -129,7 +130,8 @@ export async function tickV1(world:GuardWorldV1,settleMs:number=policy.settleMs)
  if(blocked.atMs>state.blockedAtMs)for(const path of blocked.paths)changed.add(path);
  state.blockedAtMs=Math.max(state.blockedAtMs,blocked.atMs);
  for(const put of puts)if(!state.senders[put.path]?.includes(put.origin))(state.senders[put.path]??=[]).push(put.origin);
- const rows=missingHalvesV1([...changed],view,world.facts);
+ const ignore=compileIgnoreV1(existsSync(join(world.root,".gitignore"))?readFileSync(join(world.root,".gitignore"),"utf8"):"");
+ const rows=missingHalvesV1([...changed],view,world.facts).filter(row=>sharedV1(row.path,false,ignore));
  const manifests=new Set([...changed].filter(path=>path.endsWith("Cargo.toml")).map(path=>workspaceOf(world,path)));
  for(const manifest of manifests){
   if(rows.some(row=>row.path.endsWith("Cargo.toml")))break;

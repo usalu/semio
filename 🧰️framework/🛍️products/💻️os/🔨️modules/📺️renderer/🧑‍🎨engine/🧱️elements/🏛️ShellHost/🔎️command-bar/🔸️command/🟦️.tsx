@@ -165,7 +165,7 @@ export function useCommandState(state: ReturnType<typeof useScopeState>) {
     },
     [mobile, onCommand, resolvedCommands, uiKeybindingOverrides],
   );
-  useShellKeydown(scope.rootRef, handleCommandKeydown);
+  useShellKeydown(scope.rootRef, handleCommandKeydown, "command");
 
   const handleDocumentKeydown = useCallback(
     (event: globalThis.KeyboardEvent) => {

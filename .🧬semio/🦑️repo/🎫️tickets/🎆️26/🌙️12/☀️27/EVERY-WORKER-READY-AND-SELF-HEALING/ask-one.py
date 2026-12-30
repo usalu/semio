@@ -1,4 +1,5 @@
 """Asks machines one after another for a few files, read-only, saves every version and prints checksum, time and what each file names. Arguments: name of the folder of versions, machines separated by commas, files."""
+import os as _o;_o.environ['SEMIO_REPO_SELF_REINSTALL']='off'
 import base64,hashlib,json,os,re,subprocess,sys,time
 N,M,P=sys.argv[1],sys.argv[2].split(","),sys.argv[3:];os.chdir("/Users/ueli/Documents/semio");S=os.path.expanduser("~/.local/share/semio/")+N+"/"
 for m in M:

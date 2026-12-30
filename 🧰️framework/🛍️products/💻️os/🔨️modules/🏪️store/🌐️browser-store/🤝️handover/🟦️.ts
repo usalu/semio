@@ -78,3 +78,14 @@ export function createBrowserTabV1(options:Readonly<{store:Pick<BrowserStoreV1,"
   epoch:id=>held.get(id)?.epoch,
  } satisfies BrowserTabV1);
 }
+
+/** 🔒️ The documents whose writer's lock another tab of this browser holds; none where the browser cannot say.
+ * @see https://w3c.github.io/web-locks/#dom-lockmanager-query */
+export async function documentsHeldElsewhereV1(locks:Pick<LockManager,"request"|"query">|undefined=globalThis.navigator?.locks):Promise<ReadonlySet<string>>{
+ if(locks===undefined||typeof locks.query!=="function")return new Set();
+ const prefix=`${BROWSER_STORE_POLICY_V1.name}:`,own=`${BROWSER_STORE_POLICY_V1.name}-asking:${crypto.randomUUID()}`;
+ return locks.request(own,async()=>{
+  const {held=[]}=await locks.query(),self=held.find(lock=>lock.name===own)?.clientId;
+  return new Set(held.filter(lock=>lock.clientId!==self&&lock.name?.startsWith(prefix)).map(lock=>lock.name!.slice(prefix.length)));
+ });
+}

@@ -1,0 +1,24 @@
+{
+ "cases": [
+  {
+   "name": "a released compaction sweeps",
+   "switch": "{\"version\": 1, \"held\": false, \"since\": \"2026-12-29\", \"reason\": {\"en\": \"released\", \"de\": \"freigegeben\"}}",
+   "kept": false
+  },
+  {
+   "name": "a held compaction keeps the files",
+   "switch": "{\"version\": 1, \"held\": true, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"held\", \"de\": \"angehalten\"}}",
+   "kept": true
+  },
+  {
+   "name": "a switch that cannot be read keeps the files",
+   "switch": "{",
+   "kept": true
+  },
+  {
+   "name": "a missing switch keeps the files",
+   "switch": null,
+   "kept": true
+  }
+ ]
+}

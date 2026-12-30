@@ -1,0 +1,39 @@
+{
+  "chunks": [
+    [
+      0,
+      1,
+      2
+    ],
+    [
+      253,
+      254
+    ],
+    [
+      255,
+      72,
+      105
+    ]
+  ],
+  "invalidSizes": [
+    0,
+    -1,
+    1.5,
+    20971521,
+    9007199254740992
+  ],
+  "boundary": {
+    "min": 1,
+    "max": 20971520
+  },
+  "cancelCleanup": [
+    {
+      "kind": "pending",
+      "overrun": 1
+    },
+    {
+      "kind": "refused",
+      "overrun": 3
+    }
+  ]
+}

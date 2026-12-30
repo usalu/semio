@@ -1,14 +1,13 @@
 import {afterAll,expect,test} from "bun:test";
-import {declarePackedReaderV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🎓️reader/🧪️tests/🧰️declared.ts";
+import {packedBytesV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🧪️tests/🧰️pack.ts";
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+import {statSync,chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
-import {casPackedPathV1,packCasBytesSyncV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
+import {casPackedPathV1} from "../../../../../../🏗️build/🗄️cas/🗜️packed/🟦️.ts";
 
 
-declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
 /** 🛟️ Contract: whatever is wrong with the store, the compiler wrapper ends with status 0 and the outputs the compiler itself writes: it serves a unit with sound packed objects without compiling, and compiles when an object is damaged, when one is gone and when the store cannot be written.
  * @see ../../../📜️script.ts */
 const base=realpathSync(mkdtempSync(join(tmpdir(),"packed-fallback-")));
@@ -25,7 +24,7 @@ function setting(label:string){
   const done=spawnSync(process.execPath,[wrapper,"rustc","--crate-name","fixture","--edition=2021",join(pkg,"src","lib.rs"),"--error-format=json","--json=diagnostic-rendered-ansi,artifacts","--crate-type","lib","--emit=dep-info,metadata,link","-C","metadata=0123456789abcdef","-C","extra-filename=-0123456789abcdef","--out-dir",out],{cwd:pkg,encoding:"utf8",timeout:30000,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,RUSTUP_TOOLCHAIN:toolchain,CARGO_MANIFEST_DIR:pkg,CARGO_PKG_NAME:"fixture",CARGO_PKG_VERSION:"0.0.0",SEMIO_CAS_ROOT:cas,SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:"t",SEMIO_UNIT_CACHE_LANE_ROOT:lane,SEMIO_UNIT_CACHE_INNER:JSON.stringify([inner]),SEMIO_UNIT_CACHE_REMOTE:"off",SEMIO_OFFLOAD:"never",SEMIO_UNIT_CACHE_SLOTS:"0",SEMIO_LANGUAGE:"en"}});
   return{status:done.status,stderr:done.stderr,library:join(out,"libfixture-0123456789abcdef.rlib")};
  };
- return{cas,compile,compiles:()=>readFileSync(count,"utf8").length/2,pack:()=>{for(const raw of objects(cas)){const packed=packCasBytesSyncV1(readFileSync(raw));if(packed===undefined)continue;writeFileSync(casPackedPathV1(raw),packed);chmodSync(raw,0o644);rmSync(raw);}},packed:()=>readdirSync(join(cas,"v1","o"),{recursive:true}).map(name=>join(cas,"v1","o",String(name))).filter(path=>path.endsWith(".z"))};
+ return{cas,compile,compiles:()=>readFileSync(count,"utf8").length/2,pack:()=>{for(const raw of objects(cas)){if(statSync(raw).size<4096)continue;const packed=packedBytesV1(readFileSync(raw));writeFileSync(casPackedPathV1(raw),packed);chmodSync(raw,0o644);rmSync(raw);}},packed:()=>readdirSync(join(cas,"v1","o"),{recursive:true}).map(name=>join(cas,"v1","o",String(name))).filter(path=>path.endsWith(".z"))};
 }
 
 for(const row of [{name:"sound",compiles:1},{name:"damaged",compiles:2},{name:"gone",compiles:2}] as const)test(`a unit whose packed objects are ${row.name} takes ${row.compiles} compile(s) in two builds and gives the same library`,()=>{

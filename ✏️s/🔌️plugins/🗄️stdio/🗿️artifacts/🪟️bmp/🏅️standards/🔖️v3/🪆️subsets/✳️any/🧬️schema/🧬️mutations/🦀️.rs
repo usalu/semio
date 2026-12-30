@@ -25,7 +25,7 @@ pub enum BmpMutation {
     InsertPaletteEntry(InsertPaletteEntry),
     RemovePaletteEntry(RemovePaletteEntry),
 }
-dsl::original_pack_value_operation_receiving!(BmpMutation);
+dsl::original_decoded_operation_receiving!(BmpMutation);
 dsl::artifact_persisted_binary_operation!(BmpMutation);
 
 #[cfg(test)]

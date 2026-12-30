@@ -1,37 +1,61 @@
-import { useCallback, useContext, useState, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
-import type { ComponentSceneHostProps, PluginContextMenuRequest } from "@semio-tech/framework";
-import { useLabel } from "@semio-tech/ui-react";
-import { WindowInstanceIdContext } from "../🌉️scene-host-contract/🟦️.ts";
+import { editorMenuKey, editorMenuAnchor } from "../../⌨️editor-input/menu.ts";
 import { surfaceActionArgs } from "../🌉️scene-host-contract/surface-action.ts";
-import { useMapContextMenuSpecs, useShellContextMenuFallback, useWindowSurfaceMenuV1, type SurfaceContextMenuResult } from "./🟦️.ts";
+import { useCallback, useRef, useState, type KeyboardEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
+import type { ComponentSceneHostProps } from "@semio-tech/framework";
+import { useLabel } from "@semio-tech/ui-react";
+import { contextMenuSurfaceTitleKeys, useWindowSurfaceMenuV1, useSurfaceMenuMapper, type SurfaceContextMenuResult } from "./🟦️.ts";
 
-type ReviewSurface = "graphTimeline" | "eventFeed" | "diffView";
+type ReviewKind = "diffView" | "graphTimeline" | "eventFeed";
 
-/** 🖱️ Builds the review surface menu request, including an event entry when one was targeted. */
-export function reviewMenuRequestV1(kind: ReviewSurface, surfaceId: string, point: { readonly x: number; readonly y: number }, entryId?: string): PluginContextMenuRequest {
-  return { menu: { id: kind, args: null }, surface: { surfaceId, kind, hits: kind === "eventFeed" && entryId !== undefined ? [{ domain: "entry", id: entryId }] : [], selection: [] }, point };
-}
-
-/** 🪟️ Opens review menus under the mounted surface and window ownership. */
-export function useReviewMenu(kind: ReviewSurface, { node, onAction, requestContextMenu }: ComponentSceneHostProps) {
-  const windowId = useContext(WindowInstanceIdContext);
-  const [menu, setMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
-  const title = useLabel(menu?.titleKey ?? (kind === "eventFeed" ? "ui.surfaceContextMenu.event" : kind === "diffView" ? "ui.surfaceContextMenu.diff" : "ui.surfaceContextMenu.history"));
+/** 🗂️ Only the latest menu from the mounted review surface may present or dispatch. */
+export function useReviewMenu(kind: ReviewKind, { node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+  const { surfaceId, controllerId } = node;
+  const enabled = !!node[kind] && !!requestContextMenu;
+  const revision = useRef(0);
+  const [menu, setMenu] = useState<(SurfaceContextMenuResult & { x: number; y: number; ticket: number }) | null>(null);
+  const startMenu = useWindowSurfaceMenuV1(controllerId, surfaceId, enabled, setMenu);
+  const label = useLabel(contextMenuSurfaceTitleKeys[kind]);
+  const title = useLabel(menu?.titleKey ?? contextMenuSurfaceTitleKeys[kind]);
   const dispatch = useCallback((action: string, args?: Record<string, unknown>) => {
-    onAction({ controllerId: node.controllerId, action, args: surfaceActionArgs(node.surfaceId, args, windowId ?? undefined) });
-  }, [node.controllerId, node.surfaceId, onAction, windowId]);
-  const map = useMapContextMenuSpecs(dispatch);
-  const fallback = useShellContextMenuFallback();
-  const start = useWindowSurfaceMenuV1(node.controllerId, node.surfaceId);
-  const open = useCallback((event: MouseEvent<HTMLElement>, entryId?: string) => {
-    if (!requestContextMenu) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const point = { x: event.clientX, y: event.clientY };
-    void start(event.currentTarget, async openMenu => {
-      const result = await openMenu(requestContextMenu, reviewMenuRequestV1(kind, node.surfaceId, point, entryId), map, fallback);
-      if (result) setMenu({ ...point, ...result });
-    });
-  }, [requestContextMenu, start, kind, node.surfaceId, map, fallback]);
-  return { open, dispatch, controller: { title, open: menu !== null, position: menu ?? { x: 0, y: 0 }, items: menu?.items ?? [], onOpenChange: (open: boolean) => { if (!open) setMenu(null); } } };
+    onAction({ controllerId, action, args: surfaceActionArgs(surfaceId, args) });
+  }, [controllerId, surfaceId, onAction]);
+  const mapSpecs = useSurfaceMenuMapper();
+  const trigger = (entryId?: string) => {
+    if (!enabled || !requestContextMenu) return {};
+    const open = (event: KeyboardEvent<HTMLElement> | MouseEvent<HTMLElement>) => {
+      if (event.defaultPrevented) return;
+      const keyboard = "key" in event;
+      if (keyboard && !editorMenuKey(event)) return;
+      const anchor = keyboard && event.target instanceof HTMLElement ? event.target : event.currentTarget;
+      if (keyboard && anchor !== event.currentTarget && anchor.closest("input,textarea,select,button,[contenteditable=true]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const ticket = ++revision.current;
+      const point = keyboard ? editorMenuAnchor(anchor) : { x: event.clientX, y: event.clientY };
+      void startMenu(anchor, async openMenu => {
+        const result = await openMenu(requestContextMenu, {
+          menu: { id: kind, args: null },
+          surface: { surfaceId, kind, hits: entryId === undefined ? [] : [{ domain: "entry", id: entryId }], selection: [] },
+          point,
+        }, specs => mapSpecs(specs, (action, args) => {
+          if (ticket === revision.current) dispatch(action, args);
+        }), undefined);
+        if (result && ticket === revision.current && (!keyboard || anchor.ownerDocument.activeElement === anchor)) setMenu({ ticket, ...point, ...result });
+      }, keyboard ? anchor : undefined);
+    };
+    return { tabIndex: 0, "aria-haspopup": "menu" as const, "aria-keyshortcuts": "ContextMenu Shift+F10", onContextMenu: open, onKeyDown: open };
+  };
+  const controller = {
+    title,
+    open: !!menu,
+    position: menu ?? { x: 0, y: 0 },
+    items: menu?.items ?? [],
+    onOpenChange(visible: boolean) {
+      if (!visible && revision.current === menu?.ticket) {
+        revision.current++;
+        setMenu(null);
+      }
+    },
+  };
+  return { trigger, controller, dispatch, label };
 }

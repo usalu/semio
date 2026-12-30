@@ -1,0 +1,6 @@
+{
+  "step": "winter heating behind full recovery",
+  "partialZoneIds": [1],
+  "completedZoneIds": [1, 2],
+  "cancelledZoneIds": []
+}

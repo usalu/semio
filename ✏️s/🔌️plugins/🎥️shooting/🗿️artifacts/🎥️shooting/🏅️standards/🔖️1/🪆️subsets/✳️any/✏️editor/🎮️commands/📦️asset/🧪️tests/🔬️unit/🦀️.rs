@@ -26,7 +26,7 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 #[allow(unused_imports)]
 use semio_framework_value_derive::{FromValue, ToValue};
 use crate::editor::shooting::commands::asset::*;
-use crate::editor::shooting::unit_tests::context::{dispatch, shooting_app};
+use crate::editor::shooting::unit_tests::context::{dispatch, dispatch_refused, shooting_app};
 use crate::editor::shooting::ShootingCommand;
 
 fn model_file(text: &str) -> String {
@@ -113,7 +113,8 @@ async fn a_damaged_model_changes_nothing() {
         ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: model_file("v 0 0 0\nf 1 2 3\n"), name: Some("broken.obj".into()) }),
         ShootingCommand::ReplaceAsset(replace_asset::ReplaceAsset { asset_id, payload: "data:model/gltf-binary;base64,AAAA".into(), name: Some("broken.glb".into()) }),
     ] {
-        dispatch(&mut app, command).await;
+        let refusal = dispatch_refused(&mut app, command).await;
+        assert!(refusal.contains("shooting.asset.model-refused") && refusal.contains("broken."), "{refusal}");
     }
     assert_eq!(app.snapshot().expect("snapshot").assets, before);
 }
@@ -126,7 +127,8 @@ async fn a_kept_model_is_imported_by_reference_and_a_stated_refusal_changes_noth
     let imported = app.snapshot().expect("snapshot").assets.last().expect("imported").clone();
     assert_eq!((imported.name.as_str(), imported.url.as_str(), imported.format.as_str()), ("tower", url.as_str(), "glb"));
     let before = app.snapshot().expect("snapshot").assets.clone();
-    dispatch(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: "semio-refused:external:tri.bin".into(), name: Some("part.gltf".into()) })).await;
+    let refusal = dispatch_refused(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: "semio-refused:external:tri.bin".into(), name: Some("part.gltf".into()) })).await;
+    assert!(refusal.contains("shooting.asset.model-refused") && refusal.contains("part.gltf") && refusal.contains("tri.bin"), "{refusal}");
     assert_eq!(app.snapshot().expect("snapshot").assets, before);
 }
 

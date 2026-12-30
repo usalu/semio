@@ -14,6 +14,7 @@ import {enqueueUploadV1,markOfferedV1,offeredV1,startUploaderV1} from "./📤️
 import {uploadDeniedV1} from "./📤️uploader/🚧️gate/🟦️.ts";
 import {spoolBoundV1,spoolLengthV1} from "./📏️spool-size/🟦️.ts";
 import {installFleetUnitV1} from "./📥️adopt/🟦️.ts";
+import {fleetLookupBudgetV1} from "./📡️client/🐢️slow/🟦️.ts";
 import {recordSeedSlotV1,seededClientV1,seedDirectoryV1} from "./🌱️seed/🟦️.ts";
 import {decodeProtobufV1,encodeProtobufV1,REAPI_V1} from "../../../../🏗️build/🌐️remote-execution/📡️wire/📦️protobuf/🟦️.ts";
 
@@ -111,9 +112,13 @@ export function knownCostV1(unit:FleetUnitV1):number|undefined{try{const value=N
 /** ⏱️ Remembers what a compile of the unit's slot cost. */
 export function rememberCostV1(unit:FleetUnitV1,milliseconds:number):void{try{const path=costFile(unit);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,String(Math.round(milliseconds)));}catch{}}
 
+/** ⌛️ What one restore of a unit may wait for the server in all: the rule of the lookup. */
+const restoreBudgetV1=(unit:FleetUnitV1):number=>fleetLookupBudgetV1(knownCostV1(unit),fleet.timeouts.lookupMilliseconds,fleet.lookup);
+const withinRestoreV1=<T>(unit:FleetUnitV1,untilMs:number,work:()=>Promise<T>):Promise<T>=>unit.client.within===undefined?work():unit.client.within(untilMs,work);
+
 /** 📥️ Fetches the unit from the fleet cache and installs it into the local store, as if it had been compiled here (see `installFleetUnitV1`), then settles it: it is not offered again and the fleet is told it is current for its slot. */
 export async function fetchFleetUnitV1(unit:FleetUnitV1):Promise<"hit"|"miss"|"fault">{
- const outcome=await installFleetUnitV1(unit);
+ const outcome=await withinRestoreV1(unit,Date.now()+restoreBudgetV1(unit),()=>installFleetUnitV1({...unit,costMs:knownCostV1(unit)}));
  if(outcome!=="hit")return outcome;
  try{
   markOfferedV1(unit.root,unit.key);
@@ -242,26 +247,29 @@ export async function holdFleetKeyV1(unit:FleetUnitV1):Promise<FleetHoldV1|undef
 }
 
 /** 🧭️ What the fleet tier decided for one unit: it was installed (`hit`), or the caller compiles — holding the fleet claim when it was granted. `waitedMs` is the time spent waiting for another machine. */
-export type FleetDecisionV1=Readonly<{outcome:"hit";waitedMs:number;via:"cache"|"wait"}>|Readonly<{outcome:"compile";hold:FleetHoldV1|undefined;waitedMs:number;reason:string}>;
+export type FleetDecisionV1=Readonly<{outcome:"hit";waitedMs:number;via:"cache"|"wait"}>|Readonly<{outcome:"compile";hold:FleetHoldV1|undefined;waitedMs:number;reason:string;turnedAway?:boolean}>;
 
 /** 🧭️ The protocol for one missing unit. Look it up; on a miss claim it; if another machine holds the claim wait (long-polling, bounded by twice the holder's expected cost) for the upload and fetch it; when the holder lapses claim it ourselves (`redirect`, asked before every further round, may answer the same unit under another key, which the protocol then follows: the root-keyed key of a unit that turned out to hold a directory). A claim, wait or fetch that fails because the server is momentarily unreachable (`down`) is tried again up to `retries` times with a growing pause before the unit compiles locally; a refused credential or an unsupported server is not retried. Anything unreachable, denied or too slow ends in "compile locally" with its reason (the caller counts it): correctness never depends on the fleet. */
 export async function obtainFleetUnitV1(unit:FleetUnitV1,event:(kind:UnitEventV1["kind"],milliseconds:number,waitedMs:number,reason?:string)=>void,overrides:Partial<typeof fleet.claim>={},redirect?:()=>Promise<FleetUnitV1|undefined>):Promise<FleetDecisionV1>{
- const policy={...fleet.claim,...overrides},started=Date.now(),compile=(reason:string,held?:FleetHoldV1):FleetDecisionV1=>({outcome:"compile",hold:held,waitedMs:Date.now()-started,reason});
- let leave:(()=>void)|undefined;
+ const policy={...fleet.claim,...overrides},started=Date.now(),compile=(reason:string,held?:FleetHoldV1):FleetDecisionV1=>({outcome:"compile",hold:held,waitedMs:Date.now()-started,reason,...turnedAway?{turnedAway}:{}});
+ let leave:(()=>void)|undefined,turnedAway=false,until=started+restoreBudgetV1(unit);
  try{
   const load=()=>fetchFleetUnitV1(unit);
-  const observed=unit.client.observeFault===undefined?{value:await load(),fault:undefined}:await unit.client.observeFault(load),first=observed.value;
+  const observed=unit.client.observeFault===undefined?{value:await load(),fault:undefined,busy:undefined,silent:undefined}:await unit.client.observeFault(load),first=observed.value;
   if(first==="hit"){event("remote-hit",Date.now()-started,0,"cache");return {outcome:"hit",waitedMs:0,via:"cache"};}
-  if(first==="fault"){event("remote-skip",Date.now()-started,0,fleetFaultReasonV1("fault",observed.fault));return compile("fault");}
+  if(observed.silent){event("remote-skip",Date.now()-started,0,"server-silent: skipped, the shared cache answers no lookup");return compile("server-silent");}
+  if(first==="fault"){const reason=observed.fault?.category==="timeout"?"unanswered":"fault";event("remote-skip",Date.now()-started,0,fleetFaultReasonV1(reason,observed.fault));return compile(reason);}
+  if(observed.fault?.category==="timeout"){event("remote-skip",Date.now()-started,0,fleetFaultReasonV1("unanswered",observed.fault));return compile("unanswered");}
+  turnedAway=observed.busy===true;
   event("remote-miss",Date.now()-started,0);
   if(!unit.client.claimsUsable())return compile("no-claims");
   const expected=knownCostV1(unit);let limit:number|undefined,deadline=Infinity,transient=0;
   for(let round=0;round<policy.maximumRounds;round++){
    if(round>0&&redirect!==undefined){const moved=await redirect();if(moved!==undefined)return obtainFleetUnitV1(moved,event,overrides);}
-   const claim=await unit.client.claim(unit.key,unit.owner,policy.ttlMilliseconds,expected);
+   const claim=await withinRestoreV1(unit,until,()=>unit.client.claim(unit.key,unit.owner,policy.ttlMilliseconds,expected));
    if(claim.state==="granted"){event("remote-claim",Date.now()-started,Date.now()-started,"granted");return compile("granted",hold(unit));}
    if(claim.state==="stored"){const again=await fetchFleetUnitV1(unit);if(again==="hit"){event("remote-hit",Date.now()-started,Date.now()-started,"stored");return {outcome:"hit",waitedMs:Date.now()-started,via:"wait"};}return compile("stored-unreadable");}
-   if(claim.state==="unavailable"&&claim.fault==="down"&&transient<policy.retries){transient++;await pause(policy.retryBackoffMilliseconds*transient);continue;}
+   if(claim.state==="unavailable"&&claim.fault==="down"&&transient<policy.retries&&Date.now()<until){transient++;await pause(policy.retryBackoffMilliseconds*transient);continue;}
    if(claim.state!=="held")return compile(claim.state==="full"?"claims-full":"claims-"+claim.fault);
    if(leave===undefined&&policy.maximumRemoteWaiters>0){const taken=tryAcquireRemoteWaitV1(unit.root,policy.maximumRemoteWaiters);if(taken===undefined){event("remote-skip",0,Date.now()-started,"waiters-full");return compile("waiters-full");}leave=()=>taken.release();}
    const verdict=unitWaitDecisionV1({waitedMs:Date.now()-started,expectedMs:claim.expectedMilliseconds,ownCostMs:expected,holderExpectedMs:claim.expectedMilliseconds,limits:{minimumMilliseconds:policy.minimumWaitMilliseconds,maximumMilliseconds:policy.maximumWaitMilliseconds,factor:policy.waitFactor,defaultExpectedMilliseconds:policy.defaultExpectedMilliseconds}});
@@ -270,6 +278,7 @@ export async function obtainFleetUnitV1(unit:FleetUnitV1,event:(kind:UnitEventV1
    const remaining=deadline-Date.now();
    if(remaining<=0){event("remote-wait",0,Date.now()-started,"timeout");return compile("holder-slow");}
    const waited=await unit.client.await(unit.key,remaining);
+   until=Date.now()+restoreBudgetV1(unit);
    if(waited==="fault"){if(transient<policy.retries){transient++;await pause(policy.retryBackoffMilliseconds*transient);continue;}return compile("await-fault");}
    if(waited==="stored"){
     const again=await fetchFleetUnitV1(unit);

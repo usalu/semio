@@ -14,22 +14,32 @@ pub const MODE_DOCK_TAB_MAX_WIDTH_PX: f32 = 192.0;
 /// `🖱️ui/📱️device/🧪️tests/🔬️unit/🟦️.ts`, which reads THIS file off disk.
 pub const MODE_DOCK_MOBILE_MAX_WIDTH_PX: f32 = 767.0;
 
+/// 📴️ Tallest viewport that is a phone however wide — `UI_MOBILE_MAX_HEIGHT_PX`.
+pub const MODE_DOCK_MOBILE_MAX_HEIGHT_PX: f32 = 499.0;
+
 /// 📱️ The shell's `tablet` breakpoint — `UI_TABLET_MAX_WIDTH_PX`. Wide enough to carry the eight dock
 /// anchors a phone collapses, too narrow for the desktop's simultaneous multi-panel layout.
 pub const MODE_DOCK_TABLET_MAX_WIDTH_PX: f32 = 1023.0;
 
-/// 📱️ The device a logical viewport width IS — the Rust twin of `elementsSurfaceDeviceForWidth`, with
-/// the same inclusive-maximum comparisons, so the wgpu shell and the React shell can never disagree
-/// about what a width means.
-pub fn mode_dock_device_for_width(width_px: f32) -> &'static str {
-    if !width_px.is_finite() {
-        "desktop"
-    } else if width_px <= MODE_DOCK_MOBILE_MAX_WIDTH_PX {
+/// 📱️ The device a logical viewport IS — the Rust twin of `elementsSurfaceDeviceForViewport`, with the same inclusive-maximum
+/// comparisons: too narrow or too short for stacked windows is a phone, whichever way it is held.
+pub fn mode_dock_device_for_viewport(width_px: f32, height_px: f32) -> &'static str {
+    if (width_px.is_finite() && width_px <= MODE_DOCK_MOBILE_MAX_WIDTH_PX) || (height_px.is_finite() && height_px <= MODE_DOCK_MOBILE_MAX_HEIGHT_PX) {
         "mobile"
-    } else if width_px <= MODE_DOCK_TABLET_MAX_WIDTH_PX {
+    } else if width_px.is_finite() && width_px <= MODE_DOCK_TABLET_MAX_WIDTH_PX {
         "tablet"
     } else {
         "desktop"
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn viewports_are_the_devices_of_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🔨️modules/🖱️ui/📱️device/🧫️fixtures/🔣️.json")).unwrap();
+    for viewport in fixture["viewports"].as_array().unwrap() {
+        let [width, height] = ["width", "height"].map(|axis| viewport[axis].as_f64().unwrap() as f32);
+        assert_eq!(mode_dock_device_for_viewport(width, height), viewport["device"].as_str().unwrap(), "{}", viewport["name"]);
     }
 }
 

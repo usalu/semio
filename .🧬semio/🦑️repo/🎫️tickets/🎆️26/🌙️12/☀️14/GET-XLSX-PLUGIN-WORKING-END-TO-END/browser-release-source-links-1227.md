@@ -1,0 +1,11 @@
+# Browser release source links
+
+A static browser dependency scan reported removed gesture exports in document-tab controls, missing imports for two shared media and icon host activities, and unresolved locale and document-cover imports. Six other failures came from the scan itself, which treated both the Vite playground directory and the repository root as the owner of the page's absolute script URL. The scan now resolves that URL against the playground directory and fails on unresolved dependencies.
+
+The keyboard handler uses the mounted input window or the mounted focused window. It asks only that window about running gestures and uses the existing focused-window utility and local shortcut routing. The neutral input-window fixture was checked independently by SQLite. The gesture-key suite passed 38 tests, and the mounted entry-line test passed with Vitest and jsdom in run 20261227T082150325Z-64926-hihfnr.
+
+Media transport and icon rendering now resolve their common HostActivity component. It renders a localized status or alert, labeled native determinate or indeterminate progress, optional details, and the supplied Cancel or Retry action. Five neutral fixture cases passed against an independent HTML parser. A sixth jsdom test mounted the real React component and verified its action handler. Run 20261227T082032847Z-60968-bgad8o passed all six.
+
+The interim browser scan in run 20261227T082032627Z-60969-f09di5 reached 1,958 source files and six entries, with zero missing exports. The locale picker and canvas switch cover still had unresolved imports at that point. The browser journey contract suite passed 18 cases and skipped four source-specific probes in run 20261227T081536899Z-48220-i9i4ro. This is an offline source and fixture check; the full Vite release and deployed browser run remain pending.
+
+The locale picker now resolves its English and German choices from its own dictionary. The canvas footer imports the live cover from DocumentLibrary, retaining its cover, handover and long-open behavior. The final static dependency scan passed in run 20261227T082237122Z-67300-dikfov, with 1,958 source files, six entry points, zero missing exports and zero unresolved imports.

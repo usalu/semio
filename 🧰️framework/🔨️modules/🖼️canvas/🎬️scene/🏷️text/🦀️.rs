@@ -254,7 +254,7 @@ fn label_measure_markup(text: &str, px: f64) -> String {
     let text_y = pad + px;
     let family = usvg_options_map_labels().font_family.clone();
     format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><text x="{pad}" y="{text_y}" font-size="{px}" font-family="{family}">{text}</text></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><text xml:space="preserve" x="{pad}" y="{text_y}" font-size="{px}" font-family="{family}">{text}</text></svg>"##,
         family = escape_xml_attr(&family),
         text = escape_xml_attr(text),
     )
@@ -299,7 +299,7 @@ fn label_tspans_markup(line: &str, spans: &[(usize, usize, Color)], px: f64) -> 
         return None;
     }
     Some(format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><text x="{pad}" y="{text_y}" font-size="{px}" font-family="{family}">{inner}</text></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><text xml:space="preserve" x="{pad}" y="{text_y}" font-size="{px}" font-family="{family}">{inner}</text></svg>"##,
         family = escape_xml_attr(&family),
     ))
 }
@@ -435,11 +435,25 @@ fn label_prefix_advance_svg(line: &str, byte_end: usize, px: f64) -> f64 {
 /// 🌐️ World x for a byte offset in a code line (matches `append_label_tspans` layout).
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 pub fn label_byte_world_x(line: &str, byte_offset: usize, origin_x: f64, px: f64) -> f64 {
-    let Some(layout) = label_line_layout(line, px) else {
-        return origin_x;
+    let (indent, width) = line_indent(line, px);
+    if byte_offset <= indent {
+        return origin_x + line_indent(&line[..byte_offset], px).1;
+    }
+    let inked = &line[indent..];
+    let Some(layout) = label_line_layout(inked, px) else {
+        return origin_x + width;
     };
-    let advance = label_prefix_advance_svg(line, byte_offset, px);
-    origin_x + (layout.pad + advance - layout.bx) * layout.scale
+    let advance = label_prefix_advance_svg(inked, byte_offset - indent, px);
+    origin_x + width + (layout.pad + advance - layout.bx) * layout.scale
+}
+
+/// ⇥️ The leading whitespace of a code line: its byte length and the advance it occupies, a tab counting four spaces. A shaper
+/// inks no whitespace, so the line is placed this far in rather than shaped with it.
+#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+fn line_indent(line: &str, px: f64) -> (usize, f64) {
+    let indent = line.len() - line.trim_start_matches([' ', '\t']).len();
+    let columns: usize = line[..indent].bytes().map(|byte| if byte == b'\t' { 4 } else { 1 }).sum();
+    (indent, label_advance(&" ".repeat(columns), px))
 }
 
 /// 🌍️ `wasm32-wasip2` arm: no `usvg` text shaper is linked on this target (see this module's
@@ -501,10 +515,12 @@ pub fn append_label_tspans(scene: &mut Scene, line: &str, spans: &[(usize, usize
     if line.is_empty() || spans.is_empty() || px < ui_styling::metrics::label::MIN_PX {
         return;
     }
-    let Some(shape) = label_tspans_markup(line, spans, px).and_then(|markup| shaped_label(&markup, true)) else {
+    let (indent, width) = line_indent(line, px);
+    let inked: Vec<(usize, usize, Color)> = spans.iter().map(|&(start, end, fill)| (start.saturating_sub(indent), end.saturating_sub(indent), fill)).collect();
+    let Some(shape) = label_tspans_markup(&line[indent..], &inked, px).and_then(|markup| shaped_label(&markup, true)) else {
         return;
     };
-    append_shaped_label(scene, &shape, origin, px);
+    append_shaped_label(scene, &shape, Point::new(origin.x() + width, origin.y()), px);
 }
 
 /// 🔠️ `wasm32-wasip2` arm: see `append_label`'s `wasm32-wasip2` arm docstring — identical

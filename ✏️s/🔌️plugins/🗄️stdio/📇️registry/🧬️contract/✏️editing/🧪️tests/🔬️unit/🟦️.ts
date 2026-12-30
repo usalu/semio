@@ -200,21 +200,27 @@ test("original editor preparation closes retained refusal owners under independe
   const valid=new Ajv({strict:true}).compile(schema);
   expect(valid(law.closeGrant)).toBe(true);
   for(const axis of Object.keys(law.closeGrant))expect(valid({...law.closeGrant,[axis]:-1})).toBe(false);
-  const owners=await Bun.file(frameworkSourceUrl("🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/🦀️.rs")).text();
+  const contract=await Bun.file(frameworkSourceUrl("🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/🦀️.rs")).text();
+  expect(contract).toContain("fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll;");
+  const owners=await Bun.file(frameworkSourceUrl("🛍️products/💻️os/🔨️modules/🏪️store/📬️paged-one-item/📬️owners/🦀️.rs")).text();
+  const ladder=owners.slice(owners.indexOf("pub fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>)"));
   for(const path of law.producerPaths){
     const source=readModuleTreeSource(new URL(path,root));
-    const start=source.indexOf("fn close_step(&mut self, grant: store::os_store::one_item::ArtifactStoreOneItemGrant)");
-    const end=source.indexOf("fn terminal_is_empty",start);const actual=source.slice(start,end);
-    expect(actual).toContain("Result<semio_framework_value::retained_clone::RetainedCloneStep, semio_framework_value::ValueError>");
-    expect(actual).toContain("grant.retained_grant()");
-    const delegated=actual.includes("self.owners.close_step(grant.retained_grant())");
-    const mechanics=delegated?owners.slice(owners.indexOf("pub fn close_step(&mut self, grant: RetainedCloneGrant)"),owners.indexOf("pub fn ",owners.indexOf("pub fn close_step(&mut self, grant: RetainedCloneGrant)")+1)):actual;
-    expect(mechanics).toContain("artifact_retirement_box_close_step");
-    expect(mechanics).toContain("admit_retirement");
-    if(!delegated)expect(actual).toContain("next_close_depth_demand");
-    expect(actual).not.toContain("SnapshotRetirementStep");
-    expect(actual).not.toContain("return_to_registry()");
-    expect(actual).not.toContain("maximum_bytes");
+    const preparations=[...source.matchAll(/impl[^\n{]*ArtifactStoreOneItemPreparation<[^\n]*/gu)];
+    expect([path,preparations.length>0]).toEqual([path,true]);
+    for(const preparation of preparations){
+      const start=source.indexOf("fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll",preparation.index);
+      expect([path,start>preparation.index]).toEqual([path,true]);
+      const actual=source.slice(start,source.indexOf("fn terminal_is_empty",start));
+      const delegated=actual.includes("self.owners.close_step(effect)");
+      if(!delegated){expect(actual).toContain("effect.grant()");expect(actual).toContain("next_close_depth_demand");}
+      const mechanics=delegated?ladder:actual;
+      expect(mechanics).toContain("artifact_retirement_box_close_step");
+      expect(mechanics).toContain("admit_retirement");
+      expect(actual).not.toContain("SnapshotRetirementStep");
+      expect(actual).not.toContain("return_to_registry()");
+      expect(actual).not.toContain("maximum_bytes");
+    }
   }
 });
 

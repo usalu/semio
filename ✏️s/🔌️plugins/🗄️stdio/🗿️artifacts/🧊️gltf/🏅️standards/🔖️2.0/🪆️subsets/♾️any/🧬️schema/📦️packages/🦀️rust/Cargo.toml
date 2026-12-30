@@ -41,6 +41,8 @@ semio-framework-schema-state = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-deflate = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
+semio-framework-pixels-png = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📷️png/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-gltf-ktx2 = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-s-artifact-stdio-json = { workspace = true }
 serde = { workspace = true }

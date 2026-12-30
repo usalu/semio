@@ -8,6 +8,7 @@ import { attachTouchContextMenuV1 } from "../../👆️long-press/🟦️.ts";
 import { WORLD3D_SUGGESTIONS_LONG_PRESS_V1 } from "../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { canvasViewMenuRowsV1 } from "../🧭️navigation/🟦️.ts";
 import type { JsonLayersCanvasSession } from "../🗂️layers-session/🟦️.ts";
+import { canvasContextClearV1 } from "../🎯️local-select/🟦️.ts";
 
 /** 🟡 Builds onContextMenu of Canvas2dHost. */
 export function useContextMenu({ sessionRef, requestContextMenu, node, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch }: { readonly sessionRef: { readonly current: Pick<JsonLayersCanvasSession, "consumeRightDragged" | "contextPick" | "contextTarget" | "fit" | "gestureTakesSecondary"> | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "setViewportSize" | "dispatch">) {
@@ -19,18 +20,21 @@ export function useContextMenu({ sessionRef, requestContextMenu, node, mapContex
       if (!requestContextMenu) return;
       void startMenu(containerRef.current, async (openMenu, current, bind) => {
         const selected = target.selection.flatMap((group) => group.ids);
-        const pick = contextPickV1(target.pick, target.hits[0]?.id, selected);
+        const requestFor = (selection: ReturnType<JsonLayersCanvasSession["contextTarget"]>["selection"]) => ({
+          menu: { id: "canvas2d", args: null },
+          surface: { surfaceId: node.surfaceId, kind: "canvas2d" as const, hits: [...target.hits], selection: selection.map((group) => ({ domain: group.domain, ids: [...group.ids] })) },
+          point,
+        });
+        const clear = await canvasContextClearV1(target, pointed !== undefined, () => requestContextMenu(requestFor(target.selection)).then((rows) => rows.length > 0, () => false));
+        if (!current()) return;
+        const pick = clear ?? contextPickV1(target.pick, target.hits[0]?.id, selected);
         if (pick) await dispatch(pick.action, { ...pick.args });
         if (!current()) return;
         if (pointed) await sessionRef.current?.contextPick(pointed.x, pointed.y);
-        const selection = pick ? [{ domain: "object", ids: [target.hits[0]!.id] }] : target.selection;
+        const selection = clear ? [] : pick ? [{ domain: "object", ids: [target.hits[0]!.id] }] : target.selection;
         const menu = await openMenu(
           requestContextMenu,
-          {
-            menu: { id: "canvas2d", args: null },
-            surface: { surfaceId: node.surfaceId, kind: "canvas2d", hits: [...target.hits], selection: selection.map((group) => ({ domain: group.domain, ids: [...group.ids] })) },
-            point,
-          },
+          requestFor(selection),
           mapContextMenu,
           shellContextMenuFallback,
         );

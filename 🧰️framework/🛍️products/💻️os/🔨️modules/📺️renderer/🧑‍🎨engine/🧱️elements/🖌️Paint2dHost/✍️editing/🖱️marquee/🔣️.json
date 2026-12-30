@@ -1,0 +1,15 @@
+{
+  "releases": [
+    { "name": "a drag selects", "start": [10, 10], "end": [40, 30], "zoom": 1, "mode": "replace", "selected": true, "outcome": "select" },
+    { "name": "a click beside a selection deselects", "start": [10, 10], "end": [10, 10], "zoom": 1, "mode": "replace", "selected": true, "outcome": "deselect" },
+    { "name": "a click with nothing selected does nothing", "start": [10, 10], "end": [11, 11], "zoom": 1, "mode": "replace", "selected": false, "outcome": "ignore" },
+    { "name": "an adding click keeps the selection", "start": [10, 10], "end": [10, 10], "zoom": 1, "mode": "add", "selected": true, "outcome": "ignore" },
+    { "name": "a small move on a zoomed-in picture is a drag", "start": [10, 10], "end": [11, 10], "zoom": 8, "mode": "replace", "selected": true, "outcome": "select" },
+    { "name": "a jitter on a zoomed-out picture is a click", "start": [10, 10], "end": [20, 10], "zoom": 0.25, "mode": "replace", "selected": true, "outcome": "deselect" }
+  ],
+  "refusals": [
+    { "result": { "kind": "refused", "reason": "dispatch-failed", "diagnostic": { "code": "app.message", "message": "raster-selection-source-changed" } }, "stale": true },
+    { "result": { "kind": "refused", "reason": "dispatch-failed" }, "stale": false },
+    { "stale": false }
+  ]
+}

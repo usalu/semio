@@ -194,9 +194,9 @@ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems:
       </div>
       {centeredItems.length > 0 && (
         <div className="absolute top-0 h-full overflow-x-auto overscroll-x-contain [scrollbar-width:none]" style={layout ? { left: layout.left, width: layout.width } : { left: 0, width: "100%" }}>
-          <div ref={centerRef} className="flex h-full w-max items-center" style={layout ? { marginLeft: layout.offset } : undefined}>
+          <div ref={centerRef} className="flex h-full w-max max-w-full items-center" style={layout ? { marginLeft: layout.offset } : undefined}>
             {centeredItems.map((item, index) => (
-              <div key={item.key ?? index} data-slot="navbar-centered" data-shared-border-group="" className={cn("h-full flex items-center", item.className)}>
+              <div key={item.key ?? index} data-slot="navbar-centered" data-shared-border-group="" className={cn("h-full flex min-w-0 items-center", item.className)}>
                 {item.content}
               </div>
             ))}

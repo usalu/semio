@@ -1,0 +1,26 @@
+{
+  "accepted": {
+    "pack": ["pack", "uninhabited"],
+    "raw": ["wire"],
+    "tagged-key": ["tagged-key"],
+    "tagged-field": ["tagged-field"],
+    "ordinal": ["ordinal", "uninhabited"],
+    "tagged": ["tagged-ordinal", "uninhabited"],
+    "decoded": ["pack", "wire", "tagged-key", "tagged-field", "tagged-ordinal", "ordinal", "authored", "uninhabited"]
+  },
+  "cases": [
+    { "name": "own JSON frame behind the Pack file receiver", "codec": "let payload = to_json_string(self).into_bytes(); writer.write_u8(OP_BINARY_FORMAT); writer.write_u8(0x47);", "receiver": "pack", "class": "authored", "accepted": false },
+    { "name": "own JSON frame behind the decoding receiver", "codec": "writer.write_u8(OP_BINARY_FORMAT); writer.write_bytes(&payload);", "receiver": "decoded", "class": "authored", "accepted": true },
+    { "name": "full Pack file", "codec": "Ok(store::pack_rt::encode_pack_value(&ToValue::to_value(self)))", "receiver": "pack", "class": "pack", "accepted": true },
+    { "name": "Pack file behind a tag byte", "codec": "let mut out = vec![tag]; out.extend(encode_pack_value(&value));", "receiver": "pack", "class": "authored", "accepted": false },
+    { "name": "bare wire value behind the Pack file receiver", "codec": "Ok(encode_wire_value(&ToValue::to_value(self)))", "receiver": "pack", "class": "wire", "accepted": false },
+    { "name": "bare wire value", "codec": "Ok(encode_wire_value(&ToValue::to_value(self)))", "receiver": "raw", "class": "wire", "accepted": true },
+    { "name": "variant ordinal record", "codec": "dsl::variants_binary::encode_op(self)", "receiver": "ordinal", "class": "ordinal", "accepted": true },
+    { "name": "variant ordinal record behind the Pack file receiver", "codec": "dsl::variants_binary::encode_op(self)", "receiver": "pack", "class": "ordinal", "accepted": false },
+    { "name": "protocol tagged record", "codec": "dsl::variants_binary::encode_tagged_op(PROTOCOL, self)", "receiver": "tagged", "class": "tagged-ordinal", "accepted": true },
+    { "name": "field tagged wire value", "codec": "dsl::tagged_value_binary::encode_op(P, dsl::tagged_value_binary::VariantTag::Field(\"mutation\"), self)", "receiver": "tagged-field", "class": "tagged-field", "accepted": true },
+    { "name": "field tagged wire value behind the key receiver", "codec": "dsl::tagged_value_binary::encode_op(P, dsl::tagged_value_binary::VariantTag::Field(\"mutation\"), self)", "receiver": "tagged-key", "class": "tagged-field", "accepted": false },
+    { "name": "operation text behind the ordinal receiver", "codec": "Ok(OpText::print_op(self).into_bytes())", "receiver": "ordinal", "class": "authored", "accepted": false },
+    { "name": "no operations", "codec": "match *self {}", "receiver": "pack", "class": "uninhabited", "accepted": true }
+  ]
+}

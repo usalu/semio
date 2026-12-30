@@ -1,0 +1,244 @@
+[
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🚀️launcher",
+  "files": []
+ },
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🚚️transport",
+  "files": []
+ },
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🟢️ready",
+  "files": []
+ },
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🎯️source-roster",
+  "files": []
+ },
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🧊️native-renderer-outputs",
+  "files": [
+   "🟦️.ts"
+  ]
+ },
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🔬️micro-commit-metrics-cache",
+  "files": []
+ },
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🔬️micro-commit-staged-index",
+  "files": []
+ },
+ {
+  "dir": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧪️tests/🔬️interactivity-all-app-discovery",
+  "files": [
+   "🟦️.ts"
+  ]
+ },
+ {
+  "dir": "✏️s/🔌️plugins/🏗️fem/🧪️tests/📡️diff-replay",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/🪺️nest/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-nest2d-1",
+  "files": [
+   "🐍️.py"
+  ]
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🗂️design-case-en1995-1",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🧬️schema-en1998-1",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧪️tests/🥒️scenarios",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/⚖️compliance/⚡️incremental-evaluation/🧪️tests/🥒️scenarios",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🔢️units/🧪️tests/🔢️units",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🧮️mechanics/🧪️tests/🧮️mechanics",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🧪️tests/🏳️check-parameters",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🧪️tests/⌨️command-args-and-dispatch",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/✏️case-edits/🧪️tests/🥒️scenarios",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🧪️tests/🕹️direct-manipulation",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧰️entity-editing/🧪️tests/🧰️entity-editing",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔖️field-meta",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🫧️live-lanes/🧪️tests/🫧️live-lanes",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🫧️live-lanes/🎛️editor-wiring/🧪️tests/🎛️editor-wiring",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🫧️live-lanes/🧵️lane-runtime/🧪️tests/🧵️lane-runtime",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🧪️tests/🌲️outliner",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🧪️tests/🪄️selection-mirror",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔌️shell-hooks/🧪️tests/🔌️shell-hooks",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️shortcut-dispatch/🧪️tests/⌨️shortcut-dispatch",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎹️view-steps/🧪️tests/🎹️view-steps",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/♿️accessibility",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🌐️i18n-census/🧪️tests/🌐️i18n-census",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/✅️checks",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📱️device-profiles/🧪️tests/📱️device-profiles",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/📈️diagrams2d",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🧾️properties",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🎨️themes/🧪️tests/🎨️themes",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🧊️viewport3d",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🎬️structural-scene",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎨️colour-maps/🧪️tests/🎨️colour-maps",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/📈️diagram-kit/🧪️tests/📈️diagram-kit",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🎯️projection",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🧰️projection-kit",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🧊️design-case-forms",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/📈️diagram2d/🧪️tests/📈️diagram2d",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🕹️handles/🧪️tests/🕹️handles",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧮️tessellation/🧪️tests/🧮️tessellation",
+  "files": []
+ },
+ {
+  "dir": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📸️jpg/🏅️standards/🔖️jfif-1.01/🪆️subsets/🧾️document/🏭️generator/🧪️tests/🖼️replace-image",
+  "files": [
+   "🔣️.json"
+  ]
+ },
+ {
+  "dir": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖼️tiff/🏅️standards/🔖️6.0/🪆️subsets/🧾️document/🏭️generator/🧪️tests/🧬️owned-recipes",
+  "files": [
+   "🔣️.json"
+  ]
+ },
+ {
+  "dir": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🌪️chaos-crowd",
+  "files": [
+   "🟦️.ts"
+  ]
+ },
+ {
+  "dir": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/👥️shared-presence",
+  "files": [
+   "🟦️.ts"
+  ]
+ },
+ {
+  "dir": "🎓️teaching/🏛️architecture/📚️course/🧪️tests/🔁️reconnect-storm",
+  "files": [
+   "🟦️.ts"
+  ]
+ },
+ {
+  "dir": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📱️responsive-navigation",
+  "files": []
+ },
+ {
+  "dir": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📱️responsive-pages",
+  "files": []
+ },
+ {
+  "dir": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧭️route-focus",
+  "files": []
+ },
+ {
+  "dir": "🎓️teaching/🛂️proctor/🧪️tests/🌪️chaos",
+  "files": [
+   "🟦️.ts"
+  ]
+ }
+]

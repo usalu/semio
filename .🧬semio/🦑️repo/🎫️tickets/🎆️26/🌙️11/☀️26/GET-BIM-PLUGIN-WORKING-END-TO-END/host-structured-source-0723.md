@@ -1,0 +1,5 @@
+# Structured host source recovery
+
+Native retry 20261227T070622719Z-12521-qeo07b stopped at missing host structured module. Recovered create-only from g1-m20: validator SHA-256 7bc3292df6bddd8c6885e6e00167b81d4b708ab8414bb518419a666d020f3c6d, source child a5486aa42c5270befd6e672d62650a6c2dc6bca6b5073657fcbf753a97624564, and directly referenced structured test 1f39adb8ccb28184b3cb449a741e79d22df2ba6ea82ebe8bdbb01fe4af2be52a. The other checked peers lacked the missing module. The live host declares it and its Cargo manifest already provides the receiving dependency; the child's imported original-steps functions and the validator's projection fields exist in the live owners. All literal source paths within the recovered production module resolve.
+
+The peer test contains seven Rust tests for incremental validation, duplicates and bounds, large fields, aggregate overflow, source replacement, unrelated entries, and localized labels. No native test was run to avoid duplicating the active managed build; the managed retry must verify compilation and behavior.

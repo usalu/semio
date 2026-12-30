@@ -1,8 +1,10 @@
 import {createHash,randomBytes} from "node:crypto";
 import {createReadStream} from "node:fs";
+import {spawnSync} from "node:child_process";
 import {chmod,lstat,mkdir,open,readdir,readFile,rename,rm,stat,statfs,writeFile,type FileHandle} from "node:fs/promises";
 import {dirname,isAbsolute,join,resolve} from "node:path";
 import {reclaimLitterV1} from "../../🗜️compaction/🟦️.ts";
+import {compactionHoldV1} from "../../🗜️compaction/✋️hold/🟦️.ts";
 import {blobPathV1,copyVerifiedV1,reclaimStagingV1,requireOriginIdV1,storePathsV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
 import {compileIgnoreV1,gitPrivateV1,hashFileV1,scanSharedV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../../🚧️boundary/🟦️.ts";
 import {platformV1,readTopologyV1} from "../../🗺️topology/🟦️.ts";
@@ -14,7 +16,7 @@ import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/�
 export type BootstrapOptionsV1=Readonly<{worktree:string;storeRoot:string;originId:string}>;
 
 /** 🎚️ How a build decides: `reachable` (default true) packs the git objects reachable from the refs into one new pack instead of copying the existing packs, `force` builds although little changed (never although the disk is short), `driftBytes` is the changed content that justifies a rebuild (default: the larger of 1 GiB and a tenth of the current archive), `maxAgeMilliseconds` rebuilds an archive that old anyway (default 24 h), `graceMilliseconds` is how long a superseded archive stays for readers that are copying it (schema `Retention`, default 1 h) and `pressureGraceMilliseconds` the shorter grace while the volume is short (default 10 min), `reserveBytes` is what must stay free after the write (default: 3 % of the volume, the disk guard, plus 2 GiB) and `space` reports the free and total bytes of the volume of the store (default: `statfs`). */
-export type BootstrapPolicyV1=Readonly<{graceMilliseconds?:number;pressureGraceMilliseconds?:number;reachable?:boolean;force?:boolean;driftBytes?:number;maxAgeMilliseconds?:number;reserveBytes?:number;space?:(directory:string)=>Promise<Readonly<{free:number;total:number}>|undefined>;now?:()=>number}>;
+export type BootstrapPolicyV1=Readonly<{graceMilliseconds?:number;pressureGraceMilliseconds?:number;sleep?:(milliseconds:number,signal:AbortSignal)=>Promise<void>;reachable?:boolean;force?:boolean;driftBytes?:number;maxAgeMilliseconds?:number;reserveBytes?:number;space?:(directory:string)=>Promise<Readonly<{free:number;total:number}>|undefined>;now?:()=>number}>;
 
 /** 📦️ What one archive build wrote: the folded clock, the files and content bytes it holds, the files it skipped, the sha256 of the tar and the tar path. */
 export type BootstrapResultV1=Readonly<{hlc:string;files:number;bytes:number;skipped:number;sha256:string;archive:string;outcome:"built"|"unchanged";packs?:PackPlanV1}>;
@@ -32,10 +34,11 @@ export type BootstrapContextV1=Readonly<{root:string;signal:AbortSignal;write:(l
 export class BootstrapRefusedV1 extends Error{
  readonly key:"identity"|"empty"|"joined"|"store"|"blob"|"space";
  readonly variables:Readonly<Record<string,string>>;
- constructor(key:"identity"|"empty"|"joined"|"store"|"blob"|"space",variables:Readonly<Record<string,string>>={}){super(`Bootstrap refused: ${key}`);this.name="BootstrapRefusedV1";this.key=key;this.variables=variables;}
+ readonly room:number|undefined;
+ constructor(key:"identity"|"empty"|"joined"|"store"|"blob"|"space",variables:Readonly<Record<string,string>>={},room?:number){super(`Bootstrap refused: ${key}`);this.name="BootstrapRefusedV1";this.key=key;this.variables=variables;this.room=room;}
 }
 
-const BLOCK=512,LIMIT=8**11,CHUNK=1<<20,FIELD=/[^\x20-\x7e]/gu,windows=process.platform==="win32",retryMinutes=2,spaceRetryMinutes=10,keepArchiveMilliseconds=3_600_000,pressureKeepMilliseconds=600_000,minimumWakeMilliseconds=60_000,litterMilliseconds=3_600_000,strayStagingMilliseconds=2*3_600_000,maximumAgeMilliseconds=24*3_600_000,guardFraction=0.03,guardExtraBytes=2**31,minimumDriftBytes=2**30,tarOverhead=1536,archivePattern=/^worktree(-[0-9a-f]{16})?\.tar$/u,partPattern=/^worktree(-[0-9a-f]{16})?\.(?:tar|entries)$/u;
+const BLOCK=512,LIMIT=8**11,CHUNK=1<<20,FIELD=/[^\x20-\x7e]/gu,windows=process.platform==="win32",retryMinutes=2,unknownPackBytes=2**30,keepArchiveMilliseconds=3_600_000,pressureKeepMilliseconds=600_000,minimumWakeMilliseconds=60_000,litterMilliseconds=3_600_000,strayStagingMilliseconds=2*3_600_000,maximumAgeMilliseconds=24*3_600_000,guardFraction=0.03,guardExtraBytes=2**31,minimumDriftBytes=2**30,tarOverhead=1536,archivePattern=/^worktree(-[0-9a-f]{16})?\.tar$/u,partPattern=/^worktree(-[0-9a-f]{16})?\.(?:tar|entries)$/u;
 const code=(error:unknown):string|undefined=>(error as {code?:string}).code;
 const gone=(error:unknown):boolean=>code(error)==="ENOENT"||code(error)==="ENOTDIR";
 const busy=(error:unknown):boolean=>code(error)==="EBUSY"||code(error)==="EPERM"||code(error)==="EACCES";
@@ -160,6 +163,25 @@ async function volumeV1(directory:string):Promise<Readonly<{free:number;total:nu
 
 const gib=(bytes:number):string=>(bytes/2**30).toFixed(1);
 
+const packSizeFileV1=(worktree:string):string=>join(worktree,".cache","f","bootstrap-pack.json");
+
+/** 📏️ How large the reachable pack will be: what the last one was, noted in `.cache/f/bootstrap-pack.json` (schema `PackSize`), else everything git counts in the repository, loose and packed, which no reachable pack exceeds. */
+export async function expectedPackBytesV1(worktree:string):Promise<number>{
+ try{const noted=(JSON.parse(await readFile(packSizeFileV1(worktree),"utf8")) as {bytes?:unknown}).bytes;if(typeof noted==="number"&&Number.isSafeInteger(noted)&&noted>0)return noted;}catch{}
+ const counted=spawnSync("git",["-C",worktree,"count-objects","-v"],{encoding:"utf8",windowsHide:true});
+ return packBytesOfCountV1(counted.status===0?String(counted.stdout):"")??unknownPackBytes;
+}
+
+/** 🧮️ The bytes `git count-objects -v` reports for loose and packed objects (its sizes are KiB), `undefined` for any other text. */
+export function packBytesOfCountV1(text:string):number|undefined{
+ const read=(key:string):number|undefined=>{const found=new RegExp(`^${key}: (\\d+)$`,"mu").exec(text);return found===null?undefined:Number(found[1]);},loose=read("size"),packed=read("size-pack");
+ return loose===undefined||packed===undefined?undefined:(loose+packed)*1024;
+}
+
+async function notePackSizeV1(worktree:string,bytes:number,now:number):Promise<void>{
+ try{const file=packSizeFileV1(worktree),temporary=`${file}.${token()}`;await mkdir(join(worktree,".cache","f"),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,bytes,wallMs:now}));await rename(temporary,file);}catch{}
+}
+
 async function put(handle:FileHandle,data:Uint8Array,position:number):Promise<void>{
  let done=0;
  while(done<data.length){const {bytesWritten}=await handle.write(data,done,data.length-done,position+done);done+=bytesWritten;}
@@ -194,7 +216,8 @@ export async function writeBootstrapArchiveV1(options:BootstrapOptionsV1&Bootstr
  const swept=await retireSupersededV1(options.storeRoot,{graceMilliseconds:grace,now:clock()});
  let retiredBytes=swept.retired.bytes;
  if(swept.retired.files>0)sink({version:1,event:"retired",stage:"bootstrap",reason:"superseded",bytes:swept.retired.bytes});
- await reclaimLitterV1(options.storeRoot,{olderThanMilliseconds:litterMilliseconds,now:clock(),signal}).catch(error=>{if(signal?.aborted===true)throw error;});
+ if(compactionHoldV1(options.worktree)===undefined)await reclaimLitterV1(options.storeRoot,{olderThanMilliseconds:litterMilliseconds,now:clock(),signal}).catch(error=>{if(signal?.aborted===true)throw error;});
+ else sink({version:1,event:"kept",stage:"bootstrap",reason:"compaction-held",message:"The ._ files of the store are kept, the compaction is held. / Die ._-Dateien im Store bleiben, die Verdichtung ist angehalten."});
  const store=storePathsV1(options.storeRoot),paths=bootstrapPathsV1(options.storeRoot),folded=await foldStoreV1(options.storeRoot,storeHeldFoldV1(options.storeRoot),signal,sink);
  const plan=await planPacksV1(join(options.worktree,".git","objects","pack"),signal),packed=(path:string):boolean=>path.startsWith(".git/objects/pack/");
  const eligible=[...folded.manifest].filter(([path,entry])=>entry.operation==="put"&&!unsafe(path)&&!gitPrivateV1(path)&&!packExcludedV1(path,plan)).sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0);
@@ -215,7 +238,7 @@ export async function writeBootstrapArchiveV1(options:BootstrapOptionsV1&Bootstr
    }
   }
  }
- const guard=async(needed:number):Promise<void>=>{
+ const guard=async(needed:number,again:number=0):Promise<void>=>{
   const volume=await (options.space??volumeV1)(store.tmp);
   if(volume===undefined)return;
   const reserve=options.reserveBytes??Math.ceil(volume.total*guardFraction)+guardExtraBytes;
@@ -236,7 +259,7 @@ export async function writeBootstrapArchiveV1(options:BootstrapOptionsV1&Bootstr
   if(free-needed<reserve){
    sink({version:1,event:"skipped",stage:"bootstrap",reason:"space",bytes:needed});
    await recordBootstrapV1(options.worktree,options.storeRoot,clock(),retiredBytes,{need:gib(needed),free:gib(free),reserve:gib(reserve),wallMs:clock()});
-   throw new BootstrapRefusedV1("space",{need:gib(needed),free:gib(free),reserve:gib(reserve)});
+   throw new BootstrapRefusedV1("space",{need:gib(needed),free:gib(free),reserve:gib(reserve)},needed+again+reserve);
   }
  };
  const size=(list:readonly (readonly [string,FleetManifestEntryV1])[]):number=>list.reduce((sum,[,entry])=>sum+entry.bytes!+tarOverhead,2*BLOCK);
@@ -245,10 +268,11 @@ export async function writeBootstrapArchiveV1(options:BootstrapOptionsV1&Bootstr
  let wanted:[string,FleetManifestEntryV1][]=eligible,reach:Awaited<ReturnType<typeof writeReachablePackV1>>;
  try{
   if(options.reachable!==false&&await stat(join(options.worktree,".git","HEAD")).then(()=>true,()=>false)){
-   await guard(size(plain)+2**30);
+   await guard(size(plain)+2*await expectedPackBytesV1(options.worktree));
    sink({version:1,event:"progress",stage:"bootstrap-pack",done:0,total:1});
    reach=await writeReachablePackV1(options.worktree,staged,signal);
    sink({version:1,event:"progress",stage:"bootstrap-pack",done:1,total:1,...reach===undefined?{}:{bytes:reach.bytes}});
+   if(reach!==undefined)await notePackSizeV1(options.worktree,reach.bytes,clock());
   }
   if(reach!==undefined){
    const extra:[string,FleetManifestEntryV1][]=[];
@@ -258,7 +282,7 @@ export async function writeBootstrapArchiveV1(options:BootstrapOptionsV1&Bootstr
     extra.push([path,{operation:"put",bytes:info.size,sha256:hashed.sha256,executable:false} as unknown as FleetManifestEntryV1]);
    }
    wanted=[...plain,...extra].sort((left,right)=>left[0]<right[0]?-1:left[0]>right[0]?1:0);
-   await guard(size(wanted)+reach.bytes);
+   await guard(size(wanted),reach.bytes);
   }else await guard(size(wanted));
   let files=0,bytes=0,skipped=0,sha256="";
   const lines:string[]=[];
@@ -294,19 +318,34 @@ export async function writeBootstrapArchiveV1(options:BootstrapOptionsV1&Bootstr
  }finally{await discardReachablePackV1(staged);}
 }
 
-/** 🔄️ Rebuilds the archive now and then every `minutes` unless `writeBootstrapArchiveV1` finds it unchanged, until `signal` aborts; a failed build is reported as an `error` event and retried after at most two minutes (ten when the disk is too full), so the relay of a group server never stops for it and a store that is still empty gets its archive soon after the first files arrive. Staging files of dead writers (silent for two hours) are removed by every round, and every round and the wake-up at the end of each grace retire the archives the manifest no longer names (`retireSupersededV1`), so a crash can never leak an archive. */
+/** ⏸️ Waits after a refusal for space until the volume has `room` bytes free, counting the current archive once it is old enough to give way, looking once a minute; gives up waiting after the age at which an archive is rebuilt anyway. Looking costs one `statfs`, packing to find out costs the whole history. */
+async function awaitRoomV1(options:BootstrapOptionsV1&BootstrapPolicyV1,room:number,signal:AbortSignal):Promise<void>{
+ const clock=options.now??Date.now,sleep=options.sleep??sleepUnlessAborted,store=storePathsV1(options.storeRoot),paths=bootstrapPathsV1(options.storeRoot),begun=clock();
+ while(!signal.aborted&&clock()-begun<(options.maxAgeMilliseconds??maximumAgeMilliseconds)){
+  await sleep(minimumWakeMilliseconds,signal);
+  await retireSupersededV1(options.storeRoot,{graceMilliseconds:options.graceMilliseconds,now:clock()});
+  const volume=await (options.space??volumeV1)(store.tmp);
+  if(volume===undefined)return;
+  const current=await readBootstrapV1(options.storeRoot),info=current===undefined?undefined:await stat(current.archive).catch(()=>undefined),age=clock()-((await stat(paths.manifest).catch(()=>undefined))?.mtimeMs??clock());
+  if(volume.free+(info!==undefined&&age>(options.graceMilliseconds??keepArchiveMilliseconds)?info.size:0)>=room)return;
+ }
+}
+
+/** 🔄️ Rebuilds the archive now and then every `minutes` unless `writeBootstrapArchiveV1` finds it unchanged, until `signal` aborts; a failed build is reported as an `error` event and retried after at most two minutes, or, when the disk was too full, once the room it asked for is there, so the relay of a group server never stops for it and a store that is still empty gets its archive soon after the first files arrive. Staging files of dead writers (silent for two hours) are removed by every round, and every round and the wake-up at the end of each grace retire the archives the manifest no longer names (`retireSupersededV1`), so a crash can never leak an archive. */
 export async function refreshBootstrapV1(options:BootstrapOptionsV1&BootstrapPolicyV1&Readonly<{minutes:number}>,signal:AbortSignal,sink:ReplicaSinkV1=()=>{}):Promise<void>{
  while(!signal.aborted){
-  let minutes=options.minutes;
+  let minutes=options.minutes,room:number|undefined;
   try{await writeBootstrapArchiveV1({...options,force:false},signal,sink);}
   catch(error){
    if(signal.aborted)break;
-   minutes=Math.min(minutes,error instanceof BootstrapRefusedV1&&error.key==="space"?spaceRetryMinutes:retryMinutes);
+   minutes=Math.min(minutes,retryMinutes);
+   room=error instanceof BootstrapRefusedV1&&error.key==="space"?error.room:undefined;
    sink({version:1,event:"error",stage:"bootstrap",message:error instanceof BootstrapRefusedV1?`${error.message} ${JSON.stringify(error.variables)}`:error instanceof Error?error.message:String(error)});
   }
   const clock=options.now??Date.now,swept=await retireSupersededV1(options.storeRoot,{graceMilliseconds:options.graceMilliseconds,now:clock()}),wait=Math.min(minutes*60_000,Math.max(minimumWakeMilliseconds,(swept.held.nextMilliseconds??Infinity)+1000));
   if(swept.retired.files>0)sink({version:1,event:"retired",stage:"bootstrap",reason:"superseded",bytes:swept.retired.bytes});
-  await sleepUnlessAborted(wait,signal);
+  if(room===undefined)await (options.sleep??sleepUnlessAborted)(wait,signal);
+  else await awaitRoomV1(options,room,signal);
  }
 }
 

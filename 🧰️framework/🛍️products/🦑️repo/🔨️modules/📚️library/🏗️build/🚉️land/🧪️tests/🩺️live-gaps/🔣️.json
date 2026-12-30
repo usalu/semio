@@ -1,0 +1,135 @@
+{
+ "version": 1,
+ "tree": {
+  "🧰️framework/🛍️products/🦑️repo/a.ts": "import \"./gone.ts\";\nimport {x} from \"./b\";\nconst text=\"import \\\"./only-text.ts\\\"\";\n",
+  "🧰️framework/🛍️products/🦑️repo/b.ts": "export const x=1;\n",
+  "🧰️framework/🛍️products/🦑️repo/c/d.ts": "export const later=()=>import(\"../missing/index.ts\");\n",
+  "🧰️framework/🛍️products/🦑️repo/🧫️fixtures/e.ts": "import \"./never.ts\";\n",
+  "Cargo.toml": "[workspace]\nmembers = [\"crates/*\", \"tools/one\", \"tools/absent\"]\n[workspace.dependencies]\nshared = { path = \"shared\" }\n",
+  "crates/x/Cargo.toml": "[package]\nname=\"x\"\nversion=\"0.0.0\"\n[dependencies]\ny = { path = \"../../nowhere/y\" }\n",
+  "tools/one/Cargo.toml": "[package]\nname=\"one\"\nversion=\"0.0.0\"\n"
+ },
+ "rules": {
+  "roots": [
+   "🧰️framework/🛍️products/🦑️repo"
+  ],
+  "extensions": [
+   ".ts"
+  ],
+  "skipped": [
+   "🧫️fixtures"
+  ],
+  "changedWithinHours": 4,
+  "named": 2,
+  "beside": {
+   "roots": [
+    "🧰️framework/🛍️products/🦑️repo"
+   ],
+   "skipped": [],
+   "indexFile": "live-gap-imports.json"
+  }
+ },
+ "manifests": {
+  "roots": [
+   "Cargo.toml"
+  ]
+ },
+ "gaps": [
+  [
+   "import",
+   "🧰️framework/🛍️products/🦑️repo/a.ts",
+   "🧰️framework/🛍️products/🦑️repo/gone.ts"
+  ],
+  [
+   "import",
+   "🧰️framework/🛍️products/🦑️repo/c/d.ts",
+   "🧰️framework/🛍️products/🦑️repo/missing/index.ts"
+  ],
+  [
+   "manifest",
+   "Cargo.toml",
+   "shared/Cargo.toml"
+  ],
+  [
+   "manifest",
+   "Cargo.toml",
+   "tools/absent/Cargo.toml"
+  ],
+  [
+   "manifest",
+   "crates/x/Cargo.toml",
+   "nowhere/y/Cargo.toml"
+  ]
+ ],
+ "cases": [
+  {
+   "name": "an unrelated change closes nothing",
+   "write": {
+    "lib/a.ts": "export {};\n"
+   },
+   "delete": [],
+   "closed": []
+  },
+  {
+   "name": "writing the missing module closes its gap",
+   "write": {
+    "🧰️framework/🛍️products/🦑️repo/gone.ts": "export {};\n"
+   },
+   "delete": [],
+   "closed": [
+    "🧰️framework/🛍️products/🦑️repo/gone.ts"
+   ]
+  },
+  {
+   "name": "an index of the missing folder closes its gap",
+   "write": {
+    "🧰️framework/🛍️products/🦑️repo/missing/index.ts": "export {};\n"
+   },
+   "delete": [],
+   "closed": [
+    "🧰️framework/🛍️products/🦑️repo/missing/index.ts"
+   ]
+  },
+  {
+   "name": "deleting the importer closes its gap",
+   "write": {},
+   "delete": [
+    "🧰️framework/🛍️products/🦑️repo/a.ts"
+   ],
+   "closed": [
+    "🧰️framework/🛍️products/🦑️repo/gone.ts"
+   ]
+  },
+  {
+   "name": "an importer that drops the import closes its gap",
+   "write": {
+    "🧰️framework/🛍️products/🦑️repo/a.ts": "export {};\n"
+   },
+   "delete": [],
+   "closed": [
+    "🧰️framework/🛍️products/🦑️repo/gone.ts"
+   ]
+  },
+  {
+   "name": "writing the missing manifest closes its gap",
+   "write": {
+    "nowhere/y/Cargo.toml": "[package]\nname=\"y\"\n"
+   },
+   "delete": [],
+   "closed": [
+    "nowhere/y/Cargo.toml"
+   ]
+  },
+  {
+   "name": "a workspace that drops its members closes their gaps",
+   "write": {
+    "Cargo.toml": "[workspace]\nmembers = [\"crates/*\"]\n"
+   },
+   "delete": [],
+   "closed": [
+    "shared/Cargo.toml",
+    "tools/absent/Cargo.toml"
+   ]
+  }
+ ]
+}

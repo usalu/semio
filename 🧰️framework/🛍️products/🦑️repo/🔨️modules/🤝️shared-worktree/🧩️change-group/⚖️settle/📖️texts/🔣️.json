@@ -1,0 +1,18 @@
+{
+ "parked": {
+  "en": "Your save of {path} was on an old text ({reason}). Your version has sha256 {save}, the text on the hub {live}. Both and the base are kept in {kept}. The daemon would apply your save at {due}; at {act} the hub's text is published again and replaces your file. Save your change anew on the present text.",
+  "de": "Deine Speicherung von {path} stand auf einem alten Text ({reason}). Deine Fassung hat sha256 {save}, der Text auf dem Hub {live}. Beide und die Ausgangsfassung liegen in {kept}. Der Dienst würde deine Speicherung um {due} anwenden; um {act} wird der Text des Hubs erneut veröffentlicht und ersetzt deine Datei. Speichere deine Änderung neu auf dem jetzigen Text."
+ },
+ "reserved": {
+  "en": "Held save of {origin} for the reserved file {path}: the daemon applies it at {due} unless something newer is published. Base, live and save are kept on the hub in {kept}. A person has to settle it.",
+  "de": "Gehaltene Speicherung von {origin} für die vorbehaltene Datei {path}: Der Dienst wendet sie um {due} an, wenn nichts Neueres veröffentlicht wird. Ausgangsfassung, jetziger Stand und Speicherung liegen auf dem Hub in {kept}. Ein Mensch muss das regeln."
+ },
+ "untold": {
+  "en": "{origin} could not be told that its held save of {path} is put aside. The daemon would apply it at {due}. The versions are kept in {kept}.",
+  "de": "{origin} konnte nicht erfahren, dass seine gehaltene Speicherung von {path} zurückgelegt ist. Der Dienst würde sie um {due} anwenden. Die Fassungen liegen in {kept}."
+ },
+ "notKept": {
+  "en": "The second folder for the versions of the held save of {origin} for {path} cannot be written, so nothing is done. The daemon applies the save at {due}.",
+  "de": "Der zweite Ordner für die Fassungen der gehaltenen Speicherung von {origin} für {path} ist nicht beschreibbar, deshalb geschieht nichts. Der Dienst wendet die Speicherung um {due} an."
+ }
+}

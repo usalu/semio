@@ -88,7 +88,7 @@ macro_rules! __norm_lane_store {
             fields: { state: String },
         }
 
-        semio_os_kernel::original_pack_value_operation_receiving!($mutation);
+        semio_os_kernel::original_decoded_operation_receiving!($mutation);
 
         impl $crate::__pack_json::ArtifactCanonicalJsonTree for $mutation {
             fn canonical_tree_node(&self) -> Result<$crate::__pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {

@@ -1,0 +1,4 @@
+{
+ "en": "the shared cache has not answered since {since}: this worker holds itself back until {until} and takes no jobs",
+ "de": "der gemeinsame Cache antwortet seit {since} nicht: dieser Worker hält sich bis {until} zurück und nimmt keine Aufträge an"
+}

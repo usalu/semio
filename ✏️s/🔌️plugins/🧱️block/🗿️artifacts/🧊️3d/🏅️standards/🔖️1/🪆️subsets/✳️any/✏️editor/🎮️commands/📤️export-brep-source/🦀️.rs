@@ -129,7 +129,11 @@ pub fn inline(
     Ok(match export(snapshot, active, selection, locale)? {
         Publication::Inline(effects) => Emit { effects, ..Default::default() },
         Publication::Refused(message) => Emit::effect(Effect::Notify { message }),
-        Publication::Segmented(_) => Emit::effect(Effect::Notify { message: "block3d.brep.download-requires-window".into() }),
+        Publication::Segmented(_) => Emit::effect(Effect::Notify { message: match language(locale) {
+            Some(Language::De) => "Zum Herunterladen dieser Datei ist das Editorfenster nötig.",
+            Some(Language::En) => "Downloading this file needs the editor window.",
+            None => "block3d.brep.download-requires-window",
+        }.into() }),
     })
 }
 

@@ -97,7 +97,8 @@ impl DslField for GltfTexture{
  fn from_value_controlled(value:&semio_framework_dsl_record::FieldValue,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<Self,ValueError>{let value=Texture::from_value_controlled(value,control)?;Ok(Self{sampler:value.sampler,source:value.source,name:value.name,extensions:value.extensions,extras:value.extras})}
 }
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
-pub struct ResolvedBuffer{pub bytes:Vec<u8>}
+pub struct ResolvedBuffer{#[dsl(base64)]
+    pub bytes:Vec<u8>}
 #[derive(semio_framework_dsl_record_derive::DslRecord)]
 pub struct Snapshot{pub schema:String,pub document:GltfDocument,pub buffers:Vec<ResolvedBuffer>,pub source_form:GltfSourceForm}
 /// 🏭️ Supplies the actual controlled metadata authority without constructing ordinary metadata.

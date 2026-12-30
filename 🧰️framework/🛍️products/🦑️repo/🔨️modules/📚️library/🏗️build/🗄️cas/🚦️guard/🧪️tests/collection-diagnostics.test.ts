@@ -24,3 +24,15 @@ test("failed collection records its quote without changing guard failure handlin
  const root=mkdtempSync(join(tmpdir(),"cas-failed-"));mkdirSync(join(root,"v1"));
  try{const guard=createCasGuardV1({root,usage:async()=>96,collect:async()=>{throw Error("collection failed");}});await guard.remeasure();expect(await guard.enforce()).toBeUndefined();const row=JSON.parse(readFileSync(join(root,"v1","guard-collections.jsonl"),"utf8"));expect(row).toMatchObject({status:"failed",targetBytes:null,usedBytes:96,automatic:false});}finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test("a sweep that removed content says so in the same log, one that removed nothing says nothing",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"cas-sweep-row-"));mkdirSync(join(root,"v1"));
+ try{
+  let freed=0;const guard=createCasGuardV1({root,partition:()=>({partition:"/v",totalBytes:1000000000000,freeBytes:500000000000}),usage:async()=>96,sweeper:async()=>({status:"collected",partial:false,dryRun:false,scanned:5,evicted:freed?3:0,freedBytes:freed,busy:0,skipped:0}) as never});
+  await guard.sweep();expect(()=>readFileSync(join(root,"v1","guard-collections.jsonl"))).toThrow();
+  freed=4096;await guard.sweep();
+  const rows=readFileSync(join(root,"v1","guard-collections.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
+  expect(rows.map(row=>[row.action,row.trigger,row.status,row.freedBytes,row.evictedEntries])).toEqual([["sweep","unreferenced","collected",4096,3]]);
+  expect(new Ajv({strict:true,allowUnionTypes:true}).compile(schema)(rows[0])).toBe(true);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

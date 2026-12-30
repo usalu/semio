@@ -2,7 +2,7 @@
 
 export const SITE_ELEMENT_ID = "semio-site";
 export type SiteTextsV1 = Readonly<{ en: string; de: string }>;
-export type SiteEditorV1 = Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; example?: string }>;
+export type SiteEditorV1 = Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; example?: string; documentExample?: string }>;
 export type SiteRecoveryV1 = Readonly<{ title: SiteTextsV1; message: SiteTextsV1; reload: SiteTextsV1; back: SiteTextsV1 }>;
 export type EmbeddedSiteV1 = Readonly<{ version: 1; current: string; title: SiteTextsV1; home: SiteTextsV1; switcher: SiteTextsV1; recovery: SiteRecoveryV1; editors: readonly SiteEditorV1[] }>;
 export type SitePlaygroundRowV1 = Readonly<{ variant: string; pluginId: string; aliases?: readonly string[] }>;
@@ -15,6 +15,11 @@ export function siteEditorAddressV1(editors: readonly unknown[], variant: string
 /** 📚️ The example an editor page opens a new document with: the one its picture shows. */
 export function siteExampleV1(site: EmbeddedSiteV1 | undefined): string | undefined {
   return site?.editors.find((editor) => editor.variant === site.current)?.example;
+}
+
+/** 📄️ The example an editor's first document already is: the picker names it without loading it again. */
+export function siteDocumentExampleV1(site: EmbeddedSiteV1 | undefined): string | undefined {
+  return site?.editors.find((editor) => editor.variant === site.current)?.documentExample;
 }
 
 /** 📖️ Reads the declaration the site publication wrote into an editor page; absent on a development serve. */

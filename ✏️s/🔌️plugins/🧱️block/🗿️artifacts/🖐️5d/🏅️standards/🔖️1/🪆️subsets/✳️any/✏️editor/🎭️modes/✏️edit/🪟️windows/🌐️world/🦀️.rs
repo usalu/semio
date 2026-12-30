@@ -50,7 +50,13 @@ pub fn render(definition: &Block5dSnapshot, labels: &Block5dLabels) -> UiAssembl
 }
 
 pub fn render_with_selection(definition: &Block5dSnapshot, labels: &Block5dLabels, selected_ids: &[String]) -> UiAssemblyResult<BuiltNode> {
-    semio_plugin::scene_surface("block5d-play-world", ContractSurfaceKind::World3d, &world_scene_with_selection(definition, selected_ids), labels.window_world.as_str(), None)
+    render_with_camera(definition, labels, selected_ids, None)
+}
+
+/// 🎥️ The world through the camera the config kept, with the live grip selection marked.
+pub fn render_with_camera(definition: &Block5dSnapshot, labels: &Block5dLabels, selected_ids: &[String], camera: Option<&semio_s_plugin_block::BlockCamera3d>) -> UiAssemblyResult<BuiltNode> {
+    let scene = semio_s_artifact_block_5d_model::world_scene_with_camera(definition, true, selected_ids, camera);
+    semio_plugin::scene_surface("block5d-play-world", ContractSurfaceKind::World3d, &scene, labels.window_world.as_str(), None)
 }
 //#endregion 🔖️Render
 

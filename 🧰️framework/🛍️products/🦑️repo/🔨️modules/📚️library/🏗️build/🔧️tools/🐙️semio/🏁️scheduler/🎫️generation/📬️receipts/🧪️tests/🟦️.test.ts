@@ -6,7 +6,8 @@ import cases from "./🔣️.json" with {type:"json"};
 
 test("generation reference has the closed transferred identity shape",()=>{
  const oracle=new Ajv({strict:false}).compile({...schema.definitions.Reference,definitions:schema.definitions});
- for(const row of cases){expect(oracle(row.value),row.name).toBe(row.valid);expect(validateJsonSchemaSubset(schema.definitions.Reference,row.value,schema).length===0,row.name).toBe(row.valid)}
+ const rootOracle=new Ajv({strict:false}).compile(schema);
+ for(const row of cases){expect(oracle(row.value),row.name).toBe(row.valid);expect(rootOracle(row.value),row.name).toBe(row.valid);expect(validateJsonSchemaSubset(schema.definitions.Reference,row.value,schema).length===0,row.name).toBe(row.valid);expect(validateJsonSchemaSubset(schema,row.value).length===0,row.name).toBe(row.valid)}
 });
 
 

@@ -1,0 +1,79 @@
+{
+  "labels": [
+    [
+      "Open",
+      "Open…"
+    ],
+    [
+      "Öffnen…",
+      "Öffnen…"
+    ],
+    [
+      "Import...",
+      "Import…"
+    ],
+    [
+      "  Open  ",
+      "  Open…"
+    ],
+    [
+      "",
+      ""
+    ]
+  ],
+  "panel": [
+    {
+      "name": "keyboard opens and Escape restores the current trigger",
+      "detail": 0,
+      "tab": "sheet",
+      "destination": "first",
+      "close": true
+    },
+    {
+      "name": "pointer opening keeps the trigger focused",
+      "detail": 1,
+      "tab": "sheet",
+      "destination": "trigger",
+      "close": false
+    },
+    {
+      "name": "an unrelated tab cannot claim the focus",
+      "detail": 0,
+      "tab": "other",
+      "destination": "trigger",
+      "close": false
+    },
+    {
+      "name": "a prevented Escape stays with the inner control",
+      "detail": 0,
+      "tab": "sheet",
+      "destination": "first",
+      "close": false,
+      "prevent": true
+    },
+    {
+      "name": "hidden controls are skipped",
+      "detail": 0,
+      "tab": "sheet",
+      "destination": "first",
+      "close": true,
+      "hidden": true
+    },
+    {
+      "name": "an opening without focusable controls focuses the panel body",
+      "detail": 0,
+      "tab": "sheet",
+      "destination": "body",
+      "close": true,
+      "empty": true
+    },
+    {
+      "name": "opening leaves focus on a control chosen after activation",
+      "detail": 0,
+      "tab": "sheet",
+      "destination": "other",
+      "close": false,
+      "move": true
+    }
+  ]
+}

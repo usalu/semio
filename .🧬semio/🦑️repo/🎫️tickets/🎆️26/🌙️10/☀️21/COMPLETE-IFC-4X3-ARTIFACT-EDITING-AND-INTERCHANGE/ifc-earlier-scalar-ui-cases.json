@@ -1,0 +1,90 @@
+[
+  {
+    "type": "IFCBOOLEAN",
+    "input": "T",
+    "expect": {
+      "kind": "boolean",
+      "value": true
+    }
+  },
+  {
+    "type": "IFCBOOLEAN",
+    "input": "F",
+    "expect": {
+      "kind": "boolean",
+      "value": false
+    }
+  },
+  {
+    "type": "IFCBOOLEAN",
+    "input": "U",
+    "expect": null
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "42",
+    "expect": {
+      "kind": "integer",
+      "value": "42"
+    }
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "0",
+    "expect": {
+      "kind": "integer",
+      "value": "0"
+    }
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "+42",
+    "expect": null
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "-0",
+    "expect": null
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "01",
+    "expect": null
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "-9223372036854775808",
+    "expect": {
+      "kind": "integer",
+      "value": "-9223372036854775808"
+    }
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "9223372036854775807",
+    "expect": {
+      "kind": "integer",
+      "value": "9223372036854775807"
+    }
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "9223372036854775808",
+    "expect": null
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "-9223372036854775809",
+    "expect": null
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "1.0",
+    "expect": null
+  },
+  {
+    "type": "IFCINTEGER",
+    "input": "",
+    "expect": null
+  }
+]

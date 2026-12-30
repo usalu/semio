@@ -1,0 +1,11 @@
+# Current deployment catalog admission
+
+The application publication lists 78 source owners. The scoped audit reopened every one of those live component manifests, checked its membership against the current publication definition and used the production compiled-owner reader to recheck its current descriptor. None passed. Sixty-eight descriptors report app channel 25, one reports 26 and six report 27. The host requires channel 28. Three current JSON descriptors are missing for Nest, Stdio Documents and Stdio Video. All sixteen selected stdio, GIS, CAD and Animate owners are present in the source inventory and withheld in the deployment inventory. The currently published deployment registry also has zero rows.
+
+The audit checks the owners in the existing source inventory and does not discover new workspace owners. A full in-memory render was terminated before producing output. The scoped check exited zero and wrote its per-owner result under the ticket’s generated directory.
+
+A separate test reproduced the Hub bootstrap claims reader accepting a new packed tag set with an older JSON tag set. Both Hub preflight entry points now read both bounded owner-root files, require canonical equivalent forms, check the selected plugin identity and use the same verified pair for their artifact or dependency checks. Six portable descriptor-pair cases passed against SQLite, including missing members and a matching pair that names another owner. The existing Hub roster and dependency suites also passed. The managed live Hub still requires current descriptors and a generated registry.
+
+The managed descriptor and Browser WGPU jobs remain live. A fresh exact Browser WGPU fleet watch waits for a settled source-cut timestamp inside the admission freshness window. The fleet host summary reported some unused local core and memory capacity on other machines, while exact scheduler admission remains unverified.
+
+The repository intentionally allows the development catalog generator to project current JSON descriptors while some owners are only partially described. Its generator input inventory currently observes JSON rather than both forms. The separate strict catalog checks require equal pairs, and the trusted Hub preflight now independently requires them before admitting selected owners.

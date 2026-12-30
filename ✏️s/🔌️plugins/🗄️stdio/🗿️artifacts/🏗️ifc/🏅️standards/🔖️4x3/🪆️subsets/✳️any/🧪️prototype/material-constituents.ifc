@@ -1,0 +1,18 @@
+ISO-10303-21;
+HEADER;
+FILE_DESCRIPTION(('Material inspection fixture'),'2;1');
+FILE_NAME('material-constituents.ifc','2026-01-01T00:00:00',('semio'),('semio'),'semio','semio','');
+FILE_SCHEMA(('IFC4X3_ADD2'));
+ENDSEC;
+DATA;
+#1=IFCMATERIAL('Steel',$,'metal');
+#2=IFCMATERIAL('Glass',$,$);
+#3=IFCMATERIALCONSTITUENT('Frame',$,#1,0.25,'frame');
+#4=IFCMATERIALCONSTITUENT('Pane',$,#2,$,$);
+#5=IFCMATERIALCONSTITUENTSET('Window assembly',$,(#3,#4));
+#6=IFCWINDOWTYPE('2aG1gZj7PD2PztLOx2$IVX',$,'Window type',$,$,$,$,$,$,.WINDOW.,.SINGLE_PANEL.,$);
+#7=IFCWINDOW('0DWgwt6o1FOx7466fPk$jl',$,'Window',$,$,$,$,$,$,$,.WINDOW.,$,$);
+#8=IFCRELDEFINESBYTYPE('1$EkFElNT8TB_VUVG1FtMe',$,$,$,(#7),#6);
+#9=IFCRELASSOCIATESMATERIAL('36U74BIPDD89cYkx9bkV$Y',$,$,$,(#6),#5);
+ENDSEC;
+END-ISO-10303-21;

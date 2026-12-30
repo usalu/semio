@@ -1,0 +1,7 @@
+# Terrain snapshot schema dependencies
+
+The managed GIS Wasip2 compiler reported missing `semio_framework_schema_state` and `semio_framework_schema_composition` names for terrain snapshot. The held `4b38ae86e934` snapshot manifest lacks both direct edges. The live schema derive expansion explicitly emits absolute references to both crates; terrain descriptor and map snapshot manifests at the same nesting depth already declare their direct paths.
+
+The terrain snapshot manifest now declares those same two paths. Both the gisterrain standalone workspace and `🌎️hub/Cargo.lock` package rows gained only the two already-resolved names, in canonical order. The scoped `repo dependencies lock` route rejected this Cargo directory as an undeclared current dependency scope with zero locks completed; the two exact local edges were applied to those lock rows after verifying both existing package identities and parsed ordering.
+
+The ticket static test failed before the manifest change and passed afterwards (`20261228T175508125Z-20890-i64wuc`), verifying each target package name and both lock edges using Python TOML parsing. No compiler was run after the change; the old held capture was not changed. The cited runner log had already disappeared when independently reopened, so the exact compiler diagnostic is reported from the coordinator and compilation remains to be verified by a fresh managed release.

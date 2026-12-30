@@ -1,0 +1,22 @@
+{
+ "horizonMs": 100000000,
+ "nowMs": 1800000000000,
+ "steps": [
+  {"name": "the first read takes the segments of the horizon, not a torn last line, not ._ files", "write": [
+    {"file": "a/segments/000000000000.jsonl", "ageMs": 900000000, "lines": [[-900000000, "a", "put", "f", "1", null]]},
+    {"file": "a/segments/000000000001.jsonl", "lines": [[-50000, "a", "put", "f", "2", "1"]]},
+    {"file": "a/segments/._000000000001.jsonl", "lines": [[-10, "a", "put", "f", "f", null]]},
+    {"file": "b/segments/000000000000.jsonl", "lines": [[-40000, "b", "put", "f", "3", "2"]], "torn": [-30000, "b", "put", "g", "4", null]}
+   ], "refresh": {"events": 2, "complete": true}, "history": {"f": [[-50000, "a", "put", "2", "1"], [-40000, "b", "put", "3", "2"]], "g": []}},
+  {"name": "a finished line and an older event of another origin are read from where it stopped", "write": [
+    {"file": "b/segments/000000000000.jsonl", "lines": [[-30000, "b", "put", "g", "4", null]], "finish": true},
+    {"file": "a/segments/000000000001.jsonl", "lines": [[-45000, "a", "delete", "f", null, "2"]]}
+   ], "refresh": {"events": 2, "complete": true}, "history": {"f": [[-50000, "a", "put", "2", "1"], [-45000, "a", "delete", null, "2"], [-40000, "b", "put", "3", "2"]], "g": [[-30000, "b", "put", "4", null]]}},
+  {"name": "nothing new", "write": [], "refresh": {"events": 0, "complete": true}, "history": {}},
+  {"name": "a new segment", "write": [{"file": "a/segments/000000000002.jsonl", "lines": [[-20000, "a", "put", "g", "5", "4"]]}], "refresh": {"events": 1, "complete": true}, "history": {"g": [[-30000, "b", "put", "4", null], [-20000, "a", "put", "5", "4"]]}},
+  {"name": "a replaced segment drops what its origin had said", "write": [{"file": "b/segments/000000000000.jsonl", "replace": true, "lines": [[-10000, "b", "put", "h", "6", null]]}], "refresh": {"events": 1, "complete": true}, "history": {"f": [[-50000, "a", "put", "2", "1"], [-45000, "a", "delete", null, "2"]], "g": [[-20000, "a", "put", "5", "4"]], "h": [[-10000, "b", "put", "6", null]]}},
+  {"name": "a shrunk segment too", "write": [{"file": "b/segments/000000000000.jsonl", "truncate": true, "lines": []}], "refresh": {"events": 0, "complete": true}, "history": {"h": []}},
+  {"name": "a torn append that a later one continued keeps the whole event", "write": [{"file": "b/segments/000000000000.jsonl", "raw": "{\"version\":1,\"hlc\":\"17999", "lines": [[-5000, "b", "put", "h", "7", null]]}], "refresh": {"events": 1, "complete": true}, "history": {"h": [[-5000, "b", "put", "7", null]]}},
+  {"name": "a newer event version leaves the index incomplete", "write": [{"file": "b/segments/000000000000.jsonl", "raw": "{\"version\":2}\n", "lines": []}], "refresh": {"events": 0, "complete": false}, "history": {"h": [[-5000, "b", "put", "7", null]]}}
+ ]
+}

@@ -143,6 +143,9 @@ impl<A: ArtifactApp, M: SpaceMember + MemberFactory + 'static> EnvelopeJobs<A, M
 
     pub fn acknowledge_document_archive_load(&mut self, operation: u64) -> Result<(), semio_framework::Fault> {
         let active = self.document_archive_loads.get(operation).ok_or_else(|| semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_OPERATION_UNKNOWN_CODE, "unknown recursive document archive operation"))?;
+        if active.stranded && !active.terminal() {
+            return Ok(());
+        }
         if !active.terminal() {
             return Err(semio_plugin_decl_app::document_load_fault(semio_plugin_decl_app::DOCUMENT_LOAD_FAILED_CODE, "recursive document archive operation cannot be acknowledged before terminal status"));
         }

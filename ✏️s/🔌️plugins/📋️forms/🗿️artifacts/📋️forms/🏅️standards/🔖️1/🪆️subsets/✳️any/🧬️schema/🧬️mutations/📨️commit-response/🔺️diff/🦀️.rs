@@ -17,6 +17,11 @@ pub fn diff(payload: &CommitResponse, base: &FormsSnapshot) -> protocol::Mutatio
         if settings.and_then(|settings| settings.response_limit).is_some_and(|limit| base.responses.len() >= limit as usize) {
             return protocol::MutationOutcome::fatal("mutation.limit", "The form has reached its response limit.", [payload.response.id.clone()]);
         }
+        match crate::schema::definition::schedule(settings, payload.response.submitted_at) {
+            crate::schema::definition::FormsSchedule::Upcoming => return protocol::MutationOutcome::fatal("mutation.not-yet-open", "The form is not open yet.", [payload.response.id.clone()]),
+            crate::schema::definition::FormsSchedule::Ended => return protocol::MutationOutcome::fatal("mutation.ended", "The time to answer the form is over.", [payload.response.id.clone()]),
+            crate::schema::definition::FormsSchedule::Open => {}
+        }
     }
     let at = payload.index.map_or(base.responses.len(), |index| index.min(base.responses.len()));
     protocol::MutationOutcome::new(FormsDiff { responses: Some(FormsResponsesDelta::insertion(at, payload.response.clone())), ..Default::default() })

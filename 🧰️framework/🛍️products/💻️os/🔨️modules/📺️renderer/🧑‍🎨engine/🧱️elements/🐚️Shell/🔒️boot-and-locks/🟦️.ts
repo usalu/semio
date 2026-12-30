@@ -1,6 +1,6 @@
 /** 🔒️ Shell boot configuration: the app role environment, the option locks and their resolution and merging, the shell defaults, the brand and introduction rules and the durable storage clearing. */
-import { builtinUiThemes, type ElementsSurfaceAppearance, type UiLocale } from "@semio-tech/ui-react";
-import { createBrowserStoragePort, SHELL_LOCALES, type AppRole, type ShellBrand, type ShellLocale, type ShellTerminology } from "@semio-tech/framework";
+import { builtinUiThemes, detectShellLocale, type ElementsSurfaceAppearance, type UiLocale } from "@semio-tech/ui-react";
+import { createBrowserStoragePort, type AppRole, type ShellBrand, type ShellTerminology } from "@semio-tech/framework";
 import { PRESENCE_CLIENT_STORAGE_KEY } from "../../🛠️ShellHelpers/🔩️plumbing/👥️presence-identity/🟦️.ts";
 import { readUiPreferences, resolveUiPreferences } from "../../🎚️UiPreferences/🟦️.ts";
 
@@ -42,7 +42,7 @@ export type FrameworkOsLocks = {
   readonly appearance?: string;
 };
 
-/** 🔒️ Validated locks: unknown values warn and fall back to a safe default while staying locked. */
+/** 🔒️ Validated locks: an unknown value warns and falls back to a safe default while staying locked, except a language, for which there is no default. */
 export type ResolvedShellLocks = {
   readonly exampleId?: string;
   readonly locale?: UiLocale;
@@ -54,19 +54,17 @@ export type ResolvedShellLocks = {
 /**
  * 🔒️ Validates raw `FrameworkOsLocks` against what the shell can actually apply at boot. A locked
  * session stays locked even on an invalid value (falls back to a default) rather than silently
- * degrading to switchable — the CLI asked for no in-app switching, so a typo must not remove that.
+ * degrading to switchable — the CLI asked for no in-app switching, so a typo must not remove that. A locale lock
+ * naming no shell language locks nothing: the user's own preference or explicit choice decides.
  */
 export function resolveShellLocks(locks: FrameworkOsLocks | undefined): ResolvedShellLocks {
   if (!locks) return {};
   const resolved: { -readonly [K in keyof ResolvedShellLocks]?: ResolvedShellLocks[K] } = {};
   if (locks.exampleId) resolved.exampleId = locks.exampleId;
   if (locks.locale !== undefined) {
-    if ((SHELL_LOCALES as readonly string[]).includes(locks.locale)) {
-      resolved.locale = locks.locale as ShellLocale;
-    } else {
-      console.warn(`[os] invalid SEMIO_LOCKED_LOCALE ${JSON.stringify(locks.locale)}, falling back to "en"`);
-      resolved.locale = "en";
-    }
+    const language = detectShellLocale(locks.locale);
+    if (language !== undefined) resolved.locale = language;
+    else console.warn(`[os] invalid SEMIO_LOCKED_LOCALE ${JSON.stringify(locks.locale)}, the language stays the user's choice`);
   }
   if (locks.terminology !== undefined) {
     if (locks.terminology !== "") {
@@ -105,11 +103,20 @@ export function mergeShellLockSources(brandLocks: FrameworkOsLocks | undefined, 
 /** 🎛️ Boot-time default values that seed shell state without locking it — the matching in-app switcher stays visible, unlike locks. */
 export type FrameworkOsDefaults = {
   readonly exampleId?: string;
+  /** 📄️ The example the program's first document already is. */
+  readonly documentExampleId?: string;
 };
 
 /** 🎛️ Resolves boot defaults: an env-provided default wins over the brand's. */
 export function resolveShellDefaults(brand: ShellBrand | undefined, defaults: FrameworkOsDefaults | undefined): FrameworkOsDefaults {
-  return { exampleId: defaults?.exampleId ?? brand?.defaults?.exampleId };
+  return { exampleId: defaults?.exampleId ?? brand?.defaults?.exampleId, documentExampleId: defaults?.documentExampleId };
+}
+
+/** 🏷️ The example the picker names without loading it, where the shell loads none itself: the kept document's recorded name when the load brings one back, else the one the first document already is. */
+export function namedBootExampleV1(hostMode: boolean, documentInitialized: boolean, staticSite: boolean, documentExampleId: string | undefined, offered: readonly { readonly id: string }[], kept: string | null): string {
+  if (hostMode || documentInitialized || !staticSite || documentExampleId === undefined) return "";
+  const named = kept ?? documentExampleId;
+  return offered.find((example) => example.id === named)?.id ?? "";
 }
 
 /**

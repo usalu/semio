@@ -1,0 +1,4 @@
+{
+  "afterWithdrawal": {"registered":false,"resident":false,"claimed":false,"suppressed":true,"disposed":false},
+  "successor": {"moduleUrl":"successor-module","rebuiltAt":22}
+}

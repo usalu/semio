@@ -32,6 +32,41 @@ test("base guest retains only local runtime artifact dependencies", () => {
   expect(source).toContain("plan.apply_prepared(builder, definitions)");
 });
 
+for (const row of cases.discovery) test(`Stdio contribution discovery: ${row.id}`, () => {
+  const outputs = process.env.SEMIO_TEST_ARTIFACT_DIR;
+  if (!outputs) throw Error("SEMIO_TEST_ARTIFACT_DIR must name caller-owned test outputs");
+  mkdirSync(outputs, { recursive: true });
+  const scratch = mkdtempSync(join(outputs, "stdio-discovery-"));
+  try {
+    const hub = join(scratch, "hub");
+    const component = join(hub, COMPONENT_MANIFEST);
+    const artifacts = join(scratch, "artifacts");
+    const artifact = join(artifacts, row.id);
+    mkdirSync(dirname(component), { recursive: true });
+    mkdirSync(artifact, { recursive: true });
+    const relativeArtifacts = relative(dirname(component), artifacts).split(sep).join("/");
+    writeFileSync(component, `[package.metadata.semio.sources]\nartifacts = [${JSON.stringify(relativeArtifacts)}]\n`);
+    if (row.package) {
+      const metadata = { ...(row.role ? { role: row.role } : {}), ...(row.authority ? { composition: { manifest: false } } : {}) };
+      const manifest = toml.stringify({ package: { name: row.id, metadata: { semio: metadata } } });
+      expect(Bun.TOML.parse(manifest)).toEqual(toml.parse(manifest));
+      const path = join(artifact, "📦️packages/🦀️rust/Cargo.toml");
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, manifest);
+    }
+    if (row.declaration) {
+      const path = join(artifact, row.declaration);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, "{}");
+    }
+    const read = () => readStdioCompositionInputs(scratch, hub);
+    if (row.error) expect(read).toThrow(`${row.error}: ${row.id}`);
+    else expect(read()).toEqual([]);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test("family guests declare logical kinds from their exact authored factories", () => {
   const factories = readStdioCompositionInputs(root, owner).flatMap(input => input.contribution.nativeFactories);
   for (const component of compositionOwners().filter(entry => entry.id !== "stdio")) {

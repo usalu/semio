@@ -37,6 +37,7 @@ import { browserFolderV1, BROWSER_DATA_DIR, type BrowserDocumentHeadV1 } from ".
 import { GuestRecoveryNotice, useGuestRecovery } from "../../🪝️hook/🟦️.tsx";
 import committed from "../../🧫️fixtures/📚️committed-edits/🔣️.json";
 import committedSchema from "../../🧬️schema/📚️committed-edits/🔣️.json";
+import { handleDocumentEventMessage } from "../../../🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
 import { GuestUnwrittenEditsV1, guestEditReplaysV1, guestLayoutReseedsV1, guestRecoveryTextV1, guestSuccessorsV1 } from "../../🟦️.ts";
 
 const windowKinds = [{ id: "plan", label: "Plan", bodyKey: "plan" }, { id: "world", label: "World", bodyKey: "world" }];
@@ -352,6 +353,28 @@ describe("guest recovery in the mounted shell", () => {
     await view.unmount();
   });
 
+  it("never gives a copy's unwritten edits to the original, which carries the same document id", async () => {
+    const world = shell("en");
+    const entryOf = (key: string, more: Record<string, unknown> = {}) => local(world, { documentId: "house", persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key }], ...more });
+    const unwritten = new GuestUnwrittenEditsV1();
+    unwritten.sent(new Uint8Array([7]));
+    world.sessions.set("house", entryOf("copy", { unwritten, pendingMutations: 1 }));
+    world.openDocument = async () => null as never;
+    const view = await mount(world);
+    await view.lose();
+
+    const open = async (key: string) => {
+      const received: Uint8Array[] = [], entry = entryOf(key, { clientInstanceId: key, readBack: { absent: async () => {} }, persistence: { writable: false } });
+      world.sessions.set("house", entry);
+      handleDocumentEventMessage({ openDocumentSessionsRef: { current: world.sessions }, receiveDocumentBackbone: (_key: string, _entry: unknown, edit: Uint8Array) => void received.push(edit), failDocumentBackbone: () => {}, message: { kind: "event", documentId: "house", clientInstanceId: key, event: { kind: "documentArchiveAbsent" } } } as never);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+      return received;
+    };
+    expect(await open("original")).toEqual([]);
+    expect(await open("copy")).toEqual([new Uint8Array([7])]);
+    await view.unmount();
+  });
+
   it("finds the document of a save that had let go of its autosave when the guest died", async () => {
     const world = shell("en");
     const autosaved = local(world, { documentId: "draft", heldArchive: undefined }) as never;
@@ -396,7 +419,6 @@ describe("guest recovery in the mounted shell", () => {
 
   it.each(committed.cases)("loses no committed edit of a document kept in the browser, and undo still works: $name", async ({ written, unwritten, held }) => {
     expect(new Ajv({ strict: true }).compile(committedSchema)(committed)).toBe(true);
-    guestEditReplaysV1.written("sketch");
     vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
     const folder = memoryFolder(), path = `${BROWSER_DATA_DIR}/os/autosave/bim-editor`, stored = archiveOf(written);
     storage.folder = folder;
@@ -426,6 +448,12 @@ describe("guest recovery in the mounted shell", () => {
     const expected = () => (log.prepare("SELECT name FROM edit ORDER BY seq").all() as { name: string }[]).map((row) => row.name);
     expect(view.container.querySelector("[data-semio-edit-guard]")).toBeNull();
     expect(guests.get(2)).toEqual(expected());
+    const heldBySuccessor: Uint8Array[] = [];
+    world.sessions.set("sketch", { ...(world.sessions.get("sketch") as typeof sketch), persistence: { held: (bytes: Uint8Array) => heldBySuccessor.push(bytes) } });
+    handleDocumentEventMessage({ openDocumentSessionsRef: { current: world.sessions }, message: { kind: "event", documentId: "sketch", clientInstanceId: "second", event: { kind: "documentArchiveHeld", archive: stored } } } as never);
+    expect(heldBySuccessor).toEqual([stored]);
+    expect(guestEditReplaysV1.edits("sketch")).toEqual(unwritten.map(bytesOf));
+    await guestEditReplaysV1.confirm("sketch", async (edits) => edits.map((_, index) => index), () => true);
     guests.get(2)!.pop();
     log.exec("DELETE FROM edit WHERE seq = (SELECT max(seq) FROM edit)");
     expect(guests.get(2)).toEqual(expected());

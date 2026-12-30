@@ -1,8 +1,5 @@
 {
  "version": 1,
- "nowMs": 1800000000000,
- "quietMs": 600000,
- "unusedAgeMs": 14400000,
  "names": [
   {
    "entry": "st-agent-1-ab12cd",
@@ -43,262 +40,512 @@
    "label": "a_b.c"
   }
  ],
- "cases": [
+ "entries": [
   {
-   "id": "within-budget-and-young",
-   "description": "young stages inside the budget stay",
-   "areaBudgetBytes": 8589934592,
-   "otherBytes": 0,
-   "stages": [
-    {
-     "name": "3f08/st-a-000001",
-     "bytes": 3221225472,
-     "ageMs": 3600000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-b-000002",
-     "bytes": 3221225472,
-     "ageMs": 7200000,
-     "lockHeld": false,
-     "ownerAlive": false
-    }
-   ],
-   "evicted": [],
-   "kept": {}
+   "entry": "st-a-000001",
+   "kind": "overlay"
   },
   {
-   "id": "incident-days-old",
-   "description": "stages that nobody holds and that are days old all go (the 50 GB incident)",
-   "areaBudgetBytes": 8589934592,
-   "otherBytes": 1073741824,
-   "stages": [
-    {
-     "name": "3f08/st-agent-aaaaaa-111111",
-     "bytes": 3221225472,
-     "ageMs": 108000000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-agent-bbbbbb-222222",
-     "bytes": 3221225472,
-     "ageMs": 144000000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-agent-cccccc-333333",
-     "bytes": 3221225472,
-     "ageMs": 180000000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-agent-dddddd-444444",
-     "bytes": 3221225472,
-     "ageMs": 216000000,
-     "lockHeld": false,
-     "ownerAlive": false
-    }
-   ],
-   "evicted": [
-    "3f08/st-agent-aaaaaa-111111",
-    "3f08/st-agent-bbbbbb-222222",
-    "3f08/st-agent-cccccc-333333",
-    "3f08/st-agent-dddddd-444444"
-   ],
-   "kept": {}
+   "entry": ".gc-0a1b2c",
+   "kind": "trash"
   },
   {
-   "id": "over-budget-oldest-first",
-   "description": "young stages over the budget go oldest first until the folder fits",
-   "areaBudgetBytes": 8589934592,
-   "otherBytes": 0,
-   "stages": [
-    {
-     "name": "3f08/st-a-000001",
-     "bytes": 3221225472,
-     "ageMs": 3600000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-b-000002",
-     "bytes": 3221225472,
-     "ageMs": 7200000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-c-000003",
-     "bytes": 3221225472,
-     "ageMs": 10800000,
-     "lockHeld": false,
-     "ownerAlive": false
-    }
-   ],
-   "evicted": [
-    "3f08/st-c-000003"
-   ],
-   "kept": {}
+   "entry": "trash-pool-0-0a1b2c",
+   "kind": "trash"
   },
   {
-   "id": "held-lock-is-skipped",
-   "description": "a held writer lock keeps its stage and the next oldest goes instead",
-   "areaBudgetBytes": 8589934592,
-   "otherBytes": 0,
+   "entry": "trash-pool-12-ffffff",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-pool-x",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-pool-3",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-pool-3-0a1b2",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-pool-3-0A1B2C",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-st-overlay-gc-3e4325",
+   "kind": "unknown"
+  },
+  {
+   "entry": "s",
+   "kind": "ignored"
+  },
+  {
+   "entry": "c",
+   "kind": "ignored"
+  },
+  {
+   "entry": "warm-0",
+   "kind": "ignored"
+  },
+  {
+   "entry": ".gc-xyz",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-0",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-0.lock",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-0.real",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-0.sync.json",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-12",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-12.lock",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-12.real",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-12.sync.json",
+   "kind": "ignored"
+  },
+  {
+   "entry": "warm-1",
+   "kind": "ignored"
+  },
+  {
+   "entry": "warm-0.lock",
+   "kind": "ignored"
+  },
+  {
+   "entry": "warm-0.sync.json",
+   "kind": "ignored"
+  },
+  {
+   "entry": "warm-0.real",
+   "kind": "ignored"
+  },
+  {
+   "entry": "trash-pool-1-0a1b2c",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-pool-1-0a1b2c.real",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-pool-1-0a1b2c.sync.json",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-pool-1-0a1b2c.packages.json",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-pool-1-0a1b2",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-pool-1-0a1b2c3",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-pool-1-0A1B2C",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-pool-x-0a1b2c",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-pool-1-0a1b2c.lock",
+   "kind": "unknown"
+  },
+  {
+   "entry": "pool-3.packages.json",
+   "kind": "ignored"
+  },
+  {
+   "entry": "trash-warm-1-0a1b2c",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-warm-1-0a1b2c.real",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-warm-1-0a1b2c.sync.json",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-warm-1-0a1b2c.packages.json",
+   "kind": "trash"
+  },
+  {
+   "entry": "trash-warm-1-0a1b2",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-warm-1-0a1b2c3",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-warm-1-0A1B2C",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-warm-x-0a1b2c",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-warm-3",
+   "kind": "unknown"
+  },
+  {
+   "entry": "trash-warm-1-0a1b2c.lock",
+   "kind": "unknown"
+  },
+  {
+   "entry": "warm-3.packages.json",
+   "kind": "ignored"
+  },
+  {
+   "entry": "pool-3.holder.json",
+   "kind": "ignored"
+  }
+ ],
+ "emergency": [
+  {
+   "id": "trash-then-gone-then-existing",
+   "recent": 1,
    "stages": [
     {
-     "name": "3f08/st-a-000001",
-     "bytes": 3221225472,
-     "ageMs": 3600000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-b-000002",
-     "bytes": 3221225472,
+     "name": "st-a-000001",
      "ageMs": 7200000,
      "lockHeld": false,
-     "ownerAlive": false
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
     },
     {
-     "name": "3f08/st-c-000003",
-     "bytes": 3221225472,
-     "ageMs": 10800000,
-     "lockHeld": true,
-     "ownerAlive": false
+     "name": "st-b-000002",
+     "ageMs": 324000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": true,
+     "mounted": false
+    },
+    {
+     "name": "st-c-000003",
+     "ageMs": 18000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "st-d-000004",
+     "ageMs": 32400000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": true,
+     "mounted": false
+    },
+    {
+     "name": "st-e-000005",
+     "ageMs": 1800000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
     }
    ],
-   "evicted": [
-    "3f08/st-b-000002"
+   "trash": [
+    "trash-pool-1-0a1b2c",
+    "trash-pool-x",
+    ".gc-0a1b2c",
+    "pool-0",
+    "warm-0"
+   ],
+   "order": [
+    ".gc-0a1b2c",
+    "trash-pool-1-0a1b2c",
+    "st-c-000003",
+    "st-a-000001",
+    "st-b-000002",
+    "st-d-000004"
    ],
    "kept": {
-    "3f08/st-c-000003": "held:stage-lock"
+    "st-e-000005": "recent"
    }
   },
   {
-   "id": "live-session-keeps-its-stage",
-   "description": "a stage of a living agent session stays even when old",
-   "areaBudgetBytes": 8589934592,
-   "otherBytes": 0,
+   "id": "protections",
+   "recent": 3,
    "stages": [
     {
-     "name": "3f08/st-agent-1-000001",
-     "bytes": 3221225472,
-     "ageMs": 108000000,
-     "lockHeld": false,
-     "ownerAlive": true
-    },
-    {
-     "name": "3f08/st-agent-2-000002",
-     "bytes": 3221225472,
-     "ageMs": 108000000,
-     "lockHeld": false,
-     "ownerAlive": false
-    }
-   ],
-   "evicted": [
-    "3f08/st-agent-2-000002"
-   ],
-   "kept": {
-    "3f08/st-agent-1-000001": "held:session"
-   }
-  },
-  {
-   "id": "quiet-stage-stays",
-   "description": "a stage touched two minutes ago stays while an older one goes",
-   "areaBudgetBytes": 8589934592,
-   "otherBytes": 0,
-   "stages": [
-    {
-     "name": "3f08/st-a-000001",
-     "bytes": 3221225472,
-     "ageMs": 120000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-b-000002",
-     "bytes": 3221225472,
-     "ageMs": 7200000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-c-000003",
-     "bytes": 3221225472,
-     "ageMs": 10800000,
-     "lockHeld": false,
-     "ownerAlive": false
-    }
-   ],
-   "evicted": [
-    "3f08/st-c-000003"
-   ],
-   "kept": {}
-  },
-  {
-   "id": "other-bytes-shrink-the-budget",
-   "description": "what else of the folder uses shrinks the budget of the stages",
-   "areaBudgetBytes": 8589934592,
-   "otherBytes": 6442450944,
-   "stages": [
-    {
-     "name": "3f08/st-a-000001",
-     "bytes": 1073741824,
-     "ageMs": 3600000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-b-000002",
-     "bytes": 1073741824,
-     "ageMs": 7200000,
-     "lockHeld": false,
-     "ownerAlive": false
-    },
-    {
-     "name": "3f08/st-c-000003",
-     "bytes": 1073741824,
-     "ageMs": 10800000,
-     "lockHeld": false,
-     "ownerAlive": false
-    }
-   ],
-   "evicted": [
-    "3f08/st-c-000003"
-   ],
-   "kept": {}
-  },
-  {
-   "id": "everything-held",
-   "description": "nothing goes while every stage is held, however far over budget",
-   "areaBudgetBytes": 2147483648,
-   "otherBytes": 0,
-   "stages": [
-    {
-     "name": "3f08/st-a-000001",
-     "bytes": 3221225472,
-     "ageMs": 108000000,
+     "name": "st-a-000001",
+     "ageMs": 324000000,
      "lockHeld": true,
-     "ownerAlive": false
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
     },
     {
-     "name": "3f08/st-b-000002",
-     "bytes": 3221225472,
-     "ageMs": 108000000,
+     "name": "st-b-000002",
+     "ageMs": 288000000,
      "lockHeld": false,
-     "ownerAlive": true
+     "ownerAlive": true,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "st-c-000003",
+     "ageMs": 252000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": true
+    },
+    {
+     "name": "st-d-000004",
+     "ageMs": 360000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "st-e-000005",
+     "ageMs": 10800000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "st-f-000006",
+     "ageMs": 14400000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "st-g-000007",
+     "ageMs": 18000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "st-h-000008",
+     "ageMs": 21600000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "pool-0",
+     "ageMs": 3240000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "warm-1",
+     "ageMs": 3240000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "warm-1.lock",
+     "ageMs": 3240000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
+    },
+    {
+     "name": "warm-1.sync.json",
+     "ageMs": 3240000000,
+     "lockHeld": false,
+     "ownerAlive": false,
+     "stageExists": false,
+     "mounted": false
     }
    ],
-   "evicted": [],
+   "trash": [],
+   "order": [
+    "st-h-000008",
+    "st-g-000007"
+   ],
    "kept": {
-    "3f08/st-a-000001": "held:stage-lock",
-    "3f08/st-b-000002": "held:session"
+    "st-a-000001": "lock",
+    "st-b-000002": "session",
+    "st-c-000003": "mount",
+    "st-d-000004": "quiet",
+    "st-e-000005": "recent",
+    "st-f-000006": "recent"
    }
   }
+ ],
+ "standing": [
+   {
+     "id": "clone-before-the-refresh",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1799996400000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799640000000
+     },
+     "standing": "untouched"
+   },
+   {
+     "id": "no-base-file-by-name",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1799996400000,
+     "standing": "foreign"
+   },
+   {
+     "id": "another-size",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1799996400000,
+     "base": {
+       "size": 11,
+       "mtimeMs": 1799640000000
+     },
+     "standing": "foreign"
+   },
+   {
+     "id": "new-file-with-an-old-time-after-the-refresh",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1800003600000,
+     "standing": "foreign"
+   },
+   {
+     "id": "old-time-restored-before-the-refresh",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1799996400000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799643600000
+     },
+     "standing": "compare"
+   },
+   {
+     "id": "old-time-restored-after-the-refresh",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1800003600000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799643600000
+     },
+     "standing": "compare"
+   },
+   {
+     "id": "same-time-as-the-base-changed-after-the-refresh",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1800003600000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799640000000
+     },
+     "standing": "compare"
+   },
+   {
+     "id": "changed-within-the-slack-of-the-refresh",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1800000002000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799640000000
+     },
+     "standing": "untouched"
+   },
+   {
+     "id": "changed-past-the-slack",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1800000002001,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799640000000
+     },
+     "standing": "compare"
+   },
+   {
+     "id": "modification-times-within-the-slack",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1799996400000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799640000001
+     },
+     "standing": "untouched"
+   },
+   {
+     "id": "modification-times-apart",
+     "at": 1800000000000,
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1799996400000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799640000002
+     },
+     "standing": "compare"
+   },
+   {
+     "id": "no-time-of-a-refresh",
+     "size": 10,
+     "mtimeMs": 1799640000000,
+     "ctimeMs": 1799996400000,
+     "base": {
+       "size": 10,
+       "mtimeMs": 1799640000000
+     },
+     "standing": "compare"
+   }
  ]
 }

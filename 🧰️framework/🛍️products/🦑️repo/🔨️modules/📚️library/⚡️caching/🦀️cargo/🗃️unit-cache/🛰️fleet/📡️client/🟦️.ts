@@ -6,6 +6,8 @@ import {sleepUnlessAborted,withDeadline} from "../../../../../../../../../🔨�
 import {FLEET_POLICY_V1} from "../🪪️identity/🟦️.ts";
 import {createFleetOutageCheckV1} from "./🧯️outage/🟦️.ts";
 import {createFleetProbeGateV1} from "./🪜️ladder/🟦️.ts";
+import {createFleetSlowGateV1,fleetLookupBudgetV1} from "./🐢️slow/🟦️.ts";
+import {createFleetSilenceV1} from "./🔇️silence/🟦️.ts";
 import {sharedKeepAliveFetchV1} from "../../../../../🏗️build/🌐️remote-cache/🔌️keep-alive/🟦️.ts";
 import {cacheTransportV1} from "../../../../../🏗️build/🌐️remote-cache/🔌️keep-alive/🚇️relay/🟦️.ts";
 import {fleetCacheRootV1,instanceRefusedV1,readLocalFleetCacheFactsV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
@@ -44,7 +46,7 @@ export function readFleetSettingsV1(root:string,environment:Environment):FleetSe
 export type FleetFaultV1="down"|"denied"|"unsupported";
 type FleetFaultCategoryV1="transport"|"timeout"|"http"|"denied"|"unsupported";
 type FleetFaultObservationV1=Readonly<{category:FleetFaultCategoryV1|"unknown"|"shared-unknown";observedAtMs:number}>;
-type FleetFaultCaptureV1<T>=Readonly<{value:T;fault?:FleetFaultObservationV1}>;
+type FleetFaultCaptureV1<T>=Readonly<{value:T;fault?:FleetFaultObservationV1;busy?:true;silent?:true}>;
 
 /** 🔎 Attaches only the closed fault observation to the existing journal reason. */
 export function fleetFaultReasonV1(reason:string,observation:FleetFaultObservationV1={category:"unknown",observedAtMs:Date.now()}):string{
@@ -65,8 +67,9 @@ export interface FleetClientV1{
  usable():boolean;
  state():"ok"|"down"|"denied";
  observeFault?<T>(work:()=>Promise<T>):Promise<FleetFaultCaptureV1<T>>;
+ within?<T>(untilMs:number,work:()=>Promise<T>):Promise<T>;
  claimsUsable():boolean;
- getResult(key:string,signal?:AbortSignal):Promise<Uint8Array|"miss"|FleetFaultV1>;
+ getResult(key:string,signal?:AbortSignal,unit?:Readonly<{costMs:number|undefined}>):Promise<Uint8Array|"miss"|FleetFaultV1>;
  hasResult(key:string,signal?:AbortSignal):Promise<boolean|undefined>;
  slotKeys?(slot:string):Promise<readonly Readonly<{key:string;storedAtMs:number}>[]|undefined>;
  getBlob(hash:string,size:number,signal?:AbortSignal):Promise<Uint8Array|undefined>;
@@ -97,10 +100,14 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  const downNow=createFleetOutageCheckV1(join(settings.stateDirectory,fleet.layout.down),fleet.breaker.downFaults,fleet.breaker.downMilliseconds);
  const gate=createFleetProbeGateV1(settings.stateDirectory,fleet.layout.episode,fleet.layout.probe,fleet.breaker);
  const deniedNow=():boolean=>{const path=join(settings.stateDirectory,fleet.layout.denied);if(!fresh(path,fleet.breaker.deniedMilliseconds))return false;try{return readFileSync(path,"utf8")===settings.identity;}catch{return false;}};
- let observations:AsyncLocalStorage<{fault?:FleetFaultObservationV1}>|undefined;
- const mark=(fault:FleetFaultV1,category:FleetFaultCategoryV1=fault==="down"?"http":fault)=>{
+ let observations:AsyncLocalStorage<{fault?:FleetFaultObservationV1;busy?:true;silent?:true}>|undefined;
+ const deadlines=new AsyncLocalStorage<number>();
+ const observe=(category:FleetFaultCategoryV1)=>{
   const capture=observations?.getStore();
   if(capture!==undefined)capture.fault??={category,observedAtMs:Date.now()};
+ };
+ const mark=(fault:FleetFaultV1,category:FleetFaultCategoryV1=fault==="down"?"http":fault)=>{
+  observe(category);
   if(fault==="down"){gate.fault();try{mkdirSync(settings.stateDirectory,{recursive:true});appendFileSync(join(settings.stateDirectory,fleet.layout.down),Date.now()+"\n");}catch{}}
   else if(fault==="denied")stamp(settings.stateDirectory,fleet.layout.denied,settings.identity);
   else stamp(settings.stateDirectory,fleet.layout.noClaims);
@@ -111,14 +118,22 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  const reachableNow=():boolean=>fresh(reachablePath,fleet.breaker.reachableMilliseconds);
  let stampedAt=0;
  const reachable=():void=>{const at=Date.now();if(at-stampedAt<5000)return;stampedAt=at;stamp(settings.stateDirectory,fleet.layout.reachable);gate.success();};
- /** 📞️ One request with ride-through: the answer is the status and the whole body, read under the same deadline as the request ({@link withDeadline}: one timer and one listener on `signal`, both gone when the call returns, so a worker that makes thousands of calls on its long-lived signal keeps nothing per call, and no unread body holds a connection). */
- async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;transfer?:boolean}={},signal?:AbortSignal):Promise<{status:number;body:Uint8Array}|FleetFaultV1>{
-  const started=Date.now(),budget=reachableNow()?fleet.timeouts.rideThroughMilliseconds:0;
+ const slow=createFleetSlowGateV1(settings.stateDirectory,fleet.layout.slow,fleet.layout.turns,fleet.lookup);
+ const silence=createFleetSilenceV1(settings.stateDirectory,{episode:fleet.layout.silent,run:fleet.layout.silentRun,probe:fleet.layout.silentProbe},{...fleet.lookup,forgetMilliseconds:fleet.breaker.episodeForgetMilliseconds});
+ const healthy=async(signal?:AbortSignal):Promise<boolean>=>{
+  if(fresh(join(settings.stateDirectory,fleet.layout.healthy),fleet.lookup.healthFreshMilliseconds))return true;
+  try{const answered=await withDeadline(bounded(fleet.lookup.healthMilliseconds),signal,async deadline=>{const response=await request(`${settings.endpoint}/healthz`,{method:"GET",headers:headers(),signal:deadline});await response.arrayBuffer();return response.ok;});if(answered)stamp(settings.stateDirectory,fleet.layout.healthy);return answered;}catch{return false;}
+ };
+ /** 📞️ One request with ride-through: the answer is the status and the whole body, read under the same deadline as the request ({@link withDeadline}: one timer and one listener on `signal`, both gone when the call returns, so a worker that makes thousands of calls on its long-lived signal keeps nothing per call, and no unread body holds a connection). A request sent `once` is not repeated after its deadline. A deadline that passes while the server answers its health check leaves the server up. Inside `within` no attempt and no pause outlasts the common deadline (plus `extra`, the time the bytes of a download need), unless the request is `uncapped` because a later caller takes it over. */
+ async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;transfer?:boolean;once?:boolean;uncapped?:boolean;extra?:number}={},signal?:AbortSignal):Promise<{status:number;body:Uint8Array}|FleetFaultV1>{
+  const started=Date.now(),budget=reachableNow()?fleet.timeouts.rideThroughMilliseconds:0,common=init.uncapped?undefined:deadlines.getStore(),until=common===undefined?Infinity:common+(init.extra??0);
   for(let attempt=0;;attempt++){
    if(signal?.aborted)return "down";
+   const room=until-Date.now();
+   if(room<=0){observe("timeout");return "down";}
    let deadlineSignal:AbortSignal|undefined;
    try{
-    const answer=await withDeadline(init.transfer?timeout:bounded(timeout),signal,async deadline=>{deadlineSignal=deadline;const response=await request(url,{method,headers:headers(init.headers),signal:deadline,...(init.body===undefined?{}:{body:init.body})});return {status:response.status,body:method==="HEAD"?new Uint8Array(0):new Uint8Array(await response.arrayBuffer())};});
+    const answer=await withDeadline(Math.min(init.transfer?timeout:bounded(timeout),room),signal,async deadline=>{deadlineSignal=deadline;const response=await request(url,{method,headers:headers(init.headers),signal:deadline,...(init.body===undefined?{}:{body:init.body})});return {status:response.status,body:method==="HEAD"?new Uint8Array(0):new Uint8Array(await response.arrayBuffer())};});
     if(signal?.aborted)return "down";
     reachable();
     if(answer.status===401||method==="PUT"&&answer.status===403)mark("denied");
@@ -126,10 +141,37 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    }catch{
     if(signal?.aborted)return "down";
     const wait=Math.min(fleet.timeouts.rideThroughMaximumMilliseconds,fleet.timeouts.rideThroughInitialMilliseconds*2**attempt)*(0.5+Math.random());
-    if(attempt>=(settings.retries??Infinity)||Date.now()-started+wait>budget){try{rmSync(reachablePath,{force:true});}catch{}const timedOut=deadlineSignal?.aborted===true&&deadlineSignal.reason instanceof DOMException&&deadlineSignal.reason.name==="TimeoutError";mark("down",timedOut?"timeout":"transport");return "down";}
+    const timedOut=deadlineSignal?.aborted===true&&deadlineSignal.reason instanceof DOMException&&deadlineSignal.reason.name==="TimeoutError";
+    if(timedOut&&init.once||attempt>=(settings.retries??Infinity)||Date.now()-started+wait>budget||Date.now()+wait>=until){
+     const up=timedOut&&await healthy(signal);
+     if(signal?.aborted)return "down";
+     if(up){observe("timeout");slow.note(started);return "down";}
+     try{rmSync(reachablePath,{force:true});}catch{}mark("down",timedOut?"timeout":"transport");return "down";
+    }
     await sleepUnlessAborted(wait,signal);if(signal?.aborted)return "down";
    }
   }
+ }
+ const late=new Map<string,Promise<{status:number;body:Uint8Array}|FleetFaultV1>>();
+ const within=async<T>(work:Promise<T>,milliseconds:number,signal?:AbortSignal):Promise<T|undefined>=>{
+  const done=new AbortController();
+  try{return await Promise.race([work,sleepUnlessAborted(milliseconds,signal===undefined?done.signal:AbortSignal.any([signal,done.signal])).then(()=>undefined)]);}finally{done.abort();}
+ };
+ const unanswered=(signal?:AbortSignal):FleetFaultV1=>{if(!signal?.aborted)observe("timeout");return "down";};
+ /** 🛎️ One action lookup: it takes one of the machine's turns first, sends one request and waits `wait` milliseconds for it. A caller that will ask again keeps the running request past its wait, and the repeat takes it over. */
+ async function lookup(url:string,wait:number,keep:boolean,signal?:AbortSignal):Promise<{status:number;body:Uint8Array}|FleetFaultV1>{
+  const floor=fleet.timeouts.lookupMilliseconds,running=late.get(url);
+  if(running!==undefined)return await within(running,bounded(floor),signal)??unanswered(signal);
+  const started=Date.now(),budget=bounded(wait),{skip,probe}=silence.admit(started);
+  if(skip){const capture=observations?.getStore();if(capture!==undefined)capture.silent=true;return "down";}
+  const turn=slow.take()??await slow.turn(started+budget/2,signal);
+  if(turn===undefined){probe?.release();return unanswered(signal);}
+  const witness=probe!==undefined,left=budget-(Date.now()-started);
+  const asked=call("GET",url,keep||witness?fleet.lookup.ceilingMilliseconds:left,{once:true,uncapped:keep||witness},signal).then(answer=>{if(typeof answer!=="string"){silence.answered();if(Date.now()-started<=floor)slow.quick();}return answer;}).finally(()=>{turn.release();probe?.release();});
+  const answer=keep&&!witness?await within(asked,left,signal):await asked;
+  if(answer===undefined&&!signal?.aborted){late.set(url,asked);slow.note(started);}
+  if((answer===undefined||typeof answer==="string")&&!signal?.aborted)silence.unanswered(witness,Date.now());
+  return answer??unanswered(signal);
  }
  const verdictOf=(answer:{status:number}|FleetFaultV1):FleetVerdictV1=>{
   if(typeof answer==="string")return "down";
@@ -147,17 +189,19 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   settings,
   state(){return downNow()||gate.open()?"down":deniedNow()?"denied":"ok";},
   async observeFault<T>(work:()=>Promise<T>):Promise<FleetFaultCaptureV1<T>>{
-   const capture:{fault?:FleetFaultObservationV1}={};
-   const value=await (observations??=new AsyncLocalStorage<{fault?:FleetFaultObservationV1}>()).run(capture,work);
-   return {value,...capture.fault===undefined?{}:{fault:capture.fault}};
+   const capture:{fault?:FleetFaultObservationV1;busy?:true;silent?:true}={};
+   const value=await (observations??=new AsyncLocalStorage<{fault?:FleetFaultObservationV1;busy?:true;silent?:true}>()).run(capture,work);
+   return {value,...capture.fault===undefined?{}:{fault:capture.fault},...capture.busy?{busy:capture.busy}:{},...capture.silent?{silent:capture.silent}:{}};
   },
+  within(untilMs,work){return deadlines.run(Math.min(untilMs,deadlines.getStore()??untilMs),work);},
   usable(){return!downNow()&&!deniedNow()&&gate.usable();},
   claimsUsable(){return settings.upload&&!fresh(join(settings.stateDirectory,fleet.layout.noClaims),fleet.breaker.noClaimsMilliseconds);},
-  async getResult(key,signal){
-   const answer=await call("GET",`${base}/ac/${key}`,fleet.timeouts.lookupMilliseconds,{},signal);
+  async getResult(key,signal,unit){
+   const floor=fleet.timeouts.lookupMilliseconds,wait=unit===undefined?floor:fleetLookupBudgetV1(unit.costMs,floor,fleet.lookup);
+   const answer=await lookup(`${base}/ac/${key}`,wait,(unit?.costMs??0)>=fleet.lookup.askAgainMilliseconds,signal);
    if(typeof answer==="string")return answer;
    if(answer.status===404)return "miss";
-   if(busyNow(answer.status))return "miss";
+   if(busyNow(answer.status)){const capture=observations?.getStore();if(capture!==undefined&&unit!==undefined)capture.busy=true;return "miss";}
    if(answer.status!==200){const fault=faultOf(answer.status);mark(fault==="unsupported"?"down":fault,fault==="down"?"http":fault);return fault==="unsupported"?"down":fault;}
    return answer.body;
   },
@@ -175,7 +219,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
   async getBlob(hash,size,signal){
    if(signal?.aborted)return undefined;
    if(hash===EMPTY)return new Uint8Array(0);
-   const answer=await call("GET",`${base}/cas/${hash}`,blobTimeout(size),{transfer:true},signal);
+   const answer=await call("GET",`${base}/cas/${hash}`,blobTimeout(size),{transfer:true,extra:Math.ceil(size/fleet.timeouts.blobBytesPerSecond*1000)},signal);
    if(typeof answer==="string"||answer.status!==200)return undefined;
    const bytes=answer.body;
    return bytes.length===size&&createHash("sha256").update(bytes).digest("hex")===hash?bytes:undefined;
@@ -194,7 +238,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    return verdict==="diverged"||verdict==="stale"?verdict:verdict==="stored";
   },
   async claim(key,owner,ttlMilliseconds,expectedMilliseconds){
-   const answer=await call("POST",`${base}/claim/ac/${key}`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({owner,ttlMilliseconds,...(expectedMilliseconds===undefined?{}:{expectedMilliseconds})})});
+   const answer=await call("POST",`${base}/claim/ac/${key}`,fleet.timeouts.claimMilliseconds,{body:JSON.stringify({owner,ttlMilliseconds,...(expectedMilliseconds===undefined?{}:{expectedMilliseconds})}),once:true});
    if(typeof answer==="string")return {state:"unavailable",fault:answer};
    const body=json<FleetClaimV1 & {untilMilliseconds?:number}>(answer.body);
    if(answer.status===200&&body?.state==="granted")return {state:"granted",untilMilliseconds:Number(body.untilMilliseconds)};

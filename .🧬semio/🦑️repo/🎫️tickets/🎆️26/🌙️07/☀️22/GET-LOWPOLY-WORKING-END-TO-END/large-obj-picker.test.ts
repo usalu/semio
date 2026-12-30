@@ -1,0 +1,24 @@
+import { expect,test,vi } from "vitest";
+import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+import { applyRequestFileOpenEffect } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts";
+import { createSessionWorkLedgerV1 } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️surface-switch/🟦️.ts";
+const state=vi.hoisted(()=>({payload:"",dispatch:vi.fn()}));
+vi.mock("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts",()=>({requestFileSelectionV1:async()=>[{name:"mesh.obj",size:50000}],readSelectedFilesBoundedV1:async()=>[{name:"mesh.obj",contents:state.payload}],requestFileOpen:vi.fn(),fileChooserAllowedV1:()=>true,FileOpenSizeRefusalV1:class extends Error{}}));
+vi.mock("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts",()=>({makeEffectDispatchOne:(_plugin:unknown,session:unknown,sink:(response:unknown,session:unknown)=>Promise<void>)=>async(action:string,args:unknown)=>{state.dispatch(action,args);await sink({output:{}},session)},ownedEffectInvocationV1:vi.fn()}));
+test("a valid 50 KB OBJ within Lowpoly's 8 MiB picker limit reaches the import action",async()=>{
+ const obj="# model padding\n".repeat(3125)+"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
+ expect(new OBJLoader().parse(obj).children.length).toBe(1);
+ expect(new TextEncoder().encode(obj).length).toBeLessThan(8*1024*1024);
+ state.payload="data:model/obj;base64,"+btoa(obj);
+ expect(state.payload.length).toBeGreaterThan(64000);
+ const notices:string[]=[];
+ const handle={pluginId:"lowpoly",subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}};
+ const session={pluginId:"lowpoly",instanceId:7,app:{id:"lowpoly",actions:[],commands:[],windowKinds:[]},viewState:{windowId:"model"}};
+ const owner={inputSeq:3,plugin:handle,session};
+ const core={sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:vi.fn()},documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:new AbortController().signal,progress:vi.fn(),finish:vi.fn()}),notifyDocumentTransfer:(name:string)=>notices.push(name)}}};
+ await applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:".obj",readAs:"dataUrl",importAction:"importMeshFile",multiple:false,maxFileBytes:8*1024*1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner:owner} as never);
+ expect(notices).toEqual([]);
+ expect(state.dispatch).toHaveBeenCalled();
+ expect(state.dispatch.mock.calls.every(([action]) => action === "importMeshFile")).toBe(true);
+ expect(state.dispatch.mock.calls.map(([, args]) => (args as { payload: string }).payload).join("")).toBe(state.payload);
+});

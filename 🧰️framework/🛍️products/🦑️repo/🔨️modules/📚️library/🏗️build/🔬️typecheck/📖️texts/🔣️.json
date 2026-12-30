@@ -136,8 +136,12 @@
       "de": "typecheck: prüfe das ganze Projekt {project}; das dauert Minuten"
     },
     "progress.truncated": {
-      "en": "typecheck: {count} importers found, only the touched files are checked (limit {maximum})",
-      "de": "typecheck: {count} Importeure gefunden, nur die geänderten Dateien werden geprüft (Grenze {maximum})"
+      "en": "typecheck: all {direct} direct importers are checked; {count} further importers are not judged (limit {maximum})",
+      "de": "typecheck: alle {direct} direkten Importeure werden geprüft; {count} weitere Importeure werden nicht beurteilt (Grenze {maximum})"
+    },
+    "row.unjudged": {
+      "en": "typecheck: {count} further importer(s) not judged: {files}",
+      "de": "typecheck: {count} weitere Importeur(e) nicht beurteilt: {files}"
     },
     "row.error": {
       "en": "{file}({line},{column}): error {code}: {message}",

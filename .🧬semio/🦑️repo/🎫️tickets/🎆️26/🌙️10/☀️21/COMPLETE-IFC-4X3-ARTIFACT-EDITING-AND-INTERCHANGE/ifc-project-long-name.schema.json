@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 2,
+  "maxItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "edition",
+      "id",
+      "foreign",
+      "before",
+      "after",
+      "value",
+      "records"
+    ],
+    "properties": {
+      "edition": {
+        "enum": [
+          "IFC4",
+          "IFC2X3"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "foreign": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]*$"
+      },
+      "before": {
+        "type": "string",
+        "pattern": "^#[1-9][0-9]*= *IFCPROJECT\\("
+      },
+      "after": {
+        "type": "string",
+        "pattern": "^#[1-9][0-9]*= *IFCPROJECT\\("
+      },
+      "value": {
+        "type": "string",
+        "minLength": 1
+      },
+      "records": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

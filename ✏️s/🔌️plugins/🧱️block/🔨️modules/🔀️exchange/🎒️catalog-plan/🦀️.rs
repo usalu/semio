@@ -18,7 +18,6 @@ pub fn collect<'a>(urls: impl IntoIterator<Item = Option<&'a str>>) -> Result<As
         let (source, bytes) = if catalog_bundle::is_stored_url(url) {
             let length = semio_s_plugin_block_exchange::mesh_reference::byte_file_length(url).ok_or("invalid-catalog-byte-file")?;
             let bytes = usize::try_from(length).map_err(|_| "catalog-asset-budget-exceeded")?;
-            if bytes > catalog_bundle::MAX_GLB_BYTES { return Err("catalog-asset-budget-exceeded"); }
             stored = true;
             (AssetSource::Reference(url), bytes)
         } else if let Some(encoded) = url.strip_prefix(catalog_bundle::GLB_DATA_PREFIX) {
@@ -39,10 +38,10 @@ pub fn collect<'a>(urls: impl IntoIterator<Item = Option<&'a str>>) -> Result<As
     Ok(Assets { rows })
 }
 
-/// 📦️ Emits the manifest-first plan only when its eventual stored ZIP fits the archive budget.
+/// 📦️ Emits the manifest-first plan only when its eventual ZIP fits the archive budget, including native data descriptors.
 pub fn finish(catalog: String, catalog_limit: usize, assets: Assets<'_>, revision: [u8; 32]) -> Result<Value, &'static str> {
     if catalog.len() > catalog_limit { return Err("encoded-budget-exceeded"); }
-    let entry_size = |name: &str, body: usize| body.checked_add(76 + 2 * name.len());
+    let entry_size = |name: &str, body: usize| body.checked_add(92 + 2 * name.len());
     let mut extent = entry_size("catalog.json", catalog.len()).and_then(|n| n.checked_add(22)).ok_or("catalog-archive-budget-exceeded")?;
     let mut entries = Vec::with_capacity(assets.rows.len() + 1);
     entries.push(json!({"path":"catalog.json", "text":catalog}));

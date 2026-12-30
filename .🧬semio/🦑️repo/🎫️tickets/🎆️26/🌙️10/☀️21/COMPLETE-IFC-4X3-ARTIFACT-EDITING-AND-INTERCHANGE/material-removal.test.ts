@@ -1,0 +1,31 @@
+import { expect, test } from "bun:test";
+import { readFile, writeFile } from "node:fs/promises";
+import Ajv from "ajv";
+import cases from "./material-removal-cases.json";
+import schema from "./material-removal.schema.json";
+import { removeMaterialAssignmentDiff } from "./material-removal.ts";
+const base = `${process.cwd()}/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any`;
+const { parseIfc4x3Step, writeIfc4x3Step } = await import(`${base}/🚪️io/step.ts`);
+const { applyIfcDiff, inverseIfcDiff } = await import(`${base}/🧬️schema/🔺️diff/🟦️.ts`);
+const input = { product: BigInt(cases.product), relation: BigInt(cases.relation), expectedMaterial: BigInt(cases.expectedMaterial) };
+const read = async () => parseIfc4x3Step(await readFile(new URL("./🗑️generated/ifc-material-authoring-browser.ifc", import.meta.url), "utf8"));
+test("remove only the direct association and reverse", async () => {
+  const before = await read(), diff = await removeMaterialAssignmentDiff(before, input), after = applyIfcDiff(before, diff);
+  expect(new Ajv().compile(schema)(cases)).toBe(true);
+  expect(diff.entities?.removed?.map((row: { id: bigint }) => row.id)).toEqual([18n]);
+  expect(after.entities.some((e: { id: bigint }) => e.id === 17n)).toBe(true);
+  expect(applyIfcDiff(after, inverseIfcDiff(before, diff))).toEqual(before);
+  await writeFile(new URL("./🗑️generated/material-removed.ifc", import.meta.url), await writeIfc4x3Step(after));
+});
+test("stale and shared associations refuse", async () => {
+  const source = await read();
+  await expect(removeMaterialAssignmentDiff(source, { ...input, expectedMaterial: 2n })).rejects.toThrow();
+  const shared = structuredClone(source), relation = shared.entities.find((e: { id: bigint }) => e.id === 18n);
+  relation.args[4].value.push({ kind: "reference", value: 8n });
+  await expect(removeMaterialAssignmentDiff(shared, input)).rejects.toThrow();
+  const inbound = structuredClone(source);
+  inbound.entities.push({ id: 19n, name: "IFCPROPERTYSINGLEVALUE", args: [{ kind: "reference", value: 18n }] });
+  await expect(removeMaterialAssignmentDiff(inbound, input)).rejects.toThrow("material.relation-inbound");
+  const cancelled = new AbortController(); cancelled.abort();
+  await expect(removeMaterialAssignmentDiff(source, input, { signal: cancelled.signal })).rejects.toThrow();
+});

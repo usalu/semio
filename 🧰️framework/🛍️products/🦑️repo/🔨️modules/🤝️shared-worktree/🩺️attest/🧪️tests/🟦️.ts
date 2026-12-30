@@ -1,3 +1,4 @@
+import {releasedWorktreeV1} from "../../🗜️compaction/✋️hold/🧪️tests/🧰️released.ts";
 import {Database} from "bun:sqlite";
 import observationFixture from "./🔭️git-observation/🔣️.json" with {type:"json"};
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
@@ -456,7 +457,7 @@ test("the relay copies attest.json with the head and a compaction keeps it",asyn
   await relayOnceV1(two,one,await homedOriginsV1(one,"g1"));
   expect((await readAttestationV1(two,"a1"))!.wallMs).toBeGreaterThan(before);
  }finally{await stop(who);}
- await compactV1(one,"a1",0);
+ await compactV1(one,"a1",0,undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
  expect(existsSync(attestPathV1(one,"a1"))).toBe(true);
 });
 
@@ -1121,9 +1122,9 @@ test("the relay copies view.txt with attest.json and a compaction keeps it",asyn
   expect(readFileSync(viewPathV1(two,"a1"),"utf8")).toBe(readFileSync(viewPathV1(one,"a1"),"utf8"));
   expect(await readViewLinesV1(two,"a1",(await readAttestationV1(two,"a1"))!.view!.digest)).toEqual(lines);
  }finally{await stop(who);}
- await compactV1(one,"a1",0);
+ await compactV1(one,"a1",0,undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
  expect(existsSync(viewPathV1(one,"a1"))).toBe(true);
- await compactV1(two,"a1",0);
+ await compactV1(two,"a1",0,undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
  expect(existsSync(viewPathV1(two,"a1"))).toBe(true);
 });
 

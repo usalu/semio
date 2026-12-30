@@ -1,0 +1,13 @@
+{
+ "description": "Whether the successor of a hand-over starts a collection, and for how many arriving bytes: only when the last recorded one was cut short or a mark is passed, and not when the normal guard of this process already started one. The first case is the cut-short collection of the cache host on 29 December 2026 at 04:57.",
+ "highWatermark": 0.9,
+ "cases": [
+  {"name": "the hand-over cut the collection short below the mark", "heldBytes": 49740031186, "capBytes": 55297703936, "last": {"status": "failed", "arrivingBytes": 613615176}, "started": false, "reason": "cut-short", "arrivingBytes": 613615176},
+  {"name": "a mark is passed and the last collection ended", "heldBytes": 50000000000, "capBytes": 54492397568, "last": {"status": "collected", "arrivingBytes": 0}, "started": false, "reason": "mark", "arrivingBytes": 0},
+  {"name": "a mark is passed and nothing is recorded", "heldBytes": 50000000000, "capBytes": 54492397568, "last": null, "started": false, "reason": "mark", "arrivingBytes": 0},
+  {"name": "below the mark after a collection that ended", "heldBytes": 41000000000, "capBytes": 54492397568, "last": {"status": "collected", "arrivingBytes": 613615176}, "started": false, "reason": null, "arrivingBytes": 0},
+  {"name": "below the mark after a call that found nothing to do", "heldBytes": 48782502454, "capBytes": 54492397568, "last": {"status": "idle", "arrivingBytes": 291637840}, "started": false, "reason": null, "arrivingBytes": 0},
+  {"name": "below the mark and nothing is recorded", "heldBytes": 41000000000, "capBytes": 54492397568, "last": null, "started": false, "reason": null, "arrivingBytes": 0},
+  {"name": "the normal guard already started one", "heldBytes": 50000000000, "capBytes": 54492397568, "last": {"status": "failed", "arrivingBytes": 613615176}, "started": true, "reason": null, "arrivingBytes": 0}
+ ]
+}

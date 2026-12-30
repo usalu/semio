@@ -1,0 +1,5 @@
+[
+  {"name":"resident exact pin rejects major update","resident":"1.0.0","candidate":"2.0.0","pin":"=1.0.0","publish":false},
+  {"name":"resident range accepts minor update","resident":"1.0.0","candidate":"1.1.0","pin":"^1.0.0","publish":true},
+  {"name":"resident exact pin accepts a new generation of the same version","resident":"1.0.0","candidate":"1.0.0","pin":"=1.0.0","publish":true}
+]

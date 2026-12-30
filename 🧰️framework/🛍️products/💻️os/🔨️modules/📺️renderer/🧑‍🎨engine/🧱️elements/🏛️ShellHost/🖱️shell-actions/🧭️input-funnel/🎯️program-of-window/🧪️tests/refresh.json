@@ -1,60 +1,11 @@
 {
-  "windows": [
-    "page",
-    "page-2",
-    "board"
-  ],
-  "utilities": {
-    "page": "select",
-    "page-2": null,
-    "child::page": "draw",
-    "child::board": "grips",
-    "outside::board": "unrelated"
-  },
+  "windows": ["board", "board-2"],
+  "utilities": { "board": "brush", "board-2": null, "gone": "old", "child::board": "select", "child::board-2": "move", "other::board": "camera" },
   "cases": [
-    {
-      "instanceId": 1,
-      "spawnedId": null,
-      "window": "page",
-      "map": {
-        "page": "select",
-        "page-2": null
-      },
-      "tool": "fill",
-      "utility": "select"
-    },
-    {
-      "instanceId": 1,
-      "spawnedId": null,
-      "window": "page-2",
-      "map": {
-        "page": "select",
-        "page-2": null
-      },
-      "tool": "fill",
-      "utility": null
-    },
-    {
-      "instanceId": 2,
-      "spawnedId": "child",
-      "window": "board",
-      "map": {
-        "page": "draw",
-        "board": "grips"
-      },
-      "tool": "solve",
-      "utility": "grips"
-    },
-    {
-      "instanceId": 2,
-      "spawnedId": "child",
-      "window": "page-2",
-      "map": {
-        "page": "draw",
-        "board": "grips"
-      },
-      "tool": "solve",
-      "utility": null
-    }
+    { "spawnedId": null, "instanceId": 1, "window": "board", "tool": "fill", "utility": "brush", "map": { "board": "brush", "board-2": null } },
+    { "spawnedId": "child", "instanceId": 2, "window": "board", "tool": "solve", "utility": "select", "map": { "board": "select", "board-2": "move" } },
+    { "spawnedId": "child", "instanceId": 2, "window": "board-2", "tool": "solve", "utility": "move", "map": { "board": "select", "board-2": "move" } },
+    { "spawnedId": "other", "instanceId": 3, "window": "board-2", "tool": null, "utility": null, "map": { "board": "camera" } },
+    { "spawnedId": null, "instanceId": 1, "window": "gone", "tool": "fill", "utility": null, "map": { "board": "brush", "board-2": null } }
   ]
 }

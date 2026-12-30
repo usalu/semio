@@ -1,0 +1,40 @@
+{
+  "image": {
+    "width": 128,
+    "height": 128
+  },
+  "canvas": {
+    "width": 512,
+    "height": 512
+  },
+  "background": [
+    20,
+    40,
+    180,
+    255
+  ],
+  "match": [
+    220,
+    30,
+    40,
+    255
+  ],
+  "islands": [
+    {
+      "left": 48,
+      "top": 48,
+      "width": 32,
+      "height": 32
+    },
+    {
+      "left": 96,
+      "top": 48,
+      "width": 16,
+      "height": 32
+    }
+  ],
+  "seed": {
+    "x": 64,
+    "y": 64
+  }
+}

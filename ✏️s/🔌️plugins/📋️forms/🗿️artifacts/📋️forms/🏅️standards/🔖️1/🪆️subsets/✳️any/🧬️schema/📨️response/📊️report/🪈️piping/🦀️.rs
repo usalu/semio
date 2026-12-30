@@ -55,7 +55,7 @@ fn substituted(template: &str, mut replacement: impl FnMut(&str) -> Option<Strin
 }
 
 /// 🏷️ Replaces only answer placeholders that name a copied question.
-pub(crate) fn rename_placeholders<'a>(template: &str, mut rename: impl FnMut(&str) -> Option<&'a str>) -> String {
+pub fn rename_placeholders<'a>(template: &str, mut rename: impl FnMut(&str) -> Option<&'a str>) -> String {
     substituted(template, |id| rename(id).map(|name| format!("{{{{{name}}}}}")))
 }
 

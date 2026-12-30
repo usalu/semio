@@ -56,8 +56,9 @@ impl ArtifactActor {
             folder_watch_path,
             blobs,
             blob_staging: semio_framework_blob_folder::guest_staging(),
-            unsecured_images: Vec::new(),
+            unsecured_references: Vec::new(),
             secured_blobs: HashSet::new(),
+            secured_byte_blobs: HashSet::new(),
             upload: BlobUpload::default(),
             upload_paused: false,
             upload_fault: None,
@@ -403,7 +404,7 @@ impl ArtifactActor {
         match message {
             ArtifactActorMsg::LocalMutations { envelopes } => {
                 let drained = self.relay_one_backbone().await.unwrap_or(false);
-                if !drained && !envelopes.is_empty() && self.admit_authored_images(&envelopes).await {
+                if !drained && !envelopes.is_empty() && self.admit_authored_references(&envelopes).await {
                     self.persist_operations(&envelopes).await;
                     self.relay_operations_to_hub(&envelopes).await;
                 }
@@ -421,7 +422,7 @@ impl ArtifactActor {
                         return false;
                     }
                 };
-                if !self.admit_authored_images(&envelopes).await {
+                if !self.admit_authored_references(&envelopes).await {
                     return false;
                 }
                 if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
@@ -437,7 +438,7 @@ impl ArtifactActor {
                 false
             }
             ArtifactActorMsg::LocalDocumentArchive { archive, references } => {
-                if self.remember_archive_images(&references).await {
+                if self.remember_archive_references(&references).await {
                     if let Ok(decoded) = semio_os_spr::decode_document_archive_bytes(&archive).await {
                         self.persist_archive(archive, decoded).await;
                     }
@@ -481,7 +482,7 @@ impl ArtifactActor {
         match message {
             BackboneMessage::Mutations { envelopes } => {
                 let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
-                if self.admit_authored_images(&envelopes).await {
+                if self.admit_authored_references(&envelopes).await {
                     self.persist_operations(&envelopes).await;
                     self.relay_operations_to_hub(&envelopes).await;
                 }

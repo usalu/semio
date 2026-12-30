@@ -1,0 +1,49 @@
+{
+  "base": "https://pages.example.invalid/editor/",
+  "paths": [
+    "404.html",
+    "app.js",
+    "edition-worker.js",
+    "index.html",
+    "loader.js",
+    "wall.ifc"
+  ],
+  "cases": [
+    [
+      "exact",
+      "",
+      "",
+      ""
+    ],
+    [
+      "stale-worker",
+      "edition-worker.js",
+      "substitute",
+      "digest"
+    ],
+    [
+      "oversized",
+      "wall.ifc",
+      "append",
+      "size"
+    ],
+    [
+      "truncated",
+      "index.html",
+      "truncate",
+      "size"
+    ],
+    [
+      "redirect",
+      "app.js",
+      "redirect",
+      "302"
+    ],
+    [
+      "wrong-status",
+      "loader.js",
+      "missing",
+      "404"
+    ]
+  ]
+}

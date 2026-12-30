@@ -191,6 +191,20 @@ fn a_union_payload_regains_the_constants_of_the_variant_it_names() {
     assert_eq!(inputs.iter().skip(1).map(|input| input.group.as_deref()).collect::<Vec<_>>(), [Some("apply"), Some("restore")]);
 }
 
+/// 🫥️ An unset optional field travels as `null` in a payload value (an appended row's `index`); the validated instance leaves it
+/// out at any depth, keeps a `null` the schema requires, and changes nothing else.
+#[test]
+fn optional_null_members_are_absent_from_the_validated_instance() {
+    let law = parse(include_str!("../🧫️fixtures/🫥️absent-members.json"));
+    let schema = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(law.get("schema").expect("schema")));
+    let instance = mutation_input_instance(&schema, &resolver(&corpus()), law.get("payload").expect("payload")).expect("an object payload");
+    let text = |value: &DslValue| semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(value));
+    assert_eq!(text(&instance), text(law.get("instance").expect("instance")));
+    let validator = semio_framework_schema::OwnedJsonSchemaValidator::compile(&schema).expect("the leaf compiles");
+    assert!(validator.is_valid_json(&text(&instance)));
+    assert!(!validator.is_valid_json(&text(law.get("payload").expect("payload"))));
+}
+
 /// 🪣️ Every framework-held input schema document resolves by its own `$id` without any registration, so a plugin whose input
 /// `$ref`s the artifact link closure (reference, link, blob, child) resolves it at describe time.
 #[test]

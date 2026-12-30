@@ -1,0 +1,12 @@
+{
+  "fixture": "ifc-wall-opening-authored.ifc",
+  "host": "21",
+  "storey": "14",
+  "containment": "25",
+  "opening": "33",
+  "voidRelation": "34",
+  "doorName": "Interior door",
+  "panelThickness": 0.05,
+  "wallVolume": 2.2,
+  "doorVolume": 0.05
+}

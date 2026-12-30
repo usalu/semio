@@ -1,5 +1,6 @@
 import {spawn} from "node:child_process";
-import {listIndexedFilesV1,type ListingControlV1} from "./📇️listing/🟦️.ts";
+import {listIndexedFileStepsV1,type ListingControlV1} from "./📇️listing/🟦️.ts";
+import {drainV1,drainYieldingV1} from "../⏯️steps/🟦️.ts";
 import type {withHostCapacityV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
 import {createHash} from "node:crypto";
 import {existsSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,statSync,writeFileSync} from "node:fs";
@@ -32,7 +33,7 @@ export type TypecheckPlanV1=Readonly<{version:1;touched:readonly string[];import
 /** 🩻️ One compiler diagnostic; `checked` is false when it lies in a file the call did not name or import-link. */
 export type TypecheckDiagnosticV1=Readonly<{file:string;line:number;column:number;code:string;message:string;checked:boolean}>;
 /** 📤️ The structured result of one run. */
-export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;files:number;importers:number;truncated:boolean;errors:number;elsewhere:number;drift:readonly (DeclarationDriftV1&Readonly<{declaration:string;script:string}>)[];diagnostics:readonly TypecheckDiagnosticV1[];unrefreshed?:readonly string[];ran?:TypecheckRanV1}>;
+export type TypecheckResultV1=Readonly<{version:1;status:"passed"|"failed";seconds:number;files:number;importers:number;truncated:boolean;errors:number;elsewhere:number;drift:readonly (DeclarationDriftV1&Readonly<{declaration:string;script:string}>)[];diagnostics:readonly TypecheckDiagnosticV1[];unrefreshed?:readonly string[];ran?:TypecheckRanV1;unjudged?:readonly string[]}>;
 /** 📍️ Where a run happened: on a fleet worker (its name and the seconds) or here with the reason. */
 export type TypecheckRanV1=Readonly<{where:"fleet"|"local";worker?:string;seconds?:number;reason:string;detail:string}>;
 /** 🔌️ What the compiler step needs and gives back; tests replace it. */
@@ -152,29 +153,49 @@ const writeAtomic=(path:string,text:string):void=>{
 
 /** 📇️ The files below the scan roots, from the stored listing of the machine cache when `cacheDirectory` is given: only directories whose stamp changed are read again.
  * @see ./📇️listing/🟦️.ts */
-const scanFiles=(root:string,limits:TypecheckPolicyV1,cacheDirectory?:string,control?:ListingControlV1):string[]=>{
+function* scanFileSteps(root:string,limits:TypecheckPolicyV1,cacheDirectory?:string,control?:ListingControlV1):Generator<void,string[]>{
  const roots=limits.scanRoots.map(scan=>resolve(root,scan)).filter(directory=>existsSync(directory));
  if(cacheDirectory!==undefined)try{mkdirSync(cacheDirectory,{recursive:true});}catch{}
- return listIndexedFilesV1(roots,{skipDirectories:limits.skipDirectories,accepts:path=>isChecked(path,limits)||isScript(path,limits)||isDeclaration(path,limits),signature:JSON.stringify([limits.checkExtensions,limits.scriptExtensions,limits.declarationExtensions])},cacheDirectory===undefined?undefined:join(cacheDirectory,"listing.json"),{},control);
-};
+ return yield* listIndexedFileStepsV1(roots,{skipDirectories:limits.skipDirectories,accepts:path=>isChecked(path,limits)||isScript(path,limits)||isDeclaration(path,limits),signature:JSON.stringify([limits.checkExtensions,limits.scriptExtensions,limits.declarationExtensions])},cacheDirectory===undefined?undefined:join(cacheDirectory,"listing.json"),{},control);
+}
+const scanFiles=(root:string,limits:TypecheckPolicyV1,cacheDirectory?:string,control?:ListingControlV1):string[]=>drainV1(scanFileSteps(root,limits,cacheDirectory,control));
 
-/** 🧭️ Finds the files that import any of the targets, reading only the sources whose size or time changed since the last call (the index lives in the machine cache and survives restarts). */
+/** 🧭️ Finds the files that import any of the targets (`typecheckImporterLevelsV1`, the first level). */
 export function typecheckImportersV1(root:string,targets:readonly string[],cacheDirectory:string,limits:TypecheckPolicyV1=rules):readonly string[]{
- const wanted=new Set(targets.map(keyOf)),indexPath=join(cacheDirectory,"imports.json");
+ return typecheckImporterLevelsV1(root,targets,cacheDirectory,limits)[0]??Object.freeze([]);
+}
+
+/** 🧭️ The importers of the targets by distance: the direct ones first, then those that import them, and so on, each level sorted and each file once; reads only the sources whose size or time changed since the last call (the index lives in the machine cache and survives restarts). */
+export function typecheckImporterLevelsV1(root:string,targets:readonly string[],cacheDirectory:string,limits:TypecheckPolicyV1=rules):readonly (readonly string[])[]{
+ return drainV1(typecheckImporterLevelStepsV1(root,targets,cacheDirectory,limits));
+}
+
+/** 🚶️ {@link typecheckImporterLevelsV1} as steps, one per directory and source file. */
+export function* typecheckImporterLevelStepsV1(root:string,targets:readonly string[],cacheDirectory:string,limits:TypecheckPolicyV1=rules):Generator<void,readonly (readonly string[])[]>{
+ const indexPath=join(cacheDirectory,"imports.json");
  let index:IndexV1={};
  try{index=JSON.parse(readFileSync(indexPath,"utf8")) as IndexV1;}catch{index={};}
- const next:IndexV1={},found:string[]=[];
+ const next:IndexV1={};
  let changed=false;
- for(const path of scanFiles(root,limits,cacheDirectory)){
+ for(const path of yield* scanFileSteps(root,limits,cacheDirectory)){
+  yield;
   if(!isChecked(path,limits)&&!isDeclaration(path,limits))continue;
   const name=posix(relative(root,path)),stat=statSync(path),known=index[name];
   let row=known;
   if(known===undefined||known[0]!==stat.mtimeMs||known[1]!==stat.size){row=[stat.mtimeMs,stat.size,[...importKeysV1(name,readFileSync(path,"utf8"))]];changed=true;}
   next[name]=row!;
-  if(!wanted.has(keyOf(name))&&row![2].some(key=>wanted.has(key)))found.push(name);
  }
  if(changed||Object.keys(index).length!==Object.keys(next).length)try{writeAtomic(indexPath,JSON.stringify(next));}catch{}
- return Object.freeze(found.sort());
+ const levels:(readonly string[])[]=[],seen=new Set(targets.map(keyOf));
+ let wanted=new Set(seen);
+ while(wanted.size){
+  const found=Object.entries(next).filter(([name,row])=>!seen.has(keyOf(name))&&row![2].some(key=>wanted.has(key))).map(([name])=>name).sort();
+  if(!found.length)break;
+  levels.push(Object.freeze(found));
+  wanted=new Set(found.map(keyOf));
+  for(const key of wanted)seen.add(key);
+ }
+ return Object.freeze(levels);
 }
 
 /** 🗺️ The project a file is checked in: the first one whose root is the file or holds it, else the fallback; the Next.js modules have their own project so that the ambient globals of `next` never reach a program of the build library.
@@ -303,11 +324,17 @@ export function productionReasonV1(bound:Readonly<{expired:()=>boolean}>,error:u
 }
 
 /** 🗒️ Names the files a call checks: the touched ones and, unless refused or too many, their direct importers, grouped by the project each is checked in. */
-export function planTypecheckV1(root:string,touched:TypecheckTouchedV1,options:Pick<TypecheckOptionsV1,"noImporters">,cacheDirectory:string,limits:TypecheckPolicyV1=rules):TypecheckPlanV1&Readonly<{groups:ReadonlyMap<string,Readonly<{project:{id:string;tsconfig:string};files:readonly string[]}>>;found:number}>{
- const importers=options.noImporters||!touched.check.length?[]:typecheckImportersV1(root,touched.check,cacheDirectory,limits).filter(file=>!touched.check.includes(file)),truncated=importers.length>limits.limits.maximumImporters,used=truncated?[]:importers;
+export function planTypecheckV1(root:string,touched:TypecheckTouchedV1,options:Pick<TypecheckOptionsV1,"noImporters">,cacheDirectory:string,limits:TypecheckPolicyV1=rules):TypecheckPlanV1&Readonly<{groups:ReadonlyMap<string,Readonly<{project:{id:string;tsconfig:string};files:readonly string[]}>>;found:number;direct:number;unjudged:readonly string[]}>{
+ return drainV1(planTypecheckStepsV1(root,touched,options,cacheDirectory,limits));
+}
+
+/** 🚶️ {@link planTypecheckV1} as steps, so that a run can be cancelled while the importers are indexed. */
+export function* planTypecheckStepsV1(root:string,touched:TypecheckTouchedV1,options:Pick<TypecheckOptionsV1,"noImporters">,cacheDirectory:string,limits:TypecheckPolicyV1=rules):Generator<void,TypecheckPlanV1&Readonly<{groups:ReadonlyMap<string,Readonly<{project:{id:string;tsconfig:string};files:readonly string[]}>>;found:number;direct:number;unjudged:readonly string[]}>>{
+ const levels=options.noImporters||!touched.check.length?[]:(yield* typecheckImporterLevelStepsV1(root,touched.check,cacheDirectory,limits)).map(level=>level.filter(file=>!touched.check.includes(file)));
+ const direct=levels[0]??[],further=levels.slice(1).flat(),room=Math.max(0,limits.limits.maximumImporters-direct.length),used=[...direct,...further.slice(0,room)].sort(),unjudged=further.slice(room).sort(),truncated=unjudged.length>0;
  const files=[...new Set([...touched.check,...used])].sort(),groups=new Map<string,{project:{id:string;tsconfig:string};files:string[]}>();
  for(const file of files){const project=typecheckProjectOfV1(file,limits),row:{project:{id:string;tsconfig:string};files:string[]}=groups.get(project.id)??{project,files:[] as string[]};row.files.push(file);groups.set(project.id,row);}
- return Object.freeze({version:1,touched:touched.check,importers:used,truncated,project:[...groups.keys()].join(",")||"none",files:Object.freeze(files),groups,found:importers.length});
+ return Object.freeze({version:1,touched:touched.check,importers:used,truncated,project:[...groups.keys()].join(",")||"none",files:Object.freeze(files),groups,found:direct.length+further.length,direct:direct.length,unjudged:Object.freeze(unjudged)});
 }
 
 /** 🏃️ Checks the files and compares the pairs: one incremental compiler call per project, then the drift law; the result fails on a diagnostic in a named file, an importer or any drift. */
@@ -316,8 +343,8 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
  const signalled=()=>{if(ports.signal?.aborted)throw refuseTypecheckV1("cancelled","cancelled");};
  signalled();
  notice(typecheckTextV1(language,"progress.index",{count:touched.check.length}));
- const plan=planTypecheckV1(root,touched,options,cacheDirectory,limits);
- if(plan.truncated)notice(typecheckTextV1(language,"progress.truncated",{count:plan.found,maximum:limits.limits.maximumImporters}));
+ const plan=await drainYieldingV1(planTypecheckStepsV1(root,touched,options,cacheDirectory,limits),ports.signal);
+ if(plan.truncated)notice(typecheckTextV1(language,"progress.truncated",{count:plan.unjudged.length,direct:plan.direct,maximum:limits.limits.maximumImporters}));
  const diagnostics:TypecheckDiagnosticV1[]=[],unrefreshed:string[]=[],checked=new Set(plan.files);
  recordUsedV1(process.env,plan.files);
  if(plan.files.length)await requireCompilerV1(script,ports,language,limits,notice);
@@ -403,7 +430,7 @@ export async function runTypecheckV1(root:string,touched:TypecheckTouchedV1,opti
  }
  signalled();
  const drift=typecheckDriftV1(root,options.declarations?typecheckAllPairsV1(root,limits):touched.pairs),counted=diagnostics.filter(row=>options.allErrors||row.checked),errors=counted.length;
- return Object.freeze({version:1,status:typecheckStatusV1(errors,drift.length,unrefreshed),seconds:Math.round((now()-begin)/10)/100,files:plan.files.length,importers:plan.importers.length,truncated:plan.truncated,errors,elsewhere:diagnostics.length-errors,drift,diagnostics:Object.freeze(counted.slice(0,limits.limits.maximumDiagnostics)),...unrefreshed.length?{unrefreshed:Object.freeze([...unrefreshed])}:{}});
+ return Object.freeze({version:1,status:typecheckStatusV1(errors,drift.length,unrefreshed),seconds:Math.round((now()-begin)/10)/100,files:plan.files.length,importers:plan.importers.length,truncated:plan.truncated,errors,elsewhere:diagnostics.length-errors,drift,diagnostics:Object.freeze(counted.slice(0,limits.limits.maximumDiagnostics)),...unrefreshed.length?{unrefreshed:Object.freeze([...unrefreshed])}:{},...plan.unjudged.length?{unjudged:plan.unjudged}:{}});
 }
 
 /** 📃️ Renders a plan, one line per file. */
@@ -419,6 +446,7 @@ export function renderTypecheckResultV1(result:TypecheckResultV1,language:Typech
   else if(row.kind==="phantom")lines.push(typecheckTextV1(language,"row.drift.phantom",{declaration:row.declaration,name:row.name,script:row.script}));
   else lines.push(typecheckTextV1(language,"row.drift.arity",{declaration:row.declaration,name:row.name,script:row.script,found:row.found??"",expected:row.expected??""}));
  }
+ if(result.unjudged?.length)lines.push(typecheckTextV1(language,"row.unjudged",{count:result.unjudged.length,files:result.unjudged.slice(0,20).join(", ")}));
  for(const target of result.unrefreshed??[])lines.push(typecheckTextV1(language,"row.unrefreshed",{target}));
  const shared={files:result.files,importers:result.importers,elsewhere:result.elsewhere,seconds:result.seconds};
  lines.push(result.status==="passed"?(result.unrefreshed?.length?typecheckTextV1(language,"totals.passedStale",{...shared,stale:result.unrefreshed.length}):typecheckTextV1(language,"totals.passed",shared)):typecheckTextV1(language,"totals.failed",{...shared,errors:result.errors,drift:result.drift.length}));

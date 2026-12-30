@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "id": "success",
+      "expected": "reply"
+    },
+    {
+      "id": "budget",
+      "expected": "unserved"
+    },
+    {
+      "id": "scope-budget",
+      "expected": "unserved"
+    },
+    {
+      "id": "failure",
+      "expected": "internal"
+    }
+  ]
+}

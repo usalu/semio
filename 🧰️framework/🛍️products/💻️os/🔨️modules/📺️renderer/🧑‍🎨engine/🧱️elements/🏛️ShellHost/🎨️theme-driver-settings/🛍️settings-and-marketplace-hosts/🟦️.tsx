@@ -229,7 +229,7 @@ export function useExtensionsAndTaskManager({ canManageExtensions, loadedPlugins
     else if (task.lane === "activation") pluginInstallAbortsRef.current.get(task.id.slice("install:".length))?.abort();
     else if (task.lane === "toolRun") fireToolRunControl(task, "abort");
     else if (task.lane === "operation") cancelOperationTaskV1(task.id);
-    else if (task.lane === "documentTransfer") documentTransfersRef.current.get(task.id.slice("documentTransfer:".length))?.abort.abort();
+    else if (task.lane === "documentTransfer" || task.lane === "documentExport") documentTransfersRef.current.get(task.id.slice("documentTransfer:".length))?.abort.abort();
     else if (task.lane === "export") { if (!cancelIconExport(task.id)) cancelVideoRenderExportV1(task.id); }
     else agentBridge.cancelToolCall(task.id.slice("tool:".length));
   };

@@ -1,0 +1,7 @@
+# Archive application schema recovery
+
+The live `🛰️backbone/🧱️worker-wire/🟦️.ts` directly imported an absent `🧬️archive-application.json` and uses it to validate `document-archive-application-receipt`. Authenticated peer m03 returned the 786-byte schema SHA-256 `f6621c45051d5db652556126bb634917a0259454244390b180feb2c44921b260` and an exact byte match for the live TypeScript consumer SHA-256 `223680aded4d0f1eaf76b8079caa737a141b65bbb27ec09ade412a138d4258d3`. Peer m15 had the same consumer but no schema; m21 and m18 had neither the schema nor matching consumer. A bounded framework-wide Rust scan for the schema path, receipt kind and snake-case counterpart found no direct consumers (`20261228T173405373Z-46189-9oicu4`); this does not exclude semantic contracts under other names.
+
+The exact m03 bytes were verified and installed exclusively only after rechecking the live consumer hash (`20261228T173422820Z-47097-1o1g86`); live post-write size and SHA matched (`20261228T173459532Z-49539-lbiksk`). No other product file was changed.
+
+The actual worker-wire module imported successfully. Its encode/decode path accepted three valid schema vectors and rejected four invalid status, receipt ID, client ID and extra-field vectors, agreeing with the independent Ajv validator (`20261228T173448941Z-48819-jiq2in`). No full build or browser validation was run, and no tooling was promoted or release restarted.

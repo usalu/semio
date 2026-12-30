@@ -1,0 +1,17 @@
+# XLSX local-site artifact custody
+
+The default-source native release `20261228T055241201Z-52191-zji9hz` stopped during source admission with exit 75. The distribution command required a local-site browser-group module missing from the live tree and the capture. A direct load also found that the distribution command's existing artifact request validator was implemented but missing from the package exports.
+
+The local-site group now checks the live release authority and selects the exact session components from the retained catalog. It acquires one bounded group containing each immutable component model, browser artifact, and separately owned browser receipt. The embedded model and source receipts must match the held model, and the complete published browser roster must match its byte receipt. Live source provenance and artifact ownership are rechecked through site compilation. The canonical artifact request validator is now exported through the package entry used by distribution.
+
+The neutral roster test first failed on the missing production module in `20261228T060146330Z-69386-zs5veb` and passed five cases against independent SQLite selection in `20261228T060238647Z-70922-gba7a1`. The real distribution module and its new browser-group owner import together in `20261228T060312237Z-71874-71jskw`. Five existing artifact-group tests passed in `20261228T060332825Z-72347-y76sic`. Its publication test initially failed because it still modeled the removed single-reader method and lacked the existing factory lookup. The updated test supplies the real held file digests and sizes to the verifier, and both browser receipt tests passed in `20261228T060402198Z-73077-muq74q`.
+
+Managed retry `20261228T060344091Z-71982-l46z2u` is active. The build remains responsible for proving actual component receipt custody and publishing the site artifact. The browser matrix and local Pages staging still await that artifact.
+
+
+The existing distribution command supplied its retained inputs to `buildViteArtifact`, but the Vite entry did not consume the option. A neutral custody test reproduced the missing borrow and publication recheck in `20261228T060958724Z-84358-z157qs`. Vite now admits compiler resources before borrowing the additional input group, keeps the group through publication, rejects an omitted consumer, and explicitly rechecks source evidence before both the compiler and final staging. The existing ordinary Vite path retains its original behavior. All four custody cases passed in `20261228T061126052Z-87396-xc73kd`, and the actual distribution module imported again in `20261228T061126056Z-87397-bxyise`.
+
+Two owned native diagnostic runs were cancelled while waiting on build-unit reservations so the production release could progress. Their test and type-check bodies remain unverified. The managed release is at graph inference with the target's live execution policy.
+
+
+At 06:16 UTC the managed retry had finished discovery for the previously failing distribution owner and continued to other owners. Its immutable graph capture is `sha256:c0902d4adb0b`. The Vite custody change was made after that capture. The task is declared to execute from the live checkout, so the managed run can use the current Vite code. Runtime confirmation requires the local-site browser-group verification before bundling, then a completed artifact receipt. The three existing compiler acquisition-order tests passed in `20261228T061247834Z-90037-nz8b99`.

@@ -35,7 +35,7 @@ async fn save_camera_stores_the_submitted_label() {
 #[semio_framework_async_macros::async_test]
 async fn set_camera_never_touches_the_document() {
     let mut app = shooting_app().await;
-    let result = dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() } })).await;
+    let result = dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() }, viewport: Vec::new(), resized: false })).await;
     assert!(!result.edited_document(), "the free/live camera is config-only");
 }
 
@@ -78,7 +78,7 @@ async fn a_shot_view_turns_only_the_addressed_shot_and_fits_it() {
 async fn a_viewport_gesture_keeps_the_chosen_projection() {
     let mut app = shooting_app().await;
     dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: "front".into() })).await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() } })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() }, viewport: Vec::new(), resized: false })).await;
     dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
     let snapshot = app.snapshot().expect("snapshot");
     let shot = crate::active_shot(&snapshot).unwrap();
@@ -86,7 +86,7 @@ async fn a_viewport_gesture_keeps_the_chosen_projection() {
     assert_eq!((camera.position, camera.projection.as_deref()), ([1.0, 2.0, 3.0], Some("orthographic")));
 }
 
-/// 📸️ LAW: a view the scene frames itself is taken as a fitted shot, a perspective view the user posed is taken exactly.
+/// 📸️ LAW: a view the scene frames itself is taken as a fitted shot, a view the user posed is taken as it is seen unless a parallel view's size is unknown.
 #[semio_framework_async_macros::async_test]
 async fn use_current_view_follows_the_shared_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️current-view/🔣️.json")).unwrap();
@@ -94,12 +94,28 @@ async fn use_current_view_follows_the_shared_fixture() {
         let mut app = shooting_app().await;
         dispatch(&mut app, ShootingCommand::SetStandardView(set_standard_view::SetStandardView { view: case["view"].as_str().unwrap().into() })).await;
         if case["posed"].as_bool().unwrap() {
-            dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() } })).await;
+            let viewport = case["viewport"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_f64).collect();
+            dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], zoom: case["zoom"].as_f64().unwrap_or(1.0), ..ShootingCamera::default() }, viewport, resized: false })).await;
         }
         dispatch(&mut app, ShootingCommand::UseCurrentView(use_current_view::UseCurrentView { shot_ids: Vec::new() })).await;
         let snapshot = app.snapshot().expect("snapshot");
         assert_eq!(crate::active_shot(&snapshot).unwrap().auto_fit, case["autoFit"].as_bool(), "{case}");
     }
+}
+
+/// 🔲️ LAW: the zoom taken over draws the shot's frame of the reported viewport, on the cases three.js checks too.
+#[semio_framework_async_macros::async_test]
+async fn shot_zoom_follows_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🧫️current-view/🔣️.json")).unwrap();
+    let number = |value: &serde_json::Value| value.as_f64().unwrap();
+    let mut shot = shooting_app().await.snapshot().expect("snapshot").shots[0].clone();
+    for case in fixture["projections"].as_array().unwrap() {
+        (shot.width, shot.height) = (number(&case["sheet"]["width"]) as u32, number(&case["sheet"]["height"]) as u32);
+        let camera = ShootingCamera { projection: case["view"]["projection"].as_str().map(str::to_owned), ..ShootingCamera::default() };
+        let factor = shot_zoom_factor(&camera, &[number(&case["canvas"]["width"]), number(&case["canvas"]["height"])], &shot).unwrap();
+        assert!((number(&case["view"]["zoom"]) * factor - number(&case["shot"]["zoom"])).abs() < 1.0e-9, "{}", case["name"]);
+    }
+    assert_eq!(shot_zoom_factor(&ShootingCamera::default(), &[], &shot), None);
 }
 
 /// 🧭️ LAW: a standard view changes the camera and leaves the fit revision, so the host frames the new camera and never

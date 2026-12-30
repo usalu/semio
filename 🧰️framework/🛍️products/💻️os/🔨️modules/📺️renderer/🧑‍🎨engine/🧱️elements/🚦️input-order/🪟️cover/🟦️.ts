@@ -1,4 +1,4 @@
-/** 🪟️ A document cover pauses only its own editor and restores focus only while it owns it. */
+/** 🪟️ A document cover pauses only its own editor, so keys given in the chrome around it go their way, and restores focus only while it owns it. */
 import { useLayoutEffect, useRef } from "../../⚛️react-port/🟦️.ts";
 import { shellOwnsInputV1 } from "@semio-tech/ui-react";
 import { returnsFocusV1 } from "../../🏛️ShellHost/🔀️document-switch/🟦️.ts";
@@ -40,6 +40,7 @@ export function useEditorCoverV1(ref: { readonly current: HTMLElement | null }, 
     const resume = pauseSiblings(layer);
     const block = (event: KeyboardEvent) => {
       if (!owns(event.target) || event.key === "Tab" || event.key === "F5") return;
+      if (event.target instanceof Element && event.target !== page.body && !layer.parentElement?.contains(event.target)) return;
       const escape = event.key === "Escape" && stop.current;
       if (!escape && event.target instanceof Node && layer.contains(event.target) && event.target !== layer) {
         if (event.key === "Enter" || event.key === " " || !stop.current) return;

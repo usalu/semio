@@ -5,6 +5,8 @@ import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {snapshotPruneOrphansV1} from "../../🪨️lane-store/🟦️.ts";
+import {writeLandCheckoutRecordV1} from "../../../🚉️land/🏷️checkout/🟦️.ts";
+import {preparePersistentPhysicalLockV1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 
 const lane=(parent:string,hash:string,liveRoot:string|undefined,owner?:number)=>{
  const base=join(parent,hash,"s");mkdirSync(join(base,"repo"),{recursive:true});
@@ -28,6 +30,31 @@ test("orphan snapshot folders go, held and live ones stay",async()=>{
  }finally{rmSync(parent,{recursive:true,force:true});}
 });
 
+test("a base that holds stage, pool or warm overlays or belongs to a checkout that exists is never removed",async()=>{
+ const parent=mkdtempSync(join(tmpdir(),"semio-orphans-overlays-")),alive=join(parent,"alive-root");mkdirSync(alive);
+ const held=["st-agent-0a1b2c","st-agent-0a1b2c.real","st-agent-0a1b2c.lock","pool-0","pool-12.real","warm-0","warm-1.lock"];
+ try{
+  for(const[index,entry]of held.entries())mkdirSync(join(parent,"0a0"+index,entry),{recursive:true});
+  mkdirSync(join(parent,"bbbb"));writeLandCheckoutRecordV1(join(parent,"bbbb"),alive);
+  mkdirSync(join(parent,"cccc"));writeLandCheckoutRecordV1(join(parent,"cccc"),alive);
+  mkdirSync(join(parent,"dddd"));
+  for(const name of [...held.keys()].map(index=>"0a0"+index).concat("bbbb","cccc","dddd"))utimesSync(join(parent,name),new Date(0),new Date(0));
+  expect([...(await snapshotPruneOrphansV1(parent,Date.now()))]).toEqual(["dddd"]);
+ }finally{rmSync(parent,{recursive:true,force:true});}
+});
+
+test("a base with an overlay lock file stays, held or free, and goes once it is empty",async()=>{
+ const parent=mkdtempSync(join(tmpdir(),"semio-orphans-lock-")),folder=join(parent,"aaaa");mkdirSync(folder,{recursive:true});
+ const writer=preparePersistentPhysicalLockV1(join(folder,"other.lock"));
+ try{
+  expect(writer.tryLock("exclusive")).toBe(true);utimesSync(folder,new Date(0),new Date(0));
+  expect([...(await snapshotPruneOrphansV1(parent,Date.now()))]).toEqual([]);
+  writer.close();
+  expect([...(await snapshotPruneOrphansV1(parent,Date.now()))]).toEqual([]);
+  rmSync(join(folder,"other.lock"));utimesSync(folder,new Date(0),new Date(0));
+  expect([...(await snapshotPruneOrphansV1(parent,Date.now()))]).toEqual(["aaaa"]);
+ }finally{writer.close();rmSync(parent,{recursive:true,force:true});}
+});
 
 test("lane cleanup preserves sibling checkout generations",async()=>{
  const Ajv=(await import("ajv")).default,extra=await import("fs-extra"),cases=(await import("./custody.fixture.json")).default,schema=(await import("./custody.schema.json")).default;

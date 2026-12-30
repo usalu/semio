@@ -1,0 +1,112 @@
+[
+  {
+    "name": "a waiting local request holds back every lent unit",
+    "free": 5543,
+    "lease": 0,
+    "limit": "queue-order",
+    "charged": 0,
+    "peak": 512,
+    "slots": 0,
+    "why": "queue-order"
+  },
+  {
+    "name": "the lease admits less than the free memory",
+    "free": 9000,
+    "lease": 3392,
+    "limit": "memory",
+    "charged": 0,
+    "peak": 4096,
+    "slots": 0,
+    "why": "3392 MB"
+  },
+  {
+    "name": "a second large unit does not fit beside the first",
+    "free": 9000,
+    "lease": 6080,
+    "limit": "memory",
+    "charged": 0,
+    "peak": 6500,
+    "slots": 0,
+    "why": "6080 MB"
+  },
+  {
+    "name": "a smaller unit still fits beside it",
+    "free": 9000,
+    "lease": 6080,
+    "limit": "memory",
+    "charged": 0,
+    "peak": 2048,
+    "slots": 2,
+    "why": ""
+  },
+  {
+    "name": "what was placed since the report is charged once",
+    "free": 9000,
+    "lease": 4096,
+    "limit": "memory",
+    "charged": 2048,
+    "peak": 2560,
+    "slots": 0,
+    "why": "2048 MB"
+  },
+  {
+    "name": "the free memory stays the bound when it is smaller",
+    "free": 2000,
+    "lease": 8000,
+    "limit": "memory",
+    "charged": 0,
+    "peak": 2560,
+    "slots": 0,
+    "why": "2000 MB"
+  },
+  {
+    "name": "a machine without the figure is judged by its free memory",
+    "free": 5000,
+    "lease": null,
+    "limit": "memory",
+    "charged": 0,
+    "peak": 2048,
+    "slots": 2,
+    "why": ""
+  },
+  {
+    "name": "no limit",
+    "free": 9000,
+    "lease": 16384,
+    "limit": "none",
+    "charged": 0,
+    "peak": 1024,
+    "slots": 8,
+    "why": ""
+  },
+  {
+    "name": "a unit without a declared size is never free: it needs the 2048 MB the lease books for it",
+    "free": 2047,
+    "lease": 2047,
+    "limit": "memory",
+    "charged": 0,
+    "peak": 0,
+    "slots": 0,
+    "why": "2047 MB"
+  },
+  {
+    "name": "units without a declared size never overfill a 16 GB worker",
+    "free": 5000,
+    "lease": 4992,
+    "limit": "memory",
+    "charged": 0,
+    "peak": 0,
+    "slots": 2,
+    "why": ""
+  },
+  {
+    "name": "one of them placed already is charged with its 2048 MB",
+    "free": 4000,
+    "lease": 4000,
+    "limit": "memory",
+    "charged": 2048,
+    "peak": 0,
+    "slots": 0,
+    "why": "1952 MB"
+  }
+]

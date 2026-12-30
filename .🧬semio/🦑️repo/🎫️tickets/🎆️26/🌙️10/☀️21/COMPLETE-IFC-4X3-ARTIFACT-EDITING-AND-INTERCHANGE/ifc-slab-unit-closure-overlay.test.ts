@@ -1,0 +1,4 @@
+import {expect,test} from "bun:test";
+import {readFile} from "node:fs/promises";
+import {applySlabUnitClosure} from "./ifc-slab-unit-closure-overlay.ts";
+test("overlay applies once and rejects changed or duplicate seams",async()=>{const source=await readFile(new URL("./ifc-slab-opening.ts",import.meta.url),"utf8"),fragment=await readFile(new URL("./ifc-slab-unit-closure-fragment.txt",import.meta.url),"utf8");const result=applySlabUnitClosure(source,fragment);expect(result).toContain("DEFAULT_LENGTH_UNIT_LIMITS.references");expect(()=>applySlabUnitClosure(result,fragment)).toThrow();expect(()=>applySlabUnitClosure(source+"\nimport {LengthUnitWork} from ",fragment)).toThrow();expect(()=>applySlabUnitClosure(source.replace("let project:IfcEntity|undefined,scanned=0;",""),fragment)).toThrow();});

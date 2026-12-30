@@ -87,7 +87,7 @@ pub enum IfcMutation {
     /// 🧩️ Replaces the additional type constituents of entity `id`.
     SetEntityComplex(set_entity_complex::SetEntityComplex),
 }
-dsl::original_pack_value_operation_receiving!(IfcMutation);
+dsl::original_decoded_operation_receiving!(IfcMutation);
 dsl::artifact_persisted_binary_operation!(IfcMutation);
 
 /// 📇️ Kebab-case spelling of every `IfcMutation` variant, in declaration order — the exhaustive

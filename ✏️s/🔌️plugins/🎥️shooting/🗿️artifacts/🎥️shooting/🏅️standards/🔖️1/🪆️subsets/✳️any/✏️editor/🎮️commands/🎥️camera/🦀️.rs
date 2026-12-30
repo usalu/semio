@@ -51,11 +51,11 @@ pub use crate::editor::shooting::ui_helpers_and_io::target_shots;
 
 /// ✍️ Gives each target shot the camera and framing `next` derives from its current one. A shot that shares a saved
 /// camera with another shot first gets a slot of its own, so no untargeted shot moves.
-pub fn write_shot_cameras(snapshot: &ShootingSnapshot, targets: &[&ShootingShot], fallback: &ShootingCamera, next: impl Fn(&ShootingCamera) -> (ShootingCamera, bool)) -> Vec<ShootingMutation> {
+pub fn write_shot_cameras(snapshot: &ShootingSnapshot, targets: &[&ShootingShot], fallback: &ShootingCamera, next: impl Fn(&ShootingShot, &ShootingCamera) -> (ShootingCamera, bool)) -> Vec<ShootingMutation> {
     let mut mutations = Vec::new();
     for shot in targets {
         let current = crate::shooting_resolve_shot_camera(snapshot, shot, fallback);
-        let (camera, auto_fit) = next(&current);
+        let (camera, auto_fit) = next(shot, &current);
         let linked = shot.camera_id.as_ref().filter(|id| snapshot.saved_cameras.iter().any(|entry| &entry.id == *id));
         if linked.is_none() || camera != current {
             let slot = format!("shot-camera:{}", shot.id);
@@ -72,6 +72,19 @@ pub fn write_shot_cameras(snapshot: &ShootingSnapshot, targets: &[&ShootingShot]
         }
     }
     mutations
+}
+
+/// 🔍️ What the scene camera's zoom is multiplied by to give the zoom at which `shot` draws exactly its frame over the
+/// scene, the largest box of the shot's aspect the `viewport` holds: output pixels per frame pixel for a parallel view,
+/// the view height over the frame height for a perspective eye. `None` while no host has reported its viewport.
+///
+/// @see `worldShotZoomFactorV1`, its React twin.
+pub fn shot_zoom_factor(camera: &ShootingCamera, viewport: &[f64], shot: &ShootingShot) -> Option<f64> {
+    let &[width, height] = viewport else { return None };
+    let (sheet_width, sheet_height) = (f64::from(shot.width), f64::from(shot.height));
+    let share = (width / sheet_width).min(height / sheet_height);
+    let factor = if camera.projection.as_deref() == Some("orthographic") { share.recip() } else { height / (sheet_height * share) };
+    (factor.is_finite() && factor > 0.0).then_some(factor)
 }
 
 /// 🔭️ Config edits that put the scene camera on `camera`, framing the model when `center_model` asks for it. The new
@@ -125,7 +138,7 @@ pub mod set_shot_view {
         }
         view_camera(&payload.view, &cfg.snapshot.camera)?;
         let targets = target_shots(doc.snapshot, &payload.shot_ids, &cfg.snapshot.selected_shot_ids);
-        let mutations = write_shot_cameras(doc.snapshot, &targets, &cfg.snapshot.camera, |current| (standard_view_camera(&payload.view, current).unwrap_or_else(|| current.clone()), true));
+        let mutations = write_shot_cameras(doc.snapshot, &targets, &cfg.snapshot.camera, |_, current| (standard_view_camera(&payload.view, current).unwrap_or_else(|| current.clone()), true));
         Ok(Emit::mutations(mutations))
     }
 }
@@ -135,20 +148,24 @@ pub mod set_shot_view {
 pub mod use_current_view {
     use super::*;
 
-    /// 📸️ Writes the scene camera to the addressed shots. While the scene shows the fit of the model, and for a parallel
-    /// view, whose zoom counts viewport pixels, the shot is fitted by the same rule; a perspective view the user has
-    /// posed is kept exactly.
+    /// 📸️ Writes the scene camera to the addressed shots. While the scene shows the fit of the model the shot is fitted
+    /// by the same rule; a view the user has posed is taken as the shot's frame over the scene holds it. A parallel view
+    /// whose size in the viewport is unknown, its zoom never reported or no viewport, is fitted instead.
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "use-current-view")]
     pub struct UseCurrentView {
         pub shot_ids: Vec<String>,
     }
 
-    pub fn handle(payload: &UseCurrentView, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+    pub fn handle(payload: &UseCurrentView, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let targets = target_shots(doc.snapshot, &payload.shot_ids, &cfg.snapshot.selected_shot_ids);
         let scene = &cfg.snapshot.camera;
-        let fitted = scene_is_framed(cfg.snapshot) || scene.projection.as_deref() == Some("orthographic");
-        let mutations = write_shot_cameras(doc.snapshot, &targets, scene, |_| (scene.clone(), fitted));
+        let framed = scene_is_framed(cfg.snapshot);
+        let parallel = scene.projection.as_deref() == Some("orthographic");
+        let mutations = write_shot_cameras(doc.snapshot, &targets, scene, |shot, _| match shot_zoom_factor(scene, &ctx.viewport, shot) {
+            Some(factor) if !framed && !(parallel && scene.zoom == 1.0) => (ShootingCamera { zoom: scene.zoom * factor, ..scene.clone() }, false),
+            _ => (scene.clone(), framed || parallel),
+        });
         Ok(Emit::mutations(mutations))
     }
 }
@@ -158,18 +175,21 @@ pub mod use_current_view {
 pub mod view_through_shot {
     use super::*;
 
-    /// 👁️ Puts the scene camera where a shot's camera is, framed by the same fit rule its export uses.
+    /// 👁️ Puts the scene camera where a shot's camera is, framed by the same fit rule its export uses; a shot that is not
+    /// fitted shows in its frame over the scene exactly what it draws.
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
     #[dsl(keyword = "view-through-shot")]
     pub struct ViewThroughShot {
         pub shot_id: Option<String>,
     }
 
-    pub fn handle(payload: &ViewThroughShot, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+    pub fn handle(payload: &ViewThroughShot, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let wanted: Vec<String> = payload.shot_id.iter().filter(|id| !id.is_empty()).cloned().collect();
         let Some(shot) = target_shots(doc.snapshot, &wanted, &cfg.snapshot.selected_shot_ids).first().copied() else { return Ok(Emit::default()) };
         let camera = crate::shooting_resolve_shot_camera(doc.snapshot, shot, &cfg.snapshot.camera);
-        Ok(Emit::config(scene_camera_edits(cfg.snapshot, camera, shot.auto_fit.unwrap_or(cfg.snapshot.center_model))))
+        let fitted = shot.auto_fit.unwrap_or(cfg.snapshot.center_model);
+        let factor = shot_zoom_factor(&camera, &ctx.viewport, shot).filter(|_| !fitted).unwrap_or(1.0);
+        Ok(Emit::config(scene_camera_edits(cfg.snapshot, ShootingCamera { zoom: camera.zoom / factor, ..camera }, fitted)))
     }
 }
 //#endregion 🔖️ViewThroughShot
@@ -251,6 +271,12 @@ pub mod set_camera {
     pub struct SetCamera {
         #[dsl(block)]
         pub camera: ShootingCamera,
+        /// 🔲️ Width and height of the scene viewport the pose is seen in, empty when the host does not say.
+        #[value(default)]
+        pub viewport: Vec<f64>,
+        /// 📏️ Only the viewport changed: the camera stays as it is.
+        #[value(default)]
+        pub resized: bool,
     }
 
     /// 🎥️ A viewport gesture carries no projection, so the current one is kept, and marks the camera as posed by the
@@ -258,6 +284,9 @@ pub mod set_camera {
     /// settles (React debounced at its end, wgpu on camera settle), so a camera orbit is one edit, never one per
     /// pointer move (design §20.1: no amend on any lane).
     pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        if payload.resized {
+            return Ok(Emit::default());
+        }
         let camera = ShootingCamera { projection: payload.camera.projection.clone().or_else(|| cfg.snapshot.camera.projection.clone()), ..payload.camera.clone() };
         let mut edits = vec![ShootingConfigMutation::SetCamera(crate::editor::shooting::config::SetCamera { camera })];
         if cfg.snapshot.fit_revision & CAMERA_POSED == 0 {

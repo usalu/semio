@@ -1,0 +1,41 @@
+{
+  "selection": "🖨️raster",
+  "cases": [
+    {
+      "path": "",
+      "copy": true
+    },
+    {
+      "path": "🖨️raster",
+      "copy": false
+    },
+    {
+      "path": "🖨️raster/🧾️receipt.json",
+      "copy": false
+    },
+    {
+      "path": ".r",
+      "copy": true
+    },
+    {
+      "path": ".r/🖨️raster",
+      "copy": false
+    },
+    {
+      "path": ".r/🖨️raster/receipt.json",
+      "copy": false
+    },
+    {
+      "path": "🧵️shard",
+      "copy": true
+    },
+    {
+      "path": "🖨️raster-like/🧾️receipt.json",
+      "copy": true
+    },
+    {
+      "path": ".r/🧵️shard/receipt.json",
+      "copy": true
+    }
+  ]
+}

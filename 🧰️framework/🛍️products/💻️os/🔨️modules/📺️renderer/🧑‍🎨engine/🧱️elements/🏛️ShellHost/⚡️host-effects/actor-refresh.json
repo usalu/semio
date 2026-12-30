@@ -1,5 +1,11 @@
 {
-  "scope": {"spaceId":"gallery","documentId":"drawing"},
-  "clientInstanceId":"fc2947a1-3624-4d4f-9f8c-bb64cdb5bbfa",
-  "viewState": {"locale":"de","terminology":"native","activeModeId":"edit","activeToolId":"draw","activeUtilityByWindowId":{"plan":"select","world":"orbit"},"windowId":"world"}
+  "scope": {
+    "spaceId": "space-raster",
+    "documentId": "document-raster"
+  },
+  "clientInstanceId": "2ed849c7-6e0c-44be-9acf-3b2dc555bbfa",
+  "viewState": {
+    "locale": "en",
+    "terminology": "native"
+  }
 }

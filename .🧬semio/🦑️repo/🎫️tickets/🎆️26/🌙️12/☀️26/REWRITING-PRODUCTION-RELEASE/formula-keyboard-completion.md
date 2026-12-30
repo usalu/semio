@@ -1,0 +1,7 @@
+# Formula keyboard completion
+
+The schema function catalog orders matching =SU names as SUBSTITUTE, SUBTOTAL, SUM, SUMIF, and further SUM variants. The completion filter preserves catalog order. The first suggestion is selected initially; ArrowDown moves to the next item. One Down followed by Enter correctly produces =SUBTOTAL(; two Downs followed by Enter select =SUM(. The previous test expected SUM after one Down and was wrong. No production ranking or keyboard change was warranted. English and German providers share function names and ordering, while their suggestion and argument labels remain localized.
+
+Added a language-neutral JSON completion case with the ordered candidates and updated both localized renderer cases to assert the initial and subsequent selected options and matching aria-activedescendant, using Testing Library role and selected-state queries as an independent accessibility oracle. The existing mouse, signature, escape and no-commit checks remain.
+
+Validation: the original focused Vitest run reproduced both failures (expected SUM, received SUBTOTAL). After correction, the focused renderer run passed both localized cases. The Bun completion unit test passed all eight neutral cases. The first Bun invocation was rejected by repo because its filter lacked a ./ path prefix; the corrected invocation passed. The project graph query was unavailable because its sealed Rust partition image was missing; focused runs used repo tools exec --light as directed.

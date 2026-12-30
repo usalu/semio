@@ -1,0 +1,1362 @@
+{
+ "policy": {
+  "holdBaseMilliseconds": 5000,
+  "holdMaximumMilliseconds": 600000,
+  "holdFactor": 2
+ },
+ "requests": 8,
+ "first": {
+  "attempts": 1,
+  "milliseconds": 5000
+ },
+ "scenarios": [
+  {
+   "id": "eight-parallel-failures-open-the-first-step",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 20,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 21,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 22,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 23,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 24,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 25,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 26,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 27,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-failed-probe-doubles",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 3000,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 5010,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5011,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5100,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 5010,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 15100,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 25100,
+      "probeMs": 15100
+     }
+    },
+    {
+     "at": 15200,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 15100,
+     "row": {
+      "attempts": 3,
+      "sinceMs": 10,
+      "untilMs": 35200
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-success-clears",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 5010,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5020,
+     "who": "a",
+     "op": "ok",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "row": null
+    },
+    {
+     "at": 5030,
+     "who": "a",
+     "op": "look",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "free",
+     "row": null
+    },
+    {
+     "at": 6000,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 5900,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 6000,
+      "untilMs": 11000
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-late-failure-while-the-probe-is-out",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 5010,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5020,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5030,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 5010,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 15030
+     }
+    },
+    {
+     "at": 5040,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 5010,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 15030
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-late-failure-after-the-hold-ended",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 6000,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 6100,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 11100,
+      "probeMs": 6100
+     }
+    },
+    {
+     "at": 6200,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 6100,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 16200
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-late-failure-after-a-success",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 20,
+     "who": "a",
+     "op": "ok",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "row": null
+    },
+    {
+     "at": 30,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 30,
+      "untilMs": 5030
+     }
+    }
+   ]
+  },
+  {
+   "id": "two-processes-share-one-file",
+   "observeMilliseconds": 1000,
+   "steps": [
+    {
+     "at": 0,
+     "who": "b",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 500,
+     "who": "b",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 4900,
+     "who": "b",
+     "op": "look",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 5010,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5100,
+     "who": "b",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5200,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 5010,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 15200
+     }
+    },
+    {
+     "at": 5300,
+     "who": "b",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 15200
+     }
+    },
+    {
+     "at": 20000,
+     "who": "b",
+     "op": "ok",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "row": null
+    },
+    {
+     "at": 20001,
+     "who": "a",
+     "op": "ok",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "row": null
+    }
+   ]
+  },
+  {
+   "id": "looking-uses-no-probe",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 100,
+     "who": "a",
+     "op": "look",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 5010,
+     "who": "a",
+     "op": "look",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "free",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 9000,
+     "who": "a",
+     "op": "look",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "free",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 9000,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 14000,
+      "probeMs": 9000
+     }
+    },
+    {
+     "at": 9001,
+     "who": "b",
+     "op": "look",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 14000,
+      "probeMs": 9000
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-probe-that-never-reports-is-followed-by-another",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 5010,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 10010,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 15010,
+      "probeMs": 10010
+     }
+    }
+   ]
+  },
+  {
+   "id": "the-ladder-ends-at-the-maximum",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 5010
+     }
+    },
+    {
+     "at": 5010,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 10,
+      "untilMs": 10010,
+      "probeMs": 5010
+     }
+    },
+    {
+     "at": 5020,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 5010,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 15020
+     }
+    },
+    {
+     "at": 15020,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 2,
+      "sinceMs": 10,
+      "untilMs": 25020,
+      "probeMs": 15020
+     }
+    },
+    {
+     "at": 15030,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 15020,
+     "row": {
+      "attempts": 3,
+      "sinceMs": 10,
+      "untilMs": 35030
+     }
+    },
+    {
+     "at": 35030,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 3,
+      "sinceMs": 10,
+      "untilMs": 55030,
+      "probeMs": 35030
+     }
+    },
+    {
+     "at": 35040,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 35030,
+     "row": {
+      "attempts": 4,
+      "sinceMs": 10,
+      "untilMs": 75040
+     }
+    },
+    {
+     "at": 75040,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 4,
+      "sinceMs": 10,
+      "untilMs": 115040,
+      "probeMs": 75040
+     }
+    },
+    {
+     "at": 75050,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 75040,
+     "row": {
+      "attempts": 5,
+      "sinceMs": 10,
+      "untilMs": 155050
+     }
+    },
+    {
+     "at": 155050,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 5,
+      "sinceMs": 10,
+      "untilMs": 235050,
+      "probeMs": 155050
+     }
+    },
+    {
+     "at": 155060,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 155050,
+     "row": {
+      "attempts": 6,
+      "sinceMs": 10,
+      "untilMs": 315060
+     }
+    },
+    {
+     "at": 315060,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 6,
+      "sinceMs": 10,
+      "untilMs": 475060,
+      "probeMs": 315060
+     }
+    },
+    {
+     "at": 315070,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 315060,
+     "row": {
+      "attempts": 7,
+      "sinceMs": 10,
+      "untilMs": 635070
+     }
+    },
+    {
+     "at": 635070,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 7,
+      "sinceMs": 10,
+      "untilMs": 955070,
+      "probeMs": 635070
+     }
+    },
+    {
+     "at": 635080,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 635070,
+     "row": {
+      "attempts": 8,
+      "sinceMs": 10,
+      "untilMs": 1235080
+     }
+    },
+    {
+     "at": 1235080,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 8,
+      "sinceMs": 10,
+      "untilMs": 1835080,
+      "probeMs": 1235080
+     }
+    },
+    {
+     "at": 1235090,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 1235080,
+     "row": {
+      "attempts": 9,
+      "sinceMs": 10,
+      "untilMs": 1835090
+     }
+    },
+    {
+     "at": 1835090,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 9,
+      "sinceMs": 10,
+      "untilMs": 2435090,
+      "probeMs": 1835090
+     }
+    },
+    {
+     "at": 1835100,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 1835090,
+     "row": {
+      "attempts": 10,
+      "sinceMs": 10,
+      "untilMs": 2435100
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-refused-credential-counts-rounds-too",
+   "observeMilliseconds": 0,
+   "steps": [
+    {
+     "at": 0,
+     "who": "a",
+     "op": "ask",
+     "key": "read:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": null
+    },
+    {
+     "at": 20,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 21,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 22,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 23,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 24,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 25,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 26,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 27,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 100,
+     "who": "a",
+     "op": "look",
+     "key": "read:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 5020,
+     "who": "a",
+     "op": "ask",
+     "key": "read:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 1,
+      "sinceMs": 20,
+      "untilMs": 5020
+     }
+    },
+    {
+     "at": 5100,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 5101,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 5102,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 5103,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 5104,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 5105,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 5106,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 5107,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 5020,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    },
+    {
+     "at": 6000,
+     "who": "a",
+     "op": "fail",
+     "key": "read:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 2,
+      "sinceMs": 20,
+      "untilMs": 15100
+     }
+    }
+   ]
+  },
+  {
+   "id": "a-row-of-the-former-format",
+   "observeMilliseconds": 0,
+   "file": {
+    "unreachable:http://10.0.0.5:6090": {
+     "attempts": 8,
+     "sinceMs": 0,
+     "untilMs": 600000,
+     "cause": "unreachable",
+     "stamp": "former"
+    }
+   },
+   "steps": [
+    {
+     "at": 10,
+     "who": "a",
+     "op": "look",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 8,
+      "sinceMs": 0,
+      "untilMs": 600000
+     }
+    },
+    {
+     "at": 10,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "held",
+     "row": {
+      "attempts": 8,
+      "sinceMs": 0,
+      "untilMs": 600000
+     }
+    },
+    {
+     "at": 20,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 0,
+     "row": {
+      "attempts": 8,
+      "sinceMs": 0,
+      "untilMs": 600000
+     }
+    },
+    {
+     "at": 600000,
+     "who": "a",
+     "op": "ask",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "answer": "send",
+     "row": {
+      "attempts": 8,
+      "sinceMs": 0,
+      "untilMs": 1200000,
+      "probeMs": 600000
+     }
+    },
+    {
+     "at": 600100,
+     "who": "a",
+     "op": "fail",
+     "key": "unreachable:http://10.0.0.5:6090",
+     "sent": 600000,
+     "row": {
+      "attempts": 9,
+      "sinceMs": 0,
+      "untilMs": 1200100
+     }
+    }
+   ]
+  }
+ ]
+}

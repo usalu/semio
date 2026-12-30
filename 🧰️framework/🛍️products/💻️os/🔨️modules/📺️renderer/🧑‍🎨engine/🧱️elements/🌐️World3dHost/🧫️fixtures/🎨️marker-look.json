@@ -1,0 +1,14 @@
+{
+  "colors": [
+    { "authored": "hsl(206 52% 48%)", "hex": "3b83ba" },
+    { "authored": "hsl(169 52% 48%)", "hex": "3bbaa3" },
+    { "authored": "hsl(206, 52%, 48%)", "hex": "3b83ba" },
+    { "authored": "hsl(206 52% 48% / 0.5)", "hex": "3b83ba" },
+    { "authored": "#3366cc", "hex": "3366cc" }
+  ],
+  "markers": [
+    { "fullId": "a", "scale": 1 },
+    { "fullId": "b", "hovered": true, "scale": 1.3 },
+    { "fullId": "c", "selected": true, "hovered": true, "scale": 1.6 }
+  ]
+}

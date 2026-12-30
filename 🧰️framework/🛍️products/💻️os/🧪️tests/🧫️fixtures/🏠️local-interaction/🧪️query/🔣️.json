@@ -16,6 +16,8 @@
     {"sequence": 0, "request": "9007199254740992", "operation": "query", "result": {"sequence": 1, "cancelSequence": 2, "request": "9007199254740993"}, "after": {"sequence": 2, "request": "9007199254740993"}}
   ],
   "lifecycles": [
+    {"id": "superseded-before-the-first-page", "events": ["read", "started", "closed"], "cancelled": true},
+    {"id": "superseded-between-pages", "events": ["read", "started", "page", "closed"], "cancelled": true},
     {"id": "consume-before-ack", "events": ["read", "started", "page", "consume", "ack", "closed"], "cancelled": false},
     {"id": "cancel-before-started", "events": ["read", "abort", "started", "cancel", "closed"], "cancelled": true},
     {"id": "ordinary-command-interleaving", "events": ["read", "ordinary", "started", "ordinaryDone", "page", "consume", "ack", "closed"], "cancelled": false},

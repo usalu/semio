@@ -3,14 +3,15 @@ import { FORM_BUILTIN_KINDS, type DslValue, type FormExpr, type FormQuestion, ty
 import{formsIntrinsicNumber}from"../🌱️value/🟦️.ts";
 import{compilePattern}from"../✅️validation/🔤️pattern/🟦️.ts";
 import{isTemporal}from"../✅️validation/🟦️.ts";
+import{isExternalLinkV1}from"../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🖥️host/🔗️external-link/🟦️.ts";
 import{parseIntrinsicValue}from"@semio-tech/framework/value/schema";
 
 /** 📝️ Authoritative form content survives standalone document reloads. */
 export interface FormsWelcome { title?: string; text?: string; button?: string }
 /** 🙏️ The page shown after a submission. */
-export interface FormsThanks { title?: string; text?: string }
+export interface FormsThanks { title?: string; text?: string; linkLabel?: string; linkUrl?: string }
 /** ⚙️ How the form is answered. */
-export interface FormsSettings { submitLabel?: string; showProgress?: boolean; review?: boolean; closed?: boolean; responseLimit?: number; showAnswers?: boolean }
+export interface FormsSettings { submitLabel?: string; showProgress?: boolean; review?: boolean; closed?: boolean; responseLimit?: number; showAnswers?: boolean; opensAt?: string; closesAt?: string; shuffleQuestions?: boolean; shuffleOptions?: boolean }
 /** 📝️ Authoritative form content survives standalone document reloads. */
 export interface FormsDefinition { steps: FormStep[]; description?: string; welcome?: FormsWelcome; thanks?: FormsThanks; settings?: FormsSettings; results?: FormsResultRange[]; theme?: FormsTheme }
 /** 🖼️ A raster picture carried inside the form as a data URL, with what it shows. */
@@ -182,9 +183,30 @@ function intrinsic(value: unknown): DslValue {
 /** 👋️ Admits the page before the first step. */
 export function parseWelcome(value: unknown): FormsWelcome { return members(value, { title: text, text, button: text }); }
 /** 🙏️ Admits the page after a submission. */
-export function parseThanks(value: unknown): FormsThanks { return members(value, { title: text, text }); }
+export function parseThanks(value: unknown): FormsThanks {
+  const link = (entry: unknown): string => { if (!isThanksLink(text(entry))) throw new Error("invalid thank-you link"); return entry as string; };
+  return members(value, { title: text, text, linkLabel: text, linkUrl: link });
+}
+/** 🔒️ Whether a thank-you link leads to an `https` address. */
+export function isThanksLink(address: string): boolean { return address.startsWith("https://") && isExternalLinkV1(address); }
+/** 🕛️ The instant `YYYY-MM-DDTHH:MM` names, in epoch milliseconds; a schedule is read as UTC, so every respondent shares it. */
+export function scheduleInstant(value: string): number | undefined { return isTemporal("dateTime", value) ? Date.parse(`${value}:00Z`) : undefined; }
+/** 📅️ Whether the form takes answers at one instant. */
+export type FormsSchedule = "open" | "upcoming" | "ended";
+/** ⏳️ The form opens at `opensAt` and takes no more answers from `closesAt` on. */
+export function schedule(settings: FormsSettings | undefined, nowMillis: number): FormsSchedule {
+  const instant = (value: string | undefined) => (value === undefined ? undefined : scheduleInstant(value));
+  const opens = instant(settings?.opensAt), closes = instant(settings?.closesAt);
+  if (opens !== undefined && nowMillis < opens) return "upcoming";
+  return closes !== undefined && nowMillis >= closes ? "ended" : "open";
+}
 /** ⚙️ Admits the answering settings. */
-export function parseSettings(value: unknown): FormsSettings { return members(value, { submitLabel: text, showProgress: flag, review: flag, closed: flag, responseLimit: count, showAnswers: flag }); }
+export function parseSettings(value: unknown): FormsSettings {
+  const time = (entry: unknown): string => { if (scheduleInstant(text(entry)) === undefined) throw new Error("invalid schedule time"); return entry as string; };
+  const settings = members<FormsSettings>(value, { submitLabel: text, showProgress: flag, review: flag, closed: flag, responseLimit: count, showAnswers: flag, opensAt: time, closesAt: time, shuffleQuestions: flag, shuffleOptions: flag });
+  if (settings.opensAt !== undefined && settings.closesAt !== undefined && scheduleInstant(settings.opensAt)! >= scheduleInstant(settings.closesAt)!) throw new Error("the form would close before it opens");
+  return settings;
+}
 const choice = <T extends string>(...allowed: T[]) => (value: unknown): T => { if (!allowed.includes(value as T)) throw new Error("unknown theme choice"); return value as T; };
 /** 🖼️ Admits only a bounded inline raster picture, so a form never makes a browser fetch from elsewhere. */
 export function parsePicture(value: unknown): FormsPicture {

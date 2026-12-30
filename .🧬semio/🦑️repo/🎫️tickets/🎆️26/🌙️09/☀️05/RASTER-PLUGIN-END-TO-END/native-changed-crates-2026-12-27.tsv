@@ -1,0 +1,8 @@
+semio-os-store-one-item-batch	1	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📬️one-item-owners/📥️lifted/📬️publication/🦀️.rs
+semio-os-store-text-io	1	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust/Cargo.toml
+semio-plugin-document-media	1	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs
+semio-plugin-original-actor-context	3	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️guest-contract/🎟️original-actor-context/📦️packages/🦀️rust/Cargo.toml
+semio-plugin-reactor-context	1	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🦀️.rs
+semio-plugin-runtime-ops-document	1	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🔐️edge-context.rs
+semio-plugin-runtime-ops-raw-media	1	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust/Cargo.toml
+semio-s-artifact-stdio-contract-assembly	1	✏️s/🔌️plugins/🗄️stdio/📇️registry/🦀️.rs

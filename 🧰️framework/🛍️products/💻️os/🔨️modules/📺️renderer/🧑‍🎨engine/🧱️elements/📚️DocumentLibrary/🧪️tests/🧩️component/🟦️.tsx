@@ -6,6 +6,7 @@ import { DocumentLibraryV1, type DocumentLibraryPropsV1 } from "../../🟦️.ts
 import { createBrowserDocumentV1, openBrowserDocumentV1, type BrowserDocumentOpeningPortV1 } from "../../🚪️opening/🟦️.ts";
 import { createBrowserStoreV1, memoryRecordStoreV1, type BrowserStoreChannelV1 } from "../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 import { browserLibraryV1 } from "../../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+import { createBrowserTabV1, documentsHeldElsewhereV1 } from "../../../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
 import corpus from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
 beforeEach(() => { vi.stubGlobal("Blob", PlatformBlob); });
@@ -24,7 +25,7 @@ const seeded = async (count: number, channel?: BrowserStoreChannelV1) => {
   return { store, library, records };
 };
 const mount = (library: DocumentLibraryPropsV1["library"], more: Partial<DocumentLibraryPropsV1> = {}) => {
-  const props: DocumentLibraryPropsV1 = { library, locale: "en", activeId: null, open: vi.fn(async () => {}), create: vi.fn(async () => {}), files: { save: vi.fn(async () => true), open: vi.fn(async () => null) }, ...more };
+  const props: DocumentLibraryPropsV1 = { library, locale: "en", activeId: null, open: vi.fn(async () => {}), create: vi.fn(async () => {}), openArchive: vi.fn(async () => {}), files: { save: vi.fn(async () => true), open: vi.fn(async () => null) }, ...more };
   return { props, view: render(<DocumentLibraryV1 {...props} />) };
 };
 const within = (area: Element, label: string) => [...area.querySelectorAll("button")].find((found) => found.textContent === label || found.getAttribute("aria-label") === label)!;
@@ -34,6 +35,41 @@ const findByRole = (role: string, options?: { name: string }) => shown(() => scr
 const findByText = (matcher: RegExp) => shown(() => screen.getByText(matcher));
 
 describe("DocumentLibraryV1", () => {
+  it("hands a document archive to the shell's import instead of calling it damaged", async () => {
+    const { library } = await seeded(1), bytes = new TextEncoder().encode(corpus.archiveFile.magic);
+    const { props } = mount(library, { files: { save: vi.fn(async () => true), open: vi.fn(async () => ({ name: corpus.archiveFile.name, bytes })) } });
+    fireEvent.click(await findByRole("button", { name: "Open file" }));
+    await waitFor(() => expect(props.openArchive).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(props.openArchive).mock.calls[0]![0].name).toBe(corpus.archiveFile.name);
+    expect(await library.list()).toHaveLength(1);
+    expect(props.open).not.toHaveBeenCalled();
+  });
+
+  it("does not delete a document another tab has open, and says so until that tab closes it", async () => {
+    const { store, library } = await seeded(2), held = new Map<string, string>();
+    const locksOf = (clientId: string) => ({
+      async request<T>(name: string, ...rest: readonly unknown[]): Promise<T> {
+        const task = rest.at(-1) as (lock: unknown) => Promise<T>;
+        if (held.has(name)) return task(null);
+        held.set(name, clientId);
+        try { return await task({ name }); } finally { held.delete(name); }
+      },
+      query: async () => ({ held: [...held].map(([name, owner]) => ({ name, clientId: owner })) }),
+    });
+    const first = createBrowserTabV1({ store, locks: locksOf("tab-a") as never, channel: new BroadcastChannel(`handover-${crypto.randomUUID()}`), hooks: { handOver: async () => true, handedOver: () => {}, lost: () => {} } });
+    await first.claim("id-0");
+    const remove = vi.fn(library.remove);
+    mount({ ...library, remove }, { heldElsewhere: () => documentsHeldElsewhereV1(locksOf("tab-b") as never) });
+    await findByText(/Open in another tab/u);
+    fireEvent.click(await findByRole("button", { name: "Delete “Drawing 0”" }));
+    expect((await findByRole("alert")).textContent).toMatch(/is open in another tab/u);
+    expect(remove).not.toHaveBeenCalled();
+    first.release("id-0");
+    await waitFor(() => expect(screen.queryByText("Working…")).toBeNull());
+    fireEvent.click(button("Delete “Drawing 0”"));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith("id-0"));
+  });
+
   it("explains an empty library in words and offers to start", async () => {
     mount((await seeded(0)).library);
     expect(await findByText(/There are no documents yet/u)).toBeTruthy();

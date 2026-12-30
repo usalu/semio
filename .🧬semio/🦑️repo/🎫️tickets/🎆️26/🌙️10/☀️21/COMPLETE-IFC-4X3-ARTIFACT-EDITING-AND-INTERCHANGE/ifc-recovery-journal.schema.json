@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC recovery sequential authority vectors",
+  "type": "array",
+  "minItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "action",
+      "expected",
+      "result",
+      "head"
+    ],
+    "properties": {
+      "action": {
+        "enum": [
+          "first",
+          "append",
+          "discard"
+        ]
+      },
+      "expected": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "batchId": {
+        "type": "string",
+        "minLength": 1
+      },
+      "commands": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string"
+        }
+      },
+      "result": {
+        "enum": [
+          "commit",
+          "conflict",
+          "duplicate",
+          "retired"
+        ]
+      },
+      "head": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0
+      }
+    }
+  }
+}

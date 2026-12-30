@@ -1,3 +1,4 @@
+import {releasedWorktreeV1} from "../../🗜️compaction/✋️hold/🧪️tests/🧰️released.ts";
 import {afterAll,expect,test} from "bun:test";
 import {lostCopyV1} from "../🗃️lost-layout/🟦️.ts";
 import {createHash} from "node:crypto";
@@ -510,13 +511,13 @@ test("compaction snapshots, drops unreferenced old blobs only when asked to (gro
  const {store,machines}=await fleet(["a"]),[a]=machines as [Machine];
  write(a,"f.txt","first version");await publish(a);write(a,"f.txt","second version, longer");await publish(a);
  const later=()=>Date.now()+60000,blobCount=()=>walk(join(store,"v1","blobs")).length;
- const before=blobCount(),skipped=await compactV1(store,"a",0,undefined,()=>{},later);
+ const before=blobCount(),skipped=await compactV1(store,"a",0,undefined,()=>{},later,{worktree:releasedWorktreeV1()});
  expect(skipped.snapshot).toBeDefined();expect(skipped.blobs).toBe(0);expect(blobCount()).toBe(before);
- const result=await compactV1(store,"a",0,undefined,()=>{},later,{collectBlobs:true});
+ const result=await compactV1(store,"a",0,undefined,()=>{},later,{collectBlobs:true,worktree:releasedWorktreeV1()});
  expect(result.snapshot).toBeDefined();expect(result.blobs).toBeGreaterThanOrEqual(1);expect(blobCount()).toBe(before-result.blobs);
  const b=machine("b",store);await joinV1(b.options);await open(b);
  expect(read(b,"f.txt")).toBe("second version, longer");
- const kept=await compactV1(store,"a",14);
+ const kept=await compactV1(store,"a",14,undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
  expect(kept.blobs).toBe(0);
 });
 
@@ -773,7 +774,7 @@ test("a path the receiver ignores is reported and never materialised",async()=>{
 test("a follower whose segments were compacted away recovers from the newest snapshot of that origin",async()=>{
  const {store,machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
  write(a,"one.txt","1");write(a,"two.txt","2");await publish(a);
- await compactV1(store,"a",14);
+ await compactV1(store,"a",14,undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
  rmSync(join(store,"v1","origins","a","segments","000000000000.jsonl"));
  expect(await follow(b)).toMatchObject({applied:2});
  expect(read(b,"one.txt")).toBe("1");expect(read(b,"two.txt")).toBe("2");
@@ -1068,7 +1069,7 @@ test("the relay copies retirement records of every origin, the newer record wins
  expect((await readRetirementV1(two,"a"))?.retired).toBe(false);
  await pull(two,"g1",one);
  expect(await readRetirementV1(one,"a")).toEqual(retirement("a",false,5000,"b"));
- await compactV1(one,"a",0);
+ await compactV1(one,"a",0,undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
  expect(await readRetirementV1(one,"a")).toEqual(retirement("a",false,5000,"b"));
  expect(existsSync(retiredPathV1(one,"z9"))).toBe(true);
 });

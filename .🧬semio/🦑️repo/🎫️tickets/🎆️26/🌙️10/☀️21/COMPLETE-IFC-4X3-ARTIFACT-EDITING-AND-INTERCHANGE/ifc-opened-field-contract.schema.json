@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["maximumUtf16Units", "cases"],
+  "properties": {
+    "maximumUtf16Units": {"const": 8192},
+    "cases": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["text", "repeat", "accepted"], "properties": {"text": {"type": "string"}, "repeat": {"type": "integer", "minimum": 0, "maximum": 8193}, "accepted": {"type": "boolean"}}}}
+  }
+}

@@ -2,6 +2,7 @@
 import { documentContentExportV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/📤️content-export/🟦️.ts";
 import { naturalFileFormatV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { storageLimitV1 } from "../../../📚️DocumentLibrary/🧱️storage-limit/🟦️.ts";
+import { documentSharingKeyV1 } from "../../../../../../🏪️store/👷️worker/🪪️sharing-key/🟦️.ts";
 import { FolderArchivePersistenceV1, FolderReadBackRouteV1, LatestDocumentReplacementV1, parkDocumentOpeningReplacementV1, runDocumentOpeningAttemptV1, settleDocumentOpeningReplacementV1, type DocumentOpeningReceiptV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { createArtifactCreationCatalogMountV1 } from "../../🌱️artifact-creation/🚪️ready-opening/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
@@ -23,8 +24,8 @@ import type { useScopeState } from "../🔶️scope/🟦️.ts";
 import type { ShellCoreAfterApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
 import { hubActorConnectingTextV1, hubActorOfInstanceV1, hubActorSpawnedEntryV1, rebindSpawnedInstanceV1, reopenUnderHubActorV1, type HubActorReopeningV1 } from "../../🪪️hub-actor/🟦️.ts";
 import { panelJsonFromState, parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
-import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
-import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
+import { archiveByteFileLinesV1 } from "../../📤️document-transfer-tabs/📦️archive-byte-references/🟦️.ts";
+import { documentOpeningV1, openingCoversDocumentV1 } from "../../🛟️browser-recovery/🟦️.ts";
 
 /** 🔹 Builds openDocument of useShellUriAndDocuments. */
 export function useOpenDocument({ exportContent, resolveSyncTargetSession, loadedPlugins, ensureBackboneWorker, identityRef, hubEnv, openDocumentSessionsRef, browserActorUiByRuntimeKeyRef, retireBrowserActorUi, shellActorIdRef, socketActorReadyRef, postBrowserActorViewState, retireDocumentAttachment, spaceDirectoryHistoriesRef, directoryScopedOwnersRef, setSpaceArtifactCreationCatalog, setSpaceArtifactCreationCatalogUi, documentAttachmentLane, bindDocumentBackbone, dispatch, backboneWorkerRef, closeDocumentRef, openDocumentRef, sessionRef, activeToolId, activeUtilityByWindowId, extraWindowInstances, session, sealedInstancesRef, refreshUiRef, showTransientNoticeRef, uiLocaleRef, spawnedWorkspacesRef }: Pick<ReturnType<typeof useScopeState>, "resolveSyncTargetSession" | "loadedPlugins" | "ensureBackboneWorker" | "identityRef" | "hubEnv" | "openDocumentSessionsRef" | "browserActorUiByRuntimeKeyRef" | "retireBrowserActorUi" | "shellActorIdRef" | "socketActorReadyRef" | "postBrowserActorViewState" | "retireDocumentAttachment" | "spaceDirectoryHistoriesRef" | "directoryScopedOwnersRef" | "setSpaceArtifactCreationCatalog" | "setSpaceArtifactCreationCatalogUi" | "documentAttachmentLane" | "bindDocumentBackbone" | "dispatch" | "backboneWorkerRef" | "closeDocumentRef" | "openDocumentRef" | "sessionRef" | "activeToolId" | "activeUtilityByWindowId" | "extraWindowInstances" | "session"> & Pick<ShellCoreAfterApplyHostEffects, "sealedInstancesRef" | "refreshUiRef" | "showTransientNoticeRef" | "uiLocaleRef" | "spawnedWorkspacesRef"> & { readonly exportContent: () => void }) {
@@ -62,7 +63,7 @@ export function useOpenDocument({ exportContent, resolveSyncTargetSession, loade
       const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
       void ready.catch(() => {});
       const persistToFolder = resolvedBindings.some((binding) => binding.kind === "folder" || (binding.kind === "browser" && binding.epoch !== undefined));
-      if (resolvedBindings.some((binding) => binding.kind === "folder" && isBrowserFolderPathV1(binding.path))) documentOpeningV1.loading(ref.documentId);
+      if (openingCoversDocumentV1(resolvedBindings, target?.programHoldsDocument === true)) documentOpeningV1.loading(ref.documentId);
       const filling = new DocumentFillWatchV1();
       const persistence = new FolderArchivePersistenceV1(async () => {
         if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
@@ -80,7 +81,7 @@ export function useOpenDocument({ exportContent, resolveSyncTargetSession, loade
         const tooLarge = archiveBytes === null;
         if (tooLarge !== (entry.tooLarge === true)) {
           entry.tooLarge = tooLarge;
-          if (entry.status !== undefined) dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, tooLarge) });
+          if (entry.status !== undefined) dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, tooLarge, persistence.owing, persistence.stalled) });
           if (tooLarge) {
             const locale = uiLocaleRef.current;
             const canExport = () => {
@@ -94,13 +95,19 @@ export function useOpenDocument({ exportContent, resolveSyncTargetSession, loade
         if (archiveBytes === null) return;
         const percent = filling.due(archiveBytes.length);
         if (percent !== null) tellDocumentFillingV1(percent, () => openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.tooLarge !== true, uiLocaleRef, showTransientNoticeRef);
-        if (!persistToFolder) return;
-        if (!storageLimitV1.storable(plugin, entry.session.instanceId, archiveBytes, entry.documentId)) return;
-        const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes } });
+        if (!persistToFolder) return "nothing";
+        if (!storageLimitV1.storable(plugin, entry.session.instanceId, archiveBytes, documentSharingKeyV1(entry.persistenceBindings ?? [], entry.scope === undefined ? documentRuntimeKeyV1({ kind: "local", documentId: entry.documentId }) : runtimeKey))) return;
+        const references = await archiveByteFileLinesV1(plugin, entry.session.app, entry.session.instanceId, archive, new AbortController().signal);
+        if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+        const wire = encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "localDocumentArchive", archive: archiveBytes, references } });
         worker.postMessage({ wire }, [wire.buffer]);
+        return archiveBytes;
       });
       if (persistToFolder) persistence.suspend();
       const entry: OpenDocumentSession = { openingReference: { ...ref }, persistenceBindings: [...resolvedBindings], session: targetSession, plugin, documentId: ref.documentId, clientInstanceId, ...(scope === undefined ? {} : { scope }), port: null, pending: [], pendingBytes: 0, replacements: new LatestDocumentReplacementV1(), persistence, readBack: new FolderReadBackRouteV1<DocumentArchivePack>(persistence, target?.programHoldsDocument === true), creationMount, ready, resolveReady, rejectReady, cancel: new AbortController() };
+      persistence.onOwing = () => {
+        if (openDocumentSessionsRef.current.get(runtimeKey) === entry && entry.status !== undefined) dispatch({ type: "SET_SYNC_STATUS_FOR_DOCUMENT", documentId: runtimeKey, status: shownSyncStatusV1(entry.status, entry.tooLarge, persistence.owing, persistence.stalled) });
+      };
       const parked = parkDocumentOpeningReplacementV1({ runtimeKey, plugin, instanceId: targetSession.instanceId, background: target?.background === true, predecessorClientInstanceId: target?.predecessorClientInstanceId }, openDocumentSessionsRef.current, entry);
       if (parked === null) return null;
       const predecessorActor = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);

@@ -1,0 +1,5 @@
+[
+  { "name": "release", "mode": "release", "refused": true },
+  { "name": "prototype", "mode": "prototype", "refused": false },
+  { "name": "unset", "mode": null, "refused": false }
+]

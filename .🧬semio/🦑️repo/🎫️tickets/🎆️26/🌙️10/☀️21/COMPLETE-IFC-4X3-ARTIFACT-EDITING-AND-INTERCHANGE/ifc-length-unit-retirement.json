@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "source": {
+    "ordinaryEntities": 4096,
+    "project": "#1",
+    "unit": "#3",
+    "assigned": 2,
+    "visited": 1
+  },
+  "grants": [
+    {
+      "maximum": 0,
+      "control": "continue",
+      "used": 0
+    },
+    {
+      "maximum": 4096,
+      "control": "yield",
+      "used": 0
+    },
+    {
+      "maximum": 1,
+      "control": "continue",
+      "used": 1
+    },
+    {
+      "maximum": 7,
+      "control": "cancel",
+      "used": 7
+    },
+    {
+      "maximum": 1024,
+      "control": "continue",
+      "used": 1024
+    },
+    {
+      "maximum": 4096,
+      "control": "continue",
+      "used": 3067
+    }
+  ],
+  "expected": {
+    "retained": 4099,
+    "closed": true,
+    "postClose": "cancelled"
+  },
+  "typescriptMaximumIteratorStarts": {
+    "map": 1,
+    "set": 2
+  },
+  "benchmark": {
+    "entries": [
+      8192,
+      16384,
+      32768,
+      65536,
+      131072
+    ],
+    "grant": 1024,
+    "samples": 5
+  }
+}

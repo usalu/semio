@@ -1,0 +1,50 @@
+{
+  "app": [
+    [
+      "createIfc4x3WallDiff, insertIfc4x3WallSteps, listIfc4x3PrismStoreysSteps",
+      "createIfc4x3WallDiff, insertIfc4x3WallOpeningSteps, insertIfc4x3WallSteps, listIfc4x3PrismStoreysSteps"
+    ],
+    [
+      "    duplicateWall: \"Duplicate wall\",",
+      "    openingCreate: \"Create opening\", openingX: \"Wall X (m)\", openingY: \"Wall Y (m)\", openingZ: \"Bottom height (m)\",\n    openingLength: \"Opening width (m)\", openingThickness: \"Cut depth (m)\", openingHeight: \"Opening height (m)\",\n    openingInvalid: \"Enter finite coordinates and positive opening dimensions.\",\n    openingOutside: \"Place the opening inside the wall and extend its cut through both wall faces.\",\n    openingUnsupported: \"Opening creation requires a supported rectangular wall with no existing opening.\",\n    openingUnits: \"The dimensions cannot be expressed in the model’s declared length unit.\",\n    openingPreview: \"The wall opening could not be previewed\",\n    duplicateWall: \"Duplicate wall\","
+    ],
+    [
+      "    duplicateWall: \"Wand duplizieren\",",
+      "    openingCreate: \"Öffnung erstellen\", openingX: \"Wand-X (m)\", openingY: \"Wand-Y (m)\", openingZ: \"Unterkante (m)\",\n    openingLength: \"Öffnungsbreite (m)\", openingThickness: \"Schnitttiefe (m)\", openingHeight: \"Öffnungshöhe (m)\",\n    openingInvalid: \"Geben Sie endliche Koordinaten und positive Öffnungsmaße ein.\",\n    openingOutside: \"Platzieren Sie die Öffnung innerhalb der Wand. Der Schnitt muss beide Wandflächen durchdringen.\",\n    openingUnsupported: \"Für eine Öffnung ist eine unterstützte rechteckige Wand ohne bestehende Öffnung erforderlich.\",\n    openingUnits: \"Die Abmessungen lassen sich nicht in der Längeneinheit des Modells darstellen.\",\n    openingPreview: \"Die Wandöffnung konnte nicht dargestellt werden\",\n    duplicateWall: \"Wand duplizieren\","
+    ],
+    [
+      "const duplicateWall = element<HTMLDetailsElement>(\"duplicate-wall\");",
+      "const openingAuthoring = element<HTMLDetailsElement>(\"opening-authoring\");\nconst openingForm = element<HTMLFormElement>(\"opening-form\");\nconst openingFields = element<HTMLFieldSetElement>(\"opening-fields\");\nconst openingX = element<HTMLInputElement>(\"opening-x\");\nconst openingY = element<HTMLInputElement>(\"opening-y\");\nconst openingZ = element<HTMLInputElement>(\"opening-z\");\nconst openingLength = element<HTMLInputElement>(\"opening-length\");\nconst openingThickness = element<HTMLInputElement>(\"opening-thickness\");\nconst openingHeight = element<HTMLInputElement>(\"opening-height\");\nlet openingOwner: string | undefined;\nconst duplicateWall = element<HTMLDetailsElement>(\"duplicate-wall\");"
+    ],
+    [
+      "  duplicateWall.hidden = geometryGroup.hidden || selected?.typeName !== \"IFCWALL\";",
+      "  openingAuthoring.hidden = geometryGroup.hidden || selected?.typeName !== \"IFCWALL\";\n  const nextOpeningOwner = openingAuthoring.hidden ? undefined : entity.value;\n  if (nextOpeningOwner !== openingOwner) {\n    openingOwner = nextOpeningOwner;\n    openingForm.reset();\n    openingAuthoring.open = false;\n  }\n  openingFields.disabled = locked || opening || !openingOwner;\n  duplicateWall.hidden = geometryGroup.hidden || selected?.typeName !== \"IFCWALL\";"
+    ],
+    [
+      "  element(\"duplicate-wall-title\").textContent = text.duplicateWall;",
+      "  element(\"opening-title\").textContent = element(\"opening-apply\").textContent = text.openingCreate;\n  element(\"opening-x-label\").textContent = text.openingX;\n  element(\"opening-y-label\").textContent = text.openingY;\n  element(\"opening-z-label\").textContent = text.openingZ;\n  element(\"opening-length-label\").textContent = text.openingLength;\n  element(\"opening-thickness-label\").textContent = text.openingThickness;\n  element(\"opening-height-label\").textContent = text.openingHeight;\n  element(\"duplicate-wall-title\").textContent = text.duplicateWall;"
+    ],
+    [
+      "  duplicateWallForm.reset();\n  duplicateWall.open = false;",
+      "  openingOwner = undefined;\n  openingForm.reset();\n  openingAuthoring.open = false;\n  duplicateWallForm.reset();\n  duplicateWall.open = false;"
+    ],
+    [
+      "    const preview = needsPreview ? await preparePlacedPreview(source, structure?.hasTextureMaps ?? current.hasTextureMaps, control, current.openingWork) : undefined;",
+      "    const voids = event.diff.entities?.added?.filter(row => row.entity.name === \"IFCRELVOIDSELEMENT\").map(row => row.entity) ?? [];\n    const cutters = new Set(voids.flatMap(relation => relation.args[5]?.kind === \"reference\" ? [relation.args[5].value] : []));\n    const openingWork = voids.length ? Math.max(current.openingWork ?? 0, 8_000_000) : current.openingWork;\n    const preview = needsPreview ? await preparePlacedPreview(source, structure?.hasTextureMaps ?? current.hasTextureMaps, control, openingWork) : undefined;"
+    ],
+    [
+      "    const newElement = event.diff.entities?.added?.find(row => ifcIsSubtype(row.entity.name, \"IFCELEMENT\"))?.entity.id;",
+      "    for (const relation of voids) {\n      const host = relation.args[4];\n      const refused = preview?.view.findings.some(finding =>\n        finding.code.startsWith(\"geometry.opening-\") && finding.entityIds.includes(relation.id));\n      if (host?.kind !== \"reference\" || !products.has(String(host.value)) || refused) {\n        throw new Error(locale ? labels[locale].openingPreview : \"The wall opening could not be previewed\");\n      }\n    }\n    const newElement = event.diff.entities?.added?.find(row => !cutters.has(row.entity.id) && ifcIsSubtype(row.entity.name, \"IFCELEMENT\"))?.entity.id;"
+    ],
+    [
+      "duplicateWallForm.onsubmit = event => {",
+      "openingForm.onsubmit = event => {\n  event.preventDefault();\n  const current = model;\n  const source = current?.source;\n  if (!locale || !current || source?.edition !== \"IFC4X3_ADD2\" || openingFields.disabled || !openingOwner || openingOwner !== entity.value) return;\n  const text = labels[locale];\n  const input = {\n    hostId: BigInt(openingOwner),\n    position: { x: openingX.valueAsNumber, y: openingY.valueAsNumber, z: openingZ.valueAsNumber },\n    length: openingLength.valueAsNumber, thickness: openingThickness.valueAsNumber, height: openingHeight.valueAsNumber,\n  };\n  void operate(\"applying\", async control => {\n    const options = editControl(control);\n    const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;\n    const diff = await runIfcIoSteps(insertIfc4x3WallOpeningSteps(original, {\n      ...input, openingGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId(),\n    }), control, \"wall-opening\").catch(error => {\n      const messages = new Map([\n        [\"opening.input\", text.openingInvalid],\n        [\"opening.outside-host\", text.openingOutside],\n        [\"opening.unsupported-host\", text.openingUnsupported],\n        [\"opening.unit-conversion\", text.openingUnits],\n      ]);\n      const message = error instanceof Error ? messages.get(error.message) : undefined;\n      if (message) throw new Error(message, { cause: error });\n      throw error;\n    });\n    const history = source.history ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    const staged = stageEdit(current, control);\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, history.revision, options, staged.inspect);\n    staged.publish();\n    showEdit(current, history, edit);\n  });\n};\n\nduplicateWallForm.onsubmit = event => {"
+    ]
+  ],
+  "html": [
+    [
+      "              <details id=\"duplicate-wall\" hidden>",
+      "              <details id=\"opening-authoring\" hidden>\n                <summary id=\"opening-title\"></summary>\n                <form id=\"opening-form\">\n                  <fieldset id=\"opening-fields\" aria-labelledby=\"opening-title\" disabled>\n                    <label><span id=\"opening-x-label\"></span> <input id=\"opening-x\" type=\"number\" step=\"any\" value=\"0\" required></label>\n                    <label><span id=\"opening-y-label\"></span> <input id=\"opening-y\" type=\"number\" step=\"any\" value=\"0\" required></label>\n                    <label><span id=\"opening-z-label\"></span> <input id=\"opening-z\" type=\"number\" step=\"any\" value=\"1\" required></label>\n                    <label><span id=\"opening-length-label\"></span> <input id=\"opening-length\" type=\"number\" step=\"any\" value=\"1\" required></label>\n                    <label><span id=\"opening-thickness-label\"></span> <input id=\"opening-thickness\" type=\"number\" step=\"any\" value=\"0.4\" required></label>\n                    <label><span id=\"opening-height-label\"></span> <input id=\"opening-height\" type=\"number\" step=\"any\" value=\"1\" required></label>\n                    <button id=\"opening-apply\" type=\"submit\"></button>\n                  </fieldset>\n                </form>\n              </details>\n              <details id=\"duplicate-wall\" hidden>"
+    ]
+  ]
+}

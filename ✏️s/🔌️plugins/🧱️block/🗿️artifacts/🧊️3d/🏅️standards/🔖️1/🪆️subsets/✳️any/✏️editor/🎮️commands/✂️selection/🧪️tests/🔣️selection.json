@@ -1,0 +1,18 @@
+{
+  "vortices": [
+    { "id": "v0", "vortexKind": "a", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 },
+    { "id": "v1", "vortexKind": "a", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.5 }
+  ],
+  "cases": [
+    { "name": "move one vortex", "operation": "translate", "ids": ["vortex:v0"], "delta": [0.5, 0, -0.25], "expected": [{ "id": "v0", "position": [0.5, 0, -0.25], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "v1", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.5 }] },
+    { "name": "viewport ids name the vortex after the representation", "operation": "translate", "ids": ["r0:v1"], "delta": [0, 1, 0], "expected": [{ "id": "v0", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "v1", "position": [2, 1, 0], "direction": [1, 0, 0], "radius": 0.5 }] },
+    { "name": "delete the selection", "operation": "delete", "ids": ["vortex:v0", "surface:r9"], "expected": [{ "id": "v1", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.5 }] },
+    { "name": "radius of several with a comma", "operation": "patch", "ids": ["vortex:v0", "vortex:v1"], "field": "radius", "value": "0,75", "expected": [{ "id": "v0", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.75 }, { "id": "v1", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.75 }] },
+    { "name": "flip", "operation": "patch", "ids": ["vortex:v1"], "field": "flip", "value": "", "expected": [{ "id": "v0", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "v1", "position": [2, 0, 0], "direction": [-1, 0, 0], "radius": 0.5 }] },
+    { "name": "a typed direction is normalized", "operation": "patch", "ids": ["vortex:v0"], "field": "directionX", "value": "1", "expected": [{ "id": "v0", "position": [0, 0, 0], "direction": [0.7071067811865475, 0, 0.7071067811865475], "radius": 0.5 }, { "id": "v1", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.5 }] },
+    { "name": "a non-number changes nothing", "operation": "patch", "ids": ["vortex:v0"], "field": "x", "value": "left", "expected": [{ "id": "v0", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "v1", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.5 }] },
+    { "name": "a copy sits two radii beside its source", "operation": "duplicate", "ids": ["vortex:v0"], "expected": [{ "id": "v0", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "v1", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.5 }, { "id": "vortex-2", "position": [1, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }] },
+    { "name": "a copy that cannot move at this precision still ends", "operation": "duplicate", "ids": ["vortex:v0"], "vortices": [{ "id": "v0", "vortexKind": "a", "position": [1e17, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }], "expected": [{ "id": "v0", "position": [1e17, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "vortex-1", "position": [1e17, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }] },
+    { "name": "a second copy steps past the first", "operation": "duplicate", "ids": ["vortex:v0"], "vortices": [{ "id": "v0", "vortexKind": "a", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "v1", "vortexKind": "a", "position": [1, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }], "expected": [{ "id": "v0", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "v1", "position": [1, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }, { "id": "vortex-2", "position": [2, 0, 0], "direction": [0, 0, 1], "radius": 0.5 }] }
+  ]
+}

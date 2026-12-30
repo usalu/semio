@@ -1,0 +1,62 @@
+[
+  {
+    "operation": "install",
+    "generation": 1,
+    "current": 1,
+    "issued": [
+      1
+    ]
+  },
+  {
+    "operation": "reject",
+    "generation": 2,
+    "current": 1,
+    "issued": [
+      1
+    ]
+  },
+  {
+    "operation": "cancel",
+    "generation": 2,
+    "current": 1,
+    "issued": [
+      1
+    ]
+  },
+  {
+    "operation": "install",
+    "generation": 2,
+    "current": 2,
+    "issued": [
+      1,
+      2
+    ]
+  },
+  {
+    "operation": "install",
+    "generation": 2,
+    "current": 2,
+    "issued": [
+      1,
+      2
+    ]
+  },
+  {
+    "operation": "withdraw",
+    "generation": 2,
+    "current": null,
+    "issued": [
+      1,
+      2
+    ]
+  },
+  {
+    "operation": "install",
+    "generation": 1,
+    "current": 1,
+    "issued": [
+      1,
+      2
+    ]
+  }
+]

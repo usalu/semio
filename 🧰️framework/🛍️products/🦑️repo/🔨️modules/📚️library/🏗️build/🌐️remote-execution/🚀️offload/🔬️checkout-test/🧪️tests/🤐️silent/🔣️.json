@@ -1,0 +1,56 @@
+{
+ "nowMs": 1800000000000,
+ "machines": [
+  {
+   "origin": "g1-m01",
+   "attest": {
+    "publishGround": "unsealed",
+    "wallMs": 1799999970000
+   },
+   "silent": true
+  },
+  {
+   "origin": "g1-m02",
+   "attest": {
+    "publishGround": "ok",
+    "wallMs": 1799999970000
+   },
+   "silent": false
+  },
+  {
+   "origin": "g1-m03",
+   "attest": {
+    "publishGround": "sync-off",
+    "wallMs": 1799913600000
+   },
+   "silent": true
+  },
+  {
+   "origin": "g1-m04",
+   "attest": {
+    "publishGround": "unsealed",
+    "wallMs": 1799913599999
+   },
+   "silent": false
+  },
+  {
+   "origin": "g1-m05",
+   "attest": {
+    "wallMs": 1800000000000
+   },
+   "silent": false
+  },
+  {
+   "origin": "g1-m06",
+   "attest": {
+    "publishGround": "unsealed"
+   },
+   "silent": false
+  },
+  {
+   "origin": "g1-m07",
+   "attest": [],
+   "silent": false
+  }
+ ]
+}

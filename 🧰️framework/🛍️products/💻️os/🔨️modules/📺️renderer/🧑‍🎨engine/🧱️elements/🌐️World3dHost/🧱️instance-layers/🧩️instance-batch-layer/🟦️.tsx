@@ -200,7 +200,7 @@ function WorldInstanceBatchDraw({ batch, instances, visuals, meshData, palette, 
       );
       const paint = `${kind}:${instance.tint ?? ""}`;
       let tint = tints.get(paint);
-      if (!tint) tints.set(paint, tint = worldInstanceTintV1(kind, palette, heatmap, instance.tint));
+      if (!tint) tints.set(paint, tint = worldInstanceTintV1(kind, palette, heatmap, instance.tint, Boolean(visuals.appearance)));
       (attribute.array as Float32Array).set(tint, slot * 4);
       if (kind === "selected") {
         selectedSlotsRef.current.add(slot);

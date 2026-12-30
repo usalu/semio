@@ -354,7 +354,7 @@ where
             let before = (cx.retained_progress(), cx.original_work_units_spent());
             let turn = self.turn(cx);
             let grant = cx.retained_grant();
-            if !matches!(turn, Turn::Yield) || self.original_failure.is_some() || cx.is_cancelled() || cx.should_yield() || grant.maximum_items < 2 || grant.maximum_depth == 0 || (cx.retained_progress(), cx.original_work_units_spent()) == before || !started.zip(clock()).is_some_and(|(from, now)| now.saturating_sub(from) < ARTIFACT_STORE_REPLAY_STEP_SLICE_US) {
+            if !matches!(turn, Turn::Yield) || self.original_failure.is_some() || cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() < semio_framework_job::CALLBACK_TURN_FUEL_FLOOR || grant.maximum_items < 2 || grant.maximum_depth == 0 || (cx.retained_progress(), cx.original_work_units_spent()) == before || !started.zip(clock()).is_some_and(|(from, now)| now.saturating_sub(from) < ARTIFACT_STORE_REPLAY_STEP_SLICE_US) {
                 return turn;
             }
         }

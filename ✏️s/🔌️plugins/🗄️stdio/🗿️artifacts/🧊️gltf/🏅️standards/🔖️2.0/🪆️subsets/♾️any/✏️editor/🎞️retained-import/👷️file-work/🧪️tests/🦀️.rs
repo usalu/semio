@@ -12,7 +12,7 @@ fn stage_package(work:&mut FileWork,owner:&ArtifactInstanceOperationOwnerHandle,
 
 #[test]
 fn staged_direct_files_reach_typed_document_and_close_before_source(){
- use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,EmptyArtifactInstanceOperationOwner};use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfDocument;
+ use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfDocument;
  let fixture:serde_json::Value=serde_json::from_str(include_str!("assembly.json")).unwrap();let oracle:GltfDocument=semio_framework_pack_json::from_json_str("{\"asset\":{\"version\":\"2.0\"}}",semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
  for case in fixture["cases"].as_array().unwrap(){let owner=ArtifactInstanceOperationOwnerHandle::new(Box::new(EmptyArtifactInstanceOperationOwner));let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut command=GltfAnyEditCommand::Run{tool:"gltfImportFiles".into(),args:DslValue::object([("name".into(),DslValue::String(case["name"].as_str().unwrap().into())),("payload".into(),DslValue::String(case["payload"].as_str().unwrap().into()))])};let mut work=FileWork::default();stage_package(&mut work,&owner,&mut command,&mut caller);
   let original=work.transaction.files_mut().unwrap().as_ref().unwrap()[0].1.as_ptr();let capacity=work.transaction.files_mut().unwrap().as_ref().unwrap()[0].1.capacity();for _ in 0..100000{if !work.receiver.wire_released(){assert!(!work.direct.ready())}if work.direct.ready(){break}caller.work_turn(grant,4096,|cx|{work.prepare_package(cx)?;Ok(())}).unwrap()}assert!(work.receiver.wire_released());assert_eq!(work.document(),Some(&oracle));caller.work_turn(grant,4096,|cx|{let file=work.direct_file_mut(cx).unwrap().as_ref().unwrap();assert_eq!(file.1.as_ptr(),original);assert_eq!(file.1.capacity(),capacity);Ok(())}).unwrap();assert_eq!(work.wire_kind().unwrap(),if case["kind"]=="glb"{super::super::wire_source::WireKind::Glb}else{super::super::wire_source::WireKind::Json});if let Some(range)=work.bin_range(){assert_eq!((range.start,range.end),(case["bin"][0].as_u64().unwrap() as usize,case["bin"][1].as_u64().unwrap() as usize))}else{assert!(case["bin"].is_null())}
@@ -21,14 +21,14 @@ fn staged_direct_files_reach_typed_document_and_close_before_source(){
 
 #[test]
 fn cancellation_prefixes_retire_decoder_before_original_package(){
- use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,EmptyArtifactInstanceOperationOwner};
+ use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};
  let fixture:serde_json::Value=serde_json::from_str(include_str!("assembly.json")).unwrap();for cut in fixture["cancelAfterTurns"].as_array().unwrap(){let owner=ArtifactInstanceOperationOwnerHandle::new(Box::new(EmptyArtifactInstanceOperationOwner));let mut caller=OriginalWorkFixture::new();let grant=OriginalWorkFixture::stock();let mut command=GltfAnyEditCommand::Run{tool:"gltfImportFiles".into(),args:DslValue::object([("name".into(),DslValue::String("scene.gltf".into())),("payload".into(),DslValue::String(fixture["cases"][0]["payload"].as_str().unwrap().into()))])};let mut work=FileWork::default();stage_package(&mut work,&owner,&mut command,&mut caller);for _ in 0..cut.as_u64().unwrap(){caller.work_turn(grant,4096,|cx|{work.prepare_package(cx)?;Ok(())}).unwrap()}caller.cancel().cancel_now();
   for _ in 0..100000{if work.terminal_is_empty(){break}caller.turn(grant,|cx|{work.close_step(cx)?;Ok(())}).unwrap()}assert!(work.terminal_is_empty());caller.retire_owned(command,grant);let mut alias=ArtifactInstanceOperationOwnerAliasRetirement::new(owner);for _ in 0..100000{if alias.terminal_is_empty(){break}caller.turn(grant,|cx|{alias.step(cx,grant).map_err(OriginalTurnFailure::from)?;Ok(())}).unwrap()}assert!(alias.terminal_is_empty());caller.finish();}
 }
 
 #[test]
 fn direct_glb_reuses_original_storage_only_when_package_resolution_is_unneeded() {
-    use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement, EmptyArtifactInstanceOperationOwner};
+    use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};
 
     let fixture: serde_json::Value = serde_json::from_str(include_str!("direct-bin.json")).unwrap();
     for case in fixture.as_array().unwrap() {
@@ -136,7 +136,7 @@ fn direct_glb_reuses_original_storage_only_when_package_resolution_is_unneeded()
 
 #[test]
 fn direct_json_resolves_two_inline_buffers_and_keeps_original_uris() {
-    use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement, EmptyArtifactInstanceOperationOwner};
+    use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};
 
     let law: serde_json::Value = serde_json::from_str(include_str!("inline-buffers.json")).unwrap();
     let owner = ArtifactInstanceOperationOwnerHandle::new(Box::new(EmptyArtifactInstanceOperationOwner));
@@ -198,7 +198,7 @@ fn direct_json_resolves_two_inline_buffers_and_keeps_original_uris() {
 
 #[test]
 fn archive_work_reports_real_progress_and_closes_before_its_original_source() {
-    use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement, EmptyArtifactInstanceOperationOwner};
+    use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};
     let law: serde_json::Value = serde_json::from_str(include_str!("archive-work.json")).unwrap();
     let epoch = law["epoch"].as_u64().unwrap();
     for case in law["cases"].as_array().unwrap() {

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "initial cleanup succeeds",
+    "failsFirst": false,
+    "detachAfterFirst": true,
+    "retryCalls": 1
+  },
+  {
+    "name": "failed actor cleanup retains ownership for retry",
+    "failsFirst": true,
+    "detachAfterFirst": false,
+    "retryCalls": 2
+  }
+]

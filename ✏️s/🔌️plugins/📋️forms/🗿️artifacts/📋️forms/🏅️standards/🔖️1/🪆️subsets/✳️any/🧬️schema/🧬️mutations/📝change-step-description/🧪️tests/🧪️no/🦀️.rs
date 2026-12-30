@@ -59,24 +59,15 @@ async fn applies_to_committed_after() {
     assert!(forms_steps(&snapshot).first().expect("the seeded scene holds the addressed step").description.is_none(), "the step still has no description at all");
 }
 
-/// ↩️ `change-step-description`'s inverse is BASE-derived: it re-reads the step's description out of
-/// the working scene, so undoing this refused clear is itself another clear — and another no-op.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_restores_before() {
     let base = before();
     let mutation = mutation();
-    let inverse = inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
-    assert_eq!(inverse.len(), 1, "change-step-description undoes with exactly one step whenever the id resolves, got {inverse:?}");
-    let FormMutation::ChangeStepDescription(undo) = &inverse[0] else {
-        panic!("change-step-description's inverse must be another change-step-description, got {:?}", inverse[0]);
-    };
-    assert_eq!(undo.id, "step-basics", "the inverse addresses the very step the payload named");
-    assert!(undo.new_description.is_none(), "the inverse restores the BASE-state description, which this step never had");
-    let mut snapshot = apply_form_edit_mutation(&base, &mutation).expect("forward applies");
-    for step in &inverse {
-        snapshot = apply_form_edit_mutation(&snapshot, step).expect("inverse step applies");
-    }
-    assert_eq!(snapshot, base, "change-step-description/no-ops-when-clearing-an-already-absent-description: inverse did not restore the before-snapshot");
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "change-step-description/no-ops-when-clearing-an-already-absent-description: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "change-step-description/no-ops-when-clearing-an-already-absent-description: a mutation that changes nothing has no inverse, got {inverse:?}");
 }
 
 /// 🔣️ Both committed snapshots and the committed mutation are already canonical. `new_description`

@@ -1,0 +1,14 @@
+[
+  [
+    "    openingUnsupported: \"Opening creation requires a supported rectangular wall with no existing opening.\",",
+    "    openingUnsupported: \"Opening creation requires a supported rectangular wall and verifiable existing cuts.\",\n    openingOverlap: \"Openings cannot overlap or share an edge.\",\n    openingLimit: \"The editor supports up to 255 openings per wall.\","
+  ],
+  [
+    "    openingUnsupported: \"Für eine Öffnung ist eine unterstützte rechteckige Wand ohne bestehende Öffnung erforderlich.\",",
+    "    openingUnsupported: \"Für eine Öffnung sind eine unterstützte rechteckige Wand und überprüfbare bestehende Schnitte erforderlich.\",\n    openingOverlap: \"Öffnungen dürfen sich weder überlappen noch berühren.\",\n    openingLimit: \"Der Editor unterstützt bis zu 255 Öffnungen pro Wand.\","
+  ],
+  [
+    "        [\"opening.outside-host\", text.openingOutside],",
+    "        [\"opening.outside-host\", text.openingOutside],\n        [\"opening.overlap\", text.openingOverlap],\n        [\"opening.limit\", text.openingLimit],"
+  ]
+]

@@ -1,0 +1,300 @@
+{
+ "version": 1,
+ "account": "/accounts/worker",
+ "cases": [
+  {
+   "command": "launchctl",
+   "args": [
+    "bootstrap",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "bootstrap",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "bootout",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "bootout",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "load",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "load",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "unload",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "unload",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "kickstart",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "kickstart",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "enable",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "enable",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "disable",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "disable",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "/bin/launchctl",
+   "args": [
+    "bootstrap",
+    "gui/501",
+    "x.plist"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "/bin/launchctl",
+   "args": [
+    "bootstrap",
+    "gui/501",
+    "x.plist"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "systemctl",
+   "args": [
+    "--user",
+    "enable",
+    "--now",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "systemctl",
+   "args": [
+    "--user",
+    "enable",
+    "--now",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "/usr/bin/systemctl",
+   "args": [
+    "--user",
+    "restart",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "/usr/bin/systemctl",
+   "args": [
+    "--user",
+    "restart",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "loginctl",
+   "args": [
+    "enable-linger",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "loginctl",
+   "args": [
+    "enable-linger",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "schtasks",
+   "args": [
+    "/Create",
+    "/F",
+    "/TN",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "schtasks",
+   "args": [
+    "/Create",
+    "/F",
+    "/TN",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "C:\\Windows\\System32\\schtasks.exe",
+   "args": [
+    "/Run",
+    "/TN",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": true
+  },
+  {
+   "command": "C:\\Windows\\System32\\schtasks.exe",
+   "args": [
+    "/Run",
+    "/TN",
+    "x"
+   ],
+   "home": "/accounts/worker",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "print",
+    "gui/501/x"
+   ],
+   "home": "/scratch/home",
+   "refused": false
+  },
+  {
+   "command": "launchctl",
+   "args": [
+    "managername"
+   ],
+   "home": "/scratch/home",
+   "refused": false
+  },
+  {
+   "command": "systemctl",
+   "args": [
+    "--user",
+    "is-active",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": false
+  },
+  {
+   "command": "schtasks",
+   "args": [
+    "/Query",
+    "/TN",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": false
+  },
+  {
+   "command": "plutil",
+   "args": [
+    "-lint",
+    "x"
+   ],
+   "home": "/scratch/home",
+   "refused": false
+  }
+ ]
+}

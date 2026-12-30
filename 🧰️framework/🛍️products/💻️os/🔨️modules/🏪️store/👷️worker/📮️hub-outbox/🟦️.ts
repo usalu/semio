@@ -20,7 +20,8 @@ const durableWriters = new WeakMap<ArtifactState, DurableWriter>();
 /** 🔂️ Envelopes restored from disk: the hub may already hold any of them. */
 const restoredEnvelopes = new WeakSet<MutationEnvelope>();
 
-const operationId = (state: ArtifactState, envelope: MutationEnvelope): string => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id;
+/** 🪪️ The identity of a queued edit as its author wrote it. */
+export const operationId = (state: ArtifactState, envelope: MutationEnvelope): string => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id;
 
 export function bindDurableOutbox(state: ArtifactState, writer: DurableWriter): void {
   durableWriters.set(state, writer);

@@ -8,6 +8,7 @@
     "view": { "enum": ["", "summary", "table", "single"] },
     "search": { "type": "string" },
     "sort": { "type": "string" },
+    "sortPage": { "type": "integer", "minimum": 0 },
     "oldestFirst": { "type": "boolean" },
     "index": { "type": "integer", "minimum": 0 },
     "column": { "type": "integer", "minimum": 0 },
@@ -15,5 +16,5 @@
     "report": { "type": "string" },
     "matched": { "type": "string", "pattern": "^([0-9a-f]{8})*$" }
   },
-  "required": ["view", "search", "sort", "oldestFirst", "index", "column", "stamp", "report", "matched"]
+  "required": ["view", "search", "sort", "sortPage", "oldestFirst", "index", "column", "stamp", "report", "matched"]
 }

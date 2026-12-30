@@ -1,0 +1,66 @@
+{
+  "productA": "16",
+  "productB": "17",
+  "revision": "rev-1",
+  "rows": [
+    {
+      "set": "20",
+      "property": "21",
+      "setName": "Identity",
+      "name": "Code",
+      "value": {
+        "kind": "label",
+        "value": "Old"
+      },
+      "editable": true,
+      "ownership": {
+        "kind": "occurrence",
+        "relation": "101"
+      }
+    },
+    {
+      "set": "22",
+      "property": "23",
+      "setName": "Shared",
+      "name": "Reference",
+      "value": {
+        "kind": "label",
+        "value": "Read only"
+      },
+      "editable": false,
+      "ownership": {
+        "kind": "occurrence",
+        "relation": "102"
+      }
+    },
+    {
+      "set": "24",
+      "property": "25",
+      "setName": "Other",
+      "name": "Missing",
+      "value": {
+        "kind": "unset"
+      },
+      "editable": false,
+      "ownership": {
+        "kind": "occurrence",
+        "relation": "103"
+      }
+    },
+    {
+      "set": "26",
+      "property": "27",
+      "setName": "Other",
+      "name": "Unknown",
+      "value": {
+        "kind": "unsupported"
+      },
+      "editable": false,
+      "ownership": {
+        "kind": "occurrence",
+        "relation": "104"
+      }
+    }
+  ],
+  "newValue": "New"
+}

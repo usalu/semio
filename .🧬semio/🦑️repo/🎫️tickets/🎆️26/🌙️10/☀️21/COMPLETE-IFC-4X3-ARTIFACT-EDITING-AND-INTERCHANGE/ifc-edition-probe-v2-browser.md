@@ -1,0 +1,17 @@
+# Localized IFC import and viewport keyboard release
+
+The exact R138 candidate is reproducible with eight files, 6,338,923 bytes and manifest `b65ade48180d58baea10d6d062bde5e720635e6294231a679b82374e427a65ac`. Two independent builds matched and were authenticated to a separate copy before the loopback browser opened it (`20261228T161538435Z-71229-u8smzq`, `20261228T161538435Z-71228-2yzkhk`, `20261228T161601578Z-71819-rpds0q`, `20261228T161605265Z-71900-shaewy`).
+
+In the real editor, native IFC4.3, IFC4, and IFC2X3 with a legal 900,000-character header comment and multibyte comment text all opened with zero diagnostics. The work limit and malformed comment each showed dedicated messages in both English and German. The current model remained open after each refusal and after a genuine Cancel on an attempted replacement. Six downloaded files matched every expected original STEP byte, including the retained model exports. WebIFC 0.0.81 independently verified each edition and 16, 52 and 17 entity records respectively (`20261228T161728657Z-73998-zhzbva`).
+
+In the same browser, the top camera view stayed fixed on Alt+ArrowUp, then plain ArrowUp moved to the orbit view. Its IFC export was byte-identical to the input. This corroborates the exact [keyboard source tests](./ifc-viewport-keyboard-shortcuts-audit.md). Native platform shortcut delivery across browser implementations was outside this browser check.
+
+The [v1 browser baseline](./ifc-edition-probe-v1-browser.md) records the first import and independent comparison against the uncommented base models. The v2 worker and application tests cover all four typed reasons, both localized progress phases and cancellation before the full source read (`20261228T161408718Z-69084-g2qt33`, `20261228T161441316Z-69887-kpnb2u`). Strict shadow TypeScript passed (`20261228T161510315Z-70619-5dyhbl`).
+
+The original viewport postimage and three planned source preimages passed the exact preflight (`20261228T161809322Z-75009-qgmsvy`, `20261228T161809324Z-75010-2uou1y`). The three import source paths were claimed, applied and released (`20261228T161815529Z-75102-4mtqlw`, `20261228T161826022Z-75371-8kmpri`, `20261228T161921846Z-76542-ko1gnp`). Ordinary source passed strict TypeScript and 15 targeted parser, worker and property-edit tests with 265 assertions (`20261228T161845429Z-75820-p3r7jo`, `20261228T161845416Z-75821-kgrtyv`), and reproduced all eight exact files (`20261228T161845424Z-75822-lbeg6t`, `20261228T161903146Z-76158-ce2xky`).
+
+Exact R137 rollback bytes were verified first (`20261228T161908753Z-76243-3msotw`). R138 was then installed in the local Pages checkout and independently verified on disk (`20261228T161914339Z-76365-hn4be0`, `20261228T161921766Z-76543-2jkxmq`). The user retains commit and push.
+
+## Installed long-header draft and narrow error validation
+
+The installed checkout authenticated before browser serving (`20261228T162007258Z-77720-a77vxd`). In German, the IFC2X3 wall #17 Name was changed to “Gespeicherte Prüfwände,” saved locally, then restored from its exact revision after reload. An unsupported edition and invalid UTF-8 both displayed dedicated German reasons and preserved the edited IFC2X3 document. One Undo restored its original Name and source. All four actual downloads matched expected STEP bytes, including both Unicode escapes, and WebIFC 0.0.81 verified all 17 decoded records (`20261228T162124136Z-79342-1smomg`).

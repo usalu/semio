@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Workers that fail every job",
+  "description": "EN: A worker that failed `inRow` jobs one after the other without running them (it lost the cache, its work folder, its tools) fails fast and would therefore get every next job. It is not offered jobs for a pause that starts at `baseSeconds` and doubles with every further ROUND of failures up to `maximumSeconds`; failures of jobs that were placed before the pause belong to the same round. While at least half of the machines fail like this, the fault is a shared one (the cache restarts): no pause then grows beyond the first step, so all are asked again soon after it is over. One completed job ends it, also a job pinned to the machine, which the pause does not hold back. DE: Ein Worker, der `inRow` Aufträge nacheinander nicht ausführen konnte (ihm fehlt der Cache, sein Arbeitsordner, sein Werkzeug), scheitert schnell und bekäme deshalb jeden nächsten Auftrag. Ihm werden für eine Pause keine Aufträge angeboten; sie beginnt bei `baseSeconds` und verdoppelt sich mit jeder weiteren RUNDE von Fehlschlägen bis `maximumSeconds`; Fehlschläge von Aufträgen, die vor der Pause vergeben wurden, gehören zur selben Runde. Scheitert mindestens die Hälfte der Maschinen so, liegt der Fehler an gemeinsamer Stelle (der Cache startet neu): dann wächst keine Pause über die erste Stufe hinaus, und alle werden bald danach wieder gefragt. Ein erledigter Auftrag beendet sie, auch ein an die Maschine gebundener, den die Pause nicht zurückhält.",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "version": 1,
+        "inRow": 5,
+        "baseSeconds": 15,
+        "maximumSeconds": 300,
+        "codes": [
+          10,
+          14
+        ]
+      }
+    }
+  }
+}

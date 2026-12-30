@@ -38,7 +38,7 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
       expect(node.getAttribute("tabindex")).toBe("-1");
     });
     it("renders each input kind with its matching control", async () => {
-      const types: Record<string, string> = { text: "text", number: "number", date: "date", color: "text", file: "file", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
+      const types: Record<string, string> = { text: "text", number: "text", date: "date", color: "text", file: "file", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
       for (const kind of fixture.kinds) {
         const { view } = await mount(input(kind));
         if (kind === "color") expect(view.container.querySelector('[data-slot="colour-picker"][aria-haspopup="dialog"]')).not.toBeNull();
@@ -101,14 +101,14 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
     it("keeps exact authored number text while preserving the number input", async () => {
       const { fireEvent, waitFor } = await import("@semio-tech/ui-react/test");
       const { view, received } = await mount(input("number", { commit: "numberText" }, "change"));
-      const field = view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      const field = view.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
       fireEvent.input(field, { target: { value: "9007199254740993" } });
       expect(field.value).toBe("9007199254740993");
       fireEvent.blur(field);
       await waitFor(() => expect(received().at(-1)).toMatchObject({ value: "9007199254740993" }));
       view.unmount();
       const normal = await mount(input("number", {}, "change"));
-      const standard = normal.view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      const standard = normal.view.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
       fireEvent.input(standard, { target: { value: "42" } });
       fireEvent.blur(standard);
       await waitFor(() => expect(normal.received().at(-1)).toMatchObject({ value: 42 }));
@@ -117,28 +117,48 @@ export async function registerInputKindTests(vitest: NonNullable<ImportMeta["vit
 
     it("restores exact number text when a control mounts again", async () => {
       const restored = await mount(input("number", { commit: "numberText", value: "9007199254740993" }, "change"));
-      const field = restored.view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      const field = restored.view.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
       expect(field.value).toBe("9007199254740993");
       restored.view.unmount();
       const reopened = await mount(input("number", { commit: "numberText", value: "9007199254740993" }, "change"));
-      expect(reopened.view.container.querySelector<HTMLInputElement>('input[type="number"]')!.value).toBe("9007199254740993");
+      expect(reopened.view.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe("9007199254740993");
       reopened.view.unmount();
     });
 
     it("sends an empty numeric text when a filled field is cleared", async () => {
       const { fireEvent, waitFor } = await import("@semio-tech/ui-react/test");
       const { view, received } = await mount(input("number", { commit: "numberText", value: "42" }, "change"));
-      const field = view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      const field = view.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
       fireEvent.input(field, { target: { value: "" } });
       fireEvent.blur(field);
       await waitFor(() => expect(received().at(-1)).toMatchObject({ value: "" }));
       view.unmount();
       const normal = await mount(input("number", { value: "42" }, "change"));
-      const standard = normal.view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      const standard = normal.view.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
       fireEvent.input(standard, { target: { value: "" } });
       fireEvent.blur(standard);
       expect(normal.received()).toEqual([]);
       normal.view.unmount();
+    });
+
+    it("writes a number with the decimal mark of the app language and reads either mark", async () => {
+      const { fireEvent, waitFor } = await import("@semio-tech/ui-react/test");
+      const { setUiLocale } = await import("@semio-tech/ui-react");
+      try {
+        for (const [language, shown] of [["en", "0.373"], ["de", "0,373"]] as const) {
+          await setUiLocale(language);
+          const { view, received } = await mount(input("number", { value: "0.373" }));
+          const field = view.getByRole("spinbutton") as HTMLInputElement;
+          expect([language, field.value]).toEqual([language, new Intl.NumberFormat(language, { maximumFractionDigits: 3 }).format(0.373)]);
+          expect(field.value).toBe(shown);
+          fireEvent.change(field, { target: { value: "0,5" } });
+          fireEvent.keyDown(field, { key: "Enter" });
+          await waitFor(() => expect(received().at(-1)).toBe(0.5));
+          view.unmount();
+        }
+      } finally {
+        await setUiLocale("en");
+      }
     });
 
     it("keeps a bounded field within its length of Unicode scalar values", async () => {

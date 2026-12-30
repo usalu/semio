@@ -53,6 +53,7 @@
         "path-mapped.environment",
         "inputs-too-large",
         "unreadable-input",
+        "start-code",
         "no-idle-machine",
         "no-compatible-worker",
         "queue-timeout",

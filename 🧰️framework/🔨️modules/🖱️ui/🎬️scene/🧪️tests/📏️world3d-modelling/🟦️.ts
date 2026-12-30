@@ -123,7 +123,7 @@ test("text resolves for the active locale and never invents a language", () => {
   expect(resolveWorld3dText(text, "de")).toBe("Breite");
   expect(resolveWorld3dText(text, "de-CH")).toBe("Breite");
   expect(resolveWorld3dText(text, "en-GB")).toBe("Width");
-  expect(resolveWorld3dText(text, "fr")).toBe("Width");
+  expect(resolveWorld3dText(text, "fr")).toBe("Width | Breite");
 });
 
 test("the three modelling lanes ride the world scene as typed json carriers", () => {

@@ -176,6 +176,10 @@ describe("🎯️ hover and selection", () => {
     if (share > 0) expect(tint.slice(0, 3)).toEqual(new three.Color(PALETTE[from as keyof typeof PALETTE].meshColor).toArray());
   });
 
+  it.each(fixture.tints.filter((row) => row.share > 0))("leaves an authored material judgeable: $kind tints less than a third as strongly", ({ kind, heatmap, share }) => {
+    expect(worldSurfaceTintV1(kind as never, PALETTE, heatmap, true)[3]).toBeCloseTo(share * 0.3, 6);
+  });
+
   it("mixes the tint into three's standard shader over the vertex colour", () => {
     for (const source of ["uniform", "instance"] as const) {
       const material = new three.MeshStandardMaterial({ vertexColors: true });

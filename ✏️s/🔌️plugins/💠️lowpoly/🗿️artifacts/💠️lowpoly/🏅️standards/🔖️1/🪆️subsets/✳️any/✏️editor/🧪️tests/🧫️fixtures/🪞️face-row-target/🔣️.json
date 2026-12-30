@@ -1,0 +1,111 @@
+{
+  "active": "obj-1",
+  "authored": {
+    "objectId": "obj-2",
+    "meshRevision": "current-2",
+    "faceIds": [
+      0
+    ]
+  },
+  "rows": [
+    {
+      "objectId": "obj-1",
+      "revision": "current-1",
+      "locked": false
+    },
+    {
+      "objectId": "obj-2",
+      "revision": "current-2",
+      "locked": false
+    },
+    {
+      "objectId": "obj-3",
+      "revision": "current-3",
+      "locked": true
+    }
+  ],
+  "exactCases": [
+    {
+      "args": {
+        "objectId": "obj-2",
+        "meshRevision": "current-2",
+        "faceIds": [
+          0
+        ]
+      },
+      "result": "obj-2"
+    },
+    {
+      "args": {
+        "objectId": "obj-2",
+        "meshRevision": "replaced-2",
+        "faceIds": [
+          0
+        ]
+      },
+      "result": null
+    },
+    {
+      "args": {
+        "objectId": "obj-9",
+        "meshRevision": "current-9",
+        "faceIds": [
+          0
+        ]
+      },
+      "result": null
+    },
+    {
+      "args": {
+        "objectId": "obj-3",
+        "meshRevision": "current-3",
+        "faceIds": [
+          0
+        ]
+      },
+      "result": null
+    },
+    {
+      "args": {
+        "objectId": "obj-2",
+        "meshRevision": "current-2",
+        "faceIds": []
+      },
+      "result": null
+    }
+  ],
+  "panes": [
+    {
+      "elements": 642,
+      "offset": 100,
+      "rows": 10,
+      "expected": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109
+      ]
+    },
+    {
+      "elements": 100002,
+      "offset": 100000,
+      "rows": 32,
+      "expected": [
+        100000,
+        100001
+      ]
+    },
+    {
+      "elements": 0,
+      "offset": 0,
+      "rows": 16,
+      "expected": []
+    }
+  ]
+}

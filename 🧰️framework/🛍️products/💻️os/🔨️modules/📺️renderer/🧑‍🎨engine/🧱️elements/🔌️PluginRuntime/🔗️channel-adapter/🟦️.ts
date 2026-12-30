@@ -210,7 +210,10 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     exportAppMedia: async (instanceId, port) => {
       const frames = await requireChannel(instanceId).mediaOut(port);
       const errorFrame = frames.find((frame): frame is Extract<AppFrameValue, { readonly Error: unknown }> => "Error" in frame);
-      if (errorFrame) throw new Error(`exportAppMedia failed: ${faultDisplayMessage(errorFrame.Error.fault, decodePackValue)}`);
+      if (errorFrame) {
+        const fault = decodeFaultFromWire(errorFrame.Error.fault, decodePackValue);
+        throw fault ? new SemioFaultError(fault) : new Error(`exportAppMedia failed: ${faultDisplayMessage(errorFrame.Error.fault, decodePackValue)}`);
+      }
       const mediaFrame = frames.find((frame): frame is Extract<AppFrameValue, { readonly Media: unknown }> => "Media" in frame);
       return mediaFrame ? { port: mediaFrame.Media.port, descriptor: new Uint8Array(mediaFrame.Media.descriptor), data: new Uint8Array(mediaFrame.Media.data) } : null;
     },
@@ -232,6 +235,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     readAppDocumentArchive: (instanceId, signal, progress) => requireChannel(instanceId).readDocumentArchive(signal, progress),
     readAppDocumentIdentity: (instanceId) => requireChannel(instanceId).readDocumentIdentity(),
     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(archive, signal, progress),
+    inspectAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).inspectDocumentArchive(archive, signal, progress),
     copyAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).copyDocumentArchive(archive, signal, progress),
     mergeAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).mergeDocumentArchive(archive, signal, progress),
     readWindowConfigPacks: (instanceId) => requireChannel(instanceId).readWindowConfigs(),

@@ -1,5 +1,7 @@
 /** 🔍️ Zoom to everything and to the selection in a 3D world: the bounds come from the meshes the host holds, the camera flies there briefly, at once under reduced motion. */
-import { worldInstancePoint, type WorldInstanceRecord, type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
+import { uiDataLabel, type ContextMenuItem } from "@semio-tech/ui-react";
+import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+import { worldInstancePoint, type WorldInstanceRecord, type WorldMeshRecord, type WorldVortexRecord } from "../🔭️scene-schema/🟦️.ts";
 
 export type WorldBoundsV1 = readonly [readonly [number, number, number], readonly [number, number, number]];
 
@@ -44,6 +46,41 @@ export function worldFitBoundsV1(instances: readonly WorldInstanceRecord[], mesh
     }
   }
   return minimum[0] <= maximum[0] ? [minimum, maximum] : null;
+}
+
+/** 🌪️ `bounds` grown by the markers `ids` names (by interaction id or full id), each as wide as its radius. */
+export function worldMarkerFitBoundsV1(markers: readonly Pick<WorldVortexRecord, "fullId" | "interactionId" | "position" | "radius">[], ids: ReadonlySet<string>, bounds: WorldBoundsV1 | null): WorldBoundsV1 | null {
+  let grown = bounds;
+  for (const marker of markers) {
+    if (!ids.has(marker.fullId) && !(marker.interactionId !== undefined && ids.has(marker.interactionId))) continue;
+    const reach = marker.radius ?? 0;
+    const [low, high] = grown ?? [marker.position, marker.position];
+    grown = [
+      [0, 1, 2].map((axis) => Math.min(low[axis]!, marker.position[axis]! - reach)) as [number, number, number],
+      [0, 1, 2].map((axis) => Math.max(high[axis]!, marker.position[axis]! + reach)) as [number, number, number],
+    ];
+  }
+  return grown;
+}
+
+const VIEW_ROWS = {
+  en: { fit: "Fit view", selection: "Focus selection" },
+  de: { fit: "Ansicht einpassen", selection: "Auswahl fokussieren" },
+} as const;
+
+/** 🎯️ Whether the app's own rows already offer focusing the selection, at any depth. */
+export function worldMenuOffersFocusV1(specs: readonly { readonly action?: string | null; readonly children?: readonly unknown[] | null }[]): boolean {
+  return specs.some((spec) => spec.action === "focusSelection" || worldMenuOffersFocusV1((spec.children ?? []) as Parameters<typeof worldMenuOffersFocusV1>[0]));
+}
+
+/** 🔍️ The view rows the world adds to its context menu, labelled in the reader's language, with their keys: an app that offers focusing itself keeps its own row. */
+export function worldViewMenuRowsV1(locale: string, fit: (scope: "all" | "selection") => void, hasSelection: boolean, appFocuses = false): ContextMenuItem[] {
+  const text = localizedTextsV1<keyof typeof VIEW_ROWS.en>(VIEW_ROWS, locale);
+  return [
+    { id: "world.view.separator", separator: true },
+    { id: "world.view.fit", label: uiDataLabel(text.fit), shortcut: "Shift+1", onSelect: () => fit("all") },
+    ...(appFocuses ? [] : [{ id: "world.view.focus-selection", label: uiDataLabel(text.selection), shortcut: "Shift+2", disabled: !hasSelection, onSelect: () => fit("selection") }]),
+  ];
 }
 
 /** 🛫️ The eased share of a flight that has run `elapsed` ms; `1` at once under reduced motion. */

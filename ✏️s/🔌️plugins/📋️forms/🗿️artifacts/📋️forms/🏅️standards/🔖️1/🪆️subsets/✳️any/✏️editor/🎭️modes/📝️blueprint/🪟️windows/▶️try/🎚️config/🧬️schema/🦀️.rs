@@ -25,4 +25,8 @@ pub struct FormsTryWindowConfig {
     pub seen_json: String,
     #[state(config)]
     pub answers_json: String,
+    #[state(config)]
+    pub shuffle_seed: u32,
+    #[state(config)]
+    pub delivered: bool,
 }

@@ -1,0 +1,7 @@
+# Merge reload stall and guest memory diagnostics
+
+Run `20261228T045043191Z-21909-hdgkgp` reported the first continuation pending after the actor lane had been occupied for five seconds. The five-second timer is elapsed lane time, not evidence that the guest stopped advancing. The host sets this stage before awaiting the turn, so the warning does not reveal what happened inside it. The separate 60-second unchanged-response and 300-second no-observable-progress guards remain in force.
+
+The live web shell now reports the five-second event as an informational slow operation, and its English and German status text describes elapsed lane occupancy without claiming no answer. The cancellable status remains. Focused Bun tests went from two expected failures before the change to nine passing tests, covering the slow status, cancellation, and existing fault guards. No bundle or guest changes were made.
+
+The earlier `guest linear memory at 647757824 B` line was emitted once when the old actor's turn observed WASM linear memory cross its 60% diagnostic ceiling. It logs through guest stderr, which the browser reports as an error; this call itself neither faults nor cancels. The measured value is allocated WASM pages/high-water, not retained live heap, and WASM memory cannot shrink. The 60% threshold is 644,245,094 bytes of the 1 GiB grant; the separate guarded-work refusal threshold is 85% (912,680,550 bytes). The later reload may use a different actor/memory. This observation alone does not establish a leak or the pending load's footprint.

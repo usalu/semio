@@ -8,10 +8,25 @@ export type SupersedeChoiceV1 = "save" | "continue" | "cancel";
 export type SupersedeSaveV1 = "saved" | "failed" | "too-large";
 
 /** 🙋️ The question on screen: `failed` says why the last attempt to save did not succeed. */
-export type SupersedePromptV1 = Readonly<{ name: string | null; failed: Exclude<SupersedeSaveV1, "saved"> | null; answer(choice: SupersedeChoiceV1): void }>;
+export type SupersedePromptV1 = Readonly<{ name: string | null; failed: Exclude<SupersedeSaveV1, "saved"> | null; answer(choice: SupersedeChoiceV1): void; saveFile?(): Promise<boolean> }>;
+
+/** ⏱️ How long a replacement waits for the library to confirm the shown document before it asks. */
+export const SUPERSEDE_STORE_PATIENCE_MS_V1 = 10_000;
+
+/** 📚️ The replacement decision where the browser library keeps documents: the document stays in the list, so nothing is asked while it is stored or can be stored now. Only where
+ * storing fails is the person asked, with staying, trying again and a file. */
+export function librarySupersedeTargetV1(ports: Readonly<{ alive(): boolean; stored(): boolean; store(): Promise<void>; wait(milliseconds: number): Promise<unknown>; saveFile(): Promise<boolean> }>): SupersedeTargetV1 {
+  const confirmed = async (): Promise<boolean> => {
+    if (ports.stored()) return true;
+    await ports.store().catch((error: unknown) => console.error("[os-shell] the document could not be stored before another takes its place", error));
+    for (let waited = 0; waited < SUPERSEDE_STORE_PATIENCE_MS_V1 && !ports.stored(); waited += 100) await ports.wait(100);
+    return ports.stored();
+  };
+  return Object.freeze({ name: null, alive: ports.alive, current: ports.alive, atRisk: async () => !(await confirmed()), save: async () => ((await confirmed()) ? "saved" : "failed"), saveFile: ports.saveFile });
+}
 
 /** 🎯️ The exact owner offered by the shell for one replacement decision. */
-export type SupersedeTargetV1 = Readonly<{ name: string | null; alive(): boolean; current(): boolean | Promise<boolean>; atRisk(): Promise<boolean>; save(signal?: AbortSignal): Promise<SupersedeSaveV1> }>;
+export type SupersedeTargetV1 = Readonly<{ name: string | null; alive(): boolean; current(): boolean | Promise<boolean>; atRisk(): Promise<boolean>; save(signal?: AbortSignal): Promise<SupersedeSaveV1>; saveFile?(): Promise<boolean> }>;
 
 /** 🔌️ Captures the owner once; no target means there is no document to protect. */
 export type SupersedePortsV1 = Readonly<{ capture(): SupersedeTargetV1 | null | Promise<SupersedeTargetV1 | null> }>;
@@ -20,8 +35,19 @@ export type SupersedePortsV1 = Readonly<{ capture(): SupersedeTargetV1 | null | 
 export class SupersedeGateV1 {
   private ports: SupersedePortsV1 | null = null;
   private prompt: SupersedePromptV1 | null = null;
+  private shownName: string | null = null;
   private asking: { signal: AbortSignal; cancel(): void; saving: boolean } | null = null;
   private readonly listeners = new Set<() => void>();
+
+  /** 🏷️ The name the shell shows for its open document, which every message about that document uses. */
+  naming(name: string | null): void {
+    this.shownName = name;
+  }
+
+  /** 🏷️ The shown document's name, else `fallback`. */
+  documentName<Fallback extends string | null>(fallback: Fallback): string | Fallback {
+    return this.shownName ?? fallback;
+  }
 
   connect(ports: SupersedePortsV1): void {
     this.ports = ports;
@@ -73,7 +99,7 @@ export class SupersedeGateV1 {
           };
           const cancel = () => answer("cancel");
           signal.addEventListener("abort", cancel, { once: true });
-          if (active()) this.show({ name: target!.name, failed, answer });
+          if (active()) this.show({ name: this.documentName(target!.name), failed, answer, ...(target!.saveFile === undefined ? {} : { saveFile: target!.saveFile }) });
           else cancel();
         });
         if (this.asking === request) this.show(null);

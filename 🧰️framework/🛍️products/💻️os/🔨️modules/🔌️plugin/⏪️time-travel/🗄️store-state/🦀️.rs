@@ -602,6 +602,7 @@ where
             value,
             outcome: Vec::new(),
             refused: None,
+            refused_as: "value",
         };
         self.staged_fallback=Some(kind.descriptor().semantic_kind);let previous=std::mem::replace(&mut self.staged,owned_kind);
         self.discard(previous);

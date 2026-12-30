@@ -1,22 +1,20 @@
-"""📤️ Shows which paths of landed stages the hub has not published: a path counts only when a journal segment of g1-server written since the landing names it. Usage: published.py <stage> [...] [--again: rewrites the missing new files with the same content so that the sync sees them once more]"""
-import json,os,sys,glob,time
-H=os.path.expanduser('~/.local/share/semio/');O='/Users/Shared/semio-store/v1/origins/g1-server';miss=[]
-for s in [a for a in sys.argv[1:] if not a.startswith('--')]:
-    j=json.load(open(H+s+'/stage.json'));D=set(j.get('deletes') or []);at=min([os.path.getmtime(H+s+'-rollback-'+d+'/rollback.json') for d in [time.strftime('%Y-%m-%d')] if os.path.exists(H+s+'-rollback-'+d+'/rollback.json')] or [time.time()-7200])-5
-    F=[q for r,_,fs in os.walk(O) for q in (os.path.join(r,f) for f in fs if not f.endswith('.tmp')) if os.path.exists(q) and os.path.getmtime(q)>=at];seen=set();want=set(j['bases'])|D
-    for f in F:
-        with open(f,'rb') as h:
-            h.seek(max(0,os.path.getsize(f)-60_000_000))
-            for l in h:
-                if b'"path"' not in l:continue
-                try:e=json.loads(l)
-                except ValueError:continue
-                p=e.get('path');w=e.get('atMs') or e.get('ms') or e.get('time') or 0
-                if p in want and (not isinstance(w,(int,float)) or w==0 or w>=at*1000):seen.add(p)
-    m=[p for p in want if p not in seen];miss+=[(s,p) for p in m];print(s,len(want),'paths,',len(m),'not published;',sum(j['bases'].get(p,1) is None for p in m),'of them new,',sum(p in D for p in m),'deletes')
-for s,p in miss[:12]:print('  ',p[-100:])
-if '--again' in sys.argv:
-    n=0
-    for s,p in miss:
-        if os.path.isfile(p):t=p+'.tmp-main';open(t,'wb').write(open(p,'rb').read());os.chmod(t,os.stat(p).st_mode&0o777);os.replace(t,p);n+=1
-    print(time.strftime('%T'),'rewritten',n)
+"""📮️ After a landing: does the hub's journal hold every file of the stage with exactly the landed bytes? A lost file event is made up for by writing the same bytes once more. Usage: python3 -I published.py <stage> [--minutes=7]; ends with 0 when all are out, 3 with the names otherwise."""
+import hashlib,json,os,sys,time
+S=os.path.expanduser('~/.local/share/semio/')+sys.argv[1];O='/Users/Shared/semio-store/v1/origins/g1-server/segments';limit=60*float(next((a[10:] for a in sys.argv if a.startswith('--minutes=')),7))
+sha=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()
+want={os.path.relpath(os.path.join(r,f),S+'/tree'):sha(os.path.join(r,f)) for r,_,fs in os.walk(S+'/tree') for f in fs}
+other=[p for p,s in want.items() if not os.path.isfile(p) or sha(p)!=s];left={p:s for p,s in want.items() if p not in other};start=time.time();again=False
+while left:
+    files=sorted((os.path.join(r,f) for r,_,fs in os.walk(O) for f in fs if not f.endswith('.tmp')),key=os.path.getmtime)[-3:]
+    for q in files:
+        with open(q,'rb') as g:
+            g.seek(max(0,os.path.getsize(q)-60_000_000))
+            for line in g:
+                for p in [p for p in left if left[p].encode() in line and json.dumps(p,ensure_ascii=False).encode() in line]:del left[p]
+    if not left or time.time()-start>limit:break
+    if time.time()-start>90 and not again:
+        again=True;h='.cache/f/hints/';open(h+'.main-again','w').write('\n'.join(left));os.replace(h+'.main-again',h+'main-again.hint');print(time.strftime('%T'),'written once more:',len(left),flush=True)
+        for p in left:
+            t=p+'.tmp-main';open(t,'wb').write(open(p,'rb').read());os.chmod(t,os.stat(p).st_mode&0o777);os.replace(t,p)
+    time.sleep(8)
+print(time.strftime('%T'),sys.argv[1],'published',len(want)-len(left)-len(other),'of',len(want),'; changed on live since:',len(other),'; not out:',list(left)[:6]);sys.exit(3 if left else 0)

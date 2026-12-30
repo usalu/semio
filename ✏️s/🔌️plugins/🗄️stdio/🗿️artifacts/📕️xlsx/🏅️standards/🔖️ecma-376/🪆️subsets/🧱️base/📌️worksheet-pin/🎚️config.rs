@@ -141,7 +141,7 @@ impl protocol::ColdMutationKind<WorksheetPin, WorksheetPinMutation> for SetWorks
     }
 }
 
-dsl::original_pack_value_operation_receiving!(WorksheetPinMutation);
+dsl::original_pack_value_operation_receiving!(WorksheetPinMutation, raw);
 
 impl protocol::OpText for WorksheetPinMutation {
     fn parse_op(line: &str) -> Result<Self, semio_framework_diagnostic::TextError> {

@@ -1,0 +1,9 @@
+# React acquired source review
+
+`PluginSelectionCurrentV1` carries candidate IDs and acquired URL/tag evidence through the install, single reload, and group reload callbacks. The group reload builds an accumulated staged map and checks the admitted subset again at publication. The single paths check their own candidate evidence before publishing. Recursive install passes parent evidence to each child, but child maps are copied; a child independently commits under its own fence and becomes a resident, rather than returning evidence to the parent. Its version and subsequent reservation participate in the parent resident graph. This is not an atomic multi-candidate batch.
+
+A selected candidate with an omitted manifest `tags` field can pass the tag check: the runtime contract declares tags optional, acquisition stores `manifest.tags`, and selection tests tags only when that value is defined. A source row or existing resident can select tag `t`, while the acquired candidate has no tags and is nevertheless accepted. An acquired manifest is authoritative; normalizing absent tags to an explicit empty list makes selected candidates fail the requested tag check. This applies to install, single reload, and group reload acquisition sites.
+
+A separate liveness limitation remains if a listing advances before its candidate starts acquisition: initial selection checks lack acquired evidence and refuse the operation, so a candidate that would match the new listing never reaches the later stage-safe comparison. That behavior is a safe refusal, not evidence of an incorrect publication. Unchanged listings may intentionally lag an acquisition and therefore are not themselves a reason to reject the newly acquired generation; independent listing advances and announcements are checked against acquired identity.
+
+This review used source tracing only. No compiler, tests, or production source edits were run in this lane.

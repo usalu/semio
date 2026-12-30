@@ -1,0 +1,4 @@
+[
+  { "name": "keyboard activation", "detail": 0, "focusBody": true },
+  { "name": "pointer activation", "detail": 1, "focusBody": false }
+]

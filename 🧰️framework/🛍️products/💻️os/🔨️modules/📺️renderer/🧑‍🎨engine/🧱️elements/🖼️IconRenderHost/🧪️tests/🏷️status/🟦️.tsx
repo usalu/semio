@@ -27,7 +27,7 @@ it("requests a bounded raster preview without changing the saved shot geometry",
     expect(calls[0]?.[0]).toMatchObject({ width, height, camera: request.camera });
     expect(calls[0]?.[3]).toEqual({ rasterPreview: true });
     expect(view.container.textContent).toContain(`${width}×${height}`);
-    expect(view.container.querySelector<HTMLElement>("[data-icon-shot-frame]")?.style.background).toBe("transparent");
+    expect(view.container.querySelector<HTMLElement>("[data-icon-shot-frame]")?.style.background).toMatch(/^(#ffffff|rgb\(255, 255, 255\))/);
   } finally { cleanup(); restore(); }
 });
 
@@ -77,7 +77,7 @@ it("renders actual icon host states in each selected language", async () => {
   }
 });
 
-it("replaces a pending preview and paints the SVG background only once", async () => {
+it("replaces a pending preview and lays a translucent drawing on white paper", async () => {
   await uiI18n.changeLanguage("en");
   const translucent = drawingFixture.drawingCases.find(sample => sample.backgroundOpacity);
   if (!translucent?.background) throw new Error("Missing translucent background fixture");
@@ -103,15 +103,15 @@ it("replaces a pending preview and paints the SVG background only once", async (
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.signal?.aborted).toBe(false);
     const background = () => view.container.querySelector<HTMLElement>("[data-icon-shot-frame]")?.style.background;
-    expect(background()).toMatch(/^rgba?\(/);
+    expect(background()).toMatch(/^(#ffffff|rgb\(255, 255, 255\))/);
     view.rerender(preview(after));
     await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
     expect(calls[0]?.signal?.aborted).toBe(true);
     expect(calls[1]?.request.drawing).toEqual(after.drawing);
-    expect(background()).toBe("transparent");
+    expect(background()).toMatch(/^(#ffffff|rgb\(255, 255, 255\))/);
     view.rerender(preview(hidden));
     await waitFor(() => expect(calls).toHaveLength(3));
-    expect(background()).toBe("transparent");
+    expect(background()).toMatch(/^(#ffffff|rgb\(255, 255, 255\))/);
   } finally {
     cleanup();
     restore();

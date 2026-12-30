@@ -1,0 +1,18 @@
+{
+  "image": {
+    "width": 64,
+    "height": 48
+  },
+  "archiveExtension": ".semio-archive",
+  "newLayerCount": 0,
+  "dialogTraversal": [
+    {
+      "key": "Shift+Tab",
+      "focused": "cancel"
+    },
+    {
+      "key": "Tab",
+      "focused": "save"
+    }
+  ]
+}

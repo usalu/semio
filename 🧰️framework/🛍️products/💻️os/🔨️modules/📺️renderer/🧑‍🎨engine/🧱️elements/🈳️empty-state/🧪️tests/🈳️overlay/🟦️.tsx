@@ -107,3 +107,24 @@ it.each(cases)("keeps the $language example picker in one frame at $width", ({ e
   expect(loaded).toEqual([examples[1]]);
   expect(toggle.getAttribute("aria-expanded")).toBe("false");
 });
+
+it("stands centred at the lower edge on an opaque box that only takes clicks on its buttons", () => {
+  const view = render(<SurfaceEmptyStateOverlayV1 state={surfaceEmptyStateV1(fixture.valid[0])!} run={() => {}} />);
+  const place = view.container.querySelector<HTMLElement>("[data-surface-empty-state]")!;
+  const box = view.container.querySelector<HTMLElement>("[data-surface-empty-box]")!;
+  expect(box.parentElement).toBe(place);
+  for (const name of ["absolute", "inset-0", "flex-col", "items-center", "justify-end", "pt-16", "pb-10", "pointer-events-none"]) expect(place.classList.contains(name), name).toBe(true);
+  for (const name of ["bg-background", "max-w-full", "max-h-full", "overflow-y-auto", "pointer-events-none", "[&_button]:pointer-events-auto"]) expect(box.classList.contains(name), name).toBe(true);
+  expect(box.querySelectorAll("button").length).toBeGreaterThan(0);
+});
+
+it("hands the focus back to its surface when the first content takes it away", () => {
+  const state = surfaceEmptyStateV1(fixture.valid[0])!;
+  const at = (empty: boolean) => <div tabIndex={0} data-testid="surface">{empty && <SurfaceEmptyStateOverlayV1 state={state} run={() => {}} />}</div>;
+  const view = render(at(true));
+  const button = view.container.querySelector<HTMLButtonElement>("button")!;
+  button.focus();
+  expect(document.activeElement).toBe(button);
+  view.rerender(at(false));
+  expect(document.activeElement).toBe(view.container.querySelector("[data-testid=surface]"));
+});

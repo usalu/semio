@@ -21,8 +21,25 @@ pub fn hexagonal_cut_concrete_forest_left() -> Block5dSnapshot {
         description: String::new(),
         attributes: Vec::new(),
     });
-    definition.grip_kinds.push(Block5dGripKind { id: "b-l".into(), name: "b-l".into(), label: "b-l".into(), color: "hsl(206 52% 48%)".into(), default_rope_kind: "rope.link".into() });
-    definition.grips.push(Block5dGripTemplate { id: "g0".into(), grip_kind: "b-l".into(), angle: -0.1, radius_2d: 3.0, position: [4.05, 4.68, 3.0], direction: [0.0, 1.0, 0.0], radius_3d: 0.36 });
+    for (id, hue) in [("b-l", 206), ("b-l-m", 290), ("b-s", 55), ("b-s-m", 124), ("c-b", 37), ("c-t", 169)] {
+        definition.grip_kinds.push(Block5dGripKind { id: id.into(), name: id.into(), label: id.into(), color: format!("hsl({hue} 52% 48%)"), default_rope_kind: "rope.link".into() });
+    }
+    let grips: [(&str, f64, [f64; 3], [f64; 3]); 11] = [
+        ("b-l", -1.5707963267948966, [4.05001, 4.676537, 3.0], [0.0, 1.0, 0.0]),
+        ("b-l-m", -0.9995976625058433, [6.75001, 4.676537, 3.0], [0.0, 1.0, 0.0]),
+        ("b-l", -0.42839899821678995, [9.45001, 4.676537, 3.0], [0.0, 1.0, 0.0]),
+        ("b-s-m", 0.14279966607226324, [6.75001, 0.0, 3.0], [0.0, -1.0, 0.0]),
+        ("b-s", 0.7139983303613167, [4.05001, 0.0, 3.0], [0.0, -1.0, 0.0]),
+        ("b-s-m", 1.28519699465037, [1.35001, 0.0, 3.0], [0.0, -1.0, 0.0]),
+        ("b-s", 1.856395658939423, [9.45001, 2.338269, 3.0], [0.866025, -0.5, 0.0]),
+        ("c-b", 2.4275943232284765, [2.70001, 2.338269, 0.0], [0.0, 0.0, -1.0]),
+        ("c-t", 2.99879298751753, [2.70001, 2.338269, 3.0], [0.0, 0.0, 1.0]),
+        ("c-b", 3.569991651806583, [8.10001, 2.338269, 0.0], [0.0, 0.0, -1.0]),
+        ("c-t", 4.141190316095637, [8.10001, 2.338269, 3.0], [0.0, 0.0, 1.0]),
+    ];
+    for (index, (kind, angle, position, direction)) in grips.into_iter().enumerate() {
+        definition.grips.push(Block5dGripTemplate { id: format!("g{index}"), grip_kind: kind.into(), angle, radius_2d: 20.0, position, direction, radius_3d: 0.36 });
+    }
     definition
 }
 

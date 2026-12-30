@@ -5,9 +5,11 @@ import { isUnsavedV1, saveFailureTextV1, type SavedStateV1 } from "../../🛠️
 
 export const CLOSE_GUARD_LABELS_V1 = {
   title: { en: "Unsaved changes", de: "Nicht gespeicherte Änderungen" },
-  body: { en: "“{name}” has changes that were not saved. Close anyway and lose them?", de: "„{name}“ hat Änderungen, die nicht gespeichert wurden. Trotzdem schließen und sie verlieren?" },
-  keep: { en: "Keep editing", de: "Weiter bearbeiten" },
-  discard: { en: "Close and discard", de: "Schließen und verwerfen" },
+  body: { en: "It is not confirmed that “{name}” is stored.", de: "Es ist nicht bestätigt, dass „{name}“ gespeichert ist." },
+  keep: { en: "Stay here", de: "Hier bleiben" },
+  tryAgain: { en: "Try again", de: "Erneut versuchen" },
+  saveFile: { en: "Save as file", de: "Als Datei speichern" },
+  discard: { en: "Discard and continue", de: "Verwerfen und fortfahren" },
   unsaved: { en: "Unsaved changes", de: "Nicht gespeicherte Änderungen" },
   retry: { en: "Retry saving", de: "Speichern wiederholen" },
   saving: { en: "Saving “{name}” before closing…", de: "„{name}“ wird vor dem Schließen gespeichert…" },
@@ -19,8 +21,9 @@ export function closeGuardTextV1(key: keyof typeof CLOSE_GUARD_LABELS_V1, locale
   return localizedLabelTextV1(CLOSE_GUARD_LABELS_V1[key], locale).replaceAll("{name}", name);
 }
 
-/** 🚪️ Accessible confirmation shown when a close could lose edits the store never acknowledged; focus starts on the safe choice and Escape keeps the document. */
-export function DocumentCloseDialog(props: Readonly<{ name: string; locale: string; failure: Readonly<{ code: string }> | null; saving?: boolean; onKeep(): void; onDiscard(): void }>): React.ReactElement {
+/** 🚪️ Shown when the store has not confirmed a document that is about to be left: stay (the default, and what Escape does), try writing again, or save it as a file. Discarding is offered only once that file exists. */
+export function DocumentCloseDialog(props: Readonly<{ name: string; locale: string; failure: Readonly<{ code: string }> | null; saving?: boolean; onKeep(): void; onRetry(): void; onSaveFile(): Promise<boolean>; onDiscard(): void }>): React.ReactElement {
+  const [filed, setFiled] = React.useState(false);
   const keepRef = React.useRef<HTMLButtonElement>(null);
   const frameRef = useSharedBorderFrameRef<HTMLDivElement>();
   const uid = React.useId();
@@ -49,7 +52,9 @@ export function DocumentCloseDialog(props: Readonly<{ name: string; locale: stri
       </div>
       <SharedBorderRow edges={["top"]}>
         <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" ref={keepRef} onClick={props.onKeep}>{closeGuardTextV1(props.saving === true ? "cancel" : "keep", props.locale)}</button>
-        {props.saving === true ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={props.onDiscard}>{closeGuardTextV1("discard", props.locale)}</button>}
+        {props.saving === true ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={props.onRetry}>{closeGuardTextV1("tryAgain", props.locale)}</button>}
+        {props.saving === true ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={() => void props.onSaveFile().then(setFiled, () => setFiled(false))}>{closeGuardTextV1("saveFile", props.locale)}</button>}
+        {props.saving === true || !filed ? null : <button data-shared-border-cell="" className="min-h-medium flex-1 px-double py-single" type="button" onClick={props.onDiscard}>{closeGuardTextV1("discard", props.locale)}</button>}
       </SharedBorderRow>
     </Surface>
   );
@@ -100,7 +105,7 @@ export function useBeforeUnloadGuardV1(unsaved: boolean): void {
 export const DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 = 10_000;
 
 /** 🚪️ The close prompt the shell is showing: waiting for the save, or asking before a discard. */
-export type ClosePromptV1 = Readonly<{ runtimeKey: string; name: string; phase: "saving" | "confirm"; failure: Readonly<{ code: string }> | null; onKeep(): void; onDiscard(): void }>;
+export type ClosePromptV1 = Readonly<{ runtimeKey: string; name: string; phase: "saving" | "confirm"; failure: Readonly<{ code: string }> | null; onKeep(): void; onRetry(): void; onSaveFile(): Promise<boolean>; onDiscard(): void }>;
 
 export type UnsavedMarkerContextValueV1 = Readonly<{ saved: SavedStateV1; locale: string; onRetry?: () => void }>;
 

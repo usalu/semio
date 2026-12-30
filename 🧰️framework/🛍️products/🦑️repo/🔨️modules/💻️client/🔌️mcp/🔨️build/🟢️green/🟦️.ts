@@ -63,7 +63,7 @@ function greenAdoptedHereV1(output:string,binary:string,receipt:GreenReceiptV1,p
 
 /** 🔬️ The smoke of a staged binary: it prints its help and exits cleanly within the declared time. */
 export function greenSmokeV1(binary:string):boolean{
- const run=spawnSync(binary,["--help"],{stdio:"ignore",timeout:P.smokeProbeMilliseconds});
+ const run=spawnSync(binary,["--help"],{stdio:"ignore",env:process.env,timeout:P.smokeProbeMilliseconds});
  return run.status===0&&run.signal===null;
 }
 

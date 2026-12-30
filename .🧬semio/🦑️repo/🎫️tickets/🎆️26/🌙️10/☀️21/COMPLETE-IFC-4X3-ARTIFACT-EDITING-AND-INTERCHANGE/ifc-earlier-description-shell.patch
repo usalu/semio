@@ -1,0 +1,74 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
+@@ -7,11 +7,11 @@
+ 
+ export type EarlierIfcEdition = "IFC4" | "IFC2X3";
+ export type IfcEdition = EarlierIfcEdition | "IFC4X3_ADD2";
+-export type EditionEntity = { id: bigint; globalId?: string; typeName: string; name: string | undefined; editable: boolean; optional: boolean };
++export type EditionEntity = { id: bigint; globalId?: string; typeName: string; name: string | undefined; editable: boolean; optional: boolean; description?: string; descriptionEditable: boolean; descriptionOptional: boolean };
+ export type EditionPreview = { entities: EditionEntity[]; meshes: IfcTriangleMesh[]; findings: IfcExchangeDiagnostic[]; limited: boolean; fileName?: string };
+-export type EditionEdit = { kind: "set"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
++export type EditionEdit = { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
+ export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
+-export type EditionChange = { id: bigint; value: string | null } | { kind: "header"; field: "fileName"; value: string };
++export type EditionChange = { id: bigint; value: string | null; field?: "description" } | { kind: "header"; field: "fileName"; value: string };
+ export type EditionRequest =
+   | { kind: "open"; edition: EarlierIfcEdition; source: string | Blob; original: Blob; preview: boolean; replay: EditionEdit[] }
+   | { kind: "edit"; revision: string; edit: EditionEdit }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
+@@ -52,7 +52,7 @@
+     textureTransform: "Texture transform unsupported", textureRefused: "Some textures could not be displayed",
+     search: "Find entity by STEP ID, GlobalId, type or name", searching: "Searching entities", searchEmpty: "No matching entities",
+     searchPrevious: "Previous results", searchNext: "Next results", searchSelected: "Selected entity",
+-    editionName: "Name editing", limited: "Geometry preview reached its limit",
++    editionName: "Name editing and Description editing", limited: "Geometry preview reached its limit",
+     metadata: "Document metadata", documentName: "IFC file name", documentApply: "Apply file name",
+     inspectGeometry: "Inspect geometry", inspecting: "Inspecting geometry", extrusionDepth: "Extrusion depth (model units)",
+     beamLength: "Beam length (model units)", beamProfileWidth: "Section width (model units)", beamProfileHeight: "Section height (model units)",
+@@ -169,7 +169,7 @@
+     textureTransform: "Texturtransformation wird nicht unterstützt", textureRefused: "Einige Texturen konnten nicht angezeigt werden",
+     search: "Objekt nach STEP-ID, GlobalId, Typ oder Name suchen", searching: "Objekte werden gesucht", searchEmpty: "Keine passenden Objekte",
+     searchPrevious: "Vorherige Ergebnisse", searchNext: "Nächste Ergebnisse", searchSelected: "Ausgewähltes Objekt",
+-    editionName: "Namensbearbeitung", limited: "Die Geometrievorschau hat ihr Limit erreicht",
++    editionName: "Namensbearbeitung und Beschreibungsbearbeitung", limited: "Die Geometrievorschau hat ihr Limit erreicht",
+     metadata: "Dokumentmetadaten", documentName: "IFC-Dateiname", documentApply: "Dateinamen übernehmen",
+     inspectGeometry: "Geometrie untersuchen", inspecting: "Geometrie wird untersucht", extrusionDepth: "Extrusionstiefe (Modelleinheiten)",
+     beamLength: "Trägerlänge (Modelleinheiten)", beamProfileWidth: "Querschnittsbreite (Modelleinheiten)", beamProfileHeight: "Querschnittshöhe (Modelleinheiten)",
+@@ -1876,7 +1876,7 @@
+           if (index % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", index, outcome.entities.length);
+           const key = String(row.id);
+           entities.set(key, { id: row.id, globalId: row.globalId, typeName: row.typeName, typeProduct: false,
+-            fields: new Map([["name", { index: -1, editable: row.editable, optional: row.optional, value: row.name }]]),
++            fields: new Map([["name", { index: -1, editable: row.editable, optional: row.optional, value: row.name }], ["description", { index: -1, editable: row.descriptionEditable, optional: row.descriptionOptional, value: row.description }]]),
+           });
+           entityOrder.push(key);
+         }
+@@ -3153,7 +3153,7 @@
+     updateControls();
+     return;
+   }
+-  const slot = current.entities.get(String(change.id))?.fields.get("name");
++  const slot = current.entities.get(String(change.id))?.fields.get(change.field ?? "name");
+   if (slot) slot.value = change.value ?? undefined;
+   lastTextSearch = undefined;
+   readField();
+@@ -3170,7 +3170,7 @@
+   if (source.edition !== "IFC4X3_ADD2") {
+     if (!slot.editable) return;
+     void operate("applying", async control => {
+-      const change = await source.session.edit({ kind: "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
++      const change = await source.session.edit({ kind: field.value === "description" ? "setDescription" : "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
+       showEditionEdit(current, change);
+     });
+     return;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts
+@@ -51,6 +51,7 @@
+     const command = commandRecord(raw), size = Object.keys(command).length;
+     if (size === 1 && (command.kind === "undo" || command.kind === "redo")) return { kind: command.kind };
+     if (size === 2 && command.kind === "setFileName" && typeof command.value === "string") return { kind: "setFileName", value: command.value };
++    if (size === 3 && command.kind === "setDescription" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) return { kind: "setDescription", id: command.id, value: command.value };
+     if (size === 3 && command.kind === "set" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) {
+       return { kind: "set", id: command.id, value: command.value };
+     }

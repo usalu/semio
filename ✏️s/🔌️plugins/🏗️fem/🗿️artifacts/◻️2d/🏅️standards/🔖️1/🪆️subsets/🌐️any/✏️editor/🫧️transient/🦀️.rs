@@ -182,7 +182,7 @@ semio_plugin::transient_root! {
     fields: { gestures: Vec<FemGumballWindowGesture> },
 }
 
-semio_os_kernel::original_pack_value_operation_receiving!(FemGumballTransientMutation);
+semio_os_kernel::original_decoded_operation_receiving!(FemGumballTransientMutation);
 
 impl semio_framework_pack_json::ArtifactCanonicalJsonTree for FemGumballTransientMutation {
     fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {

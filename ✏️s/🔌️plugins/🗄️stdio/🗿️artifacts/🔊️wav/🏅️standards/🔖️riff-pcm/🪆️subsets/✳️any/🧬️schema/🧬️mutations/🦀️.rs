@@ -40,7 +40,7 @@ pub enum WavMutation {
     /// 🧷️ Sets the RIFF alignment bytes the `fmt ` and `data` chunks carry after an odd payload.
     SetPadBytes(set_pad_bytes::SetPadBytes),
 }
-dsl::original_pack_value_operation_receiving!(WavMutation);
+dsl::original_decoded_operation_receiving!(WavMutation);
 dsl::artifact_persisted_binary_operation!(WavMutation);
 
 /// 🦠️ Kebab-case spelling of every `WavMutation` variant — the exhaustive vocabulary the mutation

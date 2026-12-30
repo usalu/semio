@@ -1,0 +1,6 @@
+{
+  "law": "a resolved buffer is stored as octets, so a large document reopens within a small multiple of its size",
+  "bufferBytes": 16777216,
+  "materializationFactor": 4,
+  "packOverheadBytes": 65536
+}

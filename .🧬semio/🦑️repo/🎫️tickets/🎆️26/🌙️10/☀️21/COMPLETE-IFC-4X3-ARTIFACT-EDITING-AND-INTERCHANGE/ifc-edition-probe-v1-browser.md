@@ -1,0 +1,9 @@
+# IFC edition probe v1 browser baseline
+
+Two bundles reproduced all eight assets, manifest `458fd76567615b466d60bb9487db782eafb6b17784d02b39970eeeab7bb0c682`, 6,337,575 bytes. The browser served a separate authenticated copy on loopback (`20261228T161045229Z-64019-x0jcz5`, `20261228T161050454Z-64170-veyg78`). The source workspace and Pages checkout remained on R137.
+
+The three editor inputs insert a legal 900,000 ASCII character header comment plus multibyte characters on established IFC4.3, IFC4 and IFC2X3 fixtures (`20261228T160920960Z-61914-a2ig8w`). WebIFC 0.0.81 independently classified the modified inputs and verified every decoded record was unchanged from its base, 16, 52 and 17 records respectively (`20261228T160945770Z-62480-lrc68u`).
+
+The real file chooser loaded all three editions and the editor reached Ready with zero diagnostics each time. The visible Cancel preserved the currently open IFC2X3 document when opening a subsequent large IFC4.3 file. A header beyond the existing work cap and an unterminated header comment likewise preserved the prior open file. The browser observation proves the cancellation outcome, while the separate deterministic app test establishes that cancellation during the worker detection phase prevents the full UTF-8 read. All six actual downloads matched original fixture bytes, including three retained IFC2X3 exports after over-budget, malformed and cancelled opens. WebIFC verified each occurrence count and edition (`20261228T161154715Z-65476-sftlcy`).
+
+German displayed the localized outer failure and the internal parser message `part21: work limit`. The current progress reports on loaded prefixes. Both observations are tracked for the successor's focused localized detection and work progress. This baseline does not justify a general performance claim.

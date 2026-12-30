@@ -205,20 +205,25 @@ export function pasting(steps: readonly FormStep[], selection: FormsSelection, c
   return events;
 }
 
-/** 🔤️ One choice per non-empty line. A line naming an existing label keeps that choice's value and image. */
+/** 🔤️ One choice per non-empty line. A line naming an existing label keeps that choice's value and image; a repeated line that names no further choice is skipped. */
 export function bulkOptions(existing: readonly FormQuestionOption[], text: string): FormQuestionOption[] {
   const lines = text.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
   if (!lines.length) throw new Error("forms.options.empty");
-  if (lines.length > MAXIMUM_BULK_OPTIONS) throw new Error("forms.options.too-many");
-  const remaining: (FormQuestionOption | undefined)[] = [...existing];
-  const kept = lines.map(line => { const at = remaining.findIndex(option => option?.label === line), option = remaining[at]; if (at >= 0) remaining[at] = undefined; return option; });
-  const taken = new Set([...existing, ...kept].flatMap(option => (option ? [option.value] : [])));
+  const remaining: (FormQuestionOption | undefined)[] = [...existing], seen = new Set<string>();
+  const kept = lines.flatMap(line => {
+    const at = remaining.findIndex(option => option?.label === line), option = remaining[at], first = !seen.has(line);
+    if (at >= 0) remaining[at] = undefined;
+    seen.add(line);
+    return first || option ? [{ option, line }] : [];
+  });
+  if (kept.length > MAXIMUM_BULK_OPTIONS) throw new Error("forms.options.too-many");
+  const taken = new Set([...existing, ...kept.map(entry => entry.option)].flatMap(option => (option ? [option.value] : [])));
   let number = 0;
-  return kept.map((option, at) => {
+  return kept.map(({ option, line }) => {
     if (option) return { ...option };
     let value: string;
     do value = `option${++number}`; while (taken.has(value));
     taken.add(value);
-    return { value, label: lines[at]! };
+    return { value, label: line };
   });
 }

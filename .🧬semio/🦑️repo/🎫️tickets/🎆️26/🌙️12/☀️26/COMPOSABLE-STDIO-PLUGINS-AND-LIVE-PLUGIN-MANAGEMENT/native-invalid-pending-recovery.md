@@ -1,0 +1,7 @@
+# Native invalid pending generation recovery
+
+The session broker holds one pending immutable model group until accept or reject. Its group `recheck` rereads the retained artifact manifest and file identities; I/O, cancellation, or changed artifact evidence can make it fail. Previously, a failed advertising recheck or accept-time recheck became HTTP 500 while the same pending slot remained installed. Polling retried that slot forever, including after a newer model head became available.
+
+The broker now withdraws and releases only the exact still-pending slot when recheck or the associated head/currentness read fails, records it as released, and returns 409. It applies the existing bounded exponential rejection delay to an unchanged candidate; a different roster or model head is offered without waiting. A candidate already accepted by a concurrent request is not withdrawn. Group cleanup completion is awaited and a failure is reported locally; previously accepted groups are never released by this path.
+
+The actual TCP broker regression failed before the change with 500 instead of 409. Afterward it passed advertising and acceptance failures, an invalidated candidate whose final group cleanup also fails, unchanged-head backoff, changed-head recovery, concurrent successful acceptance versus failed advertising, and the existing full capacity/retirement suite. The three portable invalidation rows are checked with an independent SQLite oracle. The direct ticket harness runs the real authored Bun test body; it does not compile or exercise the Rust renderer.

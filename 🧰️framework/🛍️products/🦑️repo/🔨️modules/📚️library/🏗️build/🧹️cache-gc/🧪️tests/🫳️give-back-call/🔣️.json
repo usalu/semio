@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "call": "giveImageSpaceBack",
+ "idle": "retireIdle",
+ "import": "reportImageSpaceBackV1}=await import(\"../🫳️give-back/🟦️.ts\")",
+ "calls": [
+  {
+   "dryRun": "false",
+   "when": null,
+   "idle": true
+  },
+  {
+   "dryRun": "args.includes(\"--dry-run\")",
+   "when": "wholeGc",
+   "idle": false
+  }
+ ]
+}

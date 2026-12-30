@@ -26,9 +26,9 @@ export type {CasCutV1,CasPlanTotalsV1,CasReasonV1} from "./🧮️plan.ts";
 export type CasAreaSourceV1=Readonly<{id:string;directory:string;skip?:RegExp}>;
 /** 📣️ Progress of one collection. */
 export type CasProgressV1=Readonly<{stage:"scan"|"evict"|"compact";entries:number;usedBytes:number;freedBytes:number}>;
-/** 🔌️ Everything a collection needs from its host; `partition` is the partition that holds the store as measured by the caller (none: only the cap is enforced). */
+/** 🔌️ Everything a collection needs from its host; `partition` is the partition that holds the store as measured by the caller (none: only the cap is enforced); `externalBytes` are held beside the store on disk, `incomingBytes` are about to arrive: both count towards the cap, only the arriving ones also against the partition, and neither is part of the usage figure or the census written afterwards. */
 export type CasCollectOptionsV1=Readonly<{
- root:string;policy?:CasPolicyV1;incremental?:boolean;areas?:readonly CasAreaSourceV1[];externalBytes?:number;partition?:CasPartitionV1;signal?:AbortSignal;dryRun?:boolean;
+ root:string;policy?:CasPolicyV1;incremental?:boolean;areas?:readonly CasAreaSourceV1[];externalBytes?:number;incomingBytes?:number;partition?:CasPartitionV1;signal?:AbortSignal;dryRun?:boolean;
  now?():number;pid?:number;progress?(event:CasProgressV1):void|Promise<void>;
  automaticScope?():Promise<string|undefined>;
  completedAutomatic?(hint:CasUsageHintV1):void;
@@ -222,9 +222,9 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
    if(await recordUsage(options,bytes,atMs,exact?scope:undefined)&&exact&&scope!==undefined)
     options.completedAutomatic?.({atMs,bytes,automaticScope:scope});
   };
-  const started=now(),partitionNeed=casPartitionNeedBytesV1(options.partition,policy),partition=options.partition?Object.freeze({partition:options.partition.partition,totalBytes:options.partition.totalBytes,usedFraction:casPartitionUsedFractionV1(options.partition),needBytes:partitionNeed}):undefined,lockless=lock.lockless?{lockless:true as const}:{};
+  const started=now(),beside=(options.externalBytes??0)+(options.incomingBytes??0),partitionNeed=casPartitionNeedBytesV1(options.partition,policy,options.incomingBytes),partition=options.partition?Object.freeze({partition:options.partition.partition,totalBytes:options.partition.totalBytes,usedFraction:casPartitionUsedFractionV1(options.partition),needBytes:partitionNeed}):undefined,lockless=lock.lockless?{lockless:true as const}:{};
   const bounds=[{id:STORE,capBytes:null,maxAgeMs:null},...(options.areas??[]).map(area=>{const row=policy.areas.find(candidate=>candidate.id===area.id);return{id:area.id,capBytes:row?.capBytes??null,maxAgeMs:row?.maxAgeMs??null};})];
-  const planner=createCasPlannerV1({policy,incremental:options.incremental===true,areas:bounds,externalBytes:options.externalBytes??0,nowMs:started,partitionNeedBytes:partitionNeed,unreferencedOnly:options.unreferencedOnly,unreferencedStepBytes:options.unreferencedStepBytes});
+  const planner=createCasPlannerV1({policy,incremental:options.incremental===true,areas:bounds,externalBytes:beside,nowMs:started,partitionNeedBytes:partitionNeed,unreferencedOnly:options.unreferencedOnly,unreferencedStepBytes:options.unreferencedStepBytes});
   let pins=await readCasPinsV1(options.root,started),transients=await readCasTransientsV1(options.root);
   const classes=emptyClassesV1(),tally=(entry:Entry,sign:1|-1):void=>{if(entry.kind===undefined)return;const row=classes[entry.kind];row.objects+=sign;row.bytes+=sign*entry.size;};
   const scannedEntries:CensusRowV1[]=[];if(options.shards===undefined)resetCasHeldCacheV1();let held:CasHeldV1=await readCasHeldV1(options.root,started,signal);if(!options.dryRun&&!lock.lockless&&options.unreferencedOnly!==true&&!(started-(reconciledAt.get(options.root)??Number.NEGATIVE_INFINITY)<policy.holderRenewMs)){await reconcileCasKeepersV1(options.root,policy,held,signal).catch(()=>undefined);reconciledAt.set(options.root,started);}const heldBlobs=new Map<string,CasHolderPlanBlobV1&{access:number}>();
@@ -260,7 +260,7 @@ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasColle
   const census=partial||options.dryRun||options.shards!==undefined?undefined:censusOf(scannedEntries,pins,held,started),counted=new Map(census?scannedEntries.map(row=>[row.hash,row]):[]);if(census)for(const hash of removedHashes)forgetCensusV1(census,counted,hash);
   const heldNeed=options.unreferencedOnly!==true&&totals.capShortfallBytes>0&&heldBlobs.size>0;let holders:CasHolderEvictionV1|undefined=held.holders.length>0?holderSummary(held,heldBlobs,pinnedUnitEntriesV1(held,now()).size):undefined;
   if(totals.plannedBytes<=0&&!heldNeed){
-   await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(totals.keptBytes-(options.externalBytes??0));if(census)await writeCasCensusV1(options.root,census);
+   await compactAll(options,policy,started,views,progress=>lock.beat(scanned+evicted+progress,now()));await finishUsage(totals.keptBytes-beside);if(census)await writeCasCensusV1(options.root,census);
    return{status:"idle",partial:false,dryRun:options.dryRun===true,scanned,evicted,freedBytes:freed,busy,skipped,totals,byReason,classes,...graphClosures,...holders?{holders}:{},...options.unreferencedOnly?{unreferencedOnly:true as const}:{},...lockless,...partition?{partition}:{}};
   }
   const evaluator=plan.evaluator();if(totals.plannedBytes>0)held=await readCasHeldV1(options.root,now(),signal);pins=await readCasPinsV1(options.root,now());let transientStamp=await stampCasTransientsV1(options.root);transients=await readCasTransientsV1(options.root);let currentShard:string|undefined,view:CasShardViewV1|undefined,pinStamp=(await stat(casPinDirectoryV1(options.root)).catch(()=>undefined))?.mtimeMs??0;

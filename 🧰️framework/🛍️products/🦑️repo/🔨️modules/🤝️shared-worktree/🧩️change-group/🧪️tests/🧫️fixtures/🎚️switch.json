@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "off",
+   "source": "{\"mode\":\"off\",\"machines\":[\"*\"]}",
+   "machine": "g1-m18",
+   "mode": "off"
+  },
+  {
+   "name": "observe",
+   "source": "{\"mode\":\"observe\",\"machines\":[]}",
+   "machine": "g1-m18",
+   "mode": "observe"
+  },
+  {
+   "name": "hold on this machine",
+   "source": "{\"mode\":\"hold\",\"machines\":[\"g1-m18\"]}",
+   "machine": "g1-m18",
+   "mode": "hold"
+  },
+  {
+   "name": "hold on all",
+   "source": "{\"mode\":\"hold\",\"machines\":[\"*\"]}",
+   "machine": "g1-m18",
+   "mode": "hold"
+  },
+  {
+   "name": "hold elsewhere",
+   "source": "{\"mode\":\"hold\",\"machines\":[\"g1-m21\"]}",
+   "machine": "g1-m18",
+   "mode": "observe"
+  },
+  {
+   "name": "hold without machines",
+   "source": "{\"mode\":\"hold\"}",
+   "machine": "g1-m18",
+   "mode": "off"
+  },
+  {
+   "name": "an unknown mode",
+   "source": "{\"mode\":\"on\",\"machines\":[\"*\"]}",
+   "machine": "g1-m18",
+   "mode": "off"
+  },
+  {
+   "name": "not JSON",
+   "source": "{",
+   "machine": "g1-m18",
+   "mode": "off"
+  },
+  {
+   "name": "not an object",
+   "source": "null",
+   "machine": "g1-m18",
+   "mode": "off"
+  },
+  {
+   "name": "no file",
+   "source": null,
+   "machine": "g1-m18",
+   "mode": "off"
+  }
+ ]
+}

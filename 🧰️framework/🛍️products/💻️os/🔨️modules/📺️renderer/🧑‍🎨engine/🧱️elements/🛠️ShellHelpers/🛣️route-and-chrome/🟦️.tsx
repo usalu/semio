@@ -1,4 +1,5 @@
 import type { LocalDocumentOwnerV1 } from "../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+import { serviceRefusalSentenceV1 } from "../../🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🟦️.ts";
 import { faultNamedV1, faultSentenceV1 } from "../🗯️fault-sentences/🟦️.ts";
 import { turnRefusalNoticeV1 } from "../🏷️labels/🚧️turn-refusal/🟦️.ts";
 import type { UiInterpreterContext } from "../../🗣️Interpreter/🧷️interpreter-context/🟦️.ts";
@@ -614,6 +615,7 @@ export function windowEngagementToSpec(root: object, engagement: WindowEngagemen
 
 /** 📚️ One command of the palette as the window search offers it: its name in the reader's language and its keys. */
 export interface WindowSearchCommand {
+  readonly commandId?: string;
   readonly id: string;
   readonly label: string;
   readonly keys?: string;
@@ -622,42 +624,48 @@ export interface WindowSearchCommand {
 }
 
 /** 📚️ The palette's command rows among its search items: the commands of the manifest and the window actions. */
-export function windowSearchCommandsV1(items: readonly { readonly ownerWindowId?: string; readonly disabled?: boolean; readonly id: string; readonly label: string; readonly words?: readonly string[]; readonly menu?: { readonly shortcut?: string }; readonly onSelect: () => void }[], windowId: string): WindowSearchCommand[] {
-  return items.filter((item) => !item.disabled && (item.id.startsWith("command.") || (item.id.startsWith("window-action.") && item.ownerWindowId === windowId))).map((item) => ({ id: item.id, label: item.label, keys: item.menu?.shortcut, words: item.words, onSelect: item.onSelect }));
+export function windowSearchCommandsV1(items: readonly { readonly commandId?: string; readonly ownerWindowId?: string; readonly disabled?: boolean; readonly id: string; readonly label: string; readonly words?: readonly string[]; readonly menu?: { readonly shortcut?: string }; readonly onSelect: () => void }[], windowId: string): WindowSearchCommand[] {
+  return items.filter((item) => !item.disabled && (item.id.startsWith("command.") || (item.id.startsWith("window-action.") && item.ownerWindowId === windowId))).map((item) => ({ id: item.id, commandId: item.commandId, label: item.label, keys: item.menu?.shortcut, words: item.words, onSelect: item.onSelect }));
 }
 
-/** 🔎️ Projects the window commands and guest input onto Search or the running interaction. Catalogue windows expose idle tools in Actions. */
-export function windowEngagementToSearchSpec(root: object, engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void, commands: readonly WindowSearchCommand[] = [], surface: "catalogue" | "search" = "search"): SearchSpec | undefined {
+/** 🔎️ Builds the top-middle window {@link SearchSpec} from the same Rust engagement payload: typed action input and autocomplete
+ * possibles. While no tool runs, the palette's commands follow the tools; while one runs, typed text belongs to the tool. */
+export function windowEngagementToSearchSpec(root: object, engagement: WindowEngagement | undefined, onAction: (action: ActionDescriptor) => void, commands: readonly WindowSearchCommand[] = [], tools?: ReadonlyMap<string, readonly string[]>, catalogue = false): SearchSpec | undefined {
   if (!engagement) return undefined;
   const inOrder = (action: ActionDescriptor): void => dispatchEngagementInOrder(root, () => onAction(action));
   const select = engagement.sessionActive ? inOrder : onAction;
+  const idleCatalogue = catalogue && !engagement.sessionActive;
   const input = engagement.input
     ? {
         id: engagement.input.id,
-        value: engagement.input.value,
-        placeholder: surface === "catalogue" || engagement.input.placeholder === undefined ? undefined : uiDataLabel(engagement.input.placeholder),
+        value: idleCatalogue ? undefined : engagement.input.value,
+        placeholder: idleCatalogue || engagement.input.placeholder === undefined ? undefined : uiDataLabel(engagement.input.placeholder),
         disabled: engagement.input.disabled,
-        onChange: engagement.input.onChange ? (value: string) => inOrder({ ...engagement.input!.onChange!, args: { ...(engagement.input!.onChange!.args as object | undefined), value } }) : undefined,
-        onSubmit: engagement.input.onSubmit ? (value: string) => inOrder({ ...engagement.input!.onSubmit!, args: { ...(engagement.input!.onSubmit!.args as object | undefined), value } }) : undefined,
-        onRepeatLast: engagement.input.onRepeatLast ? () => inOrder(engagement.input!.onRepeatLast!) : undefined,
-        onAbort: engagement.input.onAbort ? () => inOrder(engagement.input!.onAbort!) : undefined,
+        onChange: !idleCatalogue && engagement.input.onChange ? (value: string) => inOrder({ ...engagement.input!.onChange!, args: { ...(engagement.input!.onChange!.args as object | undefined), value } }) : undefined,
+        onSubmit: !idleCatalogue && engagement.input.onSubmit ? (value: string) => inOrder({ ...engagement.input!.onSubmit!, args: { ...(engagement.input!.onSubmit!.args as object | undefined), value } }) : undefined,
+        onRepeatLast: !engagement.sessionActive && engagement.input.onRepeatLast ? () => inOrder(engagement.input!.onRepeatLast!) : undefined,
+        onAbort: !idleCatalogue && engagement.input.onAbort ? () => inOrder(engagement.input!.onAbort!) : undefined,
       }
     : undefined;
+  if (idleCatalogue) {
+    if (!input) return undefined;
+    const catalogueIds = new Set(engagement.possibleEngagements?.map(row => row.id));
+    const rows = commands.filter(row => row.id.startsWith("command.") && !(row.commandId && catalogueIds.has(row.commandId)));
+    return { input, sessionActive: false, possibles: rows.map(row => ({ ...row, command: true })) };
+  }
   const possibles = engagement.possibleEngagements?.map((row) => ({
     id: row.id,
     label: row.label,
     detail: row.detail,
     shortcut: row.shortcut,
+    words: tools?.get(row.id),
     onSelect: row.action ? () => select(row.action!) : undefined,
   }));
   const hasContent = Boolean(input) || (possibles?.length ?? 0) > 0;
   if (!hasContent) return undefined;
-  if (engagement.sessionActive) return { surface: surface === "catalogue" ? "interaction" : undefined, sessionActive: true, input, possibles };
-  const named = (label: string) => label.replace(/…$/u, "").toLocaleLowerCase();
-  const tools = new Set(possibles?.map((row) => named(row.label)));
-  const rows = commands.filter((command) => !tools.has(named(command.label))).map((command) => ({ ...command, command: true }));
-  if (surface === "catalogue") return input && { input: { id: input.id, disabled: input.disabled, onRepeatLast: input.onRepeatLast }, possibles: rows };
-  return { sessionActive: engagement.sessionActive, input, possibles: input && rows.length ? [...(possibles ?? []), ...rows] : possibles };
+  if (engagement.sessionActive || !input || commands.length === 0) return { surface: catalogue && engagement.sessionActive ? "interaction" : undefined, sessionActive: engagement.sessionActive, input, possibles };
+  const rows = commands.map(command => ({ ...command, command: true }));
+  return { sessionActive: engagement.sessionActive, input, possibles: [...(possibles ?? []), ...rows] };
 }
 
 function panelTabIcon(tabId: string, group: string): React.FC<{ size?: number }> {
@@ -854,6 +862,8 @@ export const UNDECLARED_FAULT_CAUSE_NOTICE_V1: Readonly<Record<"en" | "de", stri
 export function settledFaultNoticeV1(fault: { readonly code: string; readonly severity?: Severity; readonly message?: string; readonly causes?: readonly { readonly code?: string }[]; readonly params?: Readonly<Record<string, string>> }, app: Pick<AppDefinition, "faultNotices"> | undefined, terminology: string): ShellNoticeV1 {
   const declared = appFaultNoticeV1(fault, app, terminology);
   if (declared !== null) return declared;
+  const service = serviceRefusalSentenceV1(fault.code, currentShellLocaleV1());
+  if (service !== null) return { text: service, kind: fault.severity ?? "info", code: fault.code };
   const turnRefusal = turnRefusalNoticeV1(fault.code);
   if (turnRefusal !== undefined) {
     console.error(`turn refusal ${fault.code}: ${fault.message ?? "no message"}`, fault.causes ?? []);
@@ -1072,35 +1082,34 @@ export function declaredLabelWordsV1(label: unknown): readonly string[] {
   return [...new Set(Object.values(label).flatMap(declaredLabelWordsV1))];
 }
 
-/** 🪟️ The tools of the other windows as search rows that name their window, so that a tool typed in the wrong window is never
- * unknown: taking one runs it where it lives. `own` are the tools this window offers itself. */
-export function otherWindowToolCommandsV1(own: WindowEngagement | undefined, others: readonly { readonly windowId: string; readonly title: string; readonly engagement: WindowEngagement | undefined; readonly run: (action: ActionDescriptor) => void }[], names: ReadonlyMap<string, readonly string[]> = new Map()): WindowSearchCommand[] {
-  const held = new Set(own?.possibleEngagements?.map((row) => row.label) ?? []);
-  return others.flatMap(({ windowId, title, engagement, run }) => engagement?.sessionActive ? [] : (engagement?.possibleEngagements ?? []).flatMap((row) => {
-    if (held.has(row.label) || !row.action) return [];
-    held.add(row.label);
-    return [{ id: `tool.${windowId}.${row.id}`, label: `${row.label} (${title})`, words: names.get(row.label.toLocaleLowerCase()) ?? [row.label], onSelect: () => run(row.action!) }];
-  }));
+/** 🪟️ Offer declared tools once per app, retaining the mounted window that can start each tool. */
+export function otherWindowToolCommandsV1(own: WindowEngagement | undefined, others: readonly { readonly windowId: string; readonly title: string; readonly engagement: WindowEngagement | undefined; readonly run: (action: ActionDescriptor) => void }[], names: ReadonlyMap<string, readonly string[]>): WindowSearchCommand[] {
+  if (own?.sessionActive || !names.size) return [];
+  const held = new Set(own?.possibleEngagements?.filter(row => row.action).map(row => row.id));
+  const tools: WindowSearchCommand[] = [];
+  for (const { title, engagement, run } of others) {
+    if (engagement?.sessionActive) continue;
+    for (const { id, label, action } of engagement?.possibleEngagements ?? []) {
+      const words = names.get(id);
+      if (!words || !action || held.has(id)) continue;
+      held.add(id);
+      tools.push({ id: `tool.${id}`, label: `${label} (${title})`, words: [...new Set([label, ...words])], onSelect: () => run(action) });
+    }
+  }
+  return tools;
 }
 
-/** 🗣️ The names every declared command and tool has in every language, found by the one the program shows: a search row may
- * arrive already in the interface language, and the manifest still says what else it is called. */
-export function toolNamesV1(definitions: readonly { readonly id: string; readonly label?: unknown; readonly args?: readonly { readonly id: string; readonly schema?: unknown }[] }[]): ReadonlyMap<string, readonly string[]> {
+/** 🛠️ Index the active mode and declared tool choices by stable id across languages. */
+export function toolNamesV1(definitions: readonly { readonly id: string; readonly args?: readonly { readonly id: string; readonly schema?: unknown }[] }[], modeTools: readonly { readonly id: string; readonly label: unknown }[]): ReadonlyMap<string, readonly string[]> {
   const names = new Map<string, readonly string[]>();
-  const know = (label: unknown): void => {
-    const words = declaredLabelWordsV1(label);
-    for (const word of words) names.set(word.toLocaleLowerCase(), words);
+  const add = (id: string, label: unknown) => {
+    if (id) names.set(id, [...new Set([...(names.get(id) ?? []), ...declaredLabelWordsV1(label)])]);
   };
+  for (const tool of modeTools) add(tool.id, tool.label);
   for (const definition of definitions) {
-    know(definition.label);
     if (definition.id !== "startTool") continue;
-    const schema = definition.args?.find((arg) => arg.id === "tool")?.schema as { readonly options?: readonly { readonly label: unknown }[] } | undefined;
-    for (const option of schema?.options ?? []) know(option.label);
+    const schema = definition.args?.find(arg => arg.id === "tool")?.schema as { readonly options?: readonly { readonly value: string; readonly label: unknown }[] } | undefined;
+    for (const option of schema?.options ?? []) add(option.value, option.label);
   }
   return names;
-}
-
-/** 🧩️ A window's search with every row also found by its names in the other languages. */
-export function withToolNamesV1(search: SearchSpec | undefined, names: ReadonlyMap<string, readonly string[]>): SearchSpec | undefined {
-  return search && { ...search, possibles: search.possibles?.map((row) => ({ ...row, words: [...new Set([...(row.words ?? []), ...(names.get(row.label.replace(/…$/u, "").toLocaleLowerCase()) ?? [])])] })) };
 }

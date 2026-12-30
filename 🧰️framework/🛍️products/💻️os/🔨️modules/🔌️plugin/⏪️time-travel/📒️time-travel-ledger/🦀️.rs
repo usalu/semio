@@ -579,7 +579,7 @@ impl<A: ArtifactApp> TimeTravelLedger<A> {
             inputs_refused: editor.inputs_refused.as_ref().map(|error| error.detail.clone()),
             withdrawn: session.pending.as_ref().is_some_and(|pending| pending.replacement == protocol::InputReplacement::Withdrawn),
             outcome: editor.outcome.clone(),
-            refused: editor.refused.clone(),
+            refused: editor.refused.as_ref().map(|(path, _)| (path.clone(), editor.refused_as.to_string())),
             changed: session.pending.as_ref().is_some_and(|pending| !session.unchanged(pending)),
             reference_labels: BTreeMap::new(),
         });

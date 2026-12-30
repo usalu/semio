@@ -12,7 +12,7 @@ import {landRemoteFleetV1,type LandRemotePortV1} from "../../🛰️remote/🟦�
 
 type Expected={ran:"fleet"|"here";why:string|null;queued:number[];avoided:string[];slept:number[]};
 const fixture=JSON.parse(readFileSync(join(import.meta.dir,"🔣️.json"),"utf8")) as {policy:{waitSeconds:number;pollSeconds:number;attempts:number;infrastructureRefusals:number};cases:{name:string;files:string[];expected:Expected[]}[]};
-const policy=(parallel:number):LandPolicyV1=>{const base=readLandPolicyV1(),{infrastructureRefusals,...remote}=fixture.policy;return {...base,gates:{...base.gates,fleetCircuit:{infrastructureRefusals},remote:{...base.gates.remote,...remote,parallel}}};};
+const policy=(parallel:number):LandPolicyV1=>{const base=readLandPolicyV1(),{infrastructureRefusals,...remote}=fixture.policy;return {...base,gates:{...base.gates,fleetCircuit:{infrastructureRefusals,unsubmittedRefusals:base.gates.fleetCircuit.unsubmittedRefusals},remote:{...base.gates.remote,...remote,parallel}}};};
 const changeset={entries:[],bytes:new Map()} as unknown as LandChangesetV1;
 const done=(file:string,status="passed",extra:Record<string,unknown>={},origin="g1-m09")=>({kind:"done",origin,exitCode:status==="failed"?1:0,seconds:2,stderr:"",streamed:false,result:{files:[{file,status,...extra}]}});
 const local=(reason:string,worker?:string,retryAfterMilliseconds?:number)=>({kind:"local",reason,detail:"said",...worker===undefined?{}:{worker},...retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds}});

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "independent dormant suppression survives a resident refusal",
+    "nodes": [{"id":"dormant-live","deps":[],"selected":true},{"id":"dormant-idle","deps":[],"selected":true}],
+    "residents":["dormant-live"],"refuses":["dormant-live"],"retained":["dormant-live"],"suppressed":["dormant-idle"],"blocked":["dormant-live"],"completed":1
+  },
+  {
+    "name": "outside resident protects requirements through dormant owners",
+    "nodes": [{"id":"host","deps":["parent"],"selected":false},{"id":"parent","deps":["leaf"],"selected":true},{"id":"leaf","deps":[],"selected":true},{"id":"independent","deps":[],"selected":true}],
+    "residents":["host"],"refuses":[],"retained":["host"],"suppressed":["independent"],"blocked":["leaf","parent"],"completed":1
+  },
+  {
+    "name": "a dormant-only dependency cycle can still be suppressed",
+    "nodes": [{"id":"cycle-a","deps":["cycle-b"],"selected":true},{"id":"cycle-b","deps":["cycle-a"],"selected":true}],
+    "residents":[],"refuses":[],"retained":[],"suppressed":["cycle-a","cycle-b"],"blocked":[],"completed":2
+  }
+]

@@ -1,0 +1,276 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts
+@@ -3,8 +3,8 @@
+ import {ifc4AttributeDeclarations,ifc4ResolveType} from "../🧬️schema/📚️catalog/🟦️.ts";
+ import {applyIfcMutation,inverseIfcMutation,type IfcMutation} from "../🧬️schema/🧬️mutations/🟦️.ts";
+ type NameValue=Extract<IfcValue,{kind:"string"|"unset"}>;
+-export interface Ifc4NameChange {id:bigint;value:string|null;field?:"description"}
+-interface NameEvent {kind:"entity";id:bigint;field:"name"|"description";before:NameValue;after:NameValue;forward:IfcMutation;inverse:IfcMutation[]}
++export interface Ifc4NameChange {id:bigint;value:string|null;field?:"description"|"objectType"}
++interface NameEvent {kind:"entity";id:bigint;field:"name"|"description"|"objectType";before:NameValue;after:NameValue;forward:IfcMutation;inverse:IfcMutation[]}
+ export interface Ifc4FileNameChange {kind:"header";field:"fileName";value:string}
+ interface HeaderEvent {kind:"header";before:string;after:string}
+ type HistoryEvent=NameEvent|HeaderEvent;
+@@ -17,14 +17,15 @@
+  get canRedo():boolean{return this.#redo.length>0;}
+  snapshot():IfcSnapshot{return structuredClone(this.#snapshot);}
+  #check(revision:string):void{if(revision!==this.revision)throw Error("ifc4.name.stale-revision");}
+- #location(id:bigint,field:"name"|"description"="name"){let index=-1;for(let i=0;i<this.#snapshot.entities.length;i++)if(this.#snapshot.entities[i]!.id===id){if(index!==-1)throw Error("ifc4.name.identity");index=i;}if(index<0)throw Error("ifc4.name.identity");const entity=this.#snapshot.entities[index]!;if(entity.complex?.length)throw Error("ifc4.name.complex");const attributes=ifc4AttributeDeclarations(entity.name),names=attributes?.map((attribute,i)=>({attribute,i})).filter(row=>row.attribute.name===(field==="name"?"Name":"Description"))??[];if(names.length!==1||names[0]!.attribute.derived||(field==="description"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCTEXT")))throw Error("ifc4.name.declaration");const {attribute,i:slot}=names[0]!,type=ifc4ResolveType(attribute.typeExpr);if(type?.kind!=="named"||type.name!=="STRING"||type.width!==(field==="name"?255:null))throw Error("ifc4.name.domain");const value=entity.args[slot];if(!value||(value.kind!=="string"&&value.kind!=="unset")||value.kind==="unset"&&!attribute.optional)throw Error("ifc4.name.value");return{slot,value,optional:attribute.optional};}
++ #location(id:bigint,field:"name"|"description"|"objectType"="name"){let index=-1;for(let i=0;i<this.#snapshot.entities.length;i++)if(this.#snapshot.entities[i]!.id===id){if(index!==-1)throw Error("ifc4.name.identity");index=i;}if(index<0)throw Error("ifc4.name.identity");const entity=this.#snapshot.entities[index]!;if(entity.complex?.length)throw Error("ifc4.name.complex");const attributes=ifc4AttributeDeclarations(entity.name),names=attributes?.map((attribute,i)=>({attribute,i})).filter(row=>row.attribute.name===(field==="name"?"Name":field==="description"?"Description":"ObjectType"))??[];if(names.length!==1||names[0]!.attribute.derived||(field==="description"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCTEXT"))||(field==="objectType"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCLABEL")))throw Error("ifc4.name.declaration");const {attribute,i:slot}=names[0]!,type=ifc4ResolveType(attribute.typeExpr);if(type?.kind!=="named"||type.name!=="STRING"||type.width!==(field==="description"?null:255))throw Error("ifc4.name.domain");const value=entity.args[slot];if(!value||(value.kind!=="string"&&value.kind!=="unset")||value.kind==="unset"&&!attribute.optional)throw Error("ifc4.name.value");return{slot,value,optional:attribute.optional};}
+  #apply(event:NameEvent,undo:boolean):void{const where=this.#location(event.id,event.field),expected=undo?event.after:event.before;if(where.value.kind!==expected.kind||(where.value.kind==="string"&&expected.kind==="string"&&where.value.value!==expected.value))throw Error("ifc4.name.target-changed");let next=this.#snapshot;for(const mutation of undo?event.inverse:[event.forward])next=applyIfcMutation(next,mutation);this.#snapshot=next;this.#revision++;}
+  setName(revision:string,id:bigint,value:string|null):Ifc4NameChange{return this.#setText(revision,id,value,"name");}
+  setDescription(revision:string,id:bigint,value:string|null):Ifc4NameChange{return this.#setText(revision,id,value,"description");}
+- #setText(revision:string,id:bigint,value:string|null,field:"name"|"description"):Ifc4NameChange{this.#check(revision);if(typeof id!=="bigint"||id<1n||typeof value!=="string"&&value!==null)throw Error("ifc4.name.input");const where=this.#location(id,field);if(value===null&&!where.optional)throw Error("ifc4.name.required");if(typeof value==="string"){let count=0;for(const char of value){const c=char.codePointAt(0)!;if((field==="name"&&++count>255)||c>=0xd800&&c<=0xdfff)throw Error("ifc4.name.label");}}const before=structuredClone(where.value) as NameValue,after:NameValue=value===null?{kind:"unset"}:{kind:"string",value},forward:IfcMutation={mutation:"setEntityArg",id,index:where.slot,value:after},inverse=inverseIfcMutation(this.#snapshot,forward),event:NameEvent={kind:"entity",id,field,before,after,forward,inverse};this.#apply(event,false);this.#undo.push(event);this.#redo=[];return field==="description"?{id,field,value}:{id,value};}
++ setObjectType(revision:string,id:bigint,value:string|null):Ifc4NameChange{this.#check(revision);if(value===null)throw Error("ifc.object-type.clear-unsupported");return this.#setText(revision,id,value,"objectType");}
++ #setText(revision:string,id:bigint,value:string|null,field:"name"|"description"|"objectType"):Ifc4NameChange{this.#check(revision);if(typeof id!=="bigint"||id<1n||typeof value!=="string"&&value!==null)throw Error("ifc4.name.input");const where=this.#location(id,field);if(value===null&&!where.optional)throw Error("ifc4.name.required");if(typeof value==="string"){let count=0;for(const char of value){const c=char.codePointAt(0)!;if((field!=="description"&&++count>255)||c>=0xd800&&c<=0xdfff)throw Error(field==="objectType"?"ifc.object-type.invalid":"ifc4.name.label");}}const before=structuredClone(where.value) as NameValue,after:NameValue=value===null?{kind:"unset"}:{kind:"string",value},forward:IfcMutation={mutation:"setEntityArg",id,index:where.slot,value:after},inverse=inverseIfcMutation(this.#snapshot,forward),event:NameEvent={kind:"entity",id,field,before,after,forward,inverse};this.#apply(event,false);this.#undo.push(event);this.#redo=[];return field!=="name"?{id,field,value}:{id,value};}
+  #header():string{const value=this.#snapshot.header.fileName[0];if(value?.kind!=="string")throw Error("ifc4.header.file-name");return value.value;}
+  #applyHeader(expected:string,value:string):void{if(this.#header()!==expected)throw Error("ifc4.header.target-changed");const values=this.#snapshot.header.fileName.slice();values[0]={kind:"string",value};this.#snapshot=applyIfcMutation(this.#snapshot,{mutation:"setFileName",values});this.#revision++;}
+  setFileName(revision:string,value:string):Ifc4FileNameChange{this.#check(revision);if(typeof value!=="string")throw Error("ifc4.header.input");for(const char of value){const c=char.codePointAt(0)!;if(c>=0xd800&&c<=0xdfff)throw Error("ifc.header.invalid-scalar");}const before=this.#header();this.#applyHeader(before,value);this.#undo.push({kind:"header",before,after:value});this.#redo=[];return{kind:"header",field:"fileName",value};}
+- undo(revision:string):Ifc4NameChange|Ifc4FileNameChange{this.#check(revision);const event=this.#undo.at(-1);if(!event)throw Error("ifc4.name.no-undo");if(event.kind==="header"){this.#applyHeader(event.after,event.before);this.#undo.pop();this.#redo.push(event);return{kind:"header",field:"fileName",value:event.before};}this.#apply(event,true);this.#undo.pop();this.#redo.push(event);const value=event.before.kind==="string"?event.before.value:null;return event.field==="description"?{id:event.id,field:event.field,value}:{id:event.id,value};}
+- redo(revision:string):Ifc4NameChange|Ifc4FileNameChange{this.#check(revision);const event=this.#redo.at(-1);if(!event)throw Error("ifc4.name.no-redo");if(event.kind==="header"){this.#applyHeader(event.before,event.after);this.#redo.pop();this.#undo.push(event);return{kind:"header",field:"fileName",value:event.after};}this.#apply(event,false);this.#redo.pop();this.#undo.push(event);const value=event.after.kind==="string"?event.after.value:null;return event.field==="description"?{id:event.id,field:event.field,value}:{id:event.id,value};}
++ undo(revision:string):Ifc4NameChange|Ifc4FileNameChange{this.#check(revision);const event=this.#undo.at(-1);if(!event)throw Error("ifc4.name.no-undo");if(event.kind==="header"){this.#applyHeader(event.after,event.before);this.#undo.pop();this.#redo.push(event);return{kind:"header",field:"fileName",value:event.before};}this.#apply(event,true);this.#undo.pop();this.#redo.push(event);const value=event.before.kind==="string"?event.before.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
++ redo(revision:string):Ifc4NameChange|Ifc4FileNameChange{this.#check(revision);const event=this.#redo.at(-1);if(!event)throw Error("ifc4.name.no-redo");if(event.kind==="header"){this.#applyHeader(event.before,event.after);this.#redo.pop();this.#undo.push(event);return{kind:"header",field:"fileName",value:event.after};}this.#apply(event,false);this.#redo.pop();this.#undo.push(event);const value=event.after.kind==="string"?event.after.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts
+@@ -3,8 +3,8 @@
+ import {ifc2x3AttributeDeclarations} from "../../🧬️schema/📚️catalog/🟦️.ts";
+ import {ifc2x3DeclaredValueMutation} from "./🟦️.ts";
+ type NameValue=Extract<Part21Value,{kind:"str"|"unset"}>;
+-export interface Ifc2x3NameChange {id:bigint;value:string|null;field?:"description"}
+-interface NameEvent {kind:"entity";id:bigint;field:"name"|"description";before:NameValue;after:NameValue}
++export interface Ifc2x3NameChange {id:bigint;value:string|null;field?:"description"|"objectType"}
++interface NameEvent {kind:"entity";id:bigint;field:"name"|"description"|"objectType";before:NameValue;after:NameValue}
+ export interface Ifc2x3FileNameChange {kind:"header";field:"fileName";value:string}
+ interface HeaderEvent {kind:"header";before:string;after:string}
+ type HistoryEvent=NameEvent|HeaderEvent;
+@@ -17,14 +17,15 @@
+  get canRedo():boolean{return this.#redo.length>0;}
+  snapshot():Ifc2x3Snapshot{return structuredClone(this.#snapshot);}
+  #check(revision:string):void{if(revision!==this.revision)throw Error("ifc2x3.name.stale-revision");}
+- #location(id:bigint,field:"name"|"description"="name"){let index=-1;for(let i=0;i<this.#snapshot.document.instances.length;i++)if(this.#snapshot.document.instances[i]!.id===id){if(index!==-1)throw Error("ifc2x3.name.identity");index=i;}if(index<0)throw Error("ifc2x3.name.identity");const item=this.#snapshot.document.instances[index]!;if(item.entities.length!==1)throw Error("ifc2x3.name.identity");const entity=item.entities[0]!,attributes=ifc2x3AttributeDeclarations(entity.typeName),names=attributes?.map((attribute,i)=>({attribute,i})).filter(row=>row.attribute.name===(field==="name"?"Name":"Description"))??[];if(names.length!==1||names[0]!.attribute.derived||(field==="description"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCTEXT")))throw Error("ifc2x3.name.declaration");const slot=names[0]!.i,value=entity.arguments[slot];if(!value||(value.kind!=="str"&&value.kind!=="unset")||value.kind==="unset"&&!names[0]!.attribute.optional)throw Error("ifc2x3.name.value");return{index,slot,value,optional:names[0]!.attribute.optional};}
+- #apply(id:bigint,expected:NameValue,next:NameValue,field:"name"|"description"):void{const where=this.#location(id,field);if(where.value.kind!==expected.kind||(where.value.kind==="str"&&expected.kind==="str"&&where.value.value!==expected.value))throw Error("ifc2x3.name.target-changed");if(next.kind==="unset"&&!where.optional)throw Error("ifc2x3.name.required");const mutation=ifc2x3DeclaredValueMutation(this.#snapshot,{kind:"set",path:["document","instances",where.index,"entities",0,"arguments",where.slot],value:next});const instances=this.#snapshot.document.instances.slice();instances[where.index]=mutation.instance;this.#snapshot={...this.#snapshot,document:{...this.#snapshot.document,instances}};this.#revision++;}
++ #location(id:bigint,field:"name"|"description"|"objectType"="name"){let index=-1;for(let i=0;i<this.#snapshot.document.instances.length;i++)if(this.#snapshot.document.instances[i]!.id===id){if(index!==-1)throw Error("ifc2x3.name.identity");index=i;}if(index<0)throw Error("ifc2x3.name.identity");const item=this.#snapshot.document.instances[index]!;if(item.entities.length!==1)throw Error("ifc2x3.name.identity");const entity=item.entities[0]!,attributes=ifc2x3AttributeDeclarations(entity.typeName),names=attributes?.map((attribute,i)=>({attribute,i})).filter(row=>row.attribute.name===(field==="name"?"Name":field==="description"?"Description":"ObjectType"))??[];if(names.length!==1||names[0]!.attribute.derived||(field==="description"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCTEXT"))||(field==="objectType"&&(names[0]!.attribute.typeExpr.kind!=="named"||names[0]!.attribute.typeExpr.name!=="IFCLABEL")))throw Error("ifc2x3.name.declaration");const slot=names[0]!.i,value=entity.arguments[slot];if(!value||(value.kind!=="str"&&value.kind!=="unset")||value.kind==="unset"&&!names[0]!.attribute.optional)throw Error("ifc2x3.name.value");return{index,slot,value,optional:names[0]!.attribute.optional};}
++ #apply(id:bigint,expected:NameValue,next:NameValue,field:"name"|"description"|"objectType"):void{const where=this.#location(id,field);if(where.value.kind!==expected.kind||(where.value.kind==="str"&&expected.kind==="str"&&where.value.value!==expected.value))throw Error("ifc2x3.name.target-changed");if(next.kind==="unset"&&!where.optional)throw Error("ifc2x3.name.required");const mutation=ifc2x3DeclaredValueMutation(this.#snapshot,{kind:"set",path:["document","instances",where.index,"entities",0,"arguments",where.slot],value:next});const instances=this.#snapshot.document.instances.slice();instances[where.index]=mutation.instance;this.#snapshot={...this.#snapshot,document:{...this.#snapshot.document,instances}};this.#revision++;}
+  setName(revision:string,id:bigint,value:string|null):Ifc2x3NameChange{return this.#setText(revision,id,value,"name");}
+  setDescription(revision:string,id:bigint,value:string|null):Ifc2x3NameChange{return this.#setText(revision,id,value,"description");}
+- #setText(revision:string,id:bigint,value:string|null,field:"name"|"description"):Ifc2x3NameChange{this.#check(revision);if(typeof id!=="bigint"||id<1n||typeof value!=="string"&&value!==null)throw Error("ifc2x3.name.input");if(typeof value==="string"&&field==="description"){for(const char of value){const c=char.codePointAt(0)!;if(c>=0xd800&&c<=0xdfff)throw Error("ifc2x3.description.invalid");}}const where=this.#location(id,field),before=structuredClone(where.value) as NameValue,after:NameValue=value===null?{kind:"unset"}:{kind:"str",value};this.#apply(id,before,after,field);this.#undo.push({kind:"entity",id,field,before,after});this.#redo=[];return field==="description"?{id,field,value}:{id,value};}
++ setObjectType(revision:string,id:bigint,value:string|null):Ifc2x3NameChange{this.#check(revision);if(value===null)throw Error("ifc.object-type.clear-unsupported");return this.#setText(revision,id,value,"objectType");}
++ #setText(revision:string,id:bigint,value:string|null,field:"name"|"description"|"objectType"):Ifc2x3NameChange{this.#check(revision);if(typeof id!=="bigint"||id<1n||typeof value!=="string"&&value!==null)throw Error("ifc2x3.name.input");if(typeof value==="string"&&field!=="name"){for(const char of value){const c=char.codePointAt(0)!;if(c>=0xd800&&c<=0xdfff)throw Error(field==="objectType"?"ifc.object-type.invalid":"ifc2x3.description.invalid");}}const where=this.#location(id,field),before=structuredClone(where.value) as NameValue,after:NameValue=value===null?{kind:"unset"}:{kind:"str",value};this.#apply(id,before,after,field);this.#undo.push({kind:"entity",id,field,before,after});this.#redo=[];return field!=="name"?{id,field,value}:{id,value};}
+  #header():string{const value=this.#snapshot.document.header.fileName[0];if(value?.kind!=="str")throw Error("ifc2x3.header.file-name");return value.value;}
+  #applyHeader(expected:string,value:string):void{if(this.#header()!==expected)throw Error("ifc2x3.header.target-changed");const header=this.#snapshot.document.header,fileName=header.fileName.slice();fileName[0]={kind:"str",value};this.#snapshot={...this.#snapshot,document:{...this.#snapshot.document,header:{...header,fileName}}};this.#revision++;}
+  setFileName(revision:string,value:string):Ifc2x3FileNameChange{this.#check(revision);if(typeof value!=="string")throw Error("ifc2x3.header.input");for(const char of value){const c=char.codePointAt(0)!;if(c>=0xd800&&c<=0xdfff)throw Error("ifc.header.invalid-scalar");}const before=this.#header();this.#applyHeader(before,value);this.#undo.push({kind:"header",before,after:value});this.#redo=[];return{kind:"header",field:"fileName",value};}
+- undo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange{this.#check(revision);const event=this.#undo.at(-1);if(!event)throw Error("ifc2x3.name.no-undo");if(event.kind==="header"){this.#applyHeader(event.after,event.before);this.#undo.pop();this.#redo.push(event);return{kind:"header",field:"fileName",value:event.before};}this.#apply(event.id,event.after,event.before,event.field);this.#undo.pop();this.#redo.push(event);const value=event.before.kind==="str"?event.before.value:null;return event.field==="description"?{id:event.id,field:event.field,value}:{id:event.id,value};}
+- redo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange{this.#check(revision);const event=this.#redo.at(-1);if(!event)throw Error("ifc2x3.name.no-redo");if(event.kind==="header"){this.#applyHeader(event.before,event.after);this.#redo.pop();this.#undo.push(event);return{kind:"header",field:"fileName",value:event.after};}this.#apply(event.id,event.before,event.after,event.field);this.#redo.pop();this.#undo.push(event);const value=event.after.kind==="str"?event.after.value:null;return event.field==="description"?{id:event.id,field:event.field,value}:{id:event.id,value};}
++ undo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange{this.#check(revision);const event=this.#undo.at(-1);if(!event)throw Error("ifc2x3.name.no-undo");if(event.kind==="header"){this.#applyHeader(event.after,event.before);this.#undo.pop();this.#redo.push(event);return{kind:"header",field:"fileName",value:event.before};}this.#apply(event.id,event.after,event.before,event.field);this.#undo.pop();this.#redo.push(event);const value=event.before.kind==="str"?event.before.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
++ redo(revision:string):Ifc2x3NameChange|Ifc2x3FileNameChange{this.#check(revision);const event=this.#redo.at(-1);if(!event)throw Error("ifc2x3.name.no-redo");if(event.kind==="header"){this.#applyHeader(event.before,event.after);this.#redo.pop();this.#undo.push(event);return{kind:"header",field:"fileName",value:event.after};}this.#apply(event.id,event.before,event.after,event.field);this.#redo.pop();this.#undo.push(event);const value=event.after.kind==="str"?event.after.value:null;return event.field!=="name"?{id:event.id,field:event.field,value}:{id:event.id,value};}
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
+@@ -7,11 +7,11 @@
+ 
+ export type EarlierIfcEdition = "IFC4" | "IFC2X3";
+ export type IfcEdition = EarlierIfcEdition | "IFC4X3_ADD2";
+-export type EditionEntity = { id: bigint; globalId?: string; typeName: string; name: string | undefined; editable: boolean; optional: boolean; description?: string; descriptionEditable: boolean; descriptionOptional: boolean };
++export type EditionEntity = { id: bigint; globalId?: string; typeName: string; name: string | undefined; editable: boolean; optional: boolean; description?: string; descriptionEditable: boolean; descriptionOptional: boolean; objectType?: string; objectTypeEditable: boolean };
+ export type EditionPreview = { entities: EditionEntity[]; meshes: IfcTriangleMesh[]; findings: IfcExchangeDiagnostic[]; limited: boolean; fileName?: string };
+-export type EditionEdit = { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
++export type EditionEdit = { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setObjectType"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
+ export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
+-export type EditionChange = { id: bigint; value: string | null; field?: "description" } | { kind: "header"; field: "fileName"; value: string };
++export type EditionChange = { id: bigint; value: string | null; field?: "description" | "objectType" } | { kind: "header"; field: "fileName"; value: string };
+ export type EditionRequest =
+   | { kind: "open"; edition: EarlierIfcEdition; source: string | Blob; original: Blob; preview: boolean; replay: EditionEdit[] }
+   | { kind: "edit"; revision: string; edit: EditionEdit }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
+@@ -25,6 +25,7 @@
+     readonly canRedo: boolean;
+     setName(revision: string, id: bigint, value: string | null): EditionChange;
+     setDescription(revision: string, id: bigint, value: string | null): EditionChange;
++    setObjectType(revision: string, id: bigint, value: string | null): EditionChange;
+     setFileName(revision: string, value: string): EditionChange;
+     undo(revision: string): EditionChange;
+     redo(revision: string): EditionChange;
+@@ -52,13 +53,16 @@
+ 
+ function change(owner: Editor["owner"], revision: string, edit: EditionEdit): EditionChange {
+   if (edit.kind === "set") return owner.setName(revision, edit.id, edit.value);
+-  if (edit.kind === "setDescription") {
++  if (edit.kind === "setDescription" || edit.kind === "setObjectType") {
++    const objectType = edit.kind === "setObjectType";
++    if (objectType && edit.value === null) throw new Error("ifc.object-type.clear-unsupported");
+     if (edit.value !== null) {
+-      if (typeof edit.value !== "string" || edit.value.length > 32767) throw new Error("ifc.description.exchange-length");
+-      const encoded = writeIfcStepValue({kind:"string",value:edit.value});
+-      if (new TextEncoder().encode(encoded.slice(1, -1)).byteLength > 32767) throw new Error("ifc.description.exchange-length");
+-    }
+-    return owner.setDescription(revision, edit.id, edit.value);
++      if (typeof edit.value !== "string" || edit.value.length > 32767) throw new Error(objectType ? "ifc.object-type.exchange-length" : "ifc.description.exchange-length");
++      let encoded: string;
++      try { encoded = writeIfcStepValue({kind:"string",value:edit.value}); } catch (failure) { if (objectType) throw new Error("ifc.object-type.invalid"); throw failure; }
++      if (new TextEncoder().encode(encoded.slice(1, -1)).byteLength > 32767) throw new Error(objectType ? "ifc.object-type.exchange-length" : "ifc.description.exchange-length");
++    }
++    return objectType ? owner.setObjectType(revision, edit.id, edit.value) : owner.setDescription(revision, edit.id, edit.value);
+   }
+   if (edit.kind === "setFileName") return owner.setFileName(revision, edit.value);
+   return edit.kind === "undo" ? owner.undo(revision) : owner.redo(revision);
+@@ -75,16 +79,16 @@
+ 
+ function sourceSlots(count: number, rowAt: (index: number) => { id: bigint; typeName: string } | undefined,
+   attributes: (typeName: string) => readonly { name: string; derived: boolean }[] | undefined,
+-  names: ReadonlyMap<bigint, string | null>, descriptions: ReadonlyMap<bigint, string | null>): Map<bigint, Map<number, IfcValue>> {
++  names: ReadonlyMap<bigint, string | null>, descriptions: ReadonlyMap<bigint, string | null>, objects: ReadonlyMap<bigint, string | null>): Map<bigint, Map<number, IfcValue>> {
+   const slots = new Map<bigint, Map<number, IfcValue>>(), seen = new Set<bigint>();
+-  if (!names.size && !descriptions.size) return slots;
++  if (!names.size && !descriptions.size && !objects.size) return slots;
+   for (let index = 0; index < count; index++) {
+     if (index % 1024 === 0) progress("edition-source-plan", index, count);
+-    const row = rowAt(index); if (!row || (!names.has(row.id) && !descriptions.has(row.id))) continue;
++    const row = rowAt(index); if (!row || (!names.has(row.id) && !descriptions.has(row.id) && !objects.has(row.id))) continue;
+     if (seen.has(row.id)) throw new Error("edition.source-identity");
+     seen.add(row.id);
+     const fields = attributes(row.typeName) ?? [], values = new Map<number, IfcValue>();
+-    for (const [field, changes] of [["NAME", names], ["DESCRIPTION", descriptions]] as const) {
++    for (const [field, changes] of [["NAME", names], ["DESCRIPTION", descriptions], ["OBJECTTYPE", objects]] as const) {
+       if (!changes.has(row.id)) continue;
+       const found = fields.map((item, index) => ({ item, index })).filter(item => item.item.name.toUpperCase() === field && !item.item.derived);
+       if (found.length !== 1) throw new Error("edition.source-field");
+@@ -95,6 +99,7 @@
+   }
+   for (const id of names.keys()) if (!seen.has(id)) throw new Error("edition.source-identity");
+   for (const id of descriptions.keys()) if (!seen.has(id)) throw new Error("edition.source-identity");
++  for (const id of objects.keys()) if (!seen.has(id)) throw new Error("edition.source-identity");
+   return slots;
+ }
+ 
+@@ -104,10 +109,11 @@
+   if (await request.original.text() !== source) throw new Error("edition.source-mismatch");
+   const nameChanges = new Map<bigint, string | null>();
+   const descriptionChanges = new Map<bigint, string | null>();
++  const objectChanges = new Map<bigint, string | null>();
+   let fileNameChange: string | undefined;
+   const record = (applied: EditionChange) => {
+     if ("kind" in applied) fileNameChange = applied.value;
+-    else (applied.field === "description" ? descriptionChanges : nameChanges).set(applied.id, applied.value);
++    else (applied.field === "objectType" ? objectChanges : applied.field === "description" ? descriptionChanges : nameChanges).set(applied.id, applied.value);
+   };
+   const outputControl = { progress: ({ phase, completed, total }: { phase: string; completed: number; total: number }) => progress(phase, completed, total) };
+   const entities: EditionEntity[] = [];
+@@ -126,7 +132,7 @@
+     const owner = new Ifc4NameOwner(model);
+     opened = { owner, record,
+       export: () => exportEarlierIfcSource(request.original, source,
+-        sourceSlots(model.entities.length, index => { const entity = model.entities[index]!; return entity.complex?.length ? undefined : { id: entity.id, typeName: entity.name }; }, ifc4AttributeDeclarations, nameChanges, descriptionChanges),
++        sourceSlots(model.entities.length, index => { const entity = model.entities[index]!; return entity.complex?.length ? undefined : { id: entity.id, typeName: entity.name }; }, ifc4AttributeDeclarations, nameChanges, descriptionChanges, objectChanges),
+         fileNameChange, outputControl),
+       spatial: () => projectEarlierIfcSpatial("IFC4", model, progress) };
+     if (request.preview) {
+@@ -140,11 +146,14 @@
+         const value = entity.args[index], optional = attributes[index]?.optional ?? false;
+         const ds = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "Description" && !row.item.derived);
+         const desc = ds.length === 1 ? ds[0] : undefined, dv = desc && entity.args[desc.slot];
++        const os = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "ObjectType" && !row.item.derived && row.item.typeExpr.kind === "named" && row.item.typeExpr.name === "IFCLABEL");
++        const obj = os.length === 1 ? os[0] : undefined, ov = obj && entity.args[obj.slot];
+         if (index >= 0) entities.push({
+           id: entity.id, globalId, typeName: entity.name, name: value?.kind === "string" ? value.value : undefined,
+           editable: !entity.complex?.length && (value?.kind === "string" || (value?.kind === "unset" && optional)), optional,
+           description: dv?.kind === "string" ? dv.value : undefined, descriptionOptional: desc?.item.optional ?? false,
+           descriptionEditable: !entity.complex?.length && !!desc && (dv?.kind === "string" || (dv?.kind === "unset" && desc.item.optional)),
++          objectType: ov?.kind === "string" ? ov.value : undefined, objectTypeEditable: !entity.complex?.length && !!obj && (ov?.kind === "string" || (ov?.kind === "unset" && obj.item.optional)),
+         });
+       }
+       scene = projectIfc4(model, undefined, projectProgress);
+@@ -156,7 +165,7 @@
+     const owner = new Ifc2x3NameOwner(model);
+     opened = { owner, record,
+       export: () => exportEarlierIfcSource(request.original, source,
+-        sourceSlots(model.document.instances.length, index => { const instance = model.document.instances[index]!; return instance.entities.length === 1 ? { id: instance.id, typeName: instance.entities[0]!.typeName } : undefined; }, ifc2x3AttributeDeclarations, nameChanges, descriptionChanges),
++        sourceSlots(model.document.instances.length, index => { const instance = model.document.instances[index]!; return instance.entities.length === 1 ? { id: instance.id, typeName: instance.entities[0]!.typeName } : undefined; }, ifc2x3AttributeDeclarations, nameChanges, descriptionChanges, objectChanges),
+         fileNameChange, outputControl),
+       spatial: () => projectEarlierIfcSpatial("IFC2X3", model, progress) };
+     if (request.preview) {
+@@ -172,11 +181,14 @@
+         const value = entity.arguments[index], optional = attributes[index]?.optional ?? false;
+         const ds = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "Description" && !row.item.derived);
+         const desc = ds.length === 1 ? ds[0] : undefined, dv = desc && entity.arguments[desc.slot];
++        const os = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "ObjectType" && !row.item.derived && row.item.typeExpr.kind === "named" && row.item.typeExpr.name === "IFCLABEL");
++        const obj = os.length === 1 ? os[0] : undefined, ov = obj && entity.arguments[obj.slot];
+         if (index >= 0) entities.push({
+           id: instance.id, globalId, typeName: entity.typeName, name: value?.kind === "str" ? value.value : undefined,
+           editable: value?.kind === "str" || (value?.kind === "unset" && optional), optional,
+           description: dv?.kind === "str" ? dv.value : undefined, descriptionOptional: desc?.item.optional ?? false,
+           descriptionEditable: !!desc && (dv?.kind === "str" || (dv?.kind === "unset" && desc.item.optional)),
++          objectType: ov?.kind === "str" ? ov.value : undefined, objectTypeEditable: !!obj && (ov?.kind === "str" || (ov?.kind === "unset" && obj.item.optional)),
+         });
+       }
+       scene = projectIfc2x3(model, undefined, projectProgress);
+@@ -190,7 +202,7 @@
+       fileName = applied.value;
+     } else {
+       const row = rows.get(applied.id);
+-      if (row) { if (applied.field === "description") row.description = applied.value ?? undefined; else row.name = applied.value ?? undefined; }
++      if (row) { if (applied.field === "objectType") row.objectType = applied.value ?? undefined; else if (applied.field === "description") row.description = applied.value ?? undefined; else row.name = applied.value ?? undefined; }
+     }
+     progress("edition-replay", index + 1, request.replay.length);
+   }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts
+@@ -51,6 +51,7 @@
+     const command = commandRecord(raw), size = Object.keys(command).length;
+     if (size === 1 && (command.kind === "undo" || command.kind === "redo")) return { kind: command.kind };
+     if (size === 2 && command.kind === "setFileName" && typeof command.value === "string") return { kind: "setFileName", value: command.value };
++    if (size === 3 && command.kind === "setObjectType" && typeof command.id === "bigint" && command.id > 0n && typeof command.value === "string") return { kind: "setObjectType", id: command.id, value: command.value };
+     if (size === 3 && command.kind === "setDescription" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) return { kind: "setDescription", id: command.id, value: command.value };
+     if (size === 3 && command.kind === "set" && typeof command.id === "bigint" && command.id > 0n && (typeof command.value === "string" || command.value === null)) {
+       return { kind: "set", id: command.id, value: command.value };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
+@@ -52,7 +52,7 @@
+     textureTransform: "Texture transform unsupported", textureRefused: "Some textures could not be displayed",
+     search: "Find entity by STEP ID, GlobalId, type or name", searching: "Searching entities", searchEmpty: "No matching entities",
+     searchPrevious: "Previous results", searchNext: "Next results", searchSelected: "Selected entity",
+-    editionName: "Name editing and Description editing", limited: "Geometry preview reached its limit",
++    editionName: "Name editing, Description and Object type editing", limited: "Geometry preview reached its limit",
+     metadata: "Document metadata", documentName: "IFC file name", documentApply: "Apply file name",
+     inspectGeometry: "Inspect geometry", inspecting: "Inspecting geometry", extrusionDepth: "Extrusion depth (model units)",
+     beamLength: "Beam length (model units)", beamProfileWidth: "Section width (model units)", beamProfileHeight: "Section height (model units)",
+@@ -169,7 +169,7 @@
+     textureTransform: "Texturtransformation wird nicht unterstützt", textureRefused: "Einige Texturen konnten nicht angezeigt werden",
+     search: "Objekt nach STEP-ID, GlobalId, Typ oder Name suchen", searching: "Objekte werden gesucht", searchEmpty: "Keine passenden Objekte",
+     searchPrevious: "Vorherige Ergebnisse", searchNext: "Nächste Ergebnisse", searchSelected: "Ausgewähltes Objekt",
+-    editionName: "Namensbearbeitung und Beschreibungsbearbeitung", limited: "Die Geometrievorschau hat ihr Limit erreicht",
++    editionName: "Bearbeitung von Name, Beschreibung und Objekttyp", limited: "Die Geometrievorschau hat ihr Limit erreicht",
+     metadata: "Dokumentmetadaten", documentName: "IFC-Dateiname", documentApply: "Dateinamen übernehmen",
+     inspectGeometry: "Geometrie untersuchen", inspecting: "Geometrie wird untersucht", extrusionDepth: "Extrusionstiefe (Modelleinheiten)",
+     beamLength: "Trägerlänge (Modelleinheiten)", beamProfileWidth: "Querschnittsbreite (Modelleinheiten)", beamProfileHeight: "Querschnittshöhe (Modelleinheiten)",
+@@ -1576,6 +1576,7 @@
+       if (signal.aborted) setStatus("cancelled");
+       else if (failure instanceof InvalidIfcEncoding) setStatus("encoding");
+       else if (failure instanceof IfcZipError) setStatus(kind === "saving" ? "archiveWrite" : "archive", locale === "de" ? ifcZipGerman[failure.reason] : ifcZipEnglish[failure.reason]);
++      else if (failure instanceof Error && (failure.message === "ifc.object-type.exchange-length" || failure.message === "ifc.object-type.invalid")) setStatus("error", locale === "de" ? "Der Objekttyp ist ungültig oder zu lang." : "Object type is invalid or too long.");
+       else if (failure instanceof Error && failure.message === "ifc.description.exchange-length") setStatus("error", locale === "de" ? "Die Beschreibung überschreitet nach STEP-Kodierung 32.767 Byte." : "Description exceeds 32,767 bytes after STEP encoding.");
+       else if (failure instanceof Error && failure.message === "property.duplicate") setStatus("propertyDuplicate");
+       else if (failure instanceof Error && failure.message === "property.quantity-range") setStatus("quantityRange");
+@@ -1906,9 +1907,9 @@
+         for (const [index, row] of outcome.entities.entries()) {
+           if (index % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", index, outcome.entities.length);
+           const key = String(row.id);
+-          entities.set(key, { id: row.id, globalId: row.globalId, typeName: row.typeName, typeProduct: false,
+-            fields: new Map([["name", { index: -1, editable: row.editable, optional: row.optional, value: row.name }], ["description", { index: -1, editable: row.descriptionEditable, optional: row.descriptionOptional, value: row.description }]]),
+-          });
++          const fields = new Map<TextField, TextSlot>([["name", { index: -1, editable: row.editable, optional: row.optional, value: row.name }], ["description", { index: -1, editable: row.descriptionEditable, optional: row.descriptionOptional, value: row.description }]]);
++          if (row.objectTypeEditable) fields.set("objectType", { index: -1, editable: true, optional: false, value: row.objectType });
++          entities.set(key, { id: row.id, globalId: row.globalId, typeName: row.typeName, typeProduct: false, fields });
+           entityOrder.push(key);
+         }
+         const framing = await frameModel(outcome.meshes, control);
+@@ -3201,7 +3202,7 @@
+   if (source.edition !== "IFC4X3_ADD2") {
+     if (!slot.editable) return;
+     void operate("applying", async control => {
+-      const change = await source.session.edit({ kind: field.value === "description" ? "setDescription" : "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
++      const change = await source.session.edit({ kind: field.value === "objectType" ? "setObjectType" : field.value === "description" ? "setDescription" : "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
+       showEditionEdit(current, change);
+     });
+     return;

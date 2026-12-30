@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "editions",
+    "cases",
+    "negative"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "editions": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "IFC4"
+        },
+        {
+          "const": "IFC2X3"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "before",
+          "after",
+          "beforeValue",
+          "afterValue"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "boolean",
+              "integer"
+            ]
+          },
+          "type": {
+            "enum": [
+              "IFCBOOLEAN",
+              "IFCINTEGER"
+            ]
+          },
+          "before": {
+            "type": "string",
+            "minLength": 1
+          },
+          "after": {
+            "type": "string",
+            "minLength": 1
+          },
+          "beforeValue": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "afterValue": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "negative": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "property-shared",
+              "wrong-type"
+            ]
+          },
+          "expected": {
+            "const": "refuse"
+          }
+        }
+      }
+    }
+  }
+}

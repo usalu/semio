@@ -662,3 +662,65 @@ The Pages checkout received R148 at 18:02 UTC on 28 December. Its eight payloads
 ## Proof build R149
 
 The Pages checkout received R149 at 18:09 UTC on 28 December. Its eight payloads total 6,363,659 bytes and match manifest `4ccab9b70af79f5572b21fa082db913c5c8f3578e55cc751da6f5792147a4026`. [Lookup cleanup evidence](./ifc-r149-length-unit-retirement-release.md) records bounded work, paired measurements, and independent browser import and export.
+
+## Proof build R150
+
+The Pages checkout received R150 at 18:16 UTC on 28 December. Its eight payloads total 6,363,837 bytes and match manifest `e0358f9e71188a39489daa303de5e29c6a1083d8df7c4f8c5a291d4dc02c89cf`. [Browser reload evidence](./ifc-r150-unsaved-reload-release.md) records accepted edit protection and the clean reload after saving.
+
+## Proof build R151
+
+The Pages checkout received R151 at 18:20 UTC on 28 December. Its eight payloads total 6,365,878 bytes and match manifest `4bed6311062bc9e96f83c461d868360e0a5cec05609a1c98ca6d78275d1d46fb`. [Section fit evidence](./ifc-r151-section-focus-release.md) records the real keyboard tangent case, rendered tip and exact browser export.
+
+## Proof build R152
+
+The Pages checkout received R152 at 18:40 UTC on 28 December. Its eight payloads total 6,384,394 bytes and match manifest `a4fef1b2992823b91f654855f2827d4f26e0f5a859fd38db42666d92b307f12b`. [Recovery evidence](./ifc-r152-local-recovery-release.md) records real browser restoration in all three editions, a stale cross-tab refusal and exact exports.
+
+## Proof build R153
+
+The Pages checkout received R153 at 18:51 UTC on 28 December. Its eight payloads total 6,384,540 bytes and match manifest `fc06ea784897a70cb7657d8fa3e24a9529b247d16cf63c86d8e13f8c59e9bf83`. [Multi-context measurement evidence](./ifc-r153-context-measurement-release.md) records real metre measurements, mixed-frame refusal and exact browser exports.
+
+## Proof build R154
+
+The Pages checkout received R154 at 18:57 UTC on 28 December. Its eight payloads total 6,384,523 bytes and match manifest `6d006901d82e7f371ff50039b7126a02cf4d59deb7b89d45aca4d4f3feef9992`. [Isolation camera evidence](./ifc-r154-isolation-camera-release.md) records the three axis views, the calibrated IFC4 pick and the identical sample export.
+
+## Proof build R155
+
+The Pages checkout received R155 at 19:13 UTC on 28 December. Its eight payloads total 6,385,189 bytes and match manifest `e0e96b13cf727094037842bc7ec184ec0d4e926ec50e1c7194e9a3f61f3d2ca3`. [Measurement guidance evidence](./ifc-r155-measurement-notice-release.md) records the bilingual browser check and enabled control on a measurable model.
+
+## Proof build R156
+
+The Pages checkout received R156 at 19:26 UTC on 28 December. Its eight payloads total 6,385,308 bytes and match manifest `11a3a50e06c8add67c4aed3b740b76ae5ad7d9c2151b1559d83762eb1b3da56c`. [GlobalId search evidence](./ifc-r156-global-id-index-release.md) records immediate exact lookup, structural deletion and Undo in the browser, and agreement with the independent SQLite oracle.
+
+## Proof build R157
+
+The Pages checkout received R157 at 19:31 UTC on 28 December. Its eight payloads total 6,385,824 bytes and match manifest `42f943489890cf51060b423d5e78f9ce85c807a81b27f6c002e073459bd9d7d3`. [Edition-session evidence](./ifc-r157-edition-session-release.md) records the canceled-worker race, packaged-worker Chromium tests, and exact IFC4 and IFC2X3 exports.
+
+## Proof build R158
+
+The Pages checkout received R158 at 19:54 UTC on 28 December. Its eight payloads total 6,405,257 bytes and match manifest `67990b3f21f3b45c3685b04cea71ab82be10cdaeab8802c5e29244cf77b8d98e`. [Earlier property evidence](./ifc-r158-earlier-property-inspection-release.md) records bounded read-only inspection, bilingual notices and exact exports for both earlier editions.
+
+## Proof build R159
+
+The Pages checkout received R159 at 20:16 UTC on 28 December. Its eight payloads total 6,423,952 bytes and match manifest `e881f1f532da3881e8e13a104e18153158ed56f99bc817a8ba1ff48db2a807f8`. [Private property label evidence](./ifc-r159-private-label-release.md) records bilingual native editing, history, local draft replay and exact IFC exports.
+
+## Proof build R160
+
+The Pages checkout received R160 at 20:38 UTC on 28 December. Its eight payloads total 6,438,429 bytes and match manifest `d2404d624e043b2cbe6b1a22b61fb8f1faff712931673b3d8978f1553f5bc0e0`. [Private property scalar evidence](./ifc-r160-private-scalar-release.md) records bilingual native Boolean and exact Integer editing, history, draft restoration and independent verification of the full-width STEP exports.
+
+## Proof build R161
+
+The Pages checkout received R161 at 20:55 UTC on 28 December. Its eight payloads total 6,440,144 bytes and match manifest `df2e58dee5843f8161701dbff09d9ca7385fcb1fc9577a4dcf4d5864faf7f14a`. [Private property text evidence](./ifc-r161-private-text-release.md) records bilingual native multiline editing, byte limits, draft restoration and exact native exports.
+
+R162 staged locally at 21:14 UTC, 28 December. The official IFC4X3 revolved beam Body rendered, could be fit and isolated in Chromium, and exported byte-identical native IFC. The separate Axis remains represented by a partial-preview diagnostic. Eight verified files, 6,446,178 bytes, manifest `933fdaf4b74a9ac1a94595abe6f24918d942d628699ea9bb39045289d571fca6`. See `ifc-r162-revolve-release.md`.
+
+R164 was staged and independently verified on 29 December at 11:11 UTC (eight files, 6,452,306 bytes, `5cb1a336156f5ebc7512d6f6689dafa6f37fdb40b79877413bff313746290b69`). It adds diagnostics navigation that remains available after accepted value-only edits, protects unapplied entity and FILE_NAME text on replacement, and preserves admitted IFCZIP member names. [R164 release and evidence](ifc-r164-release.md)
+
+R165 was staged and independently verified on 29 December at 11:23 UTC (eight files, 6,453,385 bytes, `99c910616fb193cb299084c451bf4a2c3ed081d28e091794cfc04208626f4698`). Full-turn IFC4.3 Body preview and draft-safe entity/mesh selection passed Chromium verification. [R165 release and evidence](ifc-r165-release.md)
+
+R166 was staged and independently verified on 29 December at 11:36 UTC (eight files, 6,457,328 bytes, `0331d9dc07abbe924a44e2ad93c79e910ff160e07b867df1e3eb3c86948ae550`). Field and IFC4.3 property navigation conserve unapplied input; metadata Undo and Redo refresh diagnostic links. [R166 release evidence](ifc-r166-release.md)
+
+R167 was staged and independently verified at 11:45 UTC (eight files, 6,458,870 bytes, `66113cebe3f564b474a718507a234b82d031e5b57f2b50575b9b526ce19713b0`). Earlier properties and spatial/slab routes conserve drafts, and cross-edition file replacement hands off shared property controls correctly. The earlier-edition packaged Workers and Chromium exercised the relevant paths. [R167 release evidence](ifc-r167-release.md)
+
+R168 was staged and independently verified on 29 December at 11:55 UTC (eight files, 6,459,213 bytes, `c10859a864e328c16d262f5d72ef3f056c2e8491b92e9e952ebbf1aced408ca1`). The replacement guard conserves unapplied inspector drafts, polygonal IFC4.3 type geometry renders, and its Chromium native export was byte-identical. [R168 release evidence](ifc-r168-release.md)
+
+R169 was staged and independently verified on 29 December at 12:04 UTC (eight files, 6,460,356 bytes, `505b6cde555215d4c5bb896d218ef1edfea00a3157668e17aeaa3a2f8d507be1`). The type camera fits its geometry and restores the placed camera. The large preview scheduler rejects obsolete publication and stale mesh picks. [R169 release evidence](ifc-r169-release.md)

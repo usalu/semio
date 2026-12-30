@@ -1,0 +1,15 @@
+# Sectioned selection focus can target invisible or badly framed geometry
+
+## Evidence and concrete reproduction
+
+The selection focus control in `🧪️prototype/app.ts:752–754,3383–3393,3403–3412` tests and frames the intersection of the selected product’s **unclipped axis-aligned bounding box** and the section half-space. The actual renderer uses `clipSectionTriangle` (`render.ts:231`); `section.ts:8–19` discards zero-area intersections. Existing `section.test.ts:6` explicitly verifies that both a single tangent point and a tangent edge produce no triangles, whereas a coplanar triangle remains visible.
+
+For a single rectangular prism rotated 45° about Z, the largest X occurs along one vertical edge. Select it, enable positive X section, and move the offset to the maximum slider value (which is the model X maximum: `app.ts:1422–1428`). At that endpoint all faces clip to an edge or nothing, so the renderer has no sectioned triangles, but `selectionBounds` returns an X-degenerate bound because it accepts `min <= max`. Focus Selection remains enabled and changes the camera toward an invisible object. A cut slightly before that edge also leaves the Y bound as wide as the original prism even though only a narrow corner survives: the focus action can zoom out far beyond the actually visible geometry.
+
+This conclusion follows from source and the existing tangent cases, not a new browser run. The ordinary and focused selection tests should be checked when implementing; no claim is made that this exact diagonal prism has already been exercised there. This is separate from measurement units, hiding, and pending document replacement.
+
+## Bounded fix and acceptance
+
+Calculate a selected product’s bounds from its actually retained section triangles, using the same mesh and clipping authority as rendering. Reuse an existing completed clipped-frame index if it provides world-space retained bounds, otherwise use cancellable checkpointed processing and a cache keyed by document/view revision, selected product and full section plane; invalidate on selection, view, geometry or section change and fence stale completion. Do not scan synchronously in `updateControls` or discard all zero-width AABBs: a coplanar nondegenerate face legitimately remains visible. Without an active section preserve existing uncut focus behavior.
+
+A neutral test should include a diagonal prism tangent edge (no retained triangles; focus unavailable), a coplanar face (retained; focus available), and a near-tip cut (bounds equal the independently clipped triangles rather than the clipped original AABB). Compare to an independent clipping implementation and cover stale/cancelled computations. The browser smoke should load an authored diagonal prism, select it, set positive X to the maximum, wait for the completed frame and assert empty retained geometry plus disabled Focus Selection; move the plane slightly inward and assert enabled focus tightly frames the retained tip, then disable section and confirm ordinary focus and original export. Reopening or switching selection while work is pending must not publish the previous result.

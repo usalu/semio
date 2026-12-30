@@ -86,49 +86,143 @@ impl Default for Block2dSnapshot {
 }
 
 
+/// 📏️ Canvas units per document unit; the page exports draw at the same scale.
+pub const BLOCK2D_CANVAS_SCALE: f64 = 100.0;
+/// 🎯️ The handle distance of a node kind that states neither a shape nor a handle.
+pub const BLOCK2D_DEFAULT_HANDLE_RADIUS: f64 = 0.36;
+/// 🪟️ Screen pixels the opening fit keeps free around the drawing.
+pub const BLOCK2D_FRAMING_PADDING: f64 = 48.0;
+
+/// 🔲️ Whether the node kind is drawn as a rectangle.
+pub fn block2d_is_rectangle(presentation: &Block2dPresentation) -> bool {
+    presentation.shape.as_deref() == Some("rectangle") || (presentation.shape.is_none() && presentation.width.is_some())
+}
+
+/// 📐️ Half width and half height of the node kind's shape in document units: the stated size, else the farthest handle.
+pub fn block2d_half_extent(document: &Block2dSnapshot) -> [f64; 2] {
+    let positive = |value: Option<f64>| value.filter(|n| n.is_finite() && *n > 0.0);
+    let reach = document.handles.iter().map(|handle| handle.radius.abs()).filter(|n| n.is_finite()).fold(0.0, f64::max);
+    let reach = if reach > 0.0 { reach } else { BLOCK2D_DEFAULT_HANDLE_RADIUS };
+    let presentation = &document.presentation;
+    if block2d_is_rectangle(presentation) {
+        [positive(presentation.width).map_or(reach, |width| width / 2.0), positive(presentation.height).map_or(reach, |height| height / 2.0)]
+    } else {
+        let radius = positive(presentation.radius).unwrap_or(reach);
+        [radius, radius]
+    }
+}
+
+/// ⭕️ The distance from the centre to the shape's outline at `angle`, in document units.
+pub fn block2d_rim(document: &Block2dSnapshot, angle: f64) -> f64 {
+    let [half_width, half_height] = block2d_half_extent(document);
+    if !block2d_is_rectangle(&document.presentation) {
+        return half_width;
+    }
+    let (sin, cos) = angle.sin_cos();
+    (half_width / cos.abs().max(f64::EPSILON)).min(half_height / sin.abs().max(f64::EPSILON))
+}
+
+/// 🎨️ An authored colour, `#rgb[a]`, `#rrggbb[aa]` or `hsl(h s% l%)`, as linear channel fractions.
+pub fn block2d_color(text: &str) -> Option<[f64; 4]> {
+    let Some(body) = text.trim().strip_prefix("hsl(").and_then(|rest| rest.strip_suffix(')')) else {
+        return semio_ui_contract::parse_ui_color_hex(text);
+    };
+    let mut parts = body.split(|c: char| c == ' ' || c == ',').filter(|part| !part.is_empty()).map(|part| part.trim_end_matches('%').parse::<f64>().ok().filter(|n| n.is_finite()));
+    let (hue, saturation, lightness) = (parts.next()??, parts.next()?? / 100.0, parts.next()?? / 100.0);
+    let channel = |offset: f64| {
+        let k = (offset + hue / 30.0).rem_euclid(12.0);
+        lightness - saturation * lightness.min(1.0 - lightness) * (k - 3.0).min(9.0 - k).clamp(-1.0, 1.0)
+    };
+    Some([channel(0.0), channel(8.0), channel(4.0), 1.0])
+}
+
+/// 🔘️ The handle marker radius in canvas units: one fixed share of the shape, so that no edit or selection resizes a handle.
+pub fn block2d_marker_radius(document: &Block2dSnapshot) -> f64 {
+    let [half_width, half_height] = block2d_half_extent(document);
+    half_width.max(half_height) * 2.0 * BLOCK2D_CANVAS_SCALE * 0.04
+}
+
+/// 🔑️ The framing revision: it changes when another node kind is opened, never on an edit of shape or handles.
+pub fn block2d_framing_revision(document: &Block2dSnapshot) -> u32 {
+    document.node_kind.id.bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193))
+}
+
 /// 🗺️ Projects the authored kind and its handle templates into the shared canvas contract.
 pub fn canvas_scene(document: &Block2dSnapshot, interactive: bool) -> semio_plugin::Canvas2dScene {
+    canvas_scene_selected(document, interactive, &[], None)
+}
+
+/// 🎯️ [`canvas_scene`] with the selected targets (`handle:{id}` and `handleKind:{id}`) highlighted and draggable, and the
+/// message and start an empty node kind shows.
+pub fn canvas_scene_selected(document: &Block2dSnapshot, interactive: bool, selected: &[String], empty: Option<(&str, &str)>) -> semio_plugin::Canvas2dScene {
     use semio_framework_pack_json::{json, Value};
-    fn color(value: Option<&str>, fallback: [f64; 4]) -> [f64; 4] {
-        value.and_then(semio_ui_contract::parse_ui_color_hex).unwrap_or(fallback)
-    }
-    fn shape(id: &str, kind: &str, bounds: [f64; 4], rgba: [f64; 4], role: &str) -> Value {
+    fn shape(id: &str, kind: &str, bounds: [f64; 4], rgba: [f64; 4], role: &str, ink: &str, stroke: f64) -> Value {
         let [x, y, width, height] = bounds;
-        let points: Vec<[f64; 2]> = if kind == "circle" {
-            (0..32).map(|i| {
-                let angle = std::f64::consts::TAU * f64::from(i) / 32.0;
-                [x + width * (1.0 + angle.cos()) / 2.0, y + height * (1.0 + angle.sin()) / 2.0]
-            }).collect()
+        let segments: Vec<Value> = if kind == "circle" {
+            const ARC: f64 = 0.552_284_749_830_793_4;
+            let (half_width, half_height) = (width / 2.0, height / 2.0);
+            let at = |across: f64, down: f64| [x + half_width * (1.0 + across), y + half_height * (1.0 + down)];
+            let quarters = [[(1.0, ARC), (ARC, 1.0), (0.0, 1.0)], [(-ARC, 1.0), (-1.0, ARC), (-1.0, 0.0)], [(-1.0, -ARC), (-ARC, -1.0), (0.0, -1.0)], [(ARC, -1.0), (1.0, -ARC), (1.0, 0.0)]];
+            std::iter::once(json!({ "kind": "move", "to": at(1.0, 0.0) }))
+                .chain(quarters.map(|[first, second, to]| json!({ "kind": "cubic", "ctrl1": at(first.0, first.1), "ctrl2": at(second.0, second.1), "to": at(to.0, to.1) })))
+                .chain(std::iter::once(json!({ "kind": "close" })))
+                .collect()
         } else {
-            vec![[x, y], [x + width, y], [x + width, y + height], [x, y + height]]
+            [("move", [x, y]), ("line", [x + width, y]), ("line", [x + width, y + height]), ("line", [x, y + height])].into_iter().map(|(kind, to)| json!({ "kind": kind, "to": to })).chain(std::iter::once(json!({ "kind": "close" }))).collect()
         };
-        let mut segments: Vec<Value> = points.iter().enumerate().map(|(i, point)| json!({ "kind": if i == 0 { "move" } else { "line" }, "to": point })).collect();
-        segments.push(json!({ "kind": "close" }));
         json!({ "id": id, "kind": kind, "role": role, "x": x, "y": y, "width": width, "height": height,
-            "segments": segments, "fill": { "color": rgba }, "stroke": { "color": [0.85, 0.88, 0.92, 1.0], "width": 1.0 } })
+            "segments": segments, "fill": { "color": rgba }, "stroke": { "ink": { "role": ink }, "width": stroke, "screenSpace": true } })
     }
-    let rectangle = document.presentation.shape.as_deref() == Some("rectangle");
-    let radius = document.presentation.radius.filter(|n| n.is_finite() && *n > 0.0).unwrap_or(20.0);
-    let width = if rectangle { document.presentation.width.filter(|n| n.is_finite() && *n > 0.0).unwrap_or(48.0) } else { radius * 2.0 };
-    let height = if rectangle { document.presentation.height.filter(|n| n.is_finite() && *n > 0.0).unwrap_or(48.0) } else { radius * 2.0 };
-    let mut layers = vec![shape("block2d-kind", if rectangle { "rectangle" } else { "circle" }, [-width / 2.0, -height / 2.0, width, height], color(document.presentation.color.as_deref(), [0.3, 0.5, 0.7, 1.0]), "overlay")];
+    let rectangle = block2d_is_rectangle(&document.presentation);
+    let [half_width, half_height] = block2d_half_extent(document).map(|half| half * BLOCK2D_CANVAS_SCALE);
+    let marker = block2d_marker_radius(document);
+    let color = |value: Option<&str>, fallback: [f64; 4]| value.and_then(block2d_color).unwrap_or(fallback);
+    let mut layers = vec![shape("block2d-kind", if rectangle { "rectangle" } else { "circle" }, [-half_width, -half_height, half_width * 2.0, half_height * 2.0], color(document.presentation.color.as_deref(), [0.3, 0.5, 0.7, 1.0]), "overlay", "muted", 1.0)];
+    let kinds: std::collections::BTreeMap<&str, &str> = document.handle_kinds.iter().map(|kind| (kind.id.as_str(), kind.color.as_str())).collect();
+    let picked: std::collections::BTreeSet<&str> = selected.iter().map(String::as_str).collect();
+    let mut bounds = [-half_width - marker, -half_height - marker, half_width + marker, half_height + marker];
+    let mut bodies: Vec<[f64; 4]> = Vec::new();
+    let mut moving: Vec<String> = Vec::new();
     for handle in &document.handles {
         let (sin, cos) = handle.angle.sin_cos();
-        let distance = handle.radius;
-        let size = 4.0;
-        let tint = document.handle_kinds.iter().find(|kind| kind.id == handle.handle_kind).map(|kind| kind.color.as_str());
-        layers.push(shape(&format!("handle:{}", handle.id), "circle", [distance * cos - size, distance * sin - size, size * 2.0, size * 2.0], color(tint, [0.8, 0.8, 0.8, 1.0]), "handle"));
+        let distance = handle.radius * BLOCK2D_CANVAS_SCALE;
+        let (x, y) = (distance * cos, distance * sin);
+        let id = format!("handle:{}", handle.id);
+        let chosen = picked.contains(id.as_str()) || picked.contains(format!("handleKind:{}", handle.handle_kind).as_str());
+        let body = [x - marker, y - marker, marker * 2.0, marker * 2.0];
+        layers.push(shape(&id, "circle", body, color(kinds.get(handle.handle_kind.as_str()).copied(), [0.8, 0.8, 0.8, 1.0]), "handle", if chosen { "accent" } else { "foreground" }, if chosen { 4.0 } else { 1.0 }));
+        bounds = [bounds[0].min(x - marker), bounds[1].min(y - marker), bounds[2].max(x + marker), bounds[3].max(y + marker)];
+        if chosen {
+            bodies.push(body);
+            moving.push(id);
+        }
     }
-    if !document.node_kind.label.is_empty() {
-        layers.push(json!({ "id": "block2d-label", "role": "overlay", "x": -width / 2.0 + 4.0, "y": -5.0,
-            "text": { "content": document.node_kind.label, "size": 10.0, "fontFamily": "Share Tech Mono" }, "fill": { "color": [1.0, 1.0, 1.0, 1.0] } }));
+    let label = if document.node_kind.label.is_empty() { document.node_kind.name.as_str() } else { document.node_kind.label.as_str() };
+    if !label.is_empty() {
+        let extent = half_width.max(half_height) * 2.0;
+        let advance = label.chars().count() as f64 * 0.55;
+        let size = (extent / 10.0).min(extent * 1.6 / advance);
+        let (width, top) = (advance * size, bounds[3] + size * 0.5);
+        layers.push(json!({ "id": "block2d-label", "role": "overlay", "x": -width / 2.0, "y": top,
+            "text": { "content": label, "size": size, "fontFamily": "Share Tech Mono" }, "fill": { "ink": { "role": "foreground" } } }));
+        bounds = [bounds[0].min(-width / 2.0), bounds[1], bounds[2].max(width / 2.0), top + size * 1.25];
     }
-    if interactive {
-        layers.push(json!({ "id": "block2d-interaction", "role": "meta", "hover": false, "leftDragPans": true, "pickSelect": true, "localSelect": true, "pick": { "domainId": "handle", "granularity": "handle" } }));
+    if !interactive {
+        layers.push(json!({ "id": "block2d-interaction", "role": "meta", "hover": false, "leftDragPans": true, "textFraming": true }));
     } else {
-        layers.push(json!({ "id": "block2d-interaction", "role": "meta", "hover": false, "leftDragPans": true }));
+        layers.push(json!({ "id": "block2d-interaction", "role": "meta", "hover": false, "rightDragPans": true, "textFraming": true, "pickSelect": true, "localSelect": true, "localDrag": "rectangle", "pickDrag": "translateSelection", "nudge": { "step": 1, "large": 10 }, "pick": { "domainId": "handle", "granularity": "handle" } }));
+        if !moving.is_empty() {
+            layers.push(json!({ "id": "block2d-gumball", "role": "meta", "utility": "transform", "gumball": {
+                "active": true, "pivotLayer": [0.0, 0.0], "bodies": bodies, "selectionIds": moving,
+                "config": { "moveAxes": true, "rotate": true, "scaleAxes": false, "scaleUniform": false } } }));
+        }
+        if let Some((message, start)) = empty.filter(|_| document.handles.is_empty()) {
+            layers.push(json!({ "id": "block2d-empty", "role": "meta", "emptyState": { "message": message, "actions": [{ "action": "addHandle", "label": start }] } }));
+        }
     }
-    semio_plugin::Canvas2dScene::base(document.camera2d.x, document.camera2d.y, document.camera2d.zoom, json!(layers).to_string())
+    let mut scene = semio_plugin::Canvas2dScene::base(document.camera2d.x, document.camera2d.y, document.camera2d.zoom, json!(layers).to_string());
+    scene.framing = Some(semio_plugin::Canvas2dFraming { revision: block2d_framing_revision(document), bounds, padding: BLOCK2D_FRAMING_PADDING });
+    scene
 }
 
 //#region 🍃️FacetLeaves

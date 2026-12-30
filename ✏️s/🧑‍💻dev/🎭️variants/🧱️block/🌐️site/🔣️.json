@@ -14,19 +14,22 @@
       "variant": "block2d",
       "name": { "en": "Block 2D", "de": "Block 2D" },
       "purpose": { "en": "Define planar parts and their handles.", "de": "Definiere ebene Bauteile und ihre Griffe." },
-      "picture": "2d.svg"
+      "picture": "2d.svg",
+      "documentExample": "hexagonal-cut-concrete-forest-left"
     },
     {
       "variant": "block3d",
       "name": { "en": "Block 3D", "de": "Block 3D" },
       "purpose": { "en": "Define spatial parts, mesh representations, and connections.", "de": "Definiere räumliche Bauteile, Netzdarstellungen und Anschlüsse." },
-      "picture": "3d.svg"
+      "picture": "3d.svg",
+      "documentExample": "hexagonal-cut-concrete-forest-left"
     },
     {
       "variant": "block5d",
       "name": { "en": "Block 5D", "de": "Block 5D" },
       "purpose": { "en": "Define one part in coordinated planar and spatial views.", "de": "Definiere ein Bauteil in abgestimmten Plan- und Raumansichten." },
-      "picture": "5d.svg"
+      "picture": "5d.svg",
+      "documentExample": "hexagonal-cut-concrete-forest-left"
     }
   ]
 }

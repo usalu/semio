@@ -1,4 +1,5 @@
 use semio_s_artifact_block_2d_io::text::snapshot::empty_block2d_snapshot;
+use semio_s_artifact_block_2d_model::Block2dSnapshot;
 
 use semio_s_artifact_block_2d_schema::*;
 

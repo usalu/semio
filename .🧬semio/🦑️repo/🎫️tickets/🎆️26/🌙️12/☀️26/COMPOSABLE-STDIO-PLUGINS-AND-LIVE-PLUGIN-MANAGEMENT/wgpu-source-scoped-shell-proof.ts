@@ -1,0 +1,8 @@
+import assert from "node:assert/strict";
+import Parser from "web-tree-sitter";
+import {fileURLToPath} from "node:url";
+const root=new URL("../../../../../../../",import.meta.url),base=new URL("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/",root);
+const paths=["🔀️actions/🎬️shell-actions/🎯️dispatch-action/🧩️plugins-chat/🦀️.rs","🧲️plugins/🧬️component/🦀️.rs","🚶️session/⚙️settings-and-dock-persistence/🦀️.rs"];
+const [actions,component,ui]=await Promise.all(paths.map(p=>Bun.file(new URL(p,base)).text()));
+const body=actions.slice(actions.indexOf("async fn apply_browser_plugin_group"),actions.indexOf("async fn project_browser_group_retirement"));assert(body.includes("if staged_load {"));assert(!body.includes("staged_load || (destructive && issued.is_some())"));assert(body.includes("if issued.is_some() || !semio_renderer_wgpu_program_bridge::js_plugin_suppressed(id)"));assert(body.includes("begin_scoped_browser_group_retirement(tag, ordered, absent, admission)"));assert(actions.includes("let residents = retired.iter().filter(|id| ordered.contains(id)).count()"));assert(actions.includes("project_browser_group_retirement(retired, resident, failure)"));assert(component.includes("Result<(Vec<String>, Option<String>, usize), String>"));assert(ui.includes("let unload = group_busy;"));
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(new URL("node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm",root))));for(const s of [actions,component,ui])assert(!parser.parse(s)?.rootNode.hasError());console.log("PASS scoped resident/dormant Shell handoff, projection and Rust parse");

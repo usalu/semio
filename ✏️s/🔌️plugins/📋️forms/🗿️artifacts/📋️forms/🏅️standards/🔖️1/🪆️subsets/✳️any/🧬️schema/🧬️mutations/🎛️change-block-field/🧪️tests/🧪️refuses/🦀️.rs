@@ -64,21 +64,24 @@ async fn declared_outcome_holds() {
     assert_eq!((semantics.verb, semantics.entity, semantics.kind, semantics.record), ("change", "block-field", "change-block-field", "ChangedBlockField"));
 }
 
-/// ↩️ The inverse is BASE-derived: applying it after the forward lands on the committed `before` again; the undo re-offers the base minimum, itself a no-op.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_restores_before() {
     let base = before();
-    let inverse = inverse_form_mutation(&base, &mutation()).expect("valid retained mutation inverse fixture");
-    assert_eq!(inverse.len(), 1, "change-block-field/refuses-a-minimum-above-the-maximum: {inverse:?}");
-    let mut snapshot = apply_form_edit_mutation(&base, &mutation()).expect("forward applies");
-    for step in &inverse {
-        snapshot = apply_form_edit_mutation(&snapshot, step).expect("inverse step applies");
-    }
-    assert_eq!(snapshot, base, "change-block-field/refuses-a-minimum-above-the-maximum: inverse did not restore the before-snapshot");
+    let mutation = mutation();
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "change-block-field/refuses-a-minimum-above-the-maximum: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "change-block-field/refuses-a-minimum-above-the-maximum: a mutation that changes nothing has no inverse, got {inverse:?}");
 }
 
-/// ⚖️ The inverse diffs sum to the negative of the forward diff: `Σ.apply(after) == before` and `canon(Σ) == canon(d.inverse(before))`.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_diffs_sum_to_the_negative_diff() {
-    protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation(), &before()).await;
+    let base = before();
+    let mutation = mutation();
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "change-block-field/refuses-a-minimum-above-the-maximum: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "change-block-field/refuses-a-minimum-above-the-maximum: a mutation that changes nothing has no inverse, got {inverse:?}");
 }

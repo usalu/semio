@@ -1,0 +1,9 @@
+[
+  { "key": "Enter", "selected": 1, "handled": true },
+  { "key": "Space", "selected": 1, "handled": true },
+  { "key": "Control+Enter", "selected": 0, "handled": false },
+  { "key": "Meta+Enter", "selected": 0, "handled": false },
+  { "key": "Shift+Enter", "selected": 0, "handled": false },
+  { "key": "Alt+Enter", "selected": 0, "handled": false },
+  { "key": "Shift+Space", "selected": 0, "handled": false }
+]

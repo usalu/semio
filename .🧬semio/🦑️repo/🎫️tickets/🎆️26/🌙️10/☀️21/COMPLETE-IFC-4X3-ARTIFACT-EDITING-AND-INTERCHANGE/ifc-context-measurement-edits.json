@@ -1,0 +1,36 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "from": "092ca613dd4869eef0e6f06d4e4b27ee41304d0dc675826ea5bae4228b477351",
+    "pairs": [
+      [
+        " const source = graph.sourceIdentity(), length = graph.length, index = new Map<bigint, number>();\n const slice = 256;",
+        " const source = graph.sourceIdentity(), length = graph.length, index = new Map<bigint, number>();\n const declaredRoots = new Set<bigint>();\n const slice = 256;"
+      ],
+      [
+        "  if (!contexts || contexts.length !== 1) return undefined;\n  const contextRoot = graph.values.reference(contexts[0]);\n  if (contextRoot === undefined) return undefined;\n  const rootIndex = index.get(contextRoot), contextEntity = rootIndex === undefined ? undefined : graph.entity(rootIndex);\n  if (!contextEntity || contextEntity.name !== \"IFCGEOMETRICREPRESENTATIONCONTEXT\" || contextEntity.constituentCount !== 1) return undefined;",
+        "  if (!contexts?.length || contexts.length > length) return undefined;\n  for (const value of contexts) {\n   const id = graph.values.reference(value);\n   if (id === undefined || declaredRoots.has(id)) return undefined;\n   const ordinal = index.get(id), context = ordinal === undefined ? undefined : graph.entity(ordinal);\n   if (!context || context.name !== \"IFCGEOMETRICREPRESENTATIONCONTEXT\" || context.constituentCount !== 1) return undefined;\n   declaredRoots.add(id);\n   const pending = checkpoint();\n   if (pending) await pending;\n  }\n  let shapeRoot: bigint | undefined;"
+      ],
+      [
+        "    while (id !== contextRoot) {\n     if (id === undefined || seen.has(id) || seen.size >= DEFAULT_LENGTH_UNIT_LIMITS.depth) return undefined;",
+        "    while (id !== undefined && !declaredRoots.has(id)) {\n     if (seen.has(id) || seen.size >= DEFAULT_LENGTH_UNIT_LIMITS.depth) return undefined;"
+      ],
+      [
+        "     { const pending = checkpoint(); if (pending) await pending; }\n    }\n   }\n   { const pending = checkpoint(); if (pending) await pending; }\n  }\n  if (graph.sourceIdentity() !== source || graph.length !== length) return undefined;",
+        "     { const pending = checkpoint(); if (pending) await pending; }\n    }\n    if (id === undefined || (shapeRoot !== undefined && shapeRoot !== id)) return undefined;\n    shapeRoot = id;\n   }\n   { const pending = checkpoint(); if (pending) await pending; }\n  }\n  if (shapeRoot === undefined || graph.sourceIdentity() !== source || graph.length !== length) return undefined;"
+      ],
+      [
+        "  for (const id of index.keys()) {\n   index.delete(id);\n   if (++retired % slice === 0 && index.size) await hostContinuations.yieldContinuation();\n  }",
+        "  for (const lookup of [index, declaredRoots]) {\n   for (const id of lookup.keys()) {\n    lookup.delete(id);\n    if (++retired % slice === 0) await hostContinuations.yieldContinuation();\n   }\n  }"
+      ],
+      [
+        "metresPerUnit = await resolveEarlierMeasurement(graph, work => progress(\"edition-units\", work, graph.length * 67 + 256));\n    }\n  } else {",
+        "metresPerUnit = await resolveEarlierMeasurement(graph, work => progress(\"edition-units\", work, graph.length * 68 + 256));\n    }\n  } else {"
+      ],
+      [
+        "metresPerUnit = await resolveEarlierMeasurement(graph, work => progress(\"edition-units\", work, graph.length * 67 + 256));\n    }\n  }\n  const rows",
+        "metresPerUnit = await resolveEarlierMeasurement(graph, work => progress(\"edition-units\", work, graph.length * 68 + 256));\n    }\n  }\n  const rows"
+      ]
+    ]
+  }
+]

@@ -153,6 +153,7 @@ pub fn command_from_action(action: &str, args: Option<&semio_framework_value::Ds
         "exportTable" => FormsCommand::ExportTable(decode(action, plain())?),
         "importTableRequest" => FormsCommand::ImportTableRequest(decode(action, plain())?),
         "openFill" => FormsCommand::OpenFill(decode(action, plain())?),
+        "openThanksLink" => FormsCommand::OpenThanksLink(decode(action, plain())?),
         "importTableFile" => FormsCommand::ImportTableFile(decode(action, fold(args, &[("filename", "name"), ("contents", "payload")], &[]))?),
         "importForm" => FormsCommand::ImportForm(decode(action, plain())?),
         "applyImport" => FormsCommand::ApplyImport(decode(action, plain())?),

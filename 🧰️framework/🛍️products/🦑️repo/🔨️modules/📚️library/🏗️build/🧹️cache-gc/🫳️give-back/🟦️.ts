@@ -48,6 +48,12 @@ export function giveBackVerdictV1(rule:NativeImageReclaimRuleV1,row:GiveBackRowV
 /** ⏳️ How long an image is left alone after its `failures`-th kick without effect in a row: every such kick can leave its test file on the host, so the wait grows. */
 export function giveBackHoursV1(failures:number):number{const hours=schema.definitions.Rule.const.backOffHours;return hours[Math.min(Math.max(failures,1),hours.length)-1]!;}
 
+/** ⚖️ What one kick teaches: `ineffective` when its test file did not come back, `meagre` when it gave back less of the slack it started with than the declared share, so what is left is not what a kick can free, else `reset`. Pure; the Python oracle agrees. */
+export function giveBackKickV1(kick:Readonly<{effective:boolean;slackBytes:number;givenBytes:number}>):"reset"|"meagre"|"ineffective"{
+ if(!kick.effective)return"ineffective";
+ return kick.givenBytes*100<kick.slackBytes*schema.definitions.Rule.const.meagreReturnPercent?"meagre":"reset";
+}
+
 /** 🧮️ The one image of this run: the largest slack among the due ones. */
 export function giveBackChoiceV1(rule:NativeImageReclaimRuleV1,rows:readonly GiveBackRowV1[]):string|undefined{
  const slack=(row:GiveBackRowV1)=>row.facts!.allocatedBytes-row.facts!.inside!.usedBytes;
@@ -145,11 +151,13 @@ export async function giveImageSpaceBackV1(root:string,options:OptionsV1,ports:G
   const check=()=>{signal.throwIfAborted();if(!removed&&ports.waiting(image))throw new GiveBackYieldV1();};
   try{
    const outcome=await kickNativeImageV1(own,{check,...ports.sleep?{sleep:ports.sleep}:{},...options.progress?{progress:(done:number,total:number)=>options.progress!(image.partition,done,total)}:{}});
-   const change=giveBackChangeLineV1(partition,before,ports.measure(image));
-   if(outcome.effective){if(ports.failures(image))ports.backOff(image,0,0);return answer(change);}
+   const after=ports.measure(image),change=giveBackChangeLineV1(partition,before,after);
+   const slackBytes=Math.max(0,before.allocatedBytes-before.inside.usedBytes),givenBytes=after?Math.max(0,before.allocatedBytes-after.allocatedBytes):0;
+   const taught=giveBackKickV1({effective:outcome.effective,slackBytes,givenBytes});
+   if(taught==="reset"){if(ports.failures(image))ports.backOff(image,0,0);return answer(change);}
    const failures=ports.failures(image)+1,hours=giveBackHoursV1(failures);
    ports.backOff(image,ports.now()+hours*3600000,failures);
-   return answer(change,giveBackLineV1("ineffective",{partition,hours:String(hours)}));
+   return answer(change,giveBackLineV1(taught,{partition,hours:String(hours),given:sized(givenBytes),slack:sized(slackBytes)}));
   }catch(error){
    if(!(error instanceof GiveBackYieldV1))throw error;
    return answer(giveBackLineV1("yielded",{partition}),giveBackChangeLineV1(partition,before,ports.measure(image)));

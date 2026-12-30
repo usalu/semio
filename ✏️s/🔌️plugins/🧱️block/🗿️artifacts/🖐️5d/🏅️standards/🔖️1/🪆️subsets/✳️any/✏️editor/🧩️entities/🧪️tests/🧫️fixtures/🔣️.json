@@ -1,0 +1,85 @@
+{
+  "document": {
+    "partRadius": 20,
+    "gripKinds": [
+      { "id": "socket", "label": "Socket", "color": "#0055bb" },
+      { "id": "plug", "label": "Plug", "color": "hsl(206 52% 48%)" }
+    ],
+    "grips": [
+      { "id": "g0", "gripKind": "socket", "angle": 0, "radius": 32 },
+      { "id": "g1", "gripKind": "plug", "angle": 1.5707963267948966, "radius": 30 },
+      { "id": "g2", "gripKind": "socket", "angle": 3.141592653589793, "radius": 10 }
+    ]
+  },
+  "framingBounds": [-20, -20, 33.6, 31.6],
+  "label": { "text": "Capsule J", "bottom": 31.6 },
+  "delete": [
+    { "ids": ["gripKind:socket"], "grips": ["g1"], "gripKinds": ["plug"] },
+    { "ids": ["grip:g1"], "grips": ["g0", "g2"], "gripKinds": ["socket", "plug"] },
+    { "ids": ["grip:g0", "gripKind:plug"], "grips": ["g2"], "gripKinds": ["socket"] },
+    { "ids": ["grip:absent", "representation:x"], "grips": ["g0", "g1", "g2"], "gripKinds": ["socket", "plug"] }
+  ],
+  "create": [
+    { "verb": "duplicate", "ids": ["grip:g0"], "grips": ["grip-3"], "gripKinds": [] },
+    { "verb": "duplicate", "ids": ["gripKind:socket"], "grips": [], "gripKinds": ["grip-kind-2"] },
+    { "verb": "paste", "ids": ["grip:g0", "grip:g1"], "grips": ["grip-3", "grip-4"], "gripKinds": [] },
+    { "verb": "grip", "ids": [], "grips": ["grip-3"], "gripKinds": [] }
+  ],
+  "patch": [
+    { "entity": "grip", "id": "g0", "field": "angle", "value": "180", "refusal": null },
+    { "entity": "grip", "id": "g0", "field": "position", "value": "1, 2, 3", "refusal": null },
+    { "entity": "grip", "id": "g0", "field": "position", "value": "1, 2", "refusal": "block5d.patch.invalid-value" },
+    { "entity": "grip", "id": "g0", "field": "direction", "value": "0 0 0", "refusal": "block5d.patch.invalid-value" },
+    { "entity": "grip", "id": "g0", "field": "radius3d", "value": "-1", "refusal": "block5d.patch.invalid-value" },
+    { "entity": "grip", "id": "g0", "field": "gripKind", "value": "absent", "refusal": "block5d.patch.invalid-value" },
+    { "entity": "grip", "id": "absent", "field": "angle", "value": "1", "refusal": "block5d.target.missing" },
+    { "entity": "gripKind", "id": "socket", "field": "color", "value": "#ff0000", "refusal": null },
+    { "entity": "gripKind", "id": "socket", "field": "color", "value": "no colour", "refusal": "block5d.patch.invalid-value" },
+    { "entity": "gripKind", "id": "socket", "field": "weight", "value": "1", "refusal": "block5d.patch.unknown-field" }
+  ],
+  "surfaces": {
+    "patchPartKind": ["inspector"],
+    "patchEntity": ["inspector"],
+    "removeEntity": ["inspector"],
+    "addGripKind": ["palette", "menu", "shortcut"],
+    "addGrip": ["palette", "menu", "shortcut"],
+    "addRepresentation": ["palette", "menu", "inspector"],
+    "addCompatibilityRule": ["palette", "menu", "inspector"],
+    "addAttribute": ["palette", "inspector"],
+    "addAuthor": ["palette", "inspector"],
+    "deleteSelection": ["palette", "menu", "shortcut"],
+    "duplicateSelection": ["palette", "menu", "shortcut", "inspector"],
+    "exportSnapshot": ["palette"],
+    "openImportSnapshot": ["palette"],
+    "importSnapshot": ["agent"],
+    "exportPuzzleCatalog": ["palette"],
+    "setActiveExample": ["emptyState"],
+    "setCamera": ["window"],
+    "removeGripKind": ["agent"],
+    "removeGrip": ["agent"],
+    "edit": ["agent"],
+    "translateSelection": ["agent"],
+    "rotateSelection": ["agent"],
+    "focusSelection": ["palette", "menu", "shortcut"],
+    "openImportMesh": ["palette", "menu", "shortcut"],
+    "importMesh": ["agent"]
+  },
+  "transform": [
+    {"name": "plan drag of one grip", "operation": "translate", "mode": "", "ids": ["grip:g0"], "delta": [-2, 0, 0], "expected": [{"id": "g0", "angle": 0, "radius": 30, "position": [0, 0, 0], "direction": [0, 0, 1]}]},
+    {"name": "world drag of a grip kind", "operation": "translate", "mode": "grip", "ids": ["gripKind:socket"], "delta": [1, 2, 3], "expected": [{"id": "g0", "angle": 0, "radius": 32, "position": [1, 2, 3], "direction": [0, 0, 1]}, {"id": "g2", "angle": 3.141592653589793, "radius": 10, "position": [3, 2, 3], "direction": [0, 0, 1]}]},
+    {"name": "plan turn about the common centre", "operation": "rotate", "mode": "", "ids": ["grip:g0", "grip:g2"], "axis": [0, 0, 1], "angle": 1.5707963267948966, "expected": [{"id": "g0", "angle": 1.0882830317724197, "radius": 23.706539182259394, "position": [0, 0, 0], "direction": [0, 0, 1]}, {"id": "g2", "angle": -1.0882830317724197, "radius": 23.706539182259394, "position": [2, 0, 0], "direction": [0, 0, 1]}]},
+    {"name": "world turn about the vertical axis", "operation": "rotate", "mode": "grip", "ids": ["grip:g0", "grip:g2"], "axis": [0, 0, 1], "angle": 3.141592653589793, "expected": [{"id": "g0", "angle": 0, "radius": 32, "position": [2, 0, 0], "direction": [0, 0, 1]}, {"id": "g2", "angle": 3.141592653589793, "radius": 10, "position": [0, 0, 0], "direction": [0, 0, 1]}]},
+    {"name": "world turn turns the directions", "operation": "rotate", "mode": "grip", "ids": ["grip:g0"], "axis": [2, 0, 0], "angle": 1.5707963267948966, "expected": [{"id": "g0", "angle": 0, "radius": 32, "position": [0, 0, 0], "direction": [0, -1, 0]}]}
+  ],
+  "transformRefusals": [
+    { "ids": [], "delta": [1, 0, 0], "refusal": "block5d.selection.empty" },
+    { "ids": ["representation:r0"], "delta": [1, 0, 0], "refusal": "block5d.selection.empty" }
+  ],
+  "planGestures": {
+    "meta": { "rightDragPans": true, "pickSelect": true, "localSelect": true, "localDrag": "rectangle", "pickDrag": "translateSelection", "nudge": { "step": 1, "large": 10 }, "pick": { "domainId": "grip", "granularity": "grip" } },
+    "moves": { "from": "grip:g0", "by": [6, -4] },
+    "marquee": { "from": [-44, -12], "to": [44, 40], "selects": ["grip:g0", "grip:g1", "grip:g2"] },
+    "nudge": { "keys": [["ArrowRight", false], ["ArrowDown", true]], "delta": [1, 10] },
+    "touch": { "from": [-44, -12], "to": [-20, 10] }
+  }
+}

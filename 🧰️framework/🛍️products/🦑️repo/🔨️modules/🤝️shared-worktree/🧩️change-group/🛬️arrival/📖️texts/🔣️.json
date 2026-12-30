@@ -1,0 +1,26 @@
+{
+ "summary": {
+  "en": "An arrival breaks the repo tools: {path}",
+  "de": "Eine Ankunft bricht die Repo-Werkzeuge: {path}"
+ },
+ "breaks": {
+  "en": "{sender} published {path} ({after}) and the tool check now finds: {finding}. Gone names: {names}. The version before is {before}, kept at {copy}. Of the same burst: {burst}.",
+  "de": "{sender} hat {path} ({after}) veröffentlicht, und die Werkzeugprüfung findet jetzt: {finding}. Fehlende Namen: {names}. Die Fassung davor ist {before} und liegt in {copy}. Aus demselben Schub: {burst}."
+ },
+ "restored": {
+  "en": "Your put of {path} ({after}) broke the repo tools ({finding}; gone: {names}). The version before ({before}) is published again. Both versions lie on the hub in {copy}. Apply your change on that version and send what belongs to it: {burst}.",
+  "de": "Deine Veröffentlichung von {path} ({after}) hat die Repo-Werkzeuge gebrochen ({finding}; es fehlt: {names}). Die Fassung davor ({before}) ist wieder veröffentlicht. Beide Fassungen liegen auf dem Hub in {copy}. Übertrage deine Änderung auf diese Fassung und sende, was dazugehört: {burst}."
+ },
+ "lost": {
+  "en": "{verdict}: your put of {path} ({after}) had no known base. Of the version before ({before}) these names are gone: {names}. Nothing was changed. That version lies in {copy}.",
+  "de": "{verdict}: Deine Veröffentlichung von {path} ({after}) hatte keine bekannte Ausgangsfassung. Von der Fassung davor ({before}) fehlen diese Namen: {names}. Nichts wurde geändert. Jene Fassung liegt in {copy}."
+ },
+ "failed": {
+  "en": "a pass could not run: {reason}",
+  "de": "ein Durchlauf konnte nicht laufen: {reason}"
+ },
+ "firstPass": {
+  "en": "first pass done in {milliseconds} ms, mode {mode}",
+  "de": "erster Durchlauf in {milliseconds} ms fertig, Modus {mode}"
+ }
+}

@@ -1,6 +1,8 @@
 //! 📨️ The original decimal application is consumed into the native command under retained grants.
-use super::*;
-use crate::details::{closed_in, owned_step, settled, IfcValueReceiveMode, IfcValueReceiver};
+use crate::application::{IfcTemplateApplication, IfcTemplateForm, IfcTemplateIdentity, IfcTemplatePerformance, IfcTemplateQuantityKind, IfcTemplateSelection, MAXIMUM_ENTRIES, MAXIMUM_IDENTITIES};
+use crate::IfcTemplateEntryKind as Kind;
+use semio_s_artifact_stdio_ifc_4_model::standards::v4::subsets::any::schema::snapshot::IfcValue;
+use semio_s_artifact_stdio_ifc_details_wire::{closed_in, owned_step, settled, IfcValueReceiveMode, IfcValueReceiver};
 use semio_framework_value::RetainedAllocationEffect;
 use semio_framework_value::RetainedWorkOutcome;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
@@ -8,17 +10,14 @@ use semio_framework_value::retained_clone::{RetainedCloneClose, RetainedCloneGra
 use semio_framework_value::{DslValue, RetirementDemand, ValueError, ValueRefusalKind};
 use std::mem::size_of;
 
-pub(crate) fn invalid(message: &'static str) -> ValueError {
-    ValueError::literal(ValueRefusalKind::InvalidValue, message)
-}
-pub(crate) fn fits(grant: RetainedCloneGrant, demand: RetirementDemand) -> bool {
+use crate::application::{fixed, invalid};
+#[doc(hidden)]
+pub fn fits(grant: RetainedCloneGrant, demand: RetirementDemand) -> bool {
     grant.maximum_items > 0 && grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_capacity_bytes >= demand.capacity_bytes && grant.maximum_release_bytes >= demand.release_bytes && grant.maximum_depth >= demand.depth
 }
-pub(crate) fn receipt(demand: RetirementDemand) -> RetainedCloneProgress {
+#[doc(hidden)]
+pub fn receipt(demand: RetirementDemand) -> RetainedCloneProgress {
     RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, released_bytes: demand.release_bytes }
-}
-pub(crate) fn fixed(copy_bytes: usize) -> RetirementDemand {
-    RetirementDemand { copy_bytes, depth: 1, ..Default::default() }
 }
 fn object(value: &DslValue) -> Result<&[(String, DslValue)], ValueError> {
     match value {

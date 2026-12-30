@@ -1,51 +1,42 @@
-import type { ArtifactState } from "../🧾️document-state/🟦️.ts";
+import { artifacts, type ArtifactState } from "../🧾️document-state/🟦️.ts";
 import type { DocumentBrowserActorReservation } from "../🧷️actor-reservation/🟦️.ts";
-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
 
-type Reservation = Pick<DocumentBrowserActorReservation, "trackLegacySend" | "invalidateMutationPreparation">;
-type Pending = { readonly promise: Promise<void>; readonly client: string; readonly confirmed: () => boolean; readonly attached: WeakSet<object> };
-export const TRACKED_LEGACY_SEND_MAXIMUM_V1 = DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages;
-
-/** 🧷️ Transfers unsettled work into a newly admitted actor's mutation barrier. */
-export class TrackedWorkerTurnsV1 {
-  private readonly pending = new WeakMap<ArtifactState, Set<Pending>>();
-  private readonly failed = new WeakSet<ArtifactState>();
-
-  run(state: ArtifactState, client: string, work: () => Promise<void>, maximum: number = TRACKED_LEGACY_SEND_MAXIMUM_V1, confirmed: () => boolean = () => true): Promise<void> {
-    return this.adopt(state, client, Promise.resolve().then(work), maximum, confirmed);
-  }
-
-  adopt(state: ArtifactState, client: string, promise: Promise<void>, maximum: number = TRACKED_LEGACY_SEND_MAXIMUM_V1, confirmed: () => boolean = () => true): Promise<void> {
-    const turns = this.pending.get(state) ?? new Set<Pending>();
-    this.pending.set(state, turns);
-    if ([...turns].some(turn => turn.promise === promise && turn.client === client)) return promise;
-    if (!Number.isSafeInteger(maximum) || maximum < 1 || turns.size >= maximum) {
-      this.failed.add(state);
-      state.browserActorReservation?.invalidateMutationPreparation();
-      return promise;
-    }
-    const turn: Pending = { promise, client, confirmed, attached: new WeakSet() };
-    turns.add(turn);
-    const verified = () => { try { return confirmed(); } catch { return false; } };
-    promise.then(() => { turns.delete(turn); if (!verified()) this.failed.add(state); }, () => { turns.delete(turn); this.failed.add(state); });
-    if (state.browserActorReservation) this.attach(state, turn, state.browserActorReservation);
-    return promise;
-  }
-
-  transfer(state: ArtifactState, owner: Reservation): void {
-    if (this.failed.has(state)) owner.invalidateMutationPreparation();
-    for (const turn of this.pending.get(state) ?? []) this.attach(state, turn, owner);
-  }
-
-  private attach(state: ArtifactState, turn: Pending, owner: Reservation): void {
-    if (turn.attached.has(owner)) return;
-    turn.attached.add(owner);
-    void owner.trackLegacySend(() => turn.promise, () => !state.closed && state.openClientInstanceId === turn.client && state.browserActorReservation === owner && turn.confirmed()).catch(() => {});
-  }
+type PendingSend = { readonly client: string; readonly settled: Promise<boolean>; readonly owners: WeakSet<object> };
+const pending = new WeakMap<ArtifactState, Set<PendingSend>>();
+const overflowed = new WeakSet<ArtifactState>();
+const unconfirmed = new WeakSet<ArtifactState>();
+function invalidate(state: ArtifactState): void { unconfirmed.add(state); state.browserActorReservation?.invalidateMutationPreparation(); }
+export const TRACKED_LEGACY_SEND_MAXIMUM_V1 = 4_096;
+function enroll(state: ArtifactState, actor: DocumentBrowserActorReservation, send: PendingSend): void {
+  if (send.owners.has(actor)) return;
+  send.owners.add(actor);
+  if (state.openClientInstanceId !== send.client) actor.invalidateMutationPreparation();
+  const current = (): boolean => !state.closed && !state.docAbort.signal.aborted && artifacts.get(state.runtimeKey) === state
+    && state.openClientInstanceId === send.client && state.browserActorReservation === actor;
+  void actor.trackLegacySend(async () => { if (!await send.settled) throw Error("legacy-send.unconfirmed"); }, current).catch(() => {});
 }
 
-const sends = new TrackedWorkerTurnsV1();
-/** 📬️ Keeps an exact-client send visible to the current or next actor reservation. */
-export const trackLegacySendV1 = (state: ArtifactState, client: string, work: () => Promise<void>, maximum?: number, confirmed?: () => boolean) => sends.run(state, client, work, maximum, confirmed);
-/** 🪪️ Adopts sends that began before the reservation existed. */
-export const transferTrackedLegacySendsV1 = (state: ArtifactState, owner: Reservation) => sends.transfer(state, owner);
+/** 🪪️ Transfers already admitted sends to the newly attached exact reservation. */
+export function transferTrackedLegacySendsV1(state: ArtifactState, actor: DocumentBrowserActorReservation): void {
+  if (overflowed.has(state) || unconfirmed.has(state)) actor.invalidateMutationPreparation();
+  for (const send of pending.get(state) ?? []) enroll(state, actor, send);
+}
+
+/** 📬️ Retains one accepted legacy handler until settlement, including across actor attachment. */
+export function trackLegacySendV1(state: ArtifactState, client: string, work: () => Promise<void>, maximum = TRACKED_LEGACY_SEND_MAXIMUM_V1, confirmed?: () => boolean): Promise<void> {
+  if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > TRACKED_LEGACY_SEND_MAXIMUM_V1) throw Error("legacy-send.invalid-capacity");
+  let sends = pending.get(state);
+  if (!sends) { sends = new Set(); pending.set(state, sends); }
+  const actor = state.browserActorReservation;
+  if (sends.size >= maximum) {
+    overflowed.add(state);
+    actor?.invalidateMutationPreparation();
+    try { return Promise.resolve(work()); } catch (error) { return Promise.reject(error); }
+  }
+  const result = Promise.withResolvers<boolean>(), item: PendingSend = { client, settled: result.promise, owners: new WeakSet() };
+  sends.add(item);
+  if (actor !== null && actor !== undefined) enroll(state, actor, item);
+  let operation: Promise<void>;
+  try { operation = work(); } catch (error) { sends.delete(item); invalidate(state); result.resolve(false); return Promise.reject(error); }
+  return operation.then(() => { sends!.delete(item); let ok = true; try { ok = confirmed?.() ?? true; } catch { ok = false; } if (!ok) invalidate(state); result.resolve(ok); }, error => { sends!.delete(item); invalidate(state); result.resolve(false); throw error; });
+}

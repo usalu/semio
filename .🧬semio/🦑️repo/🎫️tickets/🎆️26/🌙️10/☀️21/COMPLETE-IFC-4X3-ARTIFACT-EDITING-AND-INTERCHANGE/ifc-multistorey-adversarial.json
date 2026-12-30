@@ -1,0 +1,69 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "storey": 14,
+  "placement": 10,
+  "containment": 25,
+  "unit": 5,
+  "cases": [
+    {
+      "name": "placement self-cycle",
+      "mutation": "placement-cycle",
+      "list": false,
+      "insert": false
+    },
+    {
+      "name": "placement missing parent",
+      "mutation": "placement-parent-missing",
+      "list": false,
+      "insert": false
+    },
+    {
+      "name": "placement missing axis",
+      "mutation": "placement-axis-missing",
+      "list": false,
+      "insert": false
+    },
+    {
+      "name": "containment missing member",
+      "mutation": "containment-missing",
+      "list": false,
+      "insert": false
+    },
+    {
+      "name": "containment wrong member type",
+      "mutation": "containment-project",
+      "list": false,
+      "insert": false
+    },
+    {
+      "name": "containment duplicate member",
+      "mutation": "containment-duplicate",
+      "list": false,
+      "insert": false
+    },
+    {
+      "name": "containment non-reference",
+      "mutation": "containment-string",
+      "list": false,
+      "insert": false
+    },
+    {
+      "name": "containment empty",
+      "mutation": "containment-empty",
+      "list": false,
+      "insert": false
+    }
+  ],
+  "overflow": [
+    {
+      "name": "millimetre division overflow",
+      "prefix": "MILLI",
+      "value": "MAX_VALUE"
+    },
+    {
+      "name": "exametre division underflow",
+      "prefix": "EXA",
+      "value": "MIN_VALUE"
+    }
+  ]
+}

@@ -76,8 +76,8 @@ export const lastPictureRebuildingV1 = (opening: DocumentOpeningV1): boolean =>
   opening?.kind === "loading" && (opening.phase !== "reading" || (opening.total > 0 && lastPicturePercentV1(opening) === null));
 
 /** 🚦️ What the opening of the pictured document means for the picture: keep it, replace it by the real windows, or drop it. */
-export function lastPictureFateV1(opening: DocumentOpeningV1, documentId: string, begun: boolean, nowMs: number): "keep" | "replace" | "drop" {
-  if (opening === null) return begun ? "replace" : "keep";
+export function lastPictureFateV1(opening: DocumentOpeningV1, documentId: string, begun: boolean, nowMs: number, stands = false): "keep" | "replace" | "drop" {
+  if (opening === null) return begun || stands ? "replace" : "keep";
   if (opening.documentId !== documentId || opening.kind === "failed") return "drop";
   return nowMs - opening.movedAtMs >= OPENING_STALL_MS ? "drop" : "keep";
 }
@@ -174,25 +174,34 @@ export function LastPictureViewV1({ folder, locale, records: held, opening = doc
   React.useEffect(() => {
     if (picture === null) return undefined;
     const { documentId } = picture.record;
+    const stands = () => {
+      const real = world3dShownV1.all().filter((shown) => shown.documentId === documentId && shown.drawn);
+      return picture.body.windows.every((window) => real.some((shown) => shown.windowId === window.id && shown.scene.instancesJson.length > 2 === window.lanes.instancesJson.length > 2));
+    };
+    let frame = 0;
+    const replace = () => {
+      for (const pictured of world3dPicturedV1.all()) if (navigated.current.has(pictured.windowId)) handWorld3dCameraV1(pictured.windowId, pictured.camera);
+      frame = requestAnimationFrame(() => (frame = requestAnimationFrame(end)));
+    };
     const judge = () => {
-      const fate = lastPictureFateV1(opening.get(), documentId, begun.current, Date.now());
+      const fate = lastPictureFateV1(opening.get(), documentId, begun.current, Date.now(), stands());
       if (fate === "drop") end();
       return fate;
     };
     const fate = judge();
     if (fate !== "replace") {
       const timer = setInterval(judge, 1_000);
-      return () => clearInterval(timer);
+      const drawn = world3dShownV1.subscribe(() => {
+        if (opening.get() !== null || !stands()) return;
+        drawn();
+        replace();
+      });
+      return () => {
+        clearInterval(timer);
+        drawn();
+        cancelAnimationFrame(frame);
+      };
     }
-    let frame = 0;
-    const replace = () => {
-      for (const pictured of world3dPicturedV1.all()) if (navigated.current.has(pictured.windowId)) handWorld3dCameraV1(pictured.windowId, pictured.camera);
-      frame = requestAnimationFrame(() => (frame = requestAnimationFrame(end)));
-    };
-    const stands = () => {
-      const real = world3dShownV1.all().filter((shown) => shown.documentId === documentId && shown.drawn);
-      return picture.body.windows.every((window) => real.some((shown) => shown.windowId === window.id && shown.scene.instancesJson.length > 2 === window.lanes.instancesJson.length > 2));
-    };
     let done = false;
     const settle = (late: boolean) => {
       if (done || (!late && !stands())) return;

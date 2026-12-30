@@ -1,0 +1,11 @@
+# XLSX release source admission
+
+The release `20261228T031209359Z-77293-s1wf3x` stopped before running build tasks with exit 75. Repo measured 1,645 admitted projects against the default 1,000. Puzzle accounted for 842 file-edge admissions. The release selector treats an explicit empty browser-session factory roster as a factory-free build with declared source entries. XLSX left that field absent even though its Vite configuration created no factories, so the selector classified it as a generic compile orchestrator.
+
+The XLSX contribution now declares the empty roster and a dedicated release Vite entry. Serve and release share the same inventory, browser entry, declared engines and referenced asset setting. The release uses the repository's existing release Vite factory. The graph source entries are the release configuration, XLSX browser entry and React renderer. Distribution freshness inputs and prerequisite targets remain part of the build contract. The 1,000-project limit is unchanged.
+
+The authored regression first reproduced the generic role in `20261228T043052964Z-54567-2iqjy8`. All seven release source tests passed after the repair in `20261228T043116965Z-55086-5xkizx`, including the independent SQLite entry check. Esbuild found 3,752 source modules in the release entry and 3,755 in the serve entry, with the development activation plugin present only in serve, in `20261228T043146540Z-56202-g2xaep`. The current browser dependency scan still resolves 2,061 files across six entries in `20261228T043116869Z-55087-xvbxdx`.
+
+The replacement release `20261228T043127502Z-55632-7ipxf8` captured 211,461 files at source digest prefix `sha256:ef80f0e7ef36` and passed its Cargo manifest and command import gates. The managed graph and browser matrix are pending. Blocker `g1-m11-965` tracks the admission recovery.
+
+At 05:06 UTC, the replacement release published its admission memo after counting 885 projects under the unchanged limit of 1,000. The earlier release counted 1,645 projects. The managed run moved into graph inference and preserved its completed work during the first memory handover. The admission blocker is resolved. The graph plan, build artifact, browser matrix and Pages staging remain in progress.

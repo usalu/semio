@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"name": "an unconfirmed stroke is kept for the publication to settle", "outcomes": [{"reason": "completion-unconfirmed", "retryable": false}], "verdicts": ["unconfirmed"], "queued": 0},
+    {"name": "a transient refusal sends the stroke once more", "outcomes": [{"reason": "queue-full", "retryable": true}], "verdicts": ["resend"], "queued": 1},
+    {"name": "a second transient refusal is told", "outcomes": [{"reason": "queue-full", "retryable": true}, "taken", {"reason": "queue-full", "retryable": true}], "verdicts": ["resend", "lost"], "queued": 0},
+    {"name": "a lasting refusal is told at once", "outcomes": [{"reason": "viewer-read-only", "retryable": false}], "verdicts": ["lost"], "queued": 0},
+    {"name": "a cancelled edit ends quietly", "outcomes": [{"reason": "dispatch-failed", "retryable": true, "detail": "interactive-job.cancelled"}], "verdicts": ["gone"], "queued": 0}
+  ]
+}

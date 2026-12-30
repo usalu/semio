@@ -59,7 +59,7 @@ export const LOCAL_CATALOG_READ_DEADLINE_MS_V1 = 10_000;
 export type LocalCatalogRefusalV1 = "no-data-folder" | "invalid-request" | "document-unknown" | "write-failed" | "cancelled";
 
 /** 📥️ A validated admission: the catalog entry, the document archive to write and the folder binding it goes to. */
-export type LocalCatalogAdmissionV1 = Readonly<{ document: LocalDocument; archive: Uint8Array; binding: Extract<PersistenceBinding, { kind: "folder" }> }>;
+export type LocalCatalogAdmissionV1 = Readonly<{ document: LocalDocument; archive: Uint8Array; references?: readonly string[]; binding: Extract<PersistenceBinding, { kind: "folder" }> }>;
 //#endregion 🔖️Contract
 
 //#region 🔖️Admission

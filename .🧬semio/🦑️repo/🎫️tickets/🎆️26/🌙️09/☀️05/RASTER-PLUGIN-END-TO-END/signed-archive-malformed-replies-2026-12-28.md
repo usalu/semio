@@ -1,0 +1,7 @@
+# Signed archive malformed replies
+
+The shared Worker dispatches all responses to the signed archive listener. Previously `decodeBackboneWorkerResponse` could throw inside that listener for a malformed page, leaving the read pending until timeout and surfacing an unhandled event error. The focused red run 20261228T152924927Z-76391-my9bhs reproduced this with a noncanonical revision and also showed the listener throwing on foreign and opaque wire.
+
+The listener now catches wire decoding errors and uses `inspectArchivePageOwnerV1` to inspect only the validated kind, scope, client and request ID on a bounded (128 KiB maximum) otherwise decodable wire. It fails and cancels exactly the matching read; foreign or unattributable malformed traffic is ignored. This inspection is not payload validation or an authority grant. A completely undecodable or oversized message cannot safely be associated with an owner and therefore still relies on the existing timeout/cancellation path. The Worker normally posts encoded wire; this change does not claim general validation of arbitrary raw structured-clone events.
+
+Focused run 20261228T153024023Z-77894-xc0ic8 passed 16 tests and 29 assertions across signed transfer and snapshot-reader suites. JSON fixture values drive the malformed cases; tests use the real pack wire encoder/decoder and Buffer as an independent byte oracle. They verify prompt exact-owner rejection with one cancel and successful completion after malformed foreign-client, foreign-scope, and opaque traffic. No browser, bundle, or full typecheck was run.

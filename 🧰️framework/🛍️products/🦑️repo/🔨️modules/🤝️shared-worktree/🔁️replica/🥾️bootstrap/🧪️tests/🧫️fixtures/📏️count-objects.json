@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "loose and packed", "text": "count: 12\nsize: 48\nin-pack: 900\npacks: 2\nsize-pack: 6400000\nprune-packable: 0\ngarbage: 0\nsize-garbage: 0\n", "bytes": 6553649152},
+  {"name": "an empty repository", "text": "count: 0\nsize: 0\nin-pack: 0\npacks: 0\nsize-pack: 0\n", "bytes": 0},
+  {"name": "no packed size", "text": "count: 0\nsize: 4\n", "bytes": null},
+  {"name": "not the report", "text": "fatal: not a git repository\n", "bytes": null}
+ ]
+}

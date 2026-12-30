@@ -8,8 +8,8 @@ export function hexColourV1(typed: string): string | null {
   return digits === undefined ? null : `#${digits.length === 3 ? [...digits].map((digit) => digit + digit).join("") : digits}`;
 }
 
-/** 🔢️ Enter and leaving commit, Escape restores, and a text that is no hex colour keeps the stored colour and says why. */
-export function HexColourField({ id, value, label, disabled, onCommit }: { readonly id: string; readonly value: string; readonly label: string | undefined; readonly disabled: boolean; readonly onCommit: (colour: string) => void }) {
+/** 🔢️ Named after its field like the swatch beside it, plus what it takes. Enter and leaving commit, Escape restores, and a text that is no hex colour keeps the stored colour and says why. */
+export function HexColourField({ id, value, label, labelledBy, disabled, onCommit }: { readonly id: string; readonly value: string; readonly label: string | undefined; readonly labelledBy: string | undefined; readonly disabled: boolean; readonly onCommit: (colour: string) => void }) {
   const [draft, setDraft] = React.useState<string | null>(null);
   const [refused, setRefused] = React.useState(false);
   const name = useLabel("ui.host.colourHex");
@@ -23,7 +23,7 @@ export function HexColourField({ id, value, label, disabled, onCommit }: { reado
     if (colour !== value) onCommit(colour);
   };
   return (<>
-    <Input id={id} type="text" spellCheck={false} autoComplete="off" disabled={disabled} aria-label={label ? `${label}: ${name}` : name} aria-invalid={refused || undefined} aria-describedby={refused ? `${id}-refusal` : undefined}
+    <Input id={id} type="text" spellCheck={false} autoComplete="off" disabled={disabled} aria-label={label ? `${label}: ${name}` : name} aria-labelledby={labelledBy ? `${labelledBy} ${id}-name` : undefined} data-draft-dirty={draft === null ? undefined : "true"} aria-invalid={refused || undefined} aria-describedby={refused ? `${id}-refusal` : undefined}
       className="min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0 font-mono" value={draft ?? value}
       onChange={(event) => { setDraft(event.target.value); setRefused(false); }}
       onKeyDown={(event) => {
@@ -31,6 +31,7 @@ export function HexColourField({ id, value, label, disabled, onCommit }: { reado
         else if (event.key === "Escape" && draft !== null) { event.preventDefault(); event.stopPropagation(); setDraft(null); setRefused(false); }
       }}
       onBlur={commit} />
+    {labelledBy ? <span id={`${id}-name`} className="sr-only">{name}</span> : null}
     {refused ? <span id={`${id}-refusal`} role="alert" className="text-destructive block w-full text-xs leading-tight">{reason}</span> : null}
   </>);
 }

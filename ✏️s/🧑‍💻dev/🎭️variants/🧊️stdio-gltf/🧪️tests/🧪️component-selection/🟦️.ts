@@ -72,3 +72,23 @@ test("source admission preserves exact package, runtime identity and declared de
     expect(() => componentStageTargetV1(process.cwd(),selected.manifest,{...selected,dependencies:[...selected.dependencies,"undeclared"]})).toThrow();
   }
 });
+
+
+test("held plan replaces every selected alternate and leaves other packages intact", async () => {
+  const { substituteVariantPlansV1 } = await import("../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧩️prototype/🟦️.ts");
+  const fixture = await import("./📋️plan-cases.json");
+  const { resolve } = await import("node:path");
+  const workspace = resolve(process.cwd());
+  const original = ["semio-hub-stdio-component", "semio-hub-stdio-mesh-component", "other"];
+  const plan = { passes: [{ manifest: resolve(workspace, "Cargo.toml"), target: "wasm32-wasip2", profile: "release", packages: original.map(name => ({ name, manifest: resolve(workspace, name, "Cargo.toml") })) }] };
+  using db = new Database(":memory:");
+  const oracle = db.query(`SELECT COALESCE((SELECT json_extract(value, '$.alternatePackage') FROM json_each(?2) WHERE json_extract(value, '$.productionPackage')=p.value AND json_extract(value, '$.pluginId') IN (SELECT value FROM json_each(?3))), p.value) AS name FROM json_each(?1) p ORDER BY p.key`);
+  for (const row of fixture.default.cases) {
+    const selected = declared.plugins.filter(plugin => row.selected.includes(plugin.pluginId));
+    const result = substituteVariantPlansV1(plan, selected, workspace);
+    const expected = (oracle.all(JSON.stringify(original), JSON.stringify(declared.plugins), JSON.stringify(row.selected)) as {name:string}[]).map(item => item.name);
+    expect(expected).toEqual(row.expected);
+    expect(result.passes[0]!.packages.map(item => item.name)).toEqual(expected);
+    expect(plan.passes[0]!.packages.map(item => item.name)).toEqual(original);
+  }
+});

@@ -1,6 +1,7 @@
-import {existsSync,readFileSync,realpathSync,statSync} from "node:fs";
+import {existsSync,realpathSync,statSync} from "node:fs";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import {resolveModuleV1} from "../../../../../../../🔨️modules/⚙️runtime/🪶️portable/🧭️resolve/🟦️.ts";
+import {landLiveTextV1} from "../📖️live-read/🟦️.ts";
 
 /** 📄️ Source extensions considered by the landing resolver. */
 export const LAND_SCRIPT_EXTENSIONS_V1=[".ts",".tsx",".mts",".cts",".mjs",".cjs",".js"];
@@ -24,7 +25,7 @@ export function landResolveSpecifierV1(directory:string,specifier:string,mode:"m
 type TsPathsV1=Readonly<{base:string;paths:Readonly<Record<string,readonly string[]>>}>;
 
 const readJsoncV1=(file:string):Record<string,any>|undefined=>{
- try{return JSON.parse(readFileSync(file,"utf8").replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu,part=>part.startsWith('"')?part:"").replace(/,(\s*[}\]])/gu,"$1"));}catch{return undefined;}
+ try{return JSON.parse(landLiveTextV1(file).replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu,part=>part.startsWith('"')?part:"").replace(/,(\s*[}\]])/gu,"$1"));}catch{return undefined;}
 };
 
 const tsPathsV1=(file:string,depth:number=0):TsPathsV1|undefined=>{

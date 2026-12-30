@@ -1,0 +1,1 @@
+{"initialSelection":"20","targetWall":"16","view":"front","gesture":{"firstOffset":35,"startHalfSpan":25,"endHalfSpan":55},"actions":["pinch","touchCancel","tap-target","pinch","touchEnd"],"expected":{"selectionDuringGesture":"20","selectionAfterTap":"16","selectionAfterNextGesture":"16"}}

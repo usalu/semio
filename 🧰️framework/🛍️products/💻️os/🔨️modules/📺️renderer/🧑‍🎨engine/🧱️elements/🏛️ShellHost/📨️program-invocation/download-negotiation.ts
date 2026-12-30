@@ -20,7 +20,7 @@ export function browserMediaInvocationV1<T extends ActionInvocation | CommandInv
   const owner = pluginId === target.pluginId ? target : { ...target, pluginId };
   const command = "commandId" in address
     ? typeof address.owner === "object"
-      ? declaredProgramCommandV1({ commandAddress: address }, target) ?? declaredProgramCommandV1({ commandAddress: address }, owner)
+      ? declaredProgramCommandV1({ commandAddress: { owner: address.owner, commandId: address.commandId } }, target) ?? declaredProgramCommandV1({ commandAddress: { owner: address.owner, commandId: address.commandId } }, owner)
       : undefined
     : address.pluginId === pluginId && address.appId === target.app.id
       ? target.app.windowKinds?.find(kind => kind.id === address.windowKindId)?.actions?.find(action => action.id === address.actionId)

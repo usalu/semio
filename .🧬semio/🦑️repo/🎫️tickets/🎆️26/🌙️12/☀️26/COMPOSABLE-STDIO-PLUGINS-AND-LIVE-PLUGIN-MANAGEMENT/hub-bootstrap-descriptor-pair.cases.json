@@ -1,0 +1,64 @@
+[
+  {
+    "name": "identical owners and tags",
+    "jsonTags": [
+      "stdio"
+    ],
+    "packedTags": [
+      "stdio"
+    ],
+    "accepted": true
+  },
+  {
+    "name": "new packed group paired with old JSON",
+    "jsonTags": [
+      "stdio"
+    ],
+    "packedTags": [
+      "stdio",
+      "video"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "JSON and Pack omit different absent tags",
+    "jsonTags": null,
+    "packedTags": [
+      "stdio"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "missing semantic JSON",
+    "jsonMissing": true,
+    "jsonTags": [
+      "stdio"
+    ],
+    "packedTags": [
+      "stdio"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "missing packed descriptor",
+    "packedMissing": true,
+    "jsonTags": [
+      "stdio"
+    ],
+    "packedTags": [
+      "stdio"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "both forms name another owner",
+    "identity": "stdio-text",
+    "jsonTags": [
+      "stdio"
+    ],
+    "packedTags": [
+      "stdio"
+    ],
+    "accepted": false
+  }
+]

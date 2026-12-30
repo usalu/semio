@@ -1,0 +1,6 @@
+[
+  [
+    "    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;\n    let target: SlabCutTarget | null;\n    try {\n      target = await inspectIfc4x3RectangularSlabCutTarget(snapshot, { hostId: BigInt(owner) }, control) ?? null;\n    } catch (failure) {\n      if (!(failure instanceof Error) || !failure.message.startsWith(\"slab-cut.\")) throw failure;\n      target = null;\n    }",
+    "    let target: SlabCutTarget | null;\n    try {\n      const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;\n      target = await inspectIfc4x3RectangularSlabCutTarget(snapshot, { hostId: BigInt(owner) }, control) ?? null;\n      control.signal.throwIfAborted();\n    } catch (failure) {\n      if (control.signal.aborted || !(failure instanceof Error) || !failure.message.startsWith(\"slab-cut.\")) {\n        if (model === current && current.source === source && owner === slabCutOwner && revision === slabCutRevision) {\n          slabCut.open = false;\n          if (control.signal.aborted) slabCutTitle.focus();\n        }\n        throw failure;\n      }\n      target = null;\n    }"
+  ]
+]

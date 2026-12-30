@@ -1,7 +1,7 @@
-/** 🗃️ The band of a shell without a server: how the open document is saved, and the documents this browser keeps for this editor. The open document is deleted after a reload, once nothing holds it. */
+/** 🗃️ The band of a shell without a server: how the open document is saved, and the documents this browser keeps for this editor. It is there from the first paint on, so nothing moves when saving starts; a narrow shell folds its actions into one menu, keeping it to one row. The open document is deleted after a reload, once nothing holds it. */
 import * as React from "../../⚛️react-port/🟦️.ts";
 import type { ArtifactSyncStatus } from "@semio-tech/framework/backbone";
-import { SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
+import { Button, Popover, PopoverContent, PopoverTrigger, SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { browserDocumentKeyV1, type BrowserDocumentListingV1, type BrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import { downloadMediaExportBytes } from "../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
@@ -90,6 +90,7 @@ export type BrowserDocumentsProps = Readonly<{
   locale: string;
   state: BrowserDocumentStateV1;
   edited: boolean;
+  compact?: boolean;
   openId: string | null;
   catalog?: Readonly<{ count: number; show: () => void }>;
   onOpen: (documentId: string) => boolean | void;
@@ -102,9 +103,11 @@ export function BrowserDocumentsV1(props: BrowserDocumentsProps): React.ReactEle
   return <BrowserDocumentListV1 key={JSON.stringify([props.appId, props.path, props.openId])} {...props} />;
 }
 
-function BrowserDocumentListV1({ folder, path, appId, locale, state, edited, openId, catalog, onOpen, onNew, onForget, onExport }: BrowserDocumentsProps): React.ReactElement | null {
+function BrowserDocumentListV1({ folder, path, appId, locale, state, edited, compact = false, openId, catalog, onOpen, onNew, onForget, onExport }: BrowserDocumentsProps): React.ReactElement {
   const [documents, setDocuments] = React.useState<readonly BrowserDocumentListingV1[]>([]);
   const [expanded, setExpanded] = React.useState(false);
+  const [menu, setMenu] = React.useState(false);
+  const bar = React.useRef<HTMLDivElement | null>(null);
   const [editing, setEditing] = React.useState<Readonly<{ key: string; action: "rename" | "remove"; name: string }> | null>(null);
   const [leaving, setLeaving] = React.useState<Readonly<{ proceed: () => void }> | null>(null);
   type Failure = "renameFailed" | "removeFailed" | "downloadFailed";
@@ -219,32 +222,46 @@ function BrowserDocumentListV1({ folder, path, appId, locale, state, edited, ope
   const buttonClass = "min-h-[24px] min-w-0 max-w-full grow px-single py-single [overflow-wrap:anywhere] hover:text-foreground disabled:opacity-50 pointer-coarse:min-h-[44px]";
   const action = (label: string, onClick: () => void, data: string, ariaLabel?: string, disabled = false) => (
     <button data-shared-border-cell="" type="button" className={buttonClass} data-semio-browser-document-action={data} aria-label={ariaLabel} disabled={disabled} autoFocus={data === "cancel" && editing?.action !== "rename"} onClick={(event) => {
-      const parent = event.currentTarget.parentElement;
-      if (parent && (data === "rename" || data === "delete" || data === "forget")) opener.current = { parent, action: data };
+      const inMenu = event.currentTarget.closest("[data-semio-browser-document-menu]") !== null;
+      const parent = inMenu ? bar.current : event.currentTarget.parentElement;
+      if (parent && (data === "rename" || data === "delete" || data === "forget")) opener.current = { parent, action: inMenu ? "menu" : data };
       onClick();
     }}>
       {label}
     </button>
   );
 
-  if (openId === null && documents.length === 0 && catalog === undefined && usable && !edited) return null;
+  const barActions = (
+    <>
+      {!usable ? null : <button data-shared-border-cell="" type="button" className={buttonClass} data-semio-browser-document-action="list" aria-expanded={catalog === undefined ? expanded : undefined} aria-haspopup={catalog === undefined ? undefined : "dialog"} onClick={() => {
+        setNotice(null);
+        if (catalog === undefined) setExpanded(!expanded);
+        else catalog.show();
+        if (catalog !== undefined || !expanded) askToPersist();
+      }}>
+        {text(labels.list, { count: catalog?.count ?? documents.length })}
+      </button>}
+      {state !== "unopened" ? null : action(text(labels.retry), () => unlessLost(reload), "retry")}
+      {action(text(labels.create), () => unlessLost(onNew), "new")}
+      {last === undefined || current !== undefined ? null : action(text(labels.reopen), () => unlessLost(() => open(last.documentId)), "reopen", `${text(labels.reopen)}: ${nameOf(last)}`)}
+      {stored === undefined ? null : action(text(labels.forget), () => { setExpanded(true); setEditing({ key: stored.key, action: "remove", name: nameOf(stored) }); }, "forget")}
+      {action(text(labels.backup), () => attempt("downloadFailed", () => backup(stored)), "backup")}
+    </>
+  );
   return (
     <SharedBorderRow as="section" orientation="vertical" aria-label={text(labels.region)} data-semio-browser-documents={state} style={{ maxHeight: "40dvh" }} className="pointer-events-auto min-h-0 w-full shrink-0 overflow-y-auto overscroll-contain [overflow-wrap:anywhere] text-sm">
-      <SharedBorderRow wrap className="w-full shrink-0">
-        <span data-shared-border-cell="" role="status" aria-live="polite" title={[text(BROWSER_DOCUMENT_STATE_TEXT_V1[state]), ...(persisted === false ? [text(labels.evictable)] : [])].join("\n")} className={`min-w-[min(100%,8rem)] flex-1 self-center px-single ${CALM_STATES.has(state) ? "truncate" : ""}`}>{text(BROWSER_DOCUMENT_STATE_TEXT_V1[state])}</span>
-        {!usable ? null : <button data-shared-border-cell="" type="button" className={buttonClass} data-semio-browser-document-action="list" aria-expanded={catalog === undefined ? expanded : undefined} aria-haspopup={catalog === undefined ? undefined : "dialog"} onClick={() => {
-          setNotice(null);
-          if (catalog === undefined) setExpanded(!expanded);
-          else catalog.show();
-          if (catalog !== undefined || !expanded) askToPersist();
-        }}>
-          {text(labels.list, { count: catalog?.count ?? documents.length })}
-        </button>}
-        {state !== "unopened" ? null : action(text(labels.retry), () => unlessLost(reload), "retry")}
-        {action(text(labels.create), () => unlessLost(onNew), "new")}
-        {last === undefined || current !== undefined ? null : action(text(labels.reopen), () => unlessLost(() => open(last.documentId)), "reopen", `${text(labels.reopen)}: ${nameOf(last)}`)}
-        {stored === undefined ? null : action(text(labels.forget), () => { setExpanded(true); setEditing({ key: stored.key, action: "remove", name: nameOf(stored) }); }, "forget")}
-        {action(text(labels.backup), () => attempt("downloadFailed", () => backup(stored)), "backup")}
+      <SharedBorderRow ref={bar} wrap={!compact} className="w-full shrink-0">
+        <span data-shared-border-cell="" role="status" aria-live="polite" title={[text(BROWSER_DOCUMENT_STATE_TEXT_V1[state]), ...(persisted === false ? [text(labels.evictable)] : [])].join("\n")} className={`${compact ? "min-w-0" : "min-w-[min(100%,8rem)]"} flex-1 self-center px-single ${CALM_STATES.has(state) ? "truncate" : ""}`}>{text(BROWSER_DOCUMENT_STATE_TEXT_V1[state])}</span>
+        {!compact ? barActions : (
+          <Popover open={menu} onOpenChange={setMenu}>
+            <PopoverTrigger asChild>
+              <Button data-shared-border-cell="" type="button" variant="ghost" icon="more-horizontal" className="min-h-[44px] min-w-[44px] shrink-0" data-semio-browser-document-action="menu" aria-label={text(labels.menu)} title={text(labels.menu)} />
+            </PopoverTrigger>
+            <PopoverContent side="top" align="end" aria-label={text(labels.menu)} className="w-auto max-w-[90vw] p-0">
+              <div data-semio-browser-document-menu="" className="flex flex-col items-stretch [&>button]:min-h-[44px] [&>button]:text-start" onClick={() => setMenu(false)}>{barActions}</div>
+            </PopoverContent>
+          </Popover>
+        )}
       </SharedBorderRow>
       {leaving === null ? null : (
         <SharedBorderRow wrap onKeyDown={dismiss} role="alertdialog" aria-label={text(labels.discard)} className="w-full shrink-0">

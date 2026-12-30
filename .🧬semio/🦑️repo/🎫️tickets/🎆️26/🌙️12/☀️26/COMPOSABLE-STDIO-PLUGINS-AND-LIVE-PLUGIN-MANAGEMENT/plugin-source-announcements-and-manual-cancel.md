@@ -1,0 +1,17 @@
+# Source announcements and manual cancellation
+
+The React lifecycle now fences a group request as soon as the source announces a different module URL for a selected plugin or a staged prerequisite. It checks the current group membership and the admitted candidate URLs before publication. An unrelated announcement does not prevent progress. A successfully revalidated listing clears the pending announcement and supplies the next selection.
+
+[Portable timing cases](react-group-unobserved-source.cases.json) reproduce a superseding announcement while listing remains held. The original hook completed an obsolete selection in `20261227T113537439Z-14857-0rdv5y`. The updated coordinator and SQLite oracle passed in `20261227T113655387Z-22001-ubisoo`. A separate production callback case changed a newly staged prerequisite during retirement admission and retained the previous registry, with both claims released, in `20261227T113655628Z-21999-iojvlp`. The actual Store source and React hook passed in `20261227T113655626Z-21998-z080dd`.
+
+The production React settings and lifecycle in Chromium kept the old video owners installed after a new revision was announced while both descriptor preparation and catalogue refresh were held. The settings now identify a refusal with zero completions, with English and German labels. The final Chromium proof passed in `20261227T113917807Z-35964-fz0765`. An earlier instance of the larger browser fixture timed out staging a later unrelated test step, and the added case passed on the completed run.
+
+A first install initiated by a source event now requests the exact announced URL from the same acquisition interface used by reload. The [install cases](react-announced-install.cases.json) cover an obsolete module, an exact match and an announcement for a different plugin. The original implementation published the obsolete module in `20261227T114029971Z-42857-9wh8no`. The updated install callback and SQLite oracle passed in `20261227T114039512Z-43630-2hczmx`. The Store source and Chromium group regressions passed again in `20261227T114039402Z-43629-zmjxm7` and `20261227T114039375Z-43631-aoulpl`.
+
+The Browser WGPU Worker now releases manual reload reservations synchronously on cancellation, using the same cleanup custody rules as automatic Store cancellation. In Chromium the next group staged immediately while the cancelled real descriptor request remained held. The canonical emitted Worker and 24 focused tests passed. See [manual group cancellation](wgpu-manual-group-cancellation.md).
+
+The managed frame-worker, browser-boot, renderer-boot and plugin-store-worker projection compiled 601 source modules in `20261227T113953071Z-39277-8m4owo`.
+
+The Native ProgramBridge now exposes unscoped extension registry writes only to wasm and unit tests after verifying the calling surface. Native production writes require the exact retained tenure. This removes the demonstrated foreign-writer path without holding the registry mutex across Shell callbacks. The source oracle and syntax checks passed. Managed compilation and execution remain pending. See [native Store group integration](native-store-group-integration.md).
+
+The managed release and compilation handles remain live in memory admission. A fresh fleet cut was briefly observed and expired before exact placement could be established. See [descriptor admission](descriptor-capacity-retry.md).

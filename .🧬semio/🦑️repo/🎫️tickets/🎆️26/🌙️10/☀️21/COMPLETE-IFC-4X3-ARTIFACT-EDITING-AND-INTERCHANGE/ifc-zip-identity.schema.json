@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "source",
+    "sha256",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "ascii-space",
+              "nbsp",
+              "accent",
+              "nested",
+              "bom"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "refuse"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

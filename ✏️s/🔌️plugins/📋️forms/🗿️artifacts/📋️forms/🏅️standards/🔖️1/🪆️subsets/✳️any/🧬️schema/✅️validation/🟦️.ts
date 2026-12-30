@@ -5,7 +5,7 @@ import { visibleQuestions } from "../🧮️condition/🟦️.ts";
 import { compilePattern, patternMatches } from "./🔤️pattern/🟦️.ts";
 
 export const FORMS_TEXT_MAX_LENGTH = 100_000;
-export const FORMS_FILE_MAX_BYTES = 4_194_304;
+export const FORMS_FILE_MAX_BYTES = 655_360;
 export const FORMS_FILE_NAME_MAX_LENGTH = 255;
 export const FORMS_MEDIA_TYPE_MAX_LENGTH = 127;
 export const FORMS_SIGNATURE_MAX_EXTENT = 4096;

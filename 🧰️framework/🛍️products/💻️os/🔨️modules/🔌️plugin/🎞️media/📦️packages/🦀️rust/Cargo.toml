@@ -33,3 +33,6 @@ semio-framework-value-native-owned = { path = "../../../../../../../🔨️modul
 semio-os-kernel = { path = "../../../../../📦️packages/🦀️rust" }
 semio-plugin-decl-app = { path = "../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
 semio-ui-contract = { path = "../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust", features = ["testkit"] }

@@ -1,0 +1,55 @@
+[
+  {
+    "catalog": [
+      "office",
+      "stdio",
+      "other"
+    ],
+    "selected": [
+      "stdio",
+      "office"
+    ],
+    "expected": [
+      "stdio",
+      "office"
+    ]
+  },
+  {
+    "catalog": [
+      "office",
+      "stdio"
+    ],
+    "selected": [
+      "stdio",
+      "stdio"
+    ],
+    "expected": null
+  },
+  {
+    "catalog": [
+      "office",
+      "office"
+    ],
+    "selected": [
+      "office"
+    ],
+    "expected": null
+  },
+  {
+    "catalog": [
+      "office",
+      "stdio"
+    ],
+    "selected": [
+      "missing"
+    ],
+    "expected": null
+  },
+  {
+    "catalog": [
+      "office"
+    ],
+    "selected": [],
+    "expected": null
+  }
+]

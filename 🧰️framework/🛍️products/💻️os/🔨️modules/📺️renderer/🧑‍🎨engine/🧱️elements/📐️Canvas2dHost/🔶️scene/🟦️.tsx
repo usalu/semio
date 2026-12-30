@@ -1,7 +1,7 @@
 /** 🔶️ The scene phase of Canvas2dHost. */
 import { surfaceActionArgs } from "../../🗣️Interpreter/🌉️scene-host-contract/surface-action.ts";
 import { useWindowUtilityV1 } from "../../🚦️input-order/🖱️viewport/window-utility.ts";
-import { canvasInteractionV1 } from "../🧾️meta/🟦️.ts";
+import { answersForCameraV1, canvasInteractionV1 } from "../🧾️meta/🟦️.ts";
 import { editorOwnsEscape } from "../../⌨️editor-input/🟦️.ts";
 import { documentActivityForRootV1 } from "../../📚️DocumentLibrary/🧭️session/🪟️activity/🟦️.ts";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
@@ -45,7 +45,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   useEffect(() => {
     if (originalPort) sessionRef.current?.syncLayersJson();
   }, [originalPort]);
-  const dueCameraRef = useRef<{ readonly camera: CanvasCamera; readonly origin: "tick" | "gesture" } | null>(null);
+  const dueCameraRef = useRef<{ readonly camera: CanvasCamera; readonly origin: "tick" | "gesture"; readonly fitted: boolean } | null>(null);
   const publishDueCameraRef = useRef<() => void>(() => {});
   const pointerActionsRef = useRef(pointerActions);
   pointerActionsRef.current = pointerActions;
@@ -150,7 +150,9 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
           schedulePresenceCamera();
           publishCanvasPresenceView(false);
           if (!cameraSyncRef.current) return;
-          dueCameraRef.current = { camera: next, origin };
+          const keeps = canvasInteractionV1(layersJsonRef.current).keepsView !== null;
+          if (keeps && origin === "tick") return;
+          dueCameraRef.current = { camera: next, origin, fitted: keeps && (sessionRef.current?.fittedView(next) ?? false) };
           cameraCommit.due();
         },
         hasPointerActions ? (action, args) => {
@@ -168,6 +170,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
         (args) => dispatch("interactionSelect", args),
         shellScope?.rootRef,
         () => utilityRef.current(),
+        (action, args) => dispatch(action, args),
       );
       sessionRef.current = session;
       demandingSessionRef.current = null;
@@ -195,7 +198,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
       if (index >= 0) pending.splice(index, 1);
       publication.settle();
     };
-    void Promise.resolve(dispatch("setCamera", { camera: due.camera }, due.origin)).then((outcome) => { if (publishesNothing(outcome)) drop(); }, drop);
+    void Promise.resolve(dispatch("setCamera", { camera: due.camera, ...(due.fitted ? { fitted: true } : {}) }, due.origin)).then((outcome) => { if (publishesNothing(outcome)) drop(); }, drop);
   };
   useEffect(() => {
     if (publicationScope === null) return;
@@ -233,6 +236,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
       return;
     }
     if (pending.length > 0 || cameraCommit.pending()) return;
+    if (scene?.framing && canvasInteractionV1(scene.layersJson).keepsView !== null) return;
     if (sameCanvasCamera(sceneCamera, cameraRef.current)) return;
     cameraRef.current = sceneCamera;
     (demandingSessionRef.current ?? sessionRef.current)?.updateCamera(sceneCamera);
@@ -318,17 +322,18 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   }, []);
   const { currentSignsV1, onCameraAskedV1, documentSwitchesV1 } = documentActivityForRootV1(shellScope?.rootRef ?? cameraRef);
   useEffect(() => currentSignsV1().present(), [currentSignsV1]);
+  const tellsCamera = answersForCameraV1(Boolean(cameraSync), scene?.layersJson);
   useEffect(() => {
-    if (!cameraSync) return;
+    if (!tellsCamera) return;
     return onCameraAskedV1(() => {
       if (cameraSyncRef.current && cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
     });
-  }, [cameraSync, dispatch, onCameraAskedV1, cameraRef]);
+  }, [tellsCamera, dispatch, onCameraAskedV1, cameraRef]);
   useEffect(() => {
     let covered = documentSwitchesV1.current() !== null;
     return documentSwitchesV1.subscribe(() => {
       const now = documentSwitchesV1.current() !== null;
-      if (covered && !now && cameraSyncRef.current && cameraRef.current) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
+      if (covered && !now && cameraSyncRef.current && cameraRef.current && canvasInteractionV1(layersJsonRef.current).keepsView === null) void dispatch("setCamera", { camera: cameraRef.current }, "tick");
       covered = now;
     });
   }, [dispatch, documentSwitchesV1, cameraRef]);

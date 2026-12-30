@@ -1,0 +1,7 @@
+{
+  "name": "@semio-tech/framework-surface-paint-zoom-rs",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

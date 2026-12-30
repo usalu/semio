@@ -1,0 +1,30 @@
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {plugin} from "bun";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype"),app=resolve(root,"app.ts"),panel=resolve(root,"earlier-property-panel.ts");
+const read=(file:string,pin:string)=>{const s=readFileSync(file,"utf8");if(createHash("sha256").update(s).digest("hex")!==pin)throw Error("diagnostic navigation preimage changed: "+file);return s;};
+const replace=(s:string,a:string,b:string)=>{if(s.split(a).length!==2)throw Error("diagnostic navigation anchor: "+a.slice(0,120));return s.replace(a,b);};
+let a=read(app,"8110699b9ffd68202fdd7d49fb22a0262efe711f9b437ffa92ef7de6c8a1bbba"),p=read(panel,"c8671058205e6c5415ef052d7a0397f6b2d947c485fa96c708a77330835f62b7");
+p=replace(p," return {update,inspect,invalidate,dispose};"," const hasDraft=()=>!!currentRow()&&draft!==rowText(currentRow());\n const draftState=()=>[owner?.model,owner?.session,owner?.selection,owner?.product,selected,revision,draft] as const;\n return {update,inspect,invalidate,dispose,hasDraft,draftState};");
+a=replace(a,'findingTitle: "Diagnostics", findingWarning:', 'findingInspect: "Inspect", findingDirty: "Discard unapplied input and inspect another entity?", findingKeep: "Keep editing", findingDiscard: "Discard input", findingStale: "The diagnostic is no longer current.", findingTitle: "Diagnostics", findingWarning:');
+a=replace(a,'findingTitle: "Diagnosen", findingWarning:', 'findingInspect: "Untersuchen", findingDirty: "Nicht übernommene Eingaben verwerfen und ein anderes Element untersuchen?", findingKeep: "Weiter bearbeiten", findingDiscard: "Eingaben verwerfen", findingStale: "Die Diagnose ist nicht mehr aktuell.", findingTitle: "Diagnosen", findingWarning:');
+const seam='function showDiagnostics(view = model?.typePreview?.view ?? placedPreview(model)): void {';
+a=replace(a,seam,readFileSync(resolve(import.meta.dirname,"ifc-diagnostic-navigation-snippet.ts"),"utf8")+seam);
+const old=`    const refs = finding.entityIds.map(id => "#" + id).join(", ");
+    row.textContent = severity + " · " + finding.code + (refs ? " · " + refs : "") + " ";
+    description.lang = "en";`;
+a=replace(a,'  if (!diagnostics.open) return;','  if(view&&model&&!diagnosticOwners.has(view))diagnosticOwners.set(view,{model,edit:editIdentity});\n  if (!diagnostics.open) return;');
+const newer=`    row.textContent = severity + " · " + finding.code;
+    if(finding.entityIds.length)row.append(" · ");
+    const owner=model,stamp=view?diagnosticOwners.get(view):undefined;
+    for(const [index,id] of finding.entityIds.entries()){if(index)row.append(", ");const target=String(id);if(owner&&view&&stamp&&stamp.model===owner&&owner.entities.has(target)){const button=document.createElement("button");button.type="button";button.dataset.diagnosticId=target;button.textContent=text.findingInspect+" #"+target;button.disabled=entity.disabled||!!owner.isolation||!!owner.typePreview||stamp.edit!==editIdentity;button.onclick=()=>navigateDiagnostic(owner,view,stamp.edit,target,button);row.append(button);}else row.append("#"+target);}
+    row.append(" ");
+    description.lang = "en";`;a=replace(a,old,newer);
+a=replace(a,'findingPrevious.onclick = () => { findingPage--; showDiagnostics(); };','findingPrevious.onclick = () => { findingPage--; showDiagnostics(); (findingPrevious.disabled ? findingSummary : findingPrevious).focus(); };');a=replace(a,'findingNext.onclick = () => { findingPage++; showDiagnostics(); };','findingNext.onclick = () => { findingPage++; showDiagnostics(); (findingNext.disabled ? findingSummary : findingNext).focus(); };');
+a=replace(a,'entity.onchange = () => {\n  pickGeneration++;','entity.onchange = () => {\n  dirtySelectionForms.clear();\n  pickGeneration++;');
+a=replace(a,'  entity.disabled = locked || opening || !entity.options.length;','  entity.disabled = locked || opening || !entity.options.length;\n  updateDiagnosticButtons();');
+a=replace(a,' if (!locale || draftChooser.open || recoveryPanel.isOpen() || replaceModel.open || (operation && operation.kind !== "opening")) return;',' if (!locale || diagnosticDialog.open || draftChooser.open || recoveryPanel.isOpen() || replaceModel.open || (operation && operation.kind !== "opening")) return;');
+a=replace(a,'const acceptsFileDrop = () => !!locale && (!operation || operation.kind === "opening");','const acceptsFileDrop = () => !!locale && !diagnosticDialog.open && (!operation || operation.kind === "opening");');
+export const updates=new Map([[app,a],[panel,p]]);
+export function register(){const escaped=[app,panel].map(file=>Array.from(file,ch=>"\\^$.*+?()[]{}|".includes(ch)?String.fromCharCode(92)+ch:ch).join(""));plugin({name:"diagnostic-navigation-shadow",setup(build){build.onLoad({filter:new RegExp("^(?:"+escaped.join("|")+")$","u")},args=>({contents:updates.get(args.path)!,loader:"ts",resolveDir:dirname(args.path)}));}});}

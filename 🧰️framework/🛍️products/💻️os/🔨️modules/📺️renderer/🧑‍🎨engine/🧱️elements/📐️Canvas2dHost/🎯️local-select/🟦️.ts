@@ -10,7 +10,8 @@ export const LOCAL_PICK_TOLERANCE_PX = 8;
 
 const selectable = (layer: CanvasLayerRecord): boolean => layer.id !== undefined && layer.role !== "meta" && layer.role !== "overlay" && layer.viewportAnchored !== true && (layer as { readonly overlay?: boolean }).overlay !== true;
 
-function center(layer: CanvasLayerRecord): LocalPoint | null {
+/** ⭕️ The centre of a point layer in layer space, `null` for any other layer. */
+export function center(layer: CanvasLayerRecord): LocalPoint | null {
   return layer.kind === "circle" && layer.x !== undefined && layer.y !== undefined ? [layer.x + (layer.width ?? 0) / 2, layer.y + (layer.height ?? 0) / 2] : null;
 }
 
@@ -49,6 +50,12 @@ export function hitLayersAt(layers: readonly CanvasLayerRecord[], world: LocalPo
   return [...new Set([...nearbyLayers(layers, world, toleranceWorld), ...paths.reverse()])];
 }
 
+/** 🧹️ The pick a pointer's context menu makes on empty canvas before it opens: none selected, so that the menu is the canvas's own. `null` when the pointer is on an item, nothing is selected, the menu came from the keyboard, or the app offers no menu (`offersMenu`). */
+export async function canvasContextClearV1(target: { readonly pick?: { readonly domainId: string }; readonly hits: readonly unknown[]; readonly selection: readonly { readonly ids: readonly string[] }[] }, pointed: boolean, offersMenu: () => Promise<boolean>): Promise<{ readonly action: "interactionSelect"; readonly args: { readonly domainId: string; readonly targets: "[]"; readonly merge: "replace"; readonly method: "pick" } } | null> {
+  if (!pointed || !target.pick || target.hits.length > 0 || !target.selection.some((group) => group.ids.length > 0) || !(await offersMenu())) return null;
+  return { action: "interactionSelect", args: { domainId: target.pick.domainId, targets: "[]", merge: "replace", method: "pick" } };
+}
+
 /** 🖱️ Whether the app leaves selecting by click to the host (`pickSelect` with a `pick` domain on its meta layer). */
 export function picksOnClick(layers: readonly CanvasLayerRecord[]): boolean {
   const meta = layers.find((record) => record.role === "meta");
@@ -61,8 +68,20 @@ export function pickSelectArgs(layers: readonly CanvasLayerRecord[], world: Loca
   if (!pick) return null;
   const hit = nearbyLayers(layers, world, toleranceWorld)[0] ?? layers.findLast(layer =>
     pathHolds(layer, world, toleranceWorld) || (layer.text && selectable(layer) && textInkHit?.(layer, world)))?.id;
-  const id = hit === undefined ? undefined : (layers.find((layer) => layer.id === hit)?.pickId ?? hit);
-  return { domainId: pick.domainId, targets: JSON.stringify(id === undefined ? [] : [{ granularity: pick.granularity, id }]), merge, method: "pick" };
+  return pickArgs(layers, hit === undefined ? [] : [hit], merge);
+}
+
+/** 🆔️ The selection target a layer stands for: its `pickId`, else its own id. */
+export function pickTargetId(layers: readonly CanvasLayerRecord[], id: string): string {
+  return layers.find((layer) => layer.id === id)?.pickId ?? id;
+}
+
+/** 🧺️ The `interactionSelect` arguments that select the targets of the layers `ids`; `null` when the host does not select on this canvas. */
+export function pickArgs(layers: readonly CanvasLayerRecord[], ids: readonly string[], merge: MergeMode): { readonly domainId: string; readonly targets: string; readonly merge: MergeMode; readonly method: "pick" } | null {
+  const pick = picksOnClick(layers) ? layers.find((record) => record.role === "meta")!.pick! : undefined;
+  if (!pick) return null;
+  const targets = [...new Set(ids.map((id) => pickTargetId(layers, id)))].map((id) => ({ granularity: pick.granularity, id }));
+  return { domainId: pick.domainId, targets: JSON.stringify(targets), merge, method: "pick" };
 }
 
 /** 🔺️ Whether `point` lies inside `polygon` (even-odd). */

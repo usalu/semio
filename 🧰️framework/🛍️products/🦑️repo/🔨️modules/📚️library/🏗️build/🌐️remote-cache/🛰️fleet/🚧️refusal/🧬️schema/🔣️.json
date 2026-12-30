@@ -1,0 +1,71 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "https://type.semio.dev/repo/remote-cache/refusal-holds/v1",
+ "title": "RefusalHolds",
+ "description": "The holds file of a machine (.cache/f/remote-cache-client/refusal.json). / Die Sperrdatei einer Maschine.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "holds"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "holds": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^(read|write|unreachable):."
+   },
+   "additionalProperties": {
+    "$ref": "#/definitions/RefusalHold"
+   }
+  }
+ },
+ "definitions": {
+  "RefusalCause": {
+   "enum": [
+    "retired",
+    "credential",
+    "unknown",
+    "unreachable"
+   ]
+  },
+  "RefusalHold": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "attempts",
+    "sinceMs",
+    "untilMs",
+    "cause",
+    "stamp"
+   ],
+   "properties": {
+    "attempts": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "sinceMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "untilMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "cause": {
+     "$ref": "#/definitions/RefusalCause"
+    },
+    "stamp": {
+     "type": "string"
+    },
+    "probeMs": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}

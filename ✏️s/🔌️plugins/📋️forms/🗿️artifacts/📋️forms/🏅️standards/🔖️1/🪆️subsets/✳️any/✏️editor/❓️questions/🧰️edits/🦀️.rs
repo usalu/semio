@@ -259,16 +259,20 @@ pub fn pasting(steps: &[FormStep], selection: &Selection, clipboard: &Clipboard,
     events
 }
 
-/// 🔤️ One choice per non-empty line. A line naming an existing label keeps that choice's value and image.
+/// 🔤️ One choice per non-empty line. A line naming an existing label keeps that choice's value and image; a repeated line that names no further choice is skipped.
 pub fn bulk_options(existing: &[QuestionOption], text: &str) -> Result<Vec<QuestionOption>, String> {
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
     if lines.is_empty() { return Err("forms.options.empty".into()); }
-    if lines.len() > MAXIMUM_BULK_OPTIONS { return Err("forms.options.too-many".into()); }
     let mut remaining: Vec<Option<&QuestionOption>> = existing.iter().map(Some).collect();
-    let kept: Vec<Option<QuestionOption>> = lines.iter().map(|line| remaining.iter_mut().find(|slot| slot.is_some_and(|option| option.label == *line)).and_then(Option::take).cloned()).collect();
-    let mut taken: HashSet<String> = kept.iter().flatten().map(|option| option.value.clone()).collect();
+    let mut seen = HashSet::new();
+    let kept: Vec<(Option<QuestionOption>, &str)> = lines.into_iter().filter_map(|line| {
+        let option = remaining.iter_mut().find(|slot| slot.is_some_and(|option| option.label == line)).and_then(Option::take).cloned();
+        (seen.insert(line) || option.is_some()).then_some((option, line))
+    }).collect();
+    if kept.len() > MAXIMUM_BULK_OPTIONS { return Err("forms.options.too-many".into()); }
+    let mut taken: HashSet<String> = kept.iter().filter_map(|(option, _)| option.as_ref().map(|option| option.value.clone())).collect();
     let mut number = 0usize;
-    Ok(kept.into_iter().zip(lines).map(|(option, line)| option.unwrap_or_else(|| {
+    Ok(kept.into_iter().map(|(option, line)| option.unwrap_or_else(|| {
         let value = loop {
             number += 1;
             let candidate = format!("option{number}");

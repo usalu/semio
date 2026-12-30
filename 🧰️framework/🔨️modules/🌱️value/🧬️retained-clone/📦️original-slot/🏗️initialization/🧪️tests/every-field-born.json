@@ -1,0 +1,68 @@
+{
+  "roots": [
+    "🧰️framework",
+    "✏️s/🔌️plugins/🖨️raster"
+  ],
+  "bornElsewhere": [
+    {
+      "type": "VcsArtifactApp",
+      "declaredIn": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🦀️.rs",
+      "bornIn": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/🧺️sources/🦀️.rs"
+      ]
+    },
+    {
+      "type": "OriginalArtifactPairReceiving",
+      "declaredIn": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🦀️.rs",
+      "bornIn": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🦀️.rs",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/📜️pair/🌱️staged/🦀️.rs"
+      ]
+    },
+    {
+      "type": "RetainedHistorySourceDecode",
+      "declaredIn": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🦀️.rs",
+      "bornIn": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🦀️.rs",
+        "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/📜️history/🛬️decode/🗂️file/🌱️staged/🦀️.rs"
+      ]
+    },
+    {
+      "type": "TypedWindowConfigPackLoad",
+      "declaredIn": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs",
+      "bornIn": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs"
+      ]
+    },
+    {
+      "type": "Sources",
+      "declaredIn": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs",
+      "bornIn": [
+        "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/📥️retained/📦️typed-pack-load/🛬️native/🦀️.rs"
+      ]
+    }
+  ],
+  "excused": {
+    "RetainedPayloadBuilder": {
+      "original": "uninitialised storage until the payload is published"
+    },
+    "OriginalOutcomeDescriptorSlot": {
+      "original": "uninitialised storage until a descriptor is present"
+    }
+  },
+  "mustCover": [
+    "ToolOperations",
+    "PendingReserved",
+    "TimeTravelLedger",
+    "TimeTravelStoreState",
+    "ToolMachineRuntime",
+    "ConstructorState",
+    "HostEvents",
+    "MediaTransfers",
+    "ToolLatestWinsRegistry",
+    "OriginalEmissionSource",
+    "OriginalTypingDispatch",
+    "ChildComposition",
+    "VcsArtifactApp"
+  ]
+}

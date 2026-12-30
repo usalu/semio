@@ -843,5 +843,92 @@
       "s2",
       "g"
     ]
-  }
+  },
+  "windowBars": [
+    {
+      "name": "a lone tool group is the bar itself",
+      "nodes": [
+        {
+          "kind": "collection",
+          "id": "group:transform",
+          "iconId": "box",
+          "label": "group:transform",
+          "children": [
+            {
+              "kind": "button",
+              "id": "move",
+              "iconId": "box",
+              "label": "move",
+              "onPress": {
+                "controllerId": "x",
+                "action": "run"
+              }
+            },
+            {
+              "kind": "button",
+              "id": "rotate",
+              "iconId": "box",
+              "label": "rotate",
+              "onPress": {
+                "controllerId": "x",
+                "action": "run"
+              }
+            },
+            {
+              "kind": "button",
+              "id": "scale",
+              "iconId": "box",
+              "label": "scale",
+              "onPress": {
+                "controllerId": "x",
+                "action": "run"
+              }
+            }
+          ]
+        }
+      ],
+      "expected": [
+        "move",
+        "rotate",
+        "scale"
+      ]
+    },
+    {
+      "name": "a group beside another tool stays a group",
+      "nodes": [
+        {
+          "kind": "collection",
+          "id": "group:transform",
+          "iconId": "box",
+          "label": "group:transform",
+          "children": [
+            {
+              "kind": "button",
+              "id": "move",
+              "iconId": "box",
+              "label": "move",
+              "onPress": {
+                "controllerId": "x",
+                "action": "run"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "button",
+          "id": "select",
+          "iconId": "box",
+          "label": "select",
+          "onPress": {
+            "controllerId": "x",
+            "action": "run"
+          }
+        }
+      ],
+      "expected": [
+        "group:transform",
+        "select"
+      ]
+    }
+  ]
 }

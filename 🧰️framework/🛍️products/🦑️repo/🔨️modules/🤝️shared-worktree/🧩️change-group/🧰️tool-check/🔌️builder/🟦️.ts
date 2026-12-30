@@ -1,16 +1,21 @@
-/** 🔌️ The ports of the tool check: the site scanner, entry-site law, syntax rows, sealed Node strict parse and named-export rows of the builder itself, and the file lists of the last good tools. The builder is loaded from the checkout that is examined, so the check runs from a stage and while the tools themselves are blocked. It reads only.
+/** 🔌️ The ports of the tool check: the site scanner, entry-site law, syntax rows, sealed Node strict parse, named-export and schema rows of the builder itself, the member evaluation with the export tables of `🧩️missing-half`, and the file lists of the last good tools. The builder is loaded from the checkout that is examined, so the check runs from a stage and while the tools themselves are blocked. It reads only.
  * @see ../🟦️.ts
+ * @see ../🧮️members/🟦️.ts
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts `closureLiteralSitesV1`, `closureEntrySitesV1`, `closureSpecifierKindV1`
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts `requireNxAuthorizerEntrySitesDeclaredV1`
- * @see ../../../../📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts `syntaxRowsOfSnapshotV1`, `missingExportRowsOfSnapshotV1` (the export check)
+ * @see ../../../../📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts `syntaxRowsOfSnapshotV1`, `missingExportRowsOfSnapshotV1` (the export check), `schemaRowsOfSnapshotV1`
  * @see ../../../../📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts the capture walk
  * @see ../../../../📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts the refusal rows */
 import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
 import {readdirSync,readFileSync,realpathSync,statSync} from "node:fs";
 import {join,posix,relative,resolve,sep} from "node:path";
-import {TOOL_CHECK_POLICY_V1,type ToolPortsV1,type ToolReachV1,type ToolRefV1,type ToolViewV1} from "../🟦️.ts";
+import {landLiveBytesV1,landLiveTextV1} from "../../../../📚️library/🏗️build/🚉️land/📖️live-read/🟦️.ts";
+import {memberRowsV1,type MemberModuleV1} from "../🧮️members/🟦️.ts";
+import {memberFactsV1} from "../🧮️members/🔌️typescript/🟦️.ts";
+import {TOOL_CHECK_POLICY_V1,toolTextV1,type ToolFaultV1,type ToolPortsV1,type ToolReachV1,type ToolRefV1,type ToolViewV1} from "../🟦️.ts";
 
-const LIBRARY="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",AUTHORIZERS=LIBRARY+"/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers";
+const LIBRARY="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",MISSING="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️missing-half",AUTHORIZERS=LIBRARY+"/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers";
 
 /** 🗂️ The last good tools of a checkout: every file any entry holds, its recorded hashes, its importers and its resolved imports. */
 export type ToolLastGoodV1=ToolReachV1&Readonly<{entries:number;paths():readonly string[];known(importer:string,specifier:string):string|undefined}>;
@@ -38,8 +43,8 @@ export function toolReadLastGoodV1(root:string):ToolLastGoodV1{
 
 /** 👓️ Live with the trees of stage folders on top, a later stage over an earlier one, each with its deletions. */
 export function toolViewV1(root:string,stages:string|readonly string[]=[]):ToolViewV1{
- const layers=[stages].flat().map(stage=>({tree:join(stage,"tree"),deleted:new Set((JSON.parse(readFileSync(join(stage,"stage.json"),"utf8")) as {deletes?:string[]}).deletes??[])})).reverse();
- const bytesOf=(file:string):Uint8Array|undefined=>{try{return statSync(file).isFile()?readFileSync(file):undefined;}catch(error){if(["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??""))return undefined;throw error;}};
+ const layers=[stages].flat().map(stage=>({tree:join(stage,"tree"),deleted:new Set((JSON.parse(landLiveTextV1(join(stage,"stage.json"))) as {deletes?:string[]}).deletes??[])})).reverse();
+ const bytesOf=(file:string):Uint8Array|undefined=>{try{return statSync(file).isFile()?landLiveBytesV1(file):undefined;}catch(error){if(["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??""))return undefined;throw error;}};
  return {read:path=>{
   for(const layer of layers){if(layer.deleted.has(path))return undefined;const bytes=bytesOf(join(layer.tree,path));if(bytes!==undefined)return bytes;}
   return bytesOf(join(root,path));
@@ -62,13 +67,24 @@ export function toolReferencesV1(sites:Pick<typeof import("../../../../📚️li
 /** 🏗️ Binds the builder's functions of the checkout `root` to the ports. */
 export async function toolBuilderPortsV1(root:string,view:ToolViewV1,last:ToolLastGoodV1,language:"en"|"de",signal?:AbortSignal):Promise<ToolPortsV1>{
  const load=<T>(path:string):Promise<T>=>import(join(root,path)) as Promise<T>;
- const [sites,authorizers,promotion,strict,runtime]=await Promise.all([
+ const [sites,authorizers,promotion,strict,runtime,halves,adapters]=await Promise.all([
   load<typeof import("../../../../📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts")>(AUTHORIZERS+"/🧭️sites/🟦️.ts"),
   load<typeof import("../../../../📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts")>(AUTHORIZERS+"/🟦️.ts"),
   load<typeof import("../../../../📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts")>(LIBRARY+"/🏗️build/🏛️sealed/📤️promotion/🟦️.ts"),
   load<typeof import("../../../../📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts")>(LIBRARY+"/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts"),
   load<typeof import("../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts")>("🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts"),
+ load<typeof import("../../../🧩️missing-half/🟦️.ts")>(MISSING+"/🟦️.ts"),
+  load<typeof import("../../../🧩️missing-half/🔌️adapters/🟦️.ts")>(MISSING+"/🔌️adapters/🟦️.ts"),
  ]);
+ const parse=memberFactsV1(createRequire(join(root,"package.json"))("typescript") as typeof import("typescript"));
+ const textOf=(path:string):string|undefined=>{const bytes=view.read(path);return bytes===undefined?undefined:Buffer.from(bytes).toString("utf8");};
+ const moduleAt=(path:string):MemberModuleV1|undefined=>{
+  const text=textOf(path);
+  if(text===undefined)return undefined;
+  if(path.endsWith(".json")){try{return {kind:"json",path,value:JSON.parse(text) as unknown};}catch{return undefined;}}
+  if(!/(?<!\.d)\.(?:ts|tsx|mts|mjs|js)$/u.test(path))return undefined;
+  return {kind:"code",path,names:/\bmodule\.exports\b|\bexports\.[\w$]+\s*=/u.test(text)?undefined:halves.exportedNamesV1(path,{text:textOf},adapters.typescriptFactsV1)};
+ };
  const external=new Set([...authorizers.nxAuthorizerExternalModulesV1,...authorizers.nxAuthorizerInstalledPackagesV1]),real=realpathSync(root);
  const at=(path:string)=>view.read(path)===undefined?{kind:"absent" as const,path}:{kind:"file" as const,path};
  return {
@@ -95,5 +111,19 @@ export async function toolBuilderPortsV1(root:string,view:ToolViewV1,last:ToolLa
    return result.rows;
   },
   exports:(files,checked)=>promotion.missingExportRowsOfSnapshotV1(files,undefined,checked),
+  schemas:(files,checked)=>promotion.schemaRowsOfSnapshotV1(files,undefined,checked),
+  stars:(path,text)=>/\bexport\s*\*\s*from\b/u.test(text)?parse(path,text).stars:[],
+  members(checked,target,signal){
+   const rows:(ToolFaultV1&Readonly<{name:string|null}>)[]=[],modules=new Map<string,MemberModuleV1|undefined>();
+   for(const source of checked){
+    signal?.throwIfAborted();
+    if(!/\.(?:ts|tsx|mts|cts|mjs|js)$/u.test(source.path))continue;
+    const text=source.bytes().toString("utf8");
+    if(!/\b(?:import|export)\b/u.test(text))continue;
+    const moduleOf=(specifier:string):MemberModuleV1|undefined=>{const path=target(source.path,specifier);if(path===undefined)return undefined;if(!modules.has(path))modules.set(path,moduleAt(path));return modules.get(path);};
+    for(const row of memberRowsV1(parse(source.path,text),moduleOf))rows.push(row.kind==="missing-member"?{kind:row.kind,path:source.path,line:row.line,target:row.target,reason:toolTextV1("missingMember",language,{read:row.read,of:row.of,module:row.target}),name:null}:{kind:row.kind,path:source.path,line:row.line,target:row.target,reason:toolTextV1("missingName",language,{name:row.name,module:row.target,specifier:row.specifier}),name:row.name});
+   }
+   return rows;
+  },
  };
 }

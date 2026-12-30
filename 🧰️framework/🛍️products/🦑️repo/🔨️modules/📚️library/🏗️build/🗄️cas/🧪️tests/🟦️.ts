@@ -16,7 +16,7 @@ import {collectCasV1,createCasPlannerV1,formatCasCollectionV1} from "../🧹️c
 import {casEnforceTickV1,createCasGuardV1,resetCasGuardsV1} from "../🚦️guard/🟦️.ts";
 import {machineHostFloorV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import machinePolicy from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json" with {type:"json"};
-import {casBudgetCapBytesV1,casEffectiveCapBytesV1,casPartitionPolicyForV1,casProportionalCapBytesV1,casReserveBytesV1,casReserveStateV1,casPartitionNeedBytesV1,declareCasRoleV1,decideCasEnforcementV1,measureCasPartitionV1,readCasRoleV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
+import {casBudgetCapBytesV1,casEffectiveCapBytesV1,casPartitionPolicyForV1,casProportionalCapBytesV1,casKeepFreeBytesV1,casRefusalCapBytesV1,casReserveBytesV1,casReserveStateV1,casPartitionNeedBytesV1,declareCasRoleV1,decideCasEnforcementV1,measureCasPartitionV1,readCasRoleV1,type CasPartitionV1} from "../🌡️partition/🟦️.ts";
 import {casUsageHintPathV1,readCasCensusV1,readCasUsageHintV1,type CasCollectionV1} from "../🧹️collector/🟦️.ts";
 import {putCasObjectSyncV1} from "../🗃️store/🔁️sync/🟦️.ts";
 import {casLedgerShardV1,foldCasShardV1,openCasShardViewV1} from "../📒️ledger/🟦️.ts";
@@ -739,7 +739,7 @@ test("on a 228 GiB volume the cap in force is the volume-scaled reserve term, ne
  const {runCasCommandV1,casJudgementV1}=await import("../⌨️command/🟦️.ts"),gib=2**30,lines:string[]=[],stages:string[]=[],partition={role:"cache-host" as const,partition:"/volume",totalBytes:228*gib,freeBytes:37*gib};
  expect(casBudgetCapBytesV1(CAS_POLICY_V1,partition)).toBe(Math.floor(228*gib*machinePolicy.hostSharePercent/100/(256*2**20))*256*2**20);expect(casBudgetCapBytesV1(CAS_POLICY_V1,undefined)).toBe(CAS_POLICY_V1.capBytes);
  const store=Math.round(27.76*gib),judged=casPartitionPolicyForV1(CAS_POLICY_V1,partition,store);
- expect(judged.capBytes).toBe(Math.floor((store+partition.freeBytes-casReserveBytesV1(CAS_POLICY_V1,partition))/(256*2**20))*256*2**20);expect(judged.capBytes).toBeGreaterThan(store);expect(judged.heldCapBytes).toBeUndefined();
+ expect(judged.capBytes).toBe(Math.floor((store+partition.freeBytes-Math.max(casReserveBytesV1(CAS_POLICY_V1,partition),casKeepFreeBytesV1(CAS_POLICY_V1,partition)))/(256*2**20))*256*2**20);expect(judged.capBytes).toBeGreaterThan(store);expect(judged.heldCapBytes).toBeUndefined();
  const root=hinted(scratch("cmd-228"),store),home=scratch("cmd-228-home"),context={workspace:home,home,environment:{SEMIO_CAS_ROOT:root},partition:()=>partition,write:(line:string)=>lines.push(line)},ports={signal:new AbortController().signal,progress:async(stage:string)=>{stages.push(stage);}};
  expect((await casJudgementV1(root,partition)).policy).toEqual(judged);
  await runCasCommandV1(["status","--json"],context,ports);const status=JSON.parse(lines.at(-1)!);
@@ -923,7 +923,7 @@ test("a store above the cap in force judges its held entries against that same c
 test("the hard free-space reserve per role is the larger of its partition share and its floor (27.78 GiB on the 926 GiB cache host, never more than the 24 GiB floor beyond it), and the cap in force never lets the store grow into it",()=>{
  const GiB=2**30,reserve=(role:CasRoleV1,total:number)=>casReserveBytesV1(CAS_POLICY_V1,{totalBytes:total*GiB,role})/GiB;
  expect(reserve("cache-host",926)).toBeGreaterThanOrEqual(24);expect(reserve("cache-host",926)).toBeCloseTo(27.78,2);expect(reserve("cache-host",600)).toBe(24);expect(reserve("cache-host",256)).toBe(24);expect(reserve("builder",256)).toBe(24);expect(reserve("worker",256)).toBe(24);expect(reserve("worker",30)).toBeCloseTo(3.6,2);expect(reserve("cache-host",100)).toBe(12);
- const at=(free:number,store:number)=>casEffectiveCapBytesV1(CAS_POLICY_V1,{totalBytes:926*GiB,freeBytes:free*GiB,role:"cache-host"},store*GiB)/GiB,step=0.25,caps:number[]=[];
+ const at=(free:number,store:number)=>casRefusalCapBytesV1(CAS_POLICY_V1,{totalBytes:926*GiB,freeBytes:free*GiB,role:"cache-host"},store*GiB)/GiB,step=0.25,caps:number[]=[];
  for(const free of [130,110,90,60,50,45,40,35,31,28]){const cap=at(free,30);caps.push(cap);expect(cap).toBeLessThanOrEqual(30+free-reserve("cache-host",926)+0.0001);if(free<=50)expect(cap).toBeGreaterThan(30+free-reserve("cache-host",926)-step-0.0001);}
  expect(caps).toEqual([...caps].sort((left,right)=>right-left));expect(at(27,30)).toBeLessThan(30);expect(at(31,30)).toBeGreaterThanOrEqual(30);expect(at(100,19.43)).toBeGreaterThan(19.43);
  const state=casReserveStateV1(CAS_POLICY_V1,{totalBytes:926*GiB,freeBytes:20*GiB,role:"cache-host"});expect(state.distanceBytes).toBeLessThan(0);expect(state.reserveBytes).toBe(casReserveBytesV1(CAS_POLICY_V1,{totalBytes:926*GiB,role:"cache-host"}));

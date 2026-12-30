@@ -534,6 +534,10 @@ pub trait PluginApp: Send + 'static {
     fn begin_document_archive_load(&mut self, _operation:u64, _archive:&mut protocol::DocumentArchivePack, _admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, _cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app").into())
     }
+    /// 🔎️ Loads exact archive bytes into a disposable inspection instance with complete member histories.
+    fn begin_document_archive_inspection(&mut self, _operation:u64, _archive:&mut protocol::DocumentArchivePack, _pages:Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>, _admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, _cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
+        Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "document archive inspection is unavailable for this app").into())
+    }
     /// 🔀️ Admits a read-back of the document this program already shows as a MERGE (design §22.22): its events join the
     /// log, nothing is replaced. Polled, cancelled and acknowledged like a load under the same operation.
     fn begin_document_archive_merge(&mut self, _operation:u64, _archive:&mut protocol::DocumentArchivePack, _admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, _cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {

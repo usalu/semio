@@ -1,0 +1,37 @@
+[
+  {
+    "name": "a stored archive releases every edit it holds",
+    "sent": [
+      "box",
+      "move"
+    ],
+    "covered": [
+      "box",
+      "move"
+    ],
+    "kept": []
+  },
+  {
+    "name": "an edit made after the archive was captured stays held",
+    "sent": [
+      "box",
+      "move"
+    ],
+    "covered": [
+      "box"
+    ],
+    "kept": [
+      "move"
+    ]
+  },
+  {
+    "name": "an archive that holds no edit releases none",
+    "sent": [
+      "box"
+    ],
+    "covered": [],
+    "kept": [
+      "box"
+    ]
+  }
+]

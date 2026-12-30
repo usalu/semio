@@ -58,7 +58,7 @@ use semio_plugin_tool_run::TOOL_RUN_TRACE_DELTA_BYTES;
 
 #[path = "📦️archive-member-byte-references.rs"]
 mod archive_member_byte_references;
-use archive_member_byte_references::{archive_safe_transitions, current_byte_reference_query, current_byte_reference_receipt, current_byte_reference_query_receipt, CURRENT_BYTE_REFERENCE_CAPABILITY, archive_collect_references, archive_parse_reference_receipt, archive_member_reference_receipt, archive_parent_reference_receipt, ArchiveMemberReferences};
+use archive_member_byte_references::{archive_kept_loads, archive_safe_transitions, archive_collect_line, current_byte_reference_query, current_byte_reference_receipt, current_byte_reference_query_receipt, CURRENT_BYTE_REFERENCE_CAPABILITY, archive_collect_references, archive_parse_reference_receipt, archive_member_reference_receipt, archive_parent_reference_receipt, ArchiveMemberReferences};
 
 #[path = "🕹️ephemeral-interaction/🦀️.rs"]
 mod ephemeral_interaction;
@@ -135,12 +135,13 @@ fn original_quoted_close_step<'a>(cx:&mut StepContext<'a>,loan:RetainedCloneGran
 mod quoted_close_tests;
 
 impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> VcsArtifactApp<A, M> {
-    /// 📚️ Includes typed genesis and every forward and inverse operation in a bounded parent receipt.
-    fn archive_parent_byte_references_v1(&self) -> Option<Vec<u8>> {
+    /// 📚️ Includes typed genesis, head and every forward and inverse operation of this history and of every document a load keeps in it, in one bounded parent receipt.
+    async fn archive_parent_byte_references_v1(&self) -> Option<Vec<u8>> {
         let envelope = self.stores.store.envelope();
         if !archive_safe_transitions(envelope.transitions.iter()) { return None; }
+        let mut kept = archive_kept_loads(envelope.transitions.iter())?;
         let revision = u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().ok()?);
-        if envelope.vcs.edits.iter().next().is_none() {
+        if envelope.vcs.edits.iter().next().is_none() && envelope.transitions.iter().next().is_none() {
             let answer = archive_byte_reference_dispatch(|capability, payload, output, admit| A::document_query(self.stores.store.snapshot_ref(), revision, capability, payload, output, admit))?;
             let mut roots = archive_parse_reference_receipt(&answer)?;
             return archive_parent_reference_receipt(&mut roots);
@@ -149,21 +150,57 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> V
         let mut admit = |amount: u64| { let next = work.get().saturating_add(amount); work.set(next); if next > 10_000_000 { refused.set(true); false } else { true } };
         let mut scratch = vec![protocol::ByteReference { root: [0; 32], byte_size: 0 }; 1024];
         let mut roots = BTreeMap::new();
-        for snapshot in [envelope.vcs.genesis.facts().snapshot(), self.stores.store.snapshot_ref()] {
-            let count = A::snapshot_byte_references(snapshot, &mut scratch, &mut admit)?;
-            if refused.get() || count > scratch.len() { return None; }
-            archive_collect_references(&mut roots, &scratch[..count])?;
-        }
         let mut operations = 0usize;
-        let mut edits = 0usize;
-        for edit in envelope.vcs.edits.iter() {
-            edits = edits.checked_add(1)?; if edits > 4096 { return None; }
-            for mutation in edit.forwards.iter().chain(edit.inverse.iter()) {
+        let mut collect = |snapshots: [&A::Snapshot; 2], mutations: &mut dyn Iterator<Item = &A::Mutation>, transitions: &mut dyn Iterator<Item = &protocol::MutationEnvelope>, roots: &mut BTreeMap<[u8; 32], u64>| -> Option<()> {
+            for snapshot in snapshots {
+                let count = A::snapshot_byte_references(snapshot, &mut scratch, &mut admit)?;
+                if refused.get() || count > scratch.len() { return None; }
+                archive_collect_references(roots, &scratch[..count])?;
+            }
+            for mutation in mutations {
                 operations = operations.checked_add(1)?; if operations > 4096 { return None; }
                 let count = A::mutation_byte_references(mutation, &mut scratch, &mut admit)?;
                 if refused.get() || count > scratch.len() { return None; }
-                archive_collect_references(&mut roots, &scratch[..count])?;
+                archive_collect_references(roots, &scratch[..count])?;
             }
+            for transition in transitions {
+                if let Some(line) = transition.references.as_deref() { archive_collect_line(roots, line)?; }
+                if protocol::peek_history_load(&transition.diff.payload).is_some() { continue; }
+                match protocol::decode_history_transition(&transition.diff.payload).ok()? {
+                    protocol::HistoryTransition::Supersede(batch) => for input in &batch.inputs {
+                        let protocol::InputReplacement::Input { payload, .. } = &input.replacement else { continue };
+                        let Ok(mutation) = <A::Mutation as protocol::OpBinary>::decode_op(payload) else { continue };
+                        operations = operations.checked_add(1)?; if operations > 4096 { return None; }
+                        let count = A::mutation_byte_references(&mutation, &mut scratch, &mut admit)?;
+                        if refused.get() || count > scratch.len() { return None; }
+                        archive_collect_references(roots, &scratch[..count])?;
+                    },
+                    protocol::HistoryTransition::Members { members } => for member in &members {
+                        let Ok(events) = protocol::decode_envelopes(&member.events) else { continue };
+                        for line in events.iter().filter_map(|event| event.references.as_deref()) { archive_collect_line(roots, line)?; }
+                    },
+                    _ => {}
+                }
+            }
+            Some(())
+        };
+        let mut edits = envelope.vcs.edits.iter().count();
+        if edits > 4096 { return None; }
+        collect([envelope.vcs.genesis.facts().snapshot(), self.stores.store.snapshot_ref()], &mut envelope.vcs.edits.iter().flat_map(|edit| edit.forwards.iter().chain(edit.inverse.iter())), &mut envelope.transitions.iter(), &mut roots)?;
+        while let Some(load) = kept.pop() {
+            let raw = protocol::deflate_decompress(&load.archive, load.archive_bytes, protocol::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u64).ok()?;
+            let document = protocol::decode_document_archive_bytes(&raw).await.ok()?;
+            let parsed: store::os_store::text_format::ParsedDocumentText<A::Snapshot, A::Mutation> = store::os_store::text_format::parse_document_pack(&document.parent_pack, &document.parent_spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.ok()?;
+            let mut derived = true;
+            for member in &document.members {
+                let Ok((pack, _)) = store::os_store::serialization::decode_document_pack_bytes(&member.envelope_pack).await else { derived = false; break };
+                if A::genesis_child_pack(&parsed.snapshot, &member.owner.slot, &member.owner.child_id).ok().flatten() != Some(pack) { derived = false; break }
+            }
+            if !derived { parsed.into_envelope().retire_unadopted(); return None; }
+            edits = edits.saturating_add(parsed.envelope.vcs.edits.iter().count());
+            let complete = (edits <= 4096).then_some(()).and_then(|()| collect([parsed.envelope.vcs.genesis.facts().snapshot(), &parsed.snapshot], &mut parsed.envelope.vcs.edits.iter().flat_map(|edit| edit.forwards.iter().chain(edit.inverse.iter())), &mut parsed.envelope.transitions.iter(), &mut roots)).and_then(|()| archive_kept_loads(parsed.envelope.transitions.iter()));
+            parsed.into_envelope().retire_unadopted();
+            kept.extend(complete?);
         }
         let mut roots: Vec<_> = roots.into_iter().map(|(root, byte_size)| protocol::ByteReference { root, byte_size }).collect();
         archive_parent_reference_receipt(&mut roots)
@@ -605,6 +642,9 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
             #[cfg(not(feature = "artifact-app-testing"))]
             return format!("TimeTravel residue={:?}", self.time_travel.residue());
         }
+        if matches!(ladder.close_rung(), CloseRung::FinalBackings) {
+            return format!("FinalBackings owner={:?}", ladder.first_occupied_mounted_backing());
+        }
         ladder.close_rung_name()
     }
 
@@ -1037,12 +1077,12 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
         }
         if part == "archive-byte-references-v2" {
             if !archive_member_reference_query(&query) { return Err(refused("archive-byte-references.invalid-query".to_string())); }
-            let parent = self.archive_parent_byte_references_v1().ok_or_else(|| refused("archive-byte-references.history-unavailable".to_string()))?;
+            let parent = self.archive_parent_byte_references_v1().await.ok_or_else(|| refused("archive-byte-references.history-unavailable".to_string()))?;
             return self.archive_member_byte_references_v2(&parent).ok_or_else(|| refused("archive-byte-references.members-unavailable".to_string()));
         }
         if part == "archive-byte-references-v1" {
             if !archive_byte_reference_query(&query) { return Err(refused("archive-byte-references.invalid-query".to_string())); }
-            return self.archive_parent_byte_references_v1().ok_or_else(|| refused("archive-byte-references.history-unavailable".to_string()));
+            return self.archive_parent_byte_references_v1().await.ok_or_else(|| refused("archive-byte-references.history-unavailable".to_string()));
         }
         let at = query.get("at");
         let warm = query.get("warm").is_some();
@@ -1210,6 +1250,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     fn begin_command_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:&mut protocol::channel::archive_ingress::DocumentArchiveParentPages,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,Some(pages),admission,semio_plugin_document_media::ArchiveLoadIntent::Restore,cx)}
     fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,semio_plugin_document_media::ArchiveLoadIntent::Restore,cx)}
+    fn begin_document_archive_inspection(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,pages,admission,semio_plugin_document_media::ArchiveLoadIntent::Inspect,cx)}
     fn begin_document_archive_copy(&mut self, operation: u64, archive: &mut protocol::DocumentArchivePack, pages: Option<&mut protocol::channel::archive_ingress::DocumentArchiveParentPages>, admission: &mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         self.members_ctx().begin_document_archive_load(operation, archive, pages, admission, semio_plugin_document_media::ArchiveLoadIntent::Copy, cx)
     }
@@ -1536,7 +1577,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'static> P
 
     /// 🎞️ Batch-only adapter. Registered interactive outputs are driven through the same
     /// externally addressable submission API; this loop is not used by UI/workflow entry points.
-    async fn export_media(&mut self,port:&str,cx:&mut StepContext<'_>)->Result<Option<Media>,OriginalTurnFailure>{self.members_ctx().export_media(port,cx).await}
+    async fn export_media(&mut self,port:&str,cx:&mut StepContext<'_>)->Result<Option<Media>,OriginalTurnFailure>{match self.members_ctx().export_media(port,cx).await?{Some(Ok(media))=>Ok(Some(media)),Some(Err(refusal))=>self.media.retain_media_submission_refusal(refusal,cx),None=>Ok(None)}}
 
     async fn submit_media_export(&mut self,port:&str,receiver:&mut Option<ArtifactMediaExportHandle>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure> { self.submit_media_export(port, receiver, cx).await }
 

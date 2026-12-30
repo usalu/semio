@@ -39,6 +39,7 @@ pub const FORMS_RETAINED_TOOL_IDS: &[&str] = &[
     "exportTable",
     "importTableRequest",
     "openFill",
+    "openThanksLink",
     "importTableFile",
     "openSharedLink",
     "showResponses",
@@ -89,6 +90,7 @@ pub const FORMS_STANDARD_TOOL_IDS: &[&str] = &[
     "exportTable",
     "importTableRequest",
     "openFill",
+    "openThanksLink",
     "showResponses",
     "applyImport",
     "cancelImport",
@@ -173,7 +175,7 @@ pub enum FormsTableImport {
     Opened(Vec<u8>),
     Parsing(semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::DelimitedTableReader),
     MergeFile(Vec<u8>),
-    MergeDelimited(semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::DelimitedTableReader),
+    Merging(Box<semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::TableMerge>),
     Merged(Box<Merged>),
 }
 
@@ -226,7 +228,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
         match command {
             FormsCommand::ExportResponses(_) => Some(crate::standards::v1::subsets::any::io::text::snapshot::response::export::ResponseExport::work_items(&snapshot.responses)),
             FormsCommand::ExportTable(_) => Some(TableExport::work_items(snapshot)),
-            FormsCommand::ImportTableFile(payload) => Some(import_table_file::work_items(&payload.name, payload.payload.len())),
+            FormsCommand::ImportTableFile(payload) => Some(import_table_file::work_items(&payload.name, payload.payload.len(), snapshot.responses.len())),
             FormsCommand::ExportSnapshot(_) => Some(export_snapshot::BackupExport::work_items(snapshot)),
             FormsCommand::ImportForm(payload) => Some(import_form::ImportRun::work_items(payload.payload.len())),
             FormsCommand::Submit(_) => context?.view_state.as_deref().map(|_| submit::SubmitWork::work_items(snapshot)),
@@ -294,18 +296,22 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
                 }
                 Some(FormsTableImport::Parsing(mut reader)) => {
                     if reader.advance(import_table_file::TABLE_IMPORT_DECODE_SLICE).map_err(|issue| Fault::from(format!("forms-table-import-invalid: {}", issue.en)))? {
-                        self.table_import = Some(FormsTableImport::MergeDelimited(reader));
+                        self.table_import = Some(FormsTableImport::Merging(Box::new(import_table_file::delimited_merge(reader)?)));
                         return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-merge", preview: r#"{"en":"Merging the rows","de":"Zeilen werden zusammengeführt"}"#.as_bytes() });
                     }
                     self.table_import = Some(FormsTableImport::Parsing(reader));
                     return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-parse", preview: r#"{"en":"Reading table rows","de":"Tabellenzeilen werden gelesen"}"#.as_bytes() });
                 }
                 Some(FormsTableImport::MergeFile(bytes)) => {
-                    self.table_import = Some(FormsTableImport::Merged(Box::new(import_table_file::merge(input.snapshot, &payload.name, &bytes)?)));
-                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-publish", preview: r#"{"en":"Preparing the import","de":"Import wird vorbereitet"}"#.as_bytes() });
+                    self.table_import = Some(FormsTableImport::Merging(Box::new(import_table_file::read_merge(&payload.name, &bytes)?)));
+                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-merge", preview: r#"{"en":"Merging the rows","de":"Zeilen werden zusammengeführt"}"#.as_bytes() });
                 }
-                Some(FormsTableImport::MergeDelimited(reader)) => {
-                    self.table_import = Some(FormsTableImport::Merged(Box::new(import_table_file::finish_delimited(reader, input.snapshot)?)));
+                Some(FormsTableImport::Merging(mut merge)) => {
+                    let Some(merged) = merge.advance(input.snapshot, import_table_file::TABLE_IMPORT_DECODE_SLICE) else {
+                        self.table_import = Some(FormsTableImport::Merging(merge));
+                        return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-merge", preview: r#"{"en":"Merging the rows","de":"Zeilen werden zusammengeführt"}"#.as_bytes() });
+                    };
+                    self.table_import = Some(FormsTableImport::Merged(Box::new(merged)));
                     return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-import-table-publish", preview: r#"{"en":"Preparing the import","de":"Import wird vorbereitet"}"#.as_bytes() });
                 }
                 Some(FormsTableImport::Merged(merged)) => emit = import_table_file::edit(input.snapshot, &payload.name, &merged, input.context.and_then(|context| context.view_state.as_deref())),
@@ -366,7 +372,8 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
                 let lease = try_window::transient::FormsTryWindowLease::capture(context.window_transient.as_ref())?;
-                let (output, config) = reset_try::handle_window(payload, input.operation, &lease)?;
+                let (output, mut config) = reset_try::handle_window(payload, input.operation, &lease)?;
+                config.shuffle_seed = try_window::reseeded(try_window::config::from_snapshot(context.window_config.as_ref()).shuffle_seed);
                 emit = output.emit;
                 emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::from_snapshot(context.window_config.as_ref()), config)?);
                 transient = output.transient.map(|state| try_window::transient::addressed(view, state)).transpose()?;
@@ -396,18 +403,21 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
             FormsCommand::Submit(payload) => {
                 let context = input.context.ok_or_else(|| Fault::from("forms-try-window-context-required"))?;
                 let view = forms_try_view(context.view_state.as_deref().ok_or_else(|| Fault::from("forms-try-window-view-required"))?, &payload.window_id, &payload.window_kind_id)?;
-                let (answers, unpublished) = drained_answers(input.snapshot, input.operation, context)?;
                 let work = self.submission.get_or_insert_with(Default::default);
-                let Some((output, mut config)) = work.advance(input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &answers, &input.operation.canonical_base_revision_hex(), payload.retry == Some(true), &offered_kinds(input.config))? else {
-                    return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-submit", preview: br#"{"en":"Checking your response","de":"Ihre Antwort wird geprueft"}"# });
-                };
-                if let Some(work) = self.submission.take() { work.retire(); }
-                emit = output;
-                if let Some(values) = unpublished {
-                    if config.submitted_response_id.is_none() { config = try_window::persisted(&input.snapshot.definition, &config, &values); }
-                    transient = Some(try_window::transient::addressed(view, values)?);
+                if work.claim(&format!("{}/{}", input.operation.app_instance_id, input.operation.parent_document_id), &payload.window_id) {
+                    let (answers, unpublished) = drained_answers(input.snapshot, input.operation, context)?;
+                    let Some((output, mut config)) = work.advance(input.snapshot, &try_window::config::from_snapshot(context.window_config.as_ref()), &answers, &input.operation.canonical_base_revision_hex(), payload.retry == Some(true), &offered_kinds(input.config))? else {
+                        return Ok(ArtifactCommandWorkStep::Progress { stage: "forms-submit", preview: br#"{"en":"Checking your response","de":"Ihre Antwort wird geprueft"}"# });
+                    };
+                    if let Some(work) = self.submission.take() { work.retire(); }
+                    emit = output;
+                    if emit.has_artifact_mutations() { emit.effects.push(submit::settle_effect(payload)); }
+                    if let Some(values) = unpublished {
+                        config = try_window::persisted(&input.snapshot.definition, &config, &values);
+                        transient = Some(try_window::transient::addressed(view, values)?);
+                    }
+                    emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::from_snapshot(context.window_config.as_ref()), config)?);
                 }
-                emit.window_config_mutations.extend(try_window::config::addressed(view, &try_window::config::from_snapshot(context.window_config.as_ref()), config)?);
             }
             FormsCommand::ShowResponses(payload) => {
                 let context = input.context.ok_or_else(|| Fault::from("forms-results-window-context-required"))?;
@@ -477,7 +487,8 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<FormsPlayApp>
         if let Some(work) = self.response_export.as_mut() { work.cancel(); }
         if let Some(work) = self.table_export.as_mut() { work.cancel(); }
         if let Some(FormsTableImport::Decoding(reader)) = self.table_import.as_mut() { reader.cancel(); }
-        if let Some(FormsTableImport::Parsing(reader) | FormsTableImport::MergeDelimited(reader)) = self.table_import.as_mut() { reader.cancel(); }
+        if let Some(FormsTableImport::Parsing(reader)) = self.table_import.as_mut() { reader.cancel(); }
+        if let Some(FormsTableImport::Merging(merge)) = self.table_import.as_mut() { merge.cancel(); }
         self.table_import = None;
         if let Some(work) = self.backup_export.as_mut() { work.cancel(); }
         if let Some(work) = self.import_run.as_mut() { work.cancel(); }
@@ -577,6 +588,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for FormsBoundedCommandJobFactory
         ArtifactToolPublicationContract { tool_id: "exportTable", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "importTableRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "openFill", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "openThanksLink", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "showResponses", lanes: &[ArtifactToolPublicationLane::WindowTransient] },
         ArtifactToolPublicationContract { tool_id: "applyImport", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "cancelImport", lanes: &[ArtifactToolPublicationLane::Config] },
@@ -721,6 +733,7 @@ impl FormsStandardProofs {
             "exportTable" => forms_bounded_contract(),
             "importTableRequest" => forms_bounded_contract(),
             "openFill" => forms_bounded_contract(),
+            "openThanksLink" => forms_bounded_contract(),
             "renameBlock" => forms_bounded_contract(),
             "renameStep" => forms_bounded_contract(),
             "removeBlocks" => forms_bounded_contract(),

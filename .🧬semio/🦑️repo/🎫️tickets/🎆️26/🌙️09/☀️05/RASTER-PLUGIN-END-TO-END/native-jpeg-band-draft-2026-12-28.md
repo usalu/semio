@@ -1,0 +1,25 @@
+# Native JPEG band candidate
+
+The opt-in sequential single-scan MCU-band implementation is staged only under `🗑️generated/jpeg-band-draft`; it has not been promoted to live native decoder sources or the frozen release. The normal decoder is intended to retain its full-image path. The candidate holds one coefficient and sample MCU row, exposes completed output through `band` and `resume`, and advances the next row only in a funded turn. It rejects progressive and multiple scans in band mode.
+
+`prepare-jpeg-band-draft.py`, `adapt-jpeg-band-draft.py`, and `prepare-jpeg-offline.py` recreate the draft and isolated package. `jpeg-band-native-probe.rs` compares funded band and whole output for four JPEG fixtures at 1, 1/2, and 1/8 scales and compares full-size output to Sharp. Fixture bytes and Sharp output are generated in the scratch directory. `jpeg-band-boundary-oracle.py` independently checked 44,864 arithmetic band extents against SQLite (run `20261228T082327142Z-77904-pr7u7r`); this is not a native decoder validation. Tree-sitter parsing passed for all four draft modules (run `20261228T082144202Z-75040-oav5rk`).
+
+The isolated Cargo offline lock request `20261228T082309923Z-77357-98ux5m` remains queued for host memory capacity. No native typecheck or functional result has yet been obtained; do not promote this candidate until the funded differential probe and error, cancellation, and grant tests pass. No frozen source or target was modified.
+
+## Calibrated offline retry
+
+The managed Cargo launcher learned a 9,011 MB reservation for the offline lockfile-only request. At the 09:26 capacity sample it had never started Cargo and was ahead of the actual Raster relink. It was cancelled by exact verified launcher process in `20261228T092734554Z-12108-3rlbt8` and exited 130 with its only log line still waiting. A new Warden-governed 320 MB offline lockfile request `20261228T092750077Z-12753-x2wykr` can proceed without claiming a full compiler estimate for dependency resolution. Its separate single-job native probe is conditional on successful lock generation. At the recorded check, host memory pressure and earlier managed requests still held admission. There were no downloads.
+
+The calibrated 320 MB request locked all 81 packages offline in `20261228T092750077Z-12753-x2wykr`. The separate native fixture run `20261228T093524157Z-32208-mmkoct` remains governed by capacity. The Raster release relink cleared admission after the old resolver reservation was removed.
+
+The same scheduling issue was submitted through both repo blocker entry points. The MCP and native launcher both refused to append with `blocker.store: corrupt event log: g1-server staged append size`. No shared log was edited directly. The durable suggestion is to classify lockfile resolution and compiler subcommands before admission and maintain distinct peak estimates.
+
+The managed offline nightly compiler built and ran the differential binary in `20261228T093524157Z-32208-mmkoct`, exit 0. All four JPEG fixtures passed; compile time after admission was 46.78 s. This validates the standalone candidate against the actual value and raster crate closure. Live codecs and editor integration remain separate work.
+
+## Live promotion and remaining integration
+
+The managed offline run `20261228T093524157Z-32208-mmkoct` exited 0 and passed four independently Sharp-checked JPEG fixtures at full, half and eighth scale, comparing funded single-item and larger turns with the ordinary decoder. After confirming the live decoder and three unchanged support files still matched the tested snapshot, the four draft modules were promoted to live `📸️jpeg/📥️decode/{🦀️.rs,🎟️entropy.rs,🏃️batch/🦀️.rs,📐️idct/🦀️.rs}`. The companion test root now includes `🎞️bands/🦀️.rs`, which additionally checks physical allocation against the reported receipt and drains decoder owners. This newly mounted suite has not been run: `repo test-file --dry-run` could not resolve the nested suite or companion module as a Cargo test target. The successful standalone probe establishes the tested decoder behavior, not a green run of the mounted suite.
+
+The picture-to-tiles draft is still unmounted: `RowEncodeJob` and `PictureTilesJob` own allocations dropped directly, do not implement controlled retirement, and tile operations and PNG scanlines do not currently use the JPEG effect grant. Editor integration must fund allocation, work and retirement across both decoder and tiler, prove cancellation and failure release, preserve crop/document placement and history ownership, and enforce existing editable-canvas limits until the editor handles tiled full-resolution layers. Mounting the draft directly also needs the dependency and crate-import changes in `native-jpeg-mount-review-2026-12-28.md`. Do not present this draft as complete editor import. No frozen release files were changed.
+
+The owning Cargo test package is `semio-framework-pixels-tests`, manifest `🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml`; its test filter is `jpeg_bands`. Run this through repo admission when capacity is available.

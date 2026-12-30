@@ -1,0 +1,481 @@
+{
+  "schema": "drawing-sheet-view-v1",
+  "tolerance": 0.001,
+  "cases": [
+    {
+      "id": "fit",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [],
+      "expected": {
+        "camera": [
+          400,
+          200,
+          0.5
+        ],
+        "placement": [
+          16,
+          66,
+          400,
+          200
+        ],
+        "percent": 50
+      }
+    },
+    {
+      "id": "actual-size",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": "actual"
+        }
+      ],
+      "expected": {
+        "camera": [
+          400,
+          200,
+          1
+        ],
+        "placement": [
+          -184,
+          -34,
+          800,
+          400
+        ],
+        "percent": 100
+      }
+    },
+    {
+      "id": "actual-size-at-192-dpi",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 192
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": "actual"
+        }
+      ],
+      "expected": {
+        "camera": [
+          400,
+          200,
+          0.5
+        ],
+        "placement": [
+          16,
+          66,
+          400,
+          200
+        ],
+        "percent": 100
+      }
+    },
+    {
+      "id": "zoom-holds-the-anchor",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": {
+            "zoom": 2
+          },
+          "anchor": [
+            16,
+            66
+          ]
+        }
+      ],
+      "expected": {
+        "camera": [
+          200,
+          100,
+          1
+        ],
+        "placement": [
+          16,
+          66,
+          800,
+          400
+        ],
+        "percent": 100
+      }
+    },
+    {
+      "id": "pan-drags-the-sheet",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": "actual"
+        },
+        {
+          "command": {
+            "pan": [
+              100,
+              -50
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "camera": [
+          300,
+          250,
+          1
+        ],
+        "placement": [
+          -84,
+          -84,
+          800,
+          400
+        ],
+        "percent": 100
+      }
+    },
+    {
+      "id": "pan-keeps-the-sheet-in-sight",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": {
+            "pan": [
+              10000,
+              10000
+            ]
+          }
+        }
+      ],
+      "expected": {
+        "camera": [
+          0,
+          0,
+          0.5
+        ],
+        "placement": [
+          216,
+          166,
+          400,
+          200
+        ],
+        "percent": 50
+      }
+    },
+    {
+      "id": "zoom-stops-at-32-times-actual",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": {
+            "zoom": 100000
+          }
+        }
+      ],
+      "expected": {
+        "camera": [
+          400,
+          200,
+          32
+        ],
+        "placement": [
+          -12584,
+          -6234,
+          25600,
+          12800
+        ],
+        "percent": 3200
+      }
+    },
+    {
+      "id": "zoom-stops-at-a-quarter-of-fit",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": {
+            "zoom": 1e-05
+          }
+        }
+      ],
+      "expected": {
+        "camera": [
+          400,
+          200,
+          0.125
+        ],
+        "placement": [
+          166,
+          141,
+          100,
+          50
+        ],
+        "percent": 13
+      }
+    },
+    {
+      "id": "fit-returns",
+      "sheet": {
+        "width": 800,
+        "height": 400,
+        "resolution": 96
+      },
+      "viewport": [
+        432,
+        332
+      ],
+      "steps": [
+        {
+          "command": {
+            "zoom": 2
+          },
+          "anchor": [
+            0,
+            0
+          ]
+        },
+        {
+          "command": "fit"
+        }
+      ],
+      "expected": {
+        "camera": [
+          400,
+          200,
+          0.5
+        ],
+        "placement": [
+          16,
+          66,
+          400,
+          200
+        ],
+        "percent": 50
+      }
+    }
+  ],
+  "keys": [
+    [
+      "+",
+      {
+        "zoom": 1.25
+      }
+    ],
+    [
+      "=",
+      {
+        "zoom": 1.25
+      }
+    ],
+    [
+      "-",
+      {
+        "zoom": 0.8
+      }
+    ],
+    [
+      "0",
+      "fit"
+    ],
+    [
+      "1",
+      "actual"
+    ],
+    [
+      "ArrowLeft",
+      {
+        "pan": [
+          48,
+          0
+        ]
+      }
+    ],
+    [
+      "ArrowRight",
+      {
+        "pan": [
+          -48,
+          0
+        ]
+      }
+    ],
+    [
+      "ArrowUp",
+      {
+        "pan": [
+          0,
+          48
+        ]
+      }
+    ],
+    [
+      "ArrowDown",
+      {
+        "pan": [
+          0,
+          -48
+        ]
+      }
+    ],
+    [
+      "a",
+      null
+    ]
+  ],
+  "colors": [
+    [
+      null,
+      true,
+      null
+    ],
+    [
+      "transparent",
+      true,
+      null
+    ],
+    [
+      "#102030",
+      true,
+      "#102030"
+    ],
+    [
+      "#10203080",
+      true,
+      null
+    ],
+    [
+      "#102030ff",
+      true,
+      "#102030ff"
+    ],
+    [
+      "#fff8",
+      true,
+      null
+    ],
+    [
+      "#102030",
+      false,
+      null
+    ]
+  ],
+  "raster": [
+    [
+      2048,
+      4096,
+      3000,
+      1,
+      true
+    ],
+    [
+      2048,
+      4096,
+      1000,
+      2,
+      false
+    ],
+    [
+      2048,
+      4096,
+      1500,
+      2,
+      true
+    ],
+    [
+      800,
+      800,
+      5000,
+      2,
+      false
+    ],
+    [
+      0,
+      4096,
+      9000,
+      1,
+      false
+    ]
+  ],
+  "locales": [
+    {
+      "locale": "en",
+      "labels": {
+        "view": "Drawing preview",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "fit": "Fit",
+        "actual": "Actual size (100 %)",
+        "transparent": "Transparent export",
+        "checkerboard": "Checkerboard"
+      }
+    },
+    {
+      "locale": "de",
+      "labels": {
+        "view": "Zeichnungsvorschau",
+        "zoomIn": "Vergrößern",
+        "zoomOut": "Verkleinern",
+        "fit": "Einpassen",
+        "actual": "Originalgröße (100 %)",
+        "transparent": "Transparenter Export",
+        "checkerboard": "Schachbrett"
+      }
+    }
+  ]
+}

@@ -18,6 +18,26 @@
     {
       "view": "front",
       "posed": true,
+      "zoom": 40,
+      "viewport": [
+        1600,
+        500
+      ],
+      "autoFit": false
+    },
+    {
+      "view": "front",
+      "posed": true,
+      "zoom": 40,
+      "autoFit": true
+    },
+    {
+      "view": "front",
+      "posed": true,
+      "viewport": [
+        1600,
+        500
+      ],
       "autoFit": true
     }
   ],
@@ -251,7 +271,7 @@
           1
         ],
         "fov": 50,
-        "zoom": 108.0,
+        "zoom": 108,
         "projection": "orthographic"
       },
       "points": [
@@ -292,6 +312,370 @@
         [
           -0.139243268357,
           0.321247107706
+        ]
+      ]
+    },
+    {
+      "name": "a zoomed and panned parallel view on a square sheet",
+      "canvas": {
+        "width": 1600,
+        "height": 504
+      },
+      "sheet": {
+        "width": 256,
+        "height": 256
+      },
+      "view": {
+        "position": [
+          13.5,
+          -10,
+          7
+        ],
+        "target": [
+          2.5,
+          0,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 130,
+        "projection": "orthographic"
+      },
+      "shot": {
+        "position": [
+          13.5,
+          -10,
+          7
+        ],
+        "target": [
+          2.5,
+          0,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 66.03174603174604,
+        "projection": "orthographic"
+      },
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          0.5
+        ],
+        [
+          -1,
+          3,
+          2
+        ],
+        [
+          1.5,
+          -0.5,
+          3
+        ]
+      ],
+      "frame": [
+        [
+          -0.867534357337,
+          -0.121218286317
+        ],
+        [
+          0.208208245761,
+          -0.037880714474
+        ],
+        [
+          -0.069402748587,
+          1.368034945574
+        ],
+        [
+          -0.537871301549,
+          1.034684658203
+        ]
+      ]
+    },
+    {
+      "name": "a perspective view on a canvas narrower than the sheet",
+      "canvas": {
+        "width": 600,
+        "height": 800
+      },
+      "sheet": {
+        "width": 1200,
+        "height": 900
+      },
+      "view": {
+        "position": [
+          12,
+          -9,
+          7
+        ],
+        "target": [
+          1,
+          1,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 1,
+        "projection": "perspective"
+      },
+      "shot": {
+        "position": [
+          12,
+          -9,
+          7
+        ],
+        "target": [
+          1,
+          1,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 1.7777777777777777,
+        "projection": "perspective"
+      },
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          0.5
+        ],
+        [
+          -1,
+          3,
+          2
+        ],
+        [
+          1.5,
+          -0.5,
+          3
+        ]
+      ],
+      "frame": [
+        [
+          -0.245274264107,
+          -0.208854252069
+        ],
+        [
+          0.12383324866,
+          -0.181783370307
+        ],
+        [
+          0.021047425881,
+          0.414001875773
+        ],
+        [
+          -0.157949446564,
+          0.364403992173
+        ]
+      ]
+    },
+    {
+      "name": "a parallel view on a canvas narrower than the sheet",
+      "canvas": {
+        "width": 600,
+        "height": 800
+      },
+      "sheet": {
+        "width": 1200,
+        "height": 900
+      },
+      "view": {
+        "position": [
+          12,
+          -9,
+          7
+        ],
+        "target": [
+          1,
+          1,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 40,
+        "projection": "orthographic"
+      },
+      "shot": {
+        "position": [
+          12,
+          -9,
+          7
+        ],
+        "target": [
+          1,
+          1,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 80,
+        "projection": "orthographic"
+      },
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          0.5
+        ],
+        [
+          -1,
+          3,
+          2
+        ],
+        [
+          1.5,
+          -0.5,
+          3
+        ]
+      ],
+      "frame": [
+        [
+          -0.188348382319,
+          -0.160381117281
+        ],
+        [
+          0.089689705866,
+          -0.131661707907
+        ],
+        [
+          0.017937941173,
+          0.352838458017
+        ],
+        [
+          -0.103143161746,
+          0.237960820523
+        ]
+      ]
+    },
+    {
+      "name": "a parallel view on a canvas of the sheet's size",
+      "canvas": {
+        "width": 800,
+        "height": 800
+      },
+      "sheet": {
+        "width": 800,
+        "height": 800
+      },
+      "view": {
+        "position": [
+          12,
+          -9,
+          7
+        ],
+        "target": [
+          1,
+          1,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 40,
+        "projection": "orthographic"
+      },
+      "shot": {
+        "position": [
+          12,
+          -9,
+          7
+        ],
+        "target": [
+          1,
+          1,
+          1
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fov": 50,
+        "zoom": 40,
+        "projection": "orthographic"
+      },
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          1,
+          0.5
+        ],
+        [
+          -1,
+          3,
+          2
+        ],
+        [
+          1.5,
+          -0.5,
+          3
+        ]
+      ],
+      "frame": [
+        [
+          -0.141261286739,
+          -0.09021437847
+        ],
+        [
+          0.0672672794,
+          -0.074059710698
+        ],
+        [
+          0.01345345588,
+          0.198471632635
+        ],
+        [
+          -0.07735737131,
+          0.133852961544
         ]
       ]
     }

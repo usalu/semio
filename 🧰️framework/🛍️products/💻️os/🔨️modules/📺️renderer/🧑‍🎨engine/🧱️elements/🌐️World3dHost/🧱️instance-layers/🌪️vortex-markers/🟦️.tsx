@@ -1,8 +1,10 @@
 /** 🌪️ World3d instance layers, vortex markers: the vortex material revision, the direction arrow layout and the markers that show every vortex in the scene. */
+import { pointerPressButtonV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import { Quaternion, Vector3 } from "@semio-tech/ui-react";
 import { type WorldVortexRecord } from "../../🔭️scene-schema/🟦️.ts";
 import { type MeshStylePalette } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
-import { resolveVortexPointerDownIntent, worldVortexHitProxy } from "../../🔗️instance-selection/🟦️.ts";
+import { resolveVortexPointerDownIntent, world3dMarkerReleases, worldVortexHitProxy } from "../../🔗️instance-selection/🟦️.ts";
+import { worldMarkerColorV1, worldMarkerScaleV1 } from "./🎨️marker-look/🟦️.ts";
 
 //#region 🔖️World3dHost
 //#region WorldVortexMarkers
@@ -70,6 +72,7 @@ export function WorldVortexMarkers({
   onVortexPointerUp,
   onConnectDragHover,
   onConnectDragDrop,
+  onSurfaceDragArm,
 }: {
   readonly vortices: readonly WorldVortexRecord[];
   readonly interactive: boolean;
@@ -91,6 +94,7 @@ export function WorldVortexMarkers({
   readonly onVortexPointerUp: (fullId: string, event?: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => void;
   readonly onConnectDragHover: (position: readonly [number, number, number]) => void;
   readonly onConnectDragDrop: (fullId: string, event?: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => void;
+  readonly onSurfaceDragArm?: (marker: WorldVortexRecord, press: { readonly pointerId?: number; readonly clientX: number; readonly clientY: number; readonly shiftKey?: boolean; readonly ctrlKey?: boolean; readonly metaKey?: boolean }) => void;
 }) {
   if (!vortices.length) return null;
   return (
@@ -98,10 +102,10 @@ export function WorldVortexMarkers({
       {vortices.map((vortex) => {
         const radius = vortex.radius ?? 0.36;
         const displayDirection = vortex.displayDirection ?? "outwards";
-        const layout = worldVortexArrowLayout(vortex.position, vortex.direction, radius, displayDirection);
+        const layout = worldVortexArrowLayout(vortex.position, vortex.direction, radius * worldMarkerScaleV1(vortex), displayDirection);
         const isConnectSource = connectSourceFullId === vortex.fullId;
         const style = vortex.selected ? palette.selected : vortex.hovered ? palette.hovered : null;
-        const color = isConnectSource ? palette.highlighted.meshColor : (style?.meshColor ?? vortex.color ?? palette.neutral.lineColor);
+        const color = isConnectSource ? palette.highlighted.meshColor : (style?.meshColor ?? (vortex.color ? worldMarkerColorV1(vortex.color) : palette.neutral.lineColor));
         const materialKey = worldVortexMaterialRevision(vortex.selected, vortex.hovered);
         const materialProps = {
           color,
@@ -120,12 +124,16 @@ export function WorldVortexMarkers({
             event.stopPropagation();
             onHover(null);
           },
-          onPointerDown: (event: { stopPropagation: () => void; button?: number; clientX: number; clientY: number; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => {
-            if (event.button != null && event.button !== 0) return;
+          onPointerDown: (event: { stopPropagation: () => void; pointerId?: number; button?: number; clientX: number; clientY: number; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => {
+            if (pointerPressButtonV1(event) !== 0) return;
             event.stopPropagation();
             if (resolveVortexPointerDownIntent(brushMode, selectionMode) === "select") {
               onVortexSelect(vortex.fullId, event);
               if (brushMode) onBrushPlace();
+              return;
+            }
+            if (vortex.surfaceDropAction && onSurfaceDragArm) {
+              onSurfaceDragArm(vortex, event);
               return;
             }
             onVortexPointerArm({
@@ -142,8 +150,9 @@ export function WorldVortexMarkers({
             onVortexPointerMove(vortex.fullId, event.clientX, event.clientY);
             if (connectSourceFullId) onConnectDragHover(vortex.position);
           },
-          onPointerUp: (event: { stopPropagation: () => void; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => {
-            if (brushMode) return;
+          onPointerUp: (event: { stopPropagation: () => void; button?: number; nativeEvent?: Event; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => {
+            if (event.nativeEvent) world3dMarkerReleases.add(event.nativeEvent);
+            if (brushMode || pointerPressButtonV1(event) !== 0) return;
             if (connectSourceFullId) {
               event.stopPropagation();
               onConnectDragDrop(vortex.fullId, event);
@@ -159,7 +168,7 @@ export function WorldVortexMarkers({
         };
         return (
           <group key={vortex.fullId}>
-            <mesh position={vortex.position as [number, number, number]} visible={worldVortexHitProxy(radius).visible} {...(interactive ? pointerHandlers : {})}>
+            <mesh position={vortex.position as [number, number, number]} visible={worldVortexHitProxy(radius).visible} userData={{ world3dMarkerPress: interactive }} {...(interactive ? pointerHandlers : {})}>
               <sphereGeometry args={[worldVortexHitProxy(radius).radius, 16, 16]} />
               <meshBasicMaterial transparent opacity={0} depthWrite={false} depthTest={false} />
             </mesh>

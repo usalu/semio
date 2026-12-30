@@ -1,0 +1,6 @@
+[
+ {"name":"separate","x":1,"y":0,"accepted":true},
+ {"name":"overlap","x":-0.5,"y":0,"accepted":false},
+ {"name":"touch","x":0,"y":0,"accepted":false},
+ {"name":"outside","x":2,"y":0,"accepted":false}
+]

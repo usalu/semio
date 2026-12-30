@@ -1,0 +1,73 @@
+[
+  {
+    "name": "local unload uses resident authority",
+    "scoped": false,
+    "grants": [],
+    "advance": 0,
+    "expected": [
+      "a",
+      "b"
+    ],
+    "failure": false
+  },
+  {
+    "name": "current scoped tag holds its publication grant",
+    "scoped": true,
+    "grants": [
+      "current"
+    ],
+    "advance": 0,
+    "expected": [
+      "a",
+      "b"
+    ],
+    "failure": false
+  },
+  {
+    "name": "stale tag cannot retire any plugin",
+    "scoped": true,
+    "grants": [
+      "stale"
+    ],
+    "advance": 0,
+    "expected": [],
+    "failure": true
+  },
+  {
+    "name": "invalid grant cannot retire any plugin",
+    "scoped": true,
+    "grants": [
+      "invalid"
+    ],
+    "advance": 0,
+    "expected": [],
+    "failure": true
+  },
+  {
+    "name": "long retirement renews the same admission",
+    "scoped": true,
+    "grants": [
+      "current",
+      "current"
+    ],
+    "advance": 6000,
+    "expected": [
+      "a",
+      "b"
+    ],
+    "failure": false
+  },
+  {
+    "name": "scope changed mid-batch keeps the untouched owner",
+    "scoped": true,
+    "grants": [
+      "current",
+      "stale"
+    ],
+    "advance": 6000,
+    "expected": [
+      "a"
+    ],
+    "failure": true
+  }
+]

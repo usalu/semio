@@ -1,0 +1,7 @@
+# Live descriptor admission follow-up
+
+Read-only inspection of `🗑️generated/descriptors-recovered-image.log` for official run `20261227T043113749Z-28465-34mt7e` shows it still in `door.capacity` after 10,911 s. The recent 640 MiB request alternated between physical shortfall and earlier queued graph-plan 3883 MiB and cargo 3207 MiB requests. This is pre-runtime admission, not evidence that the descriptor compiler has started or that the older nested-image failure recurred. The ordered follower remains a receipt watcher; no duplicate was started.
+
+At sample 1798356806461, the owned capacity status reported 3157 MiB available, 2457 MiB floor, −3228 MiB admission headroom, pressure warn, enforced warden guard, 18 grants and 17 waiting requests. Lease status reported no wait-for cycle. Fleet readiness query exited 2 with “The fleet store could not be read”; physical host telemetry cannot establish eligible matching checkout or a valid relocation.
+
+The established standard producer and its six graph prerequisites are described in `descriptor-phased-recovery-audit.md`. This observation proves neither a ready exact emitter with a valid full prerequisite handoff nor an admission scheduling defect: negative headroom and priority are concrete reported reasons. No authorized nonduplicating action to advance this exact publication was established; preserve the live publisher and follower until admission or new owner evidence. No processes, caches or production files changed.

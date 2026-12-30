@@ -1,0 +1,7 @@
+# Object group tree acquisition audit
+
+`feature-witnesses/en/results.json` failed before Group: the Artifact panel waited 30 seconds for the imported cube’s exact `lowpoly-document.<id>` tree row. Its screenshot shows the Meshes section expanded with no children while a selected cube is drawn. The refusal for `noteShellCommand` also appeared, but does not identify why rows are absent. This is a staged prototype witness, not proof of current release behavior.
+
+`journeys/features.ts` pair imports a cube, adds a box, reads their distinct IDs from 3D instances, opens Artifact, then waits for the first row before selection. Rust `📌️panels/🗿️artifact/🦀️.rs` `top_rows` includes all ungrouped snapshot objects; `render` passes those to the default-open `lowpoly-play-document.meshes` window section, and `object_row` uses `document_object_row_id`. Shell `🗣️Interpreter/🪟️tree-windows/🟦️.ts` measures and reports viewport windows. The screenshot does not establish which boundary failed.
+
+For the next serial run, use `LOWPOLY_GROUP_DIAGNOSTIC=1` and assert both scene IDs first, then capture the Meshes section window total, offset, served length, bounding rectangle, scroll metrics and all authored row keys/visibility. Total zero despite scene IDs indicates a stale or divergent panel projection; total at least two with served length zero points to window request or materialization; served length at least two with absent matching DOM rows points to interpreter binding or visibility. Compare exact staged component and Shell revisions before attributing to live release.

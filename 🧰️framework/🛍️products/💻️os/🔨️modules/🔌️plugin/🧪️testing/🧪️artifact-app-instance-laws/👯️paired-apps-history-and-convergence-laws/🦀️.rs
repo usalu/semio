@@ -175,6 +175,8 @@ pub async fn assert_declared_actions_bridge_to_commands<A: ArtifactApp + Default
         "selectAll",
         "setSelectionMode",
         "setInteractionGranularity",
+        semio_framework::kernel::BEGIN_FILE_IMPORT_STAGING_ACTION_ID,
+        semio_framework::kernel::CANCEL_FILE_IMPORT_STAGING_ACTION_ID,
     ];
     for action in definition.window_kinds.iter().flat_map(|window| semio_framework::window_kind_actions(&definition, window)) {
         if skip.contains(&action.id.as_str())
@@ -208,7 +210,7 @@ pub async fn assert_every_declared_action_has_a_handler<A: ArtifactApp + Default
     let commands = definition.commands.iter().chain(definition.modes.iter().flat_map(|mode| mode.commands.iter())).map(|command| (command.id.clone(), command.args.clone()));
     let mut unhandled = std::collections::BTreeSet::new();
     for (id, args) in windows.chain(commands) {
-        if semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(&id) || matches!(id.as_str(), semio_framework::SET_ACTIVE_TOOL_ACTION_ID | semio_framework::SET_ACTIVE_UTILITY_ACTION_ID) || semio_plugin_job::is_tool_run_action_id(&id) || semio_plugin_decl_app::is_time_travel_action_id(&id) {
+        if semio_plugin_job::reserved_jobs::is_framework_reserved_action_id(&id) || matches!(id.as_str(), semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID | semio_framework::SAVE_ARTIFACT_FILE_ACTION_ID | semio_framework::SET_ACTIVE_TOOL_ACTION_ID | semio_framework::SET_ACTIVE_UTILITY_ACTION_ID) || semio_plugin_job::is_tool_run_action_id(&id) || semio_plugin_decl_app::is_time_travel_action_id(&id) {
             continue;
         }
         let staged = declared_bridge_arguments(&args).unwrap_or_else(|_| semio_framework::DslValue::Object(Vec::new()));

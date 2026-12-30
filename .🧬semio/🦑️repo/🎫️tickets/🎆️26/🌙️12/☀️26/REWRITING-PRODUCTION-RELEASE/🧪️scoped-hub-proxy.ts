@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fixture from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🧪️tests/🧫️fixtures/🧩️plugin-module/🔣️.json";
+import { createScopedTrustedModuleProxyV1, SCOPED_TRUSTED_MODULE_PROXY_MOUNT_V1 as mount } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/🛰️scoped-proxy/🟦️.ts";
+
+const hub="https://hub.example.test",ui="http://127.0.0.1:5137",route="/trusted-catalog/plugin-modules";
+const manifest=new TextEncoder().encode(fixture.canonical.bytesUtf8), source=fixture.record;
+assert.equal(createHash("sha256").update(manifest).digest("hex"),fixture.canonical.sha256);
+const entry={...source,dependencies:[],dialectArtifactKinds:[],extendsPluginId:null,bundleSha256:fixture.canonical.sha256,bundleByteLength:manifest.byteLength,entry:JSON.parse(fixture.canonical.bytesUtf8).entry};
+const outsider={...entry,pluginId:"other",packageId:"semio:other"};
+const index={schema:"semio.os.plugin-module-index/v1",generationId:"a".repeat(64),modules:[entry,outsider]};
+const file=entry.entry, contents=Uint8Array.from(Buffer.from((fixture.contents as Record<string,string>)[file]!,"hex")), filePath=file.split("/").map(encodeURIComponent).join("/");
+const scope={revision:"revision-1",pluginIds:["note"]};
+const request=(suffix="",init?:RequestInit)=>new Request(ui+mount+route+suffix,init);
+const fetcher=async(input:string | URL | Request)=>{const u=String(input);if(u===hub+route)return Response.json(index);if(u===hub+route+"/"+entry.bundleSha256)return new Response(manifest);if(u===hub+route+"/"+entry.bundleSha256+"/"+filePath)return new Response(contents);return new Response(null,{status:404});};
+const make=(extra:Record<string,unknown>={})=>createScopedTrustedModuleProxyV1({hubOrigin:hub,uiOrigin:ui,readScope:async()=>scope,fetch:fetcher as typeof fetch,...extra});
+const proxy=make();
+let response=await proxy(request());assert.equal(response?.status,200);assert.deepEqual((await response!.json()).modules.map((x:any)=>x.pluginId),["note"]);
+response=await proxy(request("/"+entry.bundleSha256));assert.equal(response?.status,200);assert.deepEqual(new Uint8Array(await response!.arrayBuffer()),manifest);
+response=await proxy(request("/"+entry.bundleSha256+"/"+filePath));assert.equal(response?.status,200);assert.deepEqual(new Uint8Array(await response!.arrayBuffer()),contents);
+assert.equal((await proxy(request("/"+entry.bundleSha256+"/undeclared.js")))?.status,404);
+for(const suffix of ["?x=1","#x","?","#","/not-a-digest","/%ZZ","/%2F","/"])assert.equal((await proxy(request(suffix)))?.status,404,suffix);
+assert.equal((await proxy(request("",{method:"POST"})))?.status,405);
+assert.equal((await proxy(new Request("https://evil.example"+mount+route)))?.status,404);
+let reads=0;
+assert.notEqual((await make({readScope:async()=>++reads===1?scope:{revision:"revision-2",pluginIds:[]}})(request()))?.status,200);
+assert.notEqual((await make({fetch:async()=>new Response(null,{status:302,headers:{location:"https://evil.example"}})})(request()))?.status,200);
+const tampered=make({fetch:async(input:string|URL|Request)=>{const u=String(input);if(u===hub+route)return Response.json(index);if(u===hub+route+"/"+entry.bundleSha256)return new Response(manifest);return new Response(new Uint8Array(contents.length).fill(1));}});
+assert.notEqual((await tampered(request("/"+entry.bundleSha256+"/"+filePath)))?.status,200);
+assert.throws(()=>make({hubOrigin:"https://hub.example.test/path"}));
+console.log("scoped proxy: filtered index, canonical manifest, verified file, denial paths, scope race, redirect and tamper passed");
+
+const oversized=make({fetch:async()=>new Response(new Uint8Array(4194305))});
+assert.notEqual((await oversized(request()))?.status,200);
+let memberReads=0;
+assert.notEqual((await make({readScope:async()=>++memberReads===1?scope:{revision:scope.revision,pluginIds:[]}})(request()))?.status,200);
+const wrongEntry={...entry,componentSha256:"2".repeat(64)};
+const wrongIndex={...index,modules:[wrongEntry,outsider]};
+const provenance=make({fetch:async(input:string|URL|Request)=>String(input)===hub+route?Response.json(wrongIndex):new Response(manifest)});
+assert.notEqual((await provenance(request("/"+entry.bundleSha256)))?.status,200);
+const limited=make();
+const first=await limited(request()),second=await limited(request());
+assert.equal(first?.status,200);assert.equal(second?.status,200);
+assert.equal((await limited(request()))?.status,503);
+await first!.body!.cancel();await second!.body!.cancel();
+const after=await limited(request());assert.equal(after?.status,200);await after!.body!.cancel();
+const abort=new AbortController();
+const stalled=make({readScope:()=>new Promise(()=>{})});
+const pending=stalled(request("",{signal:abort.signal}));
+abort.abort();
+await assert.rejects(Promise.race([pending,new Promise((_,reject)=>setTimeout(()=>reject(new Error("abort timeout")),1000))]),error=>!(error instanceof Error && error.message==="abort timeout"));
+const many=Array.from({length:500},(_,i)=>({...entry,pluginId:"p"+String(i).padStart(4,"0")}));
+const largeIndex={...index,modules:many};
+let live={revision:"stable",pluginIds:many.map(x=>x.pluginId)};
+const large=make({readScope:async()=>live,fetch:async()=>Response.json(largeIndex)});
+const streamed=await large(request());assert.equal(streamed?.status,200);
+const reader=streamed!.body!.getReader();const firstChunk=await reader.read();assert.equal(firstChunk.done,false);
+live={revision:"changed",pluginIds:[]};
+await assert.rejects(async()=>{for(;;){const part=await reader.read();if(part.done)break;}});
+console.log("scoped proxy: oversize, membership change, provenance, concurrency release, abort and midstream revocation passed");
+
+const server=Bun.serve({hostname:"127.0.0.1",port:0,fetch(req){const p=new URL(req.url).pathname;if(p===route)return Response.json(index);if(p===route+"/"+entry.bundleSha256)return new Response(manifest);if(p===route+"/"+entry.bundleSha256+"/"+filePath)return new Response(contents);return new Response(null,{status:404});}});
+try {const net=createScopedTrustedModuleProxyV1({hubOrigin:server.url.origin,uiOrigin:ui,readScope:async()=>scope});const result=await net(request("/"+entry.bundleSha256+"/"+filePath));assert.equal(result?.status,200);assert.deepEqual(new Uint8Array(await result!.arrayBuffer()),contents);console.log("real loopback HTTP Hub transport passed");} finally {server.stop(true);}
+
+let during={revision:"live",pluginIds:["note"]};
+const inputBytes=new TextEncoder().encode(JSON.stringify(index));
+const racing=make({readScope:async()=>during,fetch:async()=>new Response(new ReadableStream({start(controller){controller.enqueue(inputBytes.subarray(0,20));setTimeout(()=>{during={revision:"live",pluginIds:[]};try{controller.enqueue(inputBytes.subarray(20));controller.close();}catch{}},10)}}))});
+assert.notEqual((await racing(request()))?.status,200);
+console.log("upstream mid-transfer scope revocation passed");
+
+const responseAbort=new AbortController(),abortProxy=make();
+const abortResult=await abortProxy(request("",{signal:responseAbort.signal}));assert.equal(abortResult?.status,200);
+responseAbort.abort();await assert.rejects(abortResult!.arrayBuffer());
+const afterAbort=await abortProxy(request());assert.equal(afterAbort?.status,200);await afterAbort!.body!.cancel();
+const transportAbort=new AbortController(),stalledFetch=make({fetch:()=>new Promise(()=>{})});
+const transportPending=stalledFetch(request("",{signal:transportAbort.signal}));setTimeout(()=>transportAbort.abort(),10);
+await assert.rejects(Promise.race([transportPending,new Promise((_,reject)=>setTimeout(()=>reject(new Error("abort timeout")),1000))]),error=>!(error instanceof Error && error.message==="abort timeout"));
+console.log("response and stalled transport cancellation passed");

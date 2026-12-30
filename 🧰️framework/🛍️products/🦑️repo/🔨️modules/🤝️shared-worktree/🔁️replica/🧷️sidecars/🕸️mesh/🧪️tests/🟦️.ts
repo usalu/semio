@@ -5,7 +5,7 @@ setDefaultTimeout(120_000);
 import {spawn,spawnSync,type ChildProcess} from "node:child_process";
 import {chmodSync,copyFileSync,existsSync,lstatSync,mkdirSync,readdirSync,symlinkSync,utimesSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {networkInterfaces,tmpdir} from "node:os";
-import {basename,dirname,join,sep} from "node:path";
+import {basename,delimiter,dirname,join,sep} from "node:path";
 import {meshEndOrphansV1,meshOrphanRowsV1,meshLostFactsV1,meshSyncOnV1,meshSyncOffV1,meshRebaselineV1,meshRebaselineMarkerV1,meshLogV1,meshMountsV1,meshPathFlagsV1,meshPathKindV1,meshPathOpenV1,meshStatusPartsV1,meshAdoptV1,meshGateVersionV1,meshGateVersionOfV1,meshCollectV1,meshReclaimV1,meshLedgerTreesV1,meshGateV1,meshDiskCensusV1,meshDiskStatusV1,meshAdoptNativeV1,meshBootStatusV1,meshGateStatusV1,meshAuthorizedKeysV1,meshBinaryV1,meshCallV1,meshDefaultRouteMacV1,meshEnsureKeysV1,meshFingerprintV1,meshGateVerdictV1,meshHardwareAddressV1,meshKnownHostsV1,meshMacVerdictV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshReadStoreV1,meshRevokeV1,meshRotationV1,meshRouteDeviceV1,meshSchemaV1,meshServeReportV1,meshCommandFailureV1,meshReplicaChangedV1} from "../🟨️.mjs";
 import {meshAdoptStdinV1,meshHealDependencyLinkV1,meshReleaseImageV1,meshRemoveImageRemnantsV1,meshRemoveUnrecoverableImagesV1} from "../🟨️.mjs";
 import {gateClosureV1 as entryGateClosureV1} from "../../../🥾️entry/🟨️.mjs";
@@ -320,6 +320,7 @@ test("the status of the gate carries the boot of the machine as structured field
  writeFileSync(join(cache,"daemon.lock"),JSON.stringify({pid:process.pid,startMs:now-900_000}));
  writeFileSync(join(cache,"health.json"),JSON.stringify({pid:process.pid,code:"c".repeat(64),failures:[{a:1}]}));
  writeFileSync(join(cache,"state.ckp"),"x".repeat(1000));writeFileSync(join(cache,"boot","rebaseline.json"),"{}");
+ const path=process.env["PATH"];process.env["PATH"]=`${stubLaunchctl(temporary()).bin}${delimiter}${path}`;
  process.env.SEMIO_FLEET_ENTRY_DIR=entry;
  try{
   const boot=meshBootStatusV1(meshPlatformV1(),now);
@@ -342,7 +343,7 @@ test("the status of the gate carries the boot of the machine as structured field
   expect(meshBootStatusV1(meshPlatformV1(),now).daemon).toMatchObject({alive:false,native:false});
   rmSync(join(entry,"state.json"));
   expect(meshBootStatusV1(meshPlatformV1(),now).state).toBeNull();
- }finally{if(before===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=before;}
+ }finally{process.env["PATH"]=path;if(before===undefined)delete process.env.SEMIO_FLEET_ENTRY_DIR;else process.env.SEMIO_FLEET_ENTRY_DIR=before;}
 });
 
 test("the read-only verb log answers the last whole lines of a closed list of files, bounds them, never reads another file, and the status names a paused replica",()=>{
@@ -717,7 +718,7 @@ test("a FIFO named daemon.lock never blocks the boot block of status: the lock i
 });
 
 test("status answers within its limit when a file call of the disk or boot block blocks for ever: the child is killed, the block is null and blocked names the step and the reason, and the other block stays",()=>{
- const home=temporary(),entry=join(home,"entry"),directory=join(home,"mesh"),environment={...process.env,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
+ const home=temporary(),entry=join(home,"entry"),directory=join(home,"mesh"),environment={...process.env,PATH:`${stubLaunchctl(join(home,"service-manager")).bin}${delimiter}${process.env["PATH"]}`,HOME:home,SEMIO_FLEET_ENTRY_DIR:entry,SEMIO_FLEET_MESH_DIR:directory,XDG_DATA_HOME:join(home,"nowhere")};
  mkdirSync(entry,{recursive:true});mkdirSync(directory,{recursive:true});writeFileSync(join(entry,"entry.json"),JSON.stringify({version:1,worktree:join(home,"wt"),bootVersion:34}));
  writeFileSync(join(entry,"stall.json"),JSON.stringify({version:1,pid:7,atMs:Date.now()-5000,stalledMs:300000,step:"adopt-native",stepSinceMs:1}));writeFileSync(join(entry,"engine"),"rust\n");
  const saved={...process.env};Object.assign(process.env,environment);

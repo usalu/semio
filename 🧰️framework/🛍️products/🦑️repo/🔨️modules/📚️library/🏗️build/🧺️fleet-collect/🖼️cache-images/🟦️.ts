@@ -1,4 +1,5 @@
 import{fleetCollectBothV1,FLEET_COLLECT_POLICY_V1,type FleetCollectClassOutcomeV1,type FleetCollectItemV1,type FleetCollectKeptV1}from"../🟦️.ts";
+import type{CasCensusV1}from"../../🗄️cas/🧹️collector/🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
 import{nativeImageHostFloorBytesV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
 import{machineHostReserveV1,machinePolicyV1}from"../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
@@ -35,6 +36,7 @@ export function cacheImageHeldV1(text:string,directories:Readonly<Record<string,
  return rows;
 }
 export interface CacheImagePortsV1{
+ store?():Promise<CasCensusV1|undefined>;
  volume():Readonly<{freeBytes:number;totalBytes:number}>|null;
  oversize():readonly CacheImageOversizeV1[];
  repo():string|undefined;
@@ -54,13 +56,38 @@ export const cacheImageMissingBytesV1=(volume:Readonly<{freeBytes:number;totalBy
  * @see ../🧪️tests/🖼️cache-images/🟦️.ts */
 export const cacheImageFailureV1=(tail:string):string=>tail.split("\n").map(line=>line.trim()).filter(line=>line!==""&&!/^Run \S+ ended with exit code /u.test(line)&&!/^Run \S+: output and log are kept/u.test(line)).slice(-6).join(" | ").slice(-600);
 
-/** 🖼️ The collector of the class `cache-images`: the one thing the other classes cannot do, giving host blocks of the cache images back. The classes `unit-cache` and `content-store` evict inside an image; a fixed image larger than the limit its platform returns freed blocks from never gives them to the host, so a full disk stays full. While the host volume has at least its reserve this class keeps everything (`host-free-enough`). Below it, a run starts the worker's own `repo cache gc` (whole collection: the retirement of every oversize image with the bounded wait for a quiet moment, the eviction of stale lanes, targets and incremental sessions, the return of freed blocks), bounded and cancelled with the request, and answers the bytes the host volume gained; a dry run starts nothing and answers the host bytes of the oversize images that a run would give back.
+const UNITS_V1:Readonly<Record<string,number>>={B:1,KiB:2**10,MiB:2**20,GiB:2**30,TiB:2**40};
+/** 🧾️ What the collection said about the images it did not retire: per image what it gave back by its own measurement, and the images it passed over, each with its line. Reads the English half of the lines of `../../🧹️cache-gc/🫳️give-back`. Pure.
+ * @see ../🧪️tests/🖼️own-count/🟦️.ts */
+export function cacheImageAccountV1(output:string):Readonly<{given:readonly Readonly<{partition:string;bytes:number}>[];passed:readonly Readonly<{partition:string;line:string}>[]}>{
+ const given:{partition:string;bytes:number}[]=[],passed:{partition:string;line:string}[]=[];
+ for(const line of output.split("\n").map(row=>row.split(" / ")[0]!.trim())){
+  const change=/^Image (\S+) before -> after: .*, ([0-9]+(?:\.[0-9]+)?) (B|KiB|MiB|GiB|TiB) given back/u.exec(line);
+  if(change){const bytes=Math.round(Number(change[2])*UNITS_V1[change[3]!]!);if(bytes>0)given.push({partition:change[1]!,bytes});else passed.push({partition:change[1]!,line});continue;}
+  const over=/^Image (\S+?)(?: is busy| is no longer mounted| gave nothing back|: a command waits|: only )/u.exec(line);
+  if(over)passed.push({partition:over[1]!,line});
+ }
+ return {given,passed};
+}
+
+const HOLDERS_V1=4;
+/** 🗄️ Who holds the content store of this machine, from the counters its last collection wrote (no walk): the pinned, held, leased and linked bytes, what is free to go (ended leases, young and unreferenced objects) and the largest holders. Rows of a result, never a thing this class took or spared.
+ * @see ../../🗄️cas/🧹️collector/🟦️.ts `CasCensusV1` */
+export function cacheImageStoreRowsV1(census:CasCensusV1|undefined,nowMs:number):readonly FleetCollectItemV1[]{
+ if(census===undefined)return[];
+ const of=census.classes,row=(reason:string,names:readonly(keyof CasCensusV1["classes"])[]):FleetCollectItemV1=>({path:`content store: ${names.reduce((sum,name)=>sum+of[name].objects,0)} objects`,bytes:names.reduce((sum,name)=>sum+of[name].bytes,0),reason});
+ return[{path:`content store: ${census.objects} objects, counted ${Math.max(0,Math.round((nowMs-census.atMs)/60000))} min ago`,bytes:census.bytes,reason:"content-store-total"},
+  row("content-store-pinned",["pinned"]),row("content-store-held",["held"]),row("content-store-leased",["leased"]),row("content-store-linked",["linked"]),row("content-store-free",["expired","young","unreferenced"]),
+  ...[...census.holders].sort((first,second)=>second.bytes-first.bytes).slice(0,HOLDERS_V1).map(holder=>({path:`${holder.kind} ${holder.label} (${holder.entries} entries)`,bytes:holder.bytes,reason:"content-store-holder"}))];
+}
+
+/** 🖼️ The collector of the class `cache-images`: the one thing the other classes cannot do, giving host blocks of the cache images back. The classes `unit-cache` and `content-store` evict inside an image; a fixed image larger than the limit its platform returns freed blocks from never gives them to the host, so a full disk stays full. While the host volume has at least its reserve this class keeps everything (`host-free-enough`). Below it, a run starts the worker's own `repo cache gc` (whole collection: the retirement of every oversize image with the bounded wait for a quiet moment, the eviction of stale lanes, targets and incremental sessions, the return of freed blocks), bounded and cancelled with the request, and answers what it gave back by its own count (the image files of the retired images and the give-back of the others), never the change of the free space, which other writers move; that change is a figure of its own (`host-free-measured`); a dry run starts nothing and answers the host bytes of the oversize images that a run would give back.
  * @see ../🧪️tests/🖼️cache-images/🟦️.ts */
 export async function collectCacheImagesV1(root:string,ports:CacheImagePortsV1,input:Readonly<{dryRun:boolean;signal:AbortSignal;report(line:string):void;environment:NodeJS.ProcessEnv}>):Promise<FleetCollectClassOutcomeV1>{
- const before=ports.volume();
+ const before=ports.volume(),stored=cacheImageStoreRowsV1(await ports.store?.().catch(()=>undefined),Date.now());
  if(before===null)throw Error("the host volume cannot be read / das Hostvolume ist nicht lesbar");
  const missing=cacheImageMissingBytesV1(before),reserve=cacheImageReserveBytesV1(before.totalBytes);
- if(missing===0)return{bytes:0,kept:[{reason:"host-free-enough",count:1,bytes:0}]};
+ if(missing===0)return{bytes:0,kept:[{reason:"host-free-enough",count:1,bytes:0}],...stored.length===0?{}:{keptItems:stored}};
  input.report(fleetCollectBothV1("item.cache-images-pressure",{free:formatDiskBytesV1(before.freeBytes),missing:formatDiskBytesV1(missing),reserve:formatDiskBytesV1(reserve)}));
  const oversize=ports.oversize(),items:FleetCollectItemV1[]=oversize.map(row=>({path:row.partition,bytes:row.bytes,reason:"oversize-image"})).sort((first,second)=>second.bytes-first.bytes||(first.path<second.path?-1:1));
  if(input.dryRun)return{bytes:oversize.reduce((sum,row)=>sum+row.bytes,0),items};
@@ -71,16 +98,20 @@ export async function collectCacheImagesV1(root:string,ports:CacheImagePortsV1,i
  input.report(done.tail);
  if(done.code!==0)throw Error(`cache collection ended with ${done.code}: ${cacheImageFailureV1(done.tail)}`);
  const after=ports.volume(),gained=after===null?0:Math.max(0,after.freeBytes-before.freeBytes);
- input.report(fleetCollectBothV1("item.cache-images-done",{bytes:formatDiskBytesV1(gained)}));
+ const account=cacheImageAccountV1(done.tail);
  const holders=oversize.length>0?ports.holders?.(oversize.map(row=>row.partition))??[]:[];
  const remaining=new Map(ports.oversize().map(row=>[row.partition,row.bytes] as const)),retired=oversize.filter(row=>(remaining.get(row.partition)??0)<row.bytes);
+ const givenBack=account.given.filter(row=>!retired.some(image=>image.partition===row.partition)),own=retired.reduce((sum,row)=>sum+row.bytes-(remaining.get(row.partition)??0),0)+givenBack.reduce((sum,row)=>sum+row.bytes,0);
+ input.report(fleetCollectBothV1("item.cache-images-done",{own:formatDiskBytesV1(own),bytes:formatDiskBytesV1(gained)}));
  input.report(fleetCollectBothV1("item.cache-images-evidence",{before:formatDiskBytesV1(before.freeBytes),after:after===null?"?":formatDiskBytesV1(after.freeBytes),retired:retired.map(row=>`${row.partition} ${formatDiskBytesV1(row.bytes)}`).join(", ")||"-",held:String(holders.length)}));
  const heldItems:FleetCollectItemV1[]=holders.filter(row=>row.kind!=="attached"||ports.exists===undefined||!ports.exists(row.detail.split(" (")[0]!)).map(row=>({path:`${row.partition}: ${row.detail}`,bytes:oversize.find(item=>item.partition===row.partition)?.bytes??0,reason:row.kind==="attached"?"retired-image-attached":"retired-image-held"}));
  const stillItems:FleetCollectItemV1[]=oversize.filter(row=>(remaining.get(row.partition)??0)>=row.bytes).map(row=>({path:row.partition,bytes:remaining.get(row.partition)??row.bytes,reason:"oversize-image-remains"}));
  const factItem:FleetCollectItemV1={path:`host free ${before.freeBytes} -> ${after===null?"unreadable":after.freeBytes} bytes; retired ${retired.map(row=>row.partition).join(",")||"-"}; collection exit ${done.code}, ${Date.now()-startedAt} ms, ${done.tail.length} output characters`,bytes:gained,reason:"host-free-measured"};
+ const passedItems:FleetCollectItemV1[]=account.passed.slice(0,8).map(row=>({path:row.line,bytes:0,reason:"image-passed-over"}));
  const whys:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>/^(Oversize image \S+ kept|Image \S+ not refreshed)/.test(line)).slice(0,8).map(line=>({path:line,bytes:0,reason:"retirement-deferred"}));
  const orphans:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>/^(Detached the orphan image|Orphan image \S+ .*kept|Removed the orphan state root|Orphan state root \S+ kept)/.test(line)).slice(0,24).map(line=>({path:line,bytes:0,reason:line.startsWith("Detached")?"orphan-image-detached":line.startsWith("Removed")?"orphan-state-root-removed":line.startsWith("Orphan state")?"orphan-state-root-kept":"orphan-image-kept"}));
- const spoken:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>line!==""&&!whys.some(row=>row.path===line)&&!orphans.some(row=>row.path===line)).slice(-6).map(line=>({path:line,bytes:0,reason:"retirement-deferred"}));
- const keptItems=[factItem,...stillItems,...orphans,...whys,...spoken,...heldItems],kept:FleetCollectKeptV1[]=[...new Set(keptItems.map(row=>row.reason))].filter(reason=>reason!=="host-free-measured"&&reason!=="retirement-deferred").map(reason=>({reason,count:keptItems.filter(row=>row.reason===reason).length,bytes:keptItems.filter(row=>row.reason===reason).reduce((sum,row)=>sum+row.bytes,0)}));
- return{bytes:gained,kept,keptItems,items:retired.map(row=>({path:row.partition,bytes:row.bytes,reason:"oversize-image"}))};
+ const spoken:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>line!==""&&!whys.some(row=>row.path===line)&&!orphans.some(row=>row.path===line)&&!passedItems.some(row=>row.path===line)).slice(-6).map(line=>({path:line,bytes:0,reason:"retirement-deferred"}));
+ const nothing:FleetCollectItemV1[]=own===0&&stillItems.length+passedItems.length+whys.length+heldItems.length+orphans.length===0?[{path:"cache-images",bytes:0,reason:"nothing-due"}]:[];
+ const keptItems=[factItem,...stored,...stillItems,...orphans,...passedItems,...nothing,...whys,...spoken,...heldItems],kept:FleetCollectKeptV1[]=[...new Set(keptItems.map(row=>row.reason))].filter(reason=>reason!=="host-free-measured"&&reason!=="retirement-deferred"&&!reason.startsWith("content-store-")).map(reason=>({reason,count:keptItems.filter(row=>row.reason===reason).length,bytes:keptItems.filter(row=>row.reason===reason).reduce((sum,row)=>sum+row.bytes,0)}));
+ return{bytes:own,kept,keptItems,items:[...retired.map(row=>({path:row.partition,bytes:row.bytes-(remaining.get(row.partition)??0),reason:"oversize-image"})),...givenBack.map(row=>({path:row.partition,bytes:row.bytes,reason:"image-given-back"}))]};
 }

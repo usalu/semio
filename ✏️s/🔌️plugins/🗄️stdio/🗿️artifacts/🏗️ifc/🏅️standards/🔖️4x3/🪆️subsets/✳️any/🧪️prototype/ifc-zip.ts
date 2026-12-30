@@ -78,6 +78,11 @@ function validMemberName(name: string): boolean {
   return !name.startsWith("\uFEFF") && name.length <= 255 && /\.ifc$/i.test(name) && !/[\\/<>:"|?*\u0000-\u001f]/u.test(name);
 }
 
+/** 📦 Preserve a valid source member name and use the sanitized download name otherwise. */
+export function ifcZipMemberName(source: string, fallback: string): string {
+  return validMemberName(source) ? source : fallback;
+}
+
 async function view(source: Blob, start: number, size: number, control: IfcIoControl): Promise<DataView> {
   if (start < 0 || size < 0 || start + size > source.size) reject("record_boundary");
   control.signal?.throwIfAborted();

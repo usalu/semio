@@ -1,0 +1,15 @@
+[
+  {"input":"back","command":"back"},
+  {"input":" ZURÜCK ","command":"back"},
+  {"input":"forward","command":"forward"},
+  {"input":"vorwärts","command":"forward"},
+  {"input":"all","command":"all"},
+  {"input":"alle","command":"all"},
+  {"input":"cut","command":"cut"},
+  {"input":"schnitt","command":"cut"},
+  {"input":"bohrung","command":"drill"},
+  {"input":"anbau","command":"attach"},
+  {"input":"unknown","command":""},
+  {"input":"","command":""},
+  {"input":"forward extra","command":"forward"}
+]

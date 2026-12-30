@@ -1,0 +1,50 @@
+[
+  {
+    "name": "active supersession",
+    "expected": [
+      "reload:3"
+    ]
+  },
+  {
+    "name": "dependent release",
+    "expected": [
+      "remove"
+    ]
+  },
+  {
+    "name": "invocation idle",
+    "expected": [
+      "reload:2"
+    ]
+  },
+  {
+    "name": "spawned owner release",
+    "expected": [
+      "reload:2"
+    ]
+  },
+  {
+    "name": "late owner arrival",
+    "expected": [
+      "prepare:2",
+      "prepare:2",
+      "commit:2"
+    ]
+  },
+  {
+    "name": "transient reload activity",
+    "expected": [
+      "attempt:2",
+      "attempt:2",
+      "commit:2"
+    ]
+  },
+  {
+    "name": "transient uninstall activity",
+    "expected": [
+      "attempt",
+      "attempt",
+      "remove"
+    ]
+  }
+]

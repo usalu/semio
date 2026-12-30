@@ -1,0 +1,131 @@
+# l2n merge, ae26c5eb8112e9deb: renderer, shell, ui TypeScript
+# conflict 37, two-way 12, obsolete 0, clean 76, equivalent 3
+# class<TAB>path<TAB>note; base/result/merged/conflicts copies under ~/.l/l2n/<kind>/<path>
+conflict	🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🟦️.ts	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: import-after-cancel-on-l2n, import-busy-notice-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🧪️tests/🟦️.test.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: import-after-cancel-on-l2n, import-busy-notice-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	1 overlapping hunk(s); base: reversed 1 named patch(es); patches: import-busy-notice-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts	1 overlapping hunk(s); base: reversed 1 named patch(es), equals e44eaeaa8e4; patches: import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx	1 overlapping hunk(s); base: reversed 1 named patch(es), equals e44eaeaa8e4; patches: transient-notice-withdraws-unavailable
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx	1 overlapping hunk(s); base: reversed 1 named patch(es); patches: import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: queued-input-waits-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🔣️.json	added by the candidate and, differently, by someone else; patches: queued-input-waits-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts	added by the candidate and, differently, by someone else; patches: queued-input-waits-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🔣️.json	added by the candidate and, differently, by someone else; patches: import-progress-band-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🟦️.ts	added by the candidate and, differently, by someone else; patches: import-progress-band-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: website-starts-empty-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx	5 overlapping hunk(s); base: reversed 1 named patch(es), equals e44eaeaa8e4; patches: input-order-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx	2 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: input-order-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx	7 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: static-site-ask-before-supersede-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx	2 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: tool-keys-everywhere-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟠️open-entries/🟦️.ts	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: static-site-ask-before-supersede-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: undo-follows-person-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🪪️identity-and-directory-state/🟦️.ts	5 overlapping hunk(s); base: reversed 2 named patch(es), equals bcf017ebf0b; patches: undo-follows-person-on-l2n, import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: static-site-ask-before-supersede-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts	2 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: queued-input-waits-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts	6 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: folder-never-overwritten-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx	3 overlapping hunk(s); base: reversed 4 named patch(es), equals bcf017ebf0b; patches: static-site-ask-before-supersede-on-l2n, undo-follows-person-on-l2n, import-progress-band-on-l2n, import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts	3 overlapping hunk(s); base: reversed 2 named patch(es), equals bcf017ebf0b; patches: document-recovery-page-on-l2n, document-recovery-cancelled-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/actor-trap.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🧪️tests/actor-trap.test.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🔄️transform/🟦️.tsx	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🟦️.ts	added by the candidate and, differently, by someone else; patches: import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🔣️.json	added by the candidate and, differently, by someone else; patches: import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts	added by the candidate and, differently, by someone else; patches: import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: input-order-on-l2n, import-visibility-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx	2 overlapping hunk(s); base: reversed 3 named patch(es), equals bcf017ebf0b; patches: static-site-shell-on-l2, site/release/patches/source-offer, source-offer-import-order-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🔣️.json	added by the candidate and, differently, by someone else; patches: site/release/patches/source-offer
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts	2 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: import-busy-notice-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪢️ElementHosts/🟦️.ts	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+two-way	🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts	from l1 or merged by hand
+two-way	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts	from l1 or merged by hand
+two-way	🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🔸️canvas/🟦️.tsx	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🧱️lifecycle-state-and-install/🟦️.ts	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🟦️.tsx	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	changed around the fork and the named patches do not reverse
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️navigation/🟦️.ts	changed around the fork and the named patches do not reverse
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts	from l1 or merged by hand; patches: memory-follows-device-on-l2n-0507
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx	from l1 or merged by hand; patches: keyboard-lines, l2n-stroke-argument-press, no-pixel-layer-notice-on-l2n, dropped-stroke-notices-on-l2n, input-order-on-l2n, paint-only-fallback-on-l2n, tool-key-same-instant-on-l2n, import-visibility-on-l2n
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx	from l1 or merged by hand
+clean	🧰️framework/🔨️modules/🖱️ui/package.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/📦️packages/🦀️rust/📋️project.json	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧊️canvas-content/📦️packages/🦀️rust/📋️project.json	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📚️component-exports/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🔣️.json	new file
+clean	🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🟦️.ts	new file
+clean	🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🟦️.ts	new file
+clean	🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧪️tests/🧫️fixtures/🔣️.json	new file
+clean	🧰️framework/🔨️modules/🖱️ui/🔨️modules/⌨️keyboard-areas/🧬️schema/🔣️.json	new file
+clean	🧰️framework/🔨️modules/🖱️ui/🔨️modules/🕹️control-keybinding-context/🟦️.tsx	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🔨️modules/🖱️ui/🧱️elements/✏️Input/🟦️.tsx	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/package.json	new file
+clean	🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/📋️project.json	new file
+clean	🧰️framework/🛍️products/💻️os/📦️packages/🟦️typescript/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: shell-person-facade-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🗣️interpreter-and-shell/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts	merged with live's later edits; base: reversed 3 named patch(es); patches: keyboard-react-selection, keyboard-lines, static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🏗️compiler/🌐️wasm/🧪️tests/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⌨️raster-keyboard-journey/🟦️.tsx	new file; patches: keyboard-react-selection
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛠️tool-shortcuts/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: tool-keys-everywhere-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛣️workflow-flow-routing/🧭️shell-routes-and-identity/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/⌨️raster-keyboard-journey/🔣️.json	new file; patches: keyboard-react-selection
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🟦️.ts	new file; patches: document-recovery-page-on-l2n, document-recovery-cancelled-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🧪️tests/🔣️.json	new file; patches: document-recovery-page-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🛟️document-recovery/🧪️tests/🟦️.ts	new file; patches: document-recovery-page-on-l2n, document-recovery-cancelled-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx	merged with live's later edits; base: reversed 1 named patch(es), equals bcf017ebf0b; patches: static-site-shell-on-l2
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📥️handoff/🟦️.tsx	merged with live's later edits; base: reversed 1 named patch(es), equals bcf017ebf0b; patches: import-progress-band-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️chosen-tool/🟦️.ts	new file; patches: input-order-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️chosen-tool/🧪️tests/🟦️.ts	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🔸️open-artifact-app/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📬️artifact-opening/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟢️spawn-program/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/♻️restart-resume/🟦️.ts	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/♻️restart-resume/🧪️tests/🟦️.test.ts	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔸️retire-authenticated-inference/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🛠️tool-shortcuts/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: tool-keys-everywhere-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪞️agent-shell-state/🪝️port/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️panel-exclusivity/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: website-starts-empty-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🧪️tests/🫙️empty-start/🔣️.json	new file; patches: website-starts-empty-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🧪️tests/🫙️empty-start/🟦️.ts	new file; patches: website-starts-empty-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx	merged with live's later edits; base: reversed 1 named patch(es), equals bcf017ebf0b; patches: keyboard-lines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📍️PointPlotHost/🟦️.tsx	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/⌨️keyboard/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: held-strokes-react-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📌️pending-layers/🧪️tests/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: held-strokes-react-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines, preview-transform-css-on-l2n, dropped-stroke-notices-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: preview-transform-css-on-l2n, dropped-stroke-notices-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: preview-transform-css-on-l2n, dropped-stroke-notices-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📌️held-previews/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/📏️keyboard-lines/🟦️.tsx	new file; patches: keyboard-lines, l2n-stroke-argument-press, paint-only-fallback-law-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🪧️no-layer/🟦️.tsx	new file; patches: no-pixel-layer-notice-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🟦️.tsx	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/📏️view-aids/🧪️tests/🟦️.tsx	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🚚️image-content/🟦️.tsx	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press, image-request-retry-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧫️fixtures/🪧️no-layer/🔣️.json	new file; patches: no-pixel-layer-notice-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🪧️no-layer/🟦️.ts	new file; patches: no-pixel-layer-notice-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust/📋️project.json	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: input-order-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🔤️display-views/🟦️.tsx	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/⚛️receive/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: image-request-retry-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🚚️surface-scene-lanes/🗃️images/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: image-request-retry-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx	merged with live's later edits; base: reversed 1 named patch(es), equals bcf017ebf0b; patches: input-order-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧩️host-contract/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🟦️.ts	new file; patches: site/release/patches/source-offer
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🧪️tests/🔣️.json	new file; patches: site/release/patches/source-offer
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📇️source-offer/🧪️tests/🟦️.ts	new file; patches: site/release/patches/source-offer
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts	new file; patches: static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.tsx	new file; patches: static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🟦️.ts	new file; patches: static-site-shell-on-l2
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🧪️tests/🚧️supersede/🟦️.ts	new file; patches: static-site-ask-before-supersede-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: tool-keys-everywhere-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts	every l2n change already in live; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-overlay/🟦️.tsx	l2n never changed it
+equivalent	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx	l2n never changed it

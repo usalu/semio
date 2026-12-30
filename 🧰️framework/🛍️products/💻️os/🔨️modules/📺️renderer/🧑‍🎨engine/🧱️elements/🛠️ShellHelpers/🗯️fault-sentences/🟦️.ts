@@ -1,5 +1,6 @@
 /** 🗯️ What a person reads when a program refuses or fails a step: one sentence per fault code saying what happened and what to
  * do. The code itself goes to the console and the notice's details, never into the sentence. */
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import table from "./🔣️.json" with { type: "json" };
 import { serviceRefusalSentenceV1 } from "../../🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🟦️.ts";
 
@@ -14,7 +15,7 @@ export function faultNamedV1(code: string): boolean {
 /** 📖️ The sentence of `code` in `locale`; a code no table row names reads as a fault inside the program. */
 export function faultSentenceV1(code: string, locale: string): string {
   const key = (Object.hasOwn(table.codes, code) ? table.codes[code as keyof typeof table.codes] : "internal") as SentenceKey;
-  return table.sentences[key][locale.toLowerCase().startsWith("de") ? "de" : "en"];
+  return localizedLabelTextV1(table.sentences[key], locale);
 }
 
 /** 🩺️ A running operation's notice: the sentence of a code the table names, else the program's own words. */

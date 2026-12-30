@@ -1,7 +1,7 @@
 import {homedir,tmpdir} from "node:os";
 import {resolveHostCapacityLanguageV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
 import {volumeMountOfV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
-import {diskCollectingLineV1,refuseLowSpaceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
+import {diskCollectingLineV1,formatDiskBytesV1,refuseLowSpaceV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
 import {casHomeOfV1} from "../../🗄️cas/⌨️command/🟦️.ts";
 import {createCasGuardV1,type CasGuardV1} from "../../🗄️cas/🚦️guard/🟦️.ts";
 import {casPartitionPolicyForV1,decideCasEnforcementV1,measureCasPartitionV1,type CasPartitionV1} from "../../🗄️cas/🌡️partition/🟦️.ts";
@@ -14,6 +14,7 @@ import {hostWardenDirectoryV1} from "../../../../../../../🔨️modules/🏃️
 import {awaitDiskWatermarkV1,diskWatermarkRefusalTextV1,readDiskWatermarkStateV1,resolveDiskWatermarksV1,type DiskWatermarkOverrideV1,type DiskWatermarkStateV1} from "../🧹️disk-watermark/🟦️.ts";
 import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {bookBuildDiskV1,sayUnbookedV1,type DiskBookingV1} from "./🎟️booking/🟦️.ts";
 
 /** 🔌️ What the disk admission touches, replaceable by tests: the guard of the cache store, the workspace whose partition is checked too, the measurement and the mount of a path, and the line writer. */
 export type BuildDiskPortsV1=Readonly<{capacityDirectory?:string;guard?:CasGuardV1;workspace?:string;partition?:(path:string)=>CasPartitionV1|undefined;mount?:(path:string)=>string;write?:(line:string)=>void;signal?:AbortSignal;expectedBytes?:number;expectedFiles?:number;writers?:readonly DiskWriterV1[];heavy?:boolean;watermark?:Readonly<{state?:()=>DiskWatermarkStateV1|null;override?:()=>Readonly<{value?:DiskWatermarkOverrideV1}>;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}>}>;
@@ -27,7 +28,7 @@ export async function admitBuildDiskV1(environment:Readonly<Record<string,string
  const expected=Math.max(0,Math.floor(ports.expectedBytes??0));
  if(ports.heavy===true&&environment[DISK_RECOVERY_POLICY_V1.environmentChild]!=="1")await waitForDiskReclaimV1({environment,root,workspace:ports.workspace??process.cwd(),need:expected,...ports.expectedFiles===undefined?{}:{needFiles:ports.expectedFiles},measure,mount,language,write,signal:ports.signal,...ports.watermark===undefined?{}:{watermark:ports.watermark}});
  const relief=environment[DISK_RECOVERY_POLICY_V1.environmentChild]!=="1"?await recoverBuildDiskV1({environment,root,home:home??homedir(),workspace:ports.workspace??process.cwd(),need:expected,measure,language,write,signal:ports.signal,writers:ports.writers,capacityDirectory:ports.capacityDirectory}):noRelief;
- await guard.admit(expected,ports.signal);
+ await guard.admit(0,ports.signal,false,expected);
  const workspace=ports.workspace??process.cwd();
  if(mount(workspace)===mount(root))return relief;
  const partition=measure(workspace);
@@ -64,6 +65,29 @@ export async function waitForSnapshotLaneInodesV1(environment:Readonly<Record<st
  if(state()===null)return;
  const root=casRootV1(environment,process.platform,home??homedir()),write=ports.write??(line=>process.stderr.write(line+"\n"));
  await waitForDiskReclaimV1({environment,root,workspace:ports.workspace??process.cwd(),need:0,needFiles:Math.max(0,Math.floor(files)),measure:ports.partition??measureCasPartitionV1,mount:ports.mount??volumeMountOfV1,language:resolveHostCapacityLanguageV1(environment),write,signal:ports.signal,watermark:{...ports.watermark,state}});
+}
+
+/** 🎟️ Books the disk need of a heavy build on the volume of its workspace beside the builds that already run or queue there; an environment that is no real user session books nothing. */
+async function openSessionBookingV1(environment:Readonly<Record<string,string|undefined>>,input:BuildDiskPortsV1&Readonly<{operation:string;args:readonly string[];targets:readonly string[]}>):Promise<DiskBookingV1|undefined>{
+ if(casHomeOfV1(environment)===undefined&&!environment.SEMIO_CAS_ROOT)return undefined;
+ const{createDiskWatermarkOverrideReaderV1}=await import("../🧹️disk-watermark/🔌️real/🟦️.ts"),workspace=input.workspace??process.cwd(),measure=input.partition??measureCasPartitionV1,override=input.watermark?.override??createDiskWatermarkOverrideReaderV1({workspace});
+ const hardBytes=(partition:CasPartitionV1):number=>{const value=override().value,volume={platform:process.platform,totalBytes:partition.totalBytes};try{return resolveDiskWatermarksV1({...volume,...value===undefined?{}:{override:value}}).hardBytes;}catch{return resolveDiskWatermarksV1(volume).hardBytes;}};
+ const configuration=await import("../../🧭️invocation/🟦️.ts").then(({resolveBuildModeV1})=>resolveBuildModeV1({args:[...input.args],env:{}} as Parameters<typeof resolveBuildModeV1>[0],{...environment}).env.SEMIO_BUILD_MODE).catch(()=>undefined)??environment.SEMIO_BUILD_MODE??"prototype";
+ const consumers=async(signal:AbortSignal):Promise<string>=>{
+  const{consumersOfV1}=await import("../🧹️disk-recovery/🟦️.ts"),writers=input.writers??realDiskWritersV1({workspace,home:casHomeOfV1(environment)??homedir(),tmp:environment.TMPDIR??tmpdir(),uid:process.getuid?.()??0,environment,background:true});
+  return(await consumersOfV1(writers.filter(writer=>writer.row.relief==="host"&&writer.row.collector!=="manual"),input.signal,undefined,{deadline:signal})).map(row=>`${row.root} (${formatDiskBytesV1(row.bytes)}): \`${row.command}\``).join("; ");
+ };
+ return bookBuildDiskV1({environment,capacityDirectory:input.capacityDirectory??hostCapacityDirectoryV1(environment),workspace,operation:input.operation,configuration,args:input.args,targets:input.targets,expectedBytes:Math.max(0,Math.floor(input.expectedBytes??0)),measure:()=>measure(workspace),hardBytes,consumers,sleep:input.watermark?.sleep??(async(milliseconds,signal)=>{await sleepUnlessAborted(milliseconds,signal);}),now:input.watermark?.now??Date.now,write:input.write??(line=>process.stderr.write(line+"\n")),language:resolveHostCapacityLanguageV1(environment),...input.signal===undefined?{}:{signal:input.signal}});
+}
+
+/** 🛟️ Opens the disk booking of a heavy build; whatever goes wrong on the way to it books nothing, is said in one line and never reaches the build, only a cancelled build ends here. @see ./🎟️booking/🟦️.ts */
+export async function openBuildDiskBookingV1(...[environment,input]:Parameters<typeof openSessionBookingV1>):Promise<DiskBookingV1|undefined>{
+ try{return await openSessionBookingV1(environment,input);}
+ catch(error){
+  if(input.signal?.aborted===true)throw error;
+  sayUnbookedV1({write:input.write??(line=>process.stderr.write(line+"\n")),language:resolveHostCapacityLanguageV1(environment)},error);
+  return undefined;
+ }
 }
 
 /** ⏭️ Reserve maintenance offered after admitted work. An effect-free read can finish after returning its leases, leaving optional collection to the warden and future writers. */

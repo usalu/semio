@@ -59,6 +59,78 @@
           "lanes": [
             "host-only"
           ]
+        },
+        {
+          "id": "exportSnapshot",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "openImportSnapshot",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "importSnapshot",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "patchHandle",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "patchHandleKind",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "patchAttribute",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "patchAuthor",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "translateSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "rotateSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "deleteSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "duplicateSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "setCamera",
+          "lanes": [
+            "window-config"
+          ]
         }
       ],
       "laws": {
@@ -116,7 +188,8 @@
         {
           "id": "addVortex",
           "lanes": [
-            "artifact"
+            "artifact",
+            "interaction"
           ]
         },
         {
@@ -215,6 +288,109 @@
           "lanes": [
             "artifact"
           ]
+        },
+        {
+          "id": "exportSnapshot",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "exportBrepSource",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "exportPuzzleCatalog",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "openImportSnapshot",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "importSnapshot",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "deleteSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "duplicateSelection",
+          "lanes": [
+            "artifact",
+            "interaction"
+          ]
+        },
+        {
+          "id": "translateSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "patchVortex",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "rotateSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "dropVortex",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "focusSelection",
+          "lanes": [
+            "config"
+          ]
+        },
+        {
+          "id": "standardView",
+          "lanes": [
+            "config"
+          ]
+        },
+        {
+          "id": "patchMetadata",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "openImportMesh",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "importMesh",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "openImportBrep",
+          "lanes": [
+            "host-only"
+          ]
         }
       ],
       "laws": {
@@ -248,7 +424,8 @@
         {
           "id": "addGripKind",
           "lanes": [
-            "artifact"
+            "artifact",
+            "interaction"
           ]
         },
         {
@@ -260,7 +437,8 @@
         {
           "id": "addGrip",
           "lanes": [
-            "artifact"
+            "artifact",
+            "interaction"
           ]
         },
         {
@@ -279,6 +457,116 @@
           "id": "edit",
           "lanes": [
             "host-only"
+          ]
+        },
+        {
+          "id": "exportSnapshot",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "openImportSnapshot",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "importSnapshot",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "exportPuzzleCatalog",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "patchEntity",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "removeEntity",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "deleteSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "duplicateSelection",
+          "lanes": [
+            "artifact",
+            "interaction"
+          ]
+        },
+        {
+          "id": "addRepresentation",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "addCompatibilityRule",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "addAttribute",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "addAuthor",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "setCamera",
+          "lanes": [
+            "config",
+            "window-config"
+          ]
+        },
+        {
+          "id": "translateSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "rotateSelection",
+          "lanes": [
+            "artifact"
+          ]
+        },
+        {
+          "id": "focusSelection",
+          "lanes": [
+            "config"
+          ]
+        },
+        {
+          "id": "openImportMesh",
+          "lanes": [
+            "host-only"
+          ]
+        },
+        {
+          "id": "importMesh",
+          "lanes": [
+            "artifact"
           ]
         }
       ],

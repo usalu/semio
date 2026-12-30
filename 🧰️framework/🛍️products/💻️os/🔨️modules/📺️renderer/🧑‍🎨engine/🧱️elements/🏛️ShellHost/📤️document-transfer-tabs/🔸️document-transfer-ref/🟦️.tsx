@@ -1,4 +1,6 @@
 /** 🔸️ The document transfer ref phase of useDocumentTransferAndTabs. */
+import { onByteFilesUnlistedV1 } from "../📦️archive-byte-references/🟦️.ts";
+import { documentLibraryModeV1, documentViewRoutesV1 } from "../../🗂️local-documents/🚧️library-mode/🟦️.ts";
 import { lostGesturesV1 } from "../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts";
 import { noteAuthorUtilityIntentV1, UTILITY_CHOICE_MARK_V1 } from "../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
 import { editorTargetWindowId } from "../../../⌨️editor-input/🟦️.ts";
@@ -15,7 +17,7 @@ import { canvasKeepsEscapeV1, escapeLeavesUtilityV1, createEntryStepsV1, createG
 import { handleGripFocusKeyV1 } from "../../🎯️grip-focus/🟦️.ts";
 import { KEYBINDING_UNOWNED_CODE, effectiveChordsV1, resolveUtilityChordV1, historyVerbForChordV1, keybindingUnownedTextV1, modeLayoutStacksV1, reservedShellChordsV1, toolRunStartArgsV1, routeAppKeybindingV1, type WindowScopeInstanceV1, type WindowScopeKindV1 } from "../../⌨️window-scope/🟦️.ts";
 import { appFindV1, declaredAppFindV1, keybindingControlIdV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
-import { documentSwitchTextV1 } from "../../🔀️document-switch/🟦️.ts";
+import { DOCUMENT_SWITCH_CONTRACT_V1, documentSwitchTextV1, heldForOpeningV1 } from "../../🔀️document-switch/🟦️.ts";
 import { claimKeyboardEvent, SEARCH_LINE_RELEASE_EVENT_V1, SHELL_KEYBINDINGS, formatKeybindingShortcut, registerEscapeKeeperV1, shellOwnsInputV1, useShellKeydown } from "@semio-tech/ui-react";
 import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
@@ -57,12 +59,24 @@ const DROPPED_FILES_CHOICE_V1 = "openDroppedFiles";
 
 /** 🔹 Builds documentTransferRef, revealAgentApproval, revealedApprovalIdsRef, handleAppKeydown of useDocumentTransferAndTabs. */
 export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, renameDocument, trackDocumentTransfer, notifyDocumentTransfer, core, dispatch, agentBridge, session, focusedApp, focusedWindowInstancesRef, activeWindowIdRef, focusedSpawnedId, effectiveModeLayoutRef, uiKeybindingOverrides, activeUtilityByWindowIdRef, onAction, utilityGenerationFor, activeToolIdRef, toolGeneration, appLabelsOverlay, uiTerminology, uiLocale, showTransientNotice, clipboardFragmentRef, clipboardQueue, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, scope, openDocumentSessionsRef, localDocumentOwnerRegistry, panel, foldSpaceDirectoryRef, browserActorUiByRuntimeKeyRef, browserActorUiVersion, onBrowserActorIntent, onActionStable }: Pick<ReturnType<typeof buildScopeState>, "openKeptFile" | "returnToProgram" | "exportDocumentArchive" | "importDocumentArchive" | "exportMediaFile" | "saveNaturalFile" | "openNaturalFile" | "newDocument" | "saveDocument" | "renameDocument" | "trackDocumentTransfer" | "notifyDocumentTransfer" | "dispatch" | "agentBridge" | "session" | "focusedApp" | "focusedWindowInstancesRef" | "activeWindowIdRef" | "focusedSpawnedId" | "effectiveModeLayoutRef" | "uiKeybindingOverrides" | "activeUtilityByWindowIdRef" | "onAction" | "utilityGenerationFor" | "activeToolIdRef" | "toolGeneration" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "showTransientNotice" | "clipboardFragmentRef" | "clipboardQueue" | "actionPaneExpandedByWindowIdRef" | "actionPaneStagedArgsByKeyRef" | "scope" | "openDocumentSessionsRef" | "localDocumentOwnerRegistry" | "panel" | "foldSpaceDirectoryRef" | "browserActorUiByRuntimeKeyRef" | "browserActorUiVersion" | "onBrowserActorIntent" | "onActionStable"> & { readonly core: ShellCoreAfterThemeDriverSettings }) {
+  useEffect(() => onByteFilesUnlistedV1((sentence) => core.showTransientNoticeRef.current(localizedLabelTextV1(sentence, core.uiLocaleRef.current), "warning", "shell.files-unlisted")), [core]);
   const [documentsView, setDocumentsView] = useState<Readonly<{ renaming: string | null }> | null>(null);
-  const showDocuments = (): void => setDocumentsView({ renaming: null });
-  const renameCurrentDocument = async (): Promise<void> => {
-    const documentId = await saveDocument();
-    if (documentId !== null) setDocumentsView({ renaming: documentId });
-  };
+  const documentViews = documentViewRoutesV1({
+    library: documentLibraryModeV1(core.localDataDir),
+    folderList: () => setDocumentsView({ renaming: null }),
+    folderRename: async () => {
+      const documentId = await saveDocument();
+      if (documentId !== null) setDocumentsView({ renaming: documentId });
+    },
+    libraryList: () => core.documents.documentLibraryViewV1.show(),
+    libraryRename: () => {
+      const shown = core.documents.documentLibraryViewV1.snapshot().activeId;
+      if (shown === null) core.documents.documentLibraryViewV1.show();
+      else core.documents.documentLibraryViewV1.rename(shown);
+    },
+  });
+  const showDocuments = (): void => documentViews.show();
+  const renameCurrentDocument = async (): Promise<void> => documentViews.rename();
   const whenTransfersEnd = (ended: () => void) => whenTransfersEndV1(core.documentTransfersRef, core.taskManagerListenersRef, ended);
   const transfer = { openKeptFile, returnToProgram, exportDocumentArchive, importDocumentArchive, exportMediaFile, saveNaturalFile, openNaturalFile, newDocument, saveDocument, showDocuments, renameCurrentDocument, trackDocumentTransfer, notifyDocumentTransfer, whenTransfersEnd };
   const documentTransferRef = useRef(transfer);
@@ -440,10 +454,11 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     const activeModeId = focusedModeId || (!focusedApp && session.viewState.activeModeId) || keyApp.defaultModeId;
     return core.documents.openingStateV1.answers({
       claim: (event) => {
+        if (DOCUMENT_SWITCH_CONTRACT_V1.chromeShortcuts.some((id) => effectiveChordsV1(SHELL_KEYBINDINGS[id]!, id, uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)))) return "chrome";
         const focused = entryWindowV1(event.target) ?? drawingSurfaceWindowV1(event.target) ?? editorTargetWindowId(event.target) ?? activeWindowIdRef.current ?? null;
         const shortcut = matchShortcut?.(event, focused).shortcut;
         const tool = resolveToolShortcutIdV1(resolveModeTools(keyApp, activeModeId).map((entry) => ({ ...entry, keys: uiKeybindingOverrides[`${SET_ACTIVE_TOOL_ACTION_ID}:toolId=${entry.id}`] ?? entry.keys })), event, toolShortcutBlockedByFocus(event));
-        if (shortcut?.utilityId || tool !== null) return "choice";
+        if (shortcut?.utilityId || tool !== null || (shortcut && heldForOpeningV1(keyApp, shortcut.binding.action.action))) return "choice";
         return shortcut || historyVerbForChordV1(event, uiKeybindingOverrides, keyboardEventMatchesChord) !== null ? "command" : null;
       },
       tell: () => showTransientNotice(documentSwitchTextV1(uiLocale, "stillOpening"), "info", "document.still-opening"),

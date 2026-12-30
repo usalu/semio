@@ -1,4 +1,4 @@
-import {existsSync,mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,renameSync,writeFileSync} from "node:fs";
 import {dirname,join,posix} from "node:path";
 import {stageLockWorkspacesV1} from "./🫧️owners/🟦️.ts";
 import limitsPolicy from "../../../🚧️limits/🔣️.json" with {type:"json"};
@@ -90,7 +90,7 @@ export async function stageLockV1(request:StageLockRequestV1,ports:StageLockPort
   }
   const directory=request.directory,staged=new Set(readLandStageV1(directory).deletes);
   for(const workspace of locked){
-   const path=posix.join(workspace,rule.lock),bytes=readFileSync(join(overlay,path)),held=existsSync(join(request.root,path))?landLiveBytesV1(join(request.root,path)):undefined;
+   const path=posix.join(workspace,rule.lock),bytes=landLiveBytesV1(join(overlay,path)),held=existsSync(join(request.root,path))?landLiveBytesV1(join(request.root,path)):undefined;
    if(held!==undefined&&landHashV1(held)===landHashV1(bytes)&&!existsSync(join(directory,"tree",path))){lines.push(text("lock.current",{path}));continue;}
    landCheckoutV1(request.root,directory,[path],{lane:"",title:""},request.root);atomic(join(directory,"tree",path),bytes);lines.push(text("lock.staged",{path}));
   }

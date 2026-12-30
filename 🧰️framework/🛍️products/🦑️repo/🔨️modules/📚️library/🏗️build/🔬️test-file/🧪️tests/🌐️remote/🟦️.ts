@@ -37,6 +37,17 @@ test("a file leaves only when the host verdict is wait and a machine is idle; a 
  expect(calls).toEqual([]);
 });
 
+test("a file the ban list keeps from workers is never offered, not even when offering is forced or its run is supervised; a file beside it is",async()=>{
+ const kept="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🔒️lock/🧪️tests/🔐️custody/🟦️.test.ts",offered:string[]=[];
+ const offload=(async(request:{file:string})=>{offered.push(request.file);return{kind:"local",reason:"no-idle-machine",detail:""};}) as unknown as Offload;
+ for(const extra of [{},{SEMIO_TEST_FILE_SUPERVISED:kept+": watched"}]){
+  const remote=(await createTestFileRemoteV1(root,{SEMIO_TEST_FILE_OFFLOAD:"always",...extra},{memoRoot:freshMemo(),host:async()=>"wait",idle:async()=>5,offload}))!;
+  expect(await remote(kept,1000,input())).toEqual({kind:"local",reason:"banned-on-workers",detail:"",attempted:false});
+  expect(await remote("a.ts",1000,input())).toMatchObject({kind:"local",reason:"no-idle-machine",attempted:true});
+ }
+ expect(offered.filter(file=>file===kept)).toEqual([]);expect(offered.length).toBeGreaterThanOrEqual(2);
+});
+
 test("the host is asked once for a run of files, not once per file",async()=>{
  let asked=0;
  const remote=(await createTestFileRemoteV1(root,{},{memoRoot:freshMemo(),host:async()=>{asked++;return "admit";},idle:async()=>3}))!;

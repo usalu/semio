@@ -4,6 +4,7 @@ import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Window, WindowToolBand } from "../../🟦️.tsx";
 import { uiDataLabel } from "../../../🎗️UiLabel/🟦️.tsx";
+import errorCases from "../🧫️fixtures/error-layout.json";
 import chromeStacking from "../🧫️fixtures/🪜️chrome-stacking.json";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +20,9 @@ import { UiMobileProvider } from "../../../../🔨️modules/📱️ui-mobile-co
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
 import { ShellScopeProvider, createShellScope, useShellKeydown } from "../../../🐚️ShellScope/🟦️.tsx";
 import paneGeometry from "../🧫️fixtures/🪟️pane-geometry.json";
+import mobileSearchClearance from "../🧫️fixtures/mobile-search-clearance.json";
 import paneEdges from "../🧫️fixtures/pane-edges.json";
+import ownership from "../../../🔍️WindowSearch/🧪️tests/🧩️component/ownership.json";
 import typedKeys from "../🧫️fixtures/⌨️typed-keys/🔣️.json";
 import { engagementKeySurface, routeEngagementKey } from "../../../🔍️WindowSearch/🟦️.tsx";
 import toolSteps from "../🧫️fixtures/🪜️tool-step/🔣️.json";
@@ -29,6 +32,37 @@ import Decimal from "decimal.js";
 import { WindowChrome } from "../../../🗂️WindowChrome/🟦️.tsx";
 import windowActionsSearchPanes from "../../../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧫️fixtures/🎬️window-actions-search-panes/🔣️.json";
 // #endregion 🔌️Adapters
+
+it("keeps typed-ahead focus with the window that is still active when its line unfolds", () => {
+  const root = document.createElement("div");
+  document.body.append(root);
+  const scope = createShellScope({ shellId: "switch", storage: createMemoryStoragePort(), initialLocale: "en" });
+  scope.rootRef.current = root;
+  const draw = vi.fn(), inspect = vi.fn();
+  const windows = (first: boolean) => <ShellScopeProvider scope={scope}>
+    <Window id="draw" active={first} search={{ input: { id: "draw", onChange: draw } }}><button data-testid="draw" /></Window>
+    <Window id="inspect" active={!first} search={{ input: { id: "inspect", onChange: inspect } }}><button data-testid="inspect" /></Window>
+  </ShellScopeProvider>;
+  const view = render(windows(true), { container: root });
+  vi.useFakeTimers();
+  try {
+    const a = view.getByTestId("draw"), b = view.getByTestId("inspect");
+    a.focus();
+    fireEvent.keyDown(a, { key: ownership.key });
+    expect(draw.mock.calls).toEqual([[ownership.key]]);
+    view.rerender(windows(false));
+    b.focus();
+    act(() => void vi.runAllTimers());
+    expect(document.activeElement).toBe(b);
+    expect(inspect.mock.calls).toEqual([]);
+    view.rerender(windows(true));
+    expect(a.closest('[data-slot="window"]')!.querySelector('[data-slot="search"] input')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+    view.unmount();
+    root.remove();
+  }
+});
 
 it("searches with a typed letter only where no field takes it, and moves the focus there only after the key has landed", () => {
   const markup: Record<string, React.ReactElement> = { button: <button type="button" data-testid="target">Row</button>, panel: <div data-slot="panel"><button type="button" data-testid="target">Row</button></div>, sheet: <div data-slot="mobile-panel-content"><button type="button" data-testid="target">Row</button></div>, text: <input type="text" data-testid="target" />, number: <input type="number" data-testid="target" />, textarea: <textarea data-testid="target" />, editable: <div contentEditable suppressContentEditableWarning tabIndex={0} data-testid="target" ref={(node) => { if (node) Object.defineProperty(node, "isContentEditable", { configurable: true, value: true }); }} /> };
@@ -101,7 +135,7 @@ it("leaves a letter alone that a shortcut takes, although the shortcut subscribe
 
 it("retains the Search draft only for the same engagement input identity", () => {
   for (const entry of windowActionsSearchPanes.draftIdentity) {
-    const window = (id: string | null, sessionActive = false) => <Window id="draft-window" active search={{ sessionActive, input: { id: id ?? undefined, placeholder: uiDataLabel("Search") } }}>Body</Window>;
+    const window = (id: string | null, sessionActive?: boolean) => <Window id="draft-window" active search={{ sessionActive, input: { id: id ?? undefined, placeholder: uiDataLabel("Search") } }}>Body</Window>;
     const view = render(window(entry.before, entry.wasRunning));
     try {
       fireEvent.click(view.container.querySelector('[id="framework.window.draftWindow.search.toggle"]')!);
@@ -400,6 +434,13 @@ describe("Window Actions and Window Options panes", () => {
   };
   const toggle = (app: HTMLElement, id: string) => fireEvent.click(app.querySelector(`[id="framework.window.fitWindow.${id}"]`)!);
 
+  it.each(mobileSearchClearance)("reserves the mobile Search row at $width px", ({ width, mobile, search, reserved }) => {
+    const { app, done } = mounted(width, search, mobile);
+    try {
+      expect(app.querySelector<HTMLElement>('[data-slot="window-mobile-content"]')?.style.marginBlockStart ?? "").toBe(reserved ? "var(--chip-row-height)" : "");
+    } finally { done(); }
+  });
+
   it.each(paneGeometry.layouts.filter(layout => !layout.mobile && layout.width < 480))("measures a hidden $width px window when revealed", ({ width }) => {
     const { app, done } = mounted(width, true, false, true);
     try {
@@ -637,6 +678,7 @@ it("takes catalogue tools from Actions to the viewport and mounts their value fi
     expect(document.activeElement).toBe(view.getByTestId("drawing"));
     const field = view.getByRole("textbox", { name: "Length" });
     expect(field.closest('[data-slot="window-interaction-line"]')).not.toBeNull();
+    expect(document.getElementById(field.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Pick the endpoint");
     fireEvent.change(field, { target: { value: "2.75" } });
     field.focus();
     fireEvent.keyDown(field, { key: "Enter" });
@@ -646,4 +688,21 @@ it("takes catalogue tools from Actions to the viewport and mounts their value fi
     expect(view.container.querySelector('[data-slot="window-search-overlay"]')).not.toBeNull();
     expect(view.container.querySelector('[data-slot="window-interaction-line"]')).toBeNull();
   } finally { view.unmount(); }
+});
+
+it.each(errorCases)("keeps the window failure readable in a $width pixel pane", ({ locale, message }) => {
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale as "en" | "de" });
+  const view = render(<ShellScopeProvider scope={scope}><Window fill id="failed" error={new Error(message)}>Editor</Window></ShellScopeProvider>);
+  try {
+    const alert = view.getByRole("alert");
+    expect(alert.textContent).toContain(message);
+    const group = alert.closest('[role="group"]')!;
+    expect(group.getAttribute("tabindex")).toBe("0");
+    expect(group.classList.contains("overflow-auto")).toBe(true);
+    expect(group.querySelectorAll("[data-shared-border-frame]")).toHaveLength(1);
+    expect(view.queryByText("Editor")).toBeNull();
+  } finally {
+    view.unmount();
+    disposeShellI18nInstance(scope.i18n);
+  }
 });

@@ -111,7 +111,7 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
  const parts=setupKeyPartsV1(spec.task,spec.inputs,spec.kind,spec.roots,klass),staging=machinePathV1(context.root,...policy.stagingDirectory,randomBytes(6).toString("hex")),out=policy.stageRoot;
  const events:FleetInstallEventV1[]=[];
  const request:FleetInstallRequestV1={
-  context,projectionSha256:parts.projectionSha256,runtime:parts.runtime,directory:staging,lockFile:"",lock:{packages:spec.roots.length,sha256:parts.projectionSha256},space:policy.space,keep:policy.keepStates,
+  context,projectionSha256:parts.projectionSha256,runtime:parts.runtime,directory:staging,lockFile:"",lock:{packages:spec.roots.length,sha256:parts.projectionSha256},space:policy.space,
   storeRoot:spec.base,roots:[out],check,scan:()=>shapeOf(staging,out),remove:async path=>{await rm(path,{recursive:true,force:true});},installed:()=>parts.projectionSha256,
   ...(options.owner===undefined?{}:{owner:options.owner}),
   event:event=>{

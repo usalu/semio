@@ -1,0 +1,6 @@
+[
+  {"id":"existing-refresh","listed":"/a.wasm","withdrawn":false,"retained":true},
+  {"id":"source-notification-restarts-refresh","listed":"/a.wasm","withdrawn":false,"retained":true},
+  {"id":"source-url-changed","listed":"/a-other.wasm","withdrawn":false,"retained":false},
+  {"id":"source-withdrawn","listed":"/a.wasm","withdrawn":true,"retained":false}
+]

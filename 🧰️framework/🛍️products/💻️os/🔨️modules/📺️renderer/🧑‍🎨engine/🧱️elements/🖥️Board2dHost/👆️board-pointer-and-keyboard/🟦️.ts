@@ -1,4 +1,5 @@
 /** 👆️ Board2dHost pointer and keyboard: the presence publishing, the canvas pointer effect and the keyboard effects. */
+import { pointerPressButtonV1, selectionToggleModifierV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import { applyBoardKey } from "../⌨️keyboard/🟦️.ts";
 import { useCallback, useEffect, useRef } from "../../⚛️react-port/🟦️.ts";
 import { useLocalPresenceActorIdV1 , usePresenceRuntimeKeyV1} from "../../👕️canvas-presence/🟦️.tsx";
@@ -83,7 +84,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       syncUtility(session);
       if (event.isTrusted) canvas.setPointerCapture?.(event.pointerId);
       beginBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
-      session.pointerDownScreen(point.x, point.y, event.button, event.shiftKey, event.metaKey || event.ctrlKey);
+      session.pointerDownScreen(point.x, point.y, pointerPressButtonV1(event), event.shiftKey, selectionToggleModifierV1(event));
       scheduleRender();
     };
 
@@ -105,7 +106,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
         return;
       }
       if (verdict.kind !== "single") return;
-      session.pointerMoveScreen(point.x, point.y, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey);
+      session.pointerMoveScreen(point.x, point.y, event.shiftKey, selectionToggleModifierV1(event), event.altKey);
       publishBoardPresenceView(point);
       scheduleRender();
       drainAndMaybeFlush();
@@ -119,7 +120,7 @@ export function useBoardPointerAndKeyboard(core: BoardCore3) {
       if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
       if (verdict.kind !== "single") return;
       const point = clientToLocal(event.clientX, event.clientY);
-      session.pointerUpScreen(point.x, point.y, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey);
+      session.pointerUpScreen(point.x, point.y, event.shiftKey, selectionToggleModifierV1(event), event.altKey);
       if (!hoverActiveRef.current) session.pointerLeaveScreen?.(event.altKey);
       endBoardPeerGesture(peerScope, node.controllerId, node.surfaceId, peerRef.current);
       const flushed = settleGestureEnd(session);

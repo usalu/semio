@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const cases=JSON.parse(await readFile(new URL("./ifc-native-beam-scan-batch-cases.json",import.meta.url),"utf8"));
+function reference(rows,id){let found=-1;for(let i=0;i<rows.length;i++)if(rows[i]===id){if(found!==-1)return "duplicate";found=i;}return found<0?"missing":"found";}
+function batch(rows,id,grant=32,cancelAt=Infinity,changeAt=Infinity){let cursor=0,found=-1,turns=0,comparisons=0;while(cursor<rows.length){if(turns===cancelAt)return {result:"cancelled",comparisons,turns};if(turns===changeAt)return {result:"stale",comparisons,turns};const end=Math.min(cursor+grant,rows.length);while(cursor<end){comparisons++;if(rows[cursor]===id){if(found!==-1)return {result:"duplicate",comparisons,turns:turns+1};found=cursor;}cursor++;}turns++;}return {result:found<0?"missing":"found",comparisons,turns};}
+for(const c of cases){const rows=Array.from({length:c.count},(_,i)=>c.matches.includes(i)?42:i+100);const expected=reference(rows,42);assert.equal(expected,c.expected,c.id);for(const n of [1,2,7,32])assert.equal(batch(rows,42,n).result,expected,c.id);}
+const rows=Array.from({length:722},(_,i)=>i),out=batch(rows,721);assert.equal(out.result,"found");assert.equal(out.comparisons,722);assert.equal(out.turns,23);assert.equal(batch(rows,721,32,1).result,"cancelled");assert.equal(batch(rows,721,32,Infinity,1).result,"stale");console.log(JSON.stringify({cases:cases.length,rows:rows.length,batchSize:32,turns:out.turns,comparisons:out.comparisons,cancellation:true,stale:true}));

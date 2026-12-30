@@ -71,6 +71,7 @@ async fn extension_answer_controls_require_a_live_fill_window() {
 
 #[semio_framework_async_macros::async_test]
 async fn long_text_answers_render_native_inputs_with_a_paged_value() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/📝️answer.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let recipe = fixture.get("answer").unwrap();
     let answer = recipe.get("unit").unwrap().as_str().unwrap().repeat(recipe.get("repeat").unwrap().as_u64().unwrap() as usize);

@@ -19,6 +19,7 @@ test("glTF Pages declares its release inputs and bilingual metadata", () => {
   expect(Object.keys(site.title)).toEqual(fixture.languages);
   expect(Object.keys(site.description)).toEqual(fixture.languages);
   expect(site.requiredFiles).toEqual(fixture.required);
+  expect(site.packages).toEqual(fixture.packages);
   expect(site.requiredApps).toEqual([{ descriptor: fixture.descriptor, app: fixture.app }]);
   for (const path of fixture.required.flat()) expect(staticSiteOmits(site.omit ?? [], path)).toBe(false);
 });
@@ -74,6 +75,8 @@ test("the variant selects a valid static local site for the same editor", async 
   const validate = new Ajv({ strict: true }).addKeyword("x-semio-host-limits").compile(siteSchema);
   expect(validate(declaration), JSON.stringify(validate.errors)).toBe(true);
   expect(declaration.staticLocalStorage).toBe(true);
+  const build = await readFile(contribution.viteConfig, "utf8");
+  for (const option of fixture.buildOptions) expect(build).toContain(option);
   expect(declaration.engines).toEqual(["editor"]);
   expect(declaration.editors.map((editor: { variant: string }) => editor.variant)).toEqual(fixture.panes);
   expect(contribution.components.variants).toEqual(fixture.panes);
@@ -98,12 +101,17 @@ test("glTF build packs and publishes its required components as a versioned rele
     await put(target, ".git/HEAD", "ref: refs/heads/main\n");
     await put(target, "CNAME", site.host + "\n");
     await verifyStaticSiteInputs(source, site.requiredFiles, undefined, site.requiredApps);
-    const manifest = await packStaticSite({ source, out: packed, documentStorage: site.documentStorage, versioned: site.versioned });
+    const manifest = await packStaticSite({ source, out: packed, documentStorage: site.documentStorage, versioned: site.versioned, notices: { license: "LICENSE.md", modules: "node_modules", packages: site.packages! } });
     const image = new Uint8Array([137, 80, 78, 71]);
     const dryRun = await publishStaticSite({ source: packed, target, site, image, dryRun: true });
     const receipt = await publishStaticSite({ source: packed, target, site, image });
     expect(receipt).toEqual(dryRun);
     expect(receipt.release).toBe(manifest.release);
+    const notice = await readFile(join(target, `r/${manifest.release}/NOTICE.txt`), "utf8").catch(() => readFile(join(target, "NOTICE.txt"), "utf8"));
+    for (const name of fixture.packages) {
+      const installed = JSON.parse(await readFile(join("node_modules", name, "package.json"), "utf8"));
+      expect(notice).toContain(`## ${name} ${installed.version} (`);
+    }
     for (const path of fixture.required.map(row => typeof row === "string" ? row : row[0]!).filter(path => path !== "index.html")) expect(receipt.files.map(file => file.path)).toContain(`r/${manifest.release}/${path}`);
     expect(await readFile(join(target, "CNAME"), "utf8")).toBe(site.host + "\n");
   } finally {

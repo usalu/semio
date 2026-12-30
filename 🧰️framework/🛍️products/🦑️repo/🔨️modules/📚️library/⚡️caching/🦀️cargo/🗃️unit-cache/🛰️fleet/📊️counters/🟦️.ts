@@ -6,8 +6,8 @@ import {FLEET_POLICY_V1} from "../🪪️identity/🟦️.ts";
 import {readKeySamplesRefV1,type KeySamplesRefV1} from "../🔑️key-samples/🟦️.ts";
 
 /** 📊️ The unit counts a machine keeps for `repo fleet-status`; `skipped` has no file of its own, it is the sum of the reason files (`countSkipV1`), so a skip without a reason cannot exist. */
-export type UnitCountKindV1="localHit"|"remoteHit"|"miss"|"stored"|"skipped";
-const KINDS:readonly Exclude<UnitCountKindV1,"skipped">[]=["localHit","remoteHit","miss","stored"];
+export type UnitCountKindV1="localHit"|"remoteHit"|"miss"|"unanswered"|"silent"|"stored"|"skipped";
+const KINDS:readonly Exclude<UnitCountKindV1,"skipped">[]=["localHit","remoteHit","miss","unanswered","silent","stored"];
 const directory=(workspace:string)=>machinePathV1(workspace,".cache","f","unit-counters");
 
 /** 🔢️ Counts one decision: a single byte appended to the kind's file, which POSIX makes atomic across any number of processes, so the hot path takes no lock and loses nothing. Never throws. */
@@ -100,7 +100,7 @@ export type UnitLedgerV1=Readonly<{restoredLocal:number;restoredFleet:number;com
 /** 🧮️ The growth of the counters from `before` to `after` (never negative: a counter directory that was emptied in between counts as zero). */
 export function unitLedgerV1(before:Readonly<Record<UnitCountKindV1,number>>,after:Readonly<Record<UnitCountKindV1,number>>):UnitLedgerV1{
  const grow=(kind:UnitCountKindV1)=>Math.max(0,(after[kind]??0)-(before[kind]??0));
- return Object.freeze({restoredLocal:grow("localHit"),restoredFleet:grow("remoteHit"),compiled:grow("miss"),stored:grow("stored"),skipped:grow("skipped")});
+ return Object.freeze({restoredLocal:grow("localHit"),restoredFleet:grow("remoteHit"),compiled:grow("miss")+grow("unanswered")+grow("silent"),stored:grow("stored"),skipped:grow("skipped")});
 }
 
 /** 🧾️ The two lines of a run's unit ledger (English, German); empty when the run touched no unit. */

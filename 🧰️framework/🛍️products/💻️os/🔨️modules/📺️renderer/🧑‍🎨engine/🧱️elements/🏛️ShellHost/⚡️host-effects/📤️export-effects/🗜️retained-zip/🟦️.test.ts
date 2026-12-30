@@ -17,7 +17,7 @@ test("the plan rejects unsafe paths, conflicting members and excess before a rea
     [{ path: "A", text: "" }, { path: "a/a", text: "" }],
     [{ path: "doc", base64: "ABC" }],
     [{ path: "doc", text: "", reference: "invalid" }],
-    [{ path: "doc", reference: fixture.valid.entries[1]!.reference!.replace(":4b", ":750001b") }],
+    [{ path: "doc", reference: fixture.valid.entries[1]!.reference!.replace(":4b", ":3145728b") }],
   ]) {
     expect(() => decodeRetainedZipPlan(JSON.stringify({ version: 1, revision: fixture.valid.revision, entries }))).toThrow();
   }
@@ -95,4 +95,66 @@ test("the signed host effect Pack leaves room for a maximum-sized retained plan"
   const packed = encodeBrowserActorHostEffectV1(effect);
   expect(packed.length).toBeLessThanOrEqual(256 * 1024);
   expect(decodeBrowserActorHostEffectsV1([packed])).toEqual([{ downloadMediaExport: effect.val }]);
+});
+
+test("a retained GLB can use the archive budget with exact ZIP framing", async () => {
+  const limits = fixture.storedBudget;
+  const bytes = Buffer.alloc(limits.largeGlbBytes);
+  bytes.write("glTF");
+  bytes.writeUInt32LE(2, 4);
+  bytes.writeUInt32LE(bytes.length, 8);
+  bytes.writeUInt32LE(4, 12);
+  bytes.write("JSON{}  ", 16);
+  bytes.writeUInt32LE(bytes.length - 32, 24);
+  bytes.write("BIN", 28);
+  bytes.fill(0x74, 32);
+  const reference = (size: number) => fixture.valid.entries[1]!.reference!.replace(":4b", `:${size}b`);
+  const path = "meshes/0.glb";
+  const makePlan = (size: number) => JSON.stringify({
+    version: 1, revision: fixture.valid.revision,
+    entries: [{ path: "catalog.json", text: "{}" }, { path, reference: reference(size) }],
+  });
+  const allowance = limits.archiveBytes - limits.directoryEndBytes -
+    2 * limits.browserRecordOverhead - 2 * ("catalog.json".length + path.length) - 2;
+  expect(decodeRetainedZipPlan(makePlan(allowance)).entries[1]?.size).toBe(allowance);
+  expect(() => decodeRetainedZipPlan(makePlan(allowance + 1))).toThrow("retained-zip.extent");
+
+  const parts: Uint8Array[] = [];
+  let closed = false;
+  const emitted = await deliverRetainedZipPlan("block.zip", "application/zip", makePlan(bytes.length), {
+    signal: new AbortController().signal,
+    active: () => true,
+    beginRead: async () => ({
+      read: async (url, extent) => {
+        expect(url).toBe(reference(bytes.length));
+        expect(extent).toBe(bytes.length);
+        return bytes;
+      },
+      assertCurrent: async () => {},
+    }),
+    sinkFactory: async () => ({
+      write: async chunk => { parts.push(chunk); },
+      close: async () => { closed = true; },
+      abort: async () => {},
+    }),
+  });
+  const archive = Buffer.concat(parts);
+  expect(closed).toBe(true);
+  expect(emitted).toBe(archive.length);
+  expect(Buffer.from(unzipSync(archive)[path]!)).toEqual(bytes);
+});
+
+test("download names use UTF-8 filesystem limits", async () => {
+  const deliver = (name: string) => deliverRetainedZipPlan(name, "application/zip", JSON.stringify(fixture.valid), {
+    signal: new AbortController().signal,
+    active: () => true,
+    beginRead: async () => ({ read: async () => Uint8Array.from(fixture.retainedBytes), assertCurrent: async () => {} }),
+    sinkFactory: async () => { throw new Error("opened archive sink"); },
+  });
+  const boundary = `${"é".repeat(125)}a.zip`;
+  expect(Buffer.byteLength(boundary)).toBe(255);
+  await expect(deliver(boundary)).rejects.toThrow("opened archive sink");
+  for (const name of [`${"é".repeat(126)}.zip`, "catalog:1.zip", "catalog\u0085.zip"]) {
+    await expect(deliver(name)).rejects.toThrow("retained-zip.invalid-download");
+  }
 });

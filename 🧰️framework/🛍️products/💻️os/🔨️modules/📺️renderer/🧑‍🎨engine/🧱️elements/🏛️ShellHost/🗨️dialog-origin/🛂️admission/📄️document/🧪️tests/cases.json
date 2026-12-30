@@ -1,0 +1,50 @@
+[
+  {
+    "id": "retired before merge",
+    "phase": "before",
+    "holding": true,
+    "expected": []
+  },
+  {
+    "id": "retired while merging",
+    "phase": "merge",
+    "holding": true,
+    "expected": [
+      "merge"
+    ]
+  },
+  {
+    "id": "retired during a failing merge",
+    "phase": "failedMerge",
+    "holding": true,
+    "expected": [
+      "merge"
+    ]
+  },
+  {
+    "id": "retired after a load admitted",
+    "phase": "load",
+    "holding": false,
+    "expected": [
+      "load"
+    ]
+  },
+  {
+    "id": "retired during a failing load",
+    "phase": "failedLoad",
+    "holding": false,
+    "expected": [
+      "load"
+    ]
+  },
+  {
+    "id": "retired after recovery acquired its input permit",
+    "phase": "recover",
+    "holding": true,
+    "expected": [
+      "merge",
+      "recover",
+      "release"
+    ]
+  }
+]

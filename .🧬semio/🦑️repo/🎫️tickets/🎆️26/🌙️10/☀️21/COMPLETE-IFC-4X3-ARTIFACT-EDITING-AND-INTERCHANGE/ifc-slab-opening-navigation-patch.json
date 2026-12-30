@@ -1,0 +1,62 @@
+{
+  "app": [
+    [
+      "  openingHosts?: ReadonlyMap<string, string | null>;",
+      "  openingHosts?: ReadonlyMap<string, string | null>;\n  slabOpenings?: ReadonlyMap<string, readonly string[]>;"
+    ],
+    [
+      "\"hasTextureMaps\" | \"openingHosts\">>",
+      "\"hasTextureMaps\" | \"openingHosts\" | \"slabOpenings\">>"
+    ],
+    [
+      "  return { entities, entityOrder, hasTextureMaps, openingHosts };",
+      "  const slabOpenings = new Map<string, string[]>();\n  let openingOrdinal = 0;\n  for (const [opening, host] of openingHosts) {\n    if (++openingOrdinal % 1024 === 0) await ifcCheckpoint(control, \"prototype-openings\", openingOrdinal, openingHosts.size);\n    if (!host || entities.get(host)?.typeName !== \"IFCSLAB\" || entities.get(opening)?.typeName !== \"IFCOPENINGELEMENT\") continue;\n    const group = slabOpenings.get(host) ?? [];\n    group.push(opening); slabOpenings.set(host, group);\n  }\n  return { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings };"
+    ],
+    [
+      "const { entities, entityOrder, hasTextureMaps, openingHosts } = await prepareEntities(snapshot, control);",
+      "const { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings } = await prepareEntities(snapshot, control);"
+    ],
+    [
+      "source, placed, entities, entityOrder, hasTextureMaps, openingHosts, fileName:",
+      "source, placed, entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings, fileName:"
+    ],
+    [
+      "\"prismStoreys\" | \"spatial\" | \"openingHosts\">;",
+      "\"prismStoreys\" | \"spatial\" | \"openingHosts\" | \"slabOpenings\">;"
+    ],
+    [
+      "      current.openingHosts = staged.structure.openingHosts;",
+      "      current.openingHosts = staged.structure.openingHosts;\n      current.slabOpenings = staged.structure.slabOpenings;"
+    ],
+    [
+      "    slabHost: \"Slab\", slabRelation:",
+      "    slabOpeningsTitle: \"Slab openings\", slabOpeningGo: \"Inspect opening\", slabHostGo: \"Select slab\", slabPrevious: \"Previous openings\", slabNext: \"Next openings\",\n    slabHost: \"Slab\", slabRelation:"
+    ],
+    [
+      "    slabHost: \"Decke\", slabRelation:",
+      "    slabOpeningsTitle: \"Deckenöffnungen\", slabOpeningGo: \"Öffnung prüfen\", slabHostGo: \"Decke auswählen\", slabPrevious: \"Vorherige Öffnungen\", slabNext: \"Weitere Öffnungen\",\n    slabHost: \"Decke\", slabRelation:"
+    ],
+    [
+      "const slabOpeningPreview = element(\"slab-opening-preview\");",
+      "const slabOpeningPreview = element(\"slab-opening-preview\");\nconst slabNavigation = element(\"slab-opening-navigation\");\nconst slabNavigationTitle = element(\"slab-opening-navigation-title\");\nconst slabNavigationRows = element<HTMLOListElement>(\"slab-opening-navigation-rows\");\nconst slabNavigationPrevious = element<HTMLButtonElement>(\"slab-opening-navigation-previous\");\nconst slabNavigationNext = element<HTMLButtonElement>(\"slab-opening-navigation-next\");\nconst slabNavigationPage = element(\"slab-opening-navigation-page\");\nconst slabNavigationSize = 32;\nlet slabNavigationOwner = \"\", slabNavigationOffset = 0;\nlet slabNavigationCache: { index: Model[\"slabOpenings\"]; owner: string; locale: Locale; offset: number; disabled: boolean } | undefined;"
+    ],
+    [
+      "  field.disabled = locked || opening || !selected;",
+      "  showSlabNavigation();\n  field.disabled = locked || opening || !selected;"
+    ],
+    [
+      "function showEntityPage(selected = entity.value): void {",
+      "function navigateSlabEntity(id: string): void {\n  if (!model || entity.disabled || !model.entities.has(id)) return;\n  showEntityPage(id);\n  entity.dispatchEvent(new Event(\"change\"));\n  entity.focus();\n}\nfunction showSlabNavigation(): void {\n  const current = model, selected = entity.value;\n  const owner = current?.source.edition === \"IFC4X3_ADD2\" && !current.typePreview && current.entities.get(selected)?.typeName === \"IFCSLAB\" ? selected : \"\";\n  if (owner !== slabNavigationOwner) { slabNavigationOwner = owner; slabNavigationOffset = 0; }\n  const ids = owner ? current?.slabOpenings?.get(owner) ?? [] : [];\n  slabNavigationOffset = Math.min(slabNavigationOffset, Math.max(0, Math.ceil(ids.length / slabNavigationSize) - 1) * slabNavigationSize);\n  slabNavigation.hidden = !owner || ids.length === 0 || !locale;\n  if (slabNavigation.hidden || !locale) { slabNavigationCache = undefined; return; }\n  const disabled = entity.disabled;\n  const cached = slabNavigationCache;\n  if (cached && cached.index === current?.slabOpenings && cached.owner === owner && cached.locale === locale && cached.offset === slabNavigationOffset && cached.disabled === disabled) return;\n  slabNavigationCache = { index: current?.slabOpenings, owner, locale, offset: slabNavigationOffset, disabled };\n  const text = labels[locale];\n  slabNavigationTitle.textContent = text.slabOpeningsTitle;\n  slabNavigationPrevious.textContent = text.slabPrevious; slabNavigationNext.textContent = text.slabNext;\n  const page = ids.slice(slabNavigationOffset, slabNavigationOffset + slabNavigationSize);\n  const fragment = document.createDocumentFragment();\n  for (const id of page) {\n    const item = document.createElement(\"li\"), button = document.createElement(\"button\");\n    button.type = \"button\"; button.dataset.slabOpeningSelect = id; button.textContent = text.slabOpeningGo + \" #\" + id; button.disabled = disabled;\n    item.append(button); fragment.append(item);\n  }\n  slabNavigationRows.replaceChildren(fragment);\n  slabNavigationPage.textContent = (slabNavigationOffset + 1) + \"–\" + (slabNavigationOffset + page.length) + \" / \" + ids.length;\n  slabNavigationPrevious.disabled = disabled || slabNavigationOffset === 0;\n  slabNavigationNext.disabled = disabled || slabNavigationOffset + slabNavigationSize >= ids.length;\n}\nslabNavigationRows.onclick = event => {\n  if (event.target instanceof HTMLButtonElement && event.target.dataset.slabOpeningSelect) navigateSlabEntity(event.target.dataset.slabOpeningSelect);\n};\nslabNavigationPrevious.onclick = () => { slabNavigationOffset = Math.max(0, slabNavigationOffset - slabNavigationSize); showSlabNavigation(); (slabNavigationPrevious.disabled ? slabNavigationTitle : slabNavigationPrevious).focus(); };\nslabNavigationNext.onclick = () => { slabNavigationOffset += slabNavigationSize; showSlabNavigation(); (slabNavigationNext.disabled ? slabNavigationTitle : slabNavigationNext).focus(); };\n\nfunction showEntityPage(selected = entity.value): void {"
+    ],
+    [
+      "    detail.textContent = String(value);\n    detail.dataset.slabOpening = field;",
+      "    if (field === \"host\") {\n      const button = document.createElement(\"button\");\n      button.type = \"button\"; button.textContent = text.slabHostGo + \" \" + String(value);\n      button.onclick = () => { if (model?.openingHosts?.get(String(inspection.opening)) === String(inspection.host)) navigateSlabEntity(String(inspection.host)); };\n      detail.append(button);\n    } else detail.textContent = String(value);\n    detail.dataset.slabOpening = field;"
+    ]
+  ],
+  "html": [
+    [
+      "            <details id=\"opening-authoring\" hidden>",
+      "            <section id=\"slab-opening-navigation\" aria-labelledby=\"slab-opening-navigation-title\" hidden>\n              <h2 id=\"slab-opening-navigation-title\" tabindex=\"-1\"></h2>\n              <ol id=\"slab-opening-navigation-rows\"></ol>\n              <div><button id=\"slab-opening-navigation-previous\" type=\"button\"></button> <span id=\"slab-opening-navigation-page\" aria-live=\"polite\"></span> <button id=\"slab-opening-navigation-next\" type=\"button\"></button></div>\n            </section>\n            <details id=\"opening-authoring\" hidden>"
+    ]
+  ]
+}

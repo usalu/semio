@@ -1,0 +1,39 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+@@ -141,9 +141,9 @@
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape, ToolJobFactory};
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+     use std::collections::BTreeSet;
+-    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 73);
++    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 72);
+     assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 106);
+-    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 73);
++    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 72);
+     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+@@ -6,6 +6,13 @@
+     "raster-map."
+   ],
+   "internal": [
++    "raster-cube-file",
++    "raster-cube-grant",
++    "raster-cube-parse",
++    "raster.paint.pen-without-dynamics",
++    "raster.stack-lookup-invalid",
++    "raster.stack-lookup-slot",
++    "raster.stack-lookup-source",
+     "raster-selection-composite-missing",
+     "raster-image-tiles-require-retained-work",
+     "raster.stroke-selection-requires-retained-work",
+@@ -101,6 +108,8 @@
+     "raster.rasterize-layer-requires-retained-work"
+   ],
+   "notFault": [
++    "raster-pencil",
++    "raster-paintBrush",
+     "raster-eyedropper-sample-all",
+     "raster-eyedropper-size",
+     "raster-tool-options-eyedropper",

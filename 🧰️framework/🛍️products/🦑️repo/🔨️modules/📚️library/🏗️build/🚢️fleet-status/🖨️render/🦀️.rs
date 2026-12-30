@@ -237,6 +237,7 @@ pub fn format_report(language: &str, report: &Json, rows_limit: usize, sections:
         if cas.is_defined("reserve") {
             let distance = cas.at("reserve").at("distanceBytes").num();
             lines.push(say!(language, if distance < 0.0 { "cas.reserveBreached" } else { "cas.reserve" }, reserve = gib(cas.at("reserve").at("reserveBytes").num()), free = gib(cas.at("reserve").at("freeBytes").num()), distance = gib(distance.abs())));
+            if cas.at("reserve").is_defined("keepFreeBytes") { lines.push(say!(language, "cas.keepFree", keep = gib(cas.at("reserve").at("keepFreeBytes").num()))); }
         }
         let (leases, last) = (cas.at("leases"), cas.at("lastCollection"));
         lines.push(say!(language, "cas.leases", leased = leases.at("leased"), leasedGib = if leases.at("leasedBytes").is_null() { "?".to_owned() } else { gib(leases.at("leasedBytes").num()) }, expired = leases.at("expired"),

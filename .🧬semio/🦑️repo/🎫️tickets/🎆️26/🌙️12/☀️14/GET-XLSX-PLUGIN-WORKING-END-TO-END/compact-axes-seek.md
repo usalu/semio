@@ -1,0 +1,7 @@
+# Sparse compact worksheet viewports
+
+The compact viewer and editor now seek separately to distant requested row bands through the existing worksheet row checkpoints. A frozen first row and a scroll viewport near row 16,386 no longer scan the entire intervening worksheet. The ordered path groups nearby requested coordinates, then admits only the requested physical rows and columns. The unordered path uses one pass and preserves physical document order and the first value for duplicate cells. Invalid coordinate ordering and a cell budget overflow are rejected before visiting cells.
+
+The two new language-neutral cases in `row-window.json` verify distant bands and an out-of-order worksheet with duplicates. The independent lxml oracle passed all nine cases in `20261227T151644290Z-21688-vcyal3`. The real row-index and coordinate methods passed both cases against an instrumented visitor in `20261227T151740510Z-28213-wthldd`. On the ordered 20,000-row fixture, the trace admits at most seven physical row visits including boundary checks. The modeled visitor is separate from integrated Cargo and browser verification.
+
+The receipt-pinned viewer hidden-axis journey is part of the release matrix and its discovery command lists it. The editor journey is prepared. Its Find and Go To path still needs the retained compact-coordinate mapping before joining the matrix. The existing display uses compact positional row numbers. The shared physical row-heading contract remains open.

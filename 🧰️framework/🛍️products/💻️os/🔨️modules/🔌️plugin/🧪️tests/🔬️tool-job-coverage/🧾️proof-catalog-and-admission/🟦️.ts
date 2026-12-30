@@ -58,7 +58,7 @@ impl ToolJobFactory for AppCommandJobFactory {
   type Payload = Payload;
   type Job = Job;
   fn execution_contract(&self) -> ToolExecutionContract { contract() }
-  fn create_job(&mut self, operation: Operation, payload: Self::Payload) -> Result<Self::Job, ToolJobFactoryError> { job(operation, payload) }
+  fn admit_job(&mut self, operation: Operation, payload: Self::Payload) -> Result<Self::Job, ToolJobFactoryError> { job(operation, payload) }
 }
 impl ArtifactOwnedToolJobFactory for AppCommandJobFactory {
   type Owner = semio_plugin::EditorApp<Ownerownerrs>;

@@ -1,0 +1,5 @@
+# Browser group suppression
+
+An explicitly selected group member may be loaded or reloaded after manual unload, but a suppressed prerequisite outside that selection must not be silently restored. The production staged replacement closure now asks the worker's manual suppression owner to admit every candidate before preparation, and clears suppression at commit only for IDs in the original explicit selection. Failure and cancellation dispose the staged closure without changing suppression.
+
+The portable cases and schema cover a suppressed unselected dependency, explicitly selected suppressed dependency, cancellation and an unsuppressed dependency. The retained direct proof exercises the actual `stagePluginReplacements` and `ManualPluginSuppression`, checks worker wiring, and agrees with both the repository schema validator and independent Ajv and SQLite oracles. It failed before the change with a missing expected refusal and passes after it. `🗑️generated/wgpu-stage-recheck.ts` passed all 15 authored test bodies, including the production regression; `repo limits` passed the three changed production modules. No full browser or compiler build was run.

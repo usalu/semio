@@ -5,7 +5,8 @@ export type FormSetting =
   | { setting: "description" | "submitLabel"; value: string | null }
   | { setting: "welcome"; value: FormsWelcome | null }
   | { setting: "thanks"; value: FormsThanks | null }
-  | { setting: "showProgress" | "review" | "closed" | "showAnswers"; value: boolean | null }
+  | { setting: "showProgress" | "review" | "closed" | "showAnswers" | "shuffleQuestions" | "shuffleOptions"; value: boolean | null }
+  | { setting: "opensAt" | "closesAt"; value: string | null }
   | { setting: "responseLimit"; value: number | null }
   | { setting: "results"; value: FormsResultRange[] | null }
   | { setting: "theme"; value: FormsTheme | null };

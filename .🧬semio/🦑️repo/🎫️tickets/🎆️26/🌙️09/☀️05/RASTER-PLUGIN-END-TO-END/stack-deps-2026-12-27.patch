@@ -1,0 +1,48 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+@@ -9966,6 +9966,7 @@
+  "semio-s-artifact-raster-raster-host",
+  "semio-s-artifact-raster-raster-host-pixel-pipeline",
+  "semio-s-artifact-raster-raster-import-ingress",
++ "semio-s-artifact-raster-raster-io",
+  "semio-s-artifact-raster-raster-model",
+  "semio-s-artifact-raster-raster-mutations",
+  "semio-s-artifact-raster-raster-mutations-pixels",
+@@ -10323,6 +10324,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels",
++ "semio-framework-value",
+  "semio-os-kernel",
+  "semio-s-artifact-raster-raster-diff",
+  "semio-s-artifact-raster-raster-editor-commands",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
+@@ -33,6 +33,7 @@
+ semio-s-artifact-raster-raster-host = { workspace = true }
+ semio-s-artifact-raster-raster-host-pixel-pipeline = { workspace = true }
+ semio-s-artifact-raster-raster-import-ingress = { workspace = true }
++semio-s-artifact-raster-raster-io = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+ semio-s-artifact-raster-raster-mutations = { workspace = true }
+ semio-s-artifact-raster-raster-mutations-pixels = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️draft-preview/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-value = { workspace = true }
+ semio-framework-pixels = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-s-artifact-raster-raster-diff = { workspace = true }
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -75339,6 +75339,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels",
++ "semio-framework-value",
+  "semio-os-kernel",
+  "semio-s-artifact-raster-raster-diff",
+  "semio-s-artifact-raster-raster-editor-commands",

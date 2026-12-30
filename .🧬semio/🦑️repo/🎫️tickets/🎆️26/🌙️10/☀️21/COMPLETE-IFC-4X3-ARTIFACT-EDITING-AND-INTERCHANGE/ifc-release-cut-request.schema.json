@@ -1,0 +1,1 @@
+{ "$schema":"http://json-schema.org/draft-07/schema#", "type":"object", "required":["variant","renderer","profile","sourceCut"], "properties": { "variant":{"const":"stdio-ifc-4x3"}, "renderer":{"const":"react"}, "profile":{"const":"release"}, "sourceCut":{"const":true}, "sourceCutDigest":{"type":"string","pattern":"^[a-f0-9]{64}$"} }, "additionalProperties":false }

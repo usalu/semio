@@ -1,0 +1,8 @@
+{
+  "turns": [
+    {"owner": "sealed", "output": false, "empty": false},
+    {"owner": "returning", "output": false, "empty": false},
+    {"owner": "empty-header", "output": true, "empty": false},
+    {"owner": "cleared", "output": true, "empty": true}
+  ]
+}

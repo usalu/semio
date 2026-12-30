@@ -59,6 +59,8 @@ pub const SHOOTING_BOUNDED_TOOL_IDS: &[&str] = &[
     "clearShotSection",
     "exportActiveShotPdf",
     "exportAllShotsPdf",
+    "exportActiveShotDxf",
+    "exportAllShotsDxf",
     "copyActiveShot",
     "removeSelection",
     "duplicateSelection",
@@ -120,7 +122,7 @@ pub fn shooting_bounded_reduce(
     if shooting_tool_raw_bytes(command.command_id()).is_none() {
         return Err(Fault::new(FaultOrigin::App, FaultCode::new("shooting.retained.route"), "the bounded Shooting reducer rejects resumable routes"));
     }
-    let mut ctx = ShootingDispatchCtx { selected_asset_ids: interaction.selection.get(SHOOTING_INTERACTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default(), models: context.map(|context| context.transient.models.clone()).unwrap_or_default(), view: context.and_then(|context| context.view_state.clone()) };
+    let mut ctx = ShootingDispatchCtx { selected_asset_ids: interaction.selection.get(SHOOTING_INTERACTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default(), models: context.map(|context| context.transient.models.clone()).unwrap_or_default(), viewport: context.map(|context| context.transient.viewport.clone()).unwrap_or_default(), view: context.and_then(|context| context.view_state.clone()) };
     command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None }, &mut ctx)
 }
 
@@ -170,7 +172,11 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<ShootingPlayA
             });
         }
         let emit = shooting_bounded_reduce(input.command, input.snapshot, input.config, input.history, input.interaction, input.hover, input.context, input.operation)?;
-        if !emit.config_mutations.iter().any(|mutation| matches!(mutation, ShootingConfigMutation::SetShotSelection(_) | ShootingConfigMutation::SetCamera(_))) {
+        let viewport = match input.command {
+            ShootingCommand::SetCamera(report) => input.context.and_then(|context| context.transient.with_viewport(&report.viewport)),
+            _ => None,
+        };
+        if viewport.is_none() && !emit.config_mutations.iter().any(|mutation| matches!(mutation, ShootingConfigMutation::SetShotSelection(_) | ShootingConfigMutation::SetCamera(_))) {
             return Ok(ArtifactCommandWorkStep::Complete(emit));
         }
         let mut presence = input.context.and_then(|context| context.presence_view()).map(|view| view.local.clone()).unwrap_or_default();
@@ -189,7 +195,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<ShootingPlayA
             emit,
             ephemeral: semio_plugin::EphemeralEmit {
                 presence: vec![ShootingPresenceMutation::ReplacePresence(crate::editor::shooting::presence::ReplacePresence { presence })],
-                transient: Vec::new(),
+                transient: viewport.into_iter().map(|transient| ShootingTransientMutation::Snapshot { transient }).collect(),
                 window_transient: Vec::new(),
             },
         })
@@ -274,7 +280,7 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
-        ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
+        ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence, ArtifactToolPublicationLane::Transient] },
         ArtifactToolPublicationContract { tool_id: "loadSavedCamera", lanes: &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
         ArtifactToolPublicationContract { tool_id: "setCenterModel", lanes: &[ArtifactToolPublicationLane::Config] },
         ArtifactToolPublicationContract { tool_id: "setShotSelection", lanes: &[ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
@@ -301,6 +307,8 @@ impl semio_plugin::ArtifactOwnedToolJobFactory for ShootingCommandJobFactory {
         ArtifactToolPublicationContract { tool_id: "clearShotSection", lanes: &[ArtifactToolPublicationLane::Artifact] },
         ArtifactToolPublicationContract { tool_id: "exportActiveShotPdf", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "exportAllShotsPdf", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "exportActiveShotDxf", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+        ArtifactToolPublicationContract { tool_id: "exportAllShotsDxf", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "copyActiveShot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
         ArtifactToolPublicationContract { tool_id: "removeSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },
         ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Presence] },

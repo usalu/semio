@@ -20,11 +20,17 @@ export function* ifcIProfileExtrusionSteps(graph:IfcGeometryGraph,solid:IfcEntit
  if(!Number.isFinite(scale)||scale<=0||[width,depth,web,flange,height].some(x=>!Number.isFinite(x*scale)||x*scale<2**-1022)||!Number.isFinite(radius)||radius<0||web>=width||2*flange>=depth||radius>0&&(radius>=(width-web)/2||radius>=(depth-2*flange)/2)||vector[2]===0||Math.abs(height*vector[2]*scale)<2**-1022)throw new IfcStepError("geometry.profile","Positive finite dimensions and strictly separated fillet tangencies are required");
  let quarter=0;if(radius>0){const basis=ifcMultiply(frame,pf),bound=circleBasisRadius(radius*scale,[basis[0],basis[1],basis[2]],[basis[4],basis[5],basis[6]]);if(bound===undefined)throw new IfcStepError("geometry.range","Representable I-profile fillet basis required");quarter=ifcCircleSegments(bound,{...policy,maxSegments:policy.maxSegments-12})/4;}
  const n=radius?12+4*quarter:12,values=18*n-12;if(!Number.isSafeInteger(values)||values>maxValues||n>policy.maxSegments)throw new IfcStepError("geometry.limit","I profile exceeds the original mesh value or segment grant");
- const W=width/2,D=depth/2,u=web/2,points:RingPoint[]=[];const add=(x:number,y:number)=>points.push([x,y,0]);
- const arc=function*(x:number,y:number,start:number):IfcIoSteps<void>{if(!radius){add(x,y);return;}for(let i=0;i<=quarter;i++){yield;const angle=start-i*Math.PI/(2*quarter);add(x+radius*Math.cos(angle),y+radius*Math.sin(angle));}};
- add(-W,-D);add(W,-D);add(W,-D+flange);yield* arc(u+radius,-D+flange+radius,-Math.PI/2);yield* arc(u+radius,D-flange-radius,Math.PI);add(W,D-flange);add(W,D);add(-W,D);add(-W,D-flange);yield* arc(-u-radius,D-flange-radius,Math.PI/2);yield* arc(-u-radius,-D+flange+radius,0);add(-W,-D+flange);
+ const points=yield* ifcIProfileRingSteps(width,depth,web,flange,radius,quarter);
  const ring=points.map((_,i)=>i),caps=yield* triangulateRingsSteps(points,[ring]),positions:IfcTriangleMesh["positions"]=[],indices:number[]=[],count=points.length;
  for(let layer=0;layer<2;layer++)for(const p of points){yield;const base=ifcTransform(pf,p),local=base.map((v,k)=>v+layer*height*vector[k]!) as RingPoint,point=ifcTransform(frame,local).map(v=>v*scale) as RingPoint;if(point.some(v=>!Number.isFinite(v)))throw new IfcStepError("geometry.range","I-profile sweep exceeds finite SI coordinates");positions.push(point);}
  const positive=vector[2]>0;for(const [a,b,c] of caps){yield;indices.push(a,positive?c:b,positive?b:c,a+count,(positive?b:c)+count,(positive?c:b)+count);}for(let a=0;a<count;a++){yield;const b=(a+1)%count,faces=positive?[[a,b,b+count],[a,b+count,a+count]]:[[b,a,a+count],[b,a+count,b+count]];for(const f of faces)indices.push(f[0]!,f[1]!,f[2]!);}
  return{positions,indices};
+}
+
+/** 🌀 Reuse the same admitted I-profile boundary for extrusion and revolution. */
+export function* ifcIProfileRingSteps(width:number,depth:number,web:number,flange:number,radius:number,quarter:number):IfcIoSteps<RingPoint[]>{
+ const W=width/2,D=depth/2,u=web/2,points:RingPoint[]=[];const add=(x:number,y:number)=>points.push([x,y,0]);
+ const arc=function*(x:number,y:number,start:number):IfcIoSteps<void>{if(!radius){add(x,y);return;}for(let i=0;i<=quarter;i++){yield;const angle=start-i*Math.PI/(2*quarter);add(x+radius*Math.cos(angle),y+radius*Math.sin(angle));}};
+ add(-W,-D);add(W,-D);add(W,-D+flange);yield* arc(u+radius,-D+flange+radius,-Math.PI/2);yield* arc(u+radius,D-flange-radius,Math.PI);add(W,D-flange);add(W,D);add(-W,D);add(-W,D-flange);yield* arc(-u-radius,D-flange-radius,Math.PI/2);yield* arc(-u-radius,-D+flange+radius,0);add(-W,-D+flange);
+ return points;
 }

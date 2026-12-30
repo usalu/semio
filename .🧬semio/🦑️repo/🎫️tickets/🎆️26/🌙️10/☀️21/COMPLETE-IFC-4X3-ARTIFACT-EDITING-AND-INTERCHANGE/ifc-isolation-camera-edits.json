@@ -1,0 +1,12 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "from": "ba435693fdf82becefa9095ed8afa0703dc070d363b06e64a853820e816fd18a",
+    "pairs": [
+      [
+        "\n    current.isolation = { id, camera: { ...camera }, view: { ...visible, ...framing, meshes, textures } };\n    Object.assign(camera, initialCamera);\n    resetMeasurement();\n    scheduleDraw();",
+        "\n    current.isolation = { id, camera: { ...camera }, view: { ...visible, ...framing, meshes, textures } };\n    resetMeasurement();\n    viewport.fit();"
+      ]
+    ]
+  }
+]

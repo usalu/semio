@@ -1,26 +1,19 @@
-//! 🎥️ Shooting viewer — the Scene window: a read-only world-3d render of the icon-studio scene, built
-//! from the same artifact-level `crate::schema` pure snapshot helpers the editor's
-//! own Scene window (`✏️editor/🎭️modes/✏️edit/🪟️windows/🎥️scene`) uses — this file itself imports
-//! nothing from the sibling editor surface (`policyViewerPurityBreaches` forbids it outright). No
-//! camera drag, no gumball, no shot-format chrome: a viewer has no utilities that edit and emits no
-//! mutations by construction (`ViewEmit`). Camera/sun use hardcoded defaults — a viewer has no
-//! persisted per-session camera (`Config = NoConfig`), an intentional first-pass simplification, not a
-//! bug (mirrors the cad pilot's identical viewer-window simplification).
+//! 🎥️ Shooting viewer — the Scene window: a read-only world-3d render of the active asset, framed on it like the editor's
+//! scene window. Orbit, zoom and pan are the host's own: a viewer publishes no camera.
 
-use crate::{active_shot, is_transparent_shooting_background};
+use crate::standards::v1::subsets::any::io::text::snapshot::{shooting_asset_mesh_id, shooting_environment_json, shooting_frame_json, shooting_model_framing_revision, shooting_scene_camera_json};
 use crate::{shooting_asset_scale, ShootingAsset, ShootingCamera, ShootingShot, ShootingSnapshot};
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::Value;
-use semio_plugin::world3d_mesh_id_from_url;
 use semio_plugin::world3d_scene;
 use semio_plugin::world3d_selection_json;
+use semio_plugin::{World3dModellingOptions, World3dSection, World3dTone};
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::SurfaceKind;
 use semio_plugin::WindowKindDefinition;
 use semio_plugin::WindowOptions;
 use semio_plugin::World3dScene;
 use semio_plugin::WorldSunConfig;
-use std::collections::HashSet;
 
 fn vec3(v: [f64; 3]) -> Value {
     Value::from(v.iter().map(|c| Value::from(*c)).collect::<Vec<Value>>())
@@ -34,10 +27,6 @@ fn vec4(v: [f64; 4]) -> Value {
 pub const WINDOW_KIND_ID: &str = "shooting-view-scene";
 pub const BODY_KEY: &str = "shooting.view.scene";
 const SURFACE_ID: &str = "shooting.view.scene3d/scene";
-/// 👁️ Read-only counterpart of the editor's `SHOOTING_PLAY_APP_ID` controller id — kept distinct so a
-/// viewer session's world-3d controller can never be mistaken for an editor session's.
-/// 👁️ Matches the editor's `SHOOTING_FALLBACK_MESH_KIND` literal ("box") — duplicated on purpose rather
-/// than imported through the sibling editor module, which `policyViewerPurityBreaches` forbids outright.
 const SHOOTING_VIEW_FALLBACK_MESH_KIND: &str = "box";
 //#endregion 🔖️Constants
 
@@ -65,42 +54,15 @@ pub fn definition() -> WindowKindDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-fn camera_json(camera: &ShootingCamera) -> String {
-    let mut value = json!({
-        "position": vec3(camera.position),
-        "target": vec3(camera.target),
-        "fov": camera.fov,
-        "zoom": camera.zoom,
-        "projection": camera.projection.clone().unwrap_or_else(|| "perspective".into()),
-    });
-    if let (Some(object), Some(up)) = (value.as_object_mut(), camera.up) {
-        object.insert("up", vec3(up));
-    }
-    value.to_string()
-}
-
-fn asset_mesh_id(asset: &ShootingAsset) -> String {
-    if asset.url.is_empty() { SHOOTING_VIEW_FALLBACK_MESH_KIND.into() }
-    else if asset.url.starts_with("data:") { format!("mesh:shooting:{}", asset.id) }
-    else { world3d_mesh_id_from_url(&asset.url) }
-}
-
-/// 👁️ Read-only twin of the editor's `world_instances_json`: no selection/hover highlight at all (a
-/// viewer has no interaction domain bound to this window), just each asset's real placed mesh.
-fn world_instances_json(snapshot: &ShootingSnapshot) -> String {
-    let instances: Vec<Value> = snapshot
-        .assets
-        .iter()
+/// 👁️ The active asset, which the drawing shows too.
+fn world_instances_json(asset: Option<&ShootingAsset>) -> String {
+    let instances: Vec<Value> = asset
+        .into_iter()
         .map(|asset| {
-            let mesh_id = asset_mesh_id(asset);
             json!({
                 "id": asset.id.as_str(),
-                "meshId": mesh_id,
-                "position": vec3([
-                    asset.origin.first().copied().unwrap_or(0.0),
-                    asset.origin.get(1).copied().unwrap_or(0.0),
-                    asset.origin.get(2).copied().unwrap_or(0.0),
-                ]),
+                "meshId": shooting_asset_mesh_id(asset),
+                "position": vec3(asset.origin),
                 "rotation": vec4(asset.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0])),
                 "scale": vec3(shooting_asset_scale(asset)),
                 "label": asset.name.as_str(),
@@ -113,48 +75,31 @@ fn world_instances_json(snapshot: &ShootingSnapshot) -> String {
     Value::from(instances).to_string()
 }
 
-fn world_meshes_json(snapshot: &ShootingSnapshot) -> String {
+fn world_meshes_json(asset: Option<&ShootingAsset>) -> String {
     let mut meshes = vec![json!({"id": SHOOTING_VIEW_FALLBACK_MESH_KIND, "kind": SHOOTING_VIEW_FALLBACK_MESH_KIND})];
-    let mut seen = HashSet::new();
-    for asset in &snapshot.assets {
-        if asset.url.is_empty() { continue; }
-        let id = asset_mesh_id(asset);
-        if seen.insert(id.clone()) { meshes.push(json!({"id": id, "url": asset.url.as_str()})); }
+    if let Some(asset) = asset.filter(|asset| !asset.url.is_empty()) {
+        meshes.push(json!({"id": shooting_asset_mesh_id(asset), "url": asset.url.as_str()}));
     }
     Value::from(meshes).to_string()
 }
 
-fn shooting_environment_json(snapshot: &ShootingSnapshot) -> String {
-    let scene = &snapshot.scene;
-    let mut value = json!({
-        "ambient": { "intensity": scene.ambient.intensity, "color": scene.ambient.color.as_str() },
-        "sun": { "enabled": scene.sun.enabled, "azimuth": scene.sun.azimuth, "elevation": scene.sun.elevation, "intensity": scene.sun.intensity, "color": scene.sun.color.as_str() },
-        "shadow": { "enabled": scene.shadow.enabled, "opacity": scene.shadow.opacity, "softness": scene.shadow.softness },
-        "material": { "color": scene.material.color.as_str(), "metalness": scene.material.metalness, "roughness": scene.material.roughness, "emissive": scene.material.emissive.as_str(), "emissiveIntensity": scene.material.emissive_intensity, "stroke": scene.material.stroke.as_str() },
-    });
-    if let Some(object) = value.as_object_mut() {
-        if !is_transparent_shooting_background(&scene.background) {
-            object.insert("background", json!(scene.background.as_str()));
-        }
-    }
-    value.to_string()
+fn section_options(shot: &ShootingShot) -> Option<World3dModellingOptions> {
+    let section = shot.section.as_ref()?;
+    Some(World3dModellingOptions { section: Some(World3dSection::new(section.origin, section.normal).capped(World3dTone::Neutral)), ..Default::default() })
 }
 
-fn shooting_frame_json(shot: &ShootingShot) -> String {
-    json!({ "width": shot.width, "height": shot.height, "shape": shot.shape.as_str(), "badge": true }).to_string()
-}
-
-/// 👁️ Pure `ShootingSnapshot -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>` read: default camera (a viewer has no persisted per-session
-/// camera), real scene lighting/asset placement/active-shot frame straight off the document.
-pub fn render(snapshot: &ShootingSnapshot, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let camera = ShootingCamera::default();
+/// 👁️ The active asset under the document's lighting, with the outline and cut of `shot`, framed on the model.
+pub fn render(snapshot: &ShootingSnapshot, shot: Option<&ShootingShot>, locale: semio_plugin::Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    let asset = crate::active_asset(snapshot);
     semio_plugin::scene_surface(
         SURFACE_ID,
         semio_ui_contract::SurfaceKind::World3d,
         &World3dScene {
             environment_json: Some(shooting_environment_json(snapshot)),
-            frame_json: active_shot(snapshot).map(shooting_frame_json),
-            ..world3d_scene(camera_json(&camera), world_meshes_json(snapshot), world_instances_json(snapshot), world3d_selection_json("pick", &[], None), &WorldSunConfig::default())
+            frame_json: shot.map(shooting_frame_json),
+            fit_json: Some(json!({ "enabled": true, "revision": shooting_model_framing_revision(snapshot), "padding": 1.25 }).to_string()),
+            modelling_options: shot.and_then(section_options),
+            ..world3d_scene(shooting_scene_camera_json(&ShootingCamera::default()), world_meshes_json(asset), world_instances_json(asset), world3d_selection_json("pick", &[], None), &WorldSunConfig::default())
         },
         semio_plugin::surface_name(locale, "Scene", "Szene"),
         None,

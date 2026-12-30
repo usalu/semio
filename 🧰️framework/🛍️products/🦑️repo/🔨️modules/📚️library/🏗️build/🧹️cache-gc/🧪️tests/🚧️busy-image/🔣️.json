@@ -6,7 +6,7 @@
    "held": [
     "products"
    ],
-   "broken": false,
+   "broken": [],
    "cancelled": false,
    "steps": [
     "maintenance",
@@ -26,7 +26,7 @@
    "held": [
     "products"
    ],
-   "broken": false,
+   "broken": [],
    "cancelled": false,
    "steps": [
     "source-cut",
@@ -48,7 +48,7 @@
    "held": [
     "tools"
    ],
-   "broken": false,
+   "broken": [],
    "cancelled": false,
    "steps": [
     "tools",
@@ -71,7 +71,7 @@
     "tools",
     "products"
    ],
-   "broken": false,
+   "broken": [],
    "cancelled": false,
    "steps": [
     "tools",
@@ -91,7 +91,7 @@
   {
    "id": "both free: both collect",
    "held": [],
-   "broken": false,
+   "broken": [],
    "cancelled": false,
    "steps": [
     "tools",
@@ -113,7 +113,7 @@
    "held": [
     "products"
    ],
-   "broken": false,
+   "broken": [],
    "cancelled": false,
    "steps": [
     "writer",
@@ -131,7 +131,9 @@
   {
    "id": "a broken products image stays visible and the later steps run",
    "held": [],
-   "broken": true,
+   "broken": [
+    "products"
+   ],
    "cancelled": false,
    "steps": [
     "source-cut",
@@ -151,7 +153,9 @@
   {
    "id": "a writer that fails is a notice and refuses nothing",
    "held": [],
-   "broken": true,
+   "broken": [
+    "products"
+   ],
    "cancelled": false,
    "steps": [
     "writer",
@@ -167,9 +171,31 @@
    }
   },
   {
+   "id": "a broken tools image stays visible and the later steps run",
+   "held": [],
+   "broken": [
+    "tools"
+   ],
+   "cancelled": false,
+   "steps": [
+    "tools",
+    "source-cut",
+    "later"
+   ],
+   "expected": {
+    "answers": [
+     "failed",
+     "retired",
+     "ran"
+    ],
+    "exit": 1,
+    "cutLeft": false
+   }
+  },
+  {
    "id": "a cancelled collection ends",
    "held": [],
-   "broken": false,
+   "broken": [],
    "cancelled": true,
    "steps": [
     "source-cut",

@@ -62,3 +62,52 @@ fn paged_original_payload_matches_independent_serde_without_contiguous_copy(){
         while !source.terminal_is_empty(){let d=source.next_close_demand(4096).unwrap();crate::effect_fixture::settled(crate::effect_fixture::fx(fund(d),|e|source.close_step(4096,e))).result.unwrap();}
     }
 }
+
+#[test]
+fn original_operation_comparison_matches_real_codec_and_closes() {
+    let fixture = law();
+    for row in fixture["cases"].as_array().unwrap() { for mode in ["equal", "byte", "short"] { for cut in std::iter::once(None).chain(fixture["cancelAt"].as_array().unwrap().iter().map(|value| Some(value.as_u64().unwrap() as usize))) {
+        let text = row["text"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap() as usize);
+        let mut bytes = b"op".to_vec();
+        bytes.extend(serde_json::to_vec(&text).unwrap());
+        if mode == "byte" { *bytes.last_mut().unwrap() ^= 1; }
+        if mode == "short" { bytes.pop(); }
+        let expected = semio_os_spr::CausalPayload::try_from_slice(&bytes).unwrap();
+        let (mut source, _, _) = semio_framework_value::testing::admit_owned_source(text, ());
+        let mut original = Some(crate::effect_fixture::alias(&source).0);
+        let d = ArtifactOriginalOperationComparison::<String>::birth_demands();
+        let mut comparison = ArtifactOriginalOperationComparison::admit(&mut original, ArtifactOperationWire::canonical(), &expected, 1 << 20, 4 << 20, stock()).unwrap().unwrap().0;
+        assert!(d.copy_bytes > 0);
+        for turn in 0..100_000 {
+            if comparison.result().is_some() || cut.is_some_and(|cut| turn >= cut) { break; }
+            let d = comparison.demands(4096).unwrap();
+            for axis in fixture["deniedAxes"].as_array().unwrap() {
+                let mut denied = fund(d);
+                let limit = match axis.as_str().unwrap() { "items" => &mut denied.maximum_items, "copy" => &mut denied.maximum_copy_bytes, "capacity" => &mut denied.maximum_capacity_bytes, "release" => &mut denied.maximum_release_bytes, _ => &mut denied.maximum_depth };
+                if *limit == 0 { continue; }
+                *limit -= 1;
+                let step = crate::effect_fixture::fx(denied, |effect| comparison.advance(effect)).unwrap();
+                assert_eq!(step.progress(), Default::default());
+            }
+            let step = crate::effect_fixture::fx(fund(d), |effect| comparison.advance(effect)).unwrap();
+            assert!(step.progress().fits(fund(d)));
+            assert!(turn < 99_999);
+        }
+        if cut.is_none() { assert_eq!(comparison.result(), Some(mode == "equal")); }
+        comparison.begin_close();
+        while !comparison.terminal_is_empty() {
+            let d = comparison.close_demands(4096).unwrap();
+            crate::effect_fixture::fx(fund(d), |effect| comparison.close_step(effect)).unwrap();
+        }
+        drop(comparison);
+        while !source.terminal_is_empty() {
+            let d = source.next_close_demand(4096).unwrap();
+            crate::effect_fixture::settled(crate::effect_fixture::fx(fund(d), |effect| source.close_step(4096, effect))).result.unwrap();
+        }
+        let mut close = semio_framework_value::retirement::controlled::ControlledRetirement::retain(expected);
+        while !close.terminal_is_empty() {
+            let d = close.next_demand(4096).unwrap();
+            crate::effect_fixture::settled(crate::effect_fixture::fx(fund(d), |effect| close.step(4096, effect))).result.unwrap();
+        }
+    }}}
+}

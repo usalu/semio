@@ -8,7 +8,7 @@ use crate::commands::set_active_example::load_document_effect;
 use semio_framework::kernel::Effect;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
-use semio_s_plugin_block_exchange::{language, opened, part_representation, Refusal, Upload};
+use semio_s_plugin_block_exchange::{identical_import_effect, language, opened, part_representation, Refusal, Upload};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "importSnapshot")]
@@ -31,7 +31,7 @@ pub fn import_emit(payload: &ImportSnapshot, snapshot: &Block5dSnapshot) -> Resu
         Upload::Document(text) => from_dsl_text(&text),
     };
     let document = loaded.map_err(|_| Refusal::Unreadable)?;
-    Ok(if &document == snapshot { Emit::default() } else { Emit::effect(load_document_effect(&document)) })
+    Ok(if &document == snapshot { Emit::effect(identical_import_effect()) } else { Emit::effect(load_document_effect(&document)) })
 }
 
 /// 📥️ The import, or the notice of why it was refused in the view's language.

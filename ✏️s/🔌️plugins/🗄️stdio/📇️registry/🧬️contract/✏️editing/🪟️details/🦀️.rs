@@ -67,6 +67,10 @@ use labels_and_controls::*;
 mod detail_tree_and_window;
 pub use detail_tree_and_window::*;
 
+#[path = "✂️source-changes/🦀️.rs"]
+mod source_changes;
+pub use source_changes::*;
+
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;

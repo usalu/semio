@@ -53,7 +53,7 @@ impl MountedOwnerPolicyV1 {
     /// 🧺️ The one-item units one maintenance turn may batch. It is a safety bound only: the maintenance ladder ends its pass on the turn's time slice and fuel long before.
     pub const MAINTENANCE_SAFETY_ITEMS: usize = 4_096;
 
-    /// 🎛️ The interactive component embedding every hub composition grants per host turn: 64 one-item units batched within the preparation and close phases, [`Self::MAINTENANCE_SAFETY_ITEMS`] within the time-sliced maintenance phase, 16 MiB capacity so a whole-document clone fits one apply, 1 MiB release and the covering power-of-two copy of the largest indivisible step (ticket 26/09/23 BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT, `📓️2026-10-12-publication-perf.md`).
+    /// 🎛️ The interactive component embedding every hub composition grants per host turn: 64 one-item units batched within the preparation and close phases, [`Self::MAINTENANCE_SAFETY_ITEMS`] within the time-sliced maintenance phase, 16 MiB capacity so a whole-document clone fits one apply, [`Self::LARGEST_BUFFER_RELEASE_BYTES`] release and the covering power-of-two copy of the largest indivisible step (ticket 26/09/23 BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT, `📓️2026-10-12-publication-perf.md`).
     pub const INTERACTIVE_COMPONENT: Self = {
         let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: Self::covering_copy_bytes(Self::LARGEST_INDIVISIBLE_STEP_COPY_BYTES), maximum_capacity_bytes: 16_777_216, maximum_release_bytes: Self::LARGEST_BUFFER_RELEASE_BYTES, maximum_depth: 4_096 };
         Self { preparation: grant, maintenance: RetainedCloneGrant { maximum_items: Self::MAINTENANCE_SAFETY_ITEMS, ..grant }, close: grant }

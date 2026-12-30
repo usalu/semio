@@ -1,0 +1,9 @@
+# Native table heading bounds and browser recovery
+
+Native column headings, the corner and physical row headings now report the bounds used by the retained table paint. Scrollable regions are clipped against the same fixed row and column bands. The accessibility projection receives the accepted frame’s flow and layout metrics, so a newer candidate cannot move the previous frame’s heading bounds. The row-heading paint uses the retained row rectangle. The heading origin is calculated once at the start of a paint walk.
+
+The isolated Rust tests for fixed and scrolling heading tracks passed in `20261228T014917089Z-90169-y9760d`. The independent Node calculation passed the six inline-track cases in `20261228T014700879Z-69354-4fb2sp`. The Rust parser accepted the changed projection, layout and paint sources. The mounted accessibility fixture now also compares announced headings with the painted row and column coordinates. The full fixture awaits managed native compilation.
+
+The six-entry browser closure found the shared document library importing a missing recovery staging function. The recovery path now checks current document ownership before creating and writing a copy, cleans up an empty staging entry after failure, preserves a conflicting stored head, and releases the input cover on cancellation. Eight focused recovery cases passed in `20261228T015205385Z-2193-i17ud9`. The fresh browser source closure then passed with 2,055 files and zero dependency faults in `20261228T015205369Z-2194-4wwso6`.
+
+The managed release remains first for its second memory reservation. The repository doctor removed two stale lease records. The local replica is running and the installed fleet service continues to report its store unavailable. Pages staging remains pending the fresh release artifact and receipt-pinned browser matrix.

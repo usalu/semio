@@ -1,0 +1,6 @@
+[
+  {"name": "first of two cuts", "remove": 36, "accepted": true},
+  {"name": "second of two cuts", "remove": 48, "accepted": true},
+  {"name": "foreign target", "remove": 21, "accepted": false},
+  {"name": "missing target", "remove": 999, "accepted": false}
+]

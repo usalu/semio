@@ -103,8 +103,14 @@ export async function beginReservedImportPickV1(pick: ReturnType<typeof reserveI
 }
 
 /** 🏁️ Requires the exact operation terminal before admitting the next pick step. */
-export function awaitImportPickTerminalV1(watch: (receive: (completion: { readonly fault?: unknown }) => void) => () => void, current: () => boolean, requestCancel?: () => void, signal?: AbortSignal, onUnconfirmed?: () => void): Promise<void> {
+export function awaitImportPickTerminalV1(watch: ((receive: (completion: { readonly fault?: unknown }) => void) => () => void) | undefined, current: () => boolean, requestCancel?: () => void, signal?: AbortSignal, onUnconfirmed?: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
+    const unconfirmed = "import-pick.completion-unconfirmed";
+    if (watch === undefined) {
+      onUnconfirmed?.();
+      reject(new Error(unconfirmed));
+      return;
+    }
     let done = false;
     let requested = false;
     let unwatch = () => {};
@@ -122,7 +128,12 @@ export function awaitImportPickTerminalV1(watch: (receive: (completion: { readon
     const ownerCheck = setInterval(() => { if (!current()) finish("import-pick.owner-retired"); }, 250);
     signal?.addEventListener("abort", cancel, { once: true });
     if (signal?.aborted) cancel();
-    try { unwatch = watch((completion) => finish(completion.fault === undefined ? undefined : "import-pick.control-refused")); } catch { cancel(); }
+    try { unwatch = watch((completion) => finish(completion.fault === undefined ? undefined : "import-pick.control-refused")); } catch {
+      if (done) return;
+      finish(unconfirmed);
+      cancel();
+      onUnconfirmed?.();
+    }
     if (done) unwatch();
   });
 }

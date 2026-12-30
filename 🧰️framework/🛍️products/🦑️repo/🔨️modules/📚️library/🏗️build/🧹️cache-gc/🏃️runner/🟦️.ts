@@ -1,11 +1,11 @@
 import {spawn,spawnSync} from "node:child_process";
 import {processPidExistsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import {chmod,lstat,mkdir,readdir,readFile,realpath,rename,rmdir,stat,unlink,utimes,writeFile} from "node:fs/promises";
-import type {Dirent} from "node:fs";
+import {lstatSync,realpathSync,type Dirent} from "node:fs";
 import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {nativeStatfsV1,nativeStorageBackendOfDirectoryV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import {INODE_PRESSURE_V1,inodePressureBoundaryV1,inodePressureFactsV1,inodePressurePlansV1,removeInodePressureUnitV1,type InodeBoundaryV1,type InodePressureV1} from "../🔢️inode-pressure/🟦️.ts";
-import {isAbsolute,join,relative,resolve,sep} from "node:path";
+import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {lstatEachV1} from "../../⚡️concurrent-stat/🟦️.ts";
 import {createNativeDirectorySharedReaderV1,type NativeDirectorySharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
@@ -31,6 +31,7 @@ export type CacheRunnerPortsV1=Readonly<{
  atimeReliable?(directory:string):Promise<boolean>;
  strays?(workspace:string,ledger:CacheLedgerV1):Promise<readonly string[]>;
  mountPoints?():Promise<readonly string[]>;
+ deviceOf?(path:string,device:number):number;
  platform?:NodeJS.Platform;
  images?:CacheImagesV1;
  delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;exactSelection?:boolean;reclaimBytes?:number;signal?:AbortSignal}>):Promise<string|undefined>;
@@ -88,12 +89,29 @@ export async function cacheStrayRootsV1(workspace:string,ledger:CacheLedgerV1,si
  }).sort());
 }
 
-/** ⛰️ Lists every mount point of the machine, so no directory that has a volume mounted below it is ever emptied; platforms without a mount table list none. */
+/** ⛰️ Lists every mount point of the machine, so no directory that has a volume mounted below it is ever emptied; Windows has no mount table and lists none. A table that cannot be read is a failure, never an empty list. */
 export async function cacheMountPointsV1(platform:NodeJS.Platform=process.platform):Promise<readonly string[]>{
  if(platform==="win32")return[];
- if(platform==="linux")return Object.freeze((await readFile("/proc/self/mounts","utf8").catch(()=>"")).split("\n").map(line=>line.split(" ")[1]?.replace(/\\([0-7]{3})/gu,(_,code:string)=>String.fromCharCode(parseInt(code,8)))).filter((point):point is string=>!!point));
- const table=spawnSync("mount",{encoding:"utf8",timeout:10000}).stdout??"";
- return Object.freeze(table.split("\n").map(line=>/^.+? on (.+) \([^()]*\)$/u.exec(line)?.[1]).filter((point):point is string=>!!point));
+ if(platform==="linux")return Object.freeze((await readFile("/proc/self/mounts","utf8")).split("\n").map(line=>line.split(" ")[1]?.replace(/\\([0-7]{3})/gu,(_,code:string)=>String.fromCharCode(parseInt(code,8)))).filter((point):point is string=>!!point));
+ const table=spawnSync(platform==="darwin"?"/sbin/mount":"mount",{encoding:"utf8",timeout:10000});
+ if(table.status!==0||!table.stdout)throw Error("mount table unreadable");
+ return Object.freeze(table.stdout.split("\n").map(line=>/^.+? on (.+) \([^()]*\)$/u.exec(line)?.[1]).filter((point):point is string=>!!point));
+}
+
+const creatorClaim=/^\.native-birth-[a-f0-9]{32}\.jsonl$/u;
+
+/** 🐣️ Names the creator claim that keeps a unit: the unit is one, or a claim beside it names the unit or something below it; a claim beside it that cannot be read may name it, so it keeps it too.
+ * @see ../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🧬️schema/🔣️.json */
+async function creatorClaimHolderV1(unit:string,real:string):Promise<string|undefined>{
+ if(creatorClaim.test(basename(unit)))return "native-creator-claim";
+ const parent=dirname(unit);let names:string[];try{names=await readdir(parent);}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?undefined:"native-claims-unreadable";}
+ for(const name of names){
+  if(!creatorClaim.test(name))continue;
+  let directory:unknown;try{directory=(JSON.parse((await readFile(join(parent,name),"utf8")).split("\n")[0]!) as {request?:{directory?:unknown}}).request?.directory;}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;return "native-claims-unreadable";}
+  if(typeof directory!=="string")return "native-claims-unreadable";
+  if([unit,real].some(path=>directory===path||directory.startsWith(path+sep)))return "native-creator-claim";
+ }
+ return undefined;
 }
 
 /** 🔐️ Proves a SQLite lease file is unheld: an exclusive transaction without waiting only succeeds when no process holds a shared or exclusive lock; the probe gives the file its times back, so asking never counts as using it. */
@@ -125,14 +143,14 @@ function ticker(ports:CacheRunnerPortsV1,stage:()=>string):Ticker{
 }
 
 /** 📏️ What one bounded walk found: allocated bytes, newest file time, entries visited, and the lease files and queues inside. */
-export type CacheMeasureV1=Readonly<{present:boolean;bytes:number;recencyMs:number;entries:number;partial:boolean;sqlite:readonly string[];queues:readonly string[]}>;
+export type CacheMeasureV1=Readonly<{present:boolean;bytes:number;recencyMs:number;entries:number;partial:boolean;sqlite:readonly string[];queues:readonly string[];claimed?:boolean}>;
 
 /** 🚶️ Walks one tree without following links, counts hardlinks once, takes recency from file times only (directory times only when no file exists), and stops at the entry limit or on cancellation. Every touch of the tree is one short step under the shared lease of its image: one directory listing, or one batch of `checkEvery` entries; no descriptor outlives a step. */
 export async function measureCacheTreeV1(path:string,ports:CacheRunnerPortsV1,limit:number,stage:string="",recentMs?:number):Promise<CacheMeasureV1>{
  const reader=cacheImageReaderOfV1(ports.images,path);
  let first;try{first=await reader.run(()=>lstat(path));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return{present:false,bytes:0,recencyMs:0,entries:0,partial:false,sqlite:[],queues:[]};throw error;}
  const allocated=(info:{size:number;blocks?:number}):number=>info.blocks?info.blocks*512:info.size,seen=new Set<string>(),sqlite:string[]=[],queues:string[]=[];
- let bytes=0,files=0,entries=0,partial=false;const tick=ticker(ports,()=>stage+"-"+entries+"-entries-"+Math.round(bytes/1048576)+"-MiB");
+ let bytes=0,files=0,entries=0,partial=false,claimed=false;const tick=ticker(ports,()=>stage+"-"+entries+"-entries-"+Math.round(bytes/1048576)+"-MiB");
  if(!first.isDirectory())return{present:true,bytes:first.isSymbolicLink()?0:allocated(first),recencyMs:cacheRecencyMsV1(first,ports.now()),entries:1,partial:false,sqlite:path.endsWith(".sqlite")?[path]:[],queues:[]};
  const stack=[path];let recency=0,directories=first.mtimeMs;
  while(stack.length){
@@ -149,6 +167,7 @@ export async function measureCacheTreeV1(path:string,ports:CacheRunnerPortsV1,li
     for(const [index,{directory,child}] of batch.entries()){
      if(++entries>limit){partial=true;return true;}
      const full=join(directory,child.name),result=stats[index]!;
+     claimed||=creatorClaim.test(child.name);
      if(child.isDirectory()){stack.push(full);if(result instanceof Error){if((result as NodeJS.ErrnoException).code!=="ENOENT"){partial=true;directories=Math.max(directories,ports.now());recency=Math.max(recency,ports.now());}}else directories=Math.max(directories,result.mtimeMs);continue;}
      if(result instanceof Error){if((result as NodeJS.ErrnoException).code!=="ENOENT"){partial=true;recency=Math.max(recency,ports.now());}continue;}
      const info=result;
@@ -163,7 +182,7 @@ export async function measureCacheTreeV1(path:string,ports:CacheRunnerPortsV1,li
    if(stop){stack.length=0;break;}
   }
  }
- return{present:true,bytes,recencyMs:files?recency:directories,entries,partial,sqlite,queues};
+ return{present:true,bytes,recencyMs:files?recency:directories,entries,partial,sqlite,queues,claimed};
 }
 
 /** 🔒️ Names what holds a unit: a SQLite lease file with a live lock, or a queue ticket whose process is alive; nothing means nobody. */
@@ -322,6 +341,9 @@ export async function undeclaredEntriesV1(workspace:string,ledger:CacheLedgerV1,
  return found;
 }
 
+/** ⏱️ The longest a removal holds the event loop with direct calls before it yields, far below the 50 ms a lasting process may notice. */
+const YIELD_MILLISECONDS=10;
+
 async function unlinkPath(path:string):Promise<void>{
  try{await unlink(path);}
  catch(error){
@@ -338,18 +360,38 @@ async function unlinkPath(path:string):Promise<void>{
  }
 }
 
-/** 🗑️ Removes one tree in cancellable batches without ever following a link; a link is unlinked, never entered. Each directory listing, each batch of `removeBatch` files and each emptied directory is one short step under the shared lease of the image: removing a file frees space and never changes the geometry of the image, so the exclusive custody that retires, regrows and detaches an image is not needed, and a reader that holds a removed file keeps its descriptor. */
+/** 🗑️ Removes one tree in cancellable batches without ever following a link; a link is unlinked, never entered. It stays on the device of the tree, and before it lists a directory and directly before every batch it unlinks there it proves that the path still leads to the very directory (place, device and file number) its parent listed: a volume met below the tree, a directory exchanged for a link or for another directory and a creator claim end the removal and everything from there on stays; an emptied directory goes by `rmdir`, which takes neither a link nor content. The proof is two direct calls, and a long listing yields the event loop between its parts, because a lasting process removes trees too. Each directory listing, each batch of `removeBatch` files and each emptied directory is one short step under the shared lease of the image: removing a file frees space and never changes the geometry of the image, so the exclusive custody that retires, regrows and detaches an image is not needed, and a reader that holds a removed file keeps its descriptor. */
 export async function removeCacheTreeV1(path:string,ports:CacheRunnerPortsV1,stage:string):Promise<void>{
  const reader=cacheImageReaderOfV1(ports.images,path);
- let info;try{info=await reader.run(()=>lstat(path));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}
+ let first;try{first=await reader.run(async()=>{const info=await lstat(path);return{info,root:info.isDirectory()?await realpath(path):path};});}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}
+ const{info,root}=first;
  if(!info.isDirectory()){await reader.run(()=>unlinkPath(path));return;}
- const stack:{path:string;visited:boolean}[]=[{path,visited:false}],tick=ticker(ports,()=>stage);
+ const deviceOf=(at:string,device:number):number=>ports.deviceOf?.(at,device)??device,device=deviceOf(path,info.dev);
+ const boundary=(directory:string):Error=>Error((["en","de"] as const).map(language=>cacheTextV1(language,"gc.boundary",{path:directory})).join(" / "));
+ const stays=(directory:string,ino:number):boolean=>{
+  let found,real:string;try{found=lstatSync(directory);real=realpathSync.native(directory);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}
+  if(found.isDirectory()&&found.ino===ino&&real===root+directory.slice(path.length)&&deviceOf(directory,found.dev)===device)return true;
+  throw boundary(directory);
+ };
+ const stack:{path:string;ino:number;visited:boolean}[]=[{path,ino:info.ino,visited:false}],tick=ticker(ports,()=>stage);
  while(stack.length){
   await tick();const top=stack[stack.length-1]!;
-  if(top.visited){stack.pop();await reader.run(()=>rmdir(top.path).catch(error=>{if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}));continue;}
-  top.visited=true;const files:string[]=[];
-  for(const child of await reader.run(()=>readdir(top.path,{withFileTypes:true}).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return [];throw error;})))child.isDirectory()?stack.push({path:join(top.path,child.name),visited:false}):files.push(join(top.path,child.name));
-  for(let index=0;index<files.length;index+=runtime.removeBatch){await tick();await reader.run(()=>Promise.all(files.slice(index,index+runtime.removeBatch).map(unlinkPath)));}
+  if(top.visited){stack.pop();await reader.run(async()=>{await rmdir(top.path).catch(error=>{const code=(error as NodeJS.ErrnoException).code;if(code==="ENOTDIR"||code==="ENOTEMPTY"||code==="EEXIST")throw boundary(top.path);if(code!=="ENOENT")throw error;});});continue;}
+  top.visited=true;const files:string[]=[],batch=(index:number)=>Promise.all(files.slice(index,index+runtime.removeBatch).map(unlinkPath));
+  await reader.run(async()=>{
+   if(!stays(top.path,top.ino))return;
+   const listed=await readdir(top.path,{withFileTypes:true});
+   if(listed.some(child=>creatorClaim.test(child.name)))throw Error((["en","de"] as const).map(language=>cacheTextV1(language,"gc.held",{path:top.path,holder:"native-creator-claim"})).join(" / "));
+   const folders:{path:string;ino:number;visited:boolean}[]=[];let since=performance.now();
+   for(const child of listed){
+    const at=join(top.path,child.name),row=child.isDirectory()?lstatSync(at,{throwIfNoEntry:false}):undefined;
+    if(row?.isDirectory())folders.push({path:at,ino:row.ino,visited:false});else files.push(at);
+    if(performance.now()-since>YIELD_MILLISECONDS){await new Promise<void>(resolve=>setImmediate(resolve));since=performance.now();}
+   }
+   if(!stays(top.path,top.ino)){files.length=0;return;}
+   stack.push(...folders);await batch(0);
+  });
+  for(let index=runtime.removeBatch;index<files.length;index+=runtime.removeBatch){await tick();await reader.run(async()=>{if(stays(top.path,top.ino))await batch(index);});}
  }
 }
 
@@ -400,7 +442,7 @@ export function cachePidHolderV1(name:string,units:RegExp|undefined,ports:Pick<C
  return Number.isSafeInteger(pid)&&pid>0&&ports.alive(pid)?"pid:"+pid:undefined;
 }
 
-/** 🔐️ Names what holds a unit: with `leases`, a snapshot lane lease (`<unit>/<lane-base>/*.lock/owner`) whose process is alive, or a volume mounted anywhere inside it, which a recursive removal would descend into.
+/** 🔐️ Names what holds a unit: with `leases`, a snapshot lane lease (`<unit>/<lane-base>/*.lock/owner`) whose process is alive, a creator claim of a native image (see `creatorClaimHolderV1`), or a volume mounted anywhere inside it, which a recursive removal would descend into. A mount table that cannot be read keeps every directory, because only a directory can contain a volume.
  * @see ../../📸️snapshot/🔒️lease/🟦️.ts */
 export async function cacheSnapshotHolderV1(unit:string,ports:Pick<CacheRunnerPortsV1,"alive"|"mountPoints"|"platform">,leases:boolean=true):Promise<string|undefined>{
  if(leases){
@@ -410,18 +452,21 @@ export async function cacheSnapshotHolderV1(unit:string,ports:Pick<CacheRunnerPo
    for(const name of names)if(name.endsWith(".lock")){const pid=Number((await readFile(join(base,name,"owner"),"utf8").catch(()=>"")).trim());if(Number.isSafeInteger(pid)&&pid>0&&ports.alive(pid))return "pid:"+pid;}
   }
  }
- const point=(await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform))).find(path=>path===unit||path.startsWith(unit+sep));
+ const real=await realpath(dirname(unit)).then(parent=>join(parent,basename(unit)),()=>unit),claim=await creatorClaimHolderV1(unit,real);
+ if(claim!==undefined)return claim;
+ let points:readonly string[];try{points=await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform));}catch{return (await lstat(unit).catch(()=>undefined))?.isDirectory()?"mount:unavailable":undefined;}
+ const point=points.find(point=>[unit,real].some(path=>point===path||point.startsWith(path+sep)));
  return point===undefined?undefined:"mount:"+point;
 }
 
 async function observe(base:string,names:readonly string[],id:string,custody:"quiet"|"sqlite"|"lease"|"pid",ports:CacheRunnerPortsV1,pattern?:RegExp,guard?:"snapshot"|"mounts",rejectPartial:boolean=false,recentMs?:number):Promise<CacheUnitV1[]>{
- const units:CacheUnitV1[]=[];let current="";const tick=ticker(ports,()=>"scan:"+id+"/"+current);
+ const units:CacheUnitV1[]=[];let current="",table:Promise<readonly string[]>|undefined;const tick=ticker(ports,()=>"scan:"+id+"/"+current),sampled={...ports,mountPoints:()=>table??=ports.mountPoints?.()??cacheMountPointsV1(ports.platform)};
  for(const name of names){
   current=name;await tick();
-  const unit=join(base,...name.split("/")),holder=guard===undefined?undefined:await cacheSnapshotHolderV1(unit,ports,guard==="snapshot");
+  const unit=join(base,...name.split("/")),holder=await cacheSnapshotHolderV1(unit,sampled,guard==="snapshot");
   const measure=await measureCacheTreeV1(unit,ports,holder===undefined?runtime.collectEntriesPerUnit:runtime.heldEntriesPerUnit,id,recentMs);
   if(!measure.present)continue;
-  const held=(rejectPartial&&measure.partial?"partial":undefined)??holder??(custody==="lease"?undefined:custody==="pid"?cachePidHolderV1(name,pattern,ports)??await probeCacheHeldV1(measure,ports):await probeCacheHeldV1(measure,ports));
+  const held=(rejectPartial&&measure.partial?"partial":undefined)??holder??(measure.claimed?"native-creator-claim":undefined)??(custody==="lease"?undefined:custody==="pid"?cachePidHolderV1(name,pattern,ports)??await probeCacheHeldV1(measure,ports):await probeCacheHeldV1(measure,ports));
   units.push({name,bytes:measure.bytes,recencyMs:measure.recencyMs,files:measure.entries,...held?{held}:{}});
  }
  return units;
@@ -465,11 +510,11 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
    resolved.push({target:{id:retirement.root+":"+retirement.directory,kind:"retired",budgetBytes:null,unusedAgeMs:0,quietMs:retirement.quietMs,units:await observe(base,names,retirement.directory,"quiet",ports,undefined,undefined,false,retirement.quietMs)},base,prefix:[],unusedAgeMs:0});
   }
   if(ledger.strays!==undefined&&(request.only===undefined||request.only.has("retired"))){
-   const found=await(ports.strays?.(workspace,ledger)??cacheStrayRootsV1(workspace,ledger,ports.signal)),mounts=found.length?await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform)):[];
+   const found=await(ports.strays?.(workspace,ledger)??cacheStrayRootsV1(workspace,ledger,ports.signal)),mounts=found.length?await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform)).catch(()=>undefined):[];
    if(found.length)notes.push(ledger.strays.reason[output.language]);
    for(const stray of found){
     ports.signal.throwIfAborted();
-    const base=join(workspace,...stray.split("/")),reader=cacheImageReaderOfV1(ports.images,base),real=await reader.run(()=>realpath(base).catch(()=>base)),mounted=mounts.find(point=>[base,real].some(path=>point===path||point.startsWith(path+sep)));
+    const base=join(workspace,...stray.split("/")),reader=cacheImageReaderOfV1(ports.images,base),real=await reader.run(()=>realpath(base).catch(()=>base)),mounted=mounts===undefined?"unavailable":mounts.find(point=>[base,real].some(path=>point===path||point.startsWith(path+sep)));
     if(mounted!==undefined){notes.push(text("gc.held",{path:"stray:"+stray,holder:"mount:"+mounted}));continue;}
     if(!(await reader.run(()=>lstat(base).catch(()=>undefined)))?.isDirectory())continue;
     for(const unit of await observe(base,await reader.run(()=>readdir(base).catch(()=>[] as string[])),"stray:"+stray,"quiet",ports))notes.push(text("gc.unknown",{path:stray+"/"+unit.name,size:formatCacheBytesV1(unit.bytes),age:Math.max(0,Math.floor((now-unit.recencyMs)/3600000)),marked:await reader.run(()=>cacheDirectoryTaggedV1(join(base,unit.name)))?text("gc.unknownMarked"):""}));
@@ -541,7 +586,7 @@ export async function collectCacheV1(workspace:string,ledger:CacheLedgerV1,reque
     try{
      again=await measureCacheTreeV1(path,ports,runtime.collectEntriesPerUnit,plan.id);
      if(!again.present)continue;
-     held=(row.guard===undefined?undefined:await cacheSnapshotHolderV1(path,ports,row.guard==="snapshot"))??await probeCacheHeldV1(again,ports)??(row.custody==="pid"?cachePidHolderV1(removal.name,row.units,ports):undefined);
+     held=await cacheSnapshotHolderV1(path,ports,row.guard==="snapshot")??(again.claimed?"native-creator-claim":undefined)??await probeCacheHeldV1(again,ports)??(row.custody==="pid"?cachePidHolderV1(removal.name,row.units,ports):undefined);
     }catch(error){if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});continue;}
     if(held||request.inodePressure!==undefined&&again.partial||ports.now()-again.recencyMs<quietMs||again.recencyMs>unit.recencyMs){kept++;output.write(held?text("gc.held",{path:label,holder:held}):text("gc.changed",{path:label}));continue;}
     if(request.inodePressure!==undefined){const free=(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure);if(free===null||free>=request.inodePressure.floor)break;boundary!();}

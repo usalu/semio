@@ -431,3 +431,34 @@ fn input_builders_carry_the_length_and_byte_bounds() {
     assert_eq!(serde_json::to_value(&file.component).expect("component wire")["maxBytes"], crate::UI_INPUT_FILE_MAX_BYTES);
 }
 //#endregion 🔖️InputConstraints
+
+#[test]
+fn a_draft_committed_input_delivers_its_value_binding_as_commit() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/value-commit-binding.json")).expect("value commit binding law");
+    let trigger = |name: &serde_json::Value| match name.as_str() {
+        Some("change") => crate::Trigger::Change,
+        Some("commit") => crate::Trigger::Commit,
+        Some("submit") => crate::Trigger::Submit,
+        other => panic!("unknown trigger {other:?}"),
+    };
+    for case in law["authoring"].as_array().expect("authoring cases") {
+        let mut field = input(crate::InputKind::Text);
+        if let Some(commit) = case["commit"].as_str() {
+            field = field.commit(crate::UiText::try_from_str(commit).expect("commit convention"));
+        }
+        for authored in case["authored"].as_array().expect("authored triggers") {
+            field = field.try_on(trigger(authored), crate::ActionId::try_v1("app", "setValue").expect("bounded action id")).unwrap_or_else(|_| panic!("bounded binding"));
+        }
+        let node = field.try_build().unwrap_or_else(|_| panic!("input build"));
+        let delivered: Vec<_> = node.bindings.iter().map(|binding| binding.trigger).collect();
+        assert_eq!(delivered, case["delivered"].as_array().expect("delivered triggers").iter().map(trigger).collect::<Vec<_>>(), "{}", case["name"]);
+    }
+}
+
+#[test]
+fn a_number_stepper_keeps_its_change_binding() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let node = number_stepper(1.0).try_on(crate::Trigger::Change, crate::ActionId::try_v1("app", "setValue").expect("bounded action id")).unwrap_or_else(|_| panic!("bounded binding")).try_build().unwrap_or_else(|_| panic!("stepper build"));
+    assert_eq!(node.bindings.iter().map(|binding| binding.trigger).collect::<Vec<_>>(), [crate::Trigger::Change]);
+}

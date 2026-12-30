@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "maxCommands": 4,
+  "maxBatch": 2,
+  "scenarios": [
+    {
+      "name": "ordered-batches",
+      "seedLength": 1,
+      "actions": [
+        "accept:A",
+        "accept:B",
+        "hold:0",
+        "accept:C",
+        "ack:0",
+        "ack:1"
+      ],
+      "expected": {
+        "head": 4,
+        "committed": [
+          "A",
+          "B",
+          "C"
+        ],
+        "states": [
+          "pending",
+          "saved"
+        ]
+      }
+    },
+    {
+      "name": "commit-before-error",
+      "seedLength": 0,
+      "actions": [
+        "accept:A",
+        "commit-error:0",
+        "lookup:0"
+      ],
+      "expected": {
+        "head": 1,
+        "committed": [
+          "A"
+        ],
+        "states": [
+          "pending",
+          "saved"
+        ],
+        "attempts": 1
+      }
+    },
+    {
+      "name": "uncommitted-retry",
+      "seedLength": 0,
+      "actions": [
+        "accept:A",
+        "fail:0",
+        "accept:B",
+        "retry",
+        "ack:0",
+        "ack:1"
+      ],
+      "expected": {
+        "head": 2,
+        "committed": [
+          "A",
+          "B"
+        ],
+        "states": [
+          "pending",
+          "failed",
+          "pending",
+          "saved"
+        ],
+        "sameBatch": true
+      }
+    },
+    {
+      "name": "retire-in-flight",
+      "seedLength": 0,
+      "actions": [
+        "accept:A",
+        "commit-hold:0",
+        "retire",
+        "ack:0"
+      ],
+      "expected": {
+        "head": 1,
+        "committed": [
+          "A"
+        ],
+        "states": [
+          "pending"
+        ],
+        "discardExpected": 1
+      }
+    },
+    {
+      "name": "limit-preserves-prefix",
+      "seedLength": 3,
+      "actions": [
+        "accept:A",
+        "accept:B",
+        "ack:0"
+      ],
+      "expected": {
+        "head": 4,
+        "committed": [
+          "A"
+        ],
+        "states": [
+          "pending",
+          "limited"
+        ]
+      }
+    },
+    {
+      "name": "retire-aborts-uncommitted",
+      "seedLength": 0,
+      "actions": [
+        "accept:A",
+        "hold:0",
+        "retire"
+      ],
+      "expected": {
+        "head": null,
+        "committed": [],
+        "states": [
+          "pending"
+        ],
+        "aborted": true
+      }
+    },
+    {
+      "name": "capture-before-mutation",
+      "seedLength": 0,
+      "actions": [
+        "capture:A",
+        "ack:0"
+      ],
+      "expected": {
+        "head": 1,
+        "committed": [
+          "A"
+        ],
+        "states": [
+          "pending",
+          "saved"
+        ]
+      }
+    },
+    {
+      "name": "uncapturable-command-preserves-prefix",
+      "seedLength": 0,
+      "actions": [
+        "accept:A",
+        "uncapturable",
+        "accept:C",
+        "ack:0"
+      ],
+      "expected": {
+        "head": 1,
+        "committed": [
+          "A"
+        ],
+        "states": [
+          "pending",
+          "captureFailed"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "edition": "IFC4",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+    "mutation": "valid",
+    "scale": 0.001
+  },
+  {
+    "edition": "IFC4",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+    "mutation": "missing-project",
+    "scale": null
+  },
+  {
+    "edition": "IFC4",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+    "mutation": "duplicate-project",
+    "scale": null
+  },
+  {
+    "edition": "IFC4",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+    "mutation": "unknown-context",
+    "scale": null
+  },
+  {
+    "edition": "IFC4",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+    "mutation": "missing-unit",
+    "scale": null
+  },
+  {
+    "edition": "IFC4",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+    "mutation": "mapped",
+    "scale": null
+  },
+  {
+    "edition": "IFC2X3",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+    "mutation": "valid",
+    "scale": 0.001
+  },
+  {
+    "edition": "IFC2X3",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+    "mutation": "missing-project",
+    "scale": null
+  },
+  {
+    "edition": "IFC2X3",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+    "mutation": "duplicate-project",
+    "scale": null
+  },
+  {
+    "edition": "IFC2X3",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+    "mutation": "unknown-context",
+    "scale": null
+  },
+  {
+    "edition": "IFC2X3",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+    "mutation": "missing-unit",
+    "scale": null
+  },
+  {
+    "edition": "IFC2X3",
+    "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+    "mutation": "mapped",
+    "scale": null
+  }
+]

@@ -13,7 +13,7 @@
     "maximumItems": 16777216,
     "maximumCopyBytes": 528482304,
     "maximumCapacityBytes": 268435456,
-    "maximumReleaseBytes": 536870912,
+    "maximumReleaseBytes": 2147483648,
     "maximumDepth": 4096
   },
   "retirementLoan": {

@@ -797,6 +797,294 @@
           "correct": null
         }
       }
+    },
+    {
+      "name": "matrix row moves up by value",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      },
+      "option": "r3",
+      "field": "rowUp",
+      "value": "",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      }
+    },
+    {
+      "name": "matrix row moves down by value",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      },
+      "option": "r1",
+      "field": "rowDown",
+      "value": "",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      }
+    },
+    {
+      "name": "first matrix row stays first",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      },
+      "option": "r1",
+      "field": "rowUp",
+      "value": "",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      }
+    },
+    {
+      "name": "last matrix row stays last",
+      "before": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      },
+      "option": "r3",
+      "field": "rowDown",
+      "value": "",
+      "after": {
+        "id": "q",
+        "kind": "matrix",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          }
+        ],
+        "rows": [
+          {
+            "value": "r1",
+            "label": "R1"
+          },
+          {
+            "value": "r2",
+            "label": "R2"
+          },
+          {
+            "value": "r3",
+            "label": "R3"
+          }
+        ],
+        "score": {
+          "points": 2,
+          "correct": {
+            "r1": "a",
+            "r2": "a",
+            "r3": "a"
+          }
+        }
+      }
     }
   ]
 }

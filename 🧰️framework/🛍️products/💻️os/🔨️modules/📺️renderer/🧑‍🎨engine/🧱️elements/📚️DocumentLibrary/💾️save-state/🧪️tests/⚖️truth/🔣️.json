@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "a document with no entry is not saved, whatever else says", "entry": false, "status": null, "settled": false, "said": { "missing": true, "unsaved": true } },
+    { "name": "a pending write is not saved", "entry": true, "status": { "persisted": true, "pendingMutations": 2 }, "settled": false, "said": { "missing": false, "unsaved": true } },
+    { "name": "a failed write is not saved", "entry": true, "status": { "persisted": false, "pendingMutations": 0, "writeFailure": { "code": "quota" } }, "settled": false, "said": { "missing": false, "unsaved": true } },
+    { "name": "before anything is known nothing is saved by default", "entry": true, "status": null, "settled": null, "said": { "missing": false, "unsaved": true } },
+    { "name": "a confirmed write is saved", "entry": true, "status": { "persisted": true, "pendingMutations": 0 }, "settled": null, "said": { "missing": false, "unsaved": false } }
+  ]
+}

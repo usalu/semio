@@ -17,9 +17,10 @@ import { type World3dRelocateSession } from "../../🗂️catalogue-drop/🟦️
 import { world3dHoverActionArgs, world3dSelectionActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
 import { World3dCameraSyncContext } from "../../🪟️window-view-store/🟦️.tsx";
 import type { useAttractionsState } from "../🔶️attractions/🟦️.ts";
+import type { WorldCore1 } from "../../🌍️scene-lanes/🟦️.ts";
 
 /** 🔹 Builds meshesRef, marqueeStartRef, gestureRecognizer, vorticesRef of useWorldFitAndPresence. */
-export function useMeshesRefState({ instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, noteDispatchedWorldCamera, activeUtility, interactionDomainId }: Pick<ReturnType<typeof useAttractionsState>, "instancesRef" | "instances" | "meshes" | "vortices" | "references" | "selection" | "lod" | "interaction" | "windowInstanceId" | "marqueePath" | "marqueeModifiers" | "persistentSelectionMode" | "onAction" | "node" | "setViewportCamera" | "cameraState" | "sceneCamera" | "retainViewport" | "setViewportOwned" | "setDetachEpoch" | "lastDispatchedWorldCameraRef" | "noteDispatchedWorldCamera" | "activeUtility" | "interactionDomainId">) {
+export function useMeshesRefState({ instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, noteDispatchedWorldCamera, activeUtility, interactionDomainId, frame, hostRef }: Pick<ReturnType<typeof useAttractionsState>, "instancesRef" | "instances" | "meshes" | "vortices" | "references" | "selection" | "lod" | "interaction" | "windowInstanceId" | "marqueePath" | "marqueeModifiers" | "persistentSelectionMode" | "onAction" | "node" | "setViewportCamera" | "cameraState" | "sceneCamera" | "retainViewport" | "setViewportOwned" | "setDetachEpoch" | "lastDispatchedWorldCameraRef" | "noteDispatchedWorldCamera" | "activeUtility" | "interactionDomainId" | "hostRef"> & Pick<WorldCore1, "frame">) {
   instancesRef.current = instances;
   const meshesRef = useRef(meshes);
   meshesRef.current = meshes;
@@ -125,13 +126,23 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
     [retainViewport, sceneCamera],
   );
 
+  const cameraSync = useContext(World3dCameraSyncContext);
   const latestWorldCameraRef = useRef<WorldCameraState | null>(null);
   const signsShell = useShellScopeOptional();
   const signsRoot = signsShell?.rootRef ?? latestWorldCameraRef;
+  const shotViewport = (): readonly [number, number] | undefined => {
+    const host = hostRef.current;
+    return frame && host?.clientWidth && host.clientHeight ? [host.clientWidth, host.clientHeight] : undefined;
+  };
+  const reportShotViewport = (): void => {
+    const viewport = shotViewport();
+    if (!cameraSync || selection.interactive === false || !viewport) return;
+    void onAction({ controllerId: node.controllerId, action: "setCamera", args: { ...worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, cameraState, viewport), resized: true } });
+  };
   const reportCamera = (): void => {
-    if (selection.interactive === false) return;
+    if (!cameraSync || selection.interactive === false) return;
     noteDispatchedWorldCamera(cameraState);
-    void onAction({ controllerId: node.controllerId, action: "setCamera", args: worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, cameraState), provenance: { windowId: null, causedBy: null, origin: "tick" } } as Parameters<typeof onAction>[0]);
+    void onAction({ controllerId: node.controllerId, action: "setCamera", args: worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, cameraState, shotViewport()), provenance: { windowId: null, causedBy: null, origin: "tick" } } as Parameters<typeof onAction>[0]);
   };
   const reportFirstCamera = useRef(reportCamera);
   useViewSignsV1(signsRoot, reportCamera);
@@ -139,12 +150,11 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
     if (documentActivityForRootV1(signsRoot).openingStateV1.active()) reportFirstCamera.current();
   }, [signsRoot]);
 
-  const cameraSync = useContext(World3dCameraSyncContext);
   const sendWorldCameraRef = useRef<(state: WorldCameraState) => unknown>(() => undefined);
   sendWorldCameraRef.current = (state) => {
     if (!shouldDispatchWorldCamera(state, lastDispatchedWorldCameraRef.current ?? sceneCamera)) return undefined;
     noteDispatchedWorldCamera(state);
-    return dispatchSettled("setCamera", worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, state));
+    return dispatchSettled("setCamera", worldCameraSetCameraDispatchArgs(windowInstanceId ?? node.surfaceId, state, shotViewport()));
   };
   const singleFlightWorldCamera = useMemo(() => createCoalescingActionDispatcher<WorldCameraState>((state) => sendWorldCameraRef.current(state)), []);
   const cameraCommit = useMemo(() => createCameraCommitV1((urgent) => {
@@ -222,5 +232,5 @@ export function useMeshesRefState({ instancesRef, instances, meshes, vortices, r
       }),
     [dispatchSettled, interactionDomainId],
   );
-  return { cameraCommit, dispatch, selectionMode, adoptViewportCamera, connectDropConsumedRef, dispatchSettled, dispatchWorldCameraDebounced, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, handleReferenceHover, handleReferenceSelect, marqueeCommitHold, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueeMergeMode, marqueeStart, marqueeStartRef, meshesRef, method, referenceHoveredId, referenceSelectedIds, relocateSessionRef, setMarqueeCommitHold, setSuggestionFocus, suggestionFocus, suggestionMenuCheckingPlacementLabel, suggestionMenuNoPlacementLabel, suggestionMenuOpen, suggestionMenuOwnsThisWindow, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, targetVolumeSelectedIds, volumeGumballConfig, vorticesRef, wasMarqueeDragRef };
+  return { reportShotViewport, cameraCommit, dispatch, selectionMode, adoptViewportCamera, connectDropConsumedRef, dispatchSettled, dispatchWorldCameraDebounced, gestureRecognizer, gridFactor, gridSnapEnabled, gumballDragChainRef, gumballGestureRef, gumballLiveDispatch, handleReferenceHover, handleReferenceSelect, marqueeCommitHold, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueeMergeMode, marqueeStart, marqueeStartRef, meshesRef, method, referenceHoveredId, referenceSelectedIds, relocateSessionRef, setMarqueeCommitHold, setSuggestionFocus, suggestionFocus, suggestionMenuCheckingPlacementLabel, suggestionMenuNoPlacementLabel, suggestionMenuOpen, suggestionMenuOwnsThisWindow, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, targetVolumeSelectedIds, volumeGumballConfig, vorticesRef, wasMarqueeDragRef };
 }

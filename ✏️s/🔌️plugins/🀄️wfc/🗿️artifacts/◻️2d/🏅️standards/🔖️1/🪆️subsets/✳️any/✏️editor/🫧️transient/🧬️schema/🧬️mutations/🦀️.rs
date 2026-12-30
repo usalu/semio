@@ -14,7 +14,7 @@ pub enum Wfc2dTransientMutation {
     #[dsl(key = "set-solve")]
     SetSolve(SetSolve),
 }
-dsl::original_pack_value_operation_receiving!(Wfc2dTransientMutation);
+dsl::original_decoded_operation_receiving!(Wfc2dTransientMutation);
 
 
 

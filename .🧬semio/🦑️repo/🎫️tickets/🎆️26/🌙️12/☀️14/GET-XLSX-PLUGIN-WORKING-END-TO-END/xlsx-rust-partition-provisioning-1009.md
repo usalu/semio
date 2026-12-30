@@ -1,0 +1,9 @@
+# Darwin graph prerequisite diagnosis
+
+`repo doctor --only=graph --json` on g1-m11 reproduced `graph.image-missing` at 10:06 UTC after the prescribed `repo tools setup all` completed successfully. The lightweight repo environment had neither explicit machine state nor dedicated Rust placement. In this environment the tool setup handler skips the dedicated Rust birth and still verifies its tool pins. An existing mounted funded Cargo child is separate from the primary graph prerequisite.
+
+The current authored birth path would require an exact declared machine-state placement and `withPersistentNativeNestedDirectoryV1` before it opens any lease or image. The latter is not exported by the cleanup command. A local search found just its use in the Rust birth wrapper. The g1-m14, g1-m15, g1-m17 and g1-m22 replicas all returned the same cleanup command digest `b8431692cfbfdf073b4b636bfaa7c6d40b5fb5c5c453df2fda11c59d2743af45` and none contains the nested directory owner. The existing persistent child helper invokes the full image opener and cannot stand in for the nested directory contract simply by renaming it.
+
+Relevant source owners are `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/⌨️command/🟦️.ts` and `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts`. No partition, tool policy, environment placement or fleet service was changed. The managed XLSX release continues through the repository’s live source fallback, which is independent of the current-only sealed graph doctor check. The owned dependency refresh still used CPU and made real filesystem observations when sampled after its latest pack progress.
+
+The repository blocker MCP rejected the report with `blocker.store: corrupt event log: g1-server staged append size`. This ticket note retains the diagnosis.

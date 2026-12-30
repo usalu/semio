@@ -1,0 +1,5 @@
+# Native group terminal retry
+
+In `Shell/.../🧩️plugins-chat/🦀️.rs`, native group actions and direct installed-extension admission both call `begin_native_group_catalog` (1264–1275). Its guard at 1279–1281 refuses any existing `plugin_install`, while `poll_native_group_catalog` records `Failed` or `Cancelled` after refusal or cancellation (1440–1442). An immediate retry is therefore rejected as an operation already in progress even after the detached task settles. `PluginState::cancel_plugin_install` can dismiss a terminal record explicitly, so the state is recoverable but requires an extra dismissal. Browser group retirement and reload paths already clear only terminal records before checking activity (709–710, 732).
+
+Clear a settled Failed/Cancelled install before the native begin guard, while retaining all actual native task and active install checks. Add cancellation→retry, failure→retry and concurrent-active-operation refusal laws. Read-only inspection; no build or runtime changes.

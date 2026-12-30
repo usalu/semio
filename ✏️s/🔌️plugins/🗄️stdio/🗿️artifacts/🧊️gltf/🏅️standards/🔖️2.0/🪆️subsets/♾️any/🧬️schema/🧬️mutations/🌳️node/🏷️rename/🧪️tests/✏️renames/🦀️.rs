@@ -7,7 +7,7 @@ use crate::standards::v2_0::subsets::any::io::binary::mutations::decode_gltf_cha
 use crate::standards::v2_0::subsets::any::io::text::mutations::{decode_gltf_change_node_name_graphql,decode_gltf_change_node_name_proto};
 use crate::standards::v2_0::subsets::any::schema::mutations::change_node_name::*;
 use semio_framework_value::DslValue;
-use protocol::{ColdMutation, Mutation, MutationKind, MutationLeaf, OpBinary, OpText};
+use protocol::{ColdMutation, ColdMutationKind, MutationKind, MutationLeaf, OpBinary, OpText};
 
 fn value(entries: impl IntoIterator<Item = (&'static str, DslValue)>) -> DslValue {
     DslValue::object(entries.into_iter().map(|(key, value)| (key.to_string(), value)))
@@ -70,7 +70,7 @@ fn none_normalization_and_noops_emit_no_inverse() {
     assert_eq!(restored.document.nodes[0].name.as_deref(), Some("Root"));
     assert_eq!(<crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation as ColdMutation<GltfSnapshot>>::inverse(&rename(Some("Root")), &absent).expect("valid retained mutation inverse fixture"), vec![rename(None)]);
     assert!(<crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation as ColdMutation<GltfSnapshot>>::inverse(&rename(None), &absent).expect("valid retained mutation inverse fixture").is_empty());
-    let missing = <ChangeNodeNameMutation as MutationKind<GltfSnapshot, crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation>>::diff(&ChangeNodeNameMutation::Apply(GltfChangeNodeNamePayload { node: 1, value: Some("Pivot".into()) }), &snapshot(Some("Root")));
+    let missing = <ChangeNodeNameMutation as ColdMutationKind<GltfSnapshot, crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation>>::diff(&ChangeNodeNameMutation::Apply(GltfChangeNodeNamePayload { node: 1, value: Some("Pivot".into()) }), &snapshot(Some("Root")));
     assert_eq!(missing.messages()[0].code, semio_framework_diagnostic::FaultCode::new("mutation.target-missing"));
 }
 
@@ -107,7 +107,7 @@ fn facade_decoders_construct_canonical_mutations_and_reject_malformed_boundaries
 fn semantic_identity_matches_the_language_neutral_descriptor() {
     assert_eq!(<ChangeNodeNameMutation as MutationKind<GltfSnapshot, crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation>>::SEMANTICS.kind, "change-node-name");
     let mutation = ChangeNodeNameMutation::Apply(GltfChangeNodeNamePayload { node: 7, value: Some("Pivot".into()) });
-    assert_eq!(mutation.target(), vec!["document/nodes/7/name"]);
+    assert_eq!(MutationKind::<GltfSnapshot, crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation>::target(&mutation), vec!["document/nodes/7/name"]);
 }
 
 #[test]

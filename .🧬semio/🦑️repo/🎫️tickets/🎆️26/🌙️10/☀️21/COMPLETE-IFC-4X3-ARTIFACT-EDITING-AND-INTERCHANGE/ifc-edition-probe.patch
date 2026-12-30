@@ -1,0 +1,170 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
+@@ -12,7 +12,7 @@
+ import { PreviewPickIndex } from "./pick-index.ts";
+ import { IfcZipError, ifcZipEnglish, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
+ import { hostContinuations } from "@semio-tech/framework-async/continuation";
+-import { createBlankIfc, detectIfcEdition, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
++import { createBlankIfc, detectIfcEditionAsync, IfcProbeEncodingError, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
+ import { beamDimensionsDiff, inspectExtrusionDepth, validRectangularExtrusionPreview, type BeamSection, type ExtrusionDepth } from "./extrusion.ts";
+ import { inspectLocalPlacement, localPlacementMutation, placementCoordinates, type LocalPlacement } from "./local-placement.ts";
+ import { rotateIfc4x3LocalPlacement } from "./local-rotation.ts";
+@@ -330,7 +330,7 @@
+   original: Blob; filename: string; binding: DraftBinding;
+ };
+ type DraftBinding = { documentId: string; expectedHead: number | null; loadedRevision: number | null };
+-type OpenInput = { text: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding };
++type OpenInput = { text?: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding };
+ type DraftStatus = "draftSaved" | "draftRestored" | "draftMissing" | "draftConflict";
+ const textFields = new Map<string, TextField>([["NAME", "name"], ["DESCRIPTION", "description"], ["OBJECTTYPE", "objectType"], ["TAG", "tag"]]);
+ const entityPageSize = 256;
+@@ -1892,10 +1892,19 @@
+     const input = await read(control);
+     if (!input) return;
+     control.signal.throwIfAborted();
+-    const { text, draft } = input;
+-    const edition = detectIfcEdition(text);
++    const { draft } = input;
++    if (input.text === undefined && input.original === undefined) throw new Error("Missing IFC source");
++    const original = input.original ?? new Blob([input.text!]);
++    let edition: Awaited<ReturnType<typeof detectIfcEditionAsync>>;
++    try { edition = await detectIfcEditionAsync(original, control); }
++    catch (failure) {
++      if (control.signal.aborted) throw failure;
++      if (failure instanceof IfcProbeEncodingError) throw new InvalidIfcEncoding();
++      if (input.text === undefined) await readIfcUtf8(original.stream(), original.size, control);
++      throw failure;
++    }
++    const text = input.text ?? await readIfcUtf8(original.stream(), original.size, control);
+     if (draft && draft.edition !== edition) throw new Error("The draft edition does not match the retained IFC");
+-    const original = input.original ?? new Blob([text]);
+     const filename = input.filename ?? "model.ifc";
+     const binding = input.binding ?? { documentId: crypto.randomUUID(), expectedHead: null, loadedRevision: null };
+     if (edition !== "IFC4X3_ADD2") {
+@@ -1956,8 +1965,7 @@
+ function openFile(source: File): void {
+   void openSource(async control => {
+     const opened = await unwrapIfcFile(source, source.name, control);
+-    const text = await readIfcUtf8(opened.source.stream(), opened.source.size, control);
+-    return { text, original: opened.source, filename: opened.name };
++    return { original: opened.source, filename: opened.name };
+   });
+ }
+ 
+@@ -2099,8 +2107,7 @@
+   void openSource(async control => {
+     const draft = await readDraft(binding.documentId, revision, captureIfcDraft, control.signal, ifcDraftStorageEncoding);
+     if (!draft) throw new Error("Missing local draft revision");
+-    const text = await readIfcUtf8(draft.source.stream(), draft.source.size, control);
+-    return { text, original: draft.source, filename: draft.filename, draft, binding };
++    return { original: draft.source, filename: draft.filename, draft, binding };
+   });
+ }
+ draftOpen.onclick = () => {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
+@@ -13,17 +13,19 @@
+ export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
+ export type EditionChange = { id: bigint; value: string | null; field?: "description" | "objectType" } | { kind: "header"; field: "fileName"; value: string };
+ export type EditionRequest =
++  | { kind: "detect"; source: Blob }
+   | { kind: "open"; edition: EarlierIfcEdition; source: string | Blob; original: Blob; preview: boolean; replay: EditionEdit[] }
+   | { kind: "edit"; revision: string; edit: EditionEdit }
+   | { kind: "export"; revision: string }
+   | { kind: "spatial"; revision: string };
+ export type EditionMessage =
++  | { kind: "detected"; edition: IfcEdition }
+   | { kind: "progress"; phase: string; completed: number; total: number }
+   | { kind: "opened"; preview?: EditionPreview; state: EditionEditState }
+   | { kind: "edited"; change: EditionChange; state: EditionEditState }
+   | { kind: "exported"; file: Blob }
+   | { kind: "spatial"; index: SpatialIndex }
+-  | { kind: "error"; message: string };
++  | { kind: "error"; message: string; encoding?: boolean };
+ type EditionResponse = Exclude<EditionMessage, { kind: "progress" | "error" }>;
+ 
+ export function isIfcEdition(value: string): value is IfcEdition {
+@@ -166,3 +168,57 @@
+     });
+   }
+ }
++
++export class IfcProbeEncodingError extends Error {
++ constructor(){super("Invalid IFC UTF-8");this.name="IfcProbeEncodingError";}
++}
++export interface IfcProbeControl {signal?:AbortSignal;progress?:(completed:number,total:number)=>void}
++
++/** 🧭 Probe source prefixes with the existing complete header parser. */
++export async function probeIfcEdition<T>(source:Blob,detect:(text:string)=>T,control:IfcProbeControl={}):Promise<T>{
++ if(!Number.isSafeInteger(source.size)||source.size<0)throw new Error("ifc.edition.source-size");
++ const size=source.size;let end=Math.min(size,65536),last:unknown;
++ for(;;){
++  control.signal?.throwIfAborted();
++  const bytes=new Uint8Array(await source.slice(0,end).arrayBuffer());
++  control.signal?.throwIfAborted();control.progress?.(end,size);control.signal?.throwIfAborted();
++  let text:string;
++  try{text=new TextDecoder("utf-8",{fatal:true}).decode(bytes,{stream:end<size});}
++  catch(failure){if(failure instanceof TypeError)throw new IfcProbeEncodingError();throw failure;}
++  try{const result=detect(text);control.signal?.throwIfAborted();return result;}
++  catch(failure){
++   last=failure;control.signal?.throwIfAborted();
++   if(!(failure instanceof Error))throw failure;
++   if(failure.message==="part21: work limit"||failure.message==="Unsupported or ambiguous FILE_SCHEMA")throw failure;
++   const offset=/ at (\d+)$/u.exec(failure.message);
++   if(end===size||offset && Number(offset[1])<text.length-16)throw failure;
++  }
++  await new Promise<void>(resolve=>setTimeout(resolve,0));control.signal?.throwIfAborted();
++  const next=Math.min(size,Math.max(end+1,end*2));if(next===end)throw last;end=next;
++ }
++}
++
++/** 🧵 Probe the source Blob in the existing disposable worker. */
++export async function detectIfcEditionAsync(source:Blob,control:IfcIoControl):Promise<IfcEdition>{
++ control.signal?.throwIfAborted();
++ const url=new URL("./edition-worker.js",import.meta.url);
++ if(typeof IFC_WORKER_VERSION==="string")url.searchParams.set("v",IFC_WORKER_VERSION);
++ const worker=new Worker(url,{type:"module"});
++ return new Promise((resolve,reject)=>{
++  let done=false;
++  const dispose=()=>{control.signal?.removeEventListener("abort",cancel);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;worker.terminate();};
++  const fail=(failure:unknown)=>{if(done)return;done=true;dispose();reject(failure);};
++  const cancel=()=>fail(control.signal?.reason);
++  control.signal?.addEventListener("abort",cancel,{once:true});
++  worker.onmessage=({data}:MessageEvent<EditionMessage>)=>{
++   if(done)return;
++   if(data.kind==="progress"){try{control.progress?.(data);}catch(failure){fail(failure);}return;}
++   if(data.kind==="error"){fail(data.encoding?new IfcProbeEncodingError():new Error(data.message));return;}
++   if(data.kind!=="detected"){fail(new Error("Invalid IFC edition worker response"));return;}
++   done=true;dispose();resolve(data.edition);
++  };
++  worker.onerror=event=>fail(new Error(event.message||"IFC edition worker failed"));
++  worker.onmessageerror=()=>fail(new Error("IFC edition worker could not transfer the source"));
++  try{control.signal?.throwIfAborted();worker.postMessage({kind:"detect",source} satisfies EditionRequest);}catch(failure){fail(failure);}
++ });
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
+@@ -11,6 +11,7 @@
+ import { writeIfcStepValue } from "../🚪️io/step-values.ts";
+ import type { IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
+ import type { SpatialIndex } from "./spatial-index.ts";
++import { detectIfcEdition, probeIfcEdition, IfcProbeEncodingError } from "./edition.ts";
+ import type { EditionChange, EditionEdit, EditionEditState, EditionEntity, EditionMessage, EditionPreview, EditionRequest } from "./edition.ts";
+ 
+ const worker = globalThis as unknown as {
+@@ -218,6 +219,7 @@
+   busy = true;
+   try {
+     latest = -Infinity;
++    if (data.kind === "detect") { const edition = await probeIfcEdition(data.source, detectIfcEdition, {progress:(completed,total)=>progress("edition-detect",completed,total)}); worker.postMessage({kind:"detected",edition}); return; }
+     if (data.kind === "open") return await open(data);
+     if (!editor || data.revision !== editor.owner.revision) throw new Error("The IFC worker revision changed");
+     if (data.kind === "edit") {
+@@ -232,6 +234,6 @@
+       worker.postMessage({ kind: "exported", file });
+     }
+   }
+-  catch (failure) { worker.postMessage({ kind: "error", message: failure instanceof Error ? failure.message : String(failure) }); }
++  catch (failure) { worker.postMessage({ kind: "error", message: failure instanceof Error ? failure.message : String(failure), ...(failure instanceof IfcProbeEncodingError ? {encoding:true} : {}) }); }
+   finally { busy = false; }
+ };

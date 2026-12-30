@@ -1,0 +1,1 @@
+{"file":"ProtectedCells.xlsx","sheet":"Protected","locked":{"ref":"A1","value":"original locked","attempt":"blocked"},"unlocked":{"ref":"B1","value":"original open","edit":"changed open"},"code":"stdio.xlsx.worksheet-cell-protected","messages":{"en":"The selected worksheet cells are protected.","de":"Die ausgewählten Arbeitsblattzellen sind geschützt."}}

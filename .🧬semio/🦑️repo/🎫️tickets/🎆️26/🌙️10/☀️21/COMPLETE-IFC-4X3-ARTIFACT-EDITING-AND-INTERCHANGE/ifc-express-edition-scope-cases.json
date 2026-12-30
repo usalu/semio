@@ -1,0 +1,47 @@
+{
+  "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+  "records": [
+    "#9000001=IFCSERVICELIFEFACTOR('0abcdefghijklmnopqrstu',#1,'Factor',$,.USERDEFINED.,$,IFCREAL(1.),$);",
+    "#9000002=IFCTIMESERIESSCHEDULE('1abcdefghijklmnopqrstu',#1,'Schedule',$,'Measured',$,.USERDEFINED.,#1);",
+    "#9000003=IFCSERVICELIFEFACTOR('2abcdefghijklmnopqrstu',#1,'Factor',$,.NOTDEFINED.,$,IFCREAL(1.),$);",
+    "#9000004=IFCTIMESERIESSCHEDULE('3abcdefghijklmnopqrstu',#1,'Schedule',$,'Measured',$,.NOTDEFINED.,#1);"
+  ],
+  "cases": [
+    {
+      "id": "9000001",
+      "entity": "IFCSERVICELIFEFACTOR",
+      "field": "PredefinedType",
+      "enumType": "IFCSERVICELIFEFACTORTYPEENUM",
+      "enumValue": "USERDEFINED",
+      "expected": true,
+      "sourceValue": "USERDEFINED"
+    },
+    {
+      "id": "9000002",
+      "entity": "IFCTIMESERIESSCHEDULE",
+      "field": "TimeSeriesScheduleType",
+      "enumType": "IFCTIMESERIESSCHEDULETYPEENUM",
+      "enumValue": "USERDEFINED",
+      "expected": true,
+      "sourceValue": "USERDEFINED"
+    },
+    {
+      "id": "9000003",
+      "entity": "IFCSERVICELIFEFACTOR",
+      "field": "PredefinedType",
+      "enumType": "IFCSERVICELIFEFACTORTYPEENUM",
+      "enumValue": "USERDEFINED",
+      "expected": false,
+      "sourceValue": "NOTDEFINED"
+    },
+    {
+      "id": "9000004",
+      "entity": "IFCTIMESERIESSCHEDULE",
+      "field": "TimeSeriesScheduleType",
+      "enumType": "IFCTIMESERIESSCHEDULETYPEENUM",
+      "enumValue": "USERDEFINED",
+      "expected": false,
+      "sourceValue": "NOTDEFINED"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "a board that keeps its view is not waited for", "cameraSync": true, "layers": [{ "id": "block-kept-view", "role": "meta", "keepsView": 41 }], "answers": false },
+    { "name": "a canvas that follows the program's camera is", "cameraSync": true, "layers": [], "answers": true },
+    { "name": "a canvas that reports no camera at all is not", "cameraSync": false, "layers": [], "answers": false }
+  ]
+}

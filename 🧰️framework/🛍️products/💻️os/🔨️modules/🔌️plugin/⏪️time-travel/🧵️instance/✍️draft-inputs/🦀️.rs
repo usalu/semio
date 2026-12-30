@@ -29,12 +29,14 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         };
         if let Some(reason) = unavailable {
             editor.refused = Some((path.unwrap_or_default().to_string(), reason));
+            editor.refused_as = "unavailable";
             self.time_travel.ui_dirty = true;
             return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::SchemaUnavailable));
         }
         let Some(path) = path else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
-        let refuse = |editor: &mut TimeTravelEditor, at: &str, reason: String| {
+        let refuse = |editor: &mut TimeTravelEditor, at: &str, refused_as: &'static str, reason: String| {
             editor.refused = Some((at.to_string(), reason));
+            editor.refused_as = refused_as;
             TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::InvalidInput)
         };
         let (at, mut candidate) = match edit {
@@ -54,7 +56,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                             None => (!element).then(|| time_travel_default_value(&item_input.schema)),
                         };
                         let Some(item) = item else {
-                            let outcome = refuse(editor, list, format!("{list} does not take this item"));
+                            let outcome = refuse(editor, list, "item", format!("{list} does not take this item"));
                             self.time_travel.ui_dirty = true;
                             return Ok(outcome);
                         };
@@ -71,7 +73,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             None => {
                 let Some((input, element)) = time_travel_input_at(&editor.inputs, &editor.value, path) else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::UnknownInput)) };
                 let Some(coerced) = value.as_ref().and_then(|value| time_travel_coerce(&input, element, value)).and_then(|coerced| time_travel_keep_kind(&input, time_travel_pointer_get(&editor.value, path), coerced)) else {
-                    let outcome = refuse(editor, path, format!("{path} does not take this value"));
+                    let outcome = refuse(editor, path, "value", format!("{path} does not take this value"));
                     self.time_travel.ui_dirty = true;
                     return Ok(outcome);
                 };
@@ -108,6 +110,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let verdict = mutation_input_instance(schema, &registered_input_schema_document, &candidate)
             .map_err(|error| error.to_string())
             .and_then(|instance| editor.validator.as_ref().map_err(String::clone).and_then(|validator| validator.validate_json(&time_travel_json(&instance)).map(|_| ()).map_err(|error| error.to_string())));
+        let refused_as = if verdict.is_err() { "rule" } else { "result" };
         let rebuilt = match verdict {
             Ok(()) => match self.time_travel_run(TimeTravelStoreCommand::Rebuild(candidate.clone()),None).await? {
                 TimeTravelStoreOutput::Rebuilt(rebuilt) => rebuilt,
@@ -119,7 +122,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             Ok(replacement) => replacement,
             Err(reason) => {
                 let Some(editor) = self.time_travel.editor.as_mut() else { return Ok(TimeTravelActionOutcome::Rejected(TimeTravelActionRefusal::EditorClosed)) };
-                let outcome = refuse(editor, at, reason);
+                let outcome = refuse(editor, at, refused_as, reason);
                 self.time_travel.ui_dirty = true;
                 return Ok(outcome);
             }

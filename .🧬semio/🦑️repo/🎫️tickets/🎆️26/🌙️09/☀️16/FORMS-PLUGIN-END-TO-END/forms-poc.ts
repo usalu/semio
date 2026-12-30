@@ -73,7 +73,7 @@ if (import.meta.main) {
    if (Date.now() >= reportAt) { console.log(`Waiting for Forms build: ${id}`); reportAt = Date.now()+30_000; }
    await delay(5000, undefined, {signal:cancel.signal});
   }
-  const generated = join(import.meta.dir,"🗑️generated"); await mkdir(generated,{recursive:true});
+  const generated = join(root,".cache/scratch"); await mkdir(generated,{recursive:true});
   const work = await mkdtemp(join(generated,"p-")), packed = join(work,"b"), target = join(work,"v");
   const artifact = formsPocSource(root, buildOutput), source = buildWitness ? join(work,"a") : artifact;
   const site: StaticSite = sites.forms;

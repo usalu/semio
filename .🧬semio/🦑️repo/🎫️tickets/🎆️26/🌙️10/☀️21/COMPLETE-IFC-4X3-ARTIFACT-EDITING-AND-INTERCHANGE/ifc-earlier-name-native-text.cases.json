@@ -1,0 +1,58 @@
+[
+  {
+    "edition": "IFC2X3",
+    "id": "ascii-limit",
+    "repeat": 32767,
+    "suffix": "",
+    "outcome": "accepted"
+  },
+  {
+    "edition": "IFC2X3",
+    "id": "ascii-over",
+    "repeat": 32768,
+    "suffix": "",
+    "outcome": "refused"
+  },
+  {
+    "edition": "IFC2X3",
+    "id": "escaped-limit",
+    "repeat": 32765,
+    "suffix": "'",
+    "outcome": "accepted"
+  },
+  {
+    "edition": "IFC2X3",
+    "id": "escaped-over",
+    "repeat": 32766,
+    "suffix": "'",
+    "outcome": "refused"
+  },
+  {
+    "edition": "IFC2X3",
+    "id": "bad-surrogate",
+    "repeat": 1,
+    "suffix": "\ud800",
+    "outcome": "refused"
+  },
+  {
+    "edition": "IFC4",
+    "id": "scalar-limit",
+    "repeat": 255,
+    "suffix": "",
+    "outcome": "accepted"
+  },
+  {
+    "edition": "IFC4",
+    "id": "scalar-over",
+    "repeat": 256,
+    "suffix": "",
+    "outcome": "refused"
+  },
+  {
+    "edition": "IFC4",
+    "id": "bad-surrogate",
+    "repeat": 1,
+    "suffix": "\ud800",
+    "outcome": "refused"
+  }
+]

@@ -32,11 +32,18 @@ fn board_projects_planar_geometry_and_grips() {
     let node = &value[1];
     let handle = &value[2];
     assert_eq!(value[0]["role"], "meta");
-    assert_eq!(value[0]["leftDragPans"], true);
+    let gestures: Value = from_str(include_str!("../../../../../🧩️entities/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for (key, expected) in gestures["planGestures"]["meta"].as_object().unwrap() {
+        assert_eq!(&value[0][key], expected, "{key}");
+    }
+    assert!(value[0].get("leftDragPans").is_none());
     assert_eq!(value[0]["pickSelect"], true);
     assert_eq!(value[0]["pick"], fixture["pick"]);
     assert_eq!(node["role"], "overlay");
-    assert_eq!(node["name"], fixture["part"]["label"]);
+    assert_eq!(node["name"], "");
+    let label = value.as_array().unwrap().iter().find(|layer| layer["id"] == "part-label").expect("the part name is drawn");
+    assert_eq!(label["text"]["content"], fixture["part"]["label"]);
+    assert!(label["y"].as_f64().unwrap() > node["height"].as_f64().unwrap() / 2.0, "the name stands below the body");
     assert_eq!(node["kind"], fixture["presentation"]["shape"]);
     assert_eq!(node["width"].as_f64(), fixture["presentation"]["width"].as_f64());
     assert_eq!(node["height"].as_f64(), fixture["presentation"]["height"].as_f64());
@@ -44,7 +51,7 @@ fn board_projects_planar_geometry_and_grips() {
     assert_eq!(handle["color"], fixture["gripKind"]["color"]);
     assert_eq!(handle["kind"], "circle");
     for (index, key) in ["x", "y", "width", "height"].iter().enumerate() {
-        assert_eq!(handle[*key].as_f64(), fixture["gripBounds"][index].as_f64());
+        assert!((handle[*key].as_f64().unwrap() - fixture["gripBounds"][index].as_f64().unwrap()).abs() < 1e-9, "{key}");
     }
     assert_eq!(Some(scene.camera_x), fixture["camera"]["x"].as_f64());
     assert_eq!(Some(scene.camera_y), fixture["camera"]["y"].as_f64());

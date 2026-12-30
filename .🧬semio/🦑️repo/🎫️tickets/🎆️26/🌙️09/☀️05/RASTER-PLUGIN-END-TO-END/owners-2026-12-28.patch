@@ -1,0 +1,64 @@
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -17539,6 +17539,36 @@
+       "name": "semio-s-artifact-raster-raster-editor-mounted-tests",
+       "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-mounted-fixtures",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️mounted-fixtures/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-load-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️load/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-documents-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️documents/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-photo-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️photo/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-reopen-tests",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🥣️reopen/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
+     },
+     {
+@@ -36556,6 +36586,24 @@
+       "root": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍜️companion-6/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍜️companion-6/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-stroke",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-stroke-work",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖊️stroke/🧵️work/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-s-artifact-raster-raster-editor-commands-3",
++      "root": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
+     }
+   ],
+   "catalogProviders": [

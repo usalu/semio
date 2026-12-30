@@ -3,6 +3,14 @@
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
 
+/// 🕹️ The `vortex` domain's selection and pointer hover, as the world and inspector paint them.
+fn block3d_marks(interaction: &InteractionView<'_>) -> semio_s_artifact_block_3d_editor_modes::world::Block3dMarks {
+    semio_s_artifact_block_3d_editor_modes::world::Block3dMarks {
+        selected: interaction.selection(BLOCK3D_INTERACTION_VORTEX).ids.clone(),
+        hovered: interaction.hover(BLOCK3D_INTERACTION_VORTEX, "pointer").ids.clone(),
+    }
+}
+
 //#region 🔖️Block3dPlayApp
 /// 🧪️ B1: unit struct — every former `RefCell` field now lives in `crate::editor::block3d::config::
 /// Block3dConfig`, written through `Block3dConfigMutation`s.
@@ -126,6 +134,15 @@ impl ArtifactEditor for Block3dPlayApp {
     const DIALECT: Dialect = BLOCK3D_DIALECT;
     const DOCUMENT_SCHEMA: &'static str = BLOCK_3D_SCHEMA;
 
+    fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
+        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+    }
+
+    /// 🔁️ A saved document may hold history without a head, as an undone example switch does, so the store replays it.
+    fn build_document_store_owners(grant: semio_plugin::__value::retained_clone::RetainedCloneGrant) -> Option<Result<(semio_os_kernel::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress), semio_os_kernel::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
+        Some(semio_plugin::cold_replay_document_store_owners(grant))
+    }
+
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<crate::store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {
         Some(Box::new(semio_plugin::ArtifactDocumentStoreDisposer::<Self::Snapshot, Self::Mutation>::new()))
     }
@@ -208,9 +225,9 @@ impl ArtifactEditor for Block3dPlayApp {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "block3d-retained-command-tool-mismatch").into());
         }
         let tool_id = original.command.command_id();
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block3dCommand::command_id, if tool_id == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { BLOCK3D_RETAINED_RAW_BYTES }, BLOCK3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block3dCommand::command_id, if matches!(tool_id, "importSnapshot" | "importMesh") { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { BLOCK3D_RETAINED_RAW_BYTES }, BLOCK3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Self>>> { match tool_id {
             "worldSurfaceHover" | "worldSurfaceLeave" | "worldSurfacePlace" => Box::new(crate::Block3dWindowPreviewWork::new(tool_id)),
-            "exportSnapshot" | "exportBrepSource" | "exportPuzzleCatalog" | "openImportSnapshot" | "importSnapshot" => Box::new(crate::Block3dFileWork::new(tool_id)),
+            "exportSnapshot" | "exportBrepSource" | "exportPuzzleCatalog" | "openImportSnapshot" | "importSnapshot" | "openImportMesh" | "importMesh" => Box::new(crate::Block3dFileWork::new(tool_id)),
             _ => Box::new(BoundedArtifactCommandWork::new(tool_id, block3d_retained_reduce, block3d_retained_extent)),
         } })
     }
@@ -302,20 +319,46 @@ impl ArtifactEditor for Block3dPlayApp {
             "exportBrepSource" => Ok(Block3dCommand::ExportBrepSource(crate::export_brep_source::ExportBrepSource {})),
             "exportPuzzleCatalog" => Ok(Block3dCommand::ExportPuzzleCatalog(crate::export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: match args.as_ref().and_then(|value| value.get("retainedZipTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-catalog-transport"))?.to_string()) } })),
             "importSnapshot" => Ok(Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
-            "setCamera" => Ok(Block3dCommand::SetCamera(set_camera::SetCamera {
-                camera: BlockCamera3d {
-                    position: f64_vec3_field(args, "position").unwrap_or([0.0, 0.0, 0.0]),
-                    target: f64_vec3_field(args, "target").unwrap_or([0.0, 0.0, 0.0]),
-                    zoom: args.and_then(|value| value.get("zoom")).and_then(Value::as_f64).unwrap_or(1.0),
-                },
+            "openImportMesh" => Ok(Block3dCommand::OpenImportMesh(open_import_mesh::OpenImportMesh {})),
+            "importMesh" => Ok(Block3dCommand::ImportMesh(import_mesh::ImportMesh { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
+            "deleteSelection" => Ok(Block3dCommand::DeleteSelection(delete_selection::DeleteSelection { ids: ids_field(args) })),
+            "duplicateSelection" => Ok(Block3dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection { ids: ids_field(args) })),
+            "translateSelection" => {
+                let axis = |key: &str| args.and_then(|value| value.get(key)).and_then(Value::as_f64).unwrap_or(0.0);
+                Ok(Block3dCommand::TranslateSelection(translate_selection::TranslateSelection { ids: ids_field(args), dx: axis("dx"), dy: axis("dy"), dz: axis("dz") }))
+            }
+            "patchVortex" => Ok(Block3dCommand::PatchVortex(patch_vortex::PatchVortex { ids: ids_field(args), field: str_field("field").unwrap_or_default(), value: str_field("value").unwrap_or_default() })),
+            "rotateSelection" => {
+                let axis = |key: &str| args.and_then(|value| value.get(key)).and_then(Value::as_f64).unwrap_or(0.0);
+                Ok(Block3dCommand::RotateSelection(rotate_selection::RotateSelection { ids: ids_field(args), ax: axis("ax"), ay: axis("ay"), az: axis("az"), angle: axis("angle") }))
+            }
+            "dropVortex" => Ok(Block3dCommand::DropVortex(drop_vortex::DropVortex {
+                window_id: window_id_from_args(args),
+                id: str_field("id").unwrap_or_default(),
+                object_id: str_field("objectId").unwrap_or_default(),
+                position: f64_vec3_field(args, "position").unwrap_or([0.0, 0.0, 0.0]),
+                normal: f64_vec3_field(args, "normal").unwrap_or([0.0, 0.0, 0.0]),
             })),
-            other => Err(Fault::new(FaultOrigin::App, FaultCode::new("block3d.unhandled-action"), format!("action '{other}' is not a framework-reserved action — surface actions are dispatched exclusively through the typed command channel"))),
+            "focusSelection" => Ok(Block3dCommand::FocusSelection(focus_selection::FocusSelection { ids: ids_field(args) })),
+            "standardView" => Ok(Block3dCommand::StandardView(standard_view::StandardView { view: str_field("view").unwrap_or_default() })),
+            "patchMetadata" => Ok(Block3dCommand::PatchMetadata(patch_metadata::PatchMetadata { field: str_field("field").unwrap_or_default(), id: str_field("id").unwrap_or_default(), key: str_field("key").unwrap_or_default(), value: str_field("value").unwrap_or_default() })),
+            "setCamera" => {
+                let pose = args.and_then(|value| value.get("camera"));
+                Ok(Block3dCommand::SetCamera(set_camera::SetCamera {
+                    camera: BlockCamera3d {
+                        position: f64_vec3_field(pose, "position").unwrap_or([0.0, 0.0, 0.0]),
+                        target: f64_vec3_field(pose, "target").unwrap_or([0.0, 0.0, 0.0]),
+                        zoom: pose.and_then(|value| value.get("zoom")).and_then(Value::as_f64).unwrap_or(1.0),
+                    },
+                }))
+            }
+            other => Err(Fault::new(FaultOrigin::App, FaultCode::new("block3d.action.unhandled"), format!("action '{other}' is not a framework-reserved action — surface actions are dispatched exclusively through the typed command channel"))),
         }
     }
 
     /// 📥️ Only an import carries a whole file over the wire.
     fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
-        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if command.command_id() == "importSnapshot" { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
+        Some(&semio_plugin::OriginalActionCommandBridge(Self::command_from_action, |command| if matches!(command.command_id(), "importSnapshot" | "importMesh") { semio_s_plugin_block_exchange::IMPORT_RAW_BYTES } else { semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM }))
     }
 
     fn handle(
@@ -332,7 +375,7 @@ impl ArtifactEditor for Block3dPlayApp {
             return crate::export_brep_source::inline(doc.snapshot, cfg.snapshot.active_representation_id.as_deref(),
                 crate::brep_surface_selection(interaction.state), view_state.map_or("", |view| view.locale.as_str()));
         }
-        command.dispatch(doc, cfg)
+        crate::with_selection(command, interaction.state).dispatch(doc, cfg)
     }
 
     /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: the `vortex` domain's
@@ -374,10 +417,11 @@ impl ArtifactEditor for Block3dPlayApp {
                 block3d_render_window_id(view_state),
                 view_state.active_utility_id.as_deref().unwrap_or(BLOCK3D_UTILITY_SELECT),
                 None,
+                &Default::default(),
                 labels,
             )?,
             document_panel::BLOCK3D_BODY_ARTIFACT => document_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK3D_BODY_ARTIFACT))?,
-            inspection_panel::BLOCK3D_BODY_INSPECTOR => inspection_panel::render(doc.snapshot, active_representation_id, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK3D_BODY_INSPECTOR))?,
+            inspection_panel::BLOCK3D_BODY_INSPECTOR => inspection_panel::render(doc.snapshot, active_representation_id, &[], labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK3D_BODY_INSPECTOR))?,
             _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "block3d unknown-body label admission failed"))?,
         };
         Ok(semio_plugin::built_to_component_tree(node))
@@ -390,20 +434,26 @@ impl ArtifactEditor for Block3dPlayApp {
         cfg: &ConfigView<'_, Block3dConfig>,
         view_state: &semio_plugin::ViewModel,
         transient: &semio_plugin::TransientView<'_, Self::Transient>,
-        _interaction: &InteractionView<'_>,
+        interaction: &InteractionView<'_>,
         cx:&mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
         let rendered:semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>=(||{
         if body_key == world::BLOCK3D_BODY_WORLD {
             let preview = transient.window::<Block3dWorldWindowTransientOwner>().and_then(|window| window.brush_preview.as_ref());
-            let root = world::render(
+            let root = world::render_revision(
                 doc.snapshot,
                 cfg.snapshot,
                 block3d_render_window_id(view_state),
                 view_state.active_utility_id.as_deref().unwrap_or(BLOCK3D_UTILITY_SELECT),
                 preview,
+                &block3d_marks(interaction),
                 block3d_labels(view_state),
+                doc.render_operation().map(|operation| (operation.app_instance_id, operation.canonical_base_revision, doc.provisional_generation())),
             )?;
+            return Ok(semio_plugin::built_to_component_tree(root));
+        }
+        if body_key == inspection_panel::BLOCK3D_BODY_INSPECTOR {
+            let root = inspection_panel::render(doc.snapshot, cfg.snapshot.active_representation_id.as_deref(), &block3d_marks(interaction).selected, block3d_labels(view_state), &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK3D_BODY_INSPECTOR))?;
             return Ok(semio_plugin::built_to_component_tree(root));
         }
         Self::render(body_key, doc, cfg, view_state)
@@ -411,6 +461,48 @@ impl ArtifactEditor for Block3dPlayApp {
         })();
         rendered.map(Some).map_err(Into::into)
         }
+
+    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+        static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 5]> = std::sync::LazyLock::new(|| {
+            use semio_s_artifact_block_3d_editor_commands::refusal::{METADATA_INVALID, SELECTION_EMPTY, VALUE_INVALID, VORTEX_NO_KIND};
+            [
+                ("block3d.action.unhandled", LocalizedLabel::native("This action is not available in the block editor.", "Diese Aktion ist im Block-Editor nicht verfügbar.")),
+                (SELECTION_EMPTY, LocalizedLabel::native("Nothing is selected. Select a connection point or representation first.", "Nichts ist ausgewählt. Wähle zuerst einen Anschlusspunkt oder eine Darstellung.")),
+                (VORTEX_NO_KIND, LocalizedLabel::native("This block has no vortex kind yet. Add a vortex kind first.", "Dieser Block hat noch keine Wirbelart. Füge zuerst eine Wirbelart hinzu.")),
+                (VALUE_INVALID, LocalizedLabel::native("This value cannot be used. Enter a number; a radius must be greater than zero.", "Dieser Wert ist nicht verwendbar. Gib eine Zahl ein; ein Radius muss größer als null sein.")),
+                (METADATA_INVALID, LocalizedLabel::native("This line cannot be read. Authors: Name <email>; attributes: key=value with a new key; rules: a > b or a <> b.", "Diese Zeile ist nicht lesbar. Autoren: Name <E-Mail>; Attribute: Schlüssel=Wert mit neuem Schlüssel; Regeln: a > b oder a <> b.")),
+            ]
+        });
+        &*NOTICES
+    }
+
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(MediaType { class: MediaClass::Kit, form: MediaForm::Type })
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+        let dsl_text = selection::fragment_text(doc.snapshot, &interaction.selection(BLOCK3D_INTERACTION_VORTEX).ids).ok_or(semio_plugin::kernel::ClipboardError::EmptySelection)?;
+        Ok(semio_plugin::kernel::ClipboardFragment { schema: selection::CLIPBOARD_SCHEMA.into(), media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, dsl_text, pack_bytes: None, source_app: BLOCK3D_PLAY_APP_ID.into(), label: doc.snapshot.object_kind.name.clone() })
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>, interaction: &InteractionView<'_>) -> Vec<Block3dMutation> {
+        selection::delete_mutations(doc.snapshot, &interaction.selection(BLOCK3D_INTERACTION_VORTEX).ids)
+    }
+
+    fn paste_operations(doc: &ArtifactView<'_, Block3dSnapshot>, fragment: &semio_plugin::kernel::ClipboardFragment, _placement: &semio_plugin::kernel::PastePlacement) -> Result<Vec<Block3dMutation>, semio_plugin::kernel::ClipboardError> {
+        if fragment.schema != selection::CLIPBOARD_SCHEMA {
+            return Err(semio_plugin::kernel::ClipboardError::IncompatibleMediaType(fragment.media_type));
+        }
+        selection::paste(doc.snapshot, &fragment.dsl_text).map(|(mutations, _)| mutations).ok_or_else(|| semio_plugin::kernel::ClipboardError::ParseFailed("not a block selection".into()))
+    }
+
+    fn context_menu(request: &semio_plugin::ContextMenuRequest, doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>, view_state: &semio_plugin::ViewModel, registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
+        crate::context_menu::items(request, doc.snapshot, &[], block3d_labels(view_state), view_state, registry)
+    }
+
+    fn context_menu_with_request_context(request: &semio_plugin::ContextMenuRequest, doc: &ArtifactView<'_, Block3dSnapshot>, _cfg: &ConfigView<'_, Block3dConfig>, view_state: &semio_plugin::ViewModel, interaction: &InteractionView<'_>, registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
+        crate::context_menu::items(request, doc.snapshot, &interaction.selection(BLOCK3D_INTERACTION_VORTEX).ids, block3d_labels(view_state), view_state, registry)
+    }
 
     /// 🌉️ Exports this Block as a Puzzle3D Kit catalog or as its whole document.
     fn export_media(port: &str, doc: &ArtifactView<'_, Block3dSnapshot>) -> Result<Media, MediaError> {

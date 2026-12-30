@@ -85,7 +85,17 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onContextMenu={onContextMenu}
-      onKeyDown={(event) => { if (!keyboardCursor.onKeyDown(event)) onContextMenuKey(event); }}
+      onKeyDown={(event) => {
+        if (keyboardCursor.onKeyDown(event)) return;
+        if (event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && sessionRef.current?.nudgeKeyDown(event.key, event.shiftKey)) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        onContextMenuKey(event);
+      }}
+      onKeyUp={(event) => sessionRef.current?.nudgeKeyUp(event.key)}
+      onBlur={(event) => { if (event.target === event.currentTarget) sessionRef.current?.commitNudge(); }}
       onPointerMove={(event) => { showCursor(event); onPresencePointerMove(event); }}
       onPointerLeave={onPresencePointerLeave}
     >

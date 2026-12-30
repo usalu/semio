@@ -73,7 +73,7 @@ function MapPane(props: ComponentSceneHostProps) {
       <p role="status" aria-live="polite" data-map-announcement="" className="sr-only">{announcement}</p>
       {rendererUnavailable ? (
         <div className="absolute inset-0 z-20 flex items-center justify-center">
-          <SharedBorderRow orientation="vertical" className="max-h-full max-w-full overflow-y-auto overscroll-contain bg-background text-center">
+          <SharedBorderRow orientation="vertical" scrollable className="bg-background text-center">
             <p role="alert" data-shared-border-cell="" data-map-renderer-failure={rendererFailure} className="m-0 shrink-0 px-single py-1 text-sm text-muted-foreground [overflow-wrap:anywhere]">{canvasUnavailableLabel}</p>
             <Button icon="rotate-ccw" text={retryLabel} onClick={retryRenderer} />
           </SharedBorderRow>

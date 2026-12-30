@@ -1,0 +1,5 @@
+# XLSX worksheet title boundary
+
+Native retry `20261227T122603437Z-68482-udyqve` failed because workbook `worksheet-names.rs` uses `WorksheetTitleCursor` and `WorksheetTitleStep` through its parent, but the vocabulary module did not expose them. The g1-m20 vocabulary names `worksheet-title.rs` and publicly reexports those types; g1-m11 supplied the missing exact source, SHA-256 `8ae66b36eb2df3c28f28f16e01dbada2867b0fa6ac6acbeadec4e56a9da94059`. It was restored create-only and the canonical vocabulary exports added without replacing other live changes. Snapshot-model already depends on the vocabulary crate, and the workbook parent already imports its public vocabulary items.
+
+A bounded source-wiring check passed in `20261227T153523852Z-91990-j9apts`. The small standalone Rust test `xlsx-title-boundary-test.rs` was prepared, but its managed compiler request queued for 3,584 MB and was cancelled before execution in `20261227T153458742Z-90772-slgb1g` to avoid delaying the native retry. No Rust compile or behavioral pass is claimed.

@@ -1,0 +1,40 @@
+{
+ "law": "every file that cannot be opened ends in a refusal naming it, and the next file opens",
+ "refused": [
+  {
+   "name": "syntax.gltf",
+   "bytes": "eyJhc3NldCI6",
+   "code": "gltf.finding.invalid-document"
+  },
+  {
+   "name": "syntax.glb",
+   "bytes": "Z2xURgIAAAAwAAAAHAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjB9fX17",
+   "code": "gltf.finding.invalid-document"
+  },
+  {
+   "name": "truncated.glb",
+   "bytes": "Z2xURgIAAAB8AAAAPAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XX0gICAkAAAAQklOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "code": "gltf.finding.invalid-document"
+  },
+  {
+   "name": "not-a-zip.zip",
+   "bytes": "dGhpcyBpcyBubyBhcmNoaXZl",
+   "code": null
+  },
+  {
+   "name": "missing-buffer.gltf",
+   "bytes": "eyJhc3NldCI6IHsidmVyc2lvbiI6ICIyLjAifSwgImJ1ZmZlcnMiOiBbeyJieXRlTGVuZ3RoIjogMzYsICJ1cmkiOiAibWVzaC5iaW4ifV19",
+   "code": "gltf.command.a-data-file-is-missing"
+  },
+  {
+   "name": "no-bin.glb",
+   "bytes": "Z2xURgIAAABQAAAAPAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzZ9XX0gICA=",
+   "code": null
+  }
+ ],
+ "next": {
+  "name": "next.gltf",
+  "text": "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"Next\"}]}",
+  "node": "Next"
+ }
+}

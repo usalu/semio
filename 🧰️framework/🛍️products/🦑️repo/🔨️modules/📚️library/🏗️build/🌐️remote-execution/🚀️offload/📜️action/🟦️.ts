@@ -58,8 +58,8 @@ export type OffloadActionSpecV1=Readonly<{files:ReadonlyMap<string,string>;execu
 
 export type OffloadUploadStageV1=typeof schema.definitions.UploadStage.enum[number];
 
-/** 🚚️ Builds the action of one declared spec and uploads what the store lacks: the input tree (files by content digest, so equal files are stored once for the whole fleet), the command and the action. The one shipping path of the rustc offload and of the command offload. Resolves to a decline when an input cannot be read or the policy bounds are exceeded. */
-export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpecV1;content:RemoteExecutionContentV1;instance:string;platform:readonly RemoteExecutionPropertyV1[];signal?:AbortSignal;digest?:(path:string)=>string|null;onStage?:(stage:OffloadUploadStageV1)=>void}>):Promise<OffloadActionV1|Readonly<{declined:OffloadReasonV1;detail:string}>>{
+/** 🚚️ Builds the action of one declared spec and uploads what the store lacks: the input tree (files by content digest, so equal files are stored once for the whole fleet), the command and the action. The one shipping path of the rustc offload and of the command offload. Resolves to a decline when an input cannot be read or the policy bounds are exceeded. `onStage` names each stage as it begins, with the number of blobs it works on: all of them when the store is asked (`missing`), the lacking ones when they travel (`write`). */
+export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpecV1;content:RemoteExecutionContentV1;instance:string;platform:readonly RemoteExecutionPropertyV1[];signal?:AbortSignal;digest?:(path:string)=>string|null;onStage?:(stage:OffloadUploadStageV1,blobs?:number)=>void}>):Promise<OffloadActionV1|Readonly<{declined:OffloadReasonV1;detail:string}>>{
  input.onStage?.("prepare");
  const {spec,content,instance,platform,signal}=input,blobs=new Map<string,{digest:OffloadDigestV1;path?:string;bytes?:Uint8Array}>(),root:Node={files:new Map(),directories:new Map()};
  let bytes=0;
@@ -92,7 +92,7 @@ export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpec
  const release=():Promise<void>=>released??=(async()=>{try{await content.release?.(instance,[...blobs.keys()],lease,AbortSignal.timeout(policy.timeouts.requestMilliseconds));}catch{}})();
  try{
  signal?.throwIfAborted();
- input.onStage?.("missing");
+ input.onStage?.("missing",blobs.size);
  const absent=new Set((await content.missing(instance,[...blobs.values()].map(row=>({hash:row.digest.hash,size:row.digest.size_bytes})),signal,lease)).map(row=>row.hash));
  signal?.throwIfAborted();
  type Row={digest:OffloadDigestV1;path?:string;bytes?:Uint8Array};
@@ -121,7 +121,7 @@ export async function shipOffloadActionV1(input:Readonly<{spec:OffloadActionSpec
   }));
   if(failed)throw firstError;
  };
- input.onStage?.("write");
+ input.onStage?.("write",rows.length);
  await send(rows,signal);
  signal?.throwIfAborted();
  const repair=async(named:readonly OffloadDigestV1[],stop?:AbortSignal):Promise<Readonly<{blobs:number;bytes:number}>|undefined>=>{

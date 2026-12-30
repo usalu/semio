@@ -1,7 +1,7 @@
 //! 🧪️ End-to-end file custody through the real mounted pick session.
 use super::*;
 use semio_framework_value::DslValue;
-use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,EmptyArtifactInstanceOperationOwner};
+use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 #[test]
 fn receives_and_stages_both_files_then_yields_the_complete_package(){

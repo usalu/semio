@@ -6,10 +6,10 @@ import {basename,dirname,join,resolve,sep} from "node:path";
 import {homedir} from "node:os";
 import policy from "../🔣️.json" with {type:"json"};
 import {MACHINE_STATE_PROTOCOL_V1,machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
 import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
 import {snapshotFolderHeldV1} from "../🧹️lanes/🏃️held.ts";
 import {snapshotIncrementalDirectoryV1} from "../🧹️lanes/🗂️names.ts";
+import {landCheckoutGoneV1,landCheckoutIdentityV1,readLandCheckoutRecordV1} from "../../🚉️land/🏷️checkout/🟦️.ts";
 import {snapshotAnyReaderV1,snapshotLaneRetireBeginV1} from "../👁️lane-readers/🟦️.ts";
 
 /** 📐️ The closed policy of the source snapshot: which commands run on it, the roots it copies, the capture bounds and where it lives.
@@ -161,34 +161,15 @@ export async function snapshotPruneBackingV1(base:string,backing:string,nowMs:nu
  if(available===null||available>=pressure.targetAvailableBytes)return [];
  const {hosted:_hosted,device:_device,...rest}=options,hosted=kind==="hosted";
  const lanes=await snapshotPruneV1(base,nowMs,rules,hosted?{...rest,recent:options.recent??3,recentQuietMs:pressure.quietMs}:{...rest,pressure});
- const stages=await snapshotPruneStagesV1(dirname(base),nowMs,{idleMs:pressure.quietMs,recent:options.recent??3,signal:options.signal,progress:options.progress});
+ const stages=await snapshotPruneStagesV1(dirname(base),nowMs,{idleMs:pressure.quietMs,recent:options.recent??3,enough:()=>(pressure.availableBytes()??0)>=pressure.targetAvailableBytes,signal:options.signal,progress:options.progress});
  return [...lanes,...stages];
 }
 
-/** 🪞️ Retires idle stage overlays (`st-<lane>-<hash>` beside the lane base, written by `repo stage`) that nothing else ever retires: the overlay, its writer lock, its change-sync manifest and the `.real` folder a sync run keeps aside go when its writer lock is free (taken here for the removal, so a stage run that starts meanwhile refuses with `overlay.busy`), it was last used more than `idleMs` ago and it is not among the `recent` most recently used ones; a mounted overlay stays.
- * @see ../🚉️land/🎭️stage-run/🟦️.ts the stage overlay that is retired here */
-export async function snapshotPruneStagesV1(folder:string,nowMs:number,options:Readonly<{idleMs:number;recent:number;signal?:AbortSignal;progress?:(name:string)=>void|Promise<void>;mountPoints?:()=>readonly string[]}>):Promise<readonly string[]>{
- options.signal?.throwIfAborted();
- const gone:string[]=[];let names:string[];try{names=readdirSync(folder);}catch{return gone;}
- const used=(name:string)=>Math.max(lstatSync(join(folder,name+".sync.json"),{throwIfNoEntry:false})?.mtimeMs??0,lstatSync(join(folder,name+".lock"),{throwIfNoEntry:false})?.mtimeMs??0,lstatSync(join(folder,name+".real"),{throwIfNoEntry:false})?.mtimeMs??0,lstatSync(join(folder,name),{throwIfNoEntry:false})?.mtimeMs??0);
- const stages=names.filter(name=>name.startsWith("st-")&&!name.includes(".")&&lstatSync(join(folder,name),{throwIfNoEntry:false})?.isDirectory()===true).map(name=>({name,at:used(name)})).sort((a,b)=>b.at-a.at);
- for(const row of stages.slice(options.recent)){
-  options.signal?.throwIfAborted();
-  if(nowMs-row.at<options.idleMs)continue;
-  const overlay=join(folder,row.name),writer=preparePersistentPhysicalLockV1(overlay+".lock");
-  let retired=false;
-  try{
-   if(!writer.tryLock("exclusive"))continue;
-   writer.verify();
-   if(snapshotHasMountV1(overlay,(options.mountPoints??snapshotMountsV1)())||used(row.name)!==row.at)continue;
-   if(options.progress)await options.progress(row.name);
-   await snapshotRetireDirectoryV1(overlay);
-   rmSync(overlay+".sync.json",{force:true});rmSync(overlay+".real",{recursive:true,force:true});
-   gone.push(row.name);retired=true;
-  }finally{writer.close();}
-  if(retired)rmSync(overlay+".lock",{force:true});
- }
- return gone;
+/** 🪞️ The stage overlays of a disk emergency (`st-<lane>-<hash>` beside the lane base, written by `repo stage`), by the shared rules and removal of the stage sweep: trash first, then overlays without a stage folder, then those with one, until enough is free; what only an overlay holds is rescued first.
+ * @see ../../🧹️cache-gc/🪣️stage-sweep/🟦️.ts */
+export async function snapshotPruneStagesV1(folder:string,nowMs:number,options:Readonly<{idleMs:number;recent:number;mountPoints?:()=>readonly string[]}>&Partial<Pick<import("../../🧹️cache-gc/🪣️stage-sweep/🟦️.ts").StageEmergencyV1,"enough"|"signal"|"progress"|"write"|"owners"|"stageRoot"|"live"|"recorded"|"rescue"|"rename">>):Promise<readonly string[]>{
+ const{sweepStageEmergencyV1}=await import("../../🧹️cache-gc/🪣️stage-sweep/🟦️.ts"),{idleMs,mountPoints,...rest}=options;
+ return sweepStageEmergencyV1({...rest,folder,nowMs,quietMs:idleMs,mounts:mountPoints??snapshotMountsV1});
 }
 
 /** 📇️ Retires idle snapshot lanes, oldest first and never one a live command holds (the per-lane lease), while the volume has fewer free inodes than `targetFreeInodes`; a volume without an inode table (`freeInodes` null) keeps every lane. A lane clone is a copy of the whole tree (about 180,000 inodes), so each retired lane is a large relief. @see snapshotPruneV1 */
@@ -253,6 +234,8 @@ export async function snapshotPruneOrphansV1(parent:string,nowMs:number,limits:S
   if(snapshotHasMountV1(folder,mounts))continue;
   if(statSync(folder,{throwIfNoEntry:false})?.isDirectory()!==true)continue;
   if(nowMs-(statSync(folder).mtimeMs)<graceMs)continue;
+  const checkout=readLandCheckoutRecordV1(folder);
+  if(checkout!==null&&!landCheckoutGoneV1(checkout,landCheckoutIdentityV1(checkout.root)))continue;
   await withSnapshotLeaseMutationV1(base,()=>{
    let entries:string[];try{entries=readdirSync(base);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;entries=[];}
    if(entries.some(entry=>entry.endsWith(suffix)&&snapshotLeaseOwnerV1(base,entry.slice(0,-suffix.length),suffix)!==undefined))return;

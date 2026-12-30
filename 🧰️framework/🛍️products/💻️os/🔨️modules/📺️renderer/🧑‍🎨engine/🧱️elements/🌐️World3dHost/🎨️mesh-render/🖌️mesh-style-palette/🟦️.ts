@@ -40,7 +40,7 @@ const MESH_STYLE_PAINT: Readonly<Record<MeshStyleKind, { readonly fill: string; 
 };
 
 /** 🎨️ Resolves the full {@link MeshStylePalette} from live CSS custom properties (theme/dark-mode aware). */
-function resolveWorldSurfacePaints(root?: HTMLElement) {
+export function resolveWorldSurfacePaints(root?: HTMLElement) {
   const resolved = {} as Record<MeshStyleKind, MeshStyleColors>;
   const kinds = Object.keys(MESH_STYLE_PAINT) as MeshStyleKind[];
   const refs = kinds.flatMap(kind => [MESH_STYLE_PAINT[kind].fill, MESH_STYLE_PAINT[kind].line]);

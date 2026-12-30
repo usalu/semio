@@ -1,0 +1,11 @@
+# 🧭️ Round 3: common brief for every worker
+
+Repository: `/Users/ueli/Documents/semio` (greenfield, shared live worktree; read `CLAUDE.md` first, it binds). Known state: `../shared/REPORT.md`. The product is the static site `https://gis.semio-tech.com` (`/map/` = gismap, `/terrain/` = gisterrain).
+
+- Paths contain emoji: always quote them. Edit in place in the live tree with exact replacements; others edit neighbouring lines at the same time, so re-read right before editing and never overwrite a whole shared file. Never run a git command that changes anything. Never touch `~/Documents/gis.semio-tech.com`, `~/.g/ui`, `~/.g/rewrite`.
+- Test first: a language-neutral JSON fixture, the test in the implementation language, and the same fixture reproduced with an independent third-party library that is already in `node_modules` (for example polygon-clipping, d3-polygon, d3-geo, three, fflate, ajv) or in the Python standard library. Install and download nothing.
+- No new runtime dependency on external libraries. Clean final design: no legacy paths, no comments inside definitions, docstrings start with a fitting emoji, concise code in the style of the neighbours. All user texts in English and German. Everything reachable by keyboard, touch and screen reader, 44 px touch targets.
+- Nothing may block the interface: work above about 10 ms goes in steps, with progress and cancel where the neighbours have them. Refuse too large input with a clear text instead of freezing.
+- 16 GB machine: **never start cargo yourself** apart from `python3 -I <ticket>/round-3/lane.py <package> <changed live paths…>` (one compiler for everybody; run it in the background, it may wait long). Prove pure logic beforehand with one small `rustc --test` file in your scratchpad. TypeScript tests: `sh <ticket>/shared/vitest.sh <test file>…`, only your own files.
+- When a file you own exceeds about 500 lines, split by responsibility into a named sub-folder as the neighbours do. New paths stay under 256 characters.
+- Temporary files go to your scratchpad. At the end write `<ticket>/round-3/<your letter>.md` (under 60 lines): what works now, how it is reached in the interface, files changed, tests with their real results, what is not verified. Your final answer: the same in under 25 lines. Say plainly what failed or was not run.

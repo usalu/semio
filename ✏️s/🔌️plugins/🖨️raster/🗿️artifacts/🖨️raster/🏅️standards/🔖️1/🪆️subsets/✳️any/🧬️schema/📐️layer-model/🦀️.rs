@@ -4,11 +4,11 @@ pub use semio_s_artifact_raster_raster_content::{RasterFontFamily, RasterLayerCo
 use super::*;
 pub use semio_framework_pixels_layer_style::{LayerColorOverlay, LayerDropShadow, LayerGlow, LayerGradientOverlay, LayerOutline, LayerOutlinePosition, LayerStyle, LayerStyleFault, parse_style_color, MAX_GLOW_SIZE, MAX_OUTLINE_WIDTH, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MIN_OUTLINE_WIDTH};
 
-pub fn default_one() -> f64 {
+pub const fn default_one() -> f64 {
     1.0
 }
 
-pub fn default_true() -> bool {
+pub const fn default_true() -> bool {
     true
 }
 

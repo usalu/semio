@@ -1,0 +1,22 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/block/block/board-window-config.json",
+  "title": "BlockBoardWindowConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["view"],
+  "properties": {
+    "view": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "zoom", "revision", "fitted"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "zoom": { "type": "number", "minimum": 0 },
+        "revision": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        "fitted": { "type": "boolean" }
+      }
+    }
+  }
+}

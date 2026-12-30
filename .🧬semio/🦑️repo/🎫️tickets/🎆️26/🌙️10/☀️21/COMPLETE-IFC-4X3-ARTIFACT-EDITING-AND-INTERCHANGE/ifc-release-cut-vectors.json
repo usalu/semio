@@ -1,0 +1,12 @@
+[
+  {"argv":["dev","playground","stdio-ifc-4x3","react","release","--source-cut"],"request":{"variant":"stdio-ifc-4x3","renderer":"react","profile":"release","sourceCut":true},"accepted":true},
+  {"argv":["dev","playground","stdio-ifc-4x3","react","release","--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"request":{"variant":"stdio-ifc-4x3","renderer":"react","profile":"release","sourceCut":true,"sourceCutDigest":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"accepted":true},
+  {"argv":["dev","playground","stdio-ifc-4x3","react","prototype","--source-cut"],"request":{"variant":"stdio-ifc-4x3","renderer":"react","profile":"prototype","sourceCut":true},"accepted":false},
+  {"argv":["dev","playground","stdio-ifc-4x3","wgpu","release","--source-cut"],"request":{"variant":"stdio-ifc-4x3","renderer":"wgpu","profile":"release","sourceCut":true},"accepted":false},
+  {"argv":["dev","playground","stdio-ifc-4x3","react","release","--signed-layout-fixture","--source-cut"],"request":{"variant":"stdio-ifc-4x3","renderer":"react","profile":"release","sourceCut":true,"signedLayoutFixture":true},"accepted":false},
+  {"argv":["dev","playground","stdio-ifc-4x3","react","release","--serve-existing","--source-cut"],"request":{"variant":"stdio-ifc-4x3","renderer":"react","profile":"release","sourceCut":true,"serveExisting":true},"accepted":false},
+  {"argv":["dev","playground","stdio-ifc-4x3","react","release","--source-cut=bad"],"request":{"variant":"stdio-ifc-4x3","renderer":"react","profile":"release","sourceCut":true,"sourceCutDigest":"bad"},"accepted":false},
+  {"argv":["dev","playground","other","react","release","--source-cut"],"request":{"variant":"other","renderer":"react","profile":"release","sourceCut":true},"accepted":false},
+  {"argv":["dev","playground","layout","react","release","--signed-layout-fixture","--source-cut"],"request":{"variant":"layout","renderer":"react","profile":"release","sourceCut":true,"signedLayoutFixture":true},"accepted":true},
+  {"argv":["dev","playground","layout","react","release","--source-cut"],"request":{"variant":"layout","renderer":"react","profile":"release","sourceCut":true},"accepted":false}
+]

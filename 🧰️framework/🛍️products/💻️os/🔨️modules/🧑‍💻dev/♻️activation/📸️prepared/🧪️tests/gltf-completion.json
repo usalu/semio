@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "name": "verified",
+      "selected": [
+        "stdio",
+        "stdio-mesh"
+      ],
+      "completion": true,
+      "published": true
+    },
+    {
+      "name": "missing-selection",
+      "selected": [
+        "stdio"
+      ],
+      "completion": true,
+      "published": false
+    },
+    {
+      "name": "rejected-completion",
+      "selected": [
+        "stdio",
+        "stdio-mesh"
+      ],
+      "completion": false,
+      "published": false
+    }
+  ]
+}

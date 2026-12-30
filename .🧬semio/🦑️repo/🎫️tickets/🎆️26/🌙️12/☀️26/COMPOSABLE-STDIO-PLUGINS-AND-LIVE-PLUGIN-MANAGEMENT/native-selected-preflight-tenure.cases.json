@@ -1,0 +1,5 @@
+[
+  {"name":"resident prerequisite departed while preflight waited","graph":{"a":["p"],"p":[]},"selected":["a"],"before":{"p":1},"after":{},"current":false},
+  {"name":"resident prerequisite replaced while preflight waited","graph":{"a":["p"],"p":[]},"selected":["a"],"before":{"p":1},"after":{"p":2},"current":false},
+  {"name":"unrelated resident replaced","graph":{"a":["p"],"p":[]},"selected":["a"],"before":{"p":1,"b":1},"after":{"p":1,"b":2},"current":true}
+]

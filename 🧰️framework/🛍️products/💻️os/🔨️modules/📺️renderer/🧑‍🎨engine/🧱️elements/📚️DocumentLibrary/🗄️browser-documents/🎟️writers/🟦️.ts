@@ -6,7 +6,7 @@ type ProgramOwner = Readonly<{ handle: object; instanceId: number }>;
 type WriterTab = Pick<BrowserTabV1, "claim" | "release" | "epoch">;
 
 /** 🎟️ Fences each browser document attachment with its tab's current writer epoch. */
-export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<WriterTab>) {
+export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<WriterTab>, refused: () => void = () => {}) {
   const bindings = new Map<string, Readonly<{ binding: BrowserBinding; owner: ProgramOwner }>>();
   const queued = new Map<string, Promise<void>>();
 
@@ -23,6 +23,9 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
 
   const sameOwner = (left: ProgramOwner, right: ProgramOwner): boolean => left.handle === right.handle && left.instanceId === right.instanceId;
 
+  /** 🚧️ A program writes into the one entry it was opened for until that binding is released. */
+  const boundElsewhere = (key: string, owner: ProgramOwner): boolean => [...bindings].some(([other, held]) => other !== key && sameOwner(held.owner, owner));
+
   return {
     binding(key: string, owner: ProgramOwner): BrowserBinding {
       const held = bindings.get(key);
@@ -34,6 +37,10 @@ export function createBrowserDocumentWritersV1(tabForDocument: () => Promise<Wri
         signal.throwIfAborted();
         const tab = await tabForDocument();
         signal.throwIfAborted();
+        if (boundElsewhere(key, owner)) {
+          refused();
+          throw new Error("browser-document.other-entry");
+        }
         const previousEpoch = tab.epoch(key);
         const claim = await tab.claim(key);
         const epoch = claim.role === "editor" ? claim.epoch : undefined;

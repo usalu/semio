@@ -1,0 +1,4 @@
+[
+  { "name": "parent local offset", "x": 1, "y": 2, "accepted": true },
+  { "name": "in place", "x": 0, "y": 0, "accepted": true }
+]

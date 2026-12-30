@@ -1,9 +1,12 @@
 import {expect,test} from "bun:test";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {testPythonV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {REMOTE_CACHE_MISS_REASONS_V1} from "../../../🪦️dropped-keys/🟦️.ts";
-import {classifyRemoteCacheRequestV1,REFUSING_STATUSES_V1,REMOTE_CACHE_REFUSAL_REASONS_V1,refusalReasonV1} from "../🟦️.ts";
+import {countRemoteCacheClientV1,classifyRemoteCacheRequestV1,readRemoteCacheClientGroupsV1,remoteCacheClientDirectoryV1,REFUSING_STATUSES_V1,REMOTE_CACHE_REFUSAL_REASONS_V1,refusalReasonV1} from "../🟦️.ts";
 import {METRICS_CATALOGUE_V1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
+import {flushEventCountsV1} from "../../../../📈️counter-ledger/🟦️.ts";
 import vectors from "./🔣️.json" with {type:"json"};
 
 const python=testPythonV1(),oracle=join(import.meta.dir,"🐍️.py");
@@ -42,4 +45,20 @@ test("the miss reasons of the cache server are the metrics of the catalogue, eac
   const row=METRICS_CATALOGUE_V1.find(entry=>entry.id==="cache.remote.ac.miss."+reason);
   expect(row,reason).toBeDefined();expect(row!.label.en.length).toBeGreaterThan(0);expect(row!.label.de.length).toBeGreaterThan(0);expect(row!.label.en).not.toBe(row!.label.de);
  }
+});
+
+test("many answers reach the disk in one append per event, none is lost, and a process that ends at once leaves its counts too",()=>{
+ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"client-counts-")),file=(event:string)=>join(remoteCacheClientDirectoryV1(root),event);
+ try{
+  mkdirSync(join(root,".git"),{recursive:true});
+  for(let index=0;index<1000;index++)countRemoteCacheClientV1(root,"http://c.example:6094/cas/D","GET",200);
+  countRemoteCacheClientV1(root,"http://c.example:6094/ac/D","GET",404,undefined,{miss:"new"});
+  expect(existsSync(file("cas-hits"))).toBe(false);
+  flushEventCountsV1();
+  expect([statSync(file("cas-hits")).size,statSync(file("ac-misses")).size,statSync(file("ac-miss-new")).size]).toEqual([1000,1,1]);
+  const child=Bun.spawnSync([process.execPath,"-e",`const {countRemoteCacheClientV1}=await import(${JSON.stringify(join(import.meta.dir,"..","🟦️.ts"))});for(let index=0;index<500;index++)countRemoteCacheClientV1(${JSON.stringify(root)},"http://c.example:6094/cas/D","GET",200);process.exit(0);`],{stdout:"pipe",stderr:"pipe"});
+  expect(child.exitCode).toBe(0);
+  expect(readFileSync(file("cas-hits"),"utf8")).toBe("1".repeat(1500));
+  expect(readRemoteCacheClientGroupsV1(root).cas!.hits).toBe(1500);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });

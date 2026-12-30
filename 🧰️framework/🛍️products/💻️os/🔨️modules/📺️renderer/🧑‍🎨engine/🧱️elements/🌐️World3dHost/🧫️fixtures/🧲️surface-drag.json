@@ -1,0 +1,21 @@
+{
+  "meshes": [{ "id": "quad", "data": { "positions": [0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 0], "indices": [0, 1, 2, 0, 2, 3] } }],
+  "instances": [{ "id": "part", "meshId": "quad", "position": [1, 1, 1], "rotation": [0.7071067811865476, 0, 0, 0.7071067811865476], "scale": [2, 1, 1] }],
+  "markers": [
+    { "fullId": "a:v1", "objectId": "a", "interactionId": "vortex:v1", "position": [0, 0, 0], "direction": [0, 0, 1], "radius": 0.5 },
+    { "fullId": "b:v1", "objectId": "b", "interactionId": "vortex:v1", "position": [8, 0, 0], "direction": [0, 0, 1], "radius": 0.5 },
+    { "fullId": "a:v2", "objectId": "a", "interactionId": "vortex:v2", "position": [2, 0, 0], "direction": [1, 0, 0], "radius": 0.25 },
+    { "fullId": "b:v2", "objectId": "b", "interactionId": "vortex:v2", "position": [10, 0, 0], "direction": [1, 0, 0], "radius": 0.25 }
+  ],
+  "rays": [
+    { "name": "a ray from in front of the face", "origin": [2, -4, 2], "direction": [0, 1, 0], "objectId": "part" },
+    { "name": "a ray from behind the face", "origin": [2, 6, 2], "direction": [0, -1, 0], "objectId": "part" },
+    { "name": "a ray beside the mesh", "origin": [20, -4, 2], "direction": [0, 1, 0], "objectId": null }
+  ],
+  "rotations": [{ "name": "a quarter turn about Z", "selected": ["vortex:v1", "vortex:v2"], "axis": [0, 0, 1], "angle": 1.5707963267948966 }],
+  "fits": [
+    { "name": "one selected marker without instances", "ids": ["vortex:v2"], "bounds": null },
+    { "name": "a marker grows the instance bounds", "ids": ["a:v1"], "bounds": [[1, 1, 1], [2, 2, 2]] },
+    { "name": "nothing selected", "ids": [], "bounds": null }
+  ]
+}

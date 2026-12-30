@@ -1,8 +1,9 @@
 import {afterAll,expect,spyOn,test} from "bun:test";
 import * as freeSpace from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {createHash} from "node:crypto";
-import {cpSync,existsSync,linkSync,utimesSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+import {chmodSync,cpSync,existsSync,linkSync,utimesSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
+import * as fsPromises from "node:fs/promises";
 import {fileURLToPath} from "node:url";
 import {dirname,join} from "node:path";
 import {gzipSync} from "node:zlib";
@@ -19,6 +20,8 @@ import installSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
 import hardlinkCorpus from "./🔗️.json" with {type:"json"};
 import metadataCorpus from "./📋️metadata.json" with {type:"json"};
 import relocationCorpus from "./🪢️relocation.json" with {type:"json"};
+import roomVectors from "./publish-room-vectors.json" with {type:"json"};
+import claimVectors from "./claim-loop-vectors.json" with {type:"json"};
 import junctionCorpus from "./junction-targets.json" with {type:"json"};
 import {captureFleetInstallHardlinksV1} from "../🔗️hardlinks/🟦️.ts";
 
@@ -39,6 +42,7 @@ test("planned extraction inode bound includes implied parents and matches SQLite
 const scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`fleet-install-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+const ample=async()=>({known:true as const,availableBytes:2**50,totalBytes:undefined,freeInodes:null,source:"reader" as const});
 const roots=["node_modules","w/0/node_modules","w/1/node_modules"];
 const runtime={bun:"1.4.2",platform:"darwin" as const,arch:"arm64",recipeSha256:"a".repeat(64)};
 const projection="b".repeat(64);
@@ -73,7 +77,7 @@ const join_=(generation:string,store:string)=>{
  if(!existsSync(join(generation,"bun.lock")))writeFileSync(join(generation,"bun.lock"),LOCK);
 };
 const request=(generation:string,store:string,remote?:{endpoint:string;instance:string;token:string|undefined;authenticated:boolean}):FleetInstallRequestV1=>(join_(generation,store),{
- context:fleetFetchContextV1({},generation,{storeRoot:store,remote}),projectionSha256:projection,runtime,directory:generation,lockFile:"bun.lock",storeRoot:"/stores/default",roots,check:()=>{},scan:scanOf(generation),
+ context:fleetFetchContextV1({},generation,{storeRoot:store,freeSpace:ample,remote}),projectionSha256:projection,runtime,directory:generation,lockFile:"bun.lock",storeRoot:"/stores/default",roots,check:()=>{},scan:scanOf(generation),
  remove:async path=>{rmSync(path,{recursive:true,force:true});},installed:()=>"c".repeat(64),
 });
 
@@ -246,12 +250,14 @@ test("the store keeps only the newest published states and removes the blobs nob
  for(let index=0;index<keep+3;index++){
   const generation=directory(`g${index}`);populate(generation);writeFileSync(join(generation,"node_modules","state.txt"),String(index));
   const base=request(generation,store);
-  expect(await fleetInstallPublishV1({...base,projectionSha256:index.toString(16).padStart(64,"0"),context:fleetFetchContextV1({},generation,{storeRoot:store,remote:undefined,now:()=>clock+=1000})})).toBe(true);
+  expect(await fleetInstallPublishV1({...base,projectionSha256:index.toString(16).padStart(64,"0"),context:fleetFetchContextV1({},generation,{storeRoot:store,freeSpace:ample,remote:undefined,now:()=>clock+=1000})})).toBe(true);
  }
- const folder=join(store,"v1","fleet","install"),names=readdirSync(folder);
+ const folder=join(store,"v1","fleet","install");
+ expect(await pruneFleetInstallsV1(folder,clock),"only the state files of the three dropped states are old enough").toBe(3);
+ const names=readdirSync(folder);
  expect(names.filter(name=>name.endsWith(".json")).length).toBe(keep);
  const before=blobsOf(store).length;expect(await pruneFleetInstallsV1(folder,clock)).toBe(0);expect(blobsOf(store).length).toBe(before);
- const removed=await pruneFleetInstallsV1(folder,clock+2*3600000);expect(removed,"the state files and indexes of the three dropped states").toBeGreaterThanOrEqual(6);
+ const removed=await pruneFleetInstallsV1(folder,clock+2*3600000);expect(removed,"the indexes and units of the three dropped states").toBeGreaterThanOrEqual(6);
  const kept=new Set<string>();for(const name of readdirSync(folder).filter(name=>name.endsWith(".json"))){const manifest=JSON.parse(readFileSync(join(folder,name),"utf8")),index=await fleetInstallIndexV1(folder,manifest);kept.add(manifest.index.sha256);for(const unit of index!.units)kept.add(unit.sha256);}
  expect(blobsOf(store).sort()).toEqual([...kept].sort());
 });
@@ -261,10 +267,11 @@ test("each runtime keeps its own newest states: a machine that publishes often d
  const publish=async(index:number,platform:"darwin"|"linux")=>{
   const generation=directory(`r${index}`);populate(generation,3);writeFileSync(join(generation,"node_modules","state.txt"),String(index));
   const base=request(generation,store);
-  expect(await fleetInstallPublishV1({...base,runtime:{...base.runtime,platform},projectionSha256:index.toString(16).padStart(64,"0"),context:fleetFetchContextV1({},generation,{storeRoot:store,remote:undefined,now:()=>++clock})})).toBe(true);
+  expect(await fleetInstallPublishV1({...base,runtime:{...base.runtime,platform},projectionSha256:index.toString(16).padStart(64,"0"),context:fleetFetchContextV1({},generation,{storeRoot:store,freeSpace:ample,remote:undefined,now:()=>++clock})})).toBe(true);
  };
  await publish(0,"linux");
  for(let index=1;index<=keep+2;index++)await publish(index,"darwin");
+ await pruneFleetInstallsV1(folder,clock);
  const platforms=readdirSync(folder).filter(name=>name.endsWith(".json")).map(name=>JSON.parse(readFileSync(join(folder,name),"utf8")).runtime.platform);
  expect(platforms.filter(platform=>platform==="linux").length).toBe(1);
  expect(platforms.filter(platform=>platform==="darwin").length).toBe(keep);
@@ -664,7 +671,7 @@ const fakeFleet=(generation:string,store:string,awaitState:string,step:number)=>
  let clock=Date.now(),polls=0;const events:FleetInstallEventV1[]=[];
  const fetch=(async(url:string|URL|Request)=>{const text=String(url);if(text.includes("/await")){polls++;clock+=step;return Response.json({state:awaitState});}return Response.json({state:"held"},{status:409});}) as unknown as typeof globalThis.fetch;
  const base=request(generation,store);
- return {events,polls:()=>polls,request:{...base,context:fleetFetchContextV1({},generation,{storeRoot:store,remote:{endpoint:"http://fleet.invalid",instance:"main",token:"t",authenticated:true},fetch,now:()=>clock}),event:(event:FleetInstallEventV1)=>events.push(event)} as FleetInstallRequestV1};
+ return {events,polls:()=>polls,request:{...base,context:fleetFetchContextV1({},generation,{storeRoot:store,freeSpace:ample,remote:{endpoint:"http://fleet.invalid",instance:"main",token:"t",authenticated:true},fetch,now:()=>clock}),event:(event:FleetInstallEventV1)=>events.push(event)} as FleetInstallRequestV1};
 };
 
 test("a claim that is held and a store that lists the output without a restorable record ends the wait at once and builds locally",async()=>{
@@ -683,4 +690,164 @@ test("a claimant that never delivers is waited for at most the schema bound, the
  const waits=fleet.events.filter(event=>event.stage==="wait"),notices=Math.ceil(FLEET_FETCH_POLICY_V1.installWaitMaximumMilliseconds/FLEET_FETCH_POLICY_V1.installWaitNoticeMilliseconds)+1;
  expect(waits.length).toBeGreaterThanOrEqual(2);expect(waits.length).toBeLessThanOrEqual(notices);expect(waits.length).toBeLessThan(fleet.polls());
  expect(fleet.events.filter(event=>event.stage==="fallback").map(event=>event.detail)).toEqual(["wait-exceeded"]);
+});
+
+const listing=async(body:()=>Promise<void>):Promise<string[]>=>{
+ const listed:string[]=[],real=fsPromises.readdir,spy=spyOn(fsPromises,"readdir").mockImplementation(((path:string,options?:never)=>{listed.push(String(path));return real(path,options);}) as typeof fsPromises.readdir);
+ try{await body();}finally{spy.mockRestore();}
+ return listed;
+};
+const roomed=(generation:string,store:string,freeSpace:()=>Promise<any>,events:FleetInstallEventV1[]=[]):FleetInstallRequestV1=>{
+ const base=request(generation,store);
+ return {...base,context:fleetFetchContextV1({},generation,{storeRoot:store,remote:undefined,freeSpace}),event:event=>events.push(event)};
+};
+const freeOf=(freeBytes:number|null)=>async()=>freeBytes===null?{known:false as const,reason:"unreadable" as const,detail:"EIO"}:{...await ample(),availableBytes:freeBytes};
+
+test("publishing leaves outdated states and unnamed old blobs alone and never lists the blob folder",async()=>{
+ const store=directory("kept"),folder=join(store,"v1","fleet","install");
+ for(let index=0;index<FLEET_FETCH_POLICY_V1.installKeepStates+1;index++){
+  const generation=directory(`k${index}`);populate(generation,3);writeFileSync(join(generation,"node_modules","state.txt"),String(index));
+  expect(await fleetInstallPublishV1({...request(generation,store),projectionSha256:index.toString(16).padStart(64,"2")})).toBe(true);
+ }
+ const unnamed=join(folder,"blobs","ab","ab".repeat(32));mkdirSync(dirname(unnamed),{recursive:true});writeFileSync(unnamed,"old");utimesSync(unnamed,1_700_000_000,1_700_000_000);
+ const manifests=readdirSync(folder).filter(name=>name.endsWith(".json")),generation=directory("publisher");populate(generation,3);
+ const listed=await listing(async()=>{expect(await fleetInstallPublishV1(request(generation,store))).toBe(true);});
+ expect(listed.some(path=>path.startsWith(generation)),"the spy sees the listings of a publish").toBe(true);
+ expect(listed.filter(path=>path.startsWith(folder))).toEqual([]);
+ expect(readdirSync(folder).filter(name=>name.endsWith(".json")).length).toBe(manifests.length+1);
+ expect(existsSync(unnamed)).toBe(true);
+});
+
+test("a publication finds room exactly when the vectors and the independent Python model say so, and a skipped one scans, lists and creates nothing",async()=>{
+ const oracle=JSON.parse(Bun.spawnSync(["python3","-I",join(import.meta.dir,"publish-room.py"),join(import.meta.dir,"publish-room-vectors.json")]).stdout.toString()) as Record<string,boolean>;
+ expect<number>(roomVectors.floorBytes).toBe(installSchema.definitions.Policy.const.installPublishFloorBytes);
+ for(const row of roomVectors.cases){
+  expect(oracle[row.id],row.id).toBe(row.publishes);
+  const store=directory("room"),generation=directory("roomy"),events:FleetInstallEventV1[]=[];populate(generation,3);
+  const base=roomed(generation,store,freeOf(row.freeBytes),events);let scans=0,published=false;
+  const listed=await listing(async()=>{published=await fleetInstallPublishV1({...base,scan:()=>{scans++;return base.scan();}});});
+  expect(published,row.id).toBe(row.publishes);expect(existsSync(join(store,"v1","fleet")),row.id).toBe(row.publishes);
+  if(row.publishes)continue;
+  expect([scans,listed.length],row.id).toEqual([0,0]);
+  const said=events.find(event=>event.stage==="skip")!.detail;
+  for(const part of ["no room to publish","kein Platz","44.0 GiB",row.freeBytes===null?"EIO":`${(row.freeBytes/2**30).toFixed(1)} GiB`])expect(said,row.id).toContain(part);
+ }
+});
+
+test("a free-space port that fails skips the publication",async()=>{
+ const store=directory("room-fails"),generation=directory("roomy");populate(generation,3);
+ expect(await fleetInstallPublishV1(roomed(generation,store,async()=>{throw Error("ESTALE");}))).toBe(false);
+ expect(existsSync(join(store,"v1","fleet"))).toBe(false);
+});
+
+test("the host answers the free space of a store whose install folder does not exist yet",async()=>{
+ const store=directory("room-host"),generation=directory("roomy");populate(generation,3);const events:FleetInstallEventV1[]=[];
+ const base=request(generation,store),published=await fleetInstallPublishV1({...base,context:fleetFetchContextV1({},generation,{storeRoot:store,remote:undefined}),event:event=>events.push(event)});
+ const said=events.find(event=>event.stage==="skip")?.detail??"";
+ expect(published||said.includes("bytes free")||said.includes("GiB free"),said).toBe(true);expect(said).not.toContain("cannot be read");
+});
+
+test("a seed counts a publication that finds no room neither as published nor as failed",async()=>{
+ const store=directory("room-seed"),generation=directory("roomy"),events:FleetInstallEventV1[]=[];populate(generation,3);
+ expect(await fleetInstallSeedV1([roomed(generation,store,freeOf(0),events)])).toEqual({published:0,present:0,failed:0});
+ expect(events.map(event=>event.stage)).toContain("skip");expect(existsSync(join(store,"v1","fleet"))).toBe(false);
+});
+
+type RoomCase=Readonly<{name:string;rooms:readonly (boolean|null)[];claims:readonly string[];awaits:readonly string[];expect:Readonly<{claims:number;awaits:number;left:boolean}>}>;
+const fleetOf=(claims:readonly string[],awaits:readonly string[])=>{
+ const calls={claims:0,awaits:0,releases:0},pick=(rows:readonly string[],at:number)=>rows[Math.min(at,rows.length-1)]!;
+ const fetch=(async(url:string|URL)=>{
+  const path=new URL(String(url)).pathname;
+  if(path.endsWith("/release")){calls.releases++;return Response.json({state:"released"});}
+  if(path.endsWith("/await"))return Response.json({state:pick(awaits,calls.awaits++)});
+  if(path.includes("/claim/")){const state=pick(claims,calls.claims++);return Response.json({state},{status:state==="granted"?200:409});}
+  return new Response(null,{status:404});
+ }) as typeof globalThis.fetch;
+ return {calls,fetch};
+};
+const waiting=(generation:string,store:string,fetch:typeof globalThis.fetch,freeSpace:()=>Promise<any>,events:FleetInstallEventV1[]):FleetInstallRequestV1=>({...request(generation,store),event:event=>events.push(event),context:fleetFetchContextV1({},generation,{storeRoot:store,remote:{endpoint:"http://fleet.invalid",instance:"main",token:"t",authenticated:true},fetch,freeSpace})});
+
+test("a machine takes a claim and waits only while the store has room, as the vectors and the independent Python model say",async()=>{
+ const oracle=JSON.parse(Bun.spawnSync(["python3","-I",join(import.meta.dir,"claim-loop.py"),join(import.meta.dir,"claim-loop-vectors.json")]).stdout.toString()) as unknown[];
+ for(const [index,row] of (claimVectors.room as unknown as RoomCase[]).entries()){
+  expect(oracle[index],row.name).toEqual(row.expect);
+  const store=directory("claim-room"),generation=directory("claim-waiter"),events:FleetInstallEventV1[]=[],fleet=fleetOf(row.claims,row.awaits);let asked=0;
+  const room=async()=>{const has=row.rooms[Math.min(asked++,row.rooms.length-1)];return has===null?await freeOf(null)():await freeOf(has?2**45:0)();};
+  const acquired=await fleetInstallAcquireV1(waiting(generation,store,fleet.fetch,room,events)),skipped=events.filter(event=>event.stage==="skip");
+  expect({claims:fleet.calls.claims,awaits:fleet.calls.awaits,left:skipped.length>0},row.name).toEqual(row.expect);
+  expect(acquired.restored,row.name).toBe(false);
+  if(row.expect.left){expect(skipped.length,row.name).toBe(1);expect(skipped[0]!.detail,row.name).toContain("no room to publish");}
+  await acquired.release();
+  expect(fleet.calls.releases,row.name).toBe(row.expect.left?0:1);
+ }
+},60_000);
+
+test("a published package is still restored when the store has no room, without a claim",async()=>{
+ const store=directory("claim-restore"),source=directory("claim-source"),target=directory("claim-target"),events:FleetInstallEventV1[]=[],fleet=fleetOf(["held"],["held"]);populate(source,3);
+ expect(await fleetInstallPublishV1(request(source,store))).toBe(true);
+ expect((await fleetInstallAcquireV1(waiting(target,store,fleet.fetch,freeOf(0),events))).restored).toBe(true);
+ expect(fleet.calls).toEqual({claims:0,awaits:0,releases:0});
+});
+
+test("a second publication of the same key writes nothing, also when the store has no room left",async()=>{
+ const store=directory("twice"),generation=directory("twice-source");populate(generation,3);
+ expect(await fleetInstallPublishV1(request(generation,store))).toBe(true);
+ const files=()=>(readdirSync(store,{recursive:true}) as string[]).sort().map(path=>{const facts=lstatSync(join(store,path));return `${path} ${facts.isDirectory()?0:facts.size} ${facts.isDirectory()?0:facts.mtimeMs}`;}),events:FleetInstallEventV1[]=[],again=roomed(generation,store,freeOf(0),events),before=files();
+ expect(await fleetInstallPublishV1(again)).toBe(true);
+ expect(events).toEqual([{stage:"skip",detail:"published"}]);
+ expect(files()).toEqual(before);
+});
+
+const packedUnits=async(generation:string,store:string):Promise<{path:string;sha256:string}[]>=>{
+ const base=request(generation,store);expect(await fleetInstallPublishV1({...base,projectionSha256:createHash("sha256").update(generation).digest("hex")})).toBe(true);
+ const folder=join(store,"v1","fleet","install"),key=fleetInstallKeyV1(createHash("sha256").update(generation).digest("hex"),runtime),manifest=JSON.parse(readFileSync(join(folder,key+".json"),"utf8"));
+ return [...(await fleetInstallIndexV1(folder,manifest))!.units];
+};
+const LONG="n".repeat(120)+".js",EMOJI="🧰️ tool.js";
+const equalFiles:readonly (readonly [string,string,number])[]=[["index.js","module.exports=1;\n".repeat(9000),0o644],["bin/run","#!/bin/sh\n",0o755],["private.txt","p",0o600],[EMOJI,"emoji",0o664],[LONG,"long",0o644],[`${"d".repeat(60)}/${"e".repeat(60)}/deep.js`,"deep",0o644],["empty","",0o644],[".DS_Store","finder",0o644],["._meta","apple",0o644],["cafe\u0301.txt","decomposed",0o644]];
+const equalTree=(label:string,order:readonly number[],at:number)=>{
+ const generation=directory(label),pack=join(generation,"node_modules","pkg");for(const root of roots)mkdirSync(join(generation,...root.split("/")),{recursive:true});
+ for(const index of order){const [name,body,mode]=equalFiles[index]!,path=join(pack,...name.split("/"));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,body);chmodSync(path,mode);utimesSync(path,at,at);}
+ mkdirSync(join(pack,"hollow"));linkSync(join(pack,"index.js"),join(pack,"twin.js"));mkdirSync(join(generation,"node_modules",".bin"));symlinkSync("../pkg/bin/run",join(generation,"node_modules",".bin","run"));
+ return generation;
+};
+
+test("the same package written at another time and in another order packs to the same blob, without variable header fields",async()=>{
+ const store=directory("equal"),order=equalFiles.map((_,index)=>index),first=await packedUnits(equalTree("equal-a",order,1_600_000_000),store),second=await packedUnits(equalTree("equal-b",[...order].reverse(),1_700_000_000),store);
+ expect(second).toEqual(first);
+ const unit=first.find(row=>row.path==="node_modules/pkg")!,bytes=readFileSync(blobPathOf(join(store,"v1","fleet","install"),unit.sha256));
+ expect([...bytes.subarray(0,10)]).toEqual([31,139,8,0,0,0,0,0,4,255]);
+});
+
+test("modes, empty folders, links and long and emoji names survive pack and restore, and an independent reader sees the same content",async()=>{
+ const store=directory("equal-restore"),source=equalTree("equal-source",equalFiles.map((_,index)=>index),1_600_000_000),target=directory("equal-target"),units=await packedUnits(source,store),folder=join(store,"v1","fleet","install");
+ const seen=JSON.parse(Bun.spawnSync(["python3","-I",join(import.meta.dir,"equal-blobs.py"),...units.map(unit=>blobPathOf(folder,unit.sha256))]).stdout.toString()) as Record<string,[string,number,number,number,number,string,string]>;
+ for(const [name,body,mode] of equalFiles)expect(seen[`node_modules/pkg/${name}`],name).toEqual(["file",mode&0o111?0o755:0o644,499162500,0,0,"",createHash("sha256").update(body).digest("hex")]);
+ expect(seen["node_modules/pkg/hollow"]!.slice(0,3)).toEqual(["dir",0o755,499162500]);
+ const restoring={...request(target,store),projectionSha256:createHash("sha256").update(source).digest("hex")},started=Date.now();
+ expect(await fleetInstallRestoreV1(restoring)).toBe(true);
+ const pack=join(target,"node_modules","pkg");
+ for(const [name,body,mode] of equalFiles){const path=join(pack,...name.split("/"));expect(readFileSync(path,"utf8"),name).toBe(body);expect(lstatSync(path).mode&0o111,name).toBe(mode&0o111);expect(lstatSync(path).mtimeMs,"a restored file is as new as its restore").toBeGreaterThan(started-60_000);}
+ expect(lstatSync(join(pack,"hollow")).isDirectory()).toBe(true);
+ expect(readlinkSync(join(target,"node_modules",".bin","run"))).toBe("../pkg/bin/run");
+ expect(lstatSync(join(pack,"twin.js")).ino).toBe(lstatSync(join(pack,"index.js")).ino);
+});
+
+test("a tree that changes while it is packed is not published",async()=>{
+ const store=directory("changed"),generation=directory("changed-source"),events:FleetInstallEventV1[]=[];populate(generation,3);
+ const published=await fleetInstallPublishV1({...request(generation,store),event:event=>events.push(event),progress:row=>{if(row.units===row.unitsTotal)rmSync(join(generation,"node_modules","pkg-1","index.js"),{force:true});}});
+ expect(published).toBe(false);
+ expect(events.filter(event=>event.stage==="skip").at(-1)!.detail).toContain("changed while it was packed");
+ expect(readdirSync(join(store,"v1","fleet","install")).filter(name=>name.endsWith(".json"))).toEqual([]);
+});
+
+test("a restore refused for its entry count names what lies outside the packed roots, as the publication did",async()=>{
+ const store=directory("outside"),source=directory("outside-source"),target=directory("outside-target"),published:FleetInstallEventV1[]=[],refused:FleetInstallEventV1[]=[];populate(source,3);
+ writeFileSync(join(source,"postinstall.log"),"x");
+ expect(await fleetInstallPublishV1({...request(source,store),event:event=>published.push(event)})).toBe(true);
+ const base=request(target,store),scan=base.scan;
+ expect(await fleetInstallRestoreV1({...base,event:event=>refused.push(event),scan:async()=>{const shape=await scan();return {...shape,entries:shape.entries-1};}})).toBe(false);
+ const outside=(events:FleetInstallEventV1[])=>events.find(event=>event.detail.includes("outside the packed roots"))?.detail??"";
+ expect(outside(published)).toContain("postinstall.log");
+ expect(outside(refused)).toContain("bun.lock");expect(outside(refused)).not.toContain("postinstall.log");
 });

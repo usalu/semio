@@ -1,0 +1,74 @@
+import * as React from "react";
+import { render, cleanup, act } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { Blob, File } from "node:buffer";
+import sharp from "sharp";
+import fixture from "./🧪️tests/webp.json";
+import { decodePendingPictureV1 } from "./🟦️.ts";
+import { showPendingImportV1, PendingPictureV1, usePendingPicturesV1 } from "./🟦️.tsx";
+
+afterEach(() => vi.unstubAllGlobals());
+const pixels = Uint8Array.from({ length: fixture.width * fixture.height * 4 }, (_, i) => i % 4 === 3 ? 255 : (i * 17 + Math.floor(i / 4)) % 256);
+const make = async (orientation: number) => new Uint8Array(await sharp(pixels, { raw: { width: fixture.width, height: fixture.height, channels: 4 } }).withMetadata({ orientation }).webp({ lossless: true }).toBuffer());
+
+function install(onTransfer: () => void = () => {}) {
+ const closes: ReturnType<typeof vi.fn>[] = [], decoded: any[] = [], canvases: any[] = [];
+ vi.stubGlobal("Blob", Blob);
+ vi.stubGlobal("createImageBitmap", vi.fn(async (file: Blob, options: ImageBitmapOptions) => {
+  const {data,info}=await sharp(new Uint8Array(await file.arrayBuffer())).resize({width: options.resizeWidth}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const close=vi.fn();closes.push(close);const image={width:info.width,height:info.height,data:new Uint8Array(data),close};decoded.push({file,options,image});return image;
+ }));
+ vi.stubGlobal("OffscreenCanvas", class {
+  width:number;height:number;data:Uint8Array;matrix=[1,0,0,1,0,0];close=vi.fn();
+  constructor(width:number,height:number){this.width=width;this.height=height;this.data=new Uint8Array(width*height*4);canvases.push(this)}
+  getContext(){return {setTransform:(...v:number[])=>{this.matrix=v},drawImage:(image:any)=>{const [a,b,c,d,e,f]=this.matrix;for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++){const dx=Math.floor(a!*(x+.5)+c!*(y+.5)+e!),dy=Math.floor(b!*(x+.5)+d!*(y+.5)+f!);this.data.set(image.data.subarray((y*image.width+x)*4,(y*image.width+x+1)*4),(dy*this.width+dx)*4)}}}}
+  transferToImageBitmap(){const close=vi.fn();closes.push(close);const image={width:this.width,height:this.height,data:this.data.slice(),close};onTransfer();return image}
+ });
+ return {closes,decoded,canvases};
+}
+
+for (const orientation of fixture.orientations) test(`WebP orientation ${orientation} equals the sharp pixel oracle`,async()=>{
+ const source=await make(orientation),port=install(),file=new File([source],"picture",{type:orientation===6?fixture.genericMime:"image/webp"}),result=await decodePendingPictureV1(file,()=>true);
+ const expected=await sharp(source).rotate().ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ expect(result).toBeDefined();expect([result!.width,result!.height]).toEqual([expected.info.width,expected.info.height]);
+ expect([...((result!.image as any).data)]).toEqual([...expected.data]);
+ expect(port.decoded[0].options.imageOrientation).toBe("none");expect(port.decoded[0].options.resizeWidth).toBeLessThanOrEqual(1024);expect(port.canvases.length).toBe(orientation===1?0:1);
+ result!.image.close();expect(port.closes.every(close=>close.mock.calls.length===1)).toBe(true);
+});
+
+test("retiring a mounted WebP while it decodes closes its bitmap",async()=>{
+ const source=await make(6),gate=Promise.withResolvers<ImageBitmap>(),close=vi.fn(),shell={},owner={plugin:"raster",app:"raster",instance:1,window:"canvas"};
+ vi.stubGlobal("Blob",Blob);vi.stubGlobal("createImageBitmap",vi.fn(()=>gate.promise));
+ const entry=showPendingImportV1({shell,owner,name:"picture.webp",file:new File([source],"picture.webp",{type:"image/webp"}) as unknown as globalThis.File,current:()=>true,cancel:()=>{}});
+ const view=render(React.createElement(PendingPictureV1,{shell,owner,locale:"en"}));expect(view.container.querySelector("[data-paint2d-pending-import]")).not.toBeNull();
+ await vi.waitFor(()=>expect(createImageBitmap).toHaveBeenCalledOnce());entry.drop();gate.resolve({width:7,height:3,close} as unknown as ImageBitmap);await gate.promise;await vi.waitFor(()=>expect(close).toHaveBeenCalledOnce());
+ cleanup();
+});
+
+
+test("retirement after orientation closes both bitmaps and clears the canvas",async()=>{
+ const source=await make(6);let current=true;const port=install(()=>{current=false});
+ expect(await decodePendingPictureV1(new File([source],"picture.webp",{type:"image/webp"}),()=>current)).toBeUndefined();
+ expect(port.closes).toHaveLength(2);expect(port.closes.every(close=>close.mock.calls.length===1)).toBe(true);expect([port.canvases[0].width,port.canvases[0].height]).toEqual([0,0]);
+});
+
+test.each([[2048,1024,1024],[1024,2048,512]])("bounds WebP %i by %i during browser decode",async(width,height,expectedWidth)=>{
+ const source=await sharp({create:{width,height,channels:4,background:"#d0643280"}}).withMetadata({orientation:6}).webp({lossless:true}).toBuffer();
+ const bitmap={width:expectedWidth,height:Math.round(expectedWidth*height/width),close:vi.fn()},oriented={close:vi.fn()},canvas=vi.fn(function(this:any,w:number,h:number){this.width=w;this.height=h;this.getContext=()=>({setTransform:vi.fn(),drawImage:vi.fn()});this.transferToImageBitmap=()=>oriented;});
+ vi.stubGlobal("Blob",Blob);vi.stubGlobal("createImageBitmap",vi.fn(async()=>bitmap));vi.stubGlobal("OffscreenCanvas",canvas);
+ const result=await decodePendingPictureV1(new File([source],"large.webp",{type:"image/webp"}),()=>true);
+ expect(createImageBitmap).toHaveBeenCalledWith(expect.anything(),{resizeWidth:expectedWidth,resizeQuality:"medium",imageOrientation:"none"});expect(canvas).toHaveBeenCalledWith(bitmap.height,bitmap.width);expect(Math.max(bitmap.width,bitmap.height)).toBeLessThanOrEqual(1024);expect([result?.width,result?.height]).toEqual([height,width]);expect(bitmap.close).toHaveBeenCalledOnce();result!.image.close();expect(oriented.close).toHaveBeenCalledOnce();
+});
+
+test("rejects an oversized decoded WebP bitmap before allocating its orientation canvas",async()=>{
+ const source=await make(6),bitmap={width:2048,height:1024,close:vi.fn()},canvas=vi.fn();vi.stubGlobal("Blob",Blob);vi.stubGlobal("createImageBitmap",vi.fn(async()=>bitmap));vi.stubGlobal("OffscreenCanvas",canvas);
+ expect(await decodePendingPictureV1(new File([source],"x.webp",{type:"image/webp"}),()=>true)).toBeUndefined();expect(bitmap.close).toHaveBeenCalledOnce();expect(canvas).not.toHaveBeenCalled();
+});
+
+
+test("mounts the upright WebP thumbnail in the exact document window",async()=>{
+ const source=await make(6),port=install(),shell={},owner={plugin:"raster",app:"raster",instance:1,window:"canvas"};
+ function Probe(){const pictures=usePendingPicturesV1({shell,owner},"document");return React.createElement("output",{ "data-testid":"preview" },pictures.map(p=>p.image?`${p.width}x${p.height}`:"loading").join(","));}
+ const view=render(React.createElement(Probe));let entry!:ReturnType<typeof showPendingImportV1>;act(()=>{entry=showPendingImportV1({shell,owner,name:"photo.webp",file:new File([source],"photo.webp",{type:"image/webp"}) as unknown as globalThis.File,current:()=>true,cancel:()=>{}})});
+ await vi.waitFor(()=>expect(view.getByTestId("preview").textContent).toBe("3x7"));act(()=>entry.drop());expect(port.closes.every(close=>close.mock.calls.length===1)).toBe(true);cleanup();
+});

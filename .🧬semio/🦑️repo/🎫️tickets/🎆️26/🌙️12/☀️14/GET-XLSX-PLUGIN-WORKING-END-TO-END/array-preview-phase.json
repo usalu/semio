@@ -1,0 +1,30 @@
+[
+  {
+    "preview": false,
+    "numeric": false,
+    "publishing": false,
+    "en": "Checking the worksheet and array range",
+    "de": "Arbeitsblatt und Matrixbereich werden geprüft"
+  },
+  {
+    "preview": true,
+    "numeric": false,
+    "publishing": false,
+    "en": "Calculating the array formula",
+    "de": "Matrixformel wird berechnet"
+  },
+  {
+    "preview": false,
+    "numeric": true,
+    "publishing": false,
+    "en": "Calculating the array formula",
+    "de": "Matrixformel wird berechnet"
+  },
+  {
+    "preview": false,
+    "numeric": true,
+    "publishing": true,
+    "en": "Saving the array formula",
+    "de": "Matrixformel wird gespeichert"
+  }
+]

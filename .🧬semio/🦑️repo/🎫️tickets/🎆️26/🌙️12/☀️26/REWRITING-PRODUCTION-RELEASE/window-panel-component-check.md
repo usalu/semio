@@ -1,0 +1,9 @@
+# Window typed keys and PanelTabBar overflow
+
+The exact live component test files ran through registered Vitest with jsdom and the repository's existing `🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts` setup. The ticket-local configuration selects those two exact files and the named keyboard and overflow cases, explicitly excludes `.cache` and `node_modules`, and uses one worker. The assertion counter records `expect` calls after each test. Final receipt `20261227T084133639Z-49613-7s8dib`: **13 passed, 155 assertions**, with 31 unrelated cases deliberately skipped.
+
+The Window cases contributed five tests and 118 assertions. Across both English and German, the authored fixture exercises plain buttons, side-panel and mobile-sheet rows, text and number fields, textarea and editable content: typed search opens only where appropriate and moves focus after the key lands. The remaining cases cover tool option keys, late-registered shortcuts, Search unfolding for printable keys, and shortcut precedence for the entry field.
+
+PanelTabBar contributed eight tests and 37 assertions. Both locales cover start, middle and end positions of the 200-pixel row with 600 pixels of content, arrow names and focusability, 160-pixel scroll requests and edge fades. Separate cases check focus when an arrow disappears and the no-overflow state. jsdom uses the fixture's explicit geometry and the authored ResizeObserver stub; this is component behavior, not a physical browser layout or release-candidate test. Vitest emitted an existing multiple-Three.js-instances warning. No product UI source was edited.
+
+The first run (`20261227T083818719Z-28746-5xoayp`) omitted the repository setup and two Window tests failed because jsdom lacks ResizeObserver; this was a harness omission corrected by using the authored setup. The final run passed all selected cases. Detailed assertion counts were observed from Vitest `expect.getState().assertionCalls` in the ticket-local setup.

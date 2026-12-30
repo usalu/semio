@@ -168,6 +168,8 @@ async fn a_closed_container_stamps_its_extent_and_builds_no_child() {
     let steps = steps_section(&closed_section);
     assert_eq!(window_or_empty(steps).expect("window").total, 120, "a closed section still announces its extent");
     assert!(steps.children.is_empty(), "a closed section builds no row");
+    projection(closed_step);
+    projection(closed_section);
 }
 
 /// 🪟️ Law (c): the host names `{offset, rows}` and the guest materialises exactly that half-open
@@ -187,6 +189,8 @@ async fn a_window_request_materialises_exactly_its_own_range() {
     assert_eq!(window_or_empty(first), Some(TreeWindow { row_extent: Default::default(), total: 120, offset: 50 }));
     let expected_questions: Vec<String> = (50..56).map(|index| format!("q00-{index:03}")).collect();
     assert_eq!(row_keys(first), expected_questions.iter().map(String::as_str).collect::<Vec<_>>(), "a nested window is the same law one level down, keyed by the raw question id");
+    projection(tree);
+    projection(nested);
 }
 
 /// 🪟️ Law (d): a domain-bound tree declares its picks on the rows and binds exactly once at the

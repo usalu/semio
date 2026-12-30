@@ -1,0 +1,7 @@
+# Live catalog owner coverage
+
+The second `LIVE_STDIO_CATALOG_SELECTIONS` contains only cad, gis, stdio and six named stdio families. It omits Animate and most independently authored 3D owners (bim, block, demonstrator, fem, lowpoly, procedural, process, puzzle, remodel and wfc), and stdio families included only in the first generation. `trustedBootstrapSelectPackages` maps precisely requested IDs and rejects unknown/repeated IDs; it does not select all authored group owners. Therefore deriving expected memberships solely from the final index proves only that partial index, not the 26 authored released owners.
+
+The rotation probes 404 for original digests absent from the final index but does not assert there is at least one such digest. Assert a nonempty actual retired digest set before probing. For exhaustive coverage, compare verified final index group membership against an independently authored exact owner/tag fixture, with each selected package authorized and dependency/descriptor/factory preflighted. A first-only out-of-group owner is suitable only if its production bootstrap selection, dependencies and linked codec authority actually admit it; no such candidate was verified here. Otherwise retain a smaller explicit rotation with a known retired owner and exercise exhaustive group coverage separately under managed ownership. Do not duplicate the active job.
+
+Read-only source inspection; no build or runtime changes.

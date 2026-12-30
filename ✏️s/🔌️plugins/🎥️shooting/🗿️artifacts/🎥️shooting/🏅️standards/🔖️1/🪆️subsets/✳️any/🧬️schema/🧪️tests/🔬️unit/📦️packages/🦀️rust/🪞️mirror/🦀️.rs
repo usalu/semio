@@ -159,6 +159,12 @@ pub mod viewer {
                 #[path = "."]
                 pub mod windows {
                     #[path = "."]
+                    pub mod drawing {
+                        #[path = "../../../../../../👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️drawing/🦀️.rs"]
+                        mod component;
+                        pub use component::*;
+                    }
+                    #[path = "."]
                     pub mod scene {
                         #[path = "../../../../../../👁️viewer/🎭️modes/👁️view/🪟️windows/🎥️scene/🦀️.rs"]
                         mod component;

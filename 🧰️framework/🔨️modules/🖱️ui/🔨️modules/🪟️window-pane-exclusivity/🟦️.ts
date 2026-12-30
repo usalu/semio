@@ -85,6 +85,13 @@ export function windowBottomDockReservePx(body: WindowRectV1, docks: readonly Wi
   return Math.round(docks.reduce((reserve, dock) => dock.right > body.left && dock.left < body.right && dock.bottom > dock.top && dock.top >= middle && dock.top < body.bottom ? Math.max(reserve, body.bottom - dock.top) : reserve, 0));
 }
 
+/** 🛗️ How far the chrome rows lying over the lower half of a surface reach up from its bottom edge: a bar docked in that surface
+ * ends that much higher, so it is never covered. Chrome that misses the surface or starts in its upper half reserves nothing. */
+export function windowBottomChromeInsetPx(surface: WindowRectV1, chrome: readonly WindowRectV1[]): number {
+  const middle = (surface.top + surface.bottom) / 2;
+  return Math.ceil(chrome.reduce((inset, row) => row.right > surface.left && row.left < surface.right && row.bottom > row.top && row.top > middle && row.top < surface.bottom ? Math.max(inset, surface.bottom - row.top) : inset, 0));
+}
+
 /** 🧱️ The shell edge an {@link Anchor} grows from. */
 export type AppPanelEdgeV1 = "top" | "bottom" | "left" | "right";
 
@@ -119,6 +126,8 @@ export function appPanelEscapeTargetV1(openOrder: readonly Anchor[], isOpen: (an
 
 /** 🎚️ Escape closes the innermost open surface: a popover first (it owns its Escape), then a window pane, then an app panel; a lower rank is innermost. */
 export const ESCAPE_RANK_PANE_V1 = 0;
+/** 🎯️ A panel holding the focus closes before anything outside it takes the key: a running tool, a window pane, the step back to the drawing. */
+export const ESCAPE_RANK_FOCUSED_V1 = -2;
 export const ESCAPE_RANK_PANEL_V1 = 1;
 
 /** 🧩️ One surface that may close on Escape: `handle` closes it and answers whether it did. */

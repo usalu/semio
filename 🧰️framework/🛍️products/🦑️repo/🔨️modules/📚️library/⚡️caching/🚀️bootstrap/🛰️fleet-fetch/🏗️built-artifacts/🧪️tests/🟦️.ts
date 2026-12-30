@@ -8,6 +8,7 @@ import {fleetFetchContextV1} from "../../🟦️.ts";
 import {syncFleetIdentityV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import {builtArtifactsIdentityV1,builtArtifactsOwnedV1,builtArtifactsInputsV1,builtArtifactsMismatchV1,builtArtifactsTextV1,fleetNodeShareV1,readBuiltArtifactsManifestV1,shareBuiltArtifactsV1,type BuiltArtifactsRequestV1} from "../🟦️.ts";
 
+const ample=async()=>({known:true as const,availableBytes:2**50,totalBytes:undefined,freeInodes:null,source:"reader" as const});
 const scratch:string[]=[];
 const directory=(label:string)=>{const path=mkdtempSync(join(realpathSync(tmpdir()),`built-artifacts-${label}-`));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
@@ -19,7 +20,7 @@ const machine=(store:string)=>{
  writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-m01",groupId:"g1",storeRoot:store,key:"k"}));
  mkdirSync(join(store,"v1","origins","g1-m01"),{recursive:true});cpSync(join(template,".cache","f","identity","registration.json"),join(store,"v1","origins","g1-m01","fleet-auth.json"));
  const base=join(root,"out");mkdirSync(base,{recursive:true});
- return {root,base,context:fleetFetchContextV1({},root,{storeRoot:store,remote:undefined})};
+ return {root,base,context:fleetFetchContextV1({},root,{storeRoot:store,freeSpace:ample,remote:undefined})};
 };
 const mirror=(from:string):string=>{const to=directory("store-mirror");cpSync(from,to,{recursive:true});return to;};
 const darwin={platform:"darwin",arch:"arm64"};

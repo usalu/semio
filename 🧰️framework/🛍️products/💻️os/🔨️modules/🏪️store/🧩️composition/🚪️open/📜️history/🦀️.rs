@@ -30,14 +30,24 @@ pub struct MemberHistoryVerification {
     pub copied: usize,
     pub pending: Option<u8>,
     pub diagnostic: Option<MemberOpenDiagnostic>,
+    recover_tail: bool,
 }
 
 impl MemberHistoryVerification {
     pub fn new(request: MemberOpenRequest, limits: RetainedSprLimits) -> Result<Self, MemberOpenAdmissionError> {
+        Self::with_recovery(request, limits, true)
+    }
+
+    /// 🔒️ Requires the complete member history when it is used as evidence.
+    pub fn strict(request: MemberOpenRequest, limits: RetainedSprLimits) -> Result<Self, MemberOpenAdmissionError> {
+        Self::with_recovery(request, limits, false)
+    }
+
+    fn with_recovery(request: MemberOpenRequest, limits: RetainedSprLimits, recover_tail: bool) -> Result<Self, MemberOpenAdmissionError> {
         if let Err(diagnostic) = request.admitted_expected() {
             return Err(MemberOpenAdmissionError { diagnostic, request });
         }
-        Ok(Self { request: ManuallyDrop::new(Some(request)), scanner: None, span: None, limits, total: 0, copied: 0, pending: None, diagnostic: None })
+        Ok(Self { request: ManuallyDrop::new(Some(request)), scanner: None, span: None, limits, total: 0, copied: 0, pending: None, diagnostic: None, recover_tail })
     }
 
     pub fn retained_input_bytes(&self) -> usize {
@@ -87,7 +97,7 @@ impl MemberHistoryVerification {
             }
             if self.scanner.as_ref().expect("retained scanner").consumed() == self.total as u64 {
                 match self.scanner.as_mut().expect("retained scanner").finish() {
-                    Ok(span) if span.sequence() > 0 => self.span = Some(span),
+                    Ok(span) if span.sequence() > 0 && (self.recover_tail || span.tail() == 0) => self.span = Some(span),
                     Ok(_) => return MemberHistoryInputStep::Rejected(self.reject(MemberOpenDiagnostic::Malformed)),
                     Err(error) => return MemberHistoryInputStep::Rejected(self.reject(diagnostic(error))),
                 }

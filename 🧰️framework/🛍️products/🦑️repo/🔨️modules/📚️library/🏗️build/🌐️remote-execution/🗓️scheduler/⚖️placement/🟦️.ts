@@ -1,7 +1,7 @@
 import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1,remoteOperationUsableMegabytesV1} from "../../🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts";
 import loadSchema from "../../🌡️load/🧬️schema/🔣️.json" with {type:"json"};
 import {remoteExecutionMatchPropertiesV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../🟦️.ts";
-import type {RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
+import {remoteExecutionActionMegabytesV1,type RemoteExecutionLoadReportV1} from "../../🌡️load/🟦️.ts";
 import {checkoutTestCapabilityRequestedV1} from "../../🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedMegabytesV1,remoteExecutionNeedTextV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../../🌡️load/🧮️need/🟦️.ts";
 
@@ -89,21 +89,26 @@ export function placementNeedWhyV1(worker:Pick<PlacementWorkerV1,"committedMegab
  return `${remoteExecutionNeedTextV1("en",klass,refused)} / ${remoteExecutionNeedTextV1("de",klass,refused)}`;
 }
 
-/** 🧮️ Remaining ledger capacity, bounded for remote operations by observed physical availability above the worker reserve. */
+/** ⚖️ The megabytes a plain action is placed by: the peak it declares, else what the lease of a worker books for an action that declares none. */
+export const placementBookedMegabytesV1=(peakMegabytes:number|undefined):number=>peakMegabytes!==undefined&&peakMegabytes>0?peakMegabytes:remoteExecutionActionMegabytesV1();
+
+/** 🧮️ Remaining room of a machine for one more sized action: the free memory of its capacity ledger, bounded by the largest lent job its own lease would admit now (`need.ledger`: its waiting local requests, reservations and the one large unit at a time count there; absent for an older machine) and for remote operations by the physical memory above the worker reserve, less what the scheduler already placed there.
+ * @see ../../🛰️agent/🎟️lease/🟦️.ts `remoteExecutionLeaseRoomV1` */
 export function placementOperationRoomV1(worker:Pick<PlacementWorkerV1,"committedMegabytes">,entry:RemoteExecutionLoadEntryV1|undefined,platform:readonly RemoteExecutionPropertyV1[]):number{
  const report=entry?.report;
  if(!report)return 0;
  const physical=platform.some(item=>item.name===REMOTE_OPERATION_PROPERTY_V1)?remoteOperationUsableMegabytesV1(report.need?.availableMegabytes??0):Infinity;
- return Math.max(0,Math.min(report.freeMegabytes,physical)-(worker.committedMegabytes??0));
+ return Math.max(0,Math.min(report.freeMegabytes,report.need?.ledger?.roomMegabytes??Infinity,physical)-(worker.committedMegabytes??0));
 }
 
-/** 🚦️ Whether a worker has headroom to be given one more action now: not draining and a free slot, and either (a gate action, `needClass`) its machine's need decision admits it (`placementNeedVerdictV1`: the memory physically free against the need of the class, whatever the host capacity ledger says, and only a worker-wide refusal cool-down stops it) or (any other action) not in a refusal cool-down that covers the action (a worker-wide one, or one of a memory class the action's declared peak reaches) and, when its machine reports, neither critical pressure nor its own admission saying no. An action with a declared peak (`peakMegabytes`) also needs the machine's reported free memory, less what the scheduler already placed on it, to cover that peak, so a machine that has not reported never gets one. A machine that has not reported yet has headroom for every other action. */
+/** 🚦️ Whether a worker has headroom to be given one more action now: not draining and a free slot, and either (a gate action, `needClass`) its machine's need decision admits it (`placementNeedVerdictV1`: the memory physically free against the need of the class, whatever the host capacity ledger says, and only a worker-wide refusal cool-down stops it) or (any other action) not in a refusal cool-down that covers the action (a worker-wide one, or one of a memory class the action's declared peak reaches) and, when its machine reports, neither critical pressure nor its own admission saying no. An action with a declared peak (`peakMegabytes`) also needs the machine's reported free memory, less what the scheduler already placed on it, to cover that peak, so a machine that has not reported never gets one; an action that declares none is judged by what the lease of the worker books for it (`placementBookedMegabytesV1`). A machine that has not reported yet has headroom for every other action. */
 export function placementHasHeadroomV1(worker:PlacementWorkerV1,entry:RemoteExecutionLoadEntryV1|undefined,nowMs:number,peakMegabytes:number=0,needClass?:RemoteExecutionNeedClassV1,platform:readonly RemoteExecutionPropertyV1[]=[]):boolean{
  if(worker.draining||worker.running>=worker.concurrency||nowMs<worker.refusedUntilMs)return false;
  if(needClass!==undefined)return placementNeedVerdictV1(worker,entry,needClass,peakMegabytes>0?peakMegabytes:undefined)?.verdict==="admit";
- if((worker.cooldowns??[]).some(row=>nowMs<row.untilMs&&peakMegabytes>=row.peakMegabytes))return false;
+ const booked=placementBookedMegabytesV1(peakMegabytes);
+ if((worker.cooldowns??[]).some(row=>nowMs<row.untilMs&&booked>=row.peakMegabytes))return false;
  if(entry===undefined)return peakMegabytes<=0;
- return entry.report.pressure!=="critical"&&entry.report.headroom&&(peakMegabytes<=0||placementOperationRoomV1(worker,entry,platform)>=peakMegabytes);
+ return entry.report.pressure!=="critical"&&entry.report.headroom&&placementOperationRoomV1(worker,entry,platform)>=booked;
 }
 
 /** 💸️ What one running action still costs on top of its machine's reported free memory, so it is charged once over its life: the free memory already shows what the action holds, so only the part of its declared peak it has not grown into yet is reserved. With the action's measured memory (heartbeat of a worker that reports it) that is `max(0, declared - measured)`: nothing before it is declared, all of it before it grew, nothing at its peak. Without a measurement (a worker that does not report it, or before its first heartbeat) the whole declared peak is reserved (a gate action: its `startingBasisPoints` share of it) until a load report arrived `rampMs` after the action started, from then on the free memory is trusted. */
@@ -172,8 +177,8 @@ export function placementSlotsV1(worker:PlacementWorkerV1,entry:RemoteExecutionL
   const need=entry?.report.need;
   return need===undefined?1:Math.max(1,Math.min(actions,Math.floor((Math.min(need.availableMegabytes-need.floorMegabytes,need.ledger?.roomMegabytes??Infinity)-(worker.committedMegabytes??0))/remoteExecutionNeedMegabytesV1(needClass,peakMegabytes>0?peakMegabytes:undefined,undefined,need.learned?.[needClass]))));
  }
- if(peakMegabytes<=0||entry===undefined)return actions;
- return Math.max(1,Math.min(actions,Math.floor(placementOperationRoomV1(worker,entry,platform)/peakMegabytes)));
+ if(entry===undefined)return actions;
+ return Math.max(1,Math.min(actions,Math.floor(placementOperationRoomV1(worker,entry,platform)/placementBookedMegabytesV1(peakMegabytes))));
 }
 
 /** 📐️ How many lent actions of `perFileMegabytes` a worker takes at once, from what its machine reports now: the whole multiples of the budget that fit into its free memory (less what the scheduler already placed on it), the cores still below the load ceiling (`ceilingPermille` thousandths of a load per core, one core per action) and its free slots; `count` is the smallest of the three, 0 for a machine whose own admission says no headroom, and `limit` names that smallest one (slots when the machine has not reported). Pure.

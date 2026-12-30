@@ -39,10 +39,27 @@ export function freeDocumentNameV1(base: string, documents: readonly Readonly<{ 
   return name;
 }
 
+/** 🏷️ The documents as they are shown: one stored without a name is called `untitled`, in the current language, numbered among the others. */
+export function namedLocalDocumentsV1<Document extends Readonly<{ name: string }>>(documents: readonly Document[], untitled: string): readonly Document[] {
+  const named: Document[] = documents.filter((entry) => entry.name !== "");
+  return documents.map((entry) => {
+    if (entry.name !== "") return entry;
+    const shown = { ...entry, name: freeDocumentNameV1(untitled, named) };
+    named.push(shown);
+    return shown;
+  });
+}
+
+/** 🏷️ A document stored without a name is called `untitled`, never the empty text; `null` stays "no document". */
+export function unnamedAsUntitledV1(name: string | null, untitled: string): string | null {
+  return name === "" ? untitled : name;
+}
+
 /** 📛️ The open document's name: its kept one, else the one keeping it would give, `null` where nothing can keep it (`untitled` is `null`). */
 export function currentDocumentNameV1(documents: readonly Readonly<{ documentId: string; name: string }>[], documentId: string | null, untitled: string | null): string | null {
   if (documentId === null) return null;
-  return documents.find((entry) => entry.documentId === documentId)?.name ?? (untitled === null ? null : freeDocumentNameV1(untitled, documents));
+  const named = untitled === null ? documents : namedLocalDocumentsV1(documents, untitled);
+  return named.find((entry) => entry.documentId === documentId)?.name ?? (untitled === null ? null : freeDocumentNameV1(untitled, named));
 }
 
 /** ✏️ The name as the catalogue accepts it: trimmed, 1 to 256 bytes, no control characters; `null` otherwise. */
@@ -50,6 +67,9 @@ export function documentNameV1(raw: string): string | null {
   const name = raw.trim();
   return name !== "" && new TextEncoder().encode(name).length <= 256 && !/[\u0000-\u001f\u007f]/u.test(name) ? name : null;
 }
+
+/** 🔖️ On the root element while the page title names a document: whoever else titles the page then leaves it alone. */
+export const DOCUMENT_TITLED_ATTRIBUTE_V1 = "data-semio-document-titled";
 
 /** 🏷️ The page title: the document first, so several browser tabs can be told apart. */
 export function documentTitleV1(name: string | null, base: string): string {

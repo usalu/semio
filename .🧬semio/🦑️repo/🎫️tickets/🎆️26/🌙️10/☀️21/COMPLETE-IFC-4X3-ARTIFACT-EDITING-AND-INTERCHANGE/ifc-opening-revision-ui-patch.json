@@ -1,0 +1,42 @@
+[
+  [
+    "  const target = openingRead;\n  if (!current || source?.edition !== \"IFC4X3_ADD2\" || openingFillingFields.disabled || !owner || !target ||\n    entity.value !== owner || openingRevision !== (source.history?.revision ?? 0)) return;",
+    "  const target = openingRead;\n  if (!current || source?.edition !== \"IFC4X3_ADD2\" || openingFillingFields.disabled || !owner || !target || entity.value !== owner) return;\n  const retainedHistory = source.history;\n  const revision = retainedHistory?.revision ?? 0;\n  if (openingRevision !== revision) return;"
+  ],
+  [
+    "    const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;\n    const input = {\n      hostId: target.hostId, openingId: BigInt(owner), relationGuid: newIfcGlobalId(), name, thickness,",
+    "    const original = retainedHistory ? await retainedHistory.readSnapshot(options) : source.snapshot;\n    const input = {\n      hostId: target.hostId, openingId: BigInt(owner), relationGuid: newIfcGlobalId(), name, thickness,"
+  ],
+  [
+    "    const diff = await runIfcIoSteps(steps, control, \"opening-filling\");\n    const history = source.history ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    const staged = stageEdit(current, control, { product: String(target.hostId), openingRelation: target.relationId });\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, history.revision, options, staged.inspect);",
+    "    const diff = await runIfcIoSteps(steps, control, \"opening-filling\");\n    const history = retainedHistory ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    if (model !== current || source.history !== retainedHistory || entity.value !== owner) throw new Error(\"door.stale\");\n    const staged = stageEdit(current, control, { product: String(target.hostId), openingRelation: target.relationId });\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, revision, options, staged.inspect);"
+  ],
+  [
+    "  const target = openingMode === \"edit\" ? openingRead : undefined;\n  if (openingMode === \"edit\" && (!target || openingRevision !== (source.history?.revision ?? 0))) return;",
+    "  const target = openingMode === \"edit\" ? openingRead : undefined;\n  const retainedHistory = source.history;\n  const revision = retainedHistory?.revision ?? 0;\n  if (openingMode === \"edit\" && (!target || openingRevision !== revision)) return;"
+  ],
+  [
+    "    const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;\n    const steps = target\n      ? editIfc4x3WallOpeningSteps",
+    "    const original = retainedHistory ? await retainedHistory.readSnapshot(options) : source.snapshot;\n    const steps = target\n      ? editIfc4x3WallOpeningSteps"
+  ],
+  [
+    "    if (target && !diff.entities?.modified?.length) return;\n    const history = source.history ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    const staged = stageEdit(current, control, target ? { product: String(target.hostId), openingRelation: target.relationId } : {});\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, history.revision, options, staged.inspect);",
+    "    if (target && !diff.entities?.modified?.length) return;\n    const history = retainedHistory ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    if (model !== current || source.history !== retainedHistory || entity.value !== String(selectedId)) throw new Error(\"door.stale\");\n    const staged = stageEdit(current, control, target ? { product: String(target.hostId), openingRelation: target.relationId } : {});\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, revision, options, staged.inspect);"
+  ],
+  [
+    "    doorUnavailable: \"This opening needs a supported wall",
+    "    openingStale: \"The selection changed while the edit was being prepared. Inspect the opening again.\",\n    doorUnavailable: \"This opening needs a supported wall"
+  ],
+  [
+    "    doorUnavailable: \"Für ein Einbauteil muss die Öffnung",
+    "    openingStale: \"Die Auswahl hat sich während der Vorbereitung geändert. Prüfen Sie die Öffnung erneut.\",\n    doorUnavailable: \"Für ein Einbauteil muss die Öffnung"
+  ],
+  [
+    "      else if (failure instanceof Error && (failure.message.startsWith(\"door.\") || failure.message.startsWith(\"window.\"))) setStatus(\"doorUnavailable\");",
+    "      else if (failure instanceof Error && failure.message === \"door.stale\") setStatus(\"openingStale\");\n      else if (failure instanceof Error && (failure.message.startsWith(\"door.\") || failure.message.startsWith(\"window.\"))) setStatus(\"doorUnavailable\");"
+  ],
+  [
+    "Die Türblattdicke muss positiv sein und darf die Öffnungstiefe nicht überschreiten.",
+    "Die Paneeldicke muss positiv sein und darf die Öffnungstiefe nicht überschreiten."
+  ]
+]

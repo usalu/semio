@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "mode": "release",
+  "generatedSuffix": "🔣️icons/🤖️generated/🔤️shortcodes/🔣️.json",
+  "dependentTarget": "@semio-tech/assets:build",
+  "dependentPattern": "**/🔤️shortcodes/🔣️.json",
+  "outputSuffix": "🔣️icons/🤖️generated/🔤️shortcodes",
+  "generatedTrees": 2,
+  "totalTrees": 7
+}

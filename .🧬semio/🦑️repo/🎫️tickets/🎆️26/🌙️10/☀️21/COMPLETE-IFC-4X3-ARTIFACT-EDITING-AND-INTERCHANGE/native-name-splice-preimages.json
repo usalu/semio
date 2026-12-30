@@ -1,0 +1,42 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/🦀️.rs",
+    "sha256": "27b0f3f1da4e3fcd3c1bd657137b66264a40bc5e1ebd1183dc0c002e6b14766d",
+    "anchor": "inspector::window_definition(false)"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/render-work.rs",
+    "sha256": "a1eb43384ec015c03a9091eaa6b696a4c12cd4ba1f174e79a263ea80e594f584",
+    "anchor": "!GuidedWork::supports(&request.token.action)"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/name-cas.rs",
+    "sha256": "738559c8ecd721f2c55f7dbb3fefef77791e082544c1bd4dea5a693d3e29086d",
+    "anchor": "command.in_palette=false"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/name-stage-owner.rs",
+    "sha256": "7fca49dd63e1692396d0ccb18bf50795302efc00364398e91cc400b458b710a8",
+    "anchor": "self.loan.advance(owner,snapshot,revision,cx)"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor/name-stage-body.rs",
+    "sha256": "086bb6faf67fbdbd04e18c1a2c99da7f2d3ec33580f7e55f47083e37abbfaa2e",
+    "anchor": "pub(super) struct NameBodyWork"
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🔭️artifact-view/🦀️.rs",
+    "sha256": "882d3815c366763bce757e6599ef29213ea4a2eeacc31c6dfcb91c602f9c2717",
+    "anchor": "pub fn committed_render_operation(&self)"
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🛡️intents/owned.ts",
+    "sha256": "785c0edd1ff92a3f938ff0196090ea4bbb04a3bf3a73d2063291446a765e5498",
+    "anchor": "export class OwnedStagedControls"
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🔍️lane-views/🦀️.rs",
+    "sha256": "fa76fa64a2eea80460c5e3a3dcde749da9d63e98a93c81dfdc1d8b731c9dd396",
+    "anchor": "pub struct InteractionView"
+  }
+]

@@ -148,6 +148,8 @@ semio_plugin::app_commands! {
         "clearShotSection" as "clear-shot-section" => clear_shot_section::ClearShotSection,
         "exportActiveShotPdf" as "export-active-shot-pdf" => export_active_shot_pdf::ExportActiveShotPdf,
         "exportAllShotsPdf" as "export-all-shots-pdf" => export_all_shots_pdf::ExportAllShotsPdf,
+        "exportActiveShotDxf" as "export-active-shot-dxf" => export_active_shot_dxf::ExportActiveShotDxf,
+        "exportAllShotsDxf" as "export-all-shots-dxf" => export_all_shots_dxf::ExportAllShotsDxf,
         "copyActiveShot" as "copy-active-shot" => copy_active_shot::CopyActiveShot,
         "removeSelection" as "remove-selection" => remove_selection::RemoveSelection,
         "duplicateSelection" as "duplicate-selection" => duplicate_selection::DuplicateSelection,
@@ -159,7 +161,7 @@ semio_plugin::app_commands! {
 // payload module is imported here under its own flat name.
 use crate::editor::shooting::commands::asset::{add_asset, import_asset, import_asset_request, patch_assets, register_source_layers, set_active_asset, delete_asset, replace_asset, replace_asset_request};
 use crate::editor::shooting::commands::camera::{load_saved_camera, save_camera, set_camera, set_shot_camera, set_shot_view, set_standard_view, use_current_view, view_through_shot};
-use crate::editor::shooting::commands::export::{copy_active_shot, export_active_shot, export_active_shot_pdf, export_all_shots, export_all_shots_pdf};
+use crate::editor::shooting::commands::export::{copy_active_shot, export_active_shot, export_active_shot_dxf, export_active_shot_pdf, export_all_shots, export_all_shots_dxf, export_all_shots_pdf};
 use crate::editor::shooting::commands::document::{import_snapshot_json, reset_snapshot, save_download, set_active_example};
 use crate::editor::shooting::commands::gumball::{rotate_selection, scale_selection, translate_selection};
 use crate::editor::shooting::commands::scene::{set_ambient_intensity, set_material_roughness, set_shadow_enabled, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};

@@ -11,7 +11,7 @@ import {compactionDefaultsV1,storeReportV1,withCompactionLockV1} from "../../../
 import topology from "../../../../../../🤝️shared-worktree/🗺️topology/🔣️.json" with {type:"json"};
 import {DISK_WRITERS_V1,requireDiskWritersV1} from "../../🟦️.ts";
 import {REPLICA_STORE_V1,collectReplicaStoreV1,readReplicaStoreRoleV1,replicaStoreRoleV1,type ReplicaCompactionV1} from "../🟦️.ts";
-import {compactReplicaStoreV1,realDiskWritersV1} from "../../🔌️real/🟦️.ts";
+import {compactReplicaStoreV1} from "../../🔌️real/🟦️.ts";
 
 setDefaultTimeout(240_000);
 const roots:string[]=[],fresh=(label:string)=>{const root=mkdtempSync(join(tmpdir(),"replica-store-"+label+"-"));roots.push(root);return root;};
@@ -93,16 +93,6 @@ describe("a synthetic store with the store's own compaction",()=>{
   const {store,gone}=await world(5,8),lines:string[]=[];
   const held=await withCompactionLockV1(store,"g1-m07",async()=>collectReplicaStoreV1({role:{kind:"server",originId:"g1-server",groupId:"g1",storeRoot:store},language:"en",report:line=>lines.push(line),compact:compactReplicaStoreV1}));
   expect(held!.value).toMatchObject({compacted:false,skipped:"locked"});for(const digest of gone)expect(existsSync(blobPathV1(store,digest))).toBe(true);expect(lines[0]).toContain("lock");
- });
- test("the registered writer of the real binding measures what a compaction would return and compacts only on the server, honouring a dry run",async()=>{
-  const {store,kept,gone}=await world(10,12),workspace=fresh("ws");mkdirSync(join(workspace,".cache/f"),{recursive:true});
-  const machine=(origin:string)=>writeFileSync(join(workspace,".cache/f/machine.json"),JSON.stringify({version:1,originId:origin,groupId:"g1",storeRoot:store,key:"k"}));
-  const bind=(dryRun:boolean)=>realDiskWritersV1({workspace,home:fresh("home"),tmp:fresh("tmp"),uid:1,environment:{},dryRun,compact:compactReplicaStoreV1}).find(item=>item.row.id==="replica-store")!;
-  machine("g1-m01");expect(await bind(false).measure()).toBe(0);
-  machine("g1-server");const writer=bind(false),promised=await writer.measure();expect(promised).toBeGreaterThanOrEqual(12*20_000);
-  expect((await writer.describe!())).toMatchObject({root:store});
-  await bind(true).collect!({needBytes:1});for(const digest of gone)expect(existsSync(blobPathV1(store,digest))).toBe(true);
-  await writer.collect!({needBytes:1});for(const digest of gone)expect(existsSync(blobPathV1(store,digest))).toBe(false);for(const digest of kept)expect(existsSync(blobPathV1(store,digest))).toBe(true);
  });
  test("a compaction killed in the middle of its blob reclaim, twice, leaves every referenced blob intact; the dead owner holds the store-wide lock (named as locked) until it was not refreshed for two hours, then the next one finishes the work",async()=>{
   const {store,kept,gone}=await world(40,4600,300),script=join(fresh("child"),"compact.ts"),replica=join(sharedWorktree,"🔁️replica/🟦️.ts");

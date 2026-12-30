@@ -13,7 +13,9 @@ use semio_framework_test_fixtures::fixture_text;
 use semio_plugin::{ArtifactView, ConfigView};
 use semio_ui_locale::Locale;
 
-const ANSWERS: &str = fixture_text!("../../../🖼️assets/🧩️templates/🧪️tests/🧫️fixtures/🔣️.json");
+fn answers() -> &'static str {
+    fixture_text!("../../../🖼️assets/🧩️templates/🧪️tests/🧫️fixtures/🔣️.json")
+}
 
 fn command(example_id: &str, locale: Locale) -> SetActiveExample {
     SetActiveExample { example_id: example_id.into(), language: Some(locale.as_str().into()), replace: None }
@@ -69,14 +71,16 @@ fn no_authored_field_is_lost() {
 
 #[test]
 fn sensible_answers_submit_and_missing_ones_are_named() {
-    let fixture = semio_framework_pack_json::parse(ANSWERS, JsonMemberPolicy::Reject).expect("fixture");
+    let fixture = semio_framework_pack_json::parse(answers(), JsonMemberPolicy::Reject).expect("fixture");
     for case in fixture.get("cases").and_then(Value::as_array).expect("cases") {
         let name = case.get("name").and_then(Value::as_str).expect("name");
         for locale in Locale::ALL {
             let template = forms_template(case.get("template").and_then(Value::as_str).expect("template"), locale).expect("bundled template");
             let prepare = |answers: &str| {
                 let values: crate::playbook::PlaybookValues = semio_framework_pack_json::from_json_str(answers, JsonMemberPolicy::Reject).expect("answers");
-                crate::schema::response::prepare_response(&template.definition, &values, "response".into(), 1, "1".into())
+                let prepared = crate::schema::response::prepare_response(&template.definition, &values, "response".into(), 1, "1".into());
+                values.retire_cold();
+                prepared
             };
             let ids = |key: &str| case.get(key).and_then(Value::as_array).expect("ids").iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>();
             let response = prepare(&localize_template(case.get("answers").expect("answers"), locale).to_string()).unwrap_or_else(|errors| panic!("{name} {locale}: {errors:?}"));

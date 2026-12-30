@@ -177,16 +177,24 @@ test.skipIf(process.platform!=="darwin"||!native)("a copy-on-write clone (clonef
 
 for(const row of deafWatcher.rows)test(`the service notices a deaf watcher: ${row.name}`,async()=>{
  const{root,directory}=workspace(),{factory,handles}=fake();
- const service=await runChangeJournalServiceV1({root,directory,fence:".fence",exclude,watcherPolicy:{},createSupervisor:factory,policy:{...policy,heartbeatMilliseconds:5,deafProbeMilliseconds:100,deafProbeMisses:deafWatcher.misses},residentBytes:()=>0});
+ let clock=Date.now();
+ const service=await runChangeJournalServiceV1({root,directory,fence:".fence",exclude,watcherPolicy:{},createSupervisor:factory,policy:{...policy,heartbeatMilliseconds:5,deafProbeMilliseconds:100,deafProbeMisses:deafWatcher.misses},residentBytes:()=>0,now:()=>clock});
  let stopped:string|undefined;void service.closed.then(reason=>{stopped=reason;});
  const seen=new Set<string>(),folder=join(root,".fence");
+ const probed=async():Promise<string|undefined>=>{
+  clock+=100;
+  for(;;){
+   const name=existsSync(folder)?readdirSync(folder).find(entry=>!seen.has(entry)):undefined;
+   if(name!==undefined||stopped!==undefined)return name;
+   await sleep(2);
+  }
+ };
  for(const answer of row.answers){
-  let name:string|undefined;
-  while(name===undefined&&stopped===undefined){name=existsSync(folder)?readdirSync(folder).find(entry=>!seen.has(entry)):undefined;await sleep(2);}
+  const name=await probed();
   if(name===undefined)break;
   seen.add(name);if(answer)await handles.value!.emit([["a",0,".fence/"+name]]);
  }
- await sleep(150);
+ if(stopped===undefined)await probed();
  expect(stopped).toBe(row.stops?"deaf":undefined);
  await service.stop("done");
 });

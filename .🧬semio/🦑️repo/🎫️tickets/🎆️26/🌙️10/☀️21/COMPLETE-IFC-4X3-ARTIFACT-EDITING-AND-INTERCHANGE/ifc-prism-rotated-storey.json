@@ -1,0 +1,33 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "storey": 14,
+  "containment": 25,
+  "existing": 21,
+  "authored": 39,
+  "fields": {
+    "name": "Rotated column",
+    "length": 4,
+    "thickness": 2,
+    "height": 3,
+    "x": 2,
+    "y": 3
+  },
+  "localCenter": [
+    2,
+    3,
+    0
+  ],
+  "worldBounds": [
+    [
+      6,
+      20,
+      5
+    ],
+    [
+      8,
+      24,
+      8
+    ]
+  ],
+  "volume": 24
+}

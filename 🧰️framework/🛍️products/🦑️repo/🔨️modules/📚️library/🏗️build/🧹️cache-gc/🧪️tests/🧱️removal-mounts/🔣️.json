@@ -1,0 +1,152 @@
+{
+ "version": 1,
+ "places": {
+  "undeclared": ".r",
+  "retired": "r/cache/old",
+  "declared": "r/cache/go"
+ },
+ "units": {
+  "ordinary": "directory",
+  "plain": "file",
+  "mounted": "mounted",
+  "inside": "claimed-inside",
+  "beside": "claimed-beside",
+  ".native-birth-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": "claim"
+ },
+ "collections": [
+  {
+   "id": "a mount point or a creator claim keeps its unit",
+   "table": "read",
+   "claim": "names beside",
+   "expected": {
+    "ordinary": "removed",
+    "plain": "removed",
+    "mounted": "kept",
+    "inside": "kept",
+    "beside": "kept",
+    ".native-birth-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": "kept"
+   }
+  },
+  {
+   "id": "an unreadable mount table keeps every directory",
+   "table": "unreadable",
+   "claim": "names beside",
+   "expected": {
+    "ordinary": "kept",
+    "plain": "removed",
+    "mounted": "kept",
+    "inside": "kept",
+    "beside": "kept",
+    ".native-birth-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": "kept"
+   }
+  },
+  {
+   "id": "a claim that cannot be read keeps everything beside it",
+   "table": "read",
+   "claim": "unreadable",
+   "expected": {
+    "ordinary": "kept",
+    "plain": "kept",
+    "mounted": "kept",
+    "inside": "kept",
+    "beside": "kept",
+    ".native-birth-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jsonl": "kept"
+   }
+  }
+ ],
+ "removals": [
+  {
+   "id": "an undisturbed tree is removed whole",
+   "event": "none",
+   "expected": {
+    "refused": false,
+    "tree": "removed",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a child exchanged for a link after its parent was listed is not entered",
+   "event": "child becomes a link",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a directory exchanged for a link before its files are unlinked is not followed",
+   "event": "listed directory becomes a link",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a child on another device is not entered",
+   "event": "child on another device",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a creator claim that appears during the removal ends it",
+   "event": "claim appears",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a child exchanged for another real directory is not emptied",
+   "event": "child becomes another directory",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a folder above the tree exchanged for a link ends the removal",
+   "event": "folder above becomes a link",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "the tree itself exchanged for another real directory is not emptied",
+   "event": "tree becomes another directory",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a directory exchanged for a link while it is listed is not emptied",
+   "event": "directory becomes a link while listed",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  },
+  {
+   "id": "a directory of more files than one batch exchanged between two batches keeps the rest",
+   "event": "directory becomes a link between batches",
+   "expected": {
+    "refused": true,
+    "tree": "kept",
+    "outside": "kept"
+   }
+  }
+ ],
+ "namedOnly": [
+  "undeclared"
+ ]
+}

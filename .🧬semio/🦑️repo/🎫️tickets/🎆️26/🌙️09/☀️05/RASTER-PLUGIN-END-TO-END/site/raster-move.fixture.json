@@ -1,0 +1,6 @@
+{
+  "canvas": [512, 512],
+  "lower": {"size": [96, 96], "rgba": [13, 173, 49, 255], "name": "move-lower.png"},
+  "upper": {"size": [32, 32], "rgba": [233, 17, 91, 255], "name": "move-upper.png"},
+  "delta": [1, 0]
+}

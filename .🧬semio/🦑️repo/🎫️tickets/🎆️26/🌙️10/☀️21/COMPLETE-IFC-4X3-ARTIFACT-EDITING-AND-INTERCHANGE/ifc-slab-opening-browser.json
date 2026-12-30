@@ -1,0 +1,27 @@
+{
+  "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/slab-openings.ifc",
+  "host": "303",
+  "cases": [
+    {
+      "opening": "325",
+      "relation": "328",
+      "shape": "Circular",
+      "type": "Unspecified",
+      "dimensions": {
+        "radius": 0.05,
+        "depth": 0.2
+      }
+    },
+    {
+      "opening": "336",
+      "relation": "339",
+      "shape": "Rectangular",
+      "type": "Recess",
+      "dimensions": {
+        "width": 1,
+        "height": 0.5,
+        "depth": 0.05
+      }
+    }
+  ]
+}

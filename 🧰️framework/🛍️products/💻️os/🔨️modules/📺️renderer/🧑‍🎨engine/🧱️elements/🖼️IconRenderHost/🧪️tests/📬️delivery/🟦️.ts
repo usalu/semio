@@ -46,6 +46,18 @@ describe("Icon export delivery", () => {
     }
   });
 
+  it("draws a CAD drawing from the vector pipeline, also for a picture shot, and says why one failed", async () => {
+    const formats: unknown[] = [];
+    const picture = [{ filename: "Front.dxf", request: { format: "png" } }];
+    const { downloads } = await deliver(picture, { render: async (request) => (formats.push(request.format), rendered(request)) });
+    expect(formats).toEqual(["svg"]);
+    expect(downloads[0]!.mimeType).toBe("image/vnd.dxf");
+    expect(new TextDecoder().decode(downloads[0]!.bytes)).toContain("$INSUNITS");
+    const { outcome, notices } = await deliver(picture, { render: async () => ({ dataUrl: "data:," }) });
+    expect(outcome).toBe("failed");
+    expect(notices.at(-1)).toBe("Image export failed: Front.dxf: Image export did not produce a drawing");
+  });
+
   it("copies the image and the drawing instead of downloading", async () => {
     const { outcome, downloads, copies, notices } = await deliver([{ filename: "Front.svg", request: { format: "svg", delivery: "clipboard" } }]);
     expect(outcome).toBe("done");

@@ -1,0 +1,14 @@
+[
+  {
+    "locale": "en",
+    "active": true,
+    "label": "Export content",
+    "count": 1
+  },
+  {
+    "locale": "de-CH",
+    "active": false,
+    "label": "Inhalt exportieren",
+    "count": 0
+  }
+]

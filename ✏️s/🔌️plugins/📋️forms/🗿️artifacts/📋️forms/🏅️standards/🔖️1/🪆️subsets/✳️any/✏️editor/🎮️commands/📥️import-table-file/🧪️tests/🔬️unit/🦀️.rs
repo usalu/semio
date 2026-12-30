@@ -48,15 +48,15 @@ async fn table_import_feedback_distinguishes_changes_from_no_changes() {
 #[semio_framework_async_macros::async_test]
 async fn importing_a_definition_file_merges_it_into_the_form() {
     let mut app = forms_app().await;
-    let before = forms_steps(&app.snapshot().expect("projection"));
+    let before = forms_steps(&app.snapshot().expect("projection")).to_vec();
     let command = FormsCommand::ImportTableFile(ImportTableFile { name: "edit.csv".into(), payload: EDIT.into() });
     dispatch(&mut app, command.clone()).await;
-    let after = forms_steps(&app.snapshot().expect("projection"));
+    let after = forms_steps(&app.snapshot().expect("projection")).to_vec();
     assert_eq!(after[..before.len()], before[..]);
     let imported = after.iter().find(|step| step.id == "imported").expect("the imported step");
     assert_eq!(imported.blocks.iter().map(|block| block.id.as_str()).collect::<Vec<_>>(), ["imported-b", "imported-a"]);
     dispatch(&mut app, command).await;
-    assert_eq!(forms_steps(&app.snapshot().expect("projection")), after);
+    assert_eq!(forms_steps(&app.snapshot().expect("projection")).to_vec(), after);
 }
 
 #[test]
@@ -107,7 +107,7 @@ fn retained_decode_turns_fit_the_payload_derived_work_bound() {
         let mut turns = 0;
         let output = loop { turns += 1; if let Some(output) = reader.advance(&payload).expect("decode") { break output; } };
         assert_eq!(output, bytes);
-        assert!(turns + 4 <= work_items("table.csv", payload.len()), "{size}: {turns}");
+        assert!(turns + 4 <= work_items("table.csv", payload.len(), 0), "{size}: {turns}");
     }
 }
 
@@ -134,7 +134,7 @@ fn retained_delimited_work_bound_covers_decode_and_every_parser_turn() {
                 let bytes = loop { turns += 1; if let Some(bytes) = input.advance(payload).expect("decode") { break bytes; } };
                 let mut reader = DelimitedTableReader::new(name, bytes).expect("parser");
                 loop { turns += 1; if reader.advance(TABLE_IMPORT_DECODE_SLICE).expect("parse") { break; } }
-                assert!(turns + 4 <= work_items(name, payload.len()), "{name} {}: {turns}", payload.len());
+                assert!(turns + 4 <= work_items(name, payload.len(), 0), "{name} {}: {turns}", payload.len());
             }
         }
     }

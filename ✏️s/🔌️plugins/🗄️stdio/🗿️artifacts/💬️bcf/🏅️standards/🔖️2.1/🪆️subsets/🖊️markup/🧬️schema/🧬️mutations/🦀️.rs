@@ -130,7 +130,7 @@ pub enum BcfMutation {
     SetViewpointSnapshot(set_viewpoint_snapshot::SetViewpointSnapshot),
     SetParts(set_parts::SetParts),
 }
-dsl::original_pack_value_operation_receiving!(BcfMutation);
+dsl::original_decoded_operation_receiving!(BcfMutation);
 dsl::artifact_persisted_binary_operation!(BcfMutation);
 
 /// 📇️ Kebab-case spelling of every `BcfMutation` variant, in declaration order -- the exhaustive

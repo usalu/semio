@@ -2,14 +2,13 @@
 
 use super::config::{GltfViewConfig, GltfViewConfigMutation};
 use super::faults::refuse;
+use super::lineage::{self, Lineage};
 use super::{camera, entity_id, entity_index, math};
 use semio_framework_value::DslValue;
 use semio_plugin::Fault;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfDocument, GltfJson, GltfSnapshot};
 use std::collections::BTreeSet;
-
-const HIDDEN_HISTORY: usize = 32;
 
 /// 📇️ One command of the manifest: id, English and German name, English and German description, whether it edits the document, and its shortcuts with the argument each one passes.
 pub struct CommandRow {
@@ -33,11 +32,12 @@ const fn keyed(id: &'static str, name: (&'static str, &'static str), description
 /// 📇️ Every view command, in manifest order.
 pub const VIEW_COMMANDS: &[CommandRow] = &[
     keyed("gltfToggleHidden", ("Hide or Show", "Ein- oder ausblenden"), ("Hides the selected nodes in this view, or shows them again.", "Blendet die ausgewählten Knoten in dieser Ansicht aus oder wieder ein."), &[("h", "", "")]),
-    keyed("gltfShowAll", ("Show All", "Alle einblenden"), ("Shows every hidden node again.", "Blendet alle ausgeblendeten Knoten wieder ein."), &[("alt+h", "", "")]),
+    keyed("gltfShowAll", ("Show All", "Alle einblenden"), ("Shows every hidden node again and leaves isolation.", "Blendet alle ausgeblendeten Knoten wieder ein und beendet die Isolierung."), &[("alt+h", "", "")]),
+    keyed("gltfToggleIsolate", ("Isolate or Show Everything", "Isolieren oder alles zeigen"), ("Shows only the selected nodes with everything below them; again, leaves this isolation.", "Zeigt nur die ausgewählten Knoten mit allem darunter; erneut aufgerufen, endet die Isolierung."), &[("shift+h", "", "")]),
     keyed("gltfToggleFold", ("Collapse or Expand", "Ein- oder ausklappen"), ("Folds or unfolds the selected nodes in the outliner.", "Klappt die ausgewählten Knoten in der Gliederung ein oder aus."), &[("x", "", "")]),
     keyed("gltfCollapseAll", ("Collapse All", "Alle einklappen"), ("Folds every node that has children.", "Klappt jeden Knoten mit Unterknoten ein."), &[]),
     keyed("gltfExpandAll", ("Expand All", "Alle ausklappen"), ("Unfolds the whole outliner.", "Klappt die ganze Gliederung aus."), &[]),
-    keyed("gltfSetViewOption", ("Set View Option", "Ansichtsoption setzen"), ("Sets shading, lighting, tone mapping, exposure, the grid or the material variant of this view.", "Setzt Darstellung, Beleuchtung, Tonwertkurve, Belichtung, Raster oder Materialvariante dieser Ansicht."), &[]),
+    keyed("gltfSetViewOption", ("Set View Option", "Ansichtsoption setzen"), ("Sets shading, lighting, tone mapping, projection, exposure, the grid or the material variant of this view.", "Setzt Darstellung, Beleuchtung, Tonwertkurve, Projektion, Belichtung, Raster oder Materialvariante dieser Ansicht."), &[]),
     keyed("gltfSearch", ("Search Outliner", "Gliederung durchsuchen"), ("Filters the outliner by name.", "Filtert die Gliederung nach Namen."), &[]),
     keyed("gltfFrameSelection", ("Frame Selection", "Auswahl einrahmen"), ("Points the camera at the selection, or at everything when nothing is selected.", "Richtet die Kamera auf die Auswahl, ohne Auswahl auf alles."), &[("f", "", "")]),
     keyed("gltfViewPreset", ("View From", "Ansicht von"), ("Looks at the scene from the front, right or top.", "Zeigt die Szene von vorne, rechts oder oben."), &[("1", "view", "front"), ("3", "view", "right"), ("7", "view", "top")]),
@@ -52,6 +52,7 @@ pub fn view_option_args() -> Vec<semio_plugin::ActionArgDef> {
     let caption = |option: &str| match option {
         "shading" => ("Shading", "Darstellung"),
         "lighting" => ("Lighting", "Beleuchtung"),
+        "projection" => ("Projection", "Projektion"),
         _ => ("Tone mapping", "Tonwertkurve"),
     };
     let mut choices: Vec<ActionArgOption> = VIEW_CHOICES.iter().map(|(option, value, en, de)| ActionArgOption::new(format!("{option}:{value}"), LocalizedLabel::native(&format!("{}: {en}", caption(option).0), &format!("{}: {de}", caption(option).1)))).collect();
@@ -74,38 +75,48 @@ pub fn number(args: &DslValue, key: &str) -> Option<f64> {
     member(args, key).and_then(|value| value.as_f64().or_else(|| value.as_str().and_then(|text| text.trim().replace(',', ".").parse().ok()))).filter(|value| value.is_finite())
 }
 
-fn prefix(document_id: &str, count: usize) -> String {
-    format!("{}:{document_id}:{count}:", document_id.len())
-}
-
-fn entry_of(entries: &[String], document_id: &str, count: usize) -> Vec<u32> {
-    let prefix = prefix(document_id, count);
-    entries.iter().rev().find_map(|entry| entry.strip_prefix(&prefix)).map_or_else(Vec::new, |list| list.split(',').filter_map(|index| index.parse::<u32>().ok()).filter(|index| (*index as usize) < count).collect())
-}
-
-/// 🙈️ Hidden nodes for the open document and its node count.
+/// 🙈️ Hidden nodes of the open document.
 pub fn hidden_of(config: &GltfViewConfig, document_id: &str, count: usize) -> Vec<u32> {
-    entry_of(&config.hidden, document_id, count)
+    Lineage::of(config, document_id, count).indices(&lineage::marks(&config.hidden, document_id))
 }
 
-/// 🗂️ Folded nodes for the open document and its node count.
+/// 🗂️ Folded nodes of the open document.
 pub fn folded_of(config: &GltfViewConfig, document_id: &str, count: usize) -> Vec<u32> {
-    entry_of(&config.collapsed, document_id, count)
+    Lineage::of(config, document_id, count).indices(&lineage::marks(&config.collapsed, document_id))
 }
 
-/// 📌️ Remember the node set for a document and node count, retaining previous counts for undo.
-pub fn remember(entries: &[String], document_id: &str, count: usize, nodes: &[u32]) -> Vec<String> {
-    let prefix = prefix(document_id, count);
-    let mut kept: Vec<String> = entries.iter().filter(|entry| !entry.starts_with(&prefix)).cloned().collect();
-    kept.push(format!("{prefix}{}", nodes.iter().map(u32::to_string).collect::<Vec<_>>().join(",")));
-    let excess = kept.len().saturating_sub(HIDDEN_HISTORY);
-    kept.split_off(excess)
+/// 🔍️ Isolated subtree roots of the open document, with the nodes created since the isolation began.
+pub fn isolated_of(config: &GltfViewConfig, document_id: &str, count: usize) -> Vec<u32> {
+    Lineage::of(config, document_id, count).isolation(config, document_id)
 }
 
-/// 🧹️ Removes every stored node set of one document.
+/// 🫥️ The nodes this view does not show: hidden subtrees and, while nodes are isolated, everything outside their subtrees.
+pub fn concealed_of(config: &GltfViewConfig, document: &GltfDocument, document_id: &str) -> BTreeSet<usize> {
+    let count = document.nodes.len();
+    let mut concealed = super::viewport::concealed(document, &hidden_of(config, document_id, count));
+    let isolated = isolated_of(config, document_id, count);
+    if !isolated.is_empty() {
+        let shown = super::viewport::concealed(document, &isolated);
+        concealed.extend((0..count).filter(|index| !shown.contains(index)));
+    }
+    concealed
+}
+
+/// 🌐️ The ids of the nodes this view shows, in document order: what Select All reaches.
+pub fn shown_node_ids(config: &GltfViewConfig, document: &GltfDocument, document_id: &str) -> Vec<String> {
+    let concealed = concealed_of(config, document, document_id);
+    (0..document.nodes.len()).filter(|index| !concealed.contains(index)).map(|index| entity_id("node", index)).collect()
+}
+
+/// 🌍️ Every node as the selectable universe of the flat selection domain.
+pub fn topology(document: &GltfDocument) -> semio_plugin::InteractionTopology {
+    let ordered = (0..document.nodes.len()).map(|index| semio_plugin::TopologyNode { id: entity_id("node", index), granularity: super::GRANULARITY.into(), parent: None }).collect();
+    semio_plugin::InteractionTopology { domains: std::collections::BTreeMap::from([(super::DOMAIN.to_string(), semio_plugin::DomainTopology { ordered })]) }
+}
+
+/// 🧹️ Removes what one document's entries hold.
 pub fn forget_document(entries: &[String], document_id: &str) -> Vec<String> {
-    let prefix = format!("{}:{document_id}:", document_id.len());
-    entries.iter().filter(|entry| !entry.starts_with(&prefix)).cloned().collect()
+    lineage::stored(entries, document_id, None)
 }
 
 /// 🌿️ A node and everything below it, parents before children, each once.
@@ -169,7 +180,7 @@ fn selection_bounds(snapshot: &GltfSnapshot, selected: &[String], hidden: &BTree
 }
 
 fn frame(snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], preset: Option<&str>, document_id: &str) -> GltfViewConfigMutation {
-    let hidden = super::viewport::concealed(&snapshot.document, &hidden_of(config, document_id, snapshot.document.nodes.len()));
+    let hidden = concealed_of(config, &snapshot.document, document_id);
     let bounds = selection_bounds(snapshot, selected, &hidden).or_else(|| selection_bounds(snapshot, &(0..snapshot.document.nodes.len()).map(|index| entity_id("node", index)).collect::<Vec<_>>(), &hidden)).unwrap_or(([-1.0; 3], [1.0; 3]));
     let direction = match (preset, config.camera.as_slice()) {
         (Some(preset), _) => camera::preset_direction(preset),
@@ -179,12 +190,13 @@ fn frame(snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], 
     GltfViewConfigMutation::Camera(camera::framing(bounds, direction))
 }
 
-fn camera_args(args: &DslValue) -> Option<Vec<f64>> {
+fn camera_args(args: &DslValue, config: &GltfViewConfig) -> Option<Vec<f64>> {
     let pose = member(args, "camera").unwrap_or(args);
     let triple = |key: &str| -> Option<Vec<f64>> { member(pose, key)?.as_array()?.iter().map(|value| value.as_f64()).collect::<Option<Vec<_>>>().filter(|values| values.len() == 3) };
     let mut camera = triple("position")?;
     camera.extend(triple("target")?);
     camera.push(number(pose, "fov").unwrap_or(camera::FIELD_OF_VIEW));
+    camera.extend(number(pose, "zoom").filter(|zoom| config.projection == "orthographic" && *zoom > 0.0 && (*zoom - 1.0).abs() > 1e-9));
     Some(camera)
 }
 
@@ -204,6 +216,8 @@ pub const VIEW_CHOICES: &[(&str, &str, &str, &str)] = &[
     ("toneMapping", "aces", "ACES", "ACES"),
     ("toneMapping", "agx", "AgX", "AgX"),
     ("toneMapping", "none", "None", "Keine"),
+    ("projection", "perspective", "Perspective", "Perspektivisch"),
+    ("projection", "orthographic", "Orthographic", "Orthografisch"),
 ];
 
 /// 🧭️ The view presets: value, English and German.
@@ -300,6 +314,7 @@ fn view_option(document: &GltfDocument, config: &GltfViewConfig, args: &DslValue
         Some("toneMapping") => GltfViewConfigMutation::ToneMapping(one_of(&["none", "aces", "agx", "neutral"])?),
         Some("exposure") => GltfViewConfigMutation::Exposure(number(args, "value").ok_or_else(|| refuse("a number is required"))?.clamp(0.05, 16.0)),
         Some("grid") => GltfViewConfigMutation::GridOff(!config.grid_off),
+        Some("projection") => GltfViewConfigMutation::Projection(one_of(&["perspective", "orthographic"])?),
         Some("variant") if value.is_empty() || variant_names(document).contains(&value) => GltfViewConfigMutation::Variant(value),
         _ => return Err(refuse("unknown view option")),
     })
@@ -322,22 +337,41 @@ pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfV
     }
     let document = &snapshot.document;
     let count = document.nodes.len();
+    let lineage = Lineage::of(config, document_id, count);
     let folding = || document.nodes.iter().enumerate().filter(|(_, node)| !node.children.is_empty()).filter_map(|(index, _)| u32::try_from(index).ok()).collect::<Vec<_>>();
     let planned = match tool {
-        "gltfToggleHidden" => Ok(GltfViewConfigMutation::Hidden(remember(&config.hidden, document_id, count, &toggled(&hidden_of(config, document_id, count), chosen(args, selected))))),
-        "gltfShowAll" => Ok(GltfViewConfigMutation::Hidden(remember(&config.hidden, document_id, count, &[]))),
-        "gltfToggleFold" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, document_id, count, &toggled(&folded_of(config, document_id, count), chosen(args, selected))))),
-        "gltfCollapseAll" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, document_id, count, &folding()))),
-        "gltfExpandAll" => Ok(GltfViewConfigMutation::Collapsed(remember(&config.collapsed, document_id, count, &[]))),
+        "gltfToggleHidden" => Ok(GltfViewConfigMutation::Hidden(lineage.marked(config, &config.hidden, document_id, &toggled(&hidden_of(config, document_id, count), chosen(args, selected))))),
+        "gltfShowAll" => Ok(GltfViewConfigMutation::Hidden(forget_document(&config.hidden, document_id))),
+        "gltfToggleIsolate" => {
+            let next = if isolated_of(config, document_id, count).is_empty() {
+                let next: Vec<u32> = chosen(args, selected).into_iter().filter(|index| (*index as usize) < count).collect();
+                if next.is_empty() { Err(refuse("a node to isolate is required")) } else { Ok(next) }
+            } else {
+                Ok(Vec::new())
+            };
+            next.map(|next| GltfViewConfigMutation::Isolated(lineage.isolating(config, document_id, &next)))
+        }
+        "gltfToggleFold" => Ok(GltfViewConfigMutation::Collapsed(lineage.marked(config, &config.collapsed, document_id, &toggled(&folded_of(config, document_id, count), chosen(args, selected))))),
+        "gltfCollapseAll" => Ok(GltfViewConfigMutation::Collapsed(lineage.marked(config, &config.collapsed, document_id, &folding()))),
+        "gltfExpandAll" => Ok(GltfViewConfigMutation::Collapsed(forget_document(&config.collapsed, document_id))),
         "gltfSetViewOption" => view_option(document, config, args),
         "gltfExportPicture" => picture_request(config, args),
         "gltfSearch" => Ok(GltfViewConfigMutation::Query(string(args, "value").unwrap_or_default().chars().take(128).collect())),
         "gltfFrameSelection" => Ok(frame(snapshot, config, selected, None, document_id)),
         "gltfViewPreset" => Ok(frame(snapshot, config, selected, Some(string(args, "view").or_else(|| string(args, "value")).unwrap_or_default()), document_id)),
-        "setCamera" => camera_args(args).map(GltfViewConfigMutation::Camera).ok_or_else(|| refuse("a camera pose is required")),
+        "setCamera" => camera_args(args, config).map(GltfViewConfigMutation::Camera).ok_or_else(|| refuse("a camera pose is required")),
         _ => return None,
     };
-    Some(planned.map(|mutation| vec![mutation]))
+    let repair = matches!(tool, "gltfToggleHidden" | "gltfToggleIsolate" | "gltfToggleFold" | "gltfCollapseAll").then(|| lineage.repair(config, document_id)).flatten();
+    Some(planned.map(|mutation| {
+        let mut changes = match &mutation {
+            GltfViewConfigMutation::Projection(_) if config.camera.len() > 7 => vec![mutation, GltfViewConfigMutation::Camera(config.camera[..7].to_vec())],
+            GltfViewConfigMutation::Hidden(_) if tool == "gltfShowAll" && lineage::entry(&config.isolated, document_id).is_some() => vec![mutation, GltfViewConfigMutation::Isolated(forget_document(&config.isolated, document_id))],
+            _ => vec![mutation],
+        };
+        changes.extend(repair.map(GltfViewConfigMutation::Nodes));
+        changes
+    }))
 }
 
 #[cfg(test)]

@@ -390,17 +390,20 @@ export function invocationProvenanceLeavesV1(observed: Readonly<{ units: readonl
   for (const unit of observed.units) {
     const identity = announcedUnitIdentityV1(unit.message as never, target);
     leaves.set(identity, cargoUnitLeafV1(unit, roots));
-    sources.set(identity, unit.inputs.flatMap((input) => { const path = input.kind === "file" && input.sha256 ? cargoProvenanceSourceV1(projectClosedCargoSourceV1(input.path, roots, closing), roots) : null; return path ? [[path, input.sha256!] as const] : []; }));
+    const directory = cargoPackageDirectoryV1((unit.message as { package_id: string }).package_id), rows = unit.inputs.flatMap((input) => { const path = input.kind === "file" && input.sha256 ? cargoProvenanceSourceV1(projectClosedCargoSourceV1(input.path, roots, closing), roots) : null; return path ? [[path, input.sha256!] as const] : []; });
+    if (rows.length || directory !== null && cargoProvenanceSourceV1(join(projectClosedCargoSourceV1(directory, roots, closing), "Cargo.toml"), roots) !== null) sources.set(identity, rows);
   }
   for (const row of observed.buildResources) leaves.set(announcedRunIdentityV1(row.package_id, row.out_dir, target), cargoBuildRunLeafV1(row, roots));
   return Object.freeze({ leaves, sources });
 }
 
-/** ⏸️ One component's provenance from the leaves of the observed units its closure holds. */
+/** ⏸️ One component's provenance from the leaves of the observed units its closure holds. A unit of a package in the checkout has at least one source, so one without any refuses the whole provenance instead of leaving its inputs unwatched. */
 export function componentProvenanceFromClosureV1(closure: ReadonlySet<string>, leaves: ReadonlyMap<string, string>, sources: ReadonlyMap<string, readonly (readonly [string, string])[]>, invocation?: Readonly<{ staged: CargoProvenanceStagedV1; target: string; roots: CargoProvenanceRootsV1 }>): ComponentProvenanceV1 {
   const selected = [...closure].filter((identity) => leaves.has(identity));
   const rows = new Map<string, string | null>();
   const put = (path: string, sha256: string | null) => { if (rows.has(path) && rows.get(path) !== sha256) throw Error("Conflicting component provenance source"); rows.set(path, sha256); };
+  const unsourced = selected.filter((identity) => sources.get(identity)?.length === 0);
+  if (unsourced.length) throw refuseNativeBuildV1("failed","component-pass.closure-units-of-the-checkout-name-no-source",{size:String(unsourced.length),value:unsourced[0]!});
   for (const identity of selected) for (const [path, sha256] of sources.get(identity) ?? []) put(path, sha256);
   const inputs = invocation ? cargoComponentInvocationInputsV1({ ...invocation.staged, units: invocation.staged.units.filter((unit) => closure.has(announcedUnitIdentityV1(unit.message as never, invocation.target))) }, invocation.roots) : [];
   for (const input of inputs) { const path = cargoProvenanceSourceV1(input.path, invocation!.roots); if (path) put(path, input.sha256); }

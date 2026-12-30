@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "fixture",
+    "sha256",
+    "product",
+    "solid",
+    "profile",
+    "placement",
+    "expected",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "fixture": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "product": {
+      "const": "16"
+    },
+    "solid": {
+      "const": "13"
+    },
+    "profile": {
+      "const": {
+        "width": 1,
+        "depth": 2,
+        "axisOffset": -2,
+        "angle": "1.5707963267948966"
+      }
+    },
+    "placement": {
+      "const": {
+        "translation": [
+          10,
+          20,
+          3
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ],
+        "x": [
+          0,
+          1,
+          0
+        ]
+      }
+    },
+    "expected": {
+      "const": {
+        "min": [
+          9,
+          18,
+          0.5
+        ],
+        "max": [
+          11,
+          20.5,
+          3
+        ],
+        "volume": "2*pi"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "rotated-quarter",
+              "zero-axis",
+              "axis-out-of-plane",
+              "axis-crosses-profile",
+              "zero-angle",
+              "full-turn",
+              "over-turn",
+              "missing-axis"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "refuse"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

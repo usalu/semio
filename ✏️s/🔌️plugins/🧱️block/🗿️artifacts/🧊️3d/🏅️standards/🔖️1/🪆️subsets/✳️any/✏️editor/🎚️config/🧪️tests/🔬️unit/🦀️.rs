@@ -63,3 +63,16 @@ async fn representation_visibility_matches_shared_scenarios() {
         assert_eq!(restored(&mutation, &previous), previous);
     }
 }
+
+/// 🎥️ The camera the person set is still the kept one after the configuration is written and read again, as on a reload.
+#[test]
+fn a_kept_camera_survives_writing_and_reading_the_configuration() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎥️set-camera-wire.json")).expect("set camera fixture");
+    let vector = |key: &str| [0, 1, 2].map(|axis| law["camera"][key][axis].as_f64().expect("axis"));
+    let camera = semio_s_plugin_block::BlockCamera3d { position: vector("position"), target: vector("target"), zoom: law["camera"]["zoom"].as_f64().expect("zoom") };
+    let kept = applied(&Block3dConfigMutation::SetCamera { camera: camera.clone() }, &Block3dConfig::default());
+    let text = <Block3dConfig as pack::snapshot::ArtifactDsl>::print_dsl(&kept);
+    assert_eq!(<Block3dConfig as pack::snapshot::ArtifactDsl>::parse_dsl(&text).expect("written configuration parses").camera, Some(camera.clone()));
+    let bytes = <Block3dConfig as pack::snapshot::ArtifactPack>::encode_pack_with(&kept, &Default::default()).expect("configuration packs");
+    assert_eq!(<Block3dConfig as pack::snapshot::ArtifactPack>::decode_pack_with(&bytes, &Default::default()).expect("configuration unpacks").camera, Some(camera));
+}

@@ -1,0 +1,21 @@
+/** 🔎 Checks neutral lifecycle fixture and standalone journey discovery without a browser. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+const here = dirname(fileURLToPath(import.meta.url));
+const f = JSON.parse(readFileSync(join(here, "worksheet-lifecycle-journey.json"), "utf8"));
+assert.deepEqual(f.orders.initial, f.initial.map(x => x.name));
+const order = [...f.orders.initial, f.add]; assert.deepEqual(order, f.orders.add);
+order[order.indexOf(f.add)] = f.rename; assert.deepEqual(order, f.orders.rename);
+order.splice(f.movePosition - 1, 0, order.splice(order.indexOf(f.rename), 1)[0]); assert.deepEqual(order, f.orders.move);
+order.splice(order.indexOf(f.remove), 1); assert.deepEqual(order, f.orders.remove);
+assert.deepEqual(f.orders.undo, f.orders.move);
+for (const locale of ["en", "de"]) for (const key of ["menu", "add", "rename", "move", "remove", "navigatorRename"]) assert.equal(typeof f.locales[locale][key], "string");
+const script = join(here, "worksheet-lifecycle-journey.ts");
+const list = spawnSync(process.execPath, ["--experimental-strip-types", script, "--list"], {encoding: "utf8"});
+assert.equal(list.status, 0, list.stderr); assert.deepEqual(list.stdout.trim().split("\n"), ["add", "rename", "move", "remove", "save-removed", "undo-remove", "save-restored"]);
+const unpinned = spawnSync(process.execPath, ["--experimental-strip-types", script], {encoding: "utf8"});
+assert.notEqual(unpinned.status, 0); assert.match(unpinned.stderr, /provide --receipt-sha256/);
+console.log("neutral lifecycle sequence, discovery, and receipt guard: pass");

@@ -4,9 +4,9 @@ pub use crate::viewer::gltf::surface::windows::{findings as findings_definition,
 use semio_plugin::WindowKindDefinition;
 
 //#region 🔖️Definition
-/// 🧱️ The viewport with move, rotate and scale.
+/// 🧱️ The viewport with box and lasso selection (Shift+drag draws a box without them), move, rotate and scale.
 pub fn definition() -> WindowKindDefinition {
-    crate::viewer::gltf::surface::windows::viewport(&["move", "rotate", "scale"])
+    crate::viewer::gltf::surface::windows::viewport(&["selectMarquee", "selectLasso", "move", "rotate", "scale"])
 }
 //#endregion 🔖️Definition
 

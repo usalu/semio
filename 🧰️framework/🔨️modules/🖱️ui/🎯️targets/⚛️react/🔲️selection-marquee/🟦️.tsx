@@ -1,3 +1,4 @@
+import { selectionToggleModifierV1 } from "../../../🔨️modules/🔤️keybinding-text-interpretation/🟦️.ts";
 import * as React from "react";
 import { cn } from "@semio-tech/ui/modules/class-name-composition";
 import type { MergeMode } from "@semio-tech/framework-interaction";
@@ -99,7 +100,7 @@ export function marqueeModeFromModifiers(modifiers: { readonly shiftKey?: boolea
     return persistentMode;
   }
   const shift = modifiers.shiftKey === true;
-  const ctrl = modifiers.ctrlKey === true || modifiers.metaKey === true;
+  const ctrl = selectionToggleModifierV1(modifiers);
   if (shift && ctrl) return "invertive";
   if (shift) return "additive";
   if (ctrl) return "subtractive";

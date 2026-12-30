@@ -80,6 +80,11 @@
             "type": "string",
             "description": "The example the picture shows; its card and its editor page open it.",
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "documentExample": {
+            "type": "string",
+            "description": "The example the editor's first document already is; the picker names it without loading it.",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           }
         }
       }

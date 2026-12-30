@@ -54,7 +54,9 @@ Every event names author, members with base and content, and the reason. Both ve
 - Events only, no CRDT: the journal already carries `base`.
 
 ## 4. Fewer tool restarts
-- A set that touches the repo library waits for 60 s of quiet (at most 5 minutes) and leaves as one. Landings are one set already.
+- **Decided on 28 December, 21:30 (measured with `tool-quiet-time.py`):** a set that touches a file the tools are built from leaves by the clock, the same on every machine: every 30 minutes until `set-base` holds and merges, then on the full hour. It needs 2 minutes of quiet; the tool check, later also the base check, runs right before. The main session's landings follow the same clock later. The rule before (60 s of quiet, at most 5 minutes) would leave 219 bundles a day, the half hour 38, the hour 21, because machines that wait each for itself do not wait together.
+  - **Leaves at once:** by hand with a reason, and always a repair of tools that cannot be promoted.
+  - **Visible to the author:** what waits, until when, and how to send it now: one notice when a set begins to wait, and a row in `repo land change status`.
 - Fewer promotions per set is the receiver's part: `worker-readiness`.
 
 ## What works when

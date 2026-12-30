@@ -1,3 +1,4 @@
+import {releasedWorktreeV1} from "../✋️hold/🧪️tests/🧰️released.ts";
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {createHash} from "node:crypto";
 import {cpSync,existsSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync} from "node:fs";
@@ -48,7 +49,7 @@ async function template():Promise<Readonly<{store:string;expected:string;kept:re
 test("a kill at any mutation of a fleet compaction (snapshot, lock, retirement of segments, set-aside and removal of blobs, record) leaves a store that folds to the same manifest with every referenced blob in place, and the next compaction finishes the work",async()=>{
  const made=await template();
  const copy=(label:string):string=>{const store=temp(label);cpSync(made.store,store,{recursive:true,preserveTimestamps:true});return store;};
- const run=(store:string,now:number=Date.now()+2*day)=>fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},()=>now);
+ const run=(store:string,now:number=Date.now()+2*day)=>fleetCompactV1(store,"a",settings,"apply",undefined,()=>{},()=>now,{worktree:releasedWorktreeV1()});
  kill.reset();
  const dry=copy("dry"),first=await run(dry);
  const total=kill.count();

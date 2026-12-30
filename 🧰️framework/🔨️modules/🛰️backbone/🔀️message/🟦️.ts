@@ -196,6 +196,14 @@ export function parseDocumentBackboneTransportMessage(message: Uint8Array): Docu
   return { kind: "batch", message, envelopes: decodeLocalDocumentBackboneBatch(parsed.envelopes) };
 }
 
+/** 🧷️ Identifies an exact atomic physical group without retaining its body. */
+export function documentBackboneAtomicDigestV1(message: Uint8Array): string | null {
+  const parsed = parseDocumentBackboneTransportMessage(message);
+  if (parsed.kind !== "atomic-part") return null;
+  const part = atomicBackbonePart(parsed.part);
+  return part === undefined ? null : Array.from(part.digest, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 /** 🔙️ Admits one canonical hot message an actor hands its store: a mutation batch, exactly as
  * {@link parseDocumentBackboneMessage} admits it, or the retraction of history transitions the hub refused. */
 export function parseInboundDocumentBackboneMessage(message: Uint8Array): Uint8Array {

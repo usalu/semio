@@ -5,6 +5,9 @@
 
 use std::f64::consts::{FRAC_PI_4, PI};
 
+#[path = "📜️definitions/🦀️.rs"]
+mod definitions;
+
 const SEMI_MAJOR: f64 = 6_378_137.0;
 const FLATTENING: f64 = 1.0 / 298.257_223_563;
 const UTM_SCALE: f64 = 0.9996;

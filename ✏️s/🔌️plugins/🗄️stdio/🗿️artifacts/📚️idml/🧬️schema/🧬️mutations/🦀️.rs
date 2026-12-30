@@ -10,7 +10,7 @@ pub enum IdmlMutation {
     ReplacePackage { document: IdmlSnapshot },
     ReplacePart { path: String, bytes: Vec<u8> },
 }
-protocol::original_pack_value_operation_receiving!(IdmlMutation);
+protocol::original_decoded_operation_receiving!(IdmlMutation);
 protocol::artifact_persisted_binary_operation!(IdmlMutation);
 
 const PACKAGE_SCHEMA: &str = include_str!("📦️replace-package/🧬️schema/🔣️.json");

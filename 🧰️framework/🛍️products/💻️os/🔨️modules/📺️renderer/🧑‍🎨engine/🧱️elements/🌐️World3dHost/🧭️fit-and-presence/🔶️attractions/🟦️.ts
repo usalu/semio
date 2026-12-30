@@ -163,17 +163,13 @@ export function useAttractionsState({ core }: { readonly core: WorldCore1 }) {
   );
   const gumballTransformPreviewSourceId = windowInstanceId ?? node.surfaceId;
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number; readonly suggestTarget: string | null }) | null>(null);
-  const contextMenuOpenEpochRef = useRef(0);
   const dismissContextMenu = useCallback(() => {
-    contextMenuOpenEpochRef.current += 1;
     setContextMenu(null);
   }, []);
   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.scene");
   const cameraRef = useRef<ThreeCamera | null>(null);
   const catalogueDragDepthRef = useRef(0);
   const catalogueDragEncodedRef = useRef<string | null>(null);
-  /** 🎉️ Pre-drop instance ids — when the scene gains new ids after {@link commitCatalogueDropAt}, those objects celebrate. */
-  const pendingCelebrateCatalogueDropIdsRef = useRef<ReadonlySet<string> | null>(null);
   const instancesRef = useRef(instances);
-  return { instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, noteDispatchedWorldCamera, activeUtility, interactionDomainId, targetVolumes, autoFitBounds, brushMode, cameraRef, catalogueDragDepthRef, catalogueDragEncodedRef, computeStatus, connectDragHoverPosition, connectDragSource, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, faceDragSession, gumballDragActive, gumballTransformPreviewSourceId, hostRef, instancesGroupRef, localPresenceActor, lodRef, overlayRailRef, overlayRailSafeArea, pendingCelebrateCatalogueDropIdsRef, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, publishWorldPresenceView, relocateMode, sectionExtent, setConnectDragHoverPosition, setConnectDragSource, setContextMenu, setFaceDragSession, setGumballDragActive, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, sharedGumballTransformPreview, sharedSelectionPreview, toolRunTrace, volumeBrushMode, volumeLayersInteractive, voxelHoverOrigin, presenceRuntimeKey };
+  return { instancesRef, instances, meshes, vortices, references, selection, lod, interaction, windowInstanceId, marqueePath, marqueeModifiers, persistentSelectionMode, onAction, node, setViewportCamera, cameraState, sceneCamera, retainViewport, setViewportOwned, setDetachEpoch, lastDispatchedWorldCameraRef, noteDispatchedWorldCamera, activeUtility, interactionDomainId, targetVolumes, autoFitBounds, brushMode, cameraRef, catalogueDragDepthRef, catalogueDragEncodedRef, computeStatus, connectDragHoverPosition, connectDragSource, contextMenu, contextMenuTitleLabel, dismissContextMenu, faceDragSession, gumballDragActive, gumballTransformPreviewSourceId, hostRef, instancesGroupRef, localPresenceActor, lodRef, overlayRailRef, overlayRailSafeArea, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, publishWorldPresenceView, relocateMode, sectionExtent, setConnectDragHoverPosition, setConnectDragSource, setContextMenu, setFaceDragSession, setGumballDragActive, setMarqueeModifiers, setMarqueePath, setVortexPointerArm, setVoxelHoverOrigin, sharedGumballTransformPreview, sharedSelectionPreview, toolRunTrace, volumeBrushMode, volumeLayersInteractive, voxelHoverOrigin, presenceRuntimeKey };
 }

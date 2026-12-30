@@ -21,6 +21,8 @@ pub struct TimeTravelEditor {
     pub value: DslValue,
     pub outcome: Vec<protocol::MutationMessage>,
     pub refused: Option<(String, String)>,
+    /// 🗣️ Which of the panel's words says why `refused` was refused: `value`, `item`, `rule`, `result` or `unavailable`.
+    pub refused_as: &'static str,
 }
 
 impl TimeTravelEditor {

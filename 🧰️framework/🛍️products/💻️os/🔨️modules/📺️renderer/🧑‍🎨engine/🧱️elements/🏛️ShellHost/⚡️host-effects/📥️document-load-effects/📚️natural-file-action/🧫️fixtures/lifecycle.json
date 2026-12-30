@@ -1,0 +1,55 @@
+[
+  {
+    "name": "a stale picker result is silent",
+    "active": false,
+    "retireDuringSend": false,
+    "refused": false,
+    "files": [
+      "unrecognized"
+    ],
+    "events": []
+  },
+  {
+    "name": "a retired import cannot notify the next document",
+    "active": true,
+    "retireDuringSend": true,
+    "refused": true,
+    "files": [
+      "first.png",
+      "second.png"
+    ],
+    "events": [
+      "track:first.png",
+      "finish:first.png"
+    ]
+  },
+  {
+    "name": "a current import publishes its notice",
+    "active": true,
+    "retireDuringSend": false,
+    "refused": false,
+    "files": [
+      "first.png"
+    ],
+    "events": [
+      "track:first.png",
+      "show:raster.imported",
+      "finish:first.png"
+    ]
+  },
+  {
+    "name": "a current refusal can still notify",
+    "active": true,
+    "retireDuringSend": false,
+    "refused": true,
+    "files": [
+      "first.png"
+    ],
+    "events": [
+      "track:first.png",
+      "show:raster.imported",
+      "action-file-failed:first.png",
+      "finish:first.png"
+    ]
+  }
+]

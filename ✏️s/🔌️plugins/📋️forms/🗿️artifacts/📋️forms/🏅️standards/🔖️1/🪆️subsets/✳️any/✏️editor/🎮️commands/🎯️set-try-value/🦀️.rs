@@ -393,7 +393,7 @@ pub fn start_window(
     transient: &FormsTryWindowTransient,
     lease: &FormsTryWindowLease,
 ) -> Result<TryWindowCommandOutput, Fault> {
-    if payload.key.is_empty() || payload.key.len() > 512 || payload.window_id.is_empty() || payload.window_id.len() > 512 || payload.window_kind_id != "forms-try" || payload.input_id.as_ref().is_some_and(|value| value.is_empty() || value.len() > 512) || payload.param_key.as_ref().is_some_and(|value| value.is_empty() || value.len() > 128) || payload.option_value.as_ref().is_some_and(|value| value.len() > 512) { return Err(fault("forms.try-value.target-invalid", "the Forms answer target exceeds its bounded metadata")); }
+    if payload.key.is_empty() || payload.key.len() > 512 || payload.window_id.is_empty() || payload.window_id.len() > 512 || payload.window_kind_id != "forms-try" || payload.input_id.as_ref().is_some_and(|value| value.is_empty() || value.len() > 512) || payload.param_key.as_ref().is_some_and(|value| value.is_empty() || value.len() > 128) || payload.option_value.as_ref().is_some_and(|value| value.len() > 512) || payload.facet.as_deref().is_some_and(|facet| !matches!(facet, "filter" | "offset" | "columnOffset")) { return Err(fault("forms.try-value.target-invalid", "the Forms answer target exceeds its bounded metadata")); }
     validate_target(&payload.window_id, &payload.window_kind_id, lease)?;
     if payload.vector_index.is_some() && payload.option_value.is_some() { return Err(fault("forms.try-value.input-invalid", "a partial answer cannot mix vector and option changes")); }
     if let Some(chunks) = &payload.initial_value_json_chunks {
@@ -499,6 +499,7 @@ fn apply_single(snapshot: &FormsSnapshot, state: &FormsTryWindowTransient, paylo
     } else if let Some(question) = question {
         let current = current.or_else(|| match &payload.initial_value_json_chunks {
             Some(_) => None,
+            None if payload.param_key.is_some() && crate::playbook::is_extension_block_kind(&question.kind) => Some(semio_framework_pack_json::from_dsl_value(&crate::playbook::default_value_for_block(question))),
             None => Some(answering::initial_answer(question)),
         });
         let current = match current {

@@ -1,0 +1,5 @@
+# Backbone worker transfer
+
+The document-backbone sender previously posted an encoded wire without a transfer list. The request encoder's `withWireMagic` allocates a fresh, exactly sized buffer, distinct from the original message. The sender now transfers that wire buffer to the worker. The original message must remain intact because the unwritten-edit owner retains it and may repeat it after a refusal or restart. The worker protocol and Rust are unchanged.
+
+A language-neutral JSON fixture and Bun test first failed because the helper did not exist, then passed after implementation. The platform structured-clone implementation independently checks that the wire is detached and received intact. A second test sends a 1 MiB mutation three times, including from the unwritten-edit owner, and checks exact decoded bytes. Both tests passed in live and the bundle: bundle run 20261228T013031400Z-58327-e4bvj5, two tests and ten assertions. The change was applied surgically to both source trees; `check` and frozen Rust were not changed. This does not measure browser peak memory or prove a complete Raster release.

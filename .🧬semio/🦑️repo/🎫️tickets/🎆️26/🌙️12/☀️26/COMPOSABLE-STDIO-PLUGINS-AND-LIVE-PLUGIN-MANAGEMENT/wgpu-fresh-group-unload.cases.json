@@ -1,0 +1,9 @@
+[
+  {"name":"same tag gains a dormant Store owner","configured":true,"observed":false,"scoped":false,"status":"valid","old":["local"],"fresh":["local","new-store"],"read":true,"selected":["local","new-store"]},
+  {"name":"Store withdraws an older member","configured":true,"observed":true,"scoped":false,"status":"valid","old":["local","old-store"],"fresh":["local"],"read":true,"selected":["local"]},
+  {"name":"configured Store refuses publication after a failed observation","configured":true,"observed":false,"scoped":false,"status":"failed","old":["local"],"fresh":[],"read":true,"selected":[]},
+  {"name":"cancelled observation cannot withdraw anything","configured":true,"observed":true,"scoped":false,"status":"cancelled","old":["local"],"fresh":["local","new-store"],"read":true,"selected":[]},
+  {"name":"superseded Store observation cannot withdraw anything","configured":true,"observed":true,"scoped":false,"status":"superseded","old":["local"],"fresh":["local","new-store"],"read":true,"selected":[]},
+  {"name":"static group uses bundled authority","configured":false,"observed":false,"scoped":false,"status":"failed","old":["local"],"fresh":[],"read":false,"selected":["local"]},
+  {"name":"Hub group uses its issued authority independently","configured":true,"observed":true,"scoped":true,"status":"failed","old":["hub"],"fresh":[],"read":false,"selected":["hub"]}
+]

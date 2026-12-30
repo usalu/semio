@@ -1,0 +1,39 @@
+/** 🌀 Bounded revolution of a strictly axis-separated planar rectangle or I section. */
+import type {IfcEntity,IfcValue} from "../../🧬️schema/📸️snapshot/🟦️.ts";
+import {ifcNumber} from "../step.ts";
+import {IfcStepError,type IfcIoSteps} from "../control.ts";
+import {ifcIdentity,ifcTransform,ifcMultiply,ifcNormalizeDirection,type IfcGeometryGraph,type IfcMatrix,type IfcTriangleMesh} from "../geometry.ts";
+import {ifcGeometryEntity as exact,ifcGeometryFieldSteps as field} from "./source.ts";
+import {ifcGeometryVectorSteps} from "./vector.ts";
+import {ifcCircleSegments,type IfcCurveSampling} from "./control.ts";
+import {ifcMatrixOrientation} from "../orientation.ts";
+import {validateSolidMeshSteps,type SolidTriangle} from "../../../../../../📐️geometry/🧊️boolean/🟦️.ts";
+import {ifcIProfileRingSteps} from "./i-profile.ts";
+import {circleBasisRadius} from "../../../../../../📐️geometry/⭕️circle/🟦️.ts";
+import {triangulateRingsSteps,type RingPoint} from "../../../../../../📐️geometry/🕳️rings/🟦️.ts";
+function fail(message:string):never{throw new IfcStepError("geometry.revolve",message);}
+export function* ifcRevolvedAreaSteps(graph:IfcGeometryGraph,solid:IfcEntity,world:IfcMatrix,scale:number,angleScale:number,policy:IfcCurveSampling,maxValues:number):IfcIoSteps<Pick<IfcTriangleMesh,"positions"|"indices">>{
+ exact(solid,["IFCREVOLVEDAREASOLID"]);const profile=graph.ref(yield* field(graph,solid,"IFCSWEPTAREASOLID","SweptArea"));exact(profile,["IFCRECTANGLEPROFILEDEF","IFCISHAPEPROFILEDEF"]);
+ const type=yield* field(graph,profile,"IFCPROFILEDEF","ProfileType");if(type.kind!=="enum"||type.value!=="AREA")fail("An AREA profile is required");
+ const placement=(v:IfcValue,name:string):IfcMatrix=>{if(v.kind==="unset")return ifcIdentity();exact(graph.ref(v),[name]);return graph.axis(v);};
+ const pf=placement(yield* field(graph,profile,"IFCPARAMETERIZEDPROFILEDEF","Position"),"IFCAXIS2PLACEMENT2D"),sf=placement(yield* field(graph,solid,"IFCSWEPTAREASOLID","Position"),"IFCAXIS2PLACEMENT3D"),frame=ifcMultiply(world,sf);
+ const axis=graph.ref(yield* field(graph,solid,"IFCREVOLVEDAREASOLID","Axis"));exact(axis,["IFCAXIS1PLACEMENT"]);const origin=yield* ifcGeometryVectorSteps(graph,yield* field(graph,axis,"IFCPLACEMENT","Location"),"IFCCARTESIANPOINT",3),directionValue=yield* field(graph,axis,"IFCAXIS1PLACEMENT","Axis");if(directionValue.kind!=="reference")fail("Explicit in-plane revolution axis required");const direction=ifcNormalizeDirection(yield* ifcGeometryVectorSteps(graph,directionValue,"IFCDIRECTION",3));
+ const angle=ifcNumber(yield* field(graph,solid,"IFCREVOLVEDAREASOLID","Angle"))*angleScale;if(origin[2]!==0||direction[2]!==0||!Number.isFinite(angle)||!(angle>0&&angle<=2*Math.PI)||!Number.isFinite(scale)||scale<=0||!Number.isFinite(angleScale)||angleScale<=0)fail("Finite positive angle of at most one turn and an in-plane axis are required");
+ let width:number,depth:number,web=0,flange=0,radius=0,quarter=0;
+ if(profile.name==="IFCRECTANGLEPROFILEDEF"){width=ifcNumber(yield* field(graph,profile,"IFCRECTANGLEPROFILEDEF","XDim"));depth=ifcNumber(yield* field(graph,profile,"IFCRECTANGLEPROFILEDEF","YDim"));}
+ else{width=ifcNumber(yield* field(graph,profile,"IFCISHAPEPROFILEDEF","OverallWidth"));depth=ifcNumber(yield* field(graph,profile,"IFCISHAPEPROFILEDEF","OverallDepth"));web=ifcNumber(yield* field(graph,profile,"IFCISHAPEPROFILEDEF","WebThickness"));flange=ifcNumber(yield* field(graph,profile,"IFCISHAPEPROFILEDEF","FlangeThickness"));const r=yield* field(graph,profile,"IFCISHAPEPROFILEDEF","FilletRadius"),e=yield* field(graph,profile,"IFCISHAPEPROFILEDEF","FlangeEdgeRadius"),s=yield* field(graph,profile,"IFCISHAPEPROFILEDEF","FlangeSlope");radius=r.kind==="unset"?0:ifcNumber(r);if(e.kind!=="unset"||s.kind!=="unset"||!Number.isFinite(radius)||radius<0||[web,flange].some(v=>!Number.isFinite(v*scale)||v*scale<2**-1022)||web>=width||2*flange>=depth||radius>0&&(radius>=(width-web)/2||radius>=(depth-2*flange)/2))fail("Unsupported or degenerate I profile");}
+ if([width,depth].some(v=>!Number.isFinite(v*scale)||v*scale<2**-1022))fail("Positive finite profile dimensions required");
+ const signDistance=(p:RingPoint)=>direction[0]*(p[1]-origin[1])-direction[1]*(p[0]-origin[0]);let side=0,maxRadius=0;
+ for(const x of [-width/2,width/2])for(const y of [-depth/2,depth/2]){yield;const p=ifcTransform(pf,[x,y,0]),d=signDistance(p),error=64*Number.EPSILON*(Math.abs(direction[0])*(Math.abs(p[1])+Math.abs(origin[1])+Math.abs(pf[1]*x)+Math.abs(pf[5]*y)+Math.abs(pf[13]))+Math.abs(direction[1])*(Math.abs(p[0])+Math.abs(origin[0])+Math.abs(pf[0]*x)+Math.abs(pf[4]*y)+Math.abs(pf[12])));if(!Number.isFinite(d)||!Number.isFinite(error)||Math.abs(d)<=error||Math.abs(d*scale)<2**-1022||side&&Math.sign(d)!==side)fail("Profile must remain strictly on one side of the axis");side=Math.sign(d);maxRadius=Math.max(maxRadius,Math.abs(d));}
+ const basis=ifcMultiply(frame,pf);if(radius>0){const bound=circleBasisRadius(radius*scale,[basis[0],basis[1],basis[2]],[basis[4],basis[5],basis[6]]);if(bound===undefined)fail("Invalid profile fillet basis");quarter=ifcCircleSegments(bound,{...policy,maxSegments:policy.maxSegments-12})/4;}
+ const n=profile.name==="IFCRECTANGLEPROFILEDEF"?4:radius?12+4*quarter:12;if(n>policy.maxSegments||!Number.isSafeInteger(n)||n*3>maxValues)fail("Profile budget exceeded");
+ const points:RingPoint[]=profile.name==="IFCRECTANGLEPROFILEDEF"?[[-width/2,-depth/2,0],[width/2,-depth/2,0],[width/2,depth/2,0],[-width/2,depth/2,0]]:yield* ifcIProfileRingSteps(width,depth,web,flange,radius,quarter);
+ const normal:[number,number,number]=[-direction[1],direction[0],0],u:[number,number,number]=[frame[0]*normal[0]+frame[4]*normal[1],frame[1]*normal[0]+frame[5]*normal[1],frame[2]*normal[0]+frame[6]*normal[1]],v:[number,number,number]=[frame[8],frame[9],frame[10]],bound=circleBasisRadius(maxRadius*scale,u,v);if(bound===undefined)fail("Invalid revolution world basis");const full=ifcCircleSegments(bound,policy),closed=angle===2*Math.PI;
+ const segments=closed?full:Math.max(1,Math.ceil(full*angle/(2*Math.PI)*(1+8*Number.EPSILON)));
+ const layers=closed?segments:segments+1,trianglesCount=(closed?0:2*(n-2))+2*n*segments,values=3*n*layers+6*trianglesCount;if(!Number.isSafeInteger(values)||values>maxValues||segments>policy.maxSegments||trianglesCount>4096)fail("Revolution mesh exceeds the original grant");
+ const caps=closed?[]:yield* triangulateRingsSteps(points,[points.map((_,i)=>i)]),positions:IfcTriangleMesh["positions"]=[],indices:number[]=[],count=points.length;
+ for(let layer=0;layer<layers;layer++){const a=angle*layer/segments,c=Math.cos(a),s=Math.sin(a);for(const point of points){yield;const p=ifcTransform(pf,point),dx=p[0]-origin[0],dy=p[1]-origin[1],parallel=dx*direction[0]+dy*direction[1],radial=dx*normal[0]+dy*normal[1],q:RingPoint=[origin[0]+parallel*direction[0]+radial*c*normal[0],origin[1]+parallel*direction[1]+radial*c*normal[1],radial*s];const out=ifcTransform(frame,q).map(x=>x*scale) as RingPoint;if(out.some(x=>!Number.isFinite(x)))fail("Revolution coordinates are not finite");positions.push(out);}}
+ const positive=side>0;for(const [a,b,c] of caps){yield;indices.push(a,positive?c:b,positive?b:c,a+segments*count,(positive?b:c)+segments*count,(positive?c:b)+segments*count);}for(let layer=0;layer<segments;layer++)for(let a=0;a<count;a++){yield;const b=(a+1)%count,p=layer*count+a,q=layer*count+b,next=(layer+1)%layers,r=next*count+b,t=next*count+a;if(positive)indices.push(p,q,r,p,r,t);else indices.push(q,p,t,q,t,r);}
+ const orientation=ifcMatrixOrientation(frame);if(!orientation)fail("Finite nonsingular revolution placement required");const triangles:SolidTriangle[]=[];for(let i=0;i<indices.length;i+=3){yield;if(orientation<0)[indices[i+1],indices[i+2]]=[indices[i+2]!,indices[i+1]!];triangles.push([indices[i]!,indices[i+1]!,indices[i+2]!]);}yield* validateSolidMeshSteps({vertices:positions,triangles});
+ return {positions,indices};
+}

@@ -1,13 +1,9 @@
-/** 🧾️ Requires the held descriptor pair to match its authored source byte for byte. */
-export function requireExactLocalSiteDescriptorV1(
- authored:Readonly<{json:Uint8Array;pack:Uint8Array}>,
- held:Readonly<{json:Uint8Array;pack:Uint8Array}>,
-):void {
- const same=(left:Uint8Array,right:Uint8Array):boolean=>{
-  if(!(left instanceof Uint8Array)||!(right instanceof Uint8Array)||left.length!==right.length)return false;
-  for(let index=0;index<left.length;index++)if(left[index]!==right[index])return false;
-  return true;
- };
- if(!authored||!held||!same(authored.json,held.json)||!same(authored.pack,held.pack))
-  throw Error("Exact authored local-site descriptor required");
+import {timingSafeEqual} from "node:crypto";
+
+/** 🔐️ Requires the authored JSON and Pack bytes to be the exact bytes of a held local-site model. */
+export function requireExactLocalSiteDescriptorV1(authored:Readonly<{json:Uint8Array;pack:Uint8Array}>,model:Readonly<{json:Uint8Array;pack:Uint8Array}>):void{
+ for(const name of ["json","pack"] as const){
+  const left=authored[name],right=model[name];
+  if(!(left instanceof Uint8Array)||!(right instanceof Uint8Array)||left.length===0||left.length!==right.length||!timingSafeEqual(left,right))throw Error("Exact authored local-site descriptor required: "+name);
+ }
 }

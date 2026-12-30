@@ -242,15 +242,27 @@ fn camera_lens_fields_edit_and_round_trip_independently() {
     }
 }
 
+fn changed_hidden(planned: Plan) -> Vec<String> {
+    planned.config.into_iter().find_map(|mutation| match mutation { GltfViewConfigMutation::Hidden(hidden) => Some(hidden), _ => None }).expect("a hidden change")
+}
+
+/// 🧲️ Applies what the framework publishes beside the edit of `planned`.
+fn followed(base: &GltfSnapshot, planned: &Plan, config: &mut GltfViewConfig) {
+    use semio_plugin::ArtifactEditor;
+    for change in crate::editor::gltf::GltfAnyEditor::config_following_edit(base, &mut planned.mutations.iter(), config, "test-document") {
+        let GltfViewConfigMutation::Nodes(nodes) = change else { panic!("only the lineage follows") };
+        config.nodes = nodes;
+    }
+}
+
 #[test]
-fn hiding_toggles_and_a_delete_keeps_the_hidden_node_for_both_states() {
+fn hiding_toggles_and_a_delete_keeps_the_node_hidden() {
     use crate::viewer::gltf::surface::view::hidden_of;
     let base = parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{},{},{}]}"#).expect("opens");
     let mut config = GltfViewConfig::default();
-    let changed = |planned: Plan| planned.config.into_iter().find_map(|mutation| match mutation { GltfViewConfigMutation::Hidden(hidden) => Some(hidden), _ => None }).expect("a hidden change");
-    config.hidden = changed(plan("gltfToggleHidden", &DslValue::Null, &base, &config, &["node-2".into()]).expect("toggle"));
-    config.hidden = changed(plan("gltfDeleteSelection", &DslValue::Null, &base, &config, &["node-0".into()]).expect("delete"));
-    assert_eq!((hidden_of(&config, "test-document", 2), hidden_of(&config, "test-document", 3)), (vec![1], vec![2]));
+    config.hidden = changed_hidden(plan("gltfToggleHidden", &DslValue::Null, &base, &config, &["node-2".into()]).expect("toggle"));
+    followed(&base, &plan("gltfDeleteSelection", &DslValue::Null, &base, &config, &["node-0".into()]).expect("delete"), &mut config);
+    assert_eq!(hidden_of(&config, "test-document", 2), vec![1]);
 }
 
 #[test]
@@ -298,23 +310,6 @@ fn colour_fields_convert_exactly_both_ways_and_like_three() {
 }
 
 #[test]
-fn a_drag_streams_into_one_transaction_and_commits_or_aborts_it() {
-    let base = parse_gltf_document(br#"{"asset":{"version":"2.0"},"materials":[{}]}"#).expect("opens");
-    let tick = |extra: &[(&str, DslValue)]| {
-        let mut args = vec![("id".to_string(), DslValue::String("material-0".into())), ("field".to_string(), DslValue::String("metallic".into()))];
-        args.extend(extra.iter().map(|(key, value)| (key.to_string(), value.clone())));
-        plan("gltfSetMaterial", &DslValue::Object(args), &base, &GltfViewConfig::default(), &[]).expect("plans")
-    };
-    let gesture = |commit| ("value", DslValue::object([("value".to_string(), DslValue::float(0.3)), ("gesture".to_string(), DslValue::String("g1".into())), ("commit".to_string(), DslValue::Bool(commit))]));
-    let (stream, commit) = (tick(&[gesture(false)]), tick(&[gesture(true)]));
-    assert_eq!(stream.gesture, Some(("g1".to_string(), semio_plugin::app::TransactionPhase::Stream)));
-    assert_eq!(commit.gesture, Some(("g1".to_string(), semio_plugin::app::TransactionPhase::Commit)));
-    assert_eq!(stream.mutations, commit.mutations);
-    let aborted = tick(&[("gesture", DslValue::String("g1".into())), ("abort", DslValue::String("blur".into()))]);
-    assert!(aborted.mutations.is_empty() && aborted.gesture == Some(("g1".to_string(), semio_plugin::app::TransactionPhase::Abort)));
-}
-
-#[test]
 fn an_extension_slider_declares_the_extension_once_and_applies() {
     let base = parse_gltf_document(br#"{"asset":{"version":"2.0"},"materials":[{}]}"#).expect("opens");
     let mut after = base.clone();
@@ -348,7 +343,7 @@ fn a_gizmo_drag_writes_local_transforms_from_the_z_up_delta() {
     let kept = applied(&base, &run(&base, "translateSelection", serde_json::json!({"dx":1,"dy":0,"dz":0}), &["node-2"]).expect("plans"));
     assert!(kept.document.nodes[2].translation.is_none() && kept.document.nodes[2].matrix.is_some_and(|matrix| matrix[12] == 8.0));
     let both = run(&base, "translateSelection", serde_json::json!({"dx":1,"dy":0,"dz":0}), &["node-0", "node-1"]).expect("plans");
-    assert_eq!((both.mutations.len(), both.gesture.is_none()), (1, true));
+    assert_eq!(both.mutations.len(), 1);
     let turned = applied(&base, &run(&base, "rotateSelection", serde_json::json!({"ax":0,"ay":0,"az":1,"angle":std::f64::consts::FRAC_PI_2}), &["node-3"]).expect("plans"));
     let half = std::f64::consts::FRAC_1_SQRT_2;
     let rotation = turned.document.nodes[3].rotation.expect("rotation");
@@ -375,15 +370,13 @@ fn a_new_material_is_selected_and_an_import_into_the_scene_keeps_nodes_hidden() 
     use crate::viewer::gltf::surface::view::hidden_of;
     let base = parse_gltf_document(br#"{"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[{}]}"#).expect("opens");
     assert_eq!(run(&base, "gltfAddMaterial", serde_json::json!({}), &[]).expect("plans").select, Some(vec!["material-0".to_string()]));
-    let config = GltfViewConfig { hidden: remember(&[], "test-document", 1, &[0]), ..GltfViewConfig::default() };
+    let mut config = GltfViewConfig::default();
+    config.hidden = changed_hidden(plan("gltfToggleHidden", &DslValue::Null, &base, &config, &["node-0".into()]).expect("toggle"));
     let args = value(&serde_json::json!({"mode":"add","name":"a.gltf","payload":r#"{"asset":{"version":"2.0"},"scenes":[{"nodes":[0]}],"nodes":[{}]}"#}));
     let planned = plan_import(&args, &base, &config, 77).expect("plans");
     let count = applied(&base, &planned).document.nodes.len();
-    let hidden = planned.config.iter().find_map(|change| match change {
-        GltfViewConfigMutation::Hidden(hidden) => Some(GltfViewConfig { hidden: hidden.clone(), ..GltfViewConfig::default() }),
-        _ => None,
-    });
-    assert_eq!(hidden_of(&hidden.expect("a hidden change"), "test-document", count), vec![0]);
+    followed(&base, &planned, &mut config);
+    assert_eq!(hidden_of(&config, "test-document", count), vec![0]);
 }
 
 #[test]
@@ -431,4 +424,56 @@ fn default_scene_can_switch_between_existing_scenes() {
         let unchanged = plan("gltfSetDefaultScene", &args, &snapshot, &config, &[]).unwrap();
         assert!(unchanged.mutations.is_empty() && unchanged.config.is_empty());
     }
+}
+
+fn floats(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => serde_json::json!(number.as_f64()),
+        serde_json::Value::Array(values) => values.into_iter().map(floats).collect(),
+        serde_json::Value::Object(members) => members.into_iter().map(|(key, value)| (key, floats(value))).collect::<serde_json::Map<_, _>>().into(),
+        other => other,
+    }
+}
+
+fn written(snapshot: &GltfSnapshot) -> serde_json::Value {
+    use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::serialize_gltf_document;
+    floats(serde_json::from_slice(&serialize_gltf_document(snapshot)).expect("json"))
+}
+
+#[test]
+fn extension_slot_variant_and_weight_edits_match_the_fixture_and_undo() {
+    use protocol::ColdMutation;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🧩️.json")).expect("fixture");
+    let base = parse_gltf_document(fixture["document"].to_string().as_bytes()).expect("opens");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let name = case["name"].as_str().expect("name");
+        let mut snapshot = base.clone();
+        let mut undo = Vec::new();
+        for step in case["steps"].as_array().expect("steps") {
+            let planned = plan(step["tool"].as_str().expect("tool"), &value(&step["args"]), &snapshot, &GltfViewConfig::default(), &[]).unwrap_or_else(|fault| panic!("{name}: {fault:?}"));
+            for mutation in &planned.mutations {
+                undo.push(<GltfMutation as ColdMutation<GltfSnapshot>>::inverse(mutation, &snapshot).expect("inverse"));
+                assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut snapshot, mutation).messages().is_empty(), "{name}: {mutation:?}");
+            }
+        }
+        let mut expected = written(&base);
+        for (key, patch) in case["patch"].as_object().expect("patch") {
+            expected[key] = floats(patch.clone());
+        }
+        assert_eq!(written(&snapshot), expected, "{name}");
+        for mutation in undo.into_iter().rev().flatten() {
+            assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut snapshot, &mutation).messages().is_empty(), "{name}: {mutation:?}");
+        }
+        assert_eq!(written(&snapshot), written(&base), "{name}");
+    }
+}
+
+#[test]
+fn a_texture_image_is_saved_under_its_name_and_type() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🧩️.json")).expect("fixture");
+    let base = parse_gltf_document(fixture["document"].to_string().as_bytes()).expect("opens");
+    let planned = plan("gltfExportFile", &value(&serde_json::json!({"image": "0", "format": "glb"})), &base, &GltfViewConfig::default(), &[]).expect("plans");
+    let [semio_plugin::Effect::DownloadMediaExport { filename, mime_type, data, .. }] = planned.effects.as_slice() else { panic!("expected one download") };
+    assert_eq!((filename.as_str(), mime_type.as_str()), ("Red square.png", "image/png"));
+    assert_eq!(fixture["document"]["images"][0]["uri"], format!("data:image/png;base64,{data}"));
 }

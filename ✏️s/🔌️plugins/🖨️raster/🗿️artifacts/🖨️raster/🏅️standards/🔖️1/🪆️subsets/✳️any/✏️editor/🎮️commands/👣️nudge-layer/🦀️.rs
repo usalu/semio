@@ -6,10 +6,17 @@ use semio_s_artifact_raster_raster_model::{find_layer, layer_transform, require_
 use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_transform::ChangeLayerTransform;
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[value(rename_all = "camelCase")]
 #[dsl(keyword = "nudge-layer")]
 pub struct NudgeLayer {
+    pub layer_id: String,
     pub dx: f64,
     pub dy: f64,
+}
+
+/// 🎯️ The actor must still select exactly the layer that originated the move.
+pub fn selected_owner(target: &str, selected: &[String]) -> Result<(), &'static str> {
+    match selected { [id] if id == target => Ok(()), _ => Err("raster.selection.layer-changed") }
 }
 
 /// 🧱️ Whether the pixel selection of `config` is the one of `layer_id`'s paint target, so the pixels move instead of the layer.

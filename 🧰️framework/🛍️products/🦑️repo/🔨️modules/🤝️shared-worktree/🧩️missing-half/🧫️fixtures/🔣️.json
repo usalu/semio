@@ -149,6 +149,163 @@
       "expected": [],
       "candidates": [],
       "holder": null
+    },
+    {
+      "name": "observed 2026-12-24: a Rust test searches for include_str! inside a string",
+      "files": {
+        "r/t.rs": "fn f(mut rest: &str) {\n while let Some(at) = rest.find(\"include_str!(\") {\n  rest = &rest[at + \"include_str!(\".len()..];\n  let Some(q) = rest.trim_start().strip_prefix('\"') else { continue };\n }\n}\n"
+      },
+      "changed": [
+        "r/t.rs"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "Rust strings with escapes, byte and C strings and a continued string hold no reference",
+      "files": {
+        "r/s.rs": "const A: &str = \"include_str!(\\\"a.txt\\\")\";\nconst B: &[u8] = b\"#[path = \\\"b.rs\\\"] mod b;\";\nconst C: &CStr = c\"include!(\\\"c.rs\\\")\";\nconst D: &str = \"first \\\n include_bytes!(\\\"d.bin\\\")\";\nconst E: &str = \"tail \\\\\";\n"
+      },
+      "changed": [
+        "r/s.rs"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "Rust raw strings of any hash depth hold no reference",
+      "files": {
+        "r/r.rs": "const A: &str = r\"include_str!(x)\";\nconst B: &str = r#\"include_str!(\"b.txt\") \"quoted\"\"#;\nconst C: &str = r##\"#[path = \"c.rs\"] mod c; \"# still inside\"##;\nconst D: &[u8] = br#\"include_bytes!(\"d.bin\")\"#;\n"
+      },
+      "changed": [
+        "r/r.rs"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "Rust comments, nested block comments and trailing comments hold no reference",
+      "files": {
+        "r/c.rs": "// include_str!(\"a.txt\")\n/// #[path = \"b.rs\"] mod b;\n/* outer /* inner */ include!(\"c.rs\") */\nfn f() {} // include_str!(\"d.txt\")\nconst U: &str = \"https://x\"; /* include_bytes!(\"e.bin\") */\n"
+      },
+      "changed": [
+        "r/c.rs"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "Rust char literals, lifetimes and labels do not open a string: the real references around them are seen",
+      "files": {
+        "r/l.rs": "const Q: char = '\"';\nconst E: char = '\\'';\nconst B: u8 = b'\"';\nconst U: char = '\\u{22}';\nfn f<'a>(x: &'a str) -> &'a str { 'out: loop { break 'out x; } }\nconst A: &str = include_str!(\"a.txt\");\nconst S: &str = \"\\\"\";\n#[path = \"b.rs\"]\n#[cfg(feature = \"]\")]\nmod b;\nconst R: &str = include_str!(r\"c.txt\");\nfn r#type() {}\ninclude!(\"d.rs\",);\n"
+      },
+      "changed": [
+        "r/l.rs"
+      ],
+      "expected": [
+        {
+          "kind": "missing-file",
+          "path": "r/a.txt",
+          "names": [],
+          "importer": "r/l.rs"
+        },
+        {
+          "kind": "missing-file",
+          "path": "r/c.txt",
+          "names": [],
+          "importer": "r/l.rs"
+        },
+        {
+          "kind": "missing-file",
+          "path": "r/d.rs",
+          "names": [],
+          "importer": "r/l.rs"
+        },
+        {
+          "kind": "missing-file",
+          "path": "r/b.rs",
+          "names": [],
+          "importer": "r/l.rs"
+        }
+      ],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "Rust: an include of a built path is not a name of a file",
+      "files": {
+        "r/o.rs": "include!(concat!(env!(\"OUT_DIR\"), \"/out.rs\"));\nconst A: &str = include_str!(concat!(\"a\", \".txt\"));\n"
+      },
+      "changed": [
+        "r/o.rs"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "TypeScript strings, templates, regular expressions and comments import nothing",
+      "files": {
+        "t/s.ts": "const a = 'import x from \"./a.ts\"';\nconst b = \"require('./b.ts'); await import(\\\"./b.ts\\\")\";\nconst c = `export * from \"./c.ts\";\n${a}`;\nconst d = /import\\(\"\\.\\/d\\.ts\"\\)/u;\n// import \"./e.ts\";\n/* export { f } from \"./f.ts\"; */\nexport const g = [a, b, c, d];\n"
+      },
+      "changed": [
+        "t/s.ts"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "observed 2026-12-24: module paths written with unicode escapes name the file they spell",
+      "files": {
+        "r/u.rs": "#[path = \"\\u{1f9ea}\\u{FE0F}tests/\\x61\\u{5f}b.rs\"]\nmod tests;\n#[path = \"\\u{1f980}.rs\"]\nmod gone;\n",
+        "r/🧪️tests/a_b.rs": ""
+      },
+      "changed": [
+        "r/u.rs"
+      ],
+      "expected": [
+        {
+          "kind": "missing-file",
+          "path": "r/🦀.rs",
+          "names": [],
+          "importer": "r/u.rs"
+        }
+      ],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "observed 2026-12-24: a source taken as text or through a query offers no exports of its own",
+      "files": {
+        "t/i.ts": "import raw from \"./m.ts?raw\";\nimport text from \"./m.ts\" with { type: \"text\" };\nexport { default as source } from \"./m.ts?raw\";\nimport data from \"./d.json\" with { type: \"json\" };\nconst { default: lazy } = await import(\"./m.ts?raw\");\nexport const all = [raw, text, data, lazy];\n",
+        "t/m.ts": "export const x = 1;\n",
+        "t/d.json": "{}\n"
+      },
+      "changed": [
+        "t/i.ts"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
+    },
+    {
+      "name": "observed 2026-12-24: outputs that every machine builds itself are not missing halves",
+      "files": {
+        "b/i.ts": "import \"./🕸️bindings/core.js\";\nimport \"./pkg/x.js\";\nimport \"./🤖️generated/catalog.json\";\nimport \"./✏️editing/🟦️.js\";\nimport \"./core_component.js\";\n",
+        "b/l.rs": "include_bytes!(\"a.wasm\");\ninclude!(\"🤖️generated.rs\");\n#[path = \"../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs\"]\nmod tokens;\n"
+      },
+      "changed": [
+        "b/i.ts",
+        "b/l.rs"
+      ],
+      "expected": [],
+      "candidates": [],
+      "holder": null
     }
   ]
 }

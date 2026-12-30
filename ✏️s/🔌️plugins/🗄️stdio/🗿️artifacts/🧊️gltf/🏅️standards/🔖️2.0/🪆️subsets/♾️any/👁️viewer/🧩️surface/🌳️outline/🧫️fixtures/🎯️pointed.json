@@ -1,0 +1,25 @@
+{
+  "document": {
+    "asset": { "version": "2.0" },
+    "scenes": [{ "nodes": [0] }],
+    "nodes": [{ "mesh": 0 }],
+    "meshes": [{ "primitives": [{ "attributes": { "POSITION": 0 }, "material": 0 }] }, { "primitives": [{ "attributes": { "POSITION": 0 } }] }],
+    "materials": [{}],
+    "accessors": [{ "bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0] }],
+    "bufferViews": [{ "buffer": 0, "byteLength": 36 }],
+    "buffers": [{ "byteLength": 36, "uri": "triangle.bin" }]
+  },
+  "cases": [
+    ["/asset/version", "asset-0"],
+    ["/nodes/0", "node-0"],
+    ["/nodes/7", null],
+    ["/meshes/0/primitives/0", "node-0"],
+    ["/meshes/1/primitives/0", "mesh-1"],
+    ["/materials/0/normalTexture", "material-0"],
+    ["/scenes/0/nodes", "scene-0"],
+    ["/accessors/0", "node-0"],
+    ["/bufferViews/0/byteStride", "node-0"],
+    ["/buffers/0", "asset-0"],
+    ["", null]
+  ]
+}

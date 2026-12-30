@@ -1,0 +1,9 @@
+# Shared glTF KTX2 registration audit
+
+Read-only inspection of committed g1-m10 segment 33, bounded by its head, compared with this worktree. No build was run.
+
+The three-file set `1798488638250-000000-g1-m10` adds `semio-s-artifact-stdio-gltf-ktx2` as a path dependency of the glTF crate, adds KTX2 and framework PNG dependencies to the glTF snapshot crate, and changes build owners. The local KTX2 subtree is absent, so adopting those manifests alone will fail Cargo path resolution. The committed preceding KTX2 source sets contain its Cargo manifest, package entry, main module, ETC1S, UASTC and Zstandard module files; all must be recovered coherently with the registration, workspace membership/dependency declarations and any newer referenced source changes. The PNG crate manifest exists locally.
+
+The shared bridge, standalone Terrain and hub locks from set `1798488781338-000000-g1-m10` each add the KTX2 0.1.0 package; comparing name/version pairs found no other additions or removals. This does not prove dependency edges, content freshness or compilation. The KTX2 manifest has no runtime dependencies; inspected modules use ordinary Rust/std and no obvious native-only FFI or target-specific APIs, but this is not a Wasip2 compile proof. The new decoder and snapshot PNG dependency expand the compiled graph and can introduce source, feature, or target errors; run a coherent current-source Wasip2 build after replication catches up.
+
+The independently published Stdio browser receipt establishes a published Stdio 0.1.0, channel 28 interface, but its source predates the new shared registration and does not prove the new guest compiles or is activated. Existing `STDIO-FROZEN-FALLBACK.md` records that the frozen GIS session omits the Stdio module. Keep that receipt as evidence for the existing interface only; rebuild and verify the combined GIS-plus-Stdio session and actual activation before claiming release coverage.

@@ -1,0 +1,24 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "from": "d94ef9607bacccfd361a860d587c738cc6d44913def77b0aa85f571ba7ac5425",
+    "pairs": [
+      [
+        "    measureFirst: \"Choose the first point\", measureSecond: \"Choose the second point\",",
+        "    measureFirst: \"Choose the first point\", measureSecond: \"Choose the second point\",\n    measureUnverified: \"To measure distances, the editor needs verified project length units and a shared geometry context.\","
+      ],
+      [
+        "    measureFirst: \"Ersten Punkt wählen\", measureSecond: \"Zweiten Punkt wählen\",",
+        "    measureFirst: \"Ersten Punkt wählen\", measureSecond: \"Zweiten Punkt wählen\",\n    measureUnverified: \"Für Abstandsmessungen sind bestätigte Projektlängeneinheiten und ein gemeinsamer Geometriekontext erforderlich.\","
+      ],
+      [
+        "const measureStatus = element(\"measure-status\");",
+        "const measureStatus = element(\"measure-status\");\nconst measureNotice = document.createElement(\"span\");\nmeasureNotice.id = \"measure-notice\";\nmeasureNotice.hidden = true;\nmeasureNotice.style.flexBasis = \"100%\";\nmeasureNotice.setAttribute(\"role\", \"status\");\nmeasure.after(measureNotice);"
+      ],
+      [
+        "function updateMeasurement(miss = false): void {\n  measure.disabled = !locale || !!operation || !measurementAvailable();",
+        "function updateMeasurement(miss = false): void {\n  const available = measurementAvailable();\n  measure.disabled = !locale || !!operation || !available;\n  const notice = locale && model && model.source.edition !== \"IFC4X3_ADD2\" && !model.typePreview &&\n    !available && placedPreview(model)?.meshes.length ? labels[locale].measureUnverified : \"\";\n  if (measureNotice.textContent !== notice) {\n    measureNotice.textContent = notice;\n    measureNotice.hidden = !notice;\n    if (notice) measure.setAttribute(\"aria-describedby\", measureNotice.id);\n    else measure.removeAttribute(\"aria-describedby\");\n  }"
+      ]
+    ]
+  }
+]

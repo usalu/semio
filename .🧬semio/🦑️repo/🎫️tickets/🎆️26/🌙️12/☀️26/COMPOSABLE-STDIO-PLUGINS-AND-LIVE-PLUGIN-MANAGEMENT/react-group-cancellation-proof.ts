@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";import {readFile} from "node:fs/promises";import Ajv from "ajv";import {Database} from "bun:sqlite";
+const root=process.cwd(),engine=root+"/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine",tests=engine+"/🧪️tests/🚪️program-retirement/",base=engine+"/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/";
+const cases=JSON.parse(await readFile(tests+"🛑️uninstall-cancel.json","utf8"));const schema=JSON.parse(await readFile(tests+"🛑️uninstall-cancel.schema.json","utf8"));assert(new Ajv({strict:true}).validate(schema,cases));const db=new Database(":memory:");for(const row of cases.cases){const value=db.query("select case when ? = 'after-retire-starts' then 1 else 0 end as retired").get(row.id) as {retired:number};assert.equal(+row.retired,value.retired);assert.equal(row.completed,value.retired)}db.close();
+const text=await readFile(base+"🔄️reload-and-extension-callbacks/🟦️.ts","utf8"),start=text.indexOf("  const uninstallPlugin = useCallback("),end=text.indexOf("\n  \n  const [extensionLedger",start);assert(start>=0&&end>start);
+const js=new Bun.Transpiler({loader:"ts"}).transformSync(text.slice(start,end)+"\nreturn uninstallPlugin;");
+const names=["useCallback","pluginOpInFlightRef","pluginPrerequisiteReserved","loadedPluginsRef","primaryPluginId","sessionRef","hasRequiredPluginDependent","localPluginDependencyNodes","captureProgramRetirementOwnersV1","sameProgramRetirementOwnersV1","core","retireContributorInstances","contributorInstancesRef","hostMode","parsePanelState","dispatch","pluginModuleUrlByIdRef","pluginArtifactRebuiltAtRef","suppressedPluginIdsRef","onManualPluginUnloaded"];
+const operations={current:new Set<string>()},events:string[]=[],loaded={current:[] as any[]};const core:any={persistProgramDocumentRef:{current:async()=>{}},sealedInstancesRef:{current:{forget:()=>events.push("forget")}},admitProgramRetirementRef:{current:null}};
+const uninstall=new Function(...names,js)((f:any)=>f,operations,()=>false,loaded,"primary",{current:null},()=>false,()=>[],()=>[],()=>true,core,async()=>{}, {current:new Map()},false,()=>null,()=>{}, {current:new Map()},{current:new Map()},{current:new Set()},undefined);
+const prepare=()=>{events.length=0;const handle={pluginId:"x",dispose:async()=>events.push("dispose")};loaded.current=[{handle,manifest:{apps:[],dependencies:[]}}];return handle};
+const {admitProgramRetirementV1}=await import(engine+"/🧱️elements/🏛️ShellHost/🚪️program-retirement/🟦️.ts");
+let saving!:()=>void;const savingStarted=new Promise<void>(yes=>{saving=yes});let realController=new AbortController(),realHandle=prepare();
+core.persistProgramDocumentRef.current=async(_owner:unknown,signal:AbortSignal)=>{saving();await new Promise<void>(yes=>signal.addEventListener("abort",()=>yes(),{once:true}))};
+core.admitProgramRetirementRef.current=async(_owners:unknown,held:()=>boolean,work:{signal:AbortSignal;persist:(owner:unknown,signal:AbortSignal)=>Promise<void>})=>{
+ const admission=await admitProgramRetirementV1({owners:["owner"],signal:work.signal,current:held,quiesce:async()=>true,seal:()=>{events.push("seal");return()=>events.push("unseal")},persist:async owner=>work.persist(owner,work.signal),confirmDiscard:async()=>false});
+ return admission?{...admission,retire:async()=>{events.push("retire");return true}}:null;
+};
+const realPending=uninstall("x",realController.signal);await savingStarted;realController.abort();await realPending;assert(loaded.current.some(row=>row.handle===realHandle));assert.deepEqual(events,["seal","unseal"]);assert.equal(operations.current.size,0);core.persistProgramDocumentRef.current=async()=>{};
+let started!:()=>void,resume!:()=>void,controller=new AbortController(),entered=new Promise<void>(yes=>{started=yes}),handle=prepare();
+core.admitProgramRetirementRef.current=async(_owners:unknown,_held:unknown,work:{signal:AbortSignal})=>{assert.equal(work.signal,controller.signal);started();await new Promise<void>(yes=>work.signal.addEventListener("abort",()=>yes(),{once:true}));return null};
+let pending=uninstall("x",controller.signal);await entered;controller.abort();await pending;assert(loaded.current.some(row=>row.handle===handle));assert.equal(operations.current.size,0);assert.deepEqual(events,[]);
+controller=new AbortController();entered=new Promise<void>(yes=>{started=yes});let gate=new Promise<void>(yes=>{resume=yes});handle=prepare();
+core.admitProgramRetirementRef.current=async()=>{started();await gate;return {retire:async()=>{events.push("retire");return true},release:()=>events.push("release")}};
+pending=uninstall("x",controller.signal);await entered;controller.abort();resume();await pending;assert(loaded.current.some(row=>row.handle===handle));assert.deepEqual(events,["release"]);
+controller=new AbortController();entered=new Promise<void>(yes=>{started=yes});gate=new Promise<void>(yes=>{resume=yes});handle=prepare();
+core.admitProgramRetirementRef.current=async()=>({retire:async()=>{events.push("retire");started();await gate;return true},release:()=>events.push("release")});
+pending=uninstall("x",controller.signal);await entered;controller.abort();resume();await pending;assert(!loaded.current.some(row=>row.handle===handle));assert.deepEqual(events,["retire","dispose","forget","release"]);
+const {runGroupSteps}=await import(base+"group-steps.ts");controller=new AbortController();const outcome=await runGroupSteps(["x","y"],async()=>{controller.abort();return "loaded"},async()=>{},controller.signal,()=>{});assert.deepEqual(outcome,{completed:1,total:2,outcome:"cancelled",pluginId:"x"});
+console.log("passed actual uninstall admission, irreversible retirement and group completion cancellation cases");

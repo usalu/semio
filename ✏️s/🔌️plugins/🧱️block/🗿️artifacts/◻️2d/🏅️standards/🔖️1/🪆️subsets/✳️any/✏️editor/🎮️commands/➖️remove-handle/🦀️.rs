@@ -12,6 +12,6 @@ pub struct RemoveHandle {
     pub id: String,
 }
 
-pub fn handle(payload: &RemoveHandle, _doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>) -> Result<Emit<Block2dMutation, Block2dConfigMutation>, Fault> {
-    Ok(Emit::mutations(vec![semio_s_artifact_block_2d_mut_handles::delete_handle::delete_handle(payload.id.clone())]))
+pub fn handle(payload: &RemoveHandle, doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>) -> Result<Emit<Block2dMutation, Block2dConfigMutation>, Fault> {
+    Ok(crate::edits::answer(crate::edits::remove_handle(doc.snapshot, &payload.id), ""))
 }

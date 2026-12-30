@@ -28,6 +28,7 @@ struct Pick{identity:PickIdentity,total:usize,file_limit:usize,pick_limit:usize,
 
 /// 🧺️ Mounted instance-owned pick and its incremental retirement frontier.
 #[derive(semio_framework_value::RetireOwned)]
+#[value(send_only)]
 pub struct PendingPickSession{pick:ControlledRetirement<Pick>,latest:Option<u64>,active:bool,scoped:bool,complete:bool,replacing:Option<u64>,aborting:bool}
 impl PendingPickSession{
  /// 🌱️ Admits an empty session under the original operation source.

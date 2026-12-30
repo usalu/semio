@@ -486,7 +486,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                 }
                 match preparation{ChildEmitPreparationStep::Ready(_)=>{},ChildEmitPreparationStep::Pending(_)=>{note_publication_wait(op,"the child emit preparation is pending (retained items, copy bytes, fuel)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,cx.fuel_remaining()]);return Ok(())},ChildEmitPreparationStep::Refused(fault,_)=>return Err(fault.into())}
                 if (emit.has_artifact_mutations() && !publication_lanes.contains(&ArtifactToolPublicationLane::Artifact))
-                    || (!emit.config_mutations.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Config))
+                    || (!emit.config_mutations.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Config) && !(mounted.published_artifact && A::config_follows_document_edit(&mounted.verb)))
                     || (!emit.window_config_mutations.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::WindowConfig))
                     || (!emit.draft_mutations.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Draft))
                     || (!ephemeral.presence.is_empty() && !publication_lanes.contains(&ArtifactToolPublicationLane::Presence))
@@ -580,7 +580,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     if !protocol::admit_document_archive_growth(mounted.operation.operation.0, growth) {
                         return Err(semio_framework::Fault::new(semio_framework::FaultOrigin::Framework, semio_framework::FaultCode::new("document.archive-full"), "the document is as large as it can be saved and opened again").into());
                     }
-                    if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutation_iter().count()).and_then(|()| self.stores.config_store.admit_edit_room(emit.config_mutations.len())).and_then(|()| self.stores.draft_store.admit_edit_room(emit.draft_mutations.len())) {
+                    let following = A::config_following_edit(self.stores.store.snapshot_ref(), &mut emit.artifact_mutation_iter(), self.stores.config_store.snapshot_ref(), &self.stores.store.envelope().id);
+                    if let Err(error) = self.stores.store.admit_edit_room(emit.artifact_mutation_iter().count()).and_then(|()| self.stores.config_store.admit_edit_room(emit.config_mutations.len() + following.len())).and_then(|()| self.stores.draft_store.admit_edit_room(emit.draft_mutations.len())) {
                         return Err(store_publication_fault(error).into());
                     }
                     let streams=emit.transaction_phase==TransactionPhase::Stream;
@@ -601,6 +602,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     if let Some((mut publication,ownership)) = admitted.map_err(|error|batch_admission_fault(error,self.stores.store.envelope().vcs.edits.len()))? {
                         publication.set_transaction_open(streams);
                         emit.transaction_phase=TransactionPhase::Commit;
+                        emit.config_mutations.extend(following);
                         mounted.publication_ownership_progress=Some((retained,ownership));
                         mounted.pending_artifact_publication=Some(PendingArtifactStorePublication::Artifact(publication));
                     }else{note_publication_wait(op,"the artifact batch admission was not funded (retained items, copy bytes, capacity bytes)",[retained.maximum_items as u64,retained.maximum_copy_bytes as u64,retained.maximum_capacity_bytes as u64]);}

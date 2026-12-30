@@ -48,6 +48,11 @@ export class ArchiveTransfer {
     this.cache.remember(root.pack, root.spr);
   }
 
+  /** 🔎️ Loads exact bytes into a disposable inspection instance. */
+  async inspect(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
+    await this.drive("inspectDocumentArchive", DocumentArchiveLoadHost.inspecting(archive), [], signal, progress);
+  }
+
   /** 📋️ Copies an archive into an independently identified document. */
   async copy(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
     await this.drive("copyDocumentArchive", DocumentArchiveLoadHost.copying(archive), [], signal, progress);

@@ -506,16 +506,20 @@ impl IconSvgExport {
             spacing: HATCH_SPACING_MILLIMETRES / 25.4 * request.dpi(),
             thin: HATCH_SPACING_MILLIMETRES / 25.4 * request.dpi() + f64::from(drawing.section_width.unwrap_or(2.0 * drawing.outline_width) * line_scale),
         });
+        let layers = LayerTable::new(&model.layers, &drawing.layer_mappings, line_scale);
+        let widths = [section_line, outline, visible, hidden].into_iter().flatten().map(|style| style.width).chain(layers.targets.iter().filter_map(|target| target.width));
+        let fragment_extent = f64::from(widths.filter(|width| *width > 0.0).fold(line_scale, f32::min));
         Ok(Settings {
             view,
             section,
             shading: Shading::new(request, drawing),
-            layers: LayerTable::new(&model.layers, &drawing.layer_mappings, line_scale),
+            layers,
             fill: self.parts.fills && fill,
             crease_angle: f64::from(drawing.crease_angle),
             intersection_lines: drawing.intersection_lines,
             styles: if self.parts.lines { [section_line, outline, visible, hidden] } else { [None; 4] },
             line_easing: f64::from(drawing.line_easing * line_scale),
+            fragment_extent,
         })
     }
 

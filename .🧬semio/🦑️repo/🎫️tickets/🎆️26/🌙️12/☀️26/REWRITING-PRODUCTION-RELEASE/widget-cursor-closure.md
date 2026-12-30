@@ -1,0 +1,5 @@
+# WGPU widget kit cursor closure
+
+The kit declared glyph-cursor and fit-cursor modules whose files were absent. Repository-wide Rust symbol search found no use of either exported cursor family outside their declarations; earlier ticket reports also found no non-Rust contract or pending author. Existing glyph bounds are implemented by text_face_affine_bounds_on and tested by the affine glyph tests; minimap content fit is separate. Neither path was changed.
+
+The six orphan declarations and reexports were removed, without introducing speculative APIs or changing behavior. Immediately before writing, both module paths were checked again and remained absent. A pre-change closure check failed for both missing files (repo run 20261227T030231950Z-5745-yt1mgm); afterward the kit has one path attribute, whose target exists (repo run 20261227T030255487Z-12126-2p9nis). This removes declarations, not a feature, so a new feature fixture or third-party oracle would not validate changed runtime behavior. Existing affine tests were inspected but not rerun to avoid overlapping the active Cargo compilation. The full preview Cargo run still needs to be rerun.

@@ -16,6 +16,7 @@ address = tree_source[tree_source.index("/// 🔡️ The 64 lower case hex digit
 tree = tree_source[tree_source.index("/// 🗺️ What one blob"):tree_source.index("#[cfg(test)]")]
 fixture = json.loads((site / "🧪️tests/🧫️fixtures/🔣️.json").read_bytes())
 plan_fixture = json.loads((Path(__file__).parent / "🧫️native-stored-download.json").read_text())
+budget = json.loads(Path('🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑\u200d🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🔣️.json').read_bytes())['storedBudget']
 case = next(row for row in fixture["files"] if row["name"] == "three chunks")
 
 rust = r"""
@@ -183,6 +184,30 @@ fn main() {
  assert!(native_retained_zip_plan::NativeRetainedZipPlan::parse(&invalid,"catalog.zip","application/zip").is_err());
  let invalid=serde_json::json!({"version":1,"revision":revision,"entries":[{"path":"x","base64":"AB=="}]}).to_string();
  assert!(native_retained_zip_plan::NativeRetainedZipPlan::parse(&invalid,"catalog.zip","application/zip").is_err());
+ let extent: usize = LARGE_GLB_FIXTURE;
+ let mut mesh = vec![0x74; extent];
+ mesh[..4].copy_from_slice(b"glTF");
+ mesh[4..8].copy_from_slice(&2u32.to_le_bytes());
+ mesh[8..12].copy_from_slice(&(extent as u32).to_le_bytes());
+ mesh[12..16].copy_from_slice(&4u32.to_le_bytes());
+ mesh[16..24].copy_from_slice(b"JSON{}  ");
+ mesh[24..28].copy_from_slice(&((extent - 32) as u32).to_le_bytes());
+ mesh[28..32].copy_from_slice(b"BIN\0");
+ let large_url = staging::stage_validated_model(&mesh, extent as u64, &|| false, &mut |_, _| {}).unwrap();
+ let large_plan = |url: &str| serde_json::json!({"version":1,"revision":revision,"entries":[
+   {"path":"catalog.json","text":"{}"},{"path":"meshes/0.glb","reference":url}
+ ]}).to_string();
+ let allowance = ARCHIVE_FIXTURE - DIRECTORY_END_FIXTURE -
+   2 * NATIVE_OVERHEAD_FIXTURE - 2 * ("meshes/0.glb".len() + "catalog.json".len()) - 2;
+ assert!(native_retained_zip_plan::NativeRetainedZipPlan::parse(&large_plan(&format!("semio-blob:{}:{allowance}b","a".repeat(64))),"catalog.zip","application/zip").is_ok());
+ assert!(native_retained_zip_plan::NativeRetainedZipPlan::parse(&large_plan(&format!("semio-blob:{}:{}b","a".repeat(64),allowance + 1)),"catalog.zip","application/zip").is_err());
+ let plan = native_retained_zip_plan::NativeRetainedZipPlan::parse(&large_plan(&large_url),"catalog.zip","application/zip").unwrap();
+ let staged = block_on(plan.stage(&directory,scope,&||Some(scope),&||false,&mut |_,_|{},|payload| {
+   let refs=if payload=="identity" { vec![] } else { assert_eq!(payload, large_url); vec![payload.strip_prefix("semio-blob:").unwrap().to_string()] };
+   let data=serde_json::to_vec(&serde_json::json!({"version":1,"generation":"3","incarnation":"5","revision":revision,"references":refs})).unwrap(); async move { Ok(data) }
+ })).unwrap();
+ std::fs::copy(staged.path(), directory.join("large.zip")).unwrap();
+ drop(staged);
  let folder = guest_staging().unwrap();
  let root_bytes = guest_read_bounded(&root.root).unwrap();
  let child = byte_links(&byte_link(&root).unwrap(), &root_bytes).unwrap()[0];
@@ -193,6 +218,14 @@ fn main() {
  println!("native stored download fixture passed");
 }
 """
+for marker, key in [
+    ("LARGE_GLB_FIXTURE", "largeGlbBytes"),
+    ("ARCHIVE_FIXTURE", "archiveBytes"),
+    ("DIRECTORY_END_FIXTURE", "directoryEndBytes"),
+    ("NATIVE_OVERHEAD_FIXTURE", "nativeRecordOverhead"),
+]:
+    rust = rust.replace(marker, str(budget[key]))
+
 def rust_path(path):
     return json.dumps(str(path.resolve()), ensure_ascii=False)
 
@@ -210,7 +243,7 @@ rust = rust.replace("STAGE_PATH", rust_path(Path("🧰️framework/🛍️produc
 )
 generated = Path(__file__).parent / "🗑️generated"
 generated.mkdir(exist_ok=True)
-build = Path(".cache/b/r/m/u/l/pf7885/debug/build").resolve()
+build = Path(os.environ.get("SEMIO_NATIVE_ZIP_RUST_BUILD", ".cache/b/r/m/u/l/pf7885/debug/build")).resolve()
 with TemporaryDirectory(prefix="native-byte-assets-", dir=generated) as work_dir:
     work = Path(work_dir)
     libs = work / "lib"
@@ -238,5 +271,12 @@ with TemporaryDirectory(prefix="native-byte-assets-", dir=generated) as work_dir
         assert check.read("manifest.json") == b"{}"
         assert check.read("models/item.bin") == bytes(i % 251 for i in range(196625))
         assert check.read("inline.bin") == bytes([1, 2, 3])
+    with zipfile.ZipFile(work / "mount/zip-stage/large.zip") as check:
+        import struct
+        size = budget["largeGlbBytes"]
+        exact = struct.pack("<4sIII4s4sI4s", b"glTF", 2, size, 4, b"JSON", b"{}  ", size - 32, b"BIN\0") + b"t" * (size - 32)
+        assert check.namelist() == ["catalog.json", "meshes/0.glb"]
+        assert check.getinfo("meshes/0.glb").flag_bits & 8
+        assert check.read("meshes/0.glb") == exact
         assert check.testzip() is None
 print("native transactional ZIP and Python zipfile verified")

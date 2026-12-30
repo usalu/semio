@@ -1,0 +1,183 @@
+--- a/🧰️framework/🔨️modules/🛂️manifest/🔡️mutation-inputs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🔡️mutation-inputs/🦀️.rs
+@@ -172,8 +172,9 @@
+ 
+ /// 🧾️ The instance a leaf payload schema validates for a candidate `payload` (a `Mutation::payload_value`): the payload
+ /// with every root `const` property the schema declares (the aggregate discriminator `payload_value` strips, e.g.
+-/// `"mutation": "moveNode"`) spliced in where absent — hand the result to `OwnedJsonSchemaValidator`. TypeScript twin:
+-/// `mutationInputInstance`.
++/// `"mutation": "moveNode"`) spliced in where absent, and with every optional member that is `null` left out, at any depth: a
++/// payload value states an unset optional field as `null` (an appended row's `index`), which the schema types only when it is set
++/// — hand the result to `OwnedJsonSchemaValidator`. TypeScript twin: `mutationInputInstance`.
+ pub fn mutation_input_instance(schema_json: &str, resolver: &dyn InputSchemaResolver, payload: &DslValue) -> Result<DslValue, InputSchemaError> {
+     let reader = InputSchemaReader::parse(schema_json, resolver, false)?;
+     let mut root = reader.resolve(None, reader.root.clone(), "")?;
+@@ -195,7 +196,7 @@
+             }
+         }
+     }
+-    Ok(DslValue::Object(entries))
++    Ok(DslValue::Object(reader.present(&members, entries, 0)?))
+ }
+ 
+ /// 🔀️ The `oneOf`/`anyOf` branches of a schema node, if it is a union.
+@@ -562,8 +563,45 @@
+             self.members(&resolved, pointer, depth + 1, members)?;
+         }
+         Ok(())
++    }
++
++    /// 🫥️ The `entries` of an object the schema `members` describe, without the optional members that are `null`, at any depth.
++    fn present(&self, members: &[(Option<String>, DslValue)], entries: Vec<(String, DslValue)>, depth: usize) -> Result<Vec<(String, DslValue)>, InputSchemaError> {
++        let required = |key: &str| members.iter().any(|(_, node)| node.get("required").and_then(DslValue::as_array).unwrap_or_default().iter().any(|name| name.as_str() == Some(key)));
++        let mut kept = Vec::with_capacity(entries.len());
++        for (key, value) in entries {
++            if matches!(value, DslValue::Null) && !required(&key) {
++                continue;
++            }
++            let property = members.iter().find_map(|(document, node)| node.get("properties").and_then(|properties| properties.get(&key)).map(|property| (document.clone(), property.clone())));
++            let value = match property {
++                Some((document, property)) => self.present_value(document, property, value, depth + 1)?,
++                None => value,
++            };
++            kept.push((key, value));
++        }
++        Ok(kept)
+     }
+ 
++    fn present_value(&self, document: Option<String>, node: DslValue, value: DslValue, depth: usize) -> Result<DslValue, InputSchemaError> {
++        if depth == INPUT_REF_DEPTH || !matches!(value, DslValue::Object(_) | DslValue::Array(_)) {
++            return Ok(value);
++        }
++        let resolved = self.resolve(document, node, "")?;
++        match value {
++            DslValue::Array(items) => match resolved.node.get("items") {
++                Some(item) => Ok(DslValue::Array(items.into_iter().map(|value| self.present_value(resolved.document.clone(), item.clone(), value, depth + 1)).collect::<Result<Vec<_>, _>>()?)),
++                None => Ok(DslValue::Array(items)),
++            },
++            DslValue::Object(entries) => {
++                let mut members = Vec::new();
++                self.members(&resolved, "", 0, &mut members)?;
++                Ok(DslValue::Object(self.present(&members, entries, depth)?))
++            }
++            other => Ok(other),
++        }
++    }
++
+     /// 🎛️ A discriminated union's variants: the first property of the first member that every member pins to a
+     /// distinct string `const`, and per member that value, the member and its discriminator property.
+     fn variants(&self, union: &ResolvedInput, pointer: &str) -> Result<(String, Vec<InputVariant>), InputSchemaError> {
+--- a/🧰️framework/🔨️modules/🛂️manifest/📥️mutation-input-schema/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/📥️mutation-input-schema/🟦️.ts
+@@ -580,6 +580,26 @@
+     };
+   };
+ 
++  /** 🫥️ The Rust `present` twin: the `entries` of an object the schema `found` describes, without the optional `null` members. */
++  const present = (found: readonly ResolvedInput[], entries: Record<string, unknown>, depth: number): Record<string, unknown> => {
++    const required = (key: string): boolean => found.some((member) => Array.isArray(member.node.required) && member.node.required.includes(key));
++    return Object.fromEntries(
++      Object.entries(entries)
++        .filter(([key, value]) => value !== null || required(key))
++        .map(([key, value]) => {
++          const member = found.find((candidate) => isObject(candidate.node.properties) && key in candidate.node.properties);
++          return [key, member ? presentValue(member.document, (member.node.properties as JsonObject)[key]!, value, depth + 1) : value];
++        }),
++    );
++  };
++
++  const presentValue = (document: string | null, node: Json, value: unknown, depth: number): unknown => {
++    if (depth >= INPUT_REF_DEPTH || value === null || typeof value !== "object") return value;
++    const resolved = resolve(document, node, "");
++    if (Array.isArray(value)) return resolved.node.items === undefined ? value : value.map((item) => presentValue(resolved.document, resolved.node.items as Json, item, depth + 1));
++    return present(members(resolved, "", 0, []), value as Record<string, unknown>, depth);
++  };
++
+   const members = (object: ResolvedInput, pointer: string, depth: number, found: ResolvedInput[]): ResolvedInput[] => {
+     if (depth === INPUT_REF_DEPTH) fail("malformed", pointer, "an allOf composition exceeds 32 levels");
+     found.push(object);
+@@ -704,14 +724,15 @@
+         if (typeof chosen !== "string") return fail("malformed", "", `a union payload names its variant in ${key}`);
+         target = found.find((variant) => variant.value === chosen)?.member ?? fail("malformed", "", `${chosen} is no variant of this payload union`);
+       }
+-      for (const member of members(target, "", 0, [])) {
++      const found = members(target, "", 0, []);
++      for (const member of found) {
+         for (const [key, node] of Object.entries(isObject(member.node.properties) ? member.node.properties : {})) {
+           if (key in entries) continue;
+           const constant = resolve(member.document, node, inputPointer("", key)).node.const;
+           if (constant !== undefined) entries[key] = constant;
+         }
+       }
+-      return entries;
++      return present(found, entries, 0);
+     },
+   };
+ }
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧪️mutation-inputs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧪️mutation-inputs/🦀️.rs
+@@ -191,6 +191,20 @@
+     assert_eq!(inputs.iter().skip(1).map(|input| input.group.as_deref()).collect::<Vec<_>>(), [Some("apply"), Some("restore")]);
+ }
+ 
++/// 🫥️ An unset optional field travels as `null` in a payload value (an appended row's `index`); the validated instance leaves it
++/// out at any depth, keeps a `null` the schema requires, and changes nothing else.
++#[test]
++fn optional_null_members_are_absent_from_the_validated_instance() {
++    let law = parse(include_str!("../🧫️fixtures/🫥️absent-members.json"));
++    let schema = semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(law.get("schema").expect("schema")));
++    let instance = mutation_input_instance(&schema, &resolver(&corpus()), law.get("payload").expect("payload")).expect("an object payload");
++    let text = |value: &DslValue| semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(value));
++    assert_eq!(text(&instance), text(law.get("instance").expect("instance")));
++    let validator = semio_framework_schema::OwnedJsonSchemaValidator::compile(&schema).expect("the leaf compiles");
++    assert!(validator.is_valid_json(&text(&instance)));
++    assert!(!validator.is_valid_json(&text(law.get("payload").expect("payload"))));
++}
++
+ /// 🪣️ Every framework-held input schema document resolves by its own `$id` without any registration, so a plugin whose input
+ /// `$ref`s the artifact link closure (reference, link, blob, child) resolves it at describe time.
+ #[test]
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧪️mutation-inputs/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧪️mutation-inputs/🟦️.ts
+@@ -7,6 +7,7 @@
+ import { describe, expect, test } from "bun:test";
+ import { Validator } from "jsonschema";
+ import corpus from "../🧫️fixtures/🧫️mutation-inputs/🔣️.json" with { type: "json" };
++import absentMembers from "../🧫️fixtures/🫥️absent-members.json" with { type: "json" };
+ import glossaryDocument from "../../🔣️input-labels.json" with { type: "json" };
+ import manifestSchema from "../../🧬️schema/🔣️.json" with { type: "json" };
+ import { parseInputLabelGlossary, parseInputUi } from "../../🧬️schema/🟦️.ts";
+@@ -241,3 +242,10 @@
+     }
+   });
+ });
++
++test("optional null members are absent from the validated instance", () => {
++  const instance = mutationInputInstance(absentMembers.schema, resolver, absentMembers.payload);
++  expect(instance).toEqual(absentMembers.instance);
++  expect(new Validator().validate(instance, absentMembers.schema).valid).toBe(true);
++  expect(new Validator().validate(absentMembers.payload, absentMembers.schema).valid).toBe(false);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🫥️absent-members.json
+@@ -0,0 +1,20 @@
++{
++  "schema": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": ["rule", "lod"],
++    "properties": {
++      "rule": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["id", "bidirectional"],
++        "properties": { "id": { "type": "string" }, "bidirectional": { "type": "boolean" }, "note": { "type": "string" } }
++      },
++      "tags": { "type": "array", "items": { "type": "object", "required": ["key"], "properties": { "key": { "type": "string" }, "value": { "type": "string" } } } },
++      "index": { "type": "integer", "minimum": 0 },
++      "lod": { "type": ["string", "null"] }
++    }
++  },
++  "payload": { "rule": { "id": "r1", "bidirectional": true, "note": null }, "tags": [{ "key": "a", "value": null }], "index": null, "lod": null },
++  "instance": { "rule": { "id": "r1", "bidirectional": true }, "tags": [{ "key": "a" }], "lod": null }
++}

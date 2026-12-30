@@ -1,0 +1,25 @@
+[
+  {
+    "path": "component.tsx",
+    "source": "import {value} from \"./value.ts\";\nexport const node = <div>{value}</div>;",
+    "expected": [
+      "./value.ts",
+      "react/jsx-dev-runtime"
+    ]
+  },
+  {
+    "path": "component.jsx",
+    "source": "import {value} from \"./value.js\";\nexport const node = <div>{value}</div>;",
+    "expected": [
+      "./value.js",
+      "react/jsx-dev-runtime"
+    ]
+  },
+  {
+    "path": "plain.tsx",
+    "source": "import {value} from \"./value.ts\"; export const number=value;",
+    "expected": [
+      "./value.ts"
+    ]
+  }
+]

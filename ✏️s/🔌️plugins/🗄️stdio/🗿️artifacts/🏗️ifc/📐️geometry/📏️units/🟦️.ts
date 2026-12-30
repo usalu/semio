@@ -8,6 +8,9 @@ const u64=(value:bigint):boolean=>typeof value==="bigint"&&value>0n&&value<=18_4
 /** 📏️ Resolve one project against its captured immutable source; retain the original snapshot lease until bounded close finishes. */
 export class LengthUnitWork{
  private readonly index=new Map<bigint,number>();private readonly visited=new Set<bigint>();private readonly assignedUnits=new Set<bigint>();
+ private indexKeys?: Iterator<bigint>;
+ private visitedKeys?: Iterator<bigint>;
+ private assignedKeys?: Iterator<bigint>;
  private cursor=0;private assignment=0n;private assigned=0;private unit=0n;private selected=0n;private scale=1;private phase:"index"|"project"|"assignment"|"units"|"resolve"="index";
  private sourceIdentity:object|undefined;private sourceLength:number|undefined;private result:LengthUnitResult={status:"pending"};private closed=false;
  work=0;
@@ -74,7 +77,15 @@ export class LengthUnitWork{
  /** 🧹️ Release retained lookup entries under the original owner's close grant. */
  close(maximumWork:number,control:(work:number)=>LengthUnitControl=()=>"continue"):boolean{
   if(!Number.isSafeInteger(maximumWork)||maximumWork<0)return false;
-  for(let spent=0;spent<maximumWork&&(this.index.size||this.visited.size||this.assignedUnits.size);spent++){if(control(this.work)==="yield")return false;this.work++;if(this.index.size)this.index.delete(this.index.keys().next().value!);else if(this.visited.size)this.visited.delete(this.visited.values().next().value!);else this.assignedUnits.delete(this.assignedUnits.values().next().value!);}
-  if(this.index.size||this.visited.size||this.assignedUnits.size)return false;this.closed=true;this.sourceIdentity=undefined;this.sourceLength=undefined;this.result={status:"cancelled"};return true;
+  for(let spent=0;spent<maximumWork&&(this.index.size||this.visited.size||this.assignedUnits.size);spent++){
+   if(control(this.work)==="yield")return false;
+   this.work++;
+   if(this.index.size)this.index.delete((this.indexKeys??=this.index.keys()).next().value!);
+   else if(this.visited.size)this.visited.delete((this.visitedKeys??=this.visited.values()).next().value!);
+   else this.assignedUnits.delete((this.assignedKeys??=this.assignedUnits.values()).next().value!);
+  }
+  if(this.index.size||this.visited.size||this.assignedUnits.size)return false;
+  this.indexKeys=this.visitedKeys=this.assignedKeys=undefined;
+  this.closed=true;this.sourceIdentity=undefined;this.sourceLength=undefined;this.result={status:"cancelled"};return true;
  }
 }

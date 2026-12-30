@@ -1,7 +1,68 @@
 //! 📋️ Manifest of the shooting editor: the app manifest stitch of `create_shooting_app`. See [`super`].
 
 use super::*;
-use crate::editor::shooting::ui_helpers_and_io::standard_view_args;
+use crate::editor::shooting::ui_helpers_and_io::{paper_name, sheet_ids, standard_view_args};
+
+//#region 🔖️Offered
+/// 🙈️ Verbs that need arguments no one types, or that only a surface can supply: dispatchable, never offered by hand.
+const UNOFFERED_VERBS: [&str; 35] = [
+    "importSnapshotJson", "setActiveExample", "setActiveShot", "setActiveAsset", "setCamera", "setShotCamera", "loadSavedCamera",
+    "setSunAzimuth", "setSunElevation", "setSunIntensity", "setAmbientIntensity", "setMaterialRoughness", "setShadowEnabled", "toggleSun",
+    "setActiveShotLabel", "setActiveShotFormat", "setActiveShotShape", "patchShots", "patchAssets", "addAsset", "importAsset", "replaceAsset",
+    "translateSelection", "rotateSelection", "scaleSelection", "toggleShotSelection", "setShotSelection", "copyShotStyle",
+    "worldPointerDown", "worldPointerMove", "registerSourceLayers", "dropShots",
+    semio_framework::SET_SELECTION_MODE_ACTION_ID, semio_framework::SET_INTERACTION_GRANULARITY_ACTION_ID, semio_framework::INTERACTION_HOVER_ACTION_ID,
+];
+
+/// 🎨️ Icon and menu section of every offered verb of the app.
+const OFFERED_VERBS: [(&str, &str, &str); 22] = [
+    ("setStandardView", "projection-orthographic", "camera"),
+    ("setShotView", "projection-isometric", "camera"),
+    ("useCurrentView", "camera", "camera"),
+    ("viewThroughShot", "focus", "camera"),
+    ("saveCamera", "save", "camera"),
+    ("setCenterModel", "crosshair", "camera"),
+    ("addShot", "image-plus", "shots"),
+    ("duplicateShots", "layers", "shots"),
+    ("moveShots", "arrow-up", "shots"),
+    ("deleteShots", "trash-2", "shots"),
+    ("deleteAsset", "trash", "models"),
+    ("applyShotStyle", "palette", "style"),
+    ("setShotSection", "scissors", "section"),
+    ("clearShotSection", "eraser", "section"),
+    ("duplicateSelection", "copy", "selection"),
+    ("removeSelection", "x", "selection"),
+    ("resetSnapshot", "rotate-ccw", "artifact"),
+    ("importAssetRequest", "upload", "transfer"),
+    ("replaceAssetRequest", "refresh-cw", "transfer"),
+    ("saveDownload", "file-json", "transfer"),
+    ("exportActiveShot", "download", "transfer"),
+    ("exportAllShots", "archive", "transfer"),
+];
+
+/// 📋️ Icon and menu section of the offered transfer verbs that write or copy a drawing in one more form.
+const OFFERED_DRAWING_TRANSFERS: [(&str, &str); 5] = [("exportActiveShotPdf", "file-text"), ("exportAllShotsPdf", "document-report"), ("exportActiveShotDxf", "drafting-compass"), ("exportAllShotsDxf", "ruler"), ("copyActiveShot", "clipboard")];
+
+/// 🧹️ Takes the unoffered verbs out of the menus, the palette and the Actions pane and gives every offered one its icon and section.
+fn offer_verbs(mut definition: semio_plugin::AppDefinition) -> semio_plugin::AppDefinition {
+    let offered = |id: &str| OFFERED_VERBS.into_iter().find(|(verb, _, _)| *verb == id).map(|(_, icon, category)| (icon, category)).or_else(|| OFFERED_DRAWING_TRANSFERS.into_iter().find(|(verb, _)| *verb == id).map(|(_, icon)| (icon, "transfer")));
+    for action in &mut definition.actions {
+        action.in_palette &= !UNOFFERED_VERBS.contains(&action.id.as_str());
+        if let Some((icon, category)) = offered(&action.id) {
+            action.icon_id = icon.into();
+            action.category = Some(category.into());
+        }
+    }
+    for command in &mut definition.commands {
+        command.in_palette &= !UNOFFERED_VERBS.contains(&command.id.as_str());
+        if let Some((icon, category)) = offered(&command.id) {
+            command.icon_id = icon.into();
+            command.category = category.into();
+        }
+    }
+    definition
+}
+//#endregion 🔖️Offered
 
 //#region 🔖️Manifest
 /// 🫙️ Tells the browser host to keep a model above the inline size beside the document.
@@ -22,7 +83,7 @@ fn model_as_glb_arg() -> ActionArgDef {
 /// Only the leaf action/keybinding declarations (which have no dedicated `_def` passthrough) are written
 /// out inline.
 pub fn create_shooting_app() -> semio_plugin::AppDefinition {
-    Editor::builder(crate::SHOOTING_DIALECT)
+    offer_verbs(Editor::builder(crate::SHOOTING_DIALECT)
             .document(["semio", "shooting"])
             .artifact_kind(crate::artifact_kind())
             .artifact_kind(semio_plugin::ArtifactKindSpec {
@@ -114,19 +175,23 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
                 },
             })
             .window_kind_interactions(SHOOTING_PLAY_WINDOW_SCENE, vec![InteractionRef::new(SHOOTING_INTERACTION_DOMAIN)])
-            .shell_command("saveDownload", LocalizedLabel::native("Export Snapshot JSON", "Momentaufnahme als JSON exportieren"), "transfer")
+            .shell_command("saveDownload", LocalizedLabel::native("Export Document as JSON", "Dokument als JSON exportieren"), "transfer")
             .shell_command("importAssetRequest", LocalizedLabel::native("Import 3D model…", "3D-Modell importieren …"), "transfer")
             .shell_command("replaceAssetRequest", LocalizedLabel::native("Replace model…", "Modell ersetzen …"), "transfer")
             .shell_command("exportActiveShot", LocalizedLabel::native("Export Active Shot", "Aktive Aufnahme exportieren"), "transfer")
             .shell_command("exportAllShots", LocalizedLabel::native("Export All Shots", "Alle Aufnahmen exportieren"), "transfer")
             .shell_command("exportActiveShotPdf", LocalizedLabel::native("Export Active Shot as PDF", "Aktive Aufnahme als PDF exportieren"), "transfer")
             .shell_command("exportAllShotsPdf", LocalizedLabel::native("Export All Shots as PDF", "Alle Aufnahmen als PDF exportieren"), "transfer")
+            .shell_command("exportActiveShotDxf", LocalizedLabel::native("Export Active Shot as DXF", "Aktive Aufnahme als DXF exportieren"), "transfer")
+            .shell_command("exportAllShotsDxf", LocalizedLabel::native("Export All Shots as DXF", "Alle Aufnahmen als DXF exportieren"), "transfer")
             .shell_command("copyActiveShot", LocalizedLabel::native("Copy Drawing", "Zeichnung kopieren"), "transfer")
             .mutation_command("removeSelection", LocalizedLabel::native("Remove Selection", "Auswahl entfernen"), "document")
             .mutation_command("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), "document")
             .mutation_command("dropShots", LocalizedLabel::native("Drop Shots", "Aufnahmen ablegen"), "document")
             .action_interactive_job("exportActiveShotPdf", InteractiveJobClassification::Migrated)
             .action_interactive_job("exportAllShotsPdf", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportActiveShotDxf", InteractiveJobClassification::Migrated)
+            .action_interactive_job("exportAllShotsDxf", InteractiveJobClassification::Migrated)
             .action_interactive_job("copyActiveShot", InteractiveJobClassification::Migrated)
             .action_interactive_job("removeSelection", InteractiveJobClassification::Migrated)
             .action_destructive("removeSelection")
@@ -191,12 +256,13 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .command_args("addShot", vec![
                 ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), vec![ActionArgOption::new("svg", LocalizedLabel::native("SVG", "SVG")), ActionArgOption::new("png", LocalizedLabel::native("PNG", "PNG"))]).default_value(&"svg"),
                 ActionArgDef::select("shape", LocalizedLabel::native("Shape", "Form"), vec![ActionArgOption::new("rectangle", LocalizedLabel::native("Rectangle", "Rechteck")), ActionArgOption::new("ellipse", LocalizedLabel::native("Ellipse", "Ellipse"))]).default_value(&"rectangle"),
+                sheet_arg(),
             ])
             .command_args("moveShots", vec![
                 ActionArgDef::select("direction", LocalizedLabel::native("Direction", "Richtung"), vec![ActionArgOption::new("up", LocalizedLabel::native("Up", "Nach oben")), ActionArgOption::new("down", LocalizedLabel::native("Down", "Nach unten"))]).required(),
             ])
             .command_args("applyShotStyle", vec![
-                ActionArgDef::select("preset", LocalizedLabel::native("Style preset", "Stilvorlage"), vec![ActionArgOption::new("lineDrawing", LocalizedLabel::native("Line drawing", "Strichzeichnung")), ActionArgOption::new("hiddenLine", LocalizedLabel::native("Hidden line", "Verdeckte Kanten")), ActionArgOption::new("tones", LocalizedLabel::native("Tones", "Tonstufen")), ActionArgOption::new("shaded", LocalizedLabel::native("Shaded", "Schattiert"))]).required(),
+                ActionArgDef::select("preset", LocalizedLabel::native("Style preset", "Stilvorlage"), vec![ActionArgOption::new("lineDrawing", LocalizedLabel::native("Line drawing", "Strichzeichnung")), ActionArgOption::new("dashedHidden", LocalizedLabel::native("Hidden lines dashed", "Verdeckte Kanten gestrichelt")), ActionArgOption::new("hiddenLine", LocalizedLabel::native("Hidden lines removed", "Ohne verdeckte Kanten")), ActionArgOption::new("tones", LocalizedLabel::native("Tones", "Tonstufen")), ActionArgOption::new("shaded", LocalizedLabel::native("Shaded", "Schattiert"))]).required(),
             ])
             .command_args("setShotSection", vec![
                 ActionArgDef::select("preset", LocalizedLabel::native("Cut", "Schnitt"), vec![ActionArgOption::new("horizontal", LocalizedLabel::native("Plan", "Grundriss")), ActionArgOption::new("verticalX", LocalizedLabel::native("Vertical cut along X", "Vertikalschnitt entlang X")), ActionArgOption::new("verticalY", LocalizedLabel::native("Vertical cut along Y", "Vertikalschnitt entlang Y"))]).required(),
@@ -208,7 +274,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .command_args("setShotView", vec![standard_view_arg(false)])
             .command_args("setActiveExample", vec![
                 ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
-                    ActionArgOption::new(SHOOTING_EXAMPLE_DEFAULT_ID, LocalizedLabel::native("Default Base Icon", "Standard-Basissymbol")),
+                    ActionArgOption::new(SHOOTING_EXAMPLE_DEFAULT_ID, LocalizedLabel::native("Base model", "Basismodell")),
                     ActionArgOption::new(
                         SHOOTING_EXAMPLE_HEXAGONAL_CUT_CONCRETE_FOREST_LEFT,
                         LocalizedLabel::native("Hexagonal Cut Concrete Forest Left", "Sechseckig geschnittener Betonwald links"),
@@ -254,7 +320,7 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_describe("toggleSun", LocalizedLabel::native("Switches the scene's sun light on or off.", "Schaltet das Sonnenlicht der Szene ein oder aus."))
             .action_describe("setActiveShotLabel", LocalizedLabel::native("Renames the active shot to the given label.", "Benennt die aktive Aufnahme in die angegebene Bezeichnung um."))
             .action_describe("setActiveShotFormat", LocalizedLabel::native("Sets the output format (PNG or SVG) the active shot renders to.", "Legt das Ausgabeformat (PNG oder SVG) fest, in das die aktive Aufnahme gerendert wird."))
-            .action_describe("setActiveShotShape", LocalizedLabel::native("Sets the crop shape of the active shot, rectangle or ellipse, which the rendered icon is cut to.", "Legt die Zuschnittform der aktiven Aufnahme fest, Rechteck oder Ellipse, auf die das gerenderte Icon zugeschnitten wird."))
+            .action_describe("setActiveShotShape", LocalizedLabel::native("Sets the crop shape of the active shot, rectangle or ellipse, which its drawing is cut to.", "Legt die Zuschnittform der aktiven Aufnahme fest, Rechteck oder Ellipse, auf die ihre Zeichnung zugeschnitten wird."))
             .action_describe("patchShots", LocalizedLabel::native("Sets one named field (such as label, format or shape) on every shot with the given ids.", "Setzt ein benanntes Feld (etwa Bezeichnung, Format oder Form) auf allen Aufnahmen mit den angegebenen Ids."))
             .action_describe("patchAssets", LocalizedLabel::native("Sets one named field on every asset (3D model) with the given ids.", "Setzt ein benanntes Feld auf allen Objekten (3D-Modellen) mit den angegebenen Ids."))
             .action_describe("addShot", LocalizedLabel::native("Adds a new shot with the given format and shape, framed by the current viewport camera.", "Fügt eine neue Aufnahme mit dem angegebenen Format und der Form hinzu, gerahmt von der aktuellen Ansichtskamera."))
@@ -272,6 +338,8 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_describe("exportAllShots", LocalizedLabel::native("Renders every shot and writes each as a PNG or SVG file named after its shot, several as one ZIP, to the user's machine.", "Rendert alle Aufnahmen und schreibt jede als PNG- oder SVG-Datei mit dem Namen ihrer Aufnahme, mehrere als ein ZIP, auf den Rechner des Nutzers."))
             .action_describe("exportActiveShotPdf", LocalizedLabel::native("Draws the active shot as vectors and writes a PDF sheet of its millimetre size to the user's machine.", "Zeichnet die aktive Aufnahme als Vektoren und schreibt ein PDF-Blatt in ihrer Millimetergröße auf den Rechner des Nutzers."))
             .action_describe("exportAllShotsPdf", LocalizedLabel::native("Draws every shot as vectors and writes one PDF with a page per shot, each at its millimetre size, to the user's machine.", "Zeichnet alle Aufnahmen als Vektoren und schreibt ein PDF mit einer Seite je Aufnahme in deren Millimetergröße auf den Rechner des Nutzers."))
+            .action_describe("exportActiveShotDxf", LocalizedLabel::native("Draws the active shot as vectors and writes a DXF CAD drawing in the millimetres of its sheet, with one layer per line class and source layer, to the user's machine.", "Zeichnet die aktive Aufnahme als Vektoren und schreibt eine DXF-CAD-Zeichnung in den Millimetern ihres Blatts, mit einer Ebene je Linienart und Quellebene, auf den Rechner des Nutzers."))
+            .action_describe("exportAllShotsDxf", LocalizedLabel::native("Draws every shot as vectors and writes each as a DXF CAD drawing named after its shot, several as one ZIP, to the user's machine.", "Zeichnet alle Aufnahmen als Vektoren und schreibt jede als DXF-CAD-Zeichnung mit dem Namen ihrer Aufnahme, mehrere als ein ZIP, auf den Rechner des Nutzers."))
             .action_describe("copyActiveShot", LocalizedLabel::native("Puts the active shot's drawing on the system clipboard as a PNG image and as SVG text.", "Legt die Zeichnung der aktiven Aufnahme als PNG-Bild und als SVG-Text in die Zwischenablage des Systems."))
             .action_describe("removeSelection", LocalizedLabel::native("Removes the picked assets while the scene window has the focus, else the selected or active shots.", "Entfernt die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."))
             .action_describe("duplicateSelection", LocalizedLabel::native("Copies the picked assets while the scene window has the focus, else the selected or active shots.", "Kopiert die gewählten Objekte, solange das Szenenfenster den Fokus hat, sonst die ausgewählten oder die aktive Aufnahme."))
@@ -293,7 +361,19 @@ pub fn create_shooting_app() -> semio_plugin::AppDefinition {
             .action_describe("copyShotStyle", LocalizedLabel::native("Gives the given shots (else the selected ones) the drawing settings of one shot.", "Gibt den angegebenen Aufnahmen (sonst den ausgewählten) die Zeichnungseinstellungen einer Aufnahme."))
             .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
             .action_destructive("importSnapshotJson")
-            .build_definition()
+            .build_definition())
+}
+
+/// 📄️ The sheet a new shot starts with; "custom" keeps the screen size of a new shot.
+fn sheet_arg() -> ActionArgDef {
+    let (width, height) = crate::editor::shooting::commands::shot::NEW_SHOT_SIZE;
+    let screen = format!("{width} × {height} px");
+    let sheets = sheet_ids().map(|id| {
+        let (en, de) = if id.ends_with("portrait") { ("portrait", "Hochformat") } else { ("landscape", "Querformat") };
+        ActionArgOption::new(id.clone(), LocalizedLabel::native(&format!("{} {en}", paper_name(&id)), &format!("{} {de}", paper_name(&id))))
+    });
+    let options = std::iter::once(ActionArgOption::new("custom", LocalizedLabel::native(&screen, &screen))).chain(sheets).collect();
+    ActionArgDef::select("sheet", LocalizedLabel::native("Sheet size", "Blattgröße"), options).default_value(&"custom")
 }
 
 /// 🧿️ The standard-view choice; only the scene camera can also return to perspective.

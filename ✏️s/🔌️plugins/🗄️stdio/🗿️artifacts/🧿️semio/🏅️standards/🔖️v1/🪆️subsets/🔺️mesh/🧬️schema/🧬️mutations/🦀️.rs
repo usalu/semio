@@ -144,7 +144,7 @@ pub enum SemioMeshMutation {
     ReplaceTextureBytes(replace_texture_bytes::ReplaceTextureBytes),
     MoveVertex(move_vertex::MoveVertex),
 }
-dsl::original_pack_value_operation_receiving!(SemioMeshMutation);
+dsl::original_decoded_operation_receiving!(SemioMeshMutation);
 dsl::artifact_persisted_binary_operation!(SemioMeshMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioMeshMutation` variant, in declaration order — the

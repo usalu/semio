@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"name": "an import sets the canvas of an empty document", "previous": {"canvas": [512, 512], "layers": 0}, "next": {"canvas": [2364, 1773], "layers": 1}, "fit": true},
+    {"name": "a layer added to an empty document", "previous": {"canvas": [512, 512], "layers": 0}, "next": {"canvas": [512, 512], "layers": 1}, "fit": false},
+    {"name": "a second import", "previous": {"canvas": [2364, 1773], "layers": 1}, "next": {"canvas": [2364, 1773], "layers": 2}, "fit": false},
+    {"name": "a canvas resize of a painted document", "previous": {"canvas": [512, 512], "layers": 1}, "next": {"canvas": [600, 600], "layers": 1}, "fit": false},
+    {"name": "no document yet", "previous": null, "next": {"canvas": [2364, 1773], "layers": 1}, "fit": false}
+  ]
+}

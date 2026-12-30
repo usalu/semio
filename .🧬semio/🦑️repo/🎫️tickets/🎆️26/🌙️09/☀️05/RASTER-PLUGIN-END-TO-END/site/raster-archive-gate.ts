@@ -9,7 +9,7 @@ import { waitForDocumentOpening } from "./raster-opening-gate.ts";
 
 const timeout = 180_000;
 
-async function boot(page: Page, origin: string) {
+export async function boot(page: Page, origin: string) {
   const response = await page.goto(origin, { waitUntil: "commit", timeout });
   assert.ok(response?.ok(), "Raster entry response failed");
   await page.waitForFunction(() => document.querySelector("[data-semio-os-ready],[data-semio-os-error]"), undefined, { timeout });
@@ -18,13 +18,13 @@ async function boot(page: Page, origin: string) {
   await page.locator(composite).first().locator("canvas").first().waitFor({ state: "visible", timeout });
 }
 
-async function menu(page: Page, group: string, label: string) {
+export async function menu(page: Page, group: string, label: string) {
   await page.locator("[role=menubar] button").filter({ hasText: new RegExp("^" + group + "$") }).first().click();
   const item = page.getByRole("menu").getByRole("menuitem", { name: new RegExp("^\\d?\\s*" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:…|\\b)") }).first();
   await item.click({ timeout: 15_000 });
 }
 
-async function download(page: Page, label: string, staged = false) {
+export async function download(page: Page, label: string, staged = false) {
   const pending = page.waitForEvent("download", { timeout });
   await menu(page, "File", label);
   if (staged) {
@@ -36,7 +36,7 @@ async function download(page: Page, label: string, staged = false) {
   return { name: file.suggestedFilename(), bytes: await readDownload(file) };
 }
 
-async function pixels(page: Page) {
+export async function pixels(page: Page) {
   const file = await download(page, "Export PNG", true);
   const panel = page.getByRole("button", { name: "Command", exact: true }).filter({ visible: true }).first();
   if (await panel.getAttribute("aria-pressed") === "true") await panel.click();
@@ -46,7 +46,7 @@ async function pixels(page: Page) {
   return image.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 }
 
-async function choose(page: Page, label: string, file: { name: string; mimeType: string; buffer: Buffer }) {
+export async function choose(page: Page, label: string, file: { name: string; mimeType: string; buffer: Buffer }) {
   const pending = page.waitForEvent("filechooser", { timeout });
   await menu(page, "File", label);
   await (await pending).setFiles(file);

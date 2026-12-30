@@ -220,6 +220,12 @@ export type RemoteCacheCollectionRequestV1=Readonly<{root:string;maximumBytes:nu
 
 const fill=(rows:Iterable<{size:number}>):RemoteCacheFillV1=>{let entries=0,bytes=0;for(const row of rows){entries++;bytes+=row.size;}return {entries,bytes};};
 
+/** 🪪️ The living process that owns the server lock of a store root, when it is not this one: the predecessor a successor of a hand-over waits for. */
+export async function remoteCacheServerHolderV1(root:string):Promise<Readonly<{pid:number;startMs:number}>|undefined>{
+ const seen=await readFile(join(root,REMOTE_CACHE_SERVER_LOCK_V1),"utf8").catch(()=>undefined),holder=seen===undefined?undefined:lockHolderV1(seen);
+ return holder!==undefined&&holder.pid!==process.pid&&processHolderAliveV1(holder)?{pid:holder.pid,startMs:holder.startMs}:undefined;
+}
+
 /** 🔒️ Tells whether a living server owns the store root: a collector that cannot see the server's claims leaves supersession to it. */
 export async function remoteCacheServerRunningV1(root:string):Promise<boolean>{
  const seen=await readFile(join(root,REMOTE_CACHE_SERVER_LOCK_V1),"utf8").catch(()=>undefined);

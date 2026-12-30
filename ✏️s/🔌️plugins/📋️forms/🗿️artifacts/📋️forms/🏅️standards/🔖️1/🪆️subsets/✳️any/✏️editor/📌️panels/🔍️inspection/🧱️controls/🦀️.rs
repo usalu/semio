@@ -46,6 +46,30 @@ pub fn button(id: &str, label: &str, action: &str, args: UiValue) -> UiAssemblyR
     tree_item_with_action(id, ui_label(label)?, None, forms_action(action, Some(args))?)
 }
 
+/// ↕️ The two move buttons of one choice or matrix row, addressed by its value and disabled at the ends.
+fn move_buttons(id: &str, question: &FormQuestion, entries: Option<&[crate::FormQuestionOption]>, value: &str, fields: [&str; 2], labels: &FormsLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let entries = entries.unwrap_or_default();
+    let at = entries.iter().position(|entry| entry.value == value);
+    let ends = [at.is_none_or(|at| at == 0), at.is_none_or(|at| at + 1 >= entries.len())];
+    [("up", labels.move_up.as_str()), ("down", labels.move_down.as_str())].into_iter().zip(fields).zip(ends).map(|(((key, label), field), end)| {
+        let id = format!("{id}.{key}");
+        if end {
+            return ui_admit(ui_admit(ui::tree_item(ui_label(label)?).try_id(&id))?.disabled(true).try_build());
+        }
+        button(&id, label, "patchQuestionOptions", arguments(vec![("field", ui_value_text(field)?), ("optionValue", ui_value_text(value)?), ("questionIds", question_ids(&[question.id.clone()])?), ("value", ui_value_text("")?)])?)
+    }).collect()
+}
+
+/// ↕️ One matrix row with its move buttons.
+pub fn matrix_row(question: &FormQuestion, row: &crate::FormQuestionOption, labels: &FormsLabels) -> UiAssemblyResult<BuiltNode> {
+    let original_id = format!("forms-play-inspector.row.{}", row.value);
+    let id = if fits(&format!("{original_id}.down")) { original_id } else { format!("forms-play-inspector.oversized-row.{}", question.rows.iter().flatten().position(|candidate| candidate.value == row.value).unwrap_or(0)) };
+    if !fits(&row.value) {
+        return named_group(&id, Some(&row.label), &row.value, vec![tree_item_desc(format!("{id}.value"), labels.value.as_str(), Some(ui::UI_TEXT_CLIP_MARK.to_string()))?]);
+    }
+    named_group(&id, Some(&row.label), &row.value, move_buttons(&id, question, question.rows.as_deref(), &row.value, ["rowUp", "rowDown"], labels)?)
+}
+
 pub fn group(id: &str, label: &str, children: Vec<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
     ui_admit(ui_admit(ui_admit(ui::tree_item(ui_label(label)?).try_id(id))?.try_children(children))?.try_build())
 }
@@ -245,11 +269,8 @@ pub fn option_row(question: &FormQuestion, option: &crate::FormQuestionOption, l
     if option.src.as_deref().is_some_and(|src| !src.is_empty()) {
         rows.push(button(&format!("{id}.src.remove"), labels.remove_image.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("src")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?);
     }
-    rows.extend(vec![
-        button(&format!("{id}.up"), labels.move_up.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("up")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?,
-        button(&format!("{id}.down"), labels.move_down.as_str(), "patchQuestionOptions", arguments(vec![("field", ui_value_text("down")?), ("optionValue", ui_value_text(&option.value)?), ("questionIds", ids()?), ("value", ui_value_text("")?)])?)?,
-        button(&format!("{id}.remove"), labels.remove_option.as_str(), "removeQuestionOption", arguments(vec![("optionValue", ui_value_text(&option.value)?), ("questionId", ui_value_text(&question.id)?)])?)?,
-    ]);
+    rows.extend(move_buttons(&id, question, question.options.as_deref(), &option.value, ["up", "down"], labels)?);
+    rows.push(button(&format!("{id}.remove"), labels.remove_option.as_str(), "removeQuestionOption", arguments(vec![("optionValue", ui_value_text(&option.value)?), ("questionId", ui_value_text(&question.id)?)])?)?);
     named_group(&id, Some(&option.label), &option.value, rows)
 }
 

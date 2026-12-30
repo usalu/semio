@@ -4,6 +4,7 @@
   "result": 42,
   "binding": "export async function instantiate(getCoreModule) { return getCoreModule('demo.core.wasm'); }",
   "page": "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <title>semio · os</title>\n    <link rel=\"modulepreload\" href=\"/b/chunk-abcdefgh.js\">\n  </head>\n  <body>\n    <script type=\"module\" crossorigin src=\"/b/%F0%9F%9A%80%EF%B8%8Fbootstrap-abcdefgh.js\"></script>\n  </body>\n</html>\n",
+  "development": ["m/🖍️draw/demo.d.ts", "m/🖍️draw/🧾️sources.json", "m/🖍️draw/🧾️transpile.json", "m/demo.js.map"],
   "entry": "b/🚀️bootstrap-abcdefgh.js",
   "mobilePreview": {
     "panel": "<section data-panel=\"mobilePanel\" data-panel-visible=\"true\"><button>Files</button></section>",

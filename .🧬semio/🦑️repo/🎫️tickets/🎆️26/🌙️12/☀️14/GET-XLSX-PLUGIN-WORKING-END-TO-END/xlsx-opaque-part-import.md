@@ -1,0 +1,7 @@
+# XLSX import: explicit binary content type
+
+The shared workbook snapshot classified every part with an `.xml` or `.vml` suffix as XML even when its authoritative OPC content type was `application/octet-stream`. An otherwise readable workbook with such an opaque part was therefore rejected on import instead of preserving the part. Classification now follows the resolved media type, including XML and VML types; the cold decoder, controlled decoder and export authority validation all use that same owner. The path is no longer an argument to the classifier.
+
+The language-neutral `opaque-part.json` names an `.xml` part explicitly declared binary and gives its bytes. The native rustc probe compiled the actual classifier: the binary case failed before the change, then both binary and XML/VML laws passed. The independent Python oracle constructed a workbook with an explicit OPC override; openpyxl read the sheet and zipfile verified the opaque bytes and content type. Registered cold import/export and controlled paged/contiguous import/export laws were added, including a calamine workbook reader. These Cargo tests have not run while the existing workspace gate is blocked; no output from the changed Rust XLSX codec has yet been independently opened.
+
+A separate UTF-16 workbook-part issue was also observed: openpyxl reads a workbook with UTF-16 `workbook.xml`, while both XLSX readers currently assume UTF-8. The mounted reader needs a budgeted incremental transcoder as well as consistent export encoding; no cold-only workaround was applied here.

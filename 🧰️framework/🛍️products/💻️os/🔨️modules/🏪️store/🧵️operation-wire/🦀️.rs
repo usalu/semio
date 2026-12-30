@@ -289,6 +289,15 @@ impl ArtifactPreparedOperationCursor {
         if self.source_identity.is_some_and(|identity|identity.5==3) && self.header_offset==self.pack_header_length { self.pack().next_minimum_copy_bytes() } else { 1 }
     }
 
+    /// ⛽️ Quotes the computational work the next step of `source` spends beyond its own action; only a Pack frontier quotes any.
+    pub fn next_work_demand(&self, source: ArtifactPreparedOperationSource<'_>) -> Result<u64, ValueError> {
+        match (self.codec.as_ref(), source) {
+            (Some(ArtifactCodecFrontier::Pack(cursor)), ArtifactPreparedOperationSource::Pack { body, .. })
+                if self.pack_started && self.header_offset == self.pack_header_length => cursor.next_advance_work_demand_with_source(body),
+            _ => Ok(0),
+        }
+    }
+
     /// 📏️ Prices only the retained codec frontier, keeping payload encoding separate.
     pub fn retirement_demands(&self) -> Result<semio_framework_value::RetirementDemand, ValueError> {
         if self.closed { return Ok(Default::default()); }
@@ -364,7 +373,7 @@ impl<P: 'static, M: 'static> semio_os_store_one_item_publication::ArtifactStoreO
 mod effect_fixture;
 #[path="🧳️original/🦀️.rs"]
 pub mod original_bytes;
-pub use original_bytes::ArtifactOriginalOperationBytes;
+pub use original_bytes::{ArtifactOriginalOperationBytes, ArtifactOriginalOperationComparison};
 
 #[path="📤️edit/🦀️.rs"]
 pub mod original_edit;

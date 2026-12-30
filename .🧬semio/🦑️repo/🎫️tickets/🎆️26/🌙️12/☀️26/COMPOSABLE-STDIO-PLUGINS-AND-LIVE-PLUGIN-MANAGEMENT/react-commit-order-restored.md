@@ -1,0 +1,9 @@
+# Restored React commit-order owner
+
+The production handle-turn driver imported a missing commit-order module. Its live callers require per-instance queued committing holds, an immediate unqueued nested hold for file effects, a person-input turn gate, post-commit follow-up settling, and a wall-bounded quiet-after-load poll. No authoritative prior implementation was found in the audited live and staged locations.
+
+The restored owner serializes queued holds in FIFO order per instance and gives each an idempotent release. An unqueued nested hold enters without waiting on the enclosing hold while remaining visible to subsequent queued/person input. Commit notification starts a quiet observation using the existing continuation yield, busy predicate, drain poll counter and wake subscription. Queued and person admission recheck holds, commit epoch and busy state after waits, including the release-then-commit race. Idle instance state is released.
+
+Quiet-after-load polling returns true only after an idle answer; it races the requested wall deadline, stops scheduling additional polls after timeout and aborts its owned waits. It does not impose an arbitrary attempt cap. It cannot interrupt synchronous JavaScript or force an uncooperative in-flight poll to stop; it ignores that poll's late result.
+
+The initial import test failed because the module did not exist. The ticket proof now runs 15 actual behavioral tests, including FIFO and nested holds, different instances, follow-up wake races, quiet-turn failures, deadlines, stalled polls and turns, and more than 4096 polls within the deadline. The language-neutral fixture is checked independently by Ajv and SQLite. The real React module-loader reload/unload/directory-close proof also passed after restoration. Scoped `repo limits` passed. Full Vitest and TypeScript typecheck have not run.

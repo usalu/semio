@@ -1,0 +1,10 @@
+{"cases":[
+{"id":"held whole, digest and size named","held":"whole","names":["hash","size"],"offered":"same","outcome":"exists","written":false},
+{"id":"held whole, size not named","held":"whole","names":["hash"],"offered":"same","outcome":"exists","written":true},
+{"id":"held whole, digest not named","held":"whole","names":["size"],"offered":"same","outcome":"exists","written":true},
+{"id":"not held","held":"none","names":["hash","size"],"offered":"same","outcome":"created","written":true},
+{"id":"held with another size","held":"cut","names":["hash","size"],"offered":"same","outcome":"created","written":true},
+{"id":"other bytes offered under a held digest","held":"whole","names":["hash","size"],"offered":"other","outcome":"digest-mismatch","written":false},
+{"id":"too few bytes offered under a held digest","held":"whole","names":["hash","size"],"offered":"short","outcome":"length-mismatch","written":false},
+{"id":"the sender breaks off","held":"whole","names":["hash","size"],"offered":"broken","outcome":"aborted","written":false}
+]}

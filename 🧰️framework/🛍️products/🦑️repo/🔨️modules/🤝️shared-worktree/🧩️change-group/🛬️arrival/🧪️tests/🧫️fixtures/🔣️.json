@@ -1,0 +1,274 @@
+{
+ "ignore": "*.tmp\n",
+ "suspicions": [
+  {
+   "name": "flow-grant: a put without a base over another head",
+   "path": "s/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": "put",
+   "expected": true
+  },
+  {
+   "name": "a put without a base that keeps the head and adds a line",
+   "path": "s/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": "put",
+   "expected": true
+  },
+  {
+   "name": "an unknown base is as bad as none",
+   "path": "s/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": "put",
+   "expected": true
+  },
+  {
+   "name": "a put on a known base is not suspicious",
+   "path": "s/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": true,
+   "sameContent": false,
+   "headOperation": "put",
+   "expected": false
+  },
+  {
+   "name": "the same content",
+   "path": "s/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": true,
+   "headOperation": "put",
+   "expected": false
+  },
+  {
+   "name": "a new path",
+   "path": "s/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": null,
+   "expected": false
+  },
+  {
+   "name": "after a delete",
+   "path": "s/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": "delete",
+   "expected": false
+  },
+  {
+   "name": "the hub's own put",
+   "path": "s/x.ts",
+   "origin": "g1-server",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": "put",
+   "expected": false
+  },
+  {
+   "name": "an ignored file",
+   "path": "x.tmp",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": "put",
+   "expected": false
+  },
+  {
+   "name": "a generated file",
+   "path": "a/🤖️generated/x.ts",
+   "origin": "g1-m21",
+   "baseKnown": false,
+   "sameContent": false,
+   "headOperation": "put",
+   "expected": false
+  }
+ ],
+ "names": [
+  {
+   "name": "real 28 December 22:10, plugin-lifecycle: most names the head's author added are gone",
+   "headBase": "const groupOperationRef = useRef();\n",
+   "head": "const groupOperationRef = useRef();\nconst builds = groupOperationRef.current?.builds;\nconst announcedBuilds = new Set(); // plugins\nif (Number.isSafeInteger(snapshot.update)) stamp(plugins);\n",
+   "put": "const groupOperationRef = useRef();\n",
+   "neighbours": [],
+   "gone": [],
+   "importers": {},
+   "headBaseKnown": true,
+   "expected": {
+    "added": 12,
+    "lost": true,
+    "verdict": "lost-names"
+   }
+  },
+  {
+   "name": "real 28 December 22:23, contributions command: a used export is gone, imported by a test only",
+   "headBase": "export const a = 1;\n",
+   "head": "export const a = 1;\nexport type AppContributionCommand = string;\nexport function hostedContributionReceiversV1() {}\n",
+   "put": "export const a = 1;\n",
+   "neighbours": [],
+   "gone": [
+    "AppContributionCommand",
+    "hostedContributionReceiversV1"
+   ],
+   "importers": {
+    "hostedContributionReceiversV1": [
+     "x/🧪️tests/🟦️.test.ts"
+    ]
+   },
+   "headBaseKnown": true,
+   "expected": {
+    "added": 5,
+    "lost": true,
+    "verdict": "gone-export"
+   }
+  },
+  {
+   "name": "real 28 December 22:21, window utility: a used export is gone, imported by a test only",
+   "headBase": "export const a = 1;\n",
+   "head": "export const a = 1;\nexport function resolveWindowUtilityV1() {}\n",
+   "put": "export const a = 1;\n",
+   "neighbours": [],
+   "gone": [
+    "resolveWindowUtilityV1"
+   ],
+   "importers": {
+    "resolveWindowUtilityV1": [
+     "x/🧪️tests/🟦️.ts"
+    ]
+   },
+   "headBaseKnown": true,
+   "expected": {
+    "added": 2,
+    "lost": false,
+    "verdict": "gone-export"
+   }
+  },
+  {
+   "name": "real 28 December 20:34, window search: the added names are still there",
+   "headBase": "const searchSpace = 1;\n",
+   "head": "const searchSpace = 1;\nconst ranked = candidates;\n",
+   "put": "const searchSpace = 2;\n// ranked differently\nconst ranked = [...candidates];\n",
+   "neighbours": [],
+   "gone": [
+    "searchSpaceCandidates"
+   ],
+   "importers": {
+    "searchSpaceCandidates": []
+   },
+   "headBaseKnown": true,
+   "expected": {
+    "added": 2,
+    "lost": false,
+    "verdict": "fine"
+   }
+  },
+  {
+   "name": "real 28 December 22:01, snapshot read actor: the one added name is there",
+   "headBase": "const a = 1;\n",
+   "head": "const a = 1;\nconst reservation = a;\n",
+   "put": "const reservation = 1;\n",
+   "neighbours": [],
+   "gone": [],
+   "importers": {},
+   "headBaseKnown": true,
+   "expected": {
+    "added": 1,
+    "lost": false,
+    "verdict": "fine"
+   }
+  },
+  {
+   "name": "real 28 December 22:12, chrome frame: the added names are there",
+   "headBase": "fn a() {}\n",
+   "head": "fn a() {}\nfn frame_window() {}\n",
+   "put": "fn frame_window() { a() }\n",
+   "neighbours": [],
+   "gone": [],
+   "importers": {},
+   "headBaseKnown": true,
+   "expected": {
+    "added": 1,
+    "lost": false,
+    "verdict": "fine"
+   }
+  },
+  {
+   "name": "names moved into a neighbouring file are not lost",
+   "headBase": "const a = 1;\n",
+   "head": "const a = 1;\nconst one = 1, two = 2, three = 3;\n",
+   "put": "const a = 1;\n",
+   "neighbours": [
+    "export const one = 1, two = 2, three = 3;\n"
+   ],
+   "gone": [],
+   "importers": {},
+   "headBaseKnown": true,
+   "expected": {
+    "added": 3,
+    "lost": false,
+    "verdict": "fine"
+   }
+  },
+  {
+   "name": "a head without a known base says unknown, not lost",
+   "headBase": "",
+   "head": "const one = 1, two = 2, three = 3;\n",
+   "put": "const a = 1;\n",
+   "neighbours": [],
+   "gone": [],
+   "importers": {},
+   "headBaseKnown": false,
+   "expected": {
+    "added": 0,
+    "lost": false,
+    "verdict": "unknown"
+   }
+  },
+  {
+   "name": "short literals count as names, comments do not",
+   "headBase": "const a = 1;\n",
+   "head": "const a = 1;\n// invented words here\nconst k = [\"alpha\", 'beta', `gamma`];\n",
+   "put": "const a = 1;\n",
+   "neighbours": [],
+   "gone": [],
+   "importers": {},
+   "headBaseKnown": true,
+   "expected": {
+    "added": 4,
+    "lost": true,
+    "verdict": "lost-names"
+   }
+  }
+ ],
+ "breaks": [
+  {
+   "name": "a finding the head does not have",
+   "after": [
+    "f",
+    "g"
+   ],
+   "before": [
+    "f"
+   ],
+   "expected": "breaks-tools"
+  },
+  {
+   "name": "the same findings",
+   "after": [
+    "f"
+   ],
+   "before": [
+    "f"
+   ],
+   "expected": "fine"
+  }
+ ]
+}

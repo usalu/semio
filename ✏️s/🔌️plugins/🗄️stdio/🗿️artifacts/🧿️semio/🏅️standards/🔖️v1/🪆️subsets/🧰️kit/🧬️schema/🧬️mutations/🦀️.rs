@@ -53,7 +53,7 @@ pub enum SemioKitMutation {
     RemoveDesign(remove_design::RemoveDesign),
     EditDesign(edit_design::EditDesign),
 }
-dsl::original_pack_value_operation_receiving!(SemioKitMutation);
+dsl::original_decoded_operation_receiving!(SemioKitMutation);
 dsl::artifact_persisted_binary_operation!(SemioKitMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioKitMutation` variant, in declaration order — the

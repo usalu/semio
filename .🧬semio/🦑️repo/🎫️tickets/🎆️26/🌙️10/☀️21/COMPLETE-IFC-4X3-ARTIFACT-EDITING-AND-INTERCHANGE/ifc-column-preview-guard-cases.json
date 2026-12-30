@@ -1,0 +1,6 @@
+[
+  {"id":"unit-box","width":1,"translate":0,"expected":true},
+  {"id":"fine-box","width":0.0001,"translate":10,"expected":true},
+  {"id":"collapsed-at-translation","width":1e-20,"translate":10,"expected":false},
+  {"id":"large-translation-collapse","width":1,"translate":1e100,"expected":false}
+]

@@ -44,6 +44,7 @@ where
             session_rejected: ManuallyDrop::new(session_rejected),
             outcome_pending: false,
             outcome_terminal: None,
+            turn_refused: false,
             terminal_target: None,
             resume_pending: false,
             worker_idle: Default::default(),

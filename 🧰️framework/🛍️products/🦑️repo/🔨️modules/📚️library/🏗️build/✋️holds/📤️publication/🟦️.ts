@@ -55,3 +55,17 @@ export const publicationRefusedV1=(root:string,store:boolean,say:(line:string)=>
 /** 🚫️ Whether an automatic install (source `heal`: the background self-reinstall and the heal run) is refused before it builds, because what it builds may not be published. A person's install runs and publishes nothing.
  * @see ../../⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json */
 export const automaticInstallRefusedV1=(root:string,store:boolean,say:(line:string)=>void,environment:Readonly<Record<string,string|undefined>>):boolean=>environment[reinstall.installSource]===reinstall.installSourceHeal&&refused("install",root,store,say,environment);
+
+/** 🙋️ The word with which a person installs the native `repo` by hand in spite of a hold; only ever an argument, never an environment variable, so nothing a person starts can hand it on. */
+export const INSTALL_BY_HAND_WORD_V1=schema.definitions.Policy.const.byHand.word;
+/** 🚪️ Whether an install of the native `repo` is refused, asked before the build whose result it would install. A machine without a hold passes. On a held one everything that runs by itself is refused, and whoever cannot show that a person started it counts as running by itself (a readiness file of any age): the mark `heal` ends quietly with `true`, any other caller gets an error that names the hold file and the word. With the word a person passes; the publication stays refused by {@link publicationRefusedV1}.
+ * @see ./⌨️command/🟦️.ts the same question for the bootstrap scripts */
+export function installRefusedV1(root:string,store:boolean,arguments_:readonly string[],say:(line:string)=>void,environment:Readonly<Record<string,string|undefined>>):boolean{
+ const verdict=publicationHoldForRootV1(root,store);
+ if(!verdict.held)return false;
+ if(automaticInstallRefusedV1(root,store,say,environment))return true;
+ const line=(key:"byHand"|"unattended")=>publicationHoldTextV1(key,{holds:verdict.rows.filter(row=>row.code!=="released").map(row=>`${row.name} (${row.code})`).join(", "),file:resolve(root,H.file),word:INSTALL_BY_HAND_WORD_V1,command:schema.definitions.Policy.const.byHand[process.platform==="win32"?"windows":"unix"]},environment);
+ if(!arguments_.includes(INSTALL_BY_HAND_WORD_V1))throw Error(line("unattended"));
+ say(line("byHand"));
+ return false;
+}

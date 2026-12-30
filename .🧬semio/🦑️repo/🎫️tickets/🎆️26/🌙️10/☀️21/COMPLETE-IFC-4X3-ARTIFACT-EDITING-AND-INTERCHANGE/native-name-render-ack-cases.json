@@ -1,0 +1,150 @@
+[
+  {
+    "id": "acknowledged",
+    "accept": true,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "take"
+    ]
+  },
+  {
+    "id": "captured only",
+    "accept": false,
+    "actions": [
+      "capture",
+      "take"
+    ]
+  },
+  {
+    "id": "admitted only",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "take"
+    ]
+  },
+  {
+    "id": "unacknowledged",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "take"
+    ]
+  },
+  {
+    "id": "ack before present",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "ack",
+      "present",
+      "take"
+    ]
+  },
+  {
+    "id": "foreign ack",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "foreignAck",
+      "take"
+    ]
+  },
+  {
+    "id": "stale ack",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "replace",
+      "ack",
+      "take"
+    ]
+  },
+  {
+    "id": "away",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "away",
+      "take"
+    ]
+  },
+  {
+    "id": "away and back",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "away",
+      "back",
+      "take"
+    ]
+  },
+  {
+    "id": "closed",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "close",
+      "take"
+    ]
+  },
+  {
+    "id": "foreign take",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "foreignTake"
+    ]
+  },
+  {
+    "id": "already transferred",
+    "accept": false,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "take",
+      "take"
+    ]
+  },
+  {
+    "id": "new view after replacement",
+    "accept": true,
+    "actions": [
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "replace",
+      "capture",
+      "admit",
+      "present",
+      "ack",
+      "take"
+    ]
+  }
+]

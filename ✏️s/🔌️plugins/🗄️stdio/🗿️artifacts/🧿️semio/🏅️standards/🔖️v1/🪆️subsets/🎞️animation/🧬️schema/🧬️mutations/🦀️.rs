@@ -60,7 +60,7 @@ pub enum SemioAnimationMutation {
     SetKeyframeTime(set_keyframe_time::SetKeyframeTime),
     SetKeyframeValue(set_keyframe_value::SetKeyframeValue),
 }
-dsl::original_pack_value_operation_receiving!(SemioAnimationMutation);
+dsl::original_decoded_operation_receiving!(SemioAnimationMutation);
 dsl::artifact_persisted_binary_operation!(SemioAnimationMutation);
 
 /// 🏷️ The declared kebab-case mutation vocabulary of `stdio.semio.animation`, in enum

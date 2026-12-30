@@ -1,0 +1,13 @@
+{
+  "firstKey": "ArrowRight",
+  "nextKey": "ArrowDown",
+  "action": "transformLayer",
+  "notice": "The change could not be applied. Try again.",
+  "cases": [
+    { "outcome": "refused", "newer": true },
+    { "outcome": "superseded", "newer": true },
+    { "outcome": "throw", "newer": true },
+    { "outcome": "refused", "newer": false },
+    { "outcome": "applied", "newer": true }
+  ]
+}

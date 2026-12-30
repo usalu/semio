@@ -1,0 +1,75 @@
+{
+  "graph": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "cases": [
+    {
+      "id": "exact",
+      "accept": true
+    },
+    {
+      "id": "task-id",
+      "task": {
+        "id": "other:wasm:release"
+      },
+      "accept": false
+    },
+    {
+      "id": "task-scope",
+      "task": {
+        "configuration": "prototype"
+      },
+      "accept": false
+    },
+    {
+      "id": "graph-format",
+      "intent": {
+        "graph": "invalid"
+      },
+      "accept": false
+    },
+    {
+      "id": "intent-mode",
+      "intent": {
+        "mode": "prototype"
+      },
+      "accept": false
+    },
+    {
+      "id": "generation-graph",
+      "receipt": {
+        "graph": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "accept": false
+    },
+    {
+      "id": "generation-owner",
+      "artifact": {
+        "owner": "another-browser"
+      },
+      "accept": false
+    },
+    {
+      "id": "without-manifest",
+      "files": [
+        "flow_core.js"
+      ],
+      "accept": false
+    },
+    {
+      "id": "duplicate-filenames",
+      "files": [
+        ".semio-artifact.json",
+        "flow_core.js",
+        "flow_core.js"
+      ],
+      "accept": false
+    },
+    {
+      "id": "escaping-filename",
+      "files": [
+        ".semio-artifact.json",
+        "../flow_core.js"
+      ],
+      "accept": false
+    }
+  ]
+}

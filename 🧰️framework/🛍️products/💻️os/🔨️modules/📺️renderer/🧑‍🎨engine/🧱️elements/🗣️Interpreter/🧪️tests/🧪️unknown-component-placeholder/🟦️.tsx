@@ -340,7 +340,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(stepper.container.querySelector<HTMLInputElement>('[data-stepper-input="true"]')!.value).toBe("2.50");
       cleanup();
       const vector = mount("vector-input");
-      const axes = [...vector.container.querySelectorAll<HTMLInputElement>('input[type="number"]')];
+      const axes = [...vector.container.querySelectorAll<HTMLInputElement>('input[inputmode="decimal"]')];
       expect(axes.map((axis) => [axis.value, axis.step])).toEqual([["1.3", "0.5"], ["-3.0", "0.5"]]);
       fireEvent.keyDown(axes[0]!, { key: "PageDown" });
       fireEvent.keyDown(axes[1]!, { key: "PageUp" });
@@ -414,7 +414,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       intents.mockClear();
       actions.mockClear();
       const width = mount("hard-bound-refusal");
-      const number = width.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      const number = width.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
       fireEvent.change(number, { target: { value: "-1" } });
       fireEvent.blur(number);
       expect(width.container.querySelector('[role="alert"]')?.textContent).toBe("Must be greater than 0");

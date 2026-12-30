@@ -1,0 +1,18 @@
+{
+  "sheet": "Navigation",
+  "file": "Navigation.xlsx",
+  "cells": [
+    {"ref": "A1", "value": "start"},
+    {"ref": "A3", "value": "maple needle"},
+    {"ref": "B6", "formula": "\"comet cache\"", "value": "comet cache"},
+    {"ref": "Z240", "value": "far destination"}
+  ],
+  "text": {"query": "maple needle", "cell": "A3"},
+  "formulaCache": {"query": "comet cache", "cell": "B6"},
+  "goTo": "Z240",
+  "cancelledDraft": "not submitted",
+  "locales": {
+    "en": {"find": "Find in Navigation", "goTo": "Go to cell, e.g. A1"},
+    "de": {"find": "In Navigation suchen", "goTo": "Gehe zu Zelle, z. B. A1"}
+  }
+}

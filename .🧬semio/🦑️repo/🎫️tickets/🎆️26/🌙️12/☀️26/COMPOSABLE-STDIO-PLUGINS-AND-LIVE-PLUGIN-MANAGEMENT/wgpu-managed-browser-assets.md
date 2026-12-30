@@ -1,0 +1,17 @@
+# Declared Browser WGPU assets
+
+The canonical WGPU package declaration now resolves four browser entries. The frame, browser boot, renderer boot and plugin-store worker closures contain 546, 457, 457 and 39 modules respectively, with 591 distinct source modules across the four. The complete package renderer produced eight artifacts from these declarations. A fresh closure check reported no additions, removals or export drift.
+
+The declared frame-worker producer emitted 1,725,363 bytes with SHA-256 `409ab6e63eb5af6436a4ebe247b8cd75225994a8659bd019e10fdf9f2e951d3b`. Chrome 159.0.8154.113 executed that exact bundle, found the plugin install and scoped reload doors, and received the expected unavailable-owner retirement refusal.
+
+The managed plugin-store entry renders the existing registry worker to the separately declared JavaScript output. The browser host resolves its root-relative script route from the page origin. Chrome registered the exact emitted bytes at root scope and the worker intercepted a module-store request without a network fallback. An ordinary asset request did not receive the scope header. A separate exact-route fixture passed seven request cases and verified URLs from generated boot and Vite `/@fs/` contexts. See [service-worker producer and server wiring](wgpu-plugin-store-worker-publication.md).
+
+The standalone renderer originally emitted a separate CSS artifact from the shared natural-file-drop listener. The host now adopts the existing rule through a document-scoped stylesheet and releases it after the last listener. In Chrome with `style-src 'self'`, two mounts shared one sheet, the drag outline survived release of the first mount and duplicate disposal, and the final release removed the sheet and target marker. The direct bundle returned to one JavaScript output.
+
+The package and Chrome probes used the repository-owned renderer and isolated ticket output. The managed publication request for `generate-frame-worker`, `generate-browser-boot` and `generate-renderer-boot` remains in progress. Browser WGPU Wasm, descriptor publication and mounted group management remain separate gates.
+
+The production WGPU Vite configuration served the generated worker byte for byte in the loopback integration fixture. It supplied root scope only on the exact script request, returned 404 for a missing asset, and Chrome registered and intercepted the controlled module request. Other required mount slots used empty fixture files and the page used a minimal HTML entry. The fixture therefore verifies the real worker route and server lifecycle. Full Play mounting still depends on the renderer Wasm and real catalogs.
+
+The first integration run reached browser assertions but failed a bounded shutdown test. The extension-store Vite plugin left its installation watcher open. It now closes the watcher and pending debounce timer through Vite's `closeBundle` hook. A separate failing integration assertion identified one listening callback per static mount. Static mounts now share one callback per HTTP server and deduplicate prewarm roots. The complete integration exited zero after both fixes and the declared browser closure still shows no drift.
+
+The frame and plugin-store worker producer now validates generated content before replacing either output. All four finite JavaScript writers publish individual files atomically and preserve timestamps on an identical render. The red production-writer case and green SQLite-backed regression are recorded in [WGPU publication safety](wgpu-worker-publication-safety.md).

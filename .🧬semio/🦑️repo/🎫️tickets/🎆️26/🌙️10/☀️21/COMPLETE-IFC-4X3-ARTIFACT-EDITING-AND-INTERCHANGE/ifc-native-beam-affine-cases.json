@@ -1,0 +1,30 @@
+[
+  {
+    "id":"r112-rotated-storey","beam":41,"body":39,"solid":38,"profile":37,"length":4,"width":0.4,"height":0.6,
+    "nodes":[
+      {"id":1,"type":"IFCCARTESIANPOINT","args":[[0,0,0]]},
+      {"id":2,"type":"IFCAXIS2PLACEMENT3D","args":[1,null,null]},
+      {"id":3,"type":"IFCDIRECTION","args":[[0,0,1]]},
+      {"id":4,"type":"IFCGEOMETRICREPRESENTATIONCONTEXT","args":[null,"Model",3,0.00001,2,null]},
+      {"id":8,"type":"IFCLOCALPLACEMENT","args":[null,2]},
+      {"id":9,"type":"IFCLOCALPLACEMENT","args":[8,2]},
+      {"id":10,"type":"IFCLOCALPLACEMENT","args":[9,28]},
+      {"id":26,"type":"IFCCARTESIANPOINT","args":[[10,20,5]]},
+      {"id":27,"type":"IFCDIRECTION","args":[[0,1,0]]},
+      {"id":28,"type":"IFCAXIS2PLACEMENT3D","args":[26,3,27]},
+      {"id":29,"type":"IFCCARTESIANPOINT","args":[[-1,2,0.3]]},
+      {"id":30,"type":"IFCDIRECTION","args":[[1,0,0]]},
+      {"id":31,"type":"IFCDIRECTION","args":[[0,1,0]]},
+      {"id":32,"type":"IFCAXIS2PLACEMENT3D","args":[29,30,31]},
+      {"id":33,"type":"IFCDIRECTION","args":[[0,0,1]]},
+      {"id":34,"type":"IFCLOCALPLACEMENT","args":[10,32]},
+      {"id":35,"type":"IFCCARTESIANPOINT","args":[[0,0]]},
+      {"id":36,"type":"IFCAXIS2PLACEMENT2D","args":[35,null]},
+      {"id":37,"type":"IFCRECTANGLEPROFILEDEF","args":["AREA",null,36,0.4,0.6]},
+      {"id":38,"type":"IFCEXTRUDEDAREASOLID","args":[37,null,33,4]},
+      {"id":39,"type":"IFCSHAPEREPRESENTATION","args":[4,"Body","SweptSolid",[38]]},
+      {"id":41,"type":"IFCBEAM","args":[null,null,null,null,null,34,null,null,null]}
+    ],
+    "expected":{"min":[7.8,19,5],"max":[8.2,23,5.6]}
+  }
+]

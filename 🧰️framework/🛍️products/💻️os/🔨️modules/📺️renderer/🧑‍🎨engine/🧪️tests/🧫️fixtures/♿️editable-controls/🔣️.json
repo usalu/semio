@@ -39,6 +39,8 @@
     },
     {
       "kind": "color",
+      "hexLabel": { "en": "Fill: Hex colour", "de": "Füllung: Hex-Farbwert" },
+      "field": { "en": { "label": "Stroke", "swatch": "Stroke", "hex": "Stroke Hex colour" }, "de": { "label": "Kontur", "swatch": "Kontur", "hex": "Kontur Hex-Farbwert" } },
       "label": {
         "en": "Fill",
         "de": "Füllung"

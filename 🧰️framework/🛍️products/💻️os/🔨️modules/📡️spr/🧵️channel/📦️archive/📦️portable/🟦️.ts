@@ -2,9 +2,10 @@
  * bounds the canonical archive only; content follows it and is streamed blob by blob. */
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "@semio-tech/framework/wire-contracts";
 import { walkContentClosure, type ContentLink, type ContentProgress, type ContentRead, type ContentTree } from "../../../../🏪️store/📦️blob/🌳️closure/🟦️.ts";
+import { PORTABLE_ARCHIVE_MAGIC_V1 } from "./🏷️magic/🟦️.ts";
 import { PAGED_BLOB_BYTES, type PagedBlobSource } from "../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
 
-const MAGIC = new TextEncoder().encode("SEMIOAP1");
+const MAGIC = PORTABLE_ARCHIVE_MAGIC_V1;
 const HEADER_BYTES = 16;
 const LENGTH_BYTES = 4;
 export const PORTABLE_ARCHIVE_MAGIC_BYTES = MAGIC.length;

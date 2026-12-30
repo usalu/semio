@@ -40,7 +40,7 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
     store.loadSnapshot({ surface: "number-keyboard-law", revision: 0, root: 0, nodes: [node], layoutEpoch: 0n });
     const intents: UiIntent[] = [];
     const view = render(<UiNodeView store={store} id={0} context={{ store, onAction: () => {}, onIntent: (intent) => void intents.push(intent) }} />);
-    const input = view.container.querySelector<HTMLInputElement>(node.key === "field" ? 'input[type="number"]' : '[data-stepper-input="true"]')!;
+    const input = view.container.querySelector<HTMLInputElement>(node.key === "field" ? 'input[inputmode="decimal"]' : '[data-stepper-input="true"]')!;
     const received = () => intents.filter((intent) => intent.input !== null && !(typeof intent.input === "object" && "abort" in (intent.input as object))).map((intent) => (typeof intent.input === "number" ? intent.input : ((intent.input as { readonly value: number }).value)));
     return { input, received, unmount: view.unmount };
   }

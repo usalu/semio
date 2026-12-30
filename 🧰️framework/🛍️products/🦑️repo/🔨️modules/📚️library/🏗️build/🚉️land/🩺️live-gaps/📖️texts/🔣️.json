@@ -1,0 +1,54 @@
+{
+ "version": 1,
+ "id": "land-live-gaps",
+ "languages": [
+  "en",
+  "de"
+ ],
+ "messages": {
+  "check.tool": {
+   "en": "tool check of the live tree",
+   "de": "Werkzeugprüfung des Live-Stands"
+  },
+  "check.imports": {
+   "en": "library imports of the live tree",
+   "de": "Bibliotheks-Importe des Live-Stands"
+  },
+  "check.manifests": {
+   "en": "Cargo manifests of the live tree",
+   "de": "Cargo-Manifeste des Live-Stands"
+  },
+  "running": {
+   "en": "{check}: still running ({seconds} s)",
+   "de": "{check}: läuft noch ({seconds} s)"
+  },
+  "passed": {
+   "en": "{check}: no gap ({seconds} s)",
+   "de": "{check}: keine Lücke ({seconds} s)"
+  },
+  "gaps": {
+   "en": "{check}: {count} gap(s) ({seconds} s)",
+   "de": "{check}: {count} Lücke(n) ({seconds} s)"
+  },
+  "not-run": {
+   "en": "{check}: NOT RUN ({seconds} s): {reason}",
+   "de": "{check}: NICHT GELAUFEN ({seconds} s): {reason}"
+  },
+  "missing": {
+   "en": "{file} names {target}, which is not on the live tree",
+   "de": "{file} nennt {target}, das auf dem Live-Stand fehlt"
+  },
+  "closed": {
+   "en": "{gap} (this landing closes it)",
+   "de": "{gap} (diese Landung schließt das)"
+  },
+  "older": {
+   "en": "older gaps, not judged: {count} ({names}); full list: {log}",
+   "de": "ältere Lücken, nicht beurteilt: {count} ({names}); vollständige Liste: {log}"
+  },
+  "ended": {
+   "en": "The live tree has {count} gap(s) that this landing does not close; nothing was built",
+   "de": "Der Live-Stand hat {count} Lücke(n), die diese Landung nicht schließt; nichts wurde gebaut"
+  }
+ }
+}

@@ -722,6 +722,15 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
         }
     }
 
+    /// 🪨️ Ends every live load as a named `plugin.document-load.failed` fault: a turn lends less of `axis` than its next step needs, and `axis` never grows.
+    pub fn strand_document_archive_loads(&mut self, axis: &str, needed: usize, lent: usize) {
+        for index in 0..ARTIFACT_LIVE_OUTPUT_SLOTS {
+            let Some(operation) = self.ingest.document_archive_loads.entry(index).map(|(operation, _)| *operation) else { continue };
+            let Some(load) = self.ingest.document_archive_loads.get_mut(operation) else { continue };
+            load.strand(&document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive load needs {axis} {needed}, the turn lent {lent}; phase={:?} stage={}", load.phase, load.stage)));
+        }
+    }
+
     fn drive_document_archive_original(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,closing:bool)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         let empty = RetainedCloneProgress::default();
         let Some((index, operation)) = self.shared().document_archive_target(closing) else {

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "owned replacement and unregistered member commit",
+    "foreign": false,
+    "expired": false,
+    "displaced": false,
+    "accept": true
+  },
+  {
+    "name": "unowned registration prevents complete batch",
+    "foreign": true,
+    "expired": false,
+    "displaced": false,
+    "accept": false
+  },
+  {
+    "name": "late foreign replacement of captured owner prevents complete batch",
+    "foreign": false,
+    "expired": false,
+    "displaced": true,
+    "accept": false
+  },
+  {
+    "name": "expired second candidate prevents complete batch",
+    "foreign": false,
+    "expired": true,
+    "displaced": false,
+    "accept": false
+  },
+  {
+    "name": "ordinary install cannot replace a live activation owner",
+    "foreign": false,
+    "expired": false,
+    "displaced": false,
+    "ordinary": true,
+    "accept": true
+  }
+]

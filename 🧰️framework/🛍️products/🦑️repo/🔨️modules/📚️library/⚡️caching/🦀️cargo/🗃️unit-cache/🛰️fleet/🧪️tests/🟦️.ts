@@ -219,7 +219,7 @@ test("the counters are one byte per decision, safe across processes, and read as
  const children=Array.from({length:8},()=>Bun.spawn([process.execPath,"-e",`const m=await import(${JSON.stringify(resolve(here,"../📊️counters/🟦️.ts"))});for(let i=0;i<50;i++){m.countUnitV1(${JSON.stringify(workspace)},"localHit");if(i%5===0)m.countUnitV1(${JSON.stringify(workspace)},"miss");}`]));
  for(const child of children)expect(await child.exited).toBe(0);
  countUnitV1(workspace,"remoteHit");countUnitV1(undefined,"stored");
- const counters=readBuildCountersV1(workspace);expect(counters.unit).toEqual({localHit:400,remoteHit:1,miss:80,stored:0,skipped:0});
+ const counters=readBuildCountersV1(workspace);expect(counters.unit).toEqual({localHit:400,remoteHit:1,miss:80,unanswered:0,silent:0,stored:0,skipped:0});
  expect(ajv.getSchema(`${schema.$id}#/definitions/Counters`)!(counters)).toBe(true);
  writeBuildCountersV1(workspace);expect(JSON.parse(readFileSync(join(workspace,".cache","f","build-counters.json"),"utf8")).unit.localHit).toBe(400);
 });

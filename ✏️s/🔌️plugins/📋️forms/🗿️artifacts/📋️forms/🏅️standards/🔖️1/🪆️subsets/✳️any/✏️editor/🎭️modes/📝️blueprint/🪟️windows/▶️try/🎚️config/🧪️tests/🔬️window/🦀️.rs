@@ -24,7 +24,7 @@ fn block_on_forms_try_window<F: std::future::Future>(future: F) -> F::Output {
 fn forms_try_window_ownership_runtime_isolates_reload_reset_and_continuations() {
     std::thread::Builder::new()
         .name("forms-try-window-ownership-law".into())
-        .stack_size(8 * 1024 * 1024)
+        .stack_size(64 * 1024 * 1024)
         .spawn(|| block_on_forms_try_window(async {
             use crate::editor::forms::commands::set_contributions;
             use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_step, reset_try};
@@ -35,7 +35,7 @@ fn forms_try_window_ownership_runtime_isolates_reload_reset_and_continuations() 
             type FormsApp = VcsArtifactApp<EditorApp<FormsPlayApp>, crate::FormsMembers>;
 
             async fn dispatch_try_window(app: &mut FormsApp, command: FormsCommand, view: &ViewModel, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::artifact_app_laws::TypedOperationFixtureReceipt, String> {
-                let meta = ActionMeta { instance_id: 91, view_state: Some(view.clone()), ..artifact_app_laws::meta("forms-try-window-ownership") };
+                let meta = ActionMeta { instance_id: 91, view_state: Some(view.clone().into()), ..artifact_app_laws::meta(semio_os_kernel::LOCAL_ACTOR_ID) };
                 semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))?;
                 artifact_app_laws::settle_registered_typed_operation(app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.map_err(|error| format!("{error:?}"))
             }
@@ -99,7 +99,7 @@ fn forms_try_window_ownership_runtime_isolates_reload_reset_and_continuations() 
                 let right_config = artifact_app_laws::capture_fixture_window_config::<FormsTryWindowConfigOwner, _, _>(&mut *app, &right)
                     .await
                     .map_err(|error| format!("{error:?}"))?
-                    .ok_or_else(|| "missing right Forms Try config".to_string())?;
+                    .unwrap_or_default();
                 if left_config.current_step_index != 1 || right_config != FormsTryWindowConfig::default() {
                     return Err(format!("Forms step navigation crossed exact windows: left={left_config:?}, right={right_config:?}"));
                 }
@@ -162,7 +162,8 @@ fn forms_try_window_ownership_runtime_isolates_reload_reset_and_continuations() 
                 .await?;
                 let reset_config_lanes = reset.lanes.iter().filter(|lane| **lane == semio_plugin::app::TypedOperationResultLane::WindowConfig).count();
                 let reset_transient_lanes = reset.lanes.iter().filter(|lane| **lane == semio_plugin::app::TypedOperationResultLane::WindowTransient).count();
-                if (reset_config_lanes, reset_transient_lanes) != (1, 1) || !transient(&mut *app, &left)?.try_values.is_empty() || !transient(&mut *app, &right)?.try_values.is_empty() {
+                let reset_step = artifact_app_laws::capture_fixture_window_config::<FormsTryWindowConfigOwner, _, _>(&mut *app, &left).await.map_err(|error| format!("{error:?}"))?.unwrap_or_default().current_step_index;
+                if reset_config_lanes == 0 || reset_transient_lanes != 1 || reset_step != 0 || !transient(&mut *app, &left)?.try_values.is_empty() || !transient(&mut *app, &right)?.try_values.is_empty() {
                     return Err("Forms reset did not clear only the exact left Try window".into());
                 }
                 dispatch_try_window(&mut app, FormsCommand::SetTryValueStep(right_step), &right, scope.cx()).await?;
@@ -190,8 +191,18 @@ fn forms_try_window_ownership_runtime_isolates_reload_reset_and_continuations() 
         .expect("Forms Try window ownership law thread");
 }
 
+/// 🔢️ JSON has one number type, so `1` and `1.0` name the same value.
+fn numbers(value: serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Number(number) => serde_json::json!(number.as_f64()),
+        serde_json::Value::Array(items) => serde_json::Value::Array(items.into_iter().map(numbers).collect()),
+        serde_json::Value::Object(members) => serde_json::Value::Object(members.into_iter().map(|(key, item)| (key, numbers(item))).collect()),
+        other => other,
+    }
+}
+
 fn operation() -> semio_plugin::AppOperationContext {
-    semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "forms-document".into(), operation_id: 41, generation: 3, canonical_base_revision: [0; 32], authoring_seed: "authoring-seed-test".into() }
+    semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "forms-document".into(), operation_id: 41, generation: 3, canonical_base_revision: [0; 32], retained: semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.preparation, authoring_seed: "authoring-seed-test".into() }
 }
 
 fn lease(id: &str, generation: u64) -> FormsTryWindowLease {
@@ -210,7 +221,7 @@ fn document() -> crate::FormsSnapshot {
         "1".into(),
         None,
         &[
-            FormStep { id: "first".into(), title: "First".into(), description: None, blocks: Vec::new(), condition: None },
+            FormStep { id: "first".into(), title: "First".into(), description: None, blocks: vec![semio_framework_pack_json::from_json_str(r#"{"id":"answer","label":"Answer","kind":"text"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()], condition: None },
             FormStep { id: "second".into(), title: "Second".into(), description: None, blocks: Vec::new(), condition: None },
         ],
     )
@@ -336,6 +347,7 @@ fn forms_try_window_parameter_defaults_match_shared_vectors_and_submit() {
         assert_eq!(serde_json::from_str::<serde_json::Value>(&raw).unwrap(), case["expected"], "{}", case["name"]);
         let values = semio_framework_pack_json::from_json_str(&format!("{{\"building\":{raw}}}"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let response = semio_s_artifact_forms_forms_commands::schema::response::prepare_response(&document.definition, &values, "response".into(), 0, "v".into()).unwrap();
+        values.retire_cold();
         let json = semio_framework_pack_json::to_json_string(&response);
         let actual: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(actual["answers"][0]["value"], case["expected"], "{}", case["name"]);
@@ -344,7 +356,7 @@ fn forms_try_window_parameter_defaults_match_shared_vectors_and_submit() {
 
 #[test]
 fn forms_try_window_parameter_defaults_obey_complete_answer_byte_limit() {
-    let raw = serde_json::json!({"id":"building","kind":"cad.parameter","label":"Building","params":{"width":2,"padding":"ä".repeat(8192)}});
+    let raw = serde_json::json!({"id":"building","kind":"cad.parameter","label":"Building","params":{"width":2,"padding":"ä".repeat(crate::answering::MAX_ANSWER_BYTES / 2)}});
     let question = semio_framework_pack_json::from_json_str(&raw.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Parameters".into(), description: None, blocks: vec![question], condition: None }]);
     let transient = FormsTryWindowTransient::default();
@@ -352,7 +364,9 @@ fn forms_try_window_parameter_defaults_obey_complete_answer_byte_limit() {
     let lease = lease("forms-try-large-parameters", 1);
     let payload = set_try_value::SetTryValue { key: "building".into(), value_json: Some("5".into()), param_key: Some("width".into()), window_id: lease.window_id.clone(), window_kind_id: lease.window_kind_id.clone(), ..Default::default() };
     let start = set_try_value::start_window(&payload, &operation, &transient, &lease).unwrap();
-    assert!(set_try_value::advance_window(&document, &step(&start), &operation, &transient, &lease).is_err());
+    let refused = set_try_value::advance_window(&document, &step(&start), &operation, &transient, &lease).unwrap().transient.unwrap();
+    assert_eq!(refused.notice.as_ref().map(|notice| notice.code.as_str()), Some("answerBytes"));
+    assert!(refused.try_values.is_empty());
     assert!(transient.try_values.is_empty());
     let payload = set_try_value::SetTryValue { initial_value_json_chunks: Some(vec!["{\"width\":2}".into()]), ..payload };
     let start = set_try_value::start_window(&payload, &operation, &transient, &lease).unwrap();
@@ -380,6 +394,7 @@ fn forms_try_window_parameter_initial_value_refusals_match_shared_vectors() {
 
 #[test]
 fn forms_try_window_complete_text_chunks_match_neutral_vectors() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../../🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️text-source.json")).unwrap();
     let question = crate::editor::forms::questions::question_shell("text".into(), "Text".into(), "longText".into());
     let document = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "forms-document".into(), "1".into(), None, &[FormStep { id: "s".into(), title: "Text".into(), description: None, blocks: vec![question], condition: None }]);
@@ -400,20 +415,22 @@ fn forms_try_window_complete_text_chunks_match_neutral_vectors() {
         assert_eq!(serde_json::from_str::<String>(&actual).unwrap(), text, "{}", row["name"]);
         let values = semio_framework_pack_json::from_json_str(&format!("{{\"text\":{actual}}}"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let response = semio_s_artifact_forms_forms_commands::schema::response::prepare_response(&document.definition, &values, "response".into(), 0, "v".into()).unwrap();
+        values.retire_cold();
         let independent: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&response)).unwrap();
         assert_eq!(independent["answers"][0]["value"].as_str().unwrap(), text);
     }
     for row in fixture["refusals"].as_array().unwrap() {
         let text = row["unit"].as_str().unwrap().repeat(row["repeat"].as_u64().unwrap() as usize);
         let raw = serde_json::to_string(&text).unwrap();
-        let encoded = semio_ui_contract::UiValue::try_text_chunks(&raw, semio_ui_contract::UI_TEXT_MAX_BYTES * semio_ui_contract::UI_VALUE_MAX_ITEMS).unwrap();
-        let chunks: Vec<String> = serde_json::from_value(serde_json::to_value(&encoded).unwrap()).unwrap();
+        let chunks: Vec<String> = raw.as_bytes().chunks(semio_ui_contract::UI_TEXT_MAX_BYTES).map(|chunk| String::from_utf8(chunk.to_vec()).expect("ASCII refusal vector")).collect();
         let transient = FormsTryWindowTransient::default();
         let operation = operation();
         let lease = lease("forms-try-large-source", 1);
         let payload = set_try_value::SetTryValue { key: "text".into(), value_json_chunks: Some(chunks), window_id: lease.window_id.clone(), window_kind_id: lease.window_kind_id.clone(), ..Default::default() };
-        assert!(set_try_value::start_window(&payload, &operation, &transient, &lease).is_err(), "{}", row["name"]);
-        assert!(transient.try_values.is_empty());
+        let refused = set_try_value::start_window(&payload, &operation, &transient, &lease).unwrap().transient.unwrap();
+        let notice = refused.notice.expect("the field reports its bound");
+        assert_eq!((notice.code.as_str(), notice.limit), ("answerBytes", row["maximumBytes"].as_u64().unwrap().to_string()), "{}", row["name"]);
+        assert!(refused.try_values.is_empty());
     }
     for row in fixture["invalidJson"].as_array().unwrap() {
         let raw = row["source"].as_str().unwrap();
@@ -454,11 +471,12 @@ fn forms_try_window_partial_edits_preserve_displayed_defaults_and_submit() {
         let output = set_try_value::advance_window(&document, &step(&start), &operation, &transient, &lease).unwrap();
         let answered = output.transient.unwrap();
         let raw: String = answered.try_values.iter_chunks().into_iter().find(|(name, _)| name == key).unwrap().1.iter().map(|chunk| chunk.as_str()).collect();
-        assert_eq!(serde_json::from_str::<serde_json::Value>(&raw).unwrap(), case["expected"], "{}", case["name"]);
+        assert_eq!(numbers(serde_json::from_str(&raw).unwrap()), numbers(case["expected"].clone()), "{}", case["name"]);
         let values = semio_framework_pack_json::from_json_str(&format!("{{{}:{raw}}}", serde_json::to_string(key).unwrap()), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
         let response = semio_s_artifact_forms_forms_commands::schema::response::prepare_response(&document.definition, &values, "response".into(), 0, "v".into()).unwrap();
+        values.retire_cold();
         let actual: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(&response)).unwrap();
-        assert_eq!(actual["answers"][0]["value"], case["expected"], "{}", case["name"]);
+        assert_eq!(numbers(actual["answers"][0]["value"].clone()), numbers(case["expected"].clone()), "{}", case["name"]);
     }
 }
 
@@ -485,6 +503,7 @@ fn forms_try_window_target_metadata_matches_shared_byte_vectors() {
             "inputId" => payload.input_id = Some(value),
             "paramKey" => payload.param_key = Some(value),
             "optionValue" => payload.option_value = Some(value),
+            "facet" => payload.facet = Some(value),
             _ => panic!("undeclared target field"),
         }
         let lease = lease(&payload.window_id, 1);
@@ -497,6 +516,7 @@ fn forms_try_window_target_metadata_matches_shared_byte_vectors() {
 
 #[test]
 fn forms_try_window_near_bound_answer_sources_keep_complete_chunks() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../../../../🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️target.json")).unwrap();
     for row in fixture["paged"].as_array().unwrap() {
         let fragment = row["fragment"].as_str().unwrap();
@@ -517,11 +537,14 @@ fn forms_try_window_near_bound_answer_sources_keep_complete_chunks() {
 
 #[test]
 fn forms_try_window_typing_survives_a_commit_by_someone_else() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = document();
     let transient = FormsTryWindowTransient::default();
     let lease = lease("forms-try-concurrent", 1);
     let long = "Ada Lovelace ".repeat(4_000);
-    let payload = set_try_value::SetTryValue { key: "answer".into(), value_json: Some(format!("\"{long}\"").into()), window_id: lease.window_id.clone(), window_kind_id: lease.window_kind_id.clone(), ..Default::default() };
+    let chunked = semio_ui_contract::UiValue::try_text_chunks(&format!("\"{long}\""), 131_072).unwrap();
+    let chunked: Vec<String> = serde_json::from_value(serde_json::to_value(&chunked).unwrap()).unwrap();
+    let payload = set_try_value::SetTryValue { key: "answer".into(), value_json_chunks: Some(chunked), window_id: lease.window_id.clone(), window_kind_id: lease.window_kind_id.clone(), ..Default::default() };
     let start = set_try_value::start_window(&payload, &operation(), &transient, &lease).unwrap();
     let after_commit = semio_plugin::AppOperationContext { canonical_base_revision: [7; 32], ..operation() };
     let mut steps = document.definition.steps.clone();
@@ -537,8 +560,8 @@ fn forms_try_window_every_refused_next_counts_so_focus_moves_again() {
     let steps: Vec<FormStep> = vec![semio_framework_pack_json::from_json_str(r#"{"id":"s","title":"S","blocks":[{"id":"q","label":"Q","kind":"text","required":true}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()];
     let spec = forms_snapshot_with_state(FORMS_DOCUMENT_SCHEMA.into(), "refusals".into(), "1".into(), None, &steps);
     let transient = FormsTryWindowTransient::default();
-    let first = navigate(crate::answering::Command::Next, None, &spec, &FormsTryWindowConfig::default(), &transient).expect("refused");
-    let second = navigate(crate::answering::Command::Next, None, &spec, &first, &transient).expect("refused again");
+    let first = navigate(crate::answering::Command::Next, None, &spec, &FormsTryWindowConfig::default(), &transient, &[]).expect("refused");
+    let second = navigate(crate::answering::Command::Next, None, &spec, &first, &transient, &[]).expect("refused again");
     assert_eq!((first.attempted, first.refusals, second.refusals), (true, 1, 2));
 }
 

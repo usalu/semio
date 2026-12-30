@@ -58,9 +58,13 @@
       "en": "Dry run: {count} stage(s) passed every gate together and nothing was applied: {ids}",
       "de": "Probelauf: {count} Änderungssätze haben gemeinsam jeden Prüfschritt bestanden, nichts wurde angewendet: {ids}"
     },
+    "path.damaged": {
+      "en": "{path} holds the replacement character U+FFFD: a program decoded the name wrongly (for example a path list read in chunks that cut an emoji in half), so it is refused as a new or changed file. Stage the file under its correct name, and remove a damaged file with: repo land delete <dir> <path>",
+      "de": "{path} enthält das Ersatzzeichen U+FFFD: Ein Programm hat den Namen falsch dekodiert (zum Beispiel eine in Stücken gelesene Pfadliste, die ein Emoji zerschnitten hat), darum wird er als neue oder geänderte Datei abgelehnt. Die Datei unter ihrem richtigen Namen vormerken und eine beschädigte Datei entfernen mit: repo land delete <dir> <path>"
+    },
     "usage": {
-      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | batch <dir>... | rollback <id> | release <id> | status | baseline  [--json] [--dry-run] [--hold] [--await-release] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
-      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | batch <Ordner>... | rollback <Kennung> | release <Kennung> | status | baseline  [--json] [--dry-run] [--hold] [--await-release] [--outage] [--rebase] [--no-wait] [--bench] [--list] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
+      "en": "Expected: repo land checkout <dir> <path>... | delete <dir> <path>... | [check|apply] <dir> | verify <path>... | batch <dir>... | rollback <id> | release <id> | status | baseline  [--json] [--dry-run] [--hold] [--await-release] [--outage] [--no-rebase] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "de": "Erwartet: repo land checkout <Ordner> <Pfad>... | delete <Ordner> <Pfad>... | [check|apply] <Ordner> | verify <Pfad>... | batch <Ordner>... | rollback <Kennung> | release <Kennung> | status | baseline  [--json] [--dry-run] [--hold] [--await-release] [--outage] [--no-rebase] [--no-wait] [--bench] [--list] [--lane <Spur>] [--title <Titel>] [--wave <Welle>]"
     },
     "option.unknown": {
       "en": "Unknown option for land: {option}",
@@ -134,6 +138,10 @@
       "en": "{path} is already on the live tree",
       "de": "{path} ist bereits im Live-Baum"
     },
+    "base.original": {
+      "en": "The original of {path} is missing in the stage: base/{base}",
+      "de": "Das Original von {path} fehlt im Änderungssatz: base/{base}"
+    },
     "rebase.hunk": {
       "en": "Rebase conflict in {path}: the first conflicting hunk starts at line {line} ({staged} staged line(s) against {live} live line(s); {count} conflicting hunk(s))",
       "de": "Zusammenführungskonflikt in {path}: der erste widersprüchliche Abschnitt beginnt in Zeile {line} ({staged} vorbereitete gegen {live} Live-Zeile(n); {count} widersprüchliche(r) Abschnitt(e))"
@@ -141,6 +149,10 @@
     "rebase.merged": {
       "en": "Rebased {path} onto the live version (3-way merge)",
       "de": "{path} auf die Live-Version übertragen (3-Wege-Zusammenführung)"
+    },
+    "rebase.beside": {
+      "en": "Rebased {path} onto the live version (3-way merge; lines added beside a changed line)",
+      "de": "{path} auf die Live-Version übertragen (3-Wege-Zusammenführung; neben einer geänderten Zeile ergänzte Zeilen)"
     },
     "rebase.conflict": {
       "en": "Rebase conflict in {path}: both sides changed the same lines",
@@ -181,6 +193,10 @@
     "progress.refresh.gate-cold": {
       "en": "The gates wrote {count} path(s) into the overlay, too many to track; the next refresh walks the live tree",
       "de": "Die Prüfschritte schrieben {count} Pfad(e) ins Overlay, zu viele zum Verfolgen; der nächste Abgleich durchläuft den Live-Baum"
+    },
+    "progress.refresh.anew": {
+      "en": "Cloning the live folders anew instead of walking them ({reason}); the old ones are set aside in {directory}",
+      "de": "Klone die Live-Ordner neu, statt sie zu durchlaufen ({reason}); die alten sind in {directory} beiseitegelegt"
     },
     "progress.refresh.recovered": {
       "en": "The last run ended without listing what it wrote (cancelled or killed after its build): listed the overlay since its build ended, {count} path(s) in {seconds} s",
@@ -294,8 +310,14 @@
       "en": "No live file the checks depend on changed; the earlier verdicts stand",
       "de": "Keine Live-Datei, von der die Prüfungen abhängen, hat sich geändert; die früheren Urteile gelten"
     },
-    "recheck.kept-report": {"en": "Not repeated after {count} changed file(s): {kept}", "de": "Nach {count} geänderten Datei(en) nicht wiederholt: {kept}"},
-    "recheck.shadow": {"en": "The checks {id} did not repeat now run once on workers in the background for comparison", "de": "Die bei {id} nicht wiederholten Prüfungen laufen jetzt zum Vergleich einmal im Hintergrund auf Workern"},
+    "recheck.kept-report": {
+      "en": "Not repeated after {count} changed file(s): {kept}",
+      "de": "Nach {count} geänderten Datei(en) nicht wiederholt: {kept}"
+    },
+    "recheck.shadow": {
+      "en": "The checks {id} did not repeat now run once on workers in the background for comparison",
+      "de": "Die bei {id} nicht wiederholten Prüfungen laufen jetzt zum Vergleich einmal im Hintergrund auf Workern"
+    },
     "recheck.scoped": {
       "en": "{count} live file(s) the checks depend on changed; checking again: {gates}",
       "de": "{count} Live-Datei(en), von denen die Prüfungen abhängen, haben sich geändert; prüfe erneut: {gates}"
@@ -311,6 +333,54 @@
     "gate.skipped": {
       "en": "{gate}: skipped ({reason})",
       "de": "{gate}: übersprungen ({reason})"
+    },
+    "skip.not-run": {
+      "en": "not run: {gates} failed first",
+      "de": "nicht ausgeführt: zuerst fehlgeschlagen: {gates}"
+    },
+    "skip.cancelled": {
+      "en": "cancelled: {gates} failed first",
+      "de": "abgebrochen: zuerst fehlgeschlagen: {gates}"
+    },
+    "gates.ended": {
+      "en": "The landing ended early because {gates} failed; not run or cancelled: {skipped}",
+      "de": "Die Landung endete vorzeitig, weil {gates} fehlschlug; nicht ausgeführt oder abgebrochen: {skipped}"
+    },
+    "workspace.caused": {
+      "en": "cargo cannot load the workspace: {manifest} is missing or broken, named by {by} ({reason})",
+      "de": "cargo kann den Workspace nicht laden: {manifest} fehlt oder ist defekt, genannt von {by} ({reason})"
+    },
+    "workspace.live-red": {
+      "en": "{manifest}, named by {by}, is missing or broken on the live tree too ({reason}); not caused by this stage, but no crate can be judged",
+      "de": "{manifest}, genannt von {by}, fehlt oder ist auch auf dem Live-Stand defekt ({reason}); nicht von dieser Stage verursacht, aber kein Crate kann beurteilt werden"
+    },
+    "workspace.unverified": {
+      "en": "cargo gave no answer about {manifest}, named by {by} ({reason})",
+      "de": "cargo gab keine Antwort zu {manifest}, genannt von {by} ({reason})"
+    },
+    "tool.finding": {
+      "en": "{path}:{line} ({kind}) points at {target}: {reason}",
+      "de": "{path}:{line} ({kind}) verweist auf {target}: {reason}"
+    },
+    "tool.live-red": {
+      "en": "{row} (the live tree has this too, not caused by this stage)",
+      "de": "{row} (auch der Live-Stand hat das, nicht von dieser Stage verursacht)"
+    },
+    "tool.unused": {
+      "en": "no file of this landing is used by the repo tools",
+      "de": "keine Datei dieser Landung wird von den Repo-Werkzeugen verwendet"
+    },
+    "tool.no-tools": {
+      "en": "no last good tools on this machine, nothing to compare with",
+      "de": "auf diesem Rechner gibt es keine letzten guten Werkzeuge, nichts zu vergleichen"
+    },
+    "tool.not-run": {
+      "en": "the tool check could not run: {reason}",
+      "de": "die Werkzeugprüfung konnte nicht laufen: {reason}"
+    },
+    "tool.progress": {
+      "en": "Checking that the repo tools still load with this landing ({seconds} s)",
+      "de": "Prüfe, ob die Repo-Werkzeuge mit dieser Landung noch laden ({seconds} s)"
     },
     "skip.scripts": {
       "en": "no script touched",
@@ -360,9 +430,17 @@
       "en": "{file}: {item} is new lock lag in {lock}. Stage the refreshed lock: repo stage lock <stage>.",
       "de": "{file}: {item} lässt {lock} neu veralten. Die erneuerte Lockdatei mit vorbereiten: repo stage lock <Stage>."
     },
+    "json.repeated-key": {
+      "en": "{file} names the key {key} twice in one object, on lines {first} and {line}; only the last one would count",
+      "de": "{file} nennt den Schlüssel {key} zweimal in einem Objekt, in den Zeilen {first} und {line}; nur der letzte würde gelten"
+    },
     "dangling.json-file": {
       "en": "{file} imports {specifier}, and the JSON file {path} is missing from the overlay",
       "de": "{file} importiert {specifier}. Die JSON-Datei {path} fehlt im Overlay"
+    },
+    "dangling.live-red": {
+      "en": "{row} (dangles the same way on the live tree, not caused by this stage)",
+      "de": "{row} (hängt auf dem Live-Stand genauso in der Luft, nicht von dieser Stage verursacht)"
     },
     "dangling.row": {
       "en": "{file} imports {specifier}, which does not exist",
@@ -376,13 +454,85 @@
       "en": "{count} tests selected from the changed files by the import graph",
       "de": "{count} Tests aus den geänderten Dateien über den Importgraphen gewählt"
     },
+    "tests.part": {
+      "en": "tests: part {part} of {parts} ({files} files)",
+      "de": "tests: Teil {part} von {parts} ({files} Dateien)"
+    },
+    "tests.unrun-after-red": {
+      "en": "{count} more test file(s) not run: an earlier part is red",
+      "de": "{count} weitere Testdatei(en) nicht ausgeführt: ein früherer Teil ist rot"
+    },
+    "cancel.first": {
+      "en": "Cancelling: ending within {seconds} s; a second signal ends at once",
+      "de": "Abbruch: Ende innerhalb von {seconds} s; ein zweites Signal beendet sofort"
+    },
+    "cancel.hard": {
+      "en": "Second signal: ending now",
+      "de": "Zweites Signal: Ende sofort"
+    },
+    "cancel.late": {
+      "en": "Not ended in time: ending now",
+      "de": "Nicht rechtzeitig beendet: Ende sofort"
+    },
+    "gate.unjudged": {
+      "en": "typecheck: {count} further importer(s) not judged: {files}",
+      "de": "typecheck: {count} weitere Importeur(e) nicht beurteilt: {files}"
+    },
+    "step.start": {
+      "en": "{step}: started",
+      "de": "{step}: begonnen"
+    },
+    "step.running": {
+      "en": "{step}: running, {count} so far, {seconds} s",
+      "de": "{step}: läuft, bisher {count}, {seconds} s"
+    },
+    "step.done": {
+      "en": "{step}: done, {count} in {seconds} s",
+      "de": "{step}: fertig, {count} in {seconds} s"
+    },
+    "step.manifests": {
+      "en": "Cargo manifests",
+      "de": "Cargo-Manifeste"
+    },
+    "step.graph": {
+      "en": "Rust crate graph",
+      "de": "Rust-Crate-Graph"
+    },
+    "step.affected": {
+      "en": "Affected test selection",
+      "de": "Auswahl betroffener Tests"
+    },
+    "step.closure": {
+      "en": "Import closure and gate inputs",
+      "de": "Importhülle und Eingaben der Prüfschritte"
+    },
+    "step.record": {
+      "en": "Input record",
+      "de": "Eingabevermerk"
+    },
+    "tests.omitted": {
+      "en": "{count} affected tests not run (limit), listed in {list}; the verdict covers only what ran",
+      "de": "{count} betroffene Tests nicht ausgeführt (Grenze), aufgelistet in {list}; das Urteil gilt nur für das Ausgeführte"
+    },
+    "tests.affected-unrecorded": {
+      "en": "Affected tests not selected, the recheck cannot watch them: {reason}",
+      "de": "Betroffene Tests nicht gewählt, die Nachprüfung kann sie nicht beobachten: {reason}"
+    },
+    "tests.progress": {
+      "en": "tests: {done} of {parts} parts done, {files} of {total} files",
+      "de": "tests: {done} von {parts} Teilen fertig, {files} von {total} Dateien"
+    },
+    "tests.estimate": {
+      "en": "(about {seconds} s left, from the parts finished so far)",
+      "de": "(noch etwa {seconds} s, nach den bisher fertigen Teilen)"
+    },
+    "tests.unplaced": {
+      "en": "{count} affected tests not run (no worker), listed in {list}; the verdict covers only what ran",
+      "de": "{count} betroffene Tests nicht ausgeführt (kein Worker), aufgelistet in {list}; das Urteil gilt nur für das Ausgeführte"
+    },
     "tests.affected-refused": {
       "en": "Affected tests not selected, only the declared tests run: {reason}",
       "de": "Betroffene Tests nicht gewählt, es laufen nur die deklarierten Tests: {reason}"
-    },
-    "tests.truncated": {
-      "en": "{count} declared tests found, running the first {maximum}",
-      "de": "{count} deklarierte Tests gefunden, es laufen die ersten {maximum}"
     },
     "tests.failed": {
       "en": "{file}: {count} failing test(s): {names}",
@@ -395,6 +545,74 @@
     "tests.unexplained": {
       "en": "tests: failed, but no test file reported a failure and nothing was printed; run `repo test-file` on the affected test files to see why",
       "de": "tests: fehlgeschlagen, aber keine Testdatei meldete einen Fehler und es wurde nichts ausgegeben; `repo test-file` auf den betroffenen Testdateien zeigt den Grund"
+    },
+    "tests.no-result": {
+      "en": "the test command ended with exit {exit} and printed no readable result: {lines}",
+      "de": "der Testbefehl endete mit Exit {exit} und gab kein lesbares Ergebnis aus: {lines}"
+    },
+    "tests.unanswered": {
+      "en": "{file}: not verified, {missing}",
+      "de": "{file}: nicht verifiziert, {missing}"
+    },
+    "taken-back.refused": {
+      "en": "{path}: the stage takes back what {landing} landed: {back} removed line(s) are back and {missing} added line(s) are gone, for example back «{example}», gone «{lost}»",
+      "de": "{path}: die Stage nimmt zurück, was {landing} gelandet hat: {back} entfernte Zeile(n) sind wieder da und {missing} hinzugefügte fehlen, zum Beispiel wieder da «{example}», fehlt «{lost}»"
+    },
+    "taken-back.extended": {
+      "en": "{path}: the stage changes {missing} line(s) that {landing} added, for example «{lost}» (noted, not refused)",
+      "de": "{path}: die Stage ändert {missing} Zeile(n), die {landing} hinzugefügt hat, zum Beispiel «{lost}» (vermerkt, nicht abgelehnt)"
+    },
+    "taken-back.declared": {
+      "en": "{path}: taken back on purpose from {landing}: {reason}",
+      "de": "{path}: absichtlich von {landing} zurückgenommen: {reason}"
+    },
+    "taken-back.generated": {
+      "en": "{count} generated file(s) not compared with earlier landings: {files}",
+      "de": "{count} erzeugte Datei(en) nicht mit früheren Landungen verglichen: {files}"
+    },
+    "conflict.stage": {
+      "en": "  staged: {path}",
+      "de": "  vorbereitet: {path}"
+    },
+    "conflict.live": {
+      "en": "  live: {path}",
+      "de": "  live: {path}"
+    },
+    "conflict.base": {
+      "en": "  base: {path}",
+      "de": "  Basis: {path}"
+    },
+    "totals.drifted": {
+      "en": "Landed on {count} file(s) of the live tree that changed after the checks had read them: {paths}",
+      "de": "Gelandet auf {count} Datei(en) des Live-Stands, die sich geändert haben, nachdem die Prüfungen sie gelesen hatten: {paths}"
+    },
+    "totals.merged": {
+      "en": "Merged: {path} (the other change on live: {time}, from {from}); judged by {by}",
+      "de": "Zusammengeführt: {path} (die andere Änderung auf Live: {time}, aus {from}); geprüft durch {by}"
+    },
+    "totals.merged-unjudged": {
+      "en": "NOTHING JUDGED THIS MERGED TEXT: {path} (the other change on live: {time}, from {from}). Read it now; next time use --hold to read it before it is live",
+      "de": "NICHTS HAT DIESEN ZUSAMMENGEFÜHRTEN TEXT GEPRÜFT: {path} (die andere Änderung auf Live: {time}, aus {from}). Jetzt lesen; nächstes Mal mit --hold lesen, bevor er live ist"
+    },
+    "merged.unknown": {
+      "en": "unknown",
+      "de": "unbekannt"
+    },
+    "merged.types": {
+      "en": "the type check",
+      "de": "die Typprüfung"
+    },
+    "merged.rust": {
+      "en": "the Rust gate",
+      "de": "die Rust-Prüfung"
+    },
+    "merged.tests": {
+      "en": "{count} green test file(s): {files}",
+      "de": "{count} grüne Testdatei(en): {files}"
+    },
+    "taken-back.help": {
+      "en": "{count} landed change(s) would be taken back; nothing was built. Bring the files up to date with the landed text, or name each path in stage.json takesBack with its reason",
+      "de": "{count} gelandete Änderung(en) würden zurückgenommen; nichts wurde gebaut. Die Dateien auf den gelandeten Stand bringen oder jeden Pfad in stage.json takesBack mit Begründung nennen"
     },
     "tests.not-verified": {
       "en": "{file}: not verified, its declared needs are unmet on this machine: {missing}",
@@ -471,6 +689,38 @@
     "overlay.busy": {
       "en": "Every warm overlay of the pool {lane} is in use by another run",
       "de": "Jedes warme Overlay des Pools {lane} wird von einem anderen Lauf benutzt"
+    },
+    "overlay.member-link": {
+      "en": "The stage changes {path}, which the workspace link {link} ({name}) reaches; that link in the node_modules of a member folder leads into the live checkout, so the overlay would judge live bytes",
+      "de": "Die Stage ändert {path}, das der Workspace-Link {link} ({name}) erreicht; dieser Link in den node_modules eines Mitgliedsordners führt in den Live-Checkout, das Overlay würde also Live-Bytes beurteilen"
+    },
+    "overlay.member-loose": {
+      "en": "{count} workspace link(s) in the node_modules of member folders lead into the live checkout (first {link}, {name}); the stage touches nothing they reach",
+      "de": "{count} Workspace-Link(s) in den node_modules von Mitgliedsordnern führen in den Live-Checkout (zuerst {link}, {name}); die Stage berührt nichts, was sie erreichen"
+    },
+    "overlay.retire.missing": {
+      "en": "There is no warm overlay of that name",
+      "de": "Es gibt kein warmes Overlay mit diesem Namen"
+    },
+    "overlay.retire.in-use": {
+      "en": "A run holds this overlay",
+      "de": "Ein Lauf hält dieses Overlay"
+    },
+    "overlay.retire.queued": {
+      "en": "A run waits for an overlay",
+      "de": "Ein Lauf wartet auf ein Overlay"
+    },
+    "overlay.retire.last-finished": {
+      "en": "This is the only finished overlay",
+      "de": "Dies ist das einzige fertige Overlay"
+    },
+    "overlay.retire.last-used": {
+      "en": "This overlay was used most recently",
+      "de": "Dieses Overlay wurde zuletzt benutzt"
+    },
+    "overlay.retire.declined": {
+      "en": "The caller declined while the overlay was locked",
+      "de": "Der Aufrufer hat abgelehnt, während das Overlay gesperrt war"
     },
     "overlay.queued": {
       "en": "All {size} warm overlays are in use; waiting in the queue at place {place} of {waiting} (only the final apply is serialised, checks run side by side)",

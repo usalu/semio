@@ -11,14 +11,25 @@ export const BYTE_FILE_ABOVE_ARG = "fileReferenceAbove";
 type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string; schema: unknown }>[] }>;
 type ByteFileApp = Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }>;
 
-const declaredCommands = (app: AppDefinition | undefined) => {
-  const declared = app as ByteFileApp | undefined;
-  return [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap(mode => mode.commands ?? [])];
-};
+const declaredCommands = (app: ByteFileApp | undefined) =>
+  [...(app?.commands ?? []), ...(app?.modes ?? []).flatMap(mode => mode.commands ?? [])];
 const declaredByteFileMaximum = (command: DeclaredCommand | undefined) => {
   const schema = command?.args?.find(arg => arg.id === BYTE_FILE_ABOVE_ARG)?.schema as { max?: number } | undefined;
   return typeof schema?.max === "number" ? schema.max : undefined;
 };
+
+const declaredFileCatalog = (command: DeclaredCommand | undefined) => {
+  const marker = command?.args?.find(arg => arg.id === "fileCatalog")?.schema as { kind?: string; options?: readonly { value: string }[] } | undefined;
+  const assets = command?.args?.find(arg => arg.id === "fileCatalogAssets")?.schema as { kind?: string } | undefined;
+  const schema = marker?.options?.[0]?.value;
+  return marker?.kind === "string" && marker.options?.length === 1 && assets?.kind === "string" &&
+    typeof schema === "string" && schema.length > 0 && schema.length <= 100 ? schema : undefined;
+};
+
+/** 🎒️ Returns the manifest schema exclusively negotiated by this portable catalog picker action. */
+export function fileCatalogSchemaV1(app: AppDefinition | undefined, action: string): string | undefined {
+  return declaredFileCatalog(declaredCommands(app).find(entry => entry.id === action));
+}
 
 /** 🔎️ The size above which `action` takes a file by reference; `undefined` when it always takes its text. */
 export function byteFileAboveV1(app: AppDefinition | undefined, action: string): number | undefined {
@@ -26,8 +37,8 @@ export function byteFileAboveV1(app: AppDefinition | undefined, action: string):
 }
 
 /** 🧾️ Whether a manifest advertises that its documents may contain browser byte-file references. */
-export function appDeclaresByteFilesV1(app: AppDefinition): boolean {
-  return declaredCommands(app).some(command => declaredByteFileMaximum(command) !== undefined);
+export function appDeclaresByteFilesV1(app: ByteFileApp): boolean {
+  return declaredCommands(app).some(command => declaredByteFileMaximum(command) !== undefined || declaredFileCatalog(command) !== undefined);
 }
 
 let device: BrowserBlobStore | undefined;
@@ -96,7 +107,21 @@ async function stageByteFileV1(file: Blob, control: ByteFileControl, store: Byte
 export function createByteFileStagingV1(store?: ByteFileStore) {
   const pending = new Map<string, SubmittedByteFileV1>();
   const submitted = new Set<string>();
+  const submitMany = (references: readonly string[]): SubmittedByteFileV1[] => {
+    const files = [...new Set(references)].flatMap(url => {
+      if (submitted.has(url)) return [];
+      const file = pending.get(url);
+      if (file === undefined) throw new Error("byte-file.unowned-picker-reference");
+      return [file];
+    });
+    for (const { url } of files) {
+      pending.delete(url);
+      submitted.add(url);
+    }
+    return files;
+  };
   return {
+    submitMany,
     async keep(file: Blob, control: ByteFileControl): Promise<string> {
       const staged = await stageByteFileV1(file, control, store ?? (device ??= browserBlobStore({ factory: globalThis.indexedDB })));
       if (pending.has(staged.url) || submitted.has(staged.url)) await staged.release();
@@ -104,12 +129,8 @@ export function createByteFileStagingV1(store?: ByteFileStore) {
       return staged.url;
     },
     submit(payload: unknown): SubmittedByteFileV1 | undefined {
-      if (typeof payload !== "string" || !payload.startsWith("semio-blob:") || submitted.has(payload)) return undefined;
-      const file = pending.get(payload);
-      if (file === undefined) throw new Error("byte-file.unowned-picker-reference");
-      pending.delete(payload);
-      submitted.add(payload);
-      return file;
+      if (typeof payload !== "string" || !payload.startsWith("semio-blob:")) return undefined;
+      return submitMany([payload])[0];
     },
     async release(): Promise<void> {
       const unsubmitted = [...pending.values()];

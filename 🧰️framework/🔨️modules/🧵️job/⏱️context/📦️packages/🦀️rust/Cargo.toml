@@ -120,6 +120,11 @@ name = "original_source_resident_birth"
 path = "../../🎟️source/🏭️admission/🧪️tests/🦀️.rs"
 
 [[test]]
+name = "original-page-presentation-stock"
+required-features = ["testkit"]
+path = "../../🧪️tests/🪙️page-presentation-stock/🦀️.rs"
+
+[[test]]
 name = "original-native-progress"
 required-features = ["testkit"]
 path = "../../🧪️tests/📊️native-progress/🦀️.rs"

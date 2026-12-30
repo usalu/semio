@@ -461,6 +461,14 @@ test("a beat of the sweep timer that came back far too late judges no worker, be
  expect(events.filter(event=>event.startsWith("worker-lost"))).toHaveLength(1);expect(scheduler.status().counters.sweepStalls).toBe(1);
 });
 
+test("an operation that leaves the queue without a machine is counted by how every machine stood: one with room that does not ask is named, never a line per cancel",async()=>{
+ const {memory,scheduler,events}=harness({lingerSeconds:0.02}),silent=scheduler.register(profile("silent")),run=submit(scheduler,memory.action([],"left"));
+ expect(silent.id).not.toBe("");await Bun.sleep(20);run.abort.abort();await run.done;await Bun.sleep(80);
+ expect(scheduler.status().counters).toMatchObject({cancelledQueued:1});
+ expect(scheduler.unplacedWhy()).toBe("silent not-asking 1");
+ expect(events.some(event=>event.includes("not-asking"))).toBe(false);
+});
+
 test("an action whose requester is gone is not placed during the linger and is counted as cancelled before start, not logged per cancel; the waits of placed actions are measured",async()=>{
  const {memory,scheduler,events,elapse}=harness({lingerSeconds:0.4}),gone=memory.action([],"gone"),kept=memory.action([],"kept"),run=submit(scheduler,gone);
  await Bun.sleep(20);run.abort.abort();await run.done;

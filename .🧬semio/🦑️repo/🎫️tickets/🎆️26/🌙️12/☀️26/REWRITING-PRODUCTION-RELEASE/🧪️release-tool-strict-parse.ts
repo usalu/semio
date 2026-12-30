@@ -1,0 +1,15 @@
+import {resolve} from "node:path";
+const root=resolve("."),node=process.argv[2];
+const {captureNxAuthorizerSourcesV1,nxAuthorizerCapturedImageV1,nxAuthorizerCapturedImportsV1}=await import(resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts"));
+const {strictParseRowsV1}=await import(resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts"));
+const selection=await Bun.file(resolve(root,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🧭️selection/🧬️schema/🔣️.json")).json();
+const task="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/"+selection.properties.kernels.const.task;
+const signal=AbortSignal.timeout(60000),start=Date.now();
+const capture=await captureNxAuthorizerSourcesV1(root,task,signal,{installed:true});
+const imports=nxAuthorizerCapturedImportsV1(root,capture);
+const markers=new Set([...imports.values()].map(row=>row["semio:compiler/typescript"]).filter(Boolean));
+if(markers.size!==1)throw Error("One compiler authority required");
+const files=capture.manifest.sources.map(({path})=>({path,bytes:()=>nxAuthorizerCapturedImageV1(capture,path)}));
+const result=await strictParseRowsV1(root,files,{languages:["en"],signal,executable:node,compilerRoot:root,compilerMarker:[...markers][0],progress:(done,total)=>{if(done%512===0||done===total)console.log(JSON.stringify({done,total}));}});
+console.log(JSON.stringify({captured:files.length,jsx:files.filter(row=>/\.[jt]sx$/u.test(row.path)).length,ms:Date.now()-start,refused:result.rows.length,failure:result.failure,first:result.rows.slice(0,8)}));
+if(result.rows.length||result.failure)process.exitCode=1;

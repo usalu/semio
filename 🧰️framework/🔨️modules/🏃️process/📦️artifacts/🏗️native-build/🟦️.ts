@@ -1057,7 +1057,7 @@ export class CargoProvenanceSessionV1 {
             }
             for (const owner of sourceOwners) {
               await physical.checkpoint();
-              if (resolve(owner, value) === targetSource) return true;
+              if (authoredCargoSourceV1(resolve(owner, value)) === targetSource) return true;
             }
           }
           return false;
@@ -1104,12 +1104,12 @@ export class CargoProvenanceSessionV1 {
           const relativeSources = sources.filter((source) => !isAbsolute(source)).map((source) => normalize(source));
           const bases: string[] = [];
           for (const base of sourceOwners) {
-            if (!relativeSources.some((source) => resolve(base, source) === targetSource)) continue;
+            if (!relativeSources.some((source) => authoredCargoSourceV1(resolve(base, source)) === targetSource)) continue;
             let valid = true;
-            const expected = new Map(checksums.map(row=>[resolve(base,row.path),row]));
+            const expected = new Map(checksums.map(row=>[authoredCargoSourceV1(resolve(base,row.path)),row]));
             for (const source of sources) {
               if (isAbsolute(source)) continue;
-              const absolute=resolve(base,source), checksum=expected.get(absolute);
+              const absolute=authoredCargoSourceV1(resolve(base,source)), checksum=expected.get(absolute);
               if (absolute.length > cargoMaximumPathCharactersV1) {
                 valid = false;
                 break;
@@ -1126,7 +1126,7 @@ export class CargoProvenanceSessionV1 {
         }
         const depInfo = evidence.kind === "discovery" ? cargoCompilerDepInfoV1(observedDepInfo, targetSource) : observedDepInfo;
         const rows: CargoInputObservationV1[] = [];
-        const sourceFiles = [...new Set<string>(depInfo.flatMap((row) => row.sources.filter((source) => isAbsolute(source) || row.baseDirectory !== null).map((source) => resolve(row.baseDirectory ?? invocation.cwd, source))))];
+        const sourceFiles = [...new Set<string>(depInfo.flatMap((row) => row.sources.filter((source) => isAbsolute(source) || row.baseDirectory !== null).map((source) => authoredCargoSourceV1(resolve(row.baseDirectory ?? invocation.cwd, source)))))];
         const expected = new Map<string,CargoDepInfoChecksumV1>();
         if(this.sourceWitness)for(const dep of depInfo){
           const resolved=dep.baseDirectory===null?dep.checksums.filter(row=>isAbsolute(row.path)):cargoDepInfoResolvedChecksumsV1(dep);

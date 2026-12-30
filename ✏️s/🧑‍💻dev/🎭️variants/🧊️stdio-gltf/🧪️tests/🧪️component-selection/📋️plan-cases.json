@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "both",
+      "selected": [
+        "stdio",
+        "stdio-mesh"
+      ],
+      "expected": [
+        "semio-hub-stdio-gltf-owner-component",
+        "semio-hub-stdio-mesh-gltf-prototype-component",
+        "other"
+      ]
+    },
+    {
+      "name": "owner",
+      "selected": [
+        "stdio"
+      ],
+      "expected": [
+        "semio-hub-stdio-gltf-owner-component",
+        "semio-hub-stdio-mesh-component",
+        "other"
+      ]
+    },
+    {
+      "name": "unaffected",
+      "selected": [],
+      "expected": [
+        "semio-hub-stdio-component",
+        "semio-hub-stdio-mesh-component",
+        "other"
+      ]
+    }
+  ]
+}

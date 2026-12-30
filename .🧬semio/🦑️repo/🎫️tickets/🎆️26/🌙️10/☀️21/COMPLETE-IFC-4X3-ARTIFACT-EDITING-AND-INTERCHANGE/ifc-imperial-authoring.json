@@ -1,0 +1,18 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "footMetres": "0.3048",
+  "storeyRawElevationFeet": 20,
+  "destinationStorey": 30,
+  "expectedWorldBoundsMetres": [
+    [
+      0,
+      2,
+      6.096
+    ],
+    [
+      4,
+      4,
+      9.096
+    ]
+  ]
+}

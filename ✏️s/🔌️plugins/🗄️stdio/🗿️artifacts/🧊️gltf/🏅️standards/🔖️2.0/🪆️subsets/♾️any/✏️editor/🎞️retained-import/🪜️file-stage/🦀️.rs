@@ -5,6 +5,7 @@ use semio_plugin::{ArtifactInferenceSessionAccess,ArtifactInstanceOperationOwner
 
 /// 🧵️ Retains this command's mounted lookup and admission frontiers until retirement.
 #[derive(Default,semio_framework_value::RetireOwned)]
+#[value(send_only)]
 pub struct FileStage{access:ArtifactInferenceSessionAccess<PendingPickSession>,begin:BeginTurn,check:PickCheck,stage:StageTurn,done:bool}
 impl FileStage{
  pub fn done(&self)->bool{self.done}
@@ -17,7 +18,7 @@ impl FileStage{
  /// ♻️ Retires completed session metadata after its package is in this work.
  pub fn retire_completed(&mut self,owner:&ArtifactInstanceOperationOwnerHandle,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{Ok(with_session(owner,&mut self.access,cx,|session,cx|session.abandon(cx))?.unwrap_or(false))}
  /// 📥️ Donates an already-admitted file and, on index zero, its admitted pick metadata.
- pub fn step(&mut self,owner:&ArtifactInstanceOperationOwnerHandle,index:usize,key:PickKey<'_>,start:&mut Option<PickStart>,file:&mut Option<(String,Vec<u8>)>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+ pub fn step(&mut self,owner:&ArtifactInstanceOperationOwnerHandle,index:usize,total:usize,key:PickKey<'_>,start:&mut Option<PickStart>,file:&mut Option<(String,Vec<u8>)>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
   if self.done{return Ok(true)}
   let result=with_session(owner,&mut self.access,cx,|session,cx|{if index==0&&!self.begin.done()&&!session.begin(start,&mut self.begin,cx)?{return Ok(false)}session.stage(index,total,key,file,&mut self.stage,cx)})?;
   self.done=result.unwrap_or(false);Ok(self.done)

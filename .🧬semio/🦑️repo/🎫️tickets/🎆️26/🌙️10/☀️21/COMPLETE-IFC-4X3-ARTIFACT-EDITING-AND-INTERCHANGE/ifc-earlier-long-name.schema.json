@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "field",
+    "scenarios",
+    "fixtures"
+  ],
+  "properties": {
+    "field": {
+      "const": "LongName"
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edition",
+          "kind",
+          "expected"
+        ],
+        "properties": {
+          "edition": {
+            "enum": [
+              "IFC4",
+              "IFC2X3"
+            ]
+          },
+          "kind": {
+            "type": "string"
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "reject"
+            ]
+          }
+        }
+      }
+    },
+    "fixtures": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edition",
+          "fixture",
+          "entityId",
+          "beforeLine",
+          "afterLine",
+          "value",
+          "original"
+        ],
+        "properties": {
+          "edition": {
+            "enum": [
+              "IFC4",
+              "IFC2X3"
+            ]
+          },
+          "fixture": {
+            "type": "string"
+          },
+          "entityId": {
+            "pattern": "^[1-9][0-9]*$",
+            "type": "string"
+          },
+          "beforeLine": {
+            "type": "string"
+          },
+          "afterLine": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "original": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

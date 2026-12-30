@@ -1,0 +1,12 @@
+{
+  "peer": {
+    "status": "served",
+    "captures": 1,
+    "waits": 1
+  },
+  "missing": {
+    "captures": 2,
+    "waits": 3,
+    "growth": 1
+  }
+}

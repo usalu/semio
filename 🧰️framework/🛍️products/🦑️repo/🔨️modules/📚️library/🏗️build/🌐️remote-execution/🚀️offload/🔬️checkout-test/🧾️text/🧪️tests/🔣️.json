@@ -1,0 +1,86 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "empty",
+   "entries": [],
+   "digest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  {
+   "name": "write and delete, given out of order",
+   "entries": [
+    {
+     "path": "b/🧪️.ts",
+     "op": "write",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+     "path": "a.ts",
+     "op": "delete"
+    }
+   ],
+   "digest": "c5f4c268e4e61469a8c5654cd9ef567275fb57c8e7e05356562ee1f56c9ca8f2"
+  },
+  {
+   "name": "the same in order",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "delete"
+    },
+    {
+     "path": "b/🧪️.ts",
+     "op": "write",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "digest": "c5f4c268e4e61469a8c5654cd9ef567275fb57c8e7e05356562ee1f56c9ca8f2"
+  },
+  {
+   "name": "another content",
+   "entries": [
+    {
+     "path": "a.ts",
+     "op": "delete"
+    },
+    {
+     "path": "b/🧪️.ts",
+     "op": "write",
+     "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   ],
+   "digest": "6082d3f0662e1d2719f86684849c0131670955bc3b4c28115e1cccfdf6850d35"
+  },
+  {
+   "name": "two paths whose order differs between code units and code points",
+   "entries": [
+    {
+     "path": "a🧪b.ts",
+     "op": "write",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+     "path": "a️b.ts",
+     "op": "write",
+     "after": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+   ],
+   "digest": "776eb6843b1b0429f9b809625ef5ddea2522ca19895ed990c8b3202ec2e97a81"
+  },
+  {
+   "name": "another path",
+   "entries": [
+    {
+     "path": "a.tsx",
+     "op": "delete"
+    },
+    {
+     "path": "b/🧪️.ts",
+     "op": "write",
+     "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "digest": "b48ed94e4b2678a78fe655ec8178793b0f2a4e9a7d6d83ed3bef0bd890f9b92e"
+  }
+ ]
+}

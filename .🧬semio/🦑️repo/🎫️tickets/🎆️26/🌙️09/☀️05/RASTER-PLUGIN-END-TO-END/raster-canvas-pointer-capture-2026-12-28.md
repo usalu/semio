@@ -1,0 +1,7 @@
+# Active and held canvas pointer capture
+
+The Paint2d canvas now ignores cancellation for pointers outside the recognizer. An active pan or selection is retired when its owning capture is lost, and normal pointer-up removes ownership before releasing capture. A release notification that arrives during its own cleanup therefore cannot cancel an already completed gesture. The asymmetrical two-pointer witness reproduced disappearing pan motion and an invalid late release (`20261228T164613006Z-19919-cll36a`).
+
+If input is held behind a tool change, the exact capture owns its queued events. Losing it before a terminal event immediately removes those events and stops the polling timer when it has no other work. Normal release can still replay a completed gesture. A lost capture reproduced a stale Navigator recenter (`20261228T164847990Z-25085-1q7ihe`), then a misleading delayed-input notice (`20261228T165050474Z-28256-s2cq2a`). The mounted test now holds the tool change for 1.5 seconds and checks no notice, no recenter from the retired input and exactly one recenter from the next gesture.
+
+The full navigator and editor host suite passed 37 shared-repo cases (`20261228T165133027Z-29406-x81hj0`) and 25 isolated-successor cases (`20261228T165211835Z-30553-rkini8`). The neutral pointer fixture drives synthetic DOM events through the real React host. Packed Chromium and touch hardware remain unverified.

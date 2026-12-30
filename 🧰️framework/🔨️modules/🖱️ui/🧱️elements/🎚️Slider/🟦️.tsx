@@ -13,10 +13,10 @@ import { SharedBorderRow } from "../🪢️SharedBorderRow/🟦️.tsx";
 import { formatNumber, Input } from "../✏️Input/🟦️.tsx";
 import { loadingBorderStateClass, waitingBorderStateClass } from "../../🔨️modules/🌀️status-border-presentation/🟦️.ts";
 import { type ElementProps } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
-import { useLabel, useControlAccessibleLabel, Label } from "../🏷️Label/🟦️.tsx";
+import { useLabel, useControlAccessibleLabel, useUiTranslation, Label } from "../🏷️Label/🟦️.tsx";
 import { useInteractionCommands } from "../👻️PanelGhost/🟦️.tsx";
 import { dialAngle, dialPosition, sliderAxisPosition, sliderAxisValue, sliderKeyValue, sliderPointerValue, uiNumberCrossedBound, uiNumberDisplayText, uiNumberTypedValue, type SliderKey } from "@semio-tech/ui-contract/component";
-import { formatUiNumber } from "@semio-tech/ui-contract/presentation/number-format";
+import { formatUiNumber, uiNumberLocaleText, uiNumberStoredText } from "@semio-tech/ui-contract/presentation/number-format";
 import type { SliderAppearance, UiNumberLimits, UiNumberScale } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
 import { sharedBorderlessBoxProps } from "../🗂️WindowChrome/shared-border.ts";
 import { controlFieldValidation } from "../📝️Field/🔗️association/🟦️.ts";
@@ -235,6 +235,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
   const commands = useInteractionCommands();
   const setActiveInteraction = commands?.setActiveInteraction;
   const editExactValueLabel = useLabel("ui.common.editExactValue");
+  const { i18n } = useUiTranslation();
   reactHostPort.useEffect(() => {
     if (!isEditing && returnFocusRef.current) { returnFocusRef.current = false; readoutRef.current?.focus(); }
   }, [isEditing]);
@@ -272,7 +273,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
 
   const displayValue = _values[0] ?? range.min;
   const displays = displayFactor != null || precision != null;
-  const numericText = displays ? uiNumberDisplayText(displayValue, displayFactor, precision) : formatNumber(displayValue);
+  const numericText = uiNumberLocaleText(displays ? uiNumberDisplayText(displayValue, displayFactor, precision) : formatNumber(displayValue), i18n.language);
   const readout = formatDisplayValue?.(displayValue) ?? numericText;
   const labelText = unit ? `${readout} ${unit}` : readout;
   const spoken = (value: number): number => (displayFactor == null ? value : Number(formatUiNumber(value * displayFactor)));
@@ -347,6 +348,21 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
     onPointerCancel?.();
   }, [controlled, onPointerCancel, onValueChange]);
 
+  reactHostPort.useEffect(() => {
+    if (!isDragging) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      pointerIdRef.current = null;
+      setIsDragging(false);
+      if (interactionId && setActiveInteraction) setActiveInteraction(id, undefined);
+      cancelGesture();
+    };
+    globalThis.addEventListener("keydown", escape, true);
+    return () => globalThis.removeEventListener("keydown", escape, true);
+  }, [cancelGesture, id, interactionId, isDragging, setActiveInteraction]);
+
   const handleValueClick = () => {
     if (disabled || readOnly) return;
     if (!hasBeenEdited) setHasBeenEdited(true);
@@ -357,7 +373,7 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
   /** ⌨️ A typed readout reads in display units: unreadable text or a value crossing a hard bound is refused (the draft kept, the
    * bound's refusal shown); an admitted value — inside the limits, even beyond a soft travel — commits exactly, never clamped. */
   const commitTyped = (): boolean => {
-    const typed = Number(editValue.trim());
+    const typed = Number(uiNumberStoredText(editValue.trim()));
     if (editValue.trim() === "" || !Number.isFinite(typed)) {
       setRefusal({ message: null });
       return false;
@@ -615,12 +631,14 @@ const Slider = React.forwardRef<HTMLDivElement, SliderProps>(function Slider(
   const sliderContent = showValue ? (
     <div data-slot="slider-content" data-detail-panel-control="fill" data-dim className={cn("flex-1 min-w-0", contentClassName)}>
       <SharedBorderRow data-slot="slider-row" className="grid min-h-medium grid-cols-[minmax(0,1fr)_fit-content(50%)] pointer-coarse:min-h-11">
-        <div data-slot="slider-track-cell" data-shared-border-cell="" className="flex min-w-0 items-center">
+        <div data-slot="slider-track-cell" data-shared-border-cell="" className="flex min-w-0 items-center px-[calc(var(--size-small)/2)]">
           {sliderElement}
         </div>
         {isEditing ? (
           <Input
-            type="number"
+            type="text"
+            inputMode="decimal"
+            role="spinbutton"
             aria-label={props["aria-label"] ?? sliderTitle}
             aria-labelledby={showLabel && id ? `${id}-label` : props["aria-labelledby"]}
             value={editValue}

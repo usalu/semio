@@ -23,3 +23,13 @@ fn ten_thousand_nodes_in_one_chain_flatten_without_recursion_and_a_cycle_ends() 
     assert_eq!(node_rows(&snapshot.document, &[], &[], semio_ui_locale::Locale::De).len(), 10_001);
     assert_eq!(node_rows(&snapshot.document, &[], &[0], semio_ui_locale::Locale::De).len(), 2);
 }
+
+#[test]
+fn a_finding_pointer_names_the_entity_of_the_shared_fixture() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎯️pointed.json")).expect("fixture");
+    let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(fixture["document"].to_string().as_bytes()).expect("opens");
+    for case in fixture["cases"].as_array().expect("cases") {
+        let pointer = case[0].as_str().expect("pointer");
+        assert_eq!(super::pointed_entity(&snapshot.document, pointer).as_deref(), case[1].as_str(), "{pointer}");
+    }
+}

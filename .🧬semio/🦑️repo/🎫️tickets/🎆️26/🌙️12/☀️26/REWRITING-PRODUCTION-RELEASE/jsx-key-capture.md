@@ -1,0 +1,7 @@
+# JSX key ordering during authorizer capture
+
+The exact catalogue spotlight source reproduced the Bun scanner refusal for a JSX key after a spread (`20261227T055405559Z-31829-s8wigg`). The key was moved before `sharedBorderlessBoxProps`; the spread is a fixed pair of data attributes and has no key. The same change was made in locale picker and TextEditor after the live scanner found the identical issue in those two files.
+
+The ticket script `scan-jsx.ts` scanned 271 production TSX/JSX files across the renderer and play application, excluding test and fixture directories; after the changes it found zero failures (`20261227T055458623Z-46053-7s13w4`). A permanent authorizer regression scans the three exact files alongside the TSX loader regression: two tests and six assertions passed (`20261227T055517501Z-51173-h0qfun`). Full promotion remains with the parent.
+
+The preflight closure expanded when the authorizer admitted the React UI workspace export. Its independent Bun syntax check found four additional authored JSX sites with a key after a spread, in Slider thumbs, ContextMenu submenu items, PanelTabBar overflow controls and Window tool options (`20261227T063456227Z-46370-rnkz19`). The spreads contain only ARIA validation or presentation data attributes. Each explicit key now comes before its spread, preserving its value and all existing attributes. The exact live closure passed the Bun syntax gate in `20261227T063538992Z-48281-1rheon` and strict Node parsing in `20261227T063538992Z-48282-qgk99s`.

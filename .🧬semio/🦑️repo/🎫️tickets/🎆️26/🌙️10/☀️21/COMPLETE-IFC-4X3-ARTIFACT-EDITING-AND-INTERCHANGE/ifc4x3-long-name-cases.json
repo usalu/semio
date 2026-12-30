@@ -1,0 +1,36 @@
+{
+  "edition": "IFC4X3_ADD2",
+  "eligible": [
+    {
+      "id": "7",
+      "type": "IFCPROJECT",
+      "before": "#7=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'Project',$,$,$,$,(#4),#6);",
+      "after": "#7=IFCPROJECT('0AAAAAAAAAAAAAAAAAAAAA',$,'Project',$,$,'S\\X2\\00FC\\X0\\d ''Projekt''',$,(#4),#6);",
+      "value": "Süd 'Projekt'"
+    },
+    {
+      "id": "14",
+      "type": "IFCBUILDINGSTOREY",
+      "before": "#14=IFCBUILDINGSTOREY('0DDDDDDDDDDDDDDDDDDDDD',$,'Storey',$,$,#10,$,$,.ELEMENT.,$);",
+      "after": "#14=IFCBUILDINGSTOREY('0DDDDDDDDDDDDDDDDDDDDD',$,'Storey',$,$,#10,$,'S\\X2\\00FC\\X0\\d ''Projekt''',.ELEMENT.,$);",
+      "value": "Süd 'Projekt'"
+    }
+  ],
+  "refused": [
+    "IFCWALL"
+  ],
+  "domain": [
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "accept": true
+    },
+    {
+      "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "accept": false
+    },
+    {
+      "value": "bad\ud800",
+      "accept": false
+    }
+  ]
+}

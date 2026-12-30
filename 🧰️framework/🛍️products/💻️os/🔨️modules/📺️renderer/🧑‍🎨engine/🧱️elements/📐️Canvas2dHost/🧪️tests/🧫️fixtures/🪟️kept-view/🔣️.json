@@ -1,0 +1,11 @@
+{
+  "revision": 41,
+  "layers": [
+    { "id": "kept-shape", "role": "overlay", "x": -20, "y": -20, "width": 40, "height": 40, "segments": [{ "kind": "move", "to": [-20, -20] }, { "kind": "line", "to": [20, 20] }] },
+    { "id": "block-kept-view", "role": "meta", "keepsView": 41 }
+  ],
+  "framing": { "revision": 41, "bounds": [-20, -20, 20, 20], "padding": 48 },
+  "authored": { "x": 7, "y": 9, "zoom": 2 },
+  "chosen": { "x": -12, "y": 30, "zoom": 3 },
+  "stale": { "x": 5, "y": 5, "zoom": 5 }
+}

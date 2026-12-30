@@ -1,0 +1,11 @@
+startup|
+command|project.create
+artifact|graph.edge
+file|graph
+artifact|graph.node
+view|outline
+artifact|graph.edge
+extension|details
+expected|graph.edge
+expected|graph.node
+expected|graph.edge

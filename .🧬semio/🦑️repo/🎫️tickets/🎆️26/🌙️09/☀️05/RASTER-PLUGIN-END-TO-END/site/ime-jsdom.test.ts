@@ -17,13 +17,18 @@ for (const close of [...fixture.composition.closes, fixture.composition.cancel])
   const { initial, draft, cancel } = fixture.composition;
   const published = { id: "layer:1", value: initial, transform: [1, 0, 0, 1, 0, 0] as const, style: { fontFamily: "Noto Sans", fontSize: 16, lineHeight: 1.2, letterSpacing: 0, color: [0, 0, 0, 1] as const, align: "start" as const }, label: "Text", escape: "cancel" as const, live: true, actions: { input: "input", commit: "commit", cancel: "cancel" } };
   const calls: unknown[][] = [];
-  const view = render(createElement(Paint2dTextEditor, { published, camera: { x: 0, y: 0, zoom: 1 }, viewportWidth: 800, viewportHeight: 600, surface: { current: null }, onDispatch: (action, args) => calls.push([action, args]) }));
+  const overlay = (value: (typeof published & { closing?: boolean }) | null) => createElement(Paint2dTextEditor, { published: value, camera: { x: 0, y: 0, zoom: 1 }, viewportWidth: 800, viewportHeight: 600, surface: { current: null }, onDispatch: (action, args) => calls.push([action, args]) });
+  const view = render(overlay(published));
   const field = view.getByRole("textbox", { name: "Text" }) as HTMLTextAreaElement;
   fireEvent.compositionStart(field);
   fireEvent.input(field, { target: { value: draft }, isComposing: true });
   expect(field.value).toBe(draft);
   expect(calls).toEqual([]);
-  if (close === "pointer") fireEvent.pointerDown(document.body);
+  if (close === "publish-null") view.rerender(overlay(null));
+  else if (close === "publish-next") view.rerender(overlay({ ...published, id: "layer:2" }));
+  else if (close === "publish-close") view.rerender(overlay({ ...published, closing: true }));
+  else if (close === "unmount") await act(async () => { view.unmount(); await Promise.resolve(); });
+  else if (close === "pointer") fireEvent.pointerDown(document.body);
   else if (close === "blur") {
     const button = document.createElement("button");
     document.body.append(button);

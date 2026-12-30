@@ -1,0 +1,30 @@
+{
+  "app": [
+    [
+      "const openingFillingKind = element<HTMLSelectElement>(\"opening-filling-kind\");",
+      "const openingFillingDoor = element<HTMLInputElement>(\"opening-filling-door\");\nconst openingFillingWindow = element<HTMLInputElement>(\"opening-filling-window\");"
+    ],
+    [
+      "  const window = openingFillingKind.value === \"window\";\n  element(\"opening-filling-title\").textContent = window ? text.windowFill : text.doorFill;\n  element(\"opening-filling-apply\").textContent = window ? text.windowApply : text.doorApply;\n  element(\"opening-filling-name-label\").textContent = window ? text.windowName : text.doorName;\n  element(\"opening-filling-thickness-label\").textContent = window ? text.windowDepth : text.doorDepth;",
+      "  const isWindow = openingFillingWindow.checked;\n  element(\"opening-filling-title\").textContent = isWindow ? text.windowFill : text.doorFill;\n  element(\"opening-filling-apply\").textContent = isWindow ? text.windowApply : text.doorApply;\n  element(\"opening-filling-name-label\").textContent = isWindow ? text.windowName : text.doorName;\n  element(\"opening-filling-thickness-label\").textContent = isWindow ? text.windowDepth : text.doorDepth;"
+    ],
+    [
+      "Math.min(openingFillingKind.value === \"window\" ? 0.03 : 0.05, maximum)",
+      "Math.min(openingFillingWindow.checked ? 0.03 : 0.05, maximum)"
+    ],
+    [
+      "openingFillingKind.onchange = () => {",
+      "openingFillingDoor.onchange = openingFillingWindow.onchange = () => {"
+    ],
+    [
+      "  const kind = openingFillingKind.value;",
+      "  const kind = openingFillingWindow.checked ? \"window\" : \"door\";"
+    ]
+  ],
+  "html": [
+    [
+      "                    <label><span id=\"opening-filling-kind-label\"></span> <select id=\"opening-filling-kind\">\n                      <option id=\"opening-filling-kind-door\" value=\"door\"></option>\n                      <option id=\"opening-filling-kind-window\" value=\"window\"></option>\n                    </select></label>",
+      "                    <fieldset id=\"opening-filling-kind\">\n                      <legend id=\"opening-filling-kind-label\"></legend>\n                      <label><input id=\"opening-filling-door\" type=\"radio\" name=\"opening-filling-kind\" value=\"door\" checked> <span id=\"opening-filling-kind-door\"></span></label>\n                      <label><input id=\"opening-filling-window\" type=\"radio\" name=\"opening-filling-kind\" value=\"window\"> <span id=\"opening-filling-kind-window\"></span></label>\n                    </fieldset>"
+    ]
+  ]
+}

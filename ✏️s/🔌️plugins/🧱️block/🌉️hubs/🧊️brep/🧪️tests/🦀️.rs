@@ -238,7 +238,7 @@ fn circular_planar_trims_preserve_authored_curves_and_bound_preview_error() {
     let vector = |key| serde_json::from_value::<[f64; 3]>(law[key].clone()).unwrap();
     let [center, axis, start] = [vector("center"), vector("axis"), vector("anchor")];
     let radius = law["radius"].as_f64().unwrap();
-    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    let point = |[x, y, z]: [f64; 3]| SemioPoint3 { x, y, z };
     for row in law["cases"].as_array().unwrap() {
         let end: [f64; 3] = serde_json::from_value(row["end"].clone()).unwrap();
         let closed = row["closed"].as_bool().unwrap();
@@ -279,7 +279,7 @@ fn elliptic_planar_trims_preserve_authored_curves_and_bound_preview_error() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧊️brep-admission/🔣️.json")).unwrap();
     let law = &fixture["ellipticTrims"];
     let vector = |key| serde_json::from_value::<[f64; 3]>(law[key].clone()).unwrap();
-    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    let point = |[x, y, z]: [f64; 3]| SemioPoint3 { x, y, z };
     let start = vector("anchor");
     let curve = BrepCurve::Ellipse {
         center: point(vector("center")), axis: point(vector("axis")),
@@ -369,7 +369,7 @@ fn axial_sheet_snapshot(row: &serde_json::Value) -> SemioBrepSnapshot {
     use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
     use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{BrepCoedge, BrepCurve2};
 
-    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    let point = |[x, y, z]: [f64; 3]| SemioPoint3 { x, y, z };
     let origin = point([0.0, 0.0, 0.0]);
     let axis = point([0.0, 0.0, 1.0]);
     let radius = |v: f64| row["radius"].as_f64().unwrap_or_else(|| row["halfAngle"].as_f64().unwrap().tan() * v);
@@ -406,7 +406,7 @@ fn axial_sheet_snapshot(row: &serde_json::Value) -> SemioBrepSnapshot {
     let surface = if row["kind"] == "cylinder" {
         BrepSurface::Cylinder { origin, axis, radius: radius(0.0) }
     } else {
-        BrepSurface::Cone { origin, axis, half_angle: row["halfAngle"].as_f64().unwrap() }
+        BrepSurface::Cone { origin, axis, radius: 0.0, half_angle: row["halfAngle"].as_f64().unwrap() }
     };
     snapshot.faces = vec![BrepFace { id: "sheet".into(), outer_loop: "outer".into(), inner_loops: vec![], surface, orientation: true, tol: 1e-6 }];
     snapshot
@@ -443,7 +443,7 @@ fn spherical_sheet_snapshot(law: &serde_json::Value) -> SemioBrepSnapshot {
     use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
     use semio_s_artifact_stdio_semio_brep_schema::schema::snapshot::{BrepCoedge, BrepCurve2};
 
-    let point = |[x, y, z]| SemioPoint3 { x, y, z };
+    let point = |[x, y, z]: [f64; 3]| SemioPoint3 { x, y, z };
     let center: [f64; 3] = serde_json::from_value(law["center"].clone()).unwrap();
     let radius = law["radius"].as_f64().unwrap();
     let [u0, u1]: [f64; 2] = serde_json::from_value(law["longitude"].clone()).unwrap();
@@ -635,7 +635,7 @@ fn capped_axial_snapshot(law: &serde_json::Value) -> SemioBrepSnapshot {
     for face in snapshot.faces.iter_mut().filter(|face| face.id.starts_with("curved")) {
         let authored = law["faces"].as_array().unwrap().iter().find(|row| row["id"].as_str() == Some(face.id.as_str())).unwrap();
         face.surface = if let Some(half_angle) = authored["halfAngle"].as_f64() {
-            BrepSurface::Cone { origin: point(0.0), axis, half_angle }
+            BrepSurface::Cone { origin: point(0.0), axis, radius: 0.0, half_angle }
         } else {
             BrepSurface::Cylinder { origin: point(0.0), axis, radius }
         };
@@ -1215,7 +1215,7 @@ fn bounded_label_plan_refuses_pcurve_before_building_topology() {
     let (_,mut snapshot)=planar_solid_fixture("vertices");
     snapshot.coedges[0].pcurve=Some(BrepCurve2::Line{origin:Default::default(),direction:Default::default()});
     let mut job=LabelWork::start(&snapshot,1).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:8,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
-    let mut wallet=AuthoringWallet::new(grant,MAX_STEP_WORK);
+    let mut wallet=AuthoringWallet::new(grant,MAX_STEP_WORK.into());
     let(turn,_)=wallet.run_settled(grant,MAX_STEP_WORK,|effect|{let result=job.step(&snapshot,1,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()})}).unwrap().unwrap();
     assert!(turn.result.is_err());assert!(!job.ready());
 }

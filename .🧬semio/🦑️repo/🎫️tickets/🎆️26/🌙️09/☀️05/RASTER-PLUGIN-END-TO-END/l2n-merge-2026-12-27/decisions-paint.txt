@@ -1,0 +1,89 @@
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/⚠️errors-and-pixels/🦀️.rs	equivalent	errors and checkerboard live in the model crate, errors-and-pixels stays the live re-export
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🦀️.rs	equivalent	model crate owns document parsing with the same layer styles
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs	equivalent	candidate 2 layer effects landed in the model-crate compositor
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/⏳️settling/🦀️.rs	equivalent	only import paths of the l2n split differ
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/👣️retouch-preview/🦀️.rs	equivalent	only import paths of the l2n split differ
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🩹️patch/🦀️.rs	equivalent	live already made the items public; gradient_color is in the model crate
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs	equivalent	l2n moved laws into the split crates and public tests; live laws match the live layout
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🏁️checkerboard/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/⚠️errors/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/Cargo.toml	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/📦️packages/🦀️rust/📋️project.json	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📄️document-json/🧪️tests/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/Cargo.toml	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/📦️packages/🦀️rust/📋️project.json	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/Cargo.toml	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/📦️packages/🦀️rust/📋️project.json	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🧾️edit/🧪️tests/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/Cargo.toml	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/📦️packages/🦀️rust/📋️project.json	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🕹️transform-tool/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🌐️public/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🥣️companion/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧰️support/🦀️.rs	obsolete	live split surface paint into the 🧬️model crate; l2n's per-concern crate split solves the same size limit differently
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs	equivalent	live gates the same laws behind whitebox-laws
+🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🏃️batch/🦀️.rs	equivalent	live has the same batch plus the RUN bound
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs	equivalent	live solves the free first poll with a Cell
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs	equivalent	live laws match the live turn budget
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/🦀️.rs	port	pen pressures on PaintEditCommand (NOT in raster.txt: live-only file, must still be applied)
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs	port	pen pressure and straight retouch end on the live gesture
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs	port	pressure, zoom, auto-pick, stroke ends on the live host
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️navigation-tool/🦀️.rs	port	reads the live transform.modifiers field (NOT in raster.txt, must still be applied)
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs	port	mounts the navigation tool
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust/Cargo.toml	port	adds the zoom and auto-pick crates
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs	port	pickLayerAtScreenJson and composite advance on the live session
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs	port	straight lines, zoom and auto-pick keys with live imports and magicEraser
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖌️pixel-tools/🦀️.rs	port	straight line with preview on the live tools
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🦀️.rs	port	pen pressure and alpha lock mounts; live had added only similar, already present
+🧰️framework/🔨️modules/🔲️pixels/🎭️quick-mask/🧪️tests/🦀️.rs	port	clean merge taken as is
+🧰️framework/🔨️modules/🔲️pixels/📤️export/🦀️.rs	port	clean merge taken as is
+🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🧫️fixtures/🔣️.json	port	clean merge taken as is
+🧰️framework/🔨️modules/🔲️pixels/📷️png/🦀️.rs	port	clean merge taken as is
+🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🧫️fixtures/🔣️.json	port	clean merge taken as is
+🧰️framework/🔨️modules/🔲️pixels/🧪️testing/🧭️ownership/🔣️.json	port	clean merge taken as is
+🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml	port	clean merge taken as is
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/🦀️.rs	port	clean merge taken as is
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/Cargo.toml	port	clean merge taken as is
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/👆️auto-pick/📦️packages/🦀️rust/📋️project.json	port	clean merge taken as is
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/Cargo.toml	port	clean merge taken as is
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🔍️zoom/📦️packages/🦀️rust/📋️project.json	port	clean merge taken as is
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📏️keyboard-lines/🦀️.rs	port	clean merge taken as is
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/📏️keyboard-lines/🔣️.json	port	clean merge taken as is
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs	equivalent	live already carries the l2n change
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs	equivalent	live already carries the l2n change
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs	equivalent	live already carries the l2n change
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📌️held-previews/🦀️.rs	equivalent	live already carries the l2n change
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/📮️resend/🦀️.rs	equivalent	live already carries the l2n change
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs	equivalent	live already carries the l2n change
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎯️selection/🦀️.rs	equivalent	live already carries the l2n change
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs	equivalent	live gates the flood laws behind whitebox-laws in the kernel companion; the public page_count was only for l2n's companion mount
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧪️tests/🦀️.rs	equivalent	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🧪️tests/🦀️.rs	equivalent	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🧪️tests/🦀️.rs	equivalent	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🧪️tests/🦀️.rs	equivalent	live compiles these laws in the 🥣️kernel companion, which needs the file as it is; the clean merge would strip its imports for l2n's own mounts
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🦀️.rs	equivalent	keeps its in-module test mount, which runs once editing mounts alpha_lock
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🔒️alpha-lock/🧪️tests/🦀️.rs	equivalent	keeps the imports the in-module mount needs
+🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🦀️.rs	equivalent	the l2n mounts of alpha-lock, similar, flood and jpeg laws duplicate live's kernel companion and in-module mounts
+🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs	port	live turn budget kept, oracle takes the intended 16-bit rounding of l2n (live's STRIP_16 truncation would fail the updated cases)
+🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧪️tests/🦀️.rs	port	removals replaced by the same lines with pen; same 23 tests and 111 asserts
+🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🧪️tests/🦀️.rs	port	removals replaced by the same lines with pen; same 18 tests and 80 asserts
+🧰️framework/🔨️modules/🔲️pixels/🪄️materialize/🖌️stroke/🦀️.rs	port	removals replaced by pen-slicing lines
+🧰️framework/🔨️modules/🔲️pixels/🪞️symmetry/🧪️tests/🦀️.rs	port	removal replaced with pen; same tests and asserts
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🧪️tests/🦀️.rs	port	removal replaced with pen:None
+🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🟦️.ts	port	intended: 16-bit samples now round instead of truncate
+🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🟦️.ts	port	intended: oracle rounds 16-bit like the decoder
+🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🟦️.ts	port	intended: oracle rounds 16-bit
+🧰️framework/🔨️modules/🔲️pixels/🖼️image/📥️decode/🧪️tests/🦀️.rs	port	intended: oracle rounds 16-bit
+🧰️framework/🔨️modules/🔲️pixels/🧮️png-filters-and-samples/🦀️.rs	port	intended: 16-bit rounding
+🧰️framework/🔨️modules/🔲️pixels/🗂️tiff/📥️decode/🦀️.rs	port	intended: 16-bit TIFF support, mounts the deep module live already holds
+🧰️framework/🔨️modules/🔲️pixels/🗂️tiff/📥️decode/🧪️tests/🧫️fixtures/🔣️.json	port	intended: refused case sixteen-bit became thirty-two-bit; sixteen bit is tested in 🎚️deep
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🕹️transform-tool/🦀️.rs	port	re-checked on the 17:15 base: live differs from it in 4 lines only, resolution stands
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧭️view-aids/🦀️.rs	equivalent	merged side calls transform.modifiers() of the l2n transform crate; live uses the field; removal check: live lines kept (live-wins)
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧹️host-retirement/🦀️.rs	port	destructures the new fields and the two eyedropper fields live misses; removal check: resolved file keeps the live composite line
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🪢️compaction/🦀️.rs	equivalent	RETOUCH_PATH_BYTES is owned by the model crate; removal check: live lines kept (live-wins)
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/📥️image-upload/🦀️.rs	equivalent	UploadQueue is in the model crate; removal check: live lines kept (live-wins)
+🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/📌️held-previews/🦀️.rs	equivalent	imports the l2n stroke crate; removal check: live test kept whole (live-wins)
+🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml	equivalent	live keeps the dev-dependencies its in-crate laws still use; removal check: live dev-dependencies kept (live-wins)

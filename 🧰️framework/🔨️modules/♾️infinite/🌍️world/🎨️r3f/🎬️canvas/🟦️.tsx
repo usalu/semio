@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | r3f}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
-import { releaseWorldOrbitMouseCapture } from "./🖱️pointer-capture/🟦️.ts";
+import { endWorldOrbitPressesV1, releaseWorldOrbitMouseCapture } from "./🖱️pointer-capture/🟦️.ts";
 import { reactHostPort, ThreeOrbitControls } from "@semio-tech/ui-react";
 import { GestureRecognizer, applyPinchToOrbit, type PinchStep } from "@semio-tech/framework";
 import React, { type CSSProperties, type ReactElement, type ReactNode } from "react";
@@ -422,6 +422,7 @@ function WorldOrbitControlsBridge({
     gestureWindow.addEventListener("pointermove", onGestureMove, { capture: true });
     gestureWindow.addEventListener("pointerup", onGestureUp, { capture: true });
     gestureWindow.addEventListener("pointercancel", onGestureUp, { capture: true });
+    const stopEndingPresses = endWorldOrbitPressesV1(controls, pointerTarget);
     const keyTarget = pointerTarget.closest<HTMLElement>('[tabindex="0"]') ?? pointerTarget;
     if (!keyTarget.hasAttribute("tabindex")) keyTarget.tabIndex = 0;
     controls.listenToKeyEvents(keyTarget);
@@ -449,6 +450,7 @@ function WorldOrbitControlsBridge({
     set({ controls });
     controls.update();
     return () => {
+      stopEndingPresses();
       keyTarget.removeEventListener("keydown", onKeyZoom);
       pointerTarget.removeEventListener("pointerdown", onFocusPointer);
       pointerTarget.removeEventListener("pointerdown", releaseMouseCapture);

@@ -79,7 +79,7 @@ pub enum EpwMutation {
     /// (see `EpwRecord::field_at`).
     SetRecordField(set_record_field::SetRecordField),
 }
-dsl::original_pack_value_operation_receiving!(EpwMutation);
+dsl::original_decoded_operation_receiving!(EpwMutation);
 dsl::artifact_persisted_binary_operation!(EpwMutation);
 
 /// 🧾️ Kebab-case spelling of every `EpwMutation` variant, in declaration order — the exhaustive

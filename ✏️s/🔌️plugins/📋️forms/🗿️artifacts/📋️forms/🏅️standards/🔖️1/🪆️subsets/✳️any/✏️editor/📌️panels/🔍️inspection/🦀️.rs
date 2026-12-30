@@ -147,7 +147,7 @@ pub fn render(
         let flag_row = |field: &str, label: &str, on: bool| -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
             row(&format!("{ROOT}.form.{field}"), label, semio_ui_contract::toggle(on).text(ui_label(label)?), "patchForm", arguments(vec![("field", ui_value_text(field)?)])?)
         };
-        use semio_ui_contract::InputKind::{LongText, Number, Text};
+        use semio_ui_contract::InputKind::{DateTime, LongText, Number, Text, Url};
         let welcome_rows = ui_node_list([
             form_row("description", labels.form_description.as_str(), LongText, definition.description.as_deref().unwrap_or("")),
             form_row("welcome.title", labels.welcome_title.as_str(), Text, welcome.title.as_deref().unwrap_or("")),
@@ -157,6 +157,8 @@ pub fn render(
         let thanks_rows = ui_node_list([
             form_row("thanks.title", labels.thanks_title.as_str(), Text, thanks.title.as_deref().unwrap_or("")),
             form_row("thanks.text", labels.thanks_text.as_str(), LongText, thanks.text.as_deref().unwrap_or("")),
+            form_row("thanks.linkLabel", labels.thanks_link_label.as_str(), Text, thanks.link_label.as_deref().unwrap_or("")),
+            form_row("thanks.linkUrl", labels.thanks_link_url.as_str(), Url, thanks.link_url.as_deref().unwrap_or("")),
         ])?;
         let setting_rows = ui_node_list([
             form_row("submitLabel", labels.submit_label.as_str(), Text, settings.submit_label.as_deref().unwrap_or("")),
@@ -165,6 +167,10 @@ pub fn render(
             flag_row("review", labels.review_step.as_str(), settings.review == Some(true)),
             flag_row("closed", labels.closed_form.as_str(), settings.closed == Some(true)),
             form_row("responseLimit", labels.response_limit.as_str(), Number, &settings.response_limit.map(|limit| limit.to_string()).unwrap_or_default()),
+            form_row("opensAt", labels.opens_at.as_str(), DateTime, settings.opens_at.as_deref().unwrap_or("")),
+            form_row("closesAt", labels.closes_at.as_str(), DateTime, settings.closes_at.as_deref().unwrap_or("")),
+            flag_row("shuffleQuestions", labels.shuffle_questions.as_str(), settings.shuffle_questions == Some(true)),
+            flag_row("shuffleOptions", labels.shuffle_options.as_str(), settings.shuffle_options == Some(true)),
             form_row("results", labels.result_ranges.as_str(), LongText, &definition.results.as_deref().map(crate::schema::definition::result_ranges_text).unwrap_or_default()),
         ])?;
         let look = definition.theme.clone().unwrap_or_default();
@@ -220,6 +226,9 @@ pub fn render(
             panel = visibility::section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Question(&question.id), view)?;
             panel = reference_section(panel, windows, &steps, crate::schema::definition::references::ReferenceTarget::Question(&question.id), labels)?;
             panel = piping_section(panel, windows, &steps, crate::editor::forms::questions::visibility::ConditionTarget::Question(&question.id), labels)?;
+            if let Some(rows) = question.rows.as_ref().filter(|_| question.kind == "matrix") {
+                panel = panel.window_section(windows, &format!("{ROOT}.rows"), Some(ui_label(labels.row_list.as_str())?), true, rows, |row| matrix_row(question, row, labels))?;
+            }
             if let Some(options) = &question.options {
                 if options.is_empty() { panel = panel.section(format!("{ROOT}.options.empty"), None, true, ui_node_list([tree_item_desc(format!("{ROOT}.options.hint"), labels.empty_options.as_str(), None)])?)?; }
                 panel = panel.window_section(windows, &format!("{ROOT}.options"), Some(ui_label(labels.options.as_str())?), true, options, |option| option_row(question, option, labels))?;

@@ -1,0 +1,62 @@
+{
+  "coordinates": [
+    { "text": "46.95, 7.44", "at": [7.44, 46.95] },
+    { "text": "46.95 7.44", "at": [7.44, 46.95] },
+    { "text": "46,95 7,44", "at": [7.44, 46.95] },
+    { "text": "46,95; 7,44", "at": [7.44, 46.95] },
+    { "text": "46.95,7.44", "at": [7.44, 46.95] },
+    { "text": "46, 7", "at": [7, 46] },
+    { "text": " -33.8688 , 151.2093 ", "at": [151.2093, -33.8688] },
+    { "text": "46°57'N 7°26'E", "at": [7.433333333333334, 46.95] },
+    { "text": "46° 57′ 3.6″ N, 7° 26′ 24″ E", "at": [7.44, 46.951] },
+    { "text": "7.44E 46.95N", "at": [7.44, 46.95] },
+    { "text": "N 46.95 E 7.44", "at": [7.44, 46.95] },
+    { "text": "w 122.4194, n 37.7749", "at": [-122.4194, 37.7749] },
+    { "text": "46,95° N 7,44° O", "at": [7.44, 46.95] },
+    { "text": "22°54'S 43°12'W", "at": [-43.2, -22.9] },
+    { "text": "Bern", "at": null },
+    { "text": "46.95", "at": null },
+    { "text": "46,95", "at": [95, 46] },
+    { "text": "91, 7", "at": null },
+    { "text": "46, 181", "at": null },
+    { "text": "46.95N 7.44N", "at": null },
+    { "text": "46.95N 7.44", "at": null },
+    { "text": "-46.95N 7.44E", "at": null },
+    { "text": "46°70'N 7°26'E", "at": null },
+    { "text": "46.5°30'N 7°26'E", "at": null },
+    { "text": "Route 66, 12", "at": null }
+  ],
+  "request": {
+    "endpoint": "https://photon.komoot.io/api/",
+    "query": "Bern Münster & Co",
+    "language": "de-CH",
+    "near": [7.4474, 46.948],
+    "url": "https://photon.komoot.io/api/?q=Bern+M%C3%BCnster+%26+Co&limit=5&lang=de&lat=47&lon=7"
+  },
+  "reply": {
+    "type": "FeatureCollection",
+    "features": [
+      { "type": "Feature", "geometry": { "type": "Point", "coordinates": [7.4514, 46.9482] }, "properties": { "name": "Bern", "osm_type": "R", "osm_id": 1682378, "state": "Bern", "country": "Switzerland", "extent": [7.2944, 46.9901, 7.4955, 46.919] } },
+      { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-75.53, 35.6] }, "properties": { "street": "Main Street", "housenumber": "4", "city": "New Bern", "country": "United States" } },
+      { "type": "Feature", "geometry": { "type": "Point", "coordinates": [999, 0] }, "properties": { "name": "Broken" } }
+    ]
+  },
+  "places": [
+    { "id": "0/R1682378", "name": "Bern", "detail": "Switzerland", "at": [7.4514, 46.9482], "extent": [7.2944, 46.919, 7.4955, 46.9901] },
+    { "id": "1/", "name": "Main Street 4", "detail": "New Bern, United States", "at": [-75.53, 35.6], "extent": null }
+  ],
+  "replySchema": {
+    "type": "object",
+    "required": ["type", "features"],
+    "properties": {
+      "type": { "const": "FeatureCollection" },
+      "features": { "type": "array", "items": { "type": "object", "required": ["geometry", "properties"], "properties": { "geometry": { "type": "object", "properties": { "type": { "const": "Point" }, "coordinates": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } } }, "properties": { "type": "object", "properties": { "extent": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 } } } } } }
+    }
+  },
+  "extents": [
+    [7.2944, 46.919, 7.4955, 46.9901],
+    [-75.54, 35.59, -75.52, 35.61],
+    [170, -20, -170, -10]
+  ],
+  "position": { "latitude": 46.948, "longitude": 7.4474, "accuracy": 250 }
+}

@@ -569,6 +569,36 @@ fn a_live_gumball_drag_streams_and_commits_through_the_canvas_seam() {
 
 /// 🧱️ The body grab: a press inside a selected body and on no handle opens a free move of the selection — never a document
 /// pointer action — streaming and committing the offset of BOTH axes, as React's `moveBody` does; a press outside every body is a click.
+/// ✊️ A first drag of an unselected Block handle or grip selects it and commits one movement.
+#[test]
+fn unselected_block_points_select_then_translate_without_panning() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    for (domain, id) in [("handle", "handle:a"), ("grip", "grip:a")] {
+        let layers = json!([
+            {"id":id,"kind":"circle","role":domain,"x":10.0,"y":-10.0,"width":20.0,"height":20.0},
+            {"role":"meta","pickSelect":true,"pickDrag":"translateSelection","localDrag":"rectangle","pick":{"domainId":domain,"granularity":domain}}
+        ]).to_string();
+        let node = canvas_scene(&format!("first-drag-{domain}"), layers);
+        mutate_scene_state(&node.host_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });
+        let pointer = ui_render::PointerId(45);
+        let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+        CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+        let (before, _) = canvas_state_snapshot(&node.host_id);
+        assert!(canvas_pointer_button_into(&node, bounds, pointer, "first-drag-window", 1, 220.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+        assert!(canvas_pointer_move_into(&node, bounds, pointer, "first-drag-window", 1, 240.0, 160.0, SceneModifiers::default(), &mut input).unwrap());
+        assert!(canvas_pointer_button_into(&node, bounds, pointer, "first-drag-window", 1, 260.0, 165.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+        let actions = gumball_actions(&mut input);
+        assert_eq!(actions.iter().map(|(action, _)| action.as_str()).collect::<Vec<_>>(), ["interactionSelect", "translateSelection"]);
+        assert_eq!(actions[1].1["ids"], json!([id]));
+        assert_eq!(actions[1].1["dx"].as_f64(), Some(40.0));
+        assert_eq!(actions[1].1["dy"].as_f64(), Some(15.0));
+        let (after, _) = canvas_state_snapshot(&node.host_id);
+        assert_eq!((after.x, after.y), (before.x, before.y));
+        assert!(CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer).is_none()));
+    }
+}
+
 #[test]
 fn a_live_body_drag_moves_the_selection_along_both_axes_through_the_canvas_seam() {
     let _camera_owner = camera_fixture_lease(camera_fixture_grant());
@@ -589,6 +619,70 @@ fn a_live_body_drag_moves_the_selection_along_both_axes_through_the_canvas_seam(
     assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 20.0, 20.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
     assert!(canvas_pointer_button_into(&node, bounds, pointer, "canvas2d-gumball-window", 1, 20.0, 20.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
     assert_eq!(gumball_actions(&mut input).iter().map(|(action, _)| action.as_str()).collect::<Vec<_>>(), ["canvasPointerDown", "canvasPointerUp"], "a press outside every body is a document click");
+}
+
+/// 🧯️ A cancelled first drag leaves no translation; a click still selects, and empty drag pans.
+#[test]
+fn first_pick_drag_cancel_click_and_background_keep_their_own_lifecycles() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let layers = json!([
+        {"id":"handle:a","kind":"circle","role":"handle","x":10.0,"y":-10.0,"width":20.0,"height":20.0},
+        {"role":"meta","pickSelect":true,"pickDrag":"translateSelection","pick":{"domainId":"handle","granularity":"handle"}}
+    ]).to_string();
+    let node = canvas_scene("first-drag-cancel", layers);
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    mutate_scene_state(&node.host_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });
+    let pointer = ui_render::PointerId(47);
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "first-drag-cancel-window", 1, 220.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_move_into(&node, bounds, pointer, "first-drag-cancel-window", 1, 240.0, 160.0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(cancel_canvas_pointer_gesture_for(pointer, &mut input));
+    assert_eq!(gumball_actions(&mut input).iter().map(|(action, _)| action.as_str()).collect::<Vec<_>>(), ["interactionSelect"]);
+    assert!(CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer).is_none()));
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "first-drag-cancel-window", 1, 220.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "first-drag-cancel-window", 1, 220.0, 150.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert_eq!(gumball_actions(&mut input).iter().map(|(action, _)| action.as_str()).collect::<Vec<_>>(), ["interactionSelect"]);
+    let (before, _) = canvas_state_snapshot(&node.host_id);
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "first-drag-cancel-window", 1, 40.0, 40.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_move_into(&node, bounds, pointer, "first-drag-cancel-window", 1, 70.0, 60.0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(canvas_pointer_button_into(&node, bounds, pointer, "first-drag-cancel-window", 1, 70.0, 60.0, false, 0, SceneModifiers::default(), &mut input).unwrap());
+    assert!(gumball_actions(&mut input).is_empty());
+    let (after, _) = canvas_state_snapshot(&node.host_id);
+    assert_ne!((after.x, after.y), (before.x, before.y));
+    assert!(CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer).is_none()));
+}
+
+/// 👻️ A first-drag ghost is host-local and disappears on cancellation or commit.
+#[test]
+fn first_pick_drag_paints_only_while_active() {
+    let _camera_owner = camera_fixture_lease(camera_fixture_grant());
+    let node = canvas_scene("first-drag-ghost", json!([
+        {"id":"handle:a","kind":"circle","role":"handle","x":10.0,"y":-10.0,"width":20.0,"height":20.0},
+        {"role":"meta","pickSelect":true,"pickDrag":"translateSelection","pick":{"domainId":"handle","granularity":"handle"}}
+    ]).to_string());
+    let bounds = Rect::new(0.0, 0.0, 400.0, 300.0);
+    mutate_scene_state(&node.host_id, |state| state.viewport = Viewport { x: 0.0, y: 0.0, zoom: 1.0 });
+    let pointer = ui_render::PointerId(48);
+    let mut input = semio_ui_wgpu_input::InputState::<ActionDescriptor>::default();
+    CANVAS_GESTURE.with(|cell| *cell.borrow_mut() = CanvasGestureSlots::default());
+    let painted = || {
+        let mut draw = semio_ui_draw_contract::DrawList::default();
+        semio_renderer_wgpu_canvas2d_host::paint(&node, bounds, (0.0, 0.0, 1.0), &semio_ui_theme::Theme::light(), &mut draw);
+        draw.layers.iter().map(|layer| layer.ui_instances.len() + layer.vector_vertices.len()).sum::<usize>()
+    };
+    assert_eq!(painted(), 0);
+    for commit in [false, true] {
+        assert!(canvas_pointer_button_into(&node, bounds, pointer, "ghost-window", 1, 220.0, 150.0, true, 0, SceneModifiers::default(), &mut input).unwrap());
+        assert!(canvas_pointer_move_into(&node, bounds, pointer, "ghost-window", 1, 240.0, 160.0, SceneModifiers::default(), &mut input).unwrap());
+        assert!(painted() > 0);
+        assert!(gumball_actions(&mut input).iter().all(|(action, _)| action != "translateSelection"));
+        if commit { assert!(canvas_pointer_button_into(&node, bounds, pointer, "ghost-window", 1, 260.0, 165.0, false, 0, SceneModifiers::default(), &mut input).unwrap()); }
+        else { assert!(cancel_canvas_pointer_gesture_for(pointer, &mut input)); }
+        assert_eq!(painted(), 0);
+        let actions = gumball_actions(&mut input);
+        assert_eq!(actions.iter().filter(|(action, _)| action == "translateSelection").count(), usize::from(commit));
+    }
 }
 
 /// 🧯️ A host cancel of a streamed gesture aborts it with zero trace; a non-live gesture dispatches only ONE one-shot pose

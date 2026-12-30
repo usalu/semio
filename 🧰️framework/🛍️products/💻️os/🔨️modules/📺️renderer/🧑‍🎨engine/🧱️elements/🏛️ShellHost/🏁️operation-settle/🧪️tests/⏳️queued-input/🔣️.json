@@ -1,0 +1,10 @@
+{
+  "watchdogMs": 30000,
+  "cases": [
+    {"name": "a lone operation that never completes is reported", "operations": [["a", 1]], "completions": [], "at": 30000, "stalled": [0]},
+    {"name": "queued input waits while earlier input completes", "operations": [["a", 1], ["a", 2], ["a", 3]], "completions": [[20000, 0], [45000, 1]], "at": 74000, "stalled": []},
+    {"name": "silence after progress is reported", "operations": [["a", 1], ["a", 2]], "completions": [[20000, 0]], "at": 50000, "stalled": [1]},
+    {"name": "another program's progress does not count", "operations": [["a", 1], ["b", 2]], "completions": [[20000, 1]], "at": 30000, "stalled": [0]},
+    {"name": "later background work does not keep a lost operation waiting", "operations": [["a", 1], ["a", 2]], "completions": [[20000, 1]], "at": 30000, "stalled": [0]}
+  ]
+}

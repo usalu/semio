@@ -1,0 +1,28 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "from": "96e76400eac67aca014bc7073de9a52d59c5d2cb6e4304e4054011bfe401a022",
+    "pairs": [
+      [
+        "let acceptedEdits = false;\nlet editIdentity: object = {};",
+        "let acceptedEdits = false;\nlet editIdentity: object = {};\nfunction protectUnsavedEdits(event: BeforeUnloadEvent): void {\n  event.preventDefault();\n}\nfunction updateAcceptedEdits(dirty: boolean): void {\n  if (acceptedEdits === dirty) return;\n  acceptedEdits = dirty;\n  if (dirty) window.addEventListener(\"beforeunload\", protectUnsavedEdits);\n  else window.removeEventListener(\"beforeunload\", protectUnsavedEdits);\n}"
+      ],
+      [
+        "  acceptedEdits = false;\n  editIdentity = {};",
+        "  updateAcceptedEdits(false);\n  editIdentity = {};"
+      ],
+      [
+        "if (editIdentity === savedEdit) acceptedEdits = false;",
+        "if (editIdentity === savedEdit) updateAcceptedEdits(false);"
+      ],
+      [
+        "  if (event) {\n    if (model === current) { acceptedEdits = true; editIdentity = {}; }",
+        "  if (event) {\n    if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }"
+      ],
+      [
+        "function showEditionEdit(current: Model, change: EditionChange): void {\n  if (model === current) { acceptedEdits = true; editIdentity = {}; }",
+        "function showEditionEdit(current: Model, change: EditionChange): void {\n  if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }"
+      ]
+    ]
+  }
+]

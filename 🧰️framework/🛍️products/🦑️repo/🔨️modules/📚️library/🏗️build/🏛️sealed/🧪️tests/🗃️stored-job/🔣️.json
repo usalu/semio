@@ -1,0 +1,33 @@
+{
+ "variable": "SEMIO_REPO_STORED_ROOT",
+ "starts": [
+  {
+   "name": "the job of this very root",
+   "mode": "sealed",
+   "names": "root",
+   "published": true,
+   "promotions": 0
+  },
+  {
+   "name": "a person's own command",
+   "mode": "sealed",
+   "names": null,
+   "published": true,
+   "promotions": 1
+  },
+  {
+   "name": "a test that seals a workspace of its own inherits the variable of the job",
+   "mode": "sealed",
+   "names": "other",
+   "published": true,
+   "promotions": 1
+  },
+  {
+   "name": "a machine that never published: the job is not verified and publishes nothing",
+   "mode": "sealed",
+   "names": "root",
+   "published": false,
+   "promotions": 0
+  }
+ ]
+}

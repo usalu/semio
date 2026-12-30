@@ -12,4 +12,4 @@ impl protocol::OpBinary for NormResultsWindowConfigMutation {
     }
 }
 
-dsl::original_pack_value_operation_receiving!(NormResultsWindowConfigMutation);
+dsl::original_decoded_operation_receiving!(NormResultsWindowConfigMutation);

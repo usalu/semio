@@ -1,0 +1,7 @@
+# Native failed Store group settlement
+
+The detached group catalogue previously withdrew retained metadata for failed dormant Store entries before checking whether its recorded Store roster remained current. A replacement could therefore lose its group metadata because a predecessor failed preparation. This also affected the path with no selected IDs.
+
+When failures exist, poll_native_group_catalog now takes the existing nonblocking shared publication pin, compares the full exact roster, and withdraws only failed dormant entries while the pin is held. A changed roster, unavailable pin, or pin error rejects the stale operation without withdrawing metadata; a busy Store reports failure instead of blocking the interactive frame. The guard is dropped before group planning or any await, so the subsequent publication writer is not blocked by this read. No-failure operations retain their existing path; exact-current failures still allow unaffected branches through the existing planner.
+
+Portable JSON cases cover current and superseded rosters, a busy writer, resident predecessor protection and the no-failure path. The source contract and Rust tree-sitter parse plus SQLite comparator were red before the fix (20261227T131820814Z-50569-1ux1dr) and passed afterward (20261227T131856568Z-54421-3am9zh). This is a source/protocol proof, not a native full build or a concurrent filesystem lock integration test. Inputs: native-group-failed-roster.cases.json and native-group-failed-roster-proof.ts. No managed build was started.

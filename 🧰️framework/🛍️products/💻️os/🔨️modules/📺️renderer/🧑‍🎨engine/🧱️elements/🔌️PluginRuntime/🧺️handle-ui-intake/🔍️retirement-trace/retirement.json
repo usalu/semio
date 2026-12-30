@@ -1,0 +1,6 @@
+{
+  "owner": { "pluginId": "drawing", "instanceId": 2 },
+  "phases": ["captured-ack", "begin-close", "accepted-ack", "owner-close", "retired-ack", "close", "poll", "dispose"],
+  "limit": 128,
+  "flags": ["SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT", "SEMIO_RUNTIME_DIAGNOSTICS"]
+}

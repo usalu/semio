@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Image editor · semio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232878dc'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><span id="badge" class="badge"></span><nav id="bar"></nav></header>
+<div id="options" role="group"></div>
+<main>
+<div id="tools" role="toolbar" aria-orientation="vertical"></div>
+<div class="stage"><canvas id="view" tabindex="0"></canvas></div>
+<aside>
+<section aria-labelledby="colors-title"><h2 id="colors-title"></h2><p class="row"><input type="color" id="fg"><input type="color" id="bg"><button type="button" id="swap">⇄</button></p><div id="swatches"></div></section>
+<section aria-labelledby="layers-title"><h2 id="layers-title"></h2><div id="layer-props"></div><ul id="layer-list"></ul><div id="layer-actions" class="row"></div></section>
+<section aria-labelledby="history-title"><h2 id="history-title"></h2><ol id="history-list"></ol></section>
+</aside>
+</main>
+<footer><span id="dimensions"></span><span id="zoom"></span><span id="position"></span><span id="message" role="status" aria-live="polite"></span><span id="drop-hint"></span></footer>
+<div id="notice" role="alert"></div>
+<div id="announce" class="sr" aria-live="polite"></div>
+<input type="file" id="file" accept="image/*,.semio-raster" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+{
+ "cases": [
+  {
+   "id": "held",
+   "text": "{\"version\": 1, \"held\": true, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"why\", \"de\": \"warum\"}}",
+   "held": true,
+   "stated": true
+  },
+  {
+   "id": "released",
+   "text": "{\"version\": 1, \"held\": false, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"why\", \"de\": \"warum\"}}",
+   "held": false,
+   "stated": true
+  },
+  {
+   "id": "missing",
+   "text": null,
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "empty",
+   "text": "",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "cut-short",
+   "text": "{\"version\": 1, \"held\": false, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"why\", \"de\": ",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "other-version",
+   "text": "{\"version\": 2, \"held\": false, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"why\", \"de\": \"warum\"}}",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "text-instead-of-false",
+   "text": "{\"version\": 1, \"held\": \"false\", \"since\": \"2026-12-28\", \"reason\": {\"en\": \"why\", \"de\": \"warum\"}}",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "zero-instead-of-false",
+   "text": "{\"version\": 1, \"held\": 0, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"why\", \"de\": \"warum\"}}",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "no-held",
+   "text": "{\"version\": 1, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"why\", \"de\": \"warum\"}}",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "release-without-reason",
+   "text": "{\"version\": 1, \"held\": false, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"\", \"de\": \"x\"}}",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "release-without-german",
+   "text": "{\"version\": 1, \"held\": false, \"since\": \"2026-12-28\", \"reason\": {\"en\": \"x\"}}",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "release-without-date",
+   "text": "{\"version\": 1, \"held\": false, \"since\": \"soon\", \"reason\": {\"en\": \"why\", \"de\": \"warum\"}}",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "null",
+   "text": "null",
+   "held": true,
+   "stated": false
+  },
+  {
+   "id": "list",
+   "text": "[]",
+   "held": true,
+   "stated": false
+  }
+ ]
+}

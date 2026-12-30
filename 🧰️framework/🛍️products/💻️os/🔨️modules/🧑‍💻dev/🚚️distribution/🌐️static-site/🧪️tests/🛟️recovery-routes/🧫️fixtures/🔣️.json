@@ -1,0 +1,8 @@
+[
+  { "route": "aside", "method": "GET", "status": 200, "body": [] },
+  { "route": "opened", "method": "POST", "status": 204 },
+  { "route": "failed", "method": "POST", "status": 204 },
+  { "route": "cancelled", "method": "POST", "status": 204 },
+  { "route": "aside", "method": "POST", "status": 405 },
+  { "route": "opened", "method": "GET", "status": 405 }
+]

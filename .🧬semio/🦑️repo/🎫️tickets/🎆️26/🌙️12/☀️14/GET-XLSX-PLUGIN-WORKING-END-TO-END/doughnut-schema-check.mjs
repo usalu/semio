@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import Ajv2020 from 'ajv/dist/2020.js';
+const base = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/👁️viewer';
+const fixture = JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/doughnut-chart.json`, 'utf8'));
+const schema = JSON.parse(readFileSync(`${base}/🎭️modes/👁️view/🪟️windows/🪟️main/doughnut-chart.schema.json`, 'utf8'));
+const validate = new Ajv2020().compile(schema);
+assert(validate(fixture.chart));
+for (const holeSize of [0, 91, -1, 1.5, '60']) assert(!validate({ ...fixture.chart, holeSize }));
+for (const values of [[], [0, 0], [-1, 2], Array(17).fill(1), [1e101]]) assert(!validate({ ...fixture.chart, values }));
+console.log('Doughnut fixture and rejected inputs validated by Ajv');

@@ -105,7 +105,7 @@
       "question": {
         "id": "q-image",
         "label": "Grüße image",
-        "kind": "image"
+        "kind": "image", "src": "data:image/png;base64,iVBORw0KGgo="
       },
       "component": "image",
       "interactive": false
@@ -116,7 +116,7 @@
         "label": "Grüße note",
         "kind": "note"
       },
-      "component": "text",
+      "component": "container",
       "interactive": false
     }
   ],
@@ -130,22 +130,22 @@
       {
         "locale": "en",
         "terminology": "native",
-        "expected": "Unsupported kind: unknown"
+        "expected": "This question cannot be answered here and is skipped."
       },
       {
         "locale": "de",
         "terminology": "native",
-        "expected": "Nicht unterstützte Art: unknown"
+        "expected": "Diese Frage kann hier nicht beantwortet werden und wird übersprungen."
       },
       {
         "locale": "en",
         "terminology": "reuse",
-        "expected": "Unsupported kind: unknown"
+        "expected": "This question cannot be answered here and is skipped."
       },
       {
         "locale": "de",
         "terminology": "reuse",
-        "expected": "Nicht unterstützte Art: unknown"
+        "expected": "Diese Frage kann hier nicht beantwortet werden und wird übersprungen."
       }
     ]
   },

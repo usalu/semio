@@ -18,6 +18,12 @@ pub fn diff(payload: &ChangeFormSetting, base: &FormsSnapshot) -> protocol::Muta
     }
     let mut next = base.definition.clone();
     payload.change.set_on(&mut next);
+    let refused = match &payload.change {
+        FormSetting::Thanks(Some(thanks)) => crate::schema::definition::thanks_refusal(thanks),
+        FormSetting::OpensAt(Some(_)) | FormSetting::ClosesAt(Some(_)) => next.settings.as_ref().and_then(crate::schema::definition::settings_refusal),
+        _ => None,
+    };
+    if let Some(reason) = refused { return protocol::MutationOutcome::error("mutation.invariant", reason, [payload.change.name()]); }
     let mut diff = FormsDiff::default();
     match payload.change {
         FormSetting::Description(_) => diff.description = Some(FormsOptionalText { value: next.description }),
@@ -25,7 +31,7 @@ pub fn diff(payload: &ChangeFormSetting, base: &FormsSnapshot) -> protocol::Muta
         FormSetting::Thanks(_) => diff.thanks = Some(FormsOptionalThanks { value: next.thanks }),
         FormSetting::Theme(_) => diff.theme = Some(FormsOptionalTheme { value: next.theme }),
         FormSetting::Results(_) => diff.results = Some(FormsOptionalResults { value: next.results }),
-        FormSetting::SubmitLabel(_) | FormSetting::ShowProgress(_) | FormSetting::Review(_) | FormSetting::Closed(_) | FormSetting::ResponseLimit(_) | FormSetting::ShowAnswers(_) => diff.settings = Some(FormsOptionalSettings { value: next.settings }),
+        FormSetting::SubmitLabel(_) | FormSetting::ShowProgress(_) | FormSetting::Review(_) | FormSetting::Closed(_) | FormSetting::ResponseLimit(_) | FormSetting::ShowAnswers(_) | FormSetting::OpensAt(_) | FormSetting::ClosesAt(_) | FormSetting::ShuffleQuestions(_) | FormSetting::ShuffleOptions(_) => diff.settings = Some(FormsOptionalSettings { value: next.settings }),
     }
     protocol::MutationOutcome::new(diff)
 }

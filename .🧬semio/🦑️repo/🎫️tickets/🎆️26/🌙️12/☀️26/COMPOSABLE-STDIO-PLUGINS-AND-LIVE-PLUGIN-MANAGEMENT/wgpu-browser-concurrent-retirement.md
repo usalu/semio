@@ -1,0 +1,9 @@
+# Browser WGPU reload and independent retirement
+
+The browser worker previously refused any unload during a staged reload. The production worker regression reproduced a refusal for retiring an unrelated mounted owner while an asynchronous replacement was being prepared.
+
+The worker now permits one independent unscoped retirement during a staged reload. It reserves selected owners, their current required dependency closure, and dependencies learned from each staged replacement. An owner that is already retiring or whose identity changed after preparation started causes a dependent stage to refuse. Discovery and scoped batch retirement retain their exclusive custody. Cancellation releases the reload's own reservations while an independent retirement can finish and release its reservation.
+
+The browser shell retains the full original tag membership and scoped admission. Before requesting the grant and again before commit, it checks that membership, the exact selected and dependency owner identities, current retirement eligibility and the prepared dependency graph. Publication merges the touched owners. Quarantine refuses during a prepared browser reload so it cannot change the shell roster outside the worker's ownership check.
+
+Eight tests executed the actual worker preparation and retirement functions against the SQLite oracle. They cover unrelated retirement, selected and transitive prerequisites, newly discovered dependencies during and after a conflicting retirement, unchanged scoped and batch exclusivity, and cancellation while an unrelated retirement drains. The browser shell portable proof checked six cases and actual grant wiring. Existing scope reissue, unload grant, suppression and retirement checks passed. The authored Rust law, Wasm compilation and mounted tests remain outstanding.

@@ -111,7 +111,7 @@ impl FormsDiff {
 /// 🧱️ Carries an optional text as a present slot, so clearing it stays distinct from leaving it untouched on every wire.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FormsOptionalText {
     pub value: Option<String>,
 }
@@ -119,35 +119,35 @@ pub struct FormsOptionalText {
 /// 🫥️ A present condition slot.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FormsOptionalExpr {
     pub value: Option<FormExpr>,
 }
 
 /// 👋️ A present welcome slot.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FormsOptionalWelcome {
     pub value: Option<FormsWelcome>,
 }
 
 /// 🙏️ A present thanks slot.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FormsOptionalThanks {
     pub value: Option<FormsThanks>,
 }
 
 /// 🎨️ A present theme slot.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FormsOptionalTheme {
     pub value: Option<FormsTheme>,
 }
 
 /// ⚙️ A present settings slot.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FormsOptionalSettings {
     pub value: Option<FormsSettings>,
 }
@@ -287,7 +287,7 @@ impl protocol::list_delta::RowPatch<FormStep> for FormsStepPatch {
 
 /// 🏆️ A present result-ranges slot.
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_value::RetireOwned)]
-#[value(rename_all = "camelCase", default)]
+#[value(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct FormsOptionalResults {
     pub value: Option<Vec<crate::schema::definition::FormsResultRange>>,
 }

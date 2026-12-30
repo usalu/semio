@@ -1,5 +1,5 @@
 import { GESTURE_WATCH_V1, type GestureWatchV1 } from "../../../../📐️Canvas2dHost/🫥️lost-gesture/🟦️.ts";
-import { BrowserActorPublicationError } from "../../../🛫️spawned-session/🟢️request-service-operation/publication.ts";
+import { BrowserActorPublicationUnconfirmedV1 } from "../../../🛫️spawned-session/🟢️request-service-operation/publication.ts";
 import { busySignV1 } from "../../../⏳️busy-sign/🟦️.ts";
 /** 🚀️ The browser actor route and the plugin route that run a dispatched action and settle its ledger entry.
  *
@@ -137,7 +137,7 @@ export async function dispatchDirectBrowserActorAction({ dispatchDirectBrowserAc
       }
       return applied(result.commit ?? undefined);
     } catch (actionError) {
-      if (actionError instanceof BrowserActorPublicationError) return refuse("completion-unconfirmed", actionError.message);
+      if (actionError instanceof BrowserActorPublicationUnconfirmedV1) return refuse("completion-unconfirmed", actionError.message);
       if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE) {
         if (attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
         if (inputActionNotifiesV1(inputOrigin, action.action)) core.showTransientNotice(localizedLabelTextV1(historyLabels.overtaken, core.uiLocaleRef.current), "warning", STALE_FAULT_CODE);

@@ -1,0 +1,1 @@
+export default { esbuild: { jsx: "automatic" }, test: { environment: "jsdom", setupFiles: ["./🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts"], include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️requested-utility/🟦️.ts", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/🔑️runtime-key.ts"] } };

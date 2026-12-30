@@ -36,6 +36,17 @@ export function keybindingPlatformUsesMetaV1(platform?: string): boolean {
   return /Mac|iPhone|iPod|iPad/i.test(navigator.platform);
 }
 
+/** 🖱️ The button a pointer press means. Ctrl with the primary button is the context-menu gesture, the secondary button, on a platform whose primary modifier is ⌘; elsewhere it stays the primary button. */
+export function pointerPressButtonV1(press: { readonly button?: number; readonly ctrlKey?: boolean }, platform?: string): number {
+  const button = press.button ?? 0;
+  return button === 0 && press.ctrlKey === true && keybindingPlatformUsesMetaV1(platform) ? 2 : button;
+}
+
+/** ✳️ Whether the held modifiers ask to toggle a selection: ⌘ everywhere, Ctrl only where it is not the context-menu gesture. */
+export function selectionToggleModifierV1(modifiers: { readonly ctrlKey?: boolean; readonly metaKey?: boolean }, platform?: string): boolean {
+  return modifiers.metaKey === true || (modifiers.ctrlKey === true && !keybindingPlatformUsesMetaV1(platform));
+}
+
 /** 🏷️ Formats the first chord of a keybinding for inline or menu shortcut labels. `platform` is the caller's own reading where one is in hand, so the badge and {@link ariaKeyshortcutsText} can be proved to name the same physical key off a real machine. */
 export function formatKeybindingShortcut(keys: string, platform?: string): string {
   const chord = parseKeybindingChords(keys)[0];

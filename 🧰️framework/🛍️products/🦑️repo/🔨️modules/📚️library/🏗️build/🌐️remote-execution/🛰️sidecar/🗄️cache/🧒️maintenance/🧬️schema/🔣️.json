@@ -65,6 +65,11 @@
      "type": "object",
      "description": "collect-store: the measured partition of the store root, when it could be measured"
     },
+    "incomingBytes": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "collect-store: the bytes about to arrive that the guard called the collection for; they count towards the marks of the cap and of the partition, never into the usage figure or the census"
+    },
     "usedBytes": {
      "type": "integer",
      "minimum": 0,

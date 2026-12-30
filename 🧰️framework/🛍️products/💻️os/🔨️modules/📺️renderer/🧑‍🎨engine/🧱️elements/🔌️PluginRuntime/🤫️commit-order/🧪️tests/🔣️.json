@@ -1,0 +1,10 @@
+{
+  "description": "Waits for one program's calm after a load. A holder is another call that has the program for that many milliseconds from the start; the program answers each poll with no more work.",
+  "cases": [
+    { "name": "one waiter", "waiters": 1, "holder": 0, "calm": true, "mostPolls": 3 },
+    { "name": "two waiters of one instance share the polls", "waiters": 2, "holder": 0, "calm": true, "mostPolls": 4 },
+    { "name": "five waiters of one instance share the polls", "waiters": 5, "holder": 0, "calm": true, "mostPolls": 4 },
+    { "name": "a held program is waited for on its release, not asked again and again", "waiters": 2, "holder": 40, "calm": true, "mostPolls": 4 },
+    { "name": "a program held past the limit is given up", "waiters": 2, "holder": 2000, "calm": false, "mostPolls": 0 }
+  ]
+}

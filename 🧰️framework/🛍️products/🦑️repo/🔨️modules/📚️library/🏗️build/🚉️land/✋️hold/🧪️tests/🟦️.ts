@@ -1,4 +1,5 @@
 /** ✋️ A held landing applies nothing until it is released, repeats on release only what the live tree changed, and a dry-run or held batch applies nothing. */
+import {landEmptySuiteTablesV1} from "../../🧪️tests/🗂️suite-tables/🟦️.ts";
 import {expect,test} from "bun:test";
 import {spawnSync} from "node:child_process";
 import {mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -31,7 +32,7 @@ function environment(){
  symlinkSync(join(checkout,"node_modules"),join(root,"node_modules"),"junction");
  const segment=join(store,...journalPolicy.store.directory,"peer",journalPolicy.journal.segmentsDirectory,"000000000001"+journalPolicy.journal.extension);
  write(dirname(segment),"000000000001"+journalPolicy.journal.extension,"");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,retain:false,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]},hold:{maximumMinutes:1,pollMilliseconds:1,noticeMinutes:1}} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,retain:false,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules",...landEmptySuiteTablesV1(root)]},hold:{maximumMinutes:1,pollMilliseconds:1,noticeMinutes:1}} as unknown as LandPolicyV1;
  landCheckoutV1(root,stage,["lib/a.ts"],{lane:"T1",title:"Held"},root,limits);
  write(join(stage,"tree"),"lib/a.ts",NEW);
  const runs={typecheck:0};

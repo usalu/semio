@@ -1,0 +1,53 @@
+import {expect, test} from "bun:test";
+import {readFileSync} from "node:fs";
+import {Plane, Vector3} from "three";
+import fixture from "./atomic-geometry-fixture.json" with {type:"json"};
+const root="✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/";
+const schema=(p:string)=>JSON.parse(readFileSync(root+"🧬️schema/🧬️mutations/"+p+"/🧬️schema/🔣️.json","utf8"))["x-semio-energy-operation"];
+const read=(p:string)=>readFileSync(p,"utf8");
+const store="🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/";
+const vec=(v:number[])=>new Vector3(v[0],v[1],v[2]);
+const fits=(host:number[][],window:number[][])=>{const plane=new Plane().setFromCoplanarPoints(vec(host[0]!),vec(host[1]!),vec(host[2]!));return window.every(p=>Math.abs(plane.distanceToPoint(vec(p)))<1e-10)};
+test("live batching stages against preceding root, but split inverses fail host-plane validation",()=>{
+ const surface=schema("🧱️surface/🔺️replace-vertices"), aperture=schema("🪟️fenestration/🔶️replace-vertices");
+ expect(surface.validation).toBe("finite-points");expect(aperture.validation).toBe("host-plane");
+ const build=read(root+"✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🏗️building/🦀️.rs");
+ expect(build.indexOf("edits.push(Edit::Vertices")).toBeGreaterThan(-1);
+ expect(build.indexOf("edits.push(Edit::Window")).toBeGreaterThan(build.indexOf("edits.push(Edit::Vertices"));
+ const reduce=read(root+"✏️editor/🧵️gesture-reduce/🦀️.rs");
+ expect(reduce).toContain("surface_properties_mutations::replace_surface_vertices");
+ expect(reduce).toContain("fenestration_geometry_mutations::replace_fenestration_vertices");
+ const chain=read(store+"⚙️engine/🎞️live/📥️lifted/🏪️store/🧮️time-travel-reads-publication-and-supersede-inputs/🦀️.rs");
+ expect(chain).toContain("let Some(root) = staged_root else");
+ const reverse=read(store+"🧪️tests/🌈️bin-03/🔬️unit/📚️batch-publication-and-stamped-clock-laws/🦀️.rs");
+ expect(reverse).toContain("staged.inverse.iter().rev()");
+ const validator=read(root+"🧬️schema/🧬️mutations/🧳️native/🧬️value/🌐️plane/🦀️.rs");
+ expect(validator).toContain("s.model.geometry.get().surfaces");expect(validator).toContain("RowOutcome::InvalidContext");
+ expect(fits(fixture.before.surface,fixture.before.aperture)).toBe(true);
+ expect(fits(fixture.after.surface,fixture.after.aperture)).toBe(true);
+ expect(fits(fixture.after.surface,fixture.before.aperture)).toBe(false);
+ expect(fits(fixture.before.surface,fixture.after.aperture)).toBe(false);
+ // Host-first stages a mixed private root; aperture-first undo fails the live host-plane test.
+ const stagedHost=fixture.after.surface;
+ expect(fits(stagedHost,fixture.after.aperture)).toBe(true);
+ expect(fits(stagedHost,fixture.before.aperture)).toBe(false);
+});
+
+test("empty fallback permits a private batch but history can expose its cleared prefix",()=>{
+ const validation=read(root+"🧬️schema/🧬️mutations/🧳️native/🧬️value/🌐️plane/🦀️.rs");
+ expect(validation).toContain("if i.get().is_empty(){self.finish(None);}");
+ const model=read("✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🚫️refusal/🦀️.rs");
+ expect(model).toContain("self.vertices_m.is_empty() ||");
+ const geometry=read("✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/📐️geometry/🦀️.rs");
+ expect(geometry).toContain("polygon_m.iter().all(");
+ const history=read(store+"⚙️engine/🎞️live/📥️lifted/🏪️store/🧮️time-travel-reads-publication-and-supersede-inputs/🦀️.rs");
+ expect(history).toContain("let (position, op_index) = store_cursor.locate_mutation");
+ expect(history).toContain("fold_effective_edit(&mut running, edit, &store_log.envelope.schema, &supersessions, op_index)");
+ const state={surface:fixture.before.surface,aperture:fixture.before.aperture};
+ const steps=[{surface:state.surface,aperture:[]},{surface:fixture.after.surface,aperture:[]},fixture.after];
+ expect(steps[0]!.aperture).toEqual([]);
+ expect(fits(steps[1]!.surface,fixture.after.aperture)).toBe(true);
+ expect(fits(fixture.before.surface,fixture.before.aperture)).toBe(true);
+ expect(steps[0]).not.toEqual(fixture.before);
+ expect(fixture.restored).toEqual(fixture.before);
+});

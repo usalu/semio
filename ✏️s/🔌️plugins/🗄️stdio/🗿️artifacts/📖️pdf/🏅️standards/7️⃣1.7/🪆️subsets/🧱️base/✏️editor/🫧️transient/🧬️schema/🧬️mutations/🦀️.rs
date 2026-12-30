@@ -12,5 +12,5 @@ pub enum PdfViewTransientMutation {
     #[dsl(key = "set-view")]
     SetView(SetView),
 }
-dsl::original_pack_value_operation_receiving!(PdfViewTransientMutation);
+dsl::original_decoded_operation_receiving!(PdfViewTransientMutation);
 dsl::artifact_persisted_binary_operation!(PdfViewTransientMutation);

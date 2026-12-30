@@ -20,5 +20,6 @@
   ],
   "editorRole": "Image editor",
   "addLayer": "Add pixel layer",
-  "layerKind": "pixel"
+  "layerKind": "pixel",
+  "retouchDevice": "tablet"
 }

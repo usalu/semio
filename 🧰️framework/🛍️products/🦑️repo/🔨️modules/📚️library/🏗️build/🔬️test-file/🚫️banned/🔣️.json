@@ -4,12 +4,12 @@
   {
    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🟦️.ts",
    "reason": {
-    "en": "Emptied the live cache index on 26 December; repaired, only through `repo stage test`",
-    "de": "Hat am 26. Dezember den Live-Cache-Index geleert; repariert, nur über `repo stage test`"
+    "en": "Emptied the live cache index on 26 December; repaired and proven on the hub in both ways of starting, not yet on a worker",
+    "de": "Hat am 26. Dezember den Live-Cache-Index geleert; repariert und auf dem Hub in beiden Startarten belegt, noch nicht auf einem Worker"
    },
    "allowed": {
     "places": [
-     "stageRun"
+     "testFile", "stageRun"
     ]
    },
    "requiresText": "requireOwnTestStateV1("
@@ -43,12 +43,12 @@
   {
    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🔒️lock/🧪️tests/🔐️custody/🟦️.test.ts",
    "reason": {
-    "en": "Wrote live state; repaired, only through `repo stage test`",
-    "de": "Hat Live-Zustand geschrieben; repariert, nur über `repo stage test`"
+    "en": "Wrote live state; repaired and proven on the hub in both ways of starting, not yet on a worker",
+    "de": "Hat Live-Zustand geschrieben; repariert und auf dem Hub in beiden Startarten belegt, noch nicht auf einem Worker"
    },
    "allowed": {
     "places": [
-     "stageRun"
+     "testFile", "stageRun"
     ]
    },
    "requiresText": "requireOwnTestStateV1("

@@ -29,6 +29,7 @@ SCENARIOS = {
     "folder-tabs": "🧪️pages-folder-tabs.ts",
     "mesh": "🧪️mesh-picker-smoke.ts",
     "stored-mesh": "🧪️pages-stored-mesh.ts",
+    "stored-mesh-catalog": "🧪️pages-stored-mesh.ts",
     "brep-roundtrip": "🧪️pages-brep-roundtrip.ts",
     "puzzle-catalog": "🧪️pages-puzzle-catalog.ts",
     "puzzle-catalog-zip": "🧪️pages-puzzle-catalog.ts",
@@ -117,6 +118,9 @@ def main():
     receipt = candidate / ".semio-site.json"
     old_digest = sha256(receipt.read_bytes()).hexdigest()
     scenarios = arguments.scenario or ["site"]
+    stored_catalog = "stored-mesh-catalog" in scenarios
+    if stored_catalog and (arguments.puzzle_candidate is None or arguments.puzzle3d_candidate is None):
+        parser.error("--scenario stored-mesh-catalog requires both Puzzle consumer candidates")
     consumers = {}
     for plugin, path, scenario, option in (
         ("puzzle5d", arguments.puzzle_candidate, "puzzle-catalog-zip", "--puzzle-candidate"),
@@ -124,7 +128,7 @@ def main():
     ):
         if path is None:
             continue
-        if scenario not in scenarios:
+        if scenario not in scenarios and not stored_catalog:
             parser.error(f"{option} requires --scenario {scenario}")
         puzzle = path.resolve(strict=True)
         route = f"{plugin}/" if (puzzle / plugin / "index.html").is_file() else ""
@@ -180,6 +184,8 @@ def main():
                         "SEMIO_PUZZLE_CATALOG_BUNDLE": "1" if scenario == "puzzle-catalog-zip" else "0",
                         "SEMIO_PUZZLE_CATALOG_CONSUMER": consumer_origins.get("puzzle5d", "") if scenario == "puzzle-catalog-zip" else "",
                         "SEMIO_PUZZLE3D_CATALOG_CONSUMER": consumer_origins.get("puzzle3d", "") if scenario == "puzzle3d-catalog" else "",
+                        "SEMIO_STORED_MESH_PUZZLE3D": consumer_origins.get("puzzle3d", "") if scenario == "stored-mesh-catalog" else "",
+                        "SEMIO_STORED_MESH_PUZZLE5D": consumer_origins.get("puzzle5d", "") if scenario == "stored-mesh-catalog" else "",
                     },
                 )
                 if scenario in MEASUREMENT_SCENARIOS:

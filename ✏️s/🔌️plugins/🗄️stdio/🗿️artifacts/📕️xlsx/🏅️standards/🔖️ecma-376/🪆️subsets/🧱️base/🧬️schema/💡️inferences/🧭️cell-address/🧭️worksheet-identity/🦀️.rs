@@ -219,7 +219,7 @@ impl WorksheetIdentityCursor {
             6 => { let XmlNode::Element { children, .. } = self.sheets_node(snapshot).ok()? else { return None }; children.get(self.sheet.index())? },
             7 => self.sheet_node(snapshot).ok()?,
             12 => self.worksheet_root(snapshot).ok()?,
-            13 => { let XmlNode::Element { children, .. } = self.worksheet_root(snapshot).ok()? else { return None }; children.get(self.data.child.index)? },
+            13 => { let XmlNode::Element { children, .. } = self.worksheet_root(snapshot).ok()? else { return None }; children.get(self.data.child.index())? },
             15 | 16 => self.sheet_data_node(snapshot).ok()?,
             _ => return None,
         };

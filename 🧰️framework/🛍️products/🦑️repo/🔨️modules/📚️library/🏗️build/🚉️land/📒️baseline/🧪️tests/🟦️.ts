@@ -1,5 +1,6 @@
 /** 📒️ Contract: a red test file of a landing is refused only when the stage caused it (a failing test that does not fail on the live tree, whichever files the stage touches), a red that fails the same way on the live tree is a bilingual warning that lands and is recorded in the ledger of the live reds, and the live verdict of a file is computed once per live revision of its inputs.
  * @see ../🧬️schema/🔣️.json */
+import {landEmptySuiteTablesV1} from "../../🧪️tests/🗂️suite-tables/🟦️.ts";
 import {expect,test} from "bun:test";
 import Ajv from "ajv";
 import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
@@ -31,7 +32,7 @@ const mini=(directory:string)=>{
  write(root,"tsconfig.json",JSON.stringify({compilerOptions:{target:"ESNext",module:"ESNext",moduleResolution:"bundler",strict:true,noEmit:true,skipLibCheck:true,allowImportingTsExtensions:true,types:[]}}));
  write(root,"package.json","{}");write(root,"landings.md","# landings\n");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]}} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules",...landEmptySuiteTablesV1(root)]}} as unknown as LandPolicyV1;
  write(root,"lib/a.ts","export const a=1;\n");write(root,"lib/🧪️tests/🟦️.ts","test one\n");
  return {root,limits,cache,stage};
 };

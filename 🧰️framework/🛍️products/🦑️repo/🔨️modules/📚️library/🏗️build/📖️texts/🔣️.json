@@ -3162,6 +3162,14 @@
       "en": "Valid pin holder required",
       "de": "Gültiger Pin-Halter erforderlich"
     },
+    "cas.write-made-no-progress": {
+      "en": "Cache store write made no progress with {offered} bytes left",
+      "de": "Cache-Speicher-Schreiben ohne Fortschritt, {offered} Bytes übrig"
+    },
+    "cas.written-file-has-another-size": {
+      "en": "Cache store file holds {held} bytes instead of {size} and was removed",
+      "de": "Cache-Speicher-Datei enthält {held} statt {size} Bytes und wurde entfernt"
+    },
     "cas.cache-store-write-failed": {
       "en": "Cache store write failed: {outcome}",
       "de": "Cache-Speicher-Schreiben fehlgeschlagen: {outcome}"

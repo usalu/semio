@@ -15,13 +15,20 @@ export const COMPACT_MENU_LABEL = { en: "Menu", de: "Menü" } as const;
 /** 📱️ Below this width the menus do not fit beside the other navbar items and fold into one button. */
 export const COMPACT_MENU_QUERY = "(max-width: 1023px)";
 
-function subscribeNarrow(listener: () => void): () => void {
-  const query = globalThis.matchMedia?.(COMPACT_MENU_QUERY);
-  query?.addEventListener("change", listener);
-  return () => query?.removeEventListener("change", listener);
+/** 📄️ Below this width the navbar has no room for the document's name, which the compact menu offers instead. */
+export const FOLDED_DOCUMENT_QUERY = "(width < 480px)";
+
+function useMediaQuery(media: string): boolean {
+  const subscribe = useCallback((listener: () => void) => {
+    const query = globalThis.matchMedia?.(media);
+    query?.addEventListener("change", listener);
+    return () => query?.removeEventListener("change", listener);
+  }, [media]);
+  return useSyncExternalStore(subscribe, () => globalThis.matchMedia?.(media).matches ?? false, () => false);
 }
 
-const narrow = (): boolean => globalThis.matchMedia?.(COMPACT_MENU_QUERY).matches ?? false;
+/** 📄️ The open document as a menu row: its label, and what choosing it does where the person may rename it. */
+export type MenuBarDocumentV1 = Readonly<{ label: string; onSelect?: () => void }>;
 
 /** 🧺️ The rows of one menu: its sections with separators between them. */
 export function menuBarRows(menu: MenuBarMenuV1, entries: ReadonlyMap<string, UISearchItem>, shortcuts: ReadonlyMap<string, string>): ContextMenuItem[] {
@@ -35,9 +42,10 @@ export function menuBarRows(menu: MenuBarMenuV1, entries: ReadonlyMap<string, UI
   ]);
 }
 
-/** 📱️ The rows of the compact menu: one submenu per menu. */
-export function compactMenuRows(menus: readonly MenuBarMenuV1[], locale: "en" | "de", entries: ReadonlyMap<string, UISearchItem>, shortcuts: ReadonlyMap<string, string>): ContextMenuItem[] {
-  return menus.map((menu) => ({ id: `menu-bar.${menu.id}`, label: uiDataLabel(menu.label[locale]), children: menuBarRows(menu, entries, shortcuts) }));
+/** 📱️ The rows of the compact menu: the folded document first, then one submenu per menu. */
+export function compactMenuRows(menus: readonly MenuBarMenuV1[], locale: "en" | "de", entries: ReadonlyMap<string, UISearchItem>, shortcuts: ReadonlyMap<string, string>, document?: MenuBarDocumentV1): ContextMenuItem[] {
+  const folded: ContextMenuItem[] = document === undefined ? [] : [{ id: "menu-bar.document", label: uiDataLabel(document.label), disabled: document.onSelect === undefined, onSelect: document.onSelect }, { id: "menu-bar.document.separator", separator: true }];
+  return [...folded, ...menus.map((menu) => ({ id: `menu-bar.${menu.id}`, label: uiDataLabel(menu.label[locale]), children: menuBarRows(menu, entries, shortcuts) }))];
 }
 
 /** 🧭️ The menu an arrow, `Home` or `End` key leads to, `null` for any other key. */
@@ -49,10 +57,11 @@ export function menuBarStep(key: string, index: number, count: number): number |
   return key === "End" ? count - 1 : null;
 }
 
-export function ShellMenuBar({ items, app, locale, terminology, mobile = false }: { readonly items: readonly UISearchItem[]; readonly app: AppDefinition | null; readonly locale: "en" | "de"; readonly terminology: string; readonly mobile?: boolean }) {
+export function ShellMenuBar({ items, app, locale, terminology, mobile = false, document: shownDocument }: { readonly document?: MenuBarDocumentV1; readonly items: readonly UISearchItem[]; readonly app: AppDefinition | null; readonly locale: "en" | "de"; readonly terminology: string; readonly mobile?: boolean }) {
   const { storage, rootRef } = useShellScope();
   const barRef = useRef<HTMLDivElement | null>(null);
-  const compact = useSyncExternalStore(subscribeNarrow, narrow, () => false) || mobile;
+  const compact = useMediaQuery(COMPACT_MENU_QUERY) || mobile;
+  const documentFolded = useMediaQuery(FOLDED_DOCUMENT_QUERY);
   const [overrides, setOverrides] = useState(() => readUiPreferences(storage).keybindingOverrides);
   useEffect(() => subscribeUiPreferences(storage, (preferences) => setOverrides(preferences.keybindingOverrides)), [storage]);
   const entries = useMemo(() => new Map(items.flatMap((item) => (item.menu ? [[item.id, item] as const] : []))), [items]);
@@ -133,7 +142,7 @@ export function ShellMenuBar({ items, app, locale, terminology, mobile = false }
           title={uiDataLabel(COMPACT_MENU_LABEL[locale])}
           open={open !== null}
           position={open}
-          items={open ? compactMenuRows(menus, locale, entries, shortcuts) : []}
+          items={open ? compactMenuRows(menus, locale, entries, shortcuts, documentFolded ? shownDocument : undefined) : []}
           onOpenChange={(value) => {
             if (!value) setOpen(null);
           }}

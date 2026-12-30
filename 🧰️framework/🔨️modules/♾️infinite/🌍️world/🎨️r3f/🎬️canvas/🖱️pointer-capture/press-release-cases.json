@@ -1,0 +1,15 @@
+{
+  "description": "How an orbit gesture ends wherever and however its pointers are let go. The pane floats over the canvas and lets no pointer event past itself. Each step presses, moves, lifts or cancels a pointer on the canvas or the pane, or blurs the window. `cancels` counts the pointercancel events the canvas hears: a release the controls hear themselves adds none.",
+  "cases": [
+    { "name": "a drag released on the canvas ends once", "steps": [["pointerdown", "canvas", 1], ["pointermove", "canvas", 1], ["pointerup", "canvas", 1]], "ends": 1, "cancels": 0 },
+    { "name": "a drag released over a floating pane ends once", "steps": [["pointerdown", "canvas", 1], ["pointermove", "canvas", 1], ["pointerup", "pane", 1]], "ends": 1, "cancels": 1 },
+    { "name": "a pan released over a floating pane ends once", "button": 2, "steps": [["pointerdown", "canvas", 1], ["pointermove", "canvas", 1], ["pointerup", "pane", 1]], "ends": 1, "cancels": 1 },
+    { "name": "a touch drag released over a floating pane ends once", "pointerType": "touch", "steps": [["pointerdown", "canvas", 1], ["pointermove", "canvas", 1], ["pointerup", "pane", 1]], "ends": 1, "cancels": 1 },
+    { "name": "a drag cancelled on the canvas ends once", "steps": [["pointerdown", "canvas", 1], ["pointermove", "canvas", 1], ["pointercancel", "canvas", 1]], "ends": 1, "cancels": 1 },
+    { "name": "a drag cancelled over a floating pane ends once", "steps": [["pointerdown", "canvas", 1], ["pointermove", "canvas", 1], ["pointercancel", "pane", 1]], "ends": 1, "cancels": 1 },
+    { "name": "a drag the window loses focus on ends once", "steps": [["pointerdown", "canvas", 1], ["pointermove", "canvas", 1], ["blur", "window", 1]], "ends": 1, "cancels": 1 },
+    { "name": "the first of two fingers lifting over a pane leaves the gesture open", "pointerType": "touch", "steps": [["pointerdown", "canvas", 1], ["pointerdown", "canvas", 2], ["pointerup", "pane", 1]], "ends": 0, "cancels": 1 },
+    { "name": "both fingers lifting over a pane end it once", "pointerType": "touch", "steps": [["pointerdown", "canvas", 1], ["pointerdown", "canvas", 2], ["pointerup", "pane", 1], ["pointerup", "pane", 2]], "ends": 1, "cancels": 2 },
+    { "name": "a press on disabled controls ends nothing", "enabled": false, "steps": [["pointerdown", "canvas", 1], ["pointerup", "pane", 1]], "ends": 0, "cancels": 0 }
+  ]
+}

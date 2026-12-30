@@ -703,6 +703,28 @@ fn packages_refuse_ambiguous_normalized_paths_and_too_many_files() {
 
 
 #[test]
+fn a_basisu_texture_is_bound_and_its_body_is_the_png_of_the_reference_pixels() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧱️ktx2/🧪️tests/🧫️fixtures/ktx2.json")).unwrap();
+    let entry = fixture["textures"].as_array().unwrap().iter().find(|entry| entry["name"] == "etc1s-uneven-alpha").unwrap();
+    let mut document = self::fixture("assembly.json")["document"].clone();
+    document["images"] = json!([{ "uri": format!("data:image/ktx2;base64,{}", entry["ktx2"].as_str().unwrap()) }]);
+    document["textures"][0] = json!({ "extensions": { "KHR_texture_basisu": { "source": 0 } } });
+    document["extensionsUsed"].as_array_mut().unwrap().push(json!("KHR_texture_basisu"));
+    document["extensionsRequired"] = json!(["KHR_texture_basisu"]);
+    let snapshot = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+    let assembly = assemble(&snapshot, None);
+    assert!(assembly.findings.iter().all(|finding| !["unsupported-required-extension", "unsupported-ktx2", "unreadable-image", "texture-unavailable"].contains(&finding.code)), "{:?}", assembly.findings.iter().map(|finding| finding.code).collect::<Vec<_>>());
+    let body: serde_json::Value = serde_json::from_str(&image_body_json(&snapshot, 0).unwrap()).unwrap();
+    assert_eq!(body["image"]["mime"], "image/png");
+    let (_, png, mime) = texture_image_data(&snapshot, 0).unwrap();
+    assert_eq!(mime, "image/png");
+    assert_eq!(body["image"]["base64"].as_str().unwrap(), b64_encode(&png));
+    let image = semio_framework_pixels_png::decode_png(&png).unwrap();
+    assert_eq!((u64::from(image.width), u64::from(image.height)), (13, 11));
+    assert_eq!(b64_encode(&image.pixels), entry["levels"][0]["rgba"].as_str().unwrap());
+}
+
+#[test]
 fn ktx2_texture_dimensions_reach_the_preview_metadata() {
     let law = fixture("ktx2-dimensions.json");
     for case in law["cases"].as_array().unwrap() {

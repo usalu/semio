@@ -1,7 +1,7 @@
 /** 🔍️ The fit bounds, checked against three's own matrix transform, and the flight's timing. */
 import { expect, test } from "bun:test";
 import { Box3, Matrix4, Quaternion, Vector3 } from "three";
-import { worldFitBoundsV1, worldViewFitShareV1, WORLD_VIEW_FIT_MS } from "../../🔍️view-fit/🟦️.ts";
+import { worldFitBoundsV1, worldViewFitShareV1, worldViewMenuRowsV1, WORLD_VIEW_FIT_MS } from "../../🔍️view-fit/🟦️.ts";
 import fixture from "../../🧫️fixtures/🔍️view-fit.json";
 
 for (const { name, ids } of fixture.cases) test(name, () => {
@@ -21,4 +21,16 @@ for (const { name, ids } of fixture.cases) test(name, () => {
 
 test("the flight is brief and skipped under reduced motion", () => {
   expect([worldViewFitShareV1(0, false), worldViewFitShareV1(WORLD_VIEW_FIT_MS / 2, false), worldViewFitShareV1(WORLD_VIEW_FIT_MS * 3, false), worldViewFitShareV1(0, true)]).toEqual([0, 0.5, 1, 1]);
+});
+
+test("the menu rows name both fits, disable focusing nothing and run the asked scope", () => {
+  for (const [locale, labels] of [["en", ["Fit view", "Focus selection"]], ["de", ["Ansicht einpassen", "Auswahl fokussieren"]]] as const) {
+    const asked: string[] = [];
+    const rows = worldViewMenuRowsV1(locale, (scope) => asked.push(scope), false) as { readonly label?: unknown; readonly disabled?: boolean; readonly onSelect?: () => void }[];
+    expect(JSON.stringify(rows.slice(1).map((row) => row.label))).toContain(labels[0]);
+    expect(JSON.stringify(rows.slice(1).map((row) => row.label))).toContain(labels[1]);
+    expect(rows.map((row) => row.disabled ?? false)).toEqual([false, false, true]);
+    for (const row of rows.slice(1)) row.onSelect!();
+    expect(asked).toEqual(["all", "selection"]);
+  }
 });

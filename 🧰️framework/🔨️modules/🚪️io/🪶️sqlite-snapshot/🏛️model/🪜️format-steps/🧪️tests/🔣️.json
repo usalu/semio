@@ -1,0 +1,1 @@
+{"steps":["CREATE TABLE sample (id INTEGER PRIMARY KEY, title TEXT NOT NULL)","CREATE TABLE sample (id INTEGER PRIMARY KEY, title TEXT NOT NULL, extra TEXT)"],"cases":[{"name":"empty extension uses original step","extra":null,"step":1},{"name":"populated extension needs second step","extra":"value","step":2}]}

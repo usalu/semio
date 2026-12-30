@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "baseline": [
+    4,
+    0.4,
+    0.6
+  ],
+  "cases": [
+    {
+      "id": "initial-native-dimensions",
+      "locale": "en",
+      "fields": [
+        null,
+        null,
+        null
+      ],
+      "values": [
+        4,
+        0.4,
+        0.6
+      ],
+      "ready": false
+    },
+    {
+      "id": "all-dimensions-in-one-commit",
+      "locale": "de",
+      "fields": [
+        "5",
+        "0,5",
+        "0,8"
+      ],
+      "values": [
+        5,
+        0.5,
+        0.8
+      ],
+      "ready": true
+    },
+    {
+      "id": "seed-untouched-fields",
+      "locale": "en",
+      "fields": [
+        null,
+        "0.5",
+        null
+      ],
+      "values": [
+        4,
+        0.5,
+        0.6
+      ],
+      "ready": true
+    },
+    {
+      "id": "preserve-incomplete-draft",
+      "locale": "de",
+      "fields": [
+        "5",
+        "1,",
+        ""
+      ],
+      "values": [
+        5,
+        null,
+        null
+      ],
+      "ready": false
+    },
+    {
+      "id": "exclude-semantic-noop",
+      "locale": "de",
+      "fields": [
+        "4,0",
+        "0,40",
+        0.6
+      ],
+      "values": [
+        4,
+        0.4,
+        0.6
+      ],
+      "ready": false
+    },
+    {
+      "id": "reject-foreign-separator",
+      "locale": "en",
+      "fields": [
+        "5",
+        "0,5",
+        "0.8"
+      ],
+      "values": [
+        5,
+        null,
+        0.8
+      ],
+      "ready": false
+    },
+    {
+      "id": "reject-nonfinite-number",
+      "locale": "en",
+      "fields": [
+        "1e420",
+        null,
+        null
+      ],
+      "values": [
+        null,
+        0.4,
+        0.6
+      ],
+      "ready": false
+    }
+  ]
+}

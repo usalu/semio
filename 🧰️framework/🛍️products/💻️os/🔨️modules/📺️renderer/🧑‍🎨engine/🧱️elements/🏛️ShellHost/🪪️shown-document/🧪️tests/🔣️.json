@@ -1,0 +1,148 @@
+{
+  "stories": [
+    {
+      "name": "an own document, before and after a reload and a rename",
+      "locale": "en",
+      "steps": [
+        {
+          "name": "House",
+          "shown": "House"
+        },
+        {
+          "reload": true,
+          "shown": "House"
+        },
+        {
+          "name": "Hall",
+          "shown": "Hall"
+        }
+      ]
+    },
+    {
+      "name": "the empty document, in either language",
+      "locale": "en",
+      "steps": [
+        {
+          "name": "",
+          "shown": "Untitled"
+        },
+        {
+          "name": "Untitled 2",
+          "shown": "Untitled 2"
+        },
+        {
+          "locale": "de",
+          "name": "Unbenannt",
+          "shown": "Unbenannt"
+        }
+      ]
+    },
+    {
+      "name": "an example, renamed, the rename undone and redone",
+      "locale": "en",
+      "steps": [
+        {
+          "name": "Untitled",
+          "shown": "Untitled"
+        },
+        {
+          "choose": "Flowers",
+          "shown": "Flowers"
+        },
+        {
+          "name": "Hall",
+          "shown": "Hall"
+        },
+        {
+          "reload": true,
+          "shown": "Hall"
+        },
+        {
+          "name": "Untitled",
+          "shown": "Flowers"
+        },
+        {
+          "name": "Hall",
+          "shown": "Hall"
+        },
+        {
+          "locale": "de",
+          "shown": "Hall"
+        }
+      ]
+    },
+    {
+      "name": "an example chosen over an own name shows until that name changes",
+      "locale": "en",
+      "steps": [
+        {
+          "name": "House",
+          "shown": "House"
+        },
+        {
+          "choose": "Flowers",
+          "shown": "Flowers"
+        },
+        {
+          "reload": true,
+          "shown": "Flowers"
+        },
+        {
+          "name": "Hall",
+          "shown": "Hall"
+        }
+      ]
+    },
+    {
+      "name": "an example keeps its name across languages",
+      "locale": "en",
+      "steps": [
+        {
+          "name": "Untitled",
+          "shown": "Untitled"
+        },
+        {
+          "choose": "Flowers",
+          "shown": "Flowers"
+        },
+        {
+          "locale": "de",
+          "name": "Unbenannt",
+          "shown": "Flowers"
+        }
+      ]
+    }
+  ],
+  "library": [
+    {
+      "name": "a document born from an example shows it whatever was chosen before",
+      "origin": "flowers",
+      "document": "Flowers",
+      "shown": "Flowers"
+    },
+    {
+      "name": "an unnamed document born from an example shows it",
+      "origin": "flowers",
+      "document": "",
+      "shown": "Flowers"
+    },
+    {
+      "name": "renamed, it shows its own name",
+      "origin": "flowers",
+      "document": "House",
+      "shown": "House"
+    },
+    {
+      "name": "another document never borrows the example last chosen",
+      "origin": null,
+      "document": "",
+      "shown": "Untitled"
+    },
+    {
+      "name": "an imported document shows its name",
+      "origin": null,
+      "document": "Own drawing",
+      "shown": "Own drawing"
+    }
+  ]
+}

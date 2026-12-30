@@ -52,7 +52,6 @@
       },
       "minItems": 1,
       "x-semio-ui": {
-        "widget": "list",
         "label": {
           "en": "Joints",
           "de": "Gelenke"

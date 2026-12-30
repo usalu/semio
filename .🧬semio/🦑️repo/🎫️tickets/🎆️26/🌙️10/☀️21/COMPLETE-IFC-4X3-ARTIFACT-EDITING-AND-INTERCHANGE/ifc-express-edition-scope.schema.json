@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixture",
+    "records",
+    "cases"
+  ],
+  "properties": {
+    "fixture": {
+      "type": "string",
+      "minLength": 1
+    },
+    "records": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "entity",
+          "field",
+          "enumType",
+          "enumValue",
+          "expected",
+          "sourceValue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "entity": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "enumType": {
+            "type": "string"
+          },
+          "enumValue": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "boolean"
+          },
+          "sourceValue": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+[
+  {"name":"queued exact launcher","declaration":"exact","alive":true,"records":[],"expected":"waiting"},
+  {"name":"log start precedes receipt","declaration":"exact","alive":true,"records":["missing"],"expected":"waiting"},
+  {"name":"unrelated managed start does not select the release","declaration":"exact","alive":true,"records":["foreign"],"expected":"waiting"},
+  {"name":"select the exact managed receipt after an unrelated record","declaration":"exact","alive":false,"records":["foreign","exact"],"expected":"completed","offset":1},
+  {"name":"exact successful terminal receipt is eligible","declaration":"exact","alive":false,"records":["exact"],"expected":"completed","offset":0},
+  {"name":"native prototype configuration is recognized","declaration":"with-configuration","alive":false,"records":["exact"],"expected":"completed","offset":0},
+  {"name":"a truncated prefix alone is insufficient without the full issued owner roster","declaration":"missing-owner","alive":false,"records":["exact"],"expected":"stopped"},
+  {"name":"non-snapshot publication is not the coordinated run","declaration":"no-snapshot","alive":false,"records":["exact"],"expected":"stopped"},
+  {"name":"unknown end leaves no release handoff","declaration":"exact","alive":false,"records":["foreign","missing"],"expected":"stopped"},
+  {"name":"a failed retry cannot hand off release verification","declaration":"exact","alive":false,"records":["exact-failed"],"expected":"stopped"},
+  {"name":"a successful replacement supersedes its failed first attempt","declaration":"exact","alive":false,"records":["exact-failed","foreign","exact"],"expected":"completed","offset":2},
+  {"name":"an earlier success cannot hide the latest matching failure","declaration":"exact","alive":false,"records":["exact","exact-failed"],"expected":"stopped"},
+  {"name":"a live publisher cannot hand off an already finished receipt","declaration":"exact","alive":true,"records":["exact"],"expected":"waiting"},
+  {"name":"an unfinished later retry cannot fall back to an earlier success","declaration":"exact","alive":false,"records":["exact","exact-running"],"expected":"stopped"}
+]

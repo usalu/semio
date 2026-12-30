@@ -178,3 +178,44 @@ describe("how long opening may take", () => {
     vi.useRealTimers();
   });
 });
+
+const bandFolder = (rows: readonly object[]) => ({ list: async () => rows, observe: () => () => {}, remove: async () => true, read: async () => undefined, rename: async () => {} }) as unknown as BrowserFolderV1;
+
+function showBand(compact: boolean, openId: string | null, onNew = vi.fn()) {
+  return render(<BrowserDocumentsV1 folder={bandFolder(openId === null ? [] : kept)} path={kept[0]!.path} appId="capture" locale="en" state={openId === null ? "fresh" : "saved"} edited={false} compact={compact} openId={openId} onOpen={() => {}} onForget={() => {}} onNew={onNew} onExport={() => {}} />);
+}
+
+const marked = (root: ParentNode, name: string) => root.querySelector<HTMLElement>(`[data-semio-browser-document-action="${name}"]`);
+
+/** 📱️ The save band keeps one row from the first paint on, so no first change moves the layout, and a phone folds its actions into one menu. */
+describe("the save band", () => {
+  it.each([false, true])("is there before anything was changed or kept (compact %s)", (compact) => {
+    const view = showBand(compact, null);
+    expect(view.getByRole("status").textContent).toContain("Not saved yet");
+    view.unmount();
+  });
+
+  it("holds only the state and one menu button on a phone", async () => {
+    const onNew = vi.fn(), view = showBand(true, "one", onNew);
+    const band = view.container.querySelector("section")!;
+    expect([...band.querySelectorAll("button")].map((button) => button.getAttribute("data-semio-browser-document-action"))).toEqual(["menu"]);
+    await userEvent.click(marked(band, "menu")!);
+    await waitFor(() => expect(marked(document.body, "forget")).not.toBeNull());
+    expect(["list", "new", "forget", "backup"].every((name) => marked(document.body, name) !== null)).toBe(true);
+    await userEvent.click(marked(document.body, "new")!);
+    expect(onNew).toHaveBeenCalledOnce();
+    expect(marked(document.body, "new")).toBeNull();
+    view.unmount();
+  });
+
+  it("returns focus to the menu after a confirmation that came from it is cancelled", async () => {
+    const view = showBand(true, "one");
+    const band = view.container.querySelector("section")!;
+    await userEvent.click(marked(band, "menu")!);
+    await waitFor(() => expect(marked(document.body, "forget")).not.toBeNull());
+    await userEvent.click(marked(document.body, "forget")!);
+    await userEvent.click(await waitFor(() => marked(band, "cancel")!));
+    await waitFor(() => expect(document.activeElement).toBe(marked(band, "menu")));
+    view.unmount();
+  });
+});

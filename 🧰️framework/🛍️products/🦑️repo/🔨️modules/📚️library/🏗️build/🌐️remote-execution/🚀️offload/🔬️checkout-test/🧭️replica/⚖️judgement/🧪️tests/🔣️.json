@@ -1,0 +1,161 @@
+{
+ "nowMs": 1000000,
+ "recentMilliseconds": 60000,
+ "cases": [
+  {
+   "name": "who holds the heads of the authority is proven",
+   "authorities": [
+    "hub"
+   ],
+   "records": {
+    "hub": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    },
+    "a": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    },
+    "b": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "B"
+    }
+   },
+   "unproven": [
+    "b"
+   ]
+  },
+  {
+   "name": "stale puts held back are not proven, zero of them are",
+   "authorities": [
+    "hub"
+   ],
+   "records": {
+    "hub": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    },
+    "a": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A",
+     "driftAudit": {
+      "holding": 2
+     }
+    },
+    "b": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A",
+     "driftAudit": {
+      "holding": 0
+     }
+    }
+   },
+   "unproven": [
+    "a"
+   ]
+  },
+  {
+   "name": "an old record, one from far in the future, one out of sync and none at all prove nothing",
+   "authorities": [
+    "hub"
+   ],
+   "records": {
+    "hub": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    },
+    "a": {
+     "sync": true,
+     "wallMs": 939999,
+     "manifestHeads": "A"
+    },
+    "b": {
+     "sync": true,
+     "wallMs": 1060001,
+     "manifestHeads": "A"
+    },
+    "c": {
+     "sync": false,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    },
+    "d": null,
+    "e": {
+     "sync": true,
+     "wallMs": 940000,
+     "manifestHeads": "A"
+    }
+   },
+   "unproven": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ]
+  },
+  {
+   "name": "a record without heads proves nothing",
+   "authorities": [
+    "hub"
+   ],
+   "records": {
+    "hub": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    },
+    "a": {
+     "sync": true,
+     "wallMs": 1000000
+    }
+   },
+   "unproven": [
+    "a"
+   ]
+  },
+  {
+   "name": "without a recent authority nothing is proven",
+   "authorities": [
+    "hub"
+   ],
+   "records": {
+    "hub": {
+     "sync": true,
+     "wallMs": 939999,
+     "manifestHeads": "A"
+    },
+    "a": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    }
+   },
+   "unproven": null
+  },
+  {
+   "name": "an authority without heads settles nothing",
+   "authorities": [
+    "hub"
+   ],
+   "records": {
+    "hub": {
+     "sync": true,
+     "wallMs": 1000000
+    },
+    "a": {
+     "sync": true,
+     "wallMs": 995000,
+     "manifestHeads": "A"
+    }
+   },
+   "unproven": null
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+{
+  "image": { "width": 2000, "height": 2000 },
+  "cancelLabel": "Cancel",
+  "afterCancel": { "openingVisible": false, "photographRestored": false }
+}

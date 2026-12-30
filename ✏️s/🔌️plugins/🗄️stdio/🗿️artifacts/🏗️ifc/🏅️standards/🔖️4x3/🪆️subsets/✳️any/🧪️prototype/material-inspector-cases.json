@@ -1,0 +1,4 @@
+{
+  "wall": { "fixture": "wall-extruded-solid.ifc", "product": "303", "relations": ["305", "211"], "sets": ["210", "210"], "members": ["204", "206", "208"], "thicknesses": ["110", "50", "110"], "unit": "mm" },
+  "column": { "fixture": "column-extruded-solid.ifc", "product": "210", "relations": ["220", "206"], "set": "205", "member": "203", "material": "200", "profile": "202", "cardinalPoint": "5" }
+}

@@ -10,6 +10,7 @@ pub enum Control{Begin,Finish,Abort}
 impl Control{fn code(self)->u8{match self{Self::Begin=>1,Self::Finish=>2,Self::Abort=>3}}}
 /// 🧵️ One operation's source-bound mounted session lookup and lifecycle progress.
 #[derive(Default,semio_framework_value::RetireOwned)]
+#[value(send_only)]
 pub struct PickControl{access:ArtifactInferenceSessionAccess<PendingPickSession>,binding:Option<(u8,usize,usize,u64,u64)>,done:bool}
 impl PickControl{
  pub fn done(&self)->bool{self.done}

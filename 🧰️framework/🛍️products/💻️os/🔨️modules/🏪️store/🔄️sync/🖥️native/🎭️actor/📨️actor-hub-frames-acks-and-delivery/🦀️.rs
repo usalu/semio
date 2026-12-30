@@ -200,6 +200,10 @@ impl ArtifactActor {
             return;
         }
         note_authored_envelopes(&mut self.applied_op_ids, envelopes);
+        if self.hub_base_url.is_some() && envelopes.iter().chain(&self.outbox).chain(self.pending_batches.values().flatten()).any(|envelope| envelope.stored_references().is_none_or(|references| references.iter().any(|reference| matches!(reference, semio_framework_replication_mutation::StoredReference::Bytes(_))))) {
+            self.queue_outbox(envelopes.iter().cloned());
+            return;
+        }
         let shared = if self.hub_base_url.is_some() { withhold_unshareable_edit(&mut self.local_only, envelopes) } else { std::borrow::Cow::Borrowed(envelopes) };
         self.document_backbone_retention.release(&self.local_only);
         let envelopes = shared.as_ref();

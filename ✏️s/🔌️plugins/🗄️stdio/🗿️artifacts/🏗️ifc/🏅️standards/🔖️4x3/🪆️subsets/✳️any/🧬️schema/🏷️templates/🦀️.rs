@@ -1,5 +1,11 @@
 //! 🏷️ Immutable released IFC property and quantity metadata.
 
+#[path = "✍️apply/domain.rs"]
+pub mod application;
+
+#[path = "✍️apply/receive.rs"]
+pub mod receive;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IfcTemplateEntryKind {
     SingleValue,

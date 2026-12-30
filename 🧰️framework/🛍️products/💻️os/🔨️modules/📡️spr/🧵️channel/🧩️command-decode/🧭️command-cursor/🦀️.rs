@@ -34,7 +34,7 @@ impl PagedAppCommandDecodeCursor {
                     29 => PagedAppCommandDecodeState::LocalInteractionQuery { seq },
                     30 => PagedAppCommandDecodeState::LoadWindowConfigWindowId { seq },
                     31 => PagedAppCommandDecodeState::ReadWindowConfigs { seq },
-                    32 | 43 | 52 => PagedAppCommandDecodeState::LoadDocumentArchive { seq, tag, decode: PagedDocumentArchiveDecode::new() },
+                    32 | 43 | 52 | 53 => PagedAppCommandDecodeState::LoadDocumentArchive { seq, tag, decode: PagedDocumentArchiveDecode::new() },
                     33 => PagedAppCommandDecodeState::ReadDocumentArchive { seq },
                     41 => PagedAppCommandDecodeState::ReadDocumentIdentity { seq },
                     42 => PagedAppCommandDecodeState::ReadChildHeads { seq },
@@ -241,6 +241,7 @@ impl PagedAppCommandDecodeCursor {
                 Ok(Some(archive)) => Some(match tag {
                     43 => AppCommand::MergeDocumentArchive { seq, archive },
                     52 => AppCommand::CopyDocumentArchive { seq, archive },
+                    53 => AppCommand::InspectDocumentArchive { seq, archive },
                     _ => AppCommand::LoadDocumentArchive { seq, archive },
                 }),
                 Ok(None) => {
@@ -374,7 +375,7 @@ impl PagedAppCommandDecodeCursor {
                     | AppCommand::AcknowledgeProjectionCapture { .. } => Vec::new(),
                     AppCommand::ReadDocumentArchive { .. } => Vec::new(),
                     AppCommand::ResolveConflict { conflict_id, .. } => vec![conflict_id.into_bytes()],
-                    AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } | AppCommand::CopyDocumentArchive { archive, .. } => document_archive_into_fields(archive),
+                    AppCommand::LoadDocumentArchive { archive, .. } | AppCommand::MergeDocumentArchive { archive, .. } | AppCommand::CopyDocumentArchive { archive, .. } | AppCommand::InspectDocumentArchive { archive, .. } => document_archive_into_fields(archive),
                     AppCommand::MediaIn { port, descriptor, data, .. } => vec![port.into_bytes(), descriptor, data],
                     AppCommand::MediaOut { port, request, .. } => vec![port.into_bytes(), request],
                     AppCommand::MediaFingerprint { port, .. } => vec![port.into_bytes()],

@@ -1,5 +1,6 @@
 //! 🧵️ Native template planning retains the original command and admits real forward and inverse Store wire.
-use super::receive::{fits, fixed, invalid, receipt, ApplicationReceiver};
+use super::receive::{fits, receipt, ApplicationReceiver};
+use semio_s_artifact_stdio_ifc4x3_templates::application::{fixed, invalid};
 use super::*;
 use crate::details::{SourceStaging, charged, closed_in, closed_in_source, funded_turn, owned_step, settled, IfcPublication, SnapshotLease, SnapshotSource};
 use crate::editor::{Ifc4x3AnyEditor, Ifc4x3EditCommand};
@@ -11,9 +12,7 @@ use semio_framework_value::{RetainedAllocationEffect, RetainedWorkOutcome};
 use semio_framework_value::{DslValue, RetirementDemand, ValueError, ValueRefusalKind};
 use std::{mem::size_of, sync::Arc};
 
-#[path = "plan.rs"]
-mod plan;
-use plan::Planner;
+use semio_s_artifact_stdio_ifc4x3_templates::application::Planner;
 
 #[path = "staging-native/🦀️.rs"]
 pub mod staging_native;
@@ -304,7 +303,7 @@ impl ArtifactCommandWork<EditorApp<Ifc4x3AnyEditor>> for IfcTemplateWork {
                 cx.consume_retained(receipt(demand))?;
                 cx.consume_fuel(1);
                 if self.planner.done() {
-                    independent_batch(&Reader { snapshot: input.snapshot, order: self.planner.order.as_deref().unwrap() }, self.planner.mutations.as_deref().unwrap())
+                    check_inverse_preimages(input.snapshot, self.planner.order.as_deref().unwrap(), self.planner.mutations.as_deref().unwrap())
                         .map_err(|error| ValueError::literal(ValueRefusalKind::InvalidValue, error.code))?;
                     self.phase = Phase::Wire;
                 }
@@ -449,7 +448,7 @@ fn test_planning(original: DslValue, snapshot: &IfcSnapshot, cancel_at: Option<u
             result=Some(Ok(TestPlanningOutcome::Identities((0..planner.identity_count().unwrap()).map(|index|planner.identity_requirement(index).unwrap()).collect())));break;
         }
         if planner.done() {
-            result = Some(independent_batch(&Reader { snapshot, order: planner.order.as_deref().unwrap() }, planner.mutations.as_deref().unwrap()).map(|_|TestPlanningOutcome::Mutations(planner.mutations.take().unwrap())).map_err(|error| error.to_string()));
+            result = Some(check_inverse_preimages(snapshot, planner.order.as_deref().unwrap(), planner.mutations.as_deref().unwrap()).map(|_|TestPlanningOutcome::Mutations(planner.mutations.take().unwrap())).map_err(|error| error.to_string()));
             break;
         }
     }

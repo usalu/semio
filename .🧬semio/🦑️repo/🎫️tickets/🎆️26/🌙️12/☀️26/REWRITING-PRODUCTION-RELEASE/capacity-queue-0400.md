@@ -1,0 +1,7 @@
+# Capacity queue audit
+
+At approximately 04:00 UTC on 2026-12-28, the live release run `20261228T034841794Z-2642-ef7f4e` remained in capacity admission. Its door-kernel PID was 2723. The earlier capacity request `20a7ed65a3d7586c8d92a392f27e758b` belonged to PID 82869, running the GIS production ticket's `acceptance.mjs` through `repo tools exec node`; its observed elapsed time was 15:45 versus the release's 11:35. It was an independent earlier request.
+
+The official `repo leases status --json` sample showed the earlier request waiting 900 seconds for 2,048 MB and the release child waiting 646 seconds for memory, with headroom of -1,368 MB and no wait-for cycles. The release log alternated a queue-order reason naming that earlier request with memory-shortfall samples, including 673 MB spare against a 2,304 MB minimum. Its earlier-work status and independently insufficient memory explain these observed waits; the samples do not establish or exclude a reproducible fairness defect.
+
+The compiled Rust admission evaluator in `🌡️host-capacity/📏️decision/🦀️.rs:236` delegates to the light-lane, lending, and queue evaluators. The queue implementation includes aging and bounded backfill; the status reason alone cannot prove its ordering was violated. The logged suggestion to lower memory is conditional on another request size: no evidence established that doing so is safe for this exact release. No process, admission setting, or existing run was changed.

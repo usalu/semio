@@ -1,0 +1,5 @@
+# Native ProgramBridge command module
+
+The failing `#[path = "📄️command-pages/🦀️.rs"]` declaration was new shared-WIP text. The target did not exist, exact-path read-only git history returned no source, and a framework-wide source search found no caller, reexport, or dependency on `command_page_source`. The native exchange already delegates commands to `KernelClient::exchange_commands`, which constructs the bounded envelope set, batch and driver and retains rejected builds. Removed only the unwired declaration; the adjacent transaction and guest-blob changes remain.
+
+`native-command-module-proof.ts` passed the scoped literal module-path scan, command source-seam checks and tree-sitter syntax of exchange and replay client (run 20261227T130703593Z-69089-q489lh). A separate literal include-path scan found no missing targets. The existing borrowed command-source portable test passed its Ajv and SQLite checks (run 20261227T130636181Z-65966-edqeua). These checks do not compile Rust or execute native command exchange; that remains for the existing managed compiler lane. No further adjacent missing literal path was found in the ProgramBridge exchange tree.

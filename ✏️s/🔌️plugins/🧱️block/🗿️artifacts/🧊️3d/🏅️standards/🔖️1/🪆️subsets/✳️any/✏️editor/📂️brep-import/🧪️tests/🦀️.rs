@@ -75,6 +75,14 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
         if case["afterReady"] == true { assert!(receiver.source().is_some()); }
         match case["end"].as_str().unwrap() {
             "ready" => {
+                if receiver.source().is_none() {
+                    let mut turns = maximum_turns;
+                    while receiver.source().is_none() && turns < maximum_turns * 256 {
+                        caller.turn_with_decoder(grant, &mut decoder, |cx| receiver.step(picker.format_input().unwrap(), loan, cx)).unwrap();
+                        turns += 1;
+                    }
+                    panic!("no BRep source within {maximum_turns} turns; after {turns} turns a source is present: {}; bytes {}, preparation {}, prepared {}, decoded {}", receiver.source().is_some(), receiver.bytes.is_some(), receiver.preparation.is_some(), receiver.prepared.is_some(), receiver.decoded.is_some());
+                }
                 let (prepared, decoded) = receiver.source().unwrap();
                 assert_eq!(prepared.claim().source_id(), id);
                 assert_eq!(prepared.pack(), pack);

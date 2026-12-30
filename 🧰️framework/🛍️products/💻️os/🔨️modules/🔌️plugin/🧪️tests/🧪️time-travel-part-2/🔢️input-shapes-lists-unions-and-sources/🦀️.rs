@@ -264,3 +264,14 @@ fn text_typed_over_a_schemaless_value_keeps_its_kind() {
     assert_eq!(kept(DslValue::Bool(false), "yes"), None);
     assert_eq!(kept(DslValue::String("a".into()), "5"), Some(DslValue::String("5".into())));
 }
+
+/// 🚫️ Every refusal code of a drafted input reads as a plain sentence in English and in German, as the fixture states it.
+#[test]
+fn every_refused_input_reads_in_english_and_german() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🚫️history-input-refusals.json")).expect("refusal fixture");
+    for row in law["refusals"].as_array().expect("rows") {
+        let code = row["code"].as_str().expect("code");
+        assert_eq!(time_travel::time_travel_refusal_text(code, Locale::En), row["en"].as_str().expect("en"));
+        assert_eq!(time_travel::time_travel_refusal_text(code, Locale::De), row["de"].as_str().expect("de"));
+    }
+}

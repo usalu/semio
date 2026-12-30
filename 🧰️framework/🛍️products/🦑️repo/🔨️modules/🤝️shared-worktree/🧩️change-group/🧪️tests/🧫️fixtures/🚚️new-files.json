@@ -1,0 +1,359 @@
+{
+ "cases": [
+  {
+   "name": "g1-m03, 28 December: a changed file and four new modules that are never sent",
+   "before": {
+    "s/mcp-dependencies.ts": "export {};\n"
+   },
+   "tracked": [
+    "s/mcp-dependencies.ts"
+   ],
+   "steps": [
+    {
+     "write": {
+      "s/mcp-dependencies.ts": "import \"./a.ts\";\nimport \"./b.ts\";\nimport \"./c.ts\";\nimport \"./d.ts\";\n",
+      "s/a.ts": "export {};\n",
+      "s/b.ts": "export {};\n",
+      "s/c.ts": "export {};\n",
+      "s/d.ts": "export {};\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "s/mcp-dependencies.ts"
+      ],
+      "waits": [
+       "s/a.ts",
+       "s/b.ts",
+       "s/c.ts",
+       "s/d.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "s/mcp-dependencies.ts"
+      ],
+      "waits": [
+       "s/a.ts",
+       "s/b.ts",
+       "s/c.ts",
+       "s/d.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [
+      "s/a.ts",
+      "s/b.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [
+       "s/mcp-dependencies.ts"
+      ],
+      "waits": [
+       "s/c.ts",
+       "s/d.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [
+      "s/c.ts",
+      "s/d.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [],
+      "waits": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "two old files that need each other through one new file",
+   "before": {
+    "a.ts": "export {};\n",
+    "b.ts": "export {};\n"
+   },
+   "tracked": [
+    "a.ts",
+    "b.ts"
+   ],
+   "steps": [
+    {
+     "write": {
+      "a.ts": "import \"./n.ts\";\n",
+      "n.ts": "import \"./b.ts\";\n",
+      "b.ts": "import \"./a.ts\";\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "a.ts",
+       "b.ts"
+      ],
+      "waits": [
+       "n.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [
+      "n.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [],
+      "waits": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a new file edited again while it waits: the present bytes are waited for",
+   "before": {
+    "i.ts": "export {};\n"
+   },
+   "tracked": [
+    "i.ts"
+   ],
+   "steps": [
+    {
+     "write": {
+      "i.ts": "import \"./n.ts\";\n",
+      "n.ts": "export const v=1;\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "n.ts"
+      ]
+     }
+    },
+    {
+     "write": {
+      "n.ts": "export const v=2;\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "n.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [
+      "n.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [],
+      "waits": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "an old version of a new file in a journal is not enough",
+   "before": {
+    "i.ts": "export {};\n"
+   },
+   "tracked": [
+    "i.ts"
+   ],
+   "steps": [
+    {
+     "write": {
+      "i.ts": "import \"./n.ts\";\n",
+      "n.ts": "export const v=1;\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "n.ts"
+      ]
+     }
+    },
+    {
+     "write": {
+      "n.ts": "export const v=2;\n"
+     },
+     "journal": [
+      "n.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "n.ts"
+      ]
+     },
+     "journalBeforeWrite": true
+    },
+    {
+     "write": {},
+     "journal": [
+      "n.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [],
+      "waits": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "the courier refuses the new file: the set stays held with its reason",
+   "before": {
+    "i.ts": "export {};\n"
+   },
+   "tracked": [
+    "i.ts"
+   ],
+   "steps": [
+    {
+     "write": {
+      "i.ts": "import \"./n.ts\";\n",
+      "n.ts": "export {};\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "n.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [],
+     "refused": {
+      "n.ts": "rival"
+     },
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "n.ts (rival)"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "a new file that names something missing is itself held",
+   "before": {
+    "i.ts": "export {};\n"
+   },
+   "tracked": [
+    "i.ts"
+   ],
+   "steps": [
+    {
+     "write": {
+      "i.ts": "import \"./n.ts\";\n",
+      "n.ts": "import \"./gone.ts\";\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts",
+       "n.ts"
+      ],
+      "waits": [
+       "gone.ts",
+       "n.ts"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "new files leave first, the old importer waits for every one it needs through others",
+   "before": {
+    "i.ts": "export {};\n"
+   },
+   "tracked": [
+    "i.ts"
+   ],
+   "steps": [
+    {
+     "write": {
+      "i.ts": "import \"./m.ts\";\n",
+      "m.ts": "import \"./deep.ts\";\n",
+      "deep.ts": "export {};\n"
+     },
+     "journal": [],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "deep.ts",
+       "m.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [
+      "deep.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [
+       "i.ts"
+      ],
+      "waits": [
+       "m.ts"
+      ]
+     }
+    },
+    {
+     "write": {},
+     "journal": [
+      "m.ts"
+     ],
+     "refused": {},
+     "expected": {
+      "held": [],
+      "waits": []
+     }
+    }
+   ]
+  }
+ ]
+}

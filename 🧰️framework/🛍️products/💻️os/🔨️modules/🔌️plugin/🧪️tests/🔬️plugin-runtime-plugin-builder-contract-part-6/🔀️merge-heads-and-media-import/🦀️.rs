@@ -192,3 +192,28 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
     
         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
     }
+
+    /// 🧯️ LAW: an export the app refuses is a settled domain answer, never a failed turn, and the same instance answers the next export.
+    #[semio_framework_async_macros::async_test]
+    async fn a_refused_media_export_is_reported_and_the_instance_answers_the_next_export() {
+        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
+        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
+        let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎞️media/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let law=&fixture["exportRefusal"];
+        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| progress.owned_bytes <= 1_048_576;
+        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
+        let mut app = contract_composed_app_raw(mounted_policy, &mut identity).await;
+        let mut media_recipient=semio_framework_value::native_encoding::NativeEncodeRetirementRecipient::new();let original=identity.pause().expect("same original media admission receipt");let original=match original.with_retirement_recipient(&mut media_recipient){Ok(original)=>original,Err((error,_original))=>panic!("{error}")};let mut identity=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::resume_retirement(original,&mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>);
+        let (fuel,grant)=(semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
+        let mut produce=|port:&str|{for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){
+            artifact_app_laws::fixture_renew_turn(cx,fuel,grant).expect("renew the export turn");
+            if let Some(artifact)=identity.encode(|native|semio_plugin_runtime_ops::ops_media::with_media_encoder(native,cx,|encoder,cx|::semio_framework_async::poll::resolve_ready(app.produce_media(port,encoder,cx))))?{return Ok(artifact)}
+            app.maintenance_step(cx,artifact_app_laws::fixture_mounted_policy().maintenance).expect("the export maintenance step");
+        }panic!("the export settles within its authored turn bound")};
+        let refusal = match produce(law["refusedPort"].as_str().unwrap()) { Err(semio_plugin_decl_app::MediaArtifactOperationFailure::Domain(refusal)) => refusal, other => panic!("the app's refusal is a domain answer, got {other:?}") };
+        assert_eq!(semio_plugin_decl_app::media_artifact_fault(refusal).code.0, law["code"].as_str().unwrap());
+        let artifact = produce(law["answeredPort"].as_str().unwrap()).expect("the same instance answers the next export");
+        assert!(!artifact.data.is_empty());
+        drain_and_close_composed_fixture(&mut app, mounted_policy,cx);
+        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+    }

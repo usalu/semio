@@ -19,7 +19,7 @@
         "version": 1,
         "namespace": "semio.cargo.unit-cache.fleet/v1",
         "layout": { "state": "fl", "fallbacks": "fb", "spool": "up", "costs": "cost",
-          "manifests": "manifests", "down": "down", "episode": "down.episode", "probe": "down.probe", "denied": "denied", "gate": "upload.gate", "noClaims": "noclaims", "reachable": "reachable", "uploader": "uploader.lock", "spawned": "uploader.spawned", "uploaderIdentity": "uploader.identity", "spoolRegistry": "unit-spools" },
+          "manifests": "manifests", "down": "down", "episode": "down.episode", "probe": "down.probe", "denied": "denied", "gate": "upload.gate", "noClaims": "noclaims", "reachable": "reachable", "uploader": "uploader.lock", "spawned": "uploader.spawned", "uploaderIdentity": "uploader.identity", "spoolRegistry": "unit-spools", "slow": "slow", "healthy": "healthy", "turns": "turns", "silent": "silent", "silentRun": "silent.run", "silentProbe": "silent.probe" },
         "tokens": { "cwd": "@@semio-cwd@@", "workspace": "@@semio-ws@@", "cargoHome": "@@semio-cargo-home@@", "rustupHome": "@@semio-rustup-home@@", "sysroot": "@@semio-sysroot@@" },
         "slotType": "type.semio.tech/semio.cargo.unit-cache.slot.v1",
         "worker": "semio-unit-cache",
@@ -36,6 +36,9 @@
           "rideThroughInitialMilliseconds": 250,
           "rideThroughMaximumMilliseconds": 2000
         },
+        "lookup": {
+          "description": "How long one unit lookup waits for its answer and how many wait at once. Waiting w for a unit that compiles in c gains c-w on a hit and loses w otherwise, so it pays while the hit rate is at least w/c: costShare 0.5 is the hit rate at which it still breaks even. The floor is timeouts.lookupMilliseconds (3000, what every lookup waited before); unknownMilliseconds covers a slot with no measured compile (the server was seen to answer in 2 to 5 s under load); ceilingMilliseconds bounds the longest wait; The same rule bounds everything one restore asks in all (lookup, downloads, first claim), downloads with the time their bytes need at blobBytesPerSecond on top; a wait for another machine that holds the claim has its own bound. A unit whose compile is at least askAgainMilliseconds asks once more right before its compiler starts and keeps its first request running until then. At most concurrent lookups of one machine wait at once, slowConcurrent while the server is slow; both lie above the compiles one machine runs side by side (with 8 and 2, ten lookups answered after 2 s lost up to 8 hits), so the bound catches only a runaway, and the load falls because no lookup is repeated after its wait; a turn is retried after doubling pauses between turnPauseMilliseconds and turnPauseMaximumMilliseconds, and a slow server is paused by pauseMilliseconds, each spread by a random factor between 0.5 and 1.5. A timeout marks the server down only if /healthz gives no 2xx within healthMilliseconds; one good answer is believed for healthFreshMilliseconds. A healthy server may still answer no lookup: once a lookup went unanswered, the next one is a witness that waits the ceiling while the others ask as usual. One silent witness per run is enough: the lookups after it wait their own time again. The lookups of the machine pause only when a witness got nothing and silentAfter lookups in a row are unanswered (more than one machine gives up at once, over at least the ceiling, 30 s), so a server that answers slowly but answers never starts a pause; by silentPauseMilliseconds, none shorter than the ceiling, so a probe never waits longer than the machine compiled without asking, with one probe at a time after each pause, and the first answer ends it. Claims, downloads and uploads go on.",
+          "unknownMilliseconds": 10000, "costShare": 0.5, "ceilingMilliseconds": 30000, "askAgainMilliseconds": 20000, "concurrent": 32, "slowConcurrent": 16, "turnPauseMilliseconds": 100, "turnPauseMaximumMilliseconds": 2000, "pauseMilliseconds": [250, 500, 1000, 2000], "slowForgetMilliseconds": 60000, "healthMilliseconds": 5000, "healthFreshMilliseconds": 10000, "silentAfter": 8, "silentPauseMilliseconds": [30000, 60000] },
         "breaker": { "downFaults": 2, "downMilliseconds": 15000, "ladderMilliseconds": [15000, 30000, 60000, 300000], "episodeForgetMilliseconds": 600000, "probeTtlMilliseconds": 20000, "deniedMilliseconds": 15000, "noClaimsMilliseconds": 600000, "reachableMilliseconds": 300000 },
         "claim": { "ttlMilliseconds": 30000, "heartbeatMilliseconds": 8000, "finalTtlMilliseconds": 90000, "minimumWaitMilliseconds": 30000, "maximumWaitMilliseconds": 1200000, "defaultExpectedMilliseconds": 90000, "waitFactor": 2, "maximumRounds": 40, "retries": 2, "retryBackoffMilliseconds": 750, "maximumRemoteWaiters": 4, "parkMaximumMilliseconds": 5000 },
         "fileEvents": { "description": "Background uploader file-event budget and operation costs.", "maximumPerMinute": 600, "windowMilliseconds": 60000, "costs": { "rewrite": 2, "remove": 1, "marker": 1 } },
@@ -277,6 +280,8 @@
             "localHit": { "type": "integer", "minimum": 0 },
             "remoteHit": { "type": "integer", "minimum": 0 },
             "miss": { "type": "integer", "minimum": 0 },
+            "unanswered": { "type": "integer", "minimum": 0 },
+            "silent": { "type": "integer", "minimum": 0 },
             "stored": { "type": "integer", "minimum": 0 }
           }
         },

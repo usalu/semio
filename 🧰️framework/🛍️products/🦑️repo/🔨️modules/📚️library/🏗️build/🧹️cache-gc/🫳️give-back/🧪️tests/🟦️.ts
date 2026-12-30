@@ -9,25 +9,25 @@ import {join} from "node:path";
 import Ajv from "ajv";
 import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import type {NativeImageKickPortV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
-import {giveBackChoiceV1,giveBackVerdictV1,giveImageSpaceBackV1,realGiveBackPortsV1,reportImageSpaceBackV1,type GiveBackFactsV1,type GiveBackPortsV1} from "../🟦️.ts";
+import {giveBackKickV1,giveBackChoiceV1,giveBackVerdictV1,giveImageSpaceBackV1,realGiveBackPortsV1,reportImageSpaceBackV1,type GiveBackFactsV1,type GiveBackPortsV1} from "../🟦️.ts";
 import {acquireQueuedResourceLease,acquireResourceLease,resourceLeasePathV1,resourceQueueTicketV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {repositoryLeaseDirectoryV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🔣️.json" with {type:"json"};
 
 const python=testPythonV1()??"python3",G=1073741824,facts:GiveBackFactsV1={allocatedBytes:25*G,mounted:true,inside:{capacityBytes:32*G,usedBytes:4*G,hostFreeBytes:12*G}};
-type Fault="ensure"|"kick"|"ineffective"|"busy"|"gone"|"abort"|"queued"|"queued-under-lease"|"waiter-at-ensure"|"waiter-at-kick"|"host-fell"|"two";
+type Fault="meagre"|"ensure"|"kick"|"ineffective"|"busy"|"gone"|"abort"|"queued"|"queued-under-lease"|"waiter-at-ensure"|"waiter-at-kick"|"host-fell"|"two";
 function machine(fault?:Fault,platform="darwin"){
  const log:string[]=[],control=new AbortController(),learned={failures:0,until:0};let allocated=25*G,measured=0,waiter=fault==="queued",leased=false;
  const port:NativeImageKickPortV1={
   ensure:async()=>{log.push("ensure");if(fault==="waiter-at-ensure")waiter=true;if(fault==="ensure")throw Error("addVolume refused\nsecond line");},
-  kick:async()=>{log.push("kick");if(fault==="waiter-at-kick")waiter=true;if(fault==="kick")throw Error("mount refused");if(fault!=="ineffective")allocated=5*G;if(fault==="abort")control.abort(Error("cancelled"));},
+  kick:async()=>{log.push("kick");if(fault==="waiter-at-kick")waiter=true;if(fault==="kick")throw Error("mount refused");if(fault!=="ineffective")allocated=fault==="meagre"?25*G-G/2:5*G;if(fault==="abort")control.abort(Error("cancelled"));},
   allocatedBytes:()=>allocated,
   dispose:async()=>{log.push("dispose");},
  };
  const ports:GiveBackPortsV1={platform,images:()=>[{partition:"dependencies",directory:"/w/d"},{partition:"products",directory:"/w/p"}],
   measure:image=>{
-   if(image.partition==="products")return fault==="two"?{allocatedBytes:23*G,mounted:true,inside:{capacityBytes:24*G,usedBytes:G,hostFreeBytes:12*G}}:{allocatedBytes:3*G,mounted:false};
+   if(image.partition==="products")return fault==="two"?{allocatedBytes:log.includes("kick")?5*G:23*G,mounted:true,inside:{capacityBytes:24*G,usedBytes:G,hostFreeBytes:12*G}}:{allocatedBytes:3*G,mounted:false};
    const again=measured++>0;
    if(fault==="gone"&&again)return{allocatedBytes:25*G,mounted:false};
    if(fault==="host-fell"&&again)return{...facts,inside:{...facts.inside!,hostFreeBytes:9.5*G}};
@@ -86,6 +86,18 @@ test("an image whose kick had no effect waits 1, 6, 24 and then 168 hours, a kic
  expect(seen).toEqual([1,6,24,168,168]);
  const works=machine();works.learned.failures=3;await works.run();expect(works.learned).toEqual({failures:0,until:0});
  const refused=machine("kick");refused.learned.failures=2;await refused.run();expect(refused.learned).toEqual({failures:2,until:1000+3600000});
+});
+
+test("a kick that gave back little of its slack waits like one without effect, a worthwhile one resets, as the rows of the machines and the Python model say",async()=>{
+ const run=spawnSync(python,["-I",join(import.meta.dir,"🐍️.py"),"kicks"],{input:JSON.stringify(corpus),encoding:"utf8"});expect(run.status,run.stderr).toBe(0);
+ const model=JSON.parse(run.stdout) as string[];
+ corpus.kicks.forEach((row,index)=>{
+  expect(giveBackKickV1({effective:row.effective,slackBytes:row.beforeBytes-row.usedBytes,givenBytes:row.givenBytes}),row.name).toBe(row.expected as never);
+  expect(model[index],row.name).toBe(row.expected);
+ });
+ const one=machine("meagre"),first=await one.run();
+ expect(first).toContain("gave back little");expect(first).toContain("nicht");expect(one.learned).toEqual({failures:1,until:1000+3600000});
+ await one.run();expect(one.learned.failures).toBe(2);expect(one.learned.until).toBe(1000+6*3600000);
 });
 
 test("one image per run: of two due ones only the larger slack is leased and kicked",async()=>{

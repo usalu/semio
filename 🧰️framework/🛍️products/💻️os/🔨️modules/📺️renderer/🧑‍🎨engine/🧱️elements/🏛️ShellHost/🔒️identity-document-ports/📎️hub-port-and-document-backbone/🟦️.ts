@@ -19,7 +19,7 @@ import { parseDirectoryCommandReceiptV1, sealDirectoryCommandRequestV1, director
 import { hubDeviceInstanceIdV1 } from "@semio-tech/framework/directory/sign-in";
 import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework/replication";
 import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
-import { GuestUnwrittenEditsV1 } from "../../🚑️guest-recovery/🟦️.ts";
+import { GuestUnwrittenEditsV1, guestUnwrittenMutationIdsV1 } from "../../🚑️guest-recovery/🟦️.ts";
 import { programHistoryKeyV1, withProgramEntriesV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { EMPTY_LOCAL_CATALOG_V1 } from "../../🗂️local-catalog/🟦️.ts";
 import { type Identity, type LocalCatalog } from "@semio-tech/framework/config/mutations";
@@ -206,7 +206,9 @@ export function useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef
         if (!current() || backboneWorkerRef.current !== worker) return;
         if (documentBackboneEffectV1(message) === "remote-ingest-receipt") return;
         const kind = entry.scope === undefined || !entry.persistence.writable ? decodeBackboneMessage(message).kind : undefined;
-        if (entry.scope === undefined && (kind === "mutations" || kind === "retract")) (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message);
+        if (entry.scope === undefined && (kind === "mutations" || kind === "retract")) {
+          (entry.unwritten ??= new GuestUnwrittenEditsV1()).sent(message, guestUnwrittenMutationIdsV1(message));
+        }
         worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message } }) });
         void entry.persistence.published(kind === "mutations" || kind === "retract" || kind === "member").catch(error => failDocumentBackbone(runtimeKey, entry, error));
       },

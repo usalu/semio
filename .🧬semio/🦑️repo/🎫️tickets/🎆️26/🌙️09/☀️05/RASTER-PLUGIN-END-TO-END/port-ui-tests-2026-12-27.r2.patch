@@ -1,0 +1,573 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📜️script.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/📜️script.ts
+@@ -42,7 +42,7 @@
+     const env = { ...process.env, SEMIO_TEST_ARTIFACT_DIR: process.env.SEMIO_TEST_ARTIFACT_DIR ?? resolve(this.repoRoot, ".cache", "command", "framework-actor", "tests") };
+     await runOwnedCommand(process.execPath, [resolveTypescriptCompilerV1(this.root), "--noEmit", "--strict", "--skipLibCheck", "--allowImportingTsExtensions", "--resolveJsonModule", "--esModuleInterop", "--target", "ESNext", "--module", "ESNext", "--moduleResolution", "bundler", "--types", "bun,node,vitest/importMeta", "--lib", "ESNext,DOM", import.meta.filename, resolve(this.root, "../../🧪️tests/🧬️typegen/🟦️.ts"), resolve(this.root, "../../🧪️tests/🏛️owner-boundary/🟦️.ts"), resolve(this.root, "../../🧪️tests/📣️public-facets/🟦️.ts"), resolve(this.root, "../../🧬️codec/🧪️tests/🟦️.ts")], this.repoRoot, "actor:product-independent:types", scriptInvocationBudget(this.invocation, 30000), { signal: this.invocation.control.signal, env });
+     await runOwnedCommand(process.execPath, [sourceVitestTool(this.root), "run", "--config", resolve(this.root, "../../🧪️tests/🎚️config/🟦️.ts")], this.root, "actor:product-independent:source", scriptInvocationBudget(this.invocation, 60000), { signal: this.invocation.control.signal, env });
+-    await runOwnedCommand(process.execPath, ["test", resolve(this.root, "../../🧪️tests/🧬️typegen/🟦️.ts"), resolve(this.root, "../../🧪️tests/🏛️owner-boundary/🟦️.ts"), resolve(this.root, "../../🧪️tests/📣️public-facets/🟦️.ts"), resolve(this.root, "../../🧬️codec/🧪️tests/🟦️.ts")], this.repoRoot, "actor:product-independent:typegen", scriptInvocationBudget(this.invocation, 30000), { signal: this.invocation.control.signal, env });
++    await runOwnedCommand(process.execPath, ["test", resolve(this.root, "../../🧪️tests/🧬️typegen/🟦️.ts"), resolve(this.root, "../../🧪️tests/🏛️owner-boundary/🟦️.ts"), resolve(this.root, "../../🧪️tests/📣️public-facets/🟦️.ts"), resolve(this.root, "../../🧬️codec/🧪️tests/🟦️.ts"), resolve(this.root, "../../🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts"), resolve(this.root, "../../🎟️retained-turn/🔁️succession/🧪️tests/🐘️cumulative/🟦️.ts")], this.repoRoot, "actor:product-independent:typegen", scriptInvocationBudget(this.invocation, 30000), { signal: this.invocation.control.signal, env });
+   }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+@@ -86,8 +86,8 @@
+ export function uiIdleNumberTextV1(value: string): string | null {
+   const number = Number(value);
+   if (value.trim() === "" || !Number.isFinite(number)) return null;
+-  const rounded = String(Math.round(number * 1000) / 1000);
+-  return rounded === value ? null : rounded;
++  const trimmed = String(Math.round(number * 1000) / 1000);
++  return trimmed === value ? null : trimmed;
+ }
+ 
+ /** 🧷️ A draft is owned by its document lifetime and authored target, never by the element that happens to show it, so a node the host replaces (a window re-centred, a body re-minted) keeps the typed value and its queued commit. */
+@@ -561,10 +561,10 @@
+   const field = (
+     <span className="relative flex w-full min-w-0">
+       {component.kind === "color" ? <span className="flex w-full min-w-0 flex-col"><span className="flex w-full min-w-0 items-center gap-single">{input}<HexColourField key={draftScope} id={`${controlDomId(context, record)}-hex`} value={published} label={record.accessibility.label ?? undefined} disabled={context.controls.disabled(record)} onCommit={commitValue} /></span><RecentSwatches label={recentColorLabel} disabled={context.controls.disabled(record)} onPick={commitValue} /></span> : input}
+-      {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground shadow-md">
++      {completion ? <ul id={completionListId} role="listbox" aria-label={provider === "xlsx-formula-de" ? "Funktionsvorschläge" : "Function suggestions"} className="absolute left-0 top-full z-50 max-h-48 overflow-auto bg-background text-foreground">
+         {completion.candidates.map((name, index) => <li id={`${completionListId}-${index}`} key={name} role="option" aria-selected={index === Math.min(completionIndex, completion.candidates.length - 1)} className={index === Math.min(completionIndex, completion.candidates.length - 1) ? "bg-accent" : undefined} onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); const field = document.getElementById(controlDomId(context, record)); if (field instanceof HTMLInputElement) acceptCompletion(field, name); }}>{name}</li>)}
+       </ul> : null}
+-      {signature ? <div role="status" aria-live="polite" aria-label={provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments"} className="absolute left-0 top-full z-40 bg-background text-foreground shadow-md">
++      {signature ? <div role="status" aria-live="polite" aria-label={provider === "xlsx-formula-de" ? "Funktionsargumente" : "Function arguments"} className="absolute left-0 top-full z-40 bg-background text-foreground">
+         {signature.name}( {signature.parameters.map((parameter, index) => <span key={index}>{index > 0 ? ", " : ""}{index === Math.min(signature.argument, signature.parameters.length - 1) ? <strong aria-current="true">{provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}<span className="sr-only">{provider === "xlsx-formula-de" ? " (aktives Argument)" : " (active argument)"}</span></strong> : provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}</span>)} )
+       </div> : null}
+       {recovery}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎨️swatches/🟦️.tsx
+@@ -60,7 +60,7 @@
+ };
+ 
+ export function Swatch({ color, label, disabled, onPick }: { readonly color: string; readonly label: string; readonly disabled: boolean; readonly onPick: (color: string) => void }) {
+-  return <button type="button" data-slot="color-swatch" aria-label={`${label} ${color}`} title={`${label} ${color}`} disabled={disabled} className="size-6 shrink-0 cursor-pointer rounded-sm border border-border focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" style={{ backgroundColor: color }} onClick={() => onPick(color)} />;
++  return <button type="button" data-slot="color-swatch" aria-label={`${label} ${color}`} title={`${label} ${color}`} disabled={disabled} className="size-6 shrink-0 cursor-pointer border border-border focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50" style={{ backgroundColor: color }} onClick={() => onPick(color)} />;
+ }
+ 
+ export function RecentSwatches({ label, disabled, onPick }: { readonly label: string; readonly disabled: boolean; readonly onPick: (color: string) => void }) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧩️BlockListHost/🖼️preview/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧩️BlockListHost/🖼️preview/🟦️.tsx
+@@ -31,7 +31,7 @@
+     case "toggle":
+       return <Icon icon="square" size="small" />;
+     case "slider":
+-      return <span className="flex h-5 items-center"><span className="h-1 flex-1 rounded-sm bg-muted" /></span>;
++      return <span className="flex h-5 items-center"><span className="h-1 flex-1 bg-muted" /></span>;
+     case "grid":
+       return <span className="flex min-w-0 flex-col">{options.slice(0, SHOWN_OPTIONS).map((option, index) => <span key={index} className={FIELD}><span className="truncate">{option}</span></span>)}{more}</span>;
+     case "media":
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🧪️tests/🧷️shell-wiring/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🧪️tests/🧷️shell-wiring/🟦️.tsx
+@@ -34,7 +34,7 @@
+     writeLocalDocumentRef: { current: async (admission: { archive: Uint8Array }) => !open.has(start.documentId) && (written.push(new TextDecoder().decode(admission.archive)), true) },
+     recordLocalCatalogRef: { current: async (mutation: unknown) => (catalog.current = { documents: [documentOf(mutation)] }) },
+   };
+-  const scope = buildScopeState({ core: core as never });
++  const scope = buildScopeState({ core: { ...core, scope: { ownsPage: false }, backboneWorkerRef: { current: null }, openKeptDocumentRef: { current: null } } as never, currentOwner: () => true });
+   return { scope, catalog, written, notices };
+ }
+ 
+@@ -78,7 +78,8 @@
+     const host = source("🟦️.tsx");
+     expect(host).toMatch(/<LocalDocumentsDialogV1 [^\n]*request=\{documentsView\}/u);
+     expect(host).toMatch(/<CurrentDocumentNameV1 [^\n]*renameCurrentDocument\(\)/u);
+-    expect(host).toContain("useDocumentTitleV1(ownsPage, brand?.windowTitle ?? activeAppTitle, currentDocument.name)");
++    expect(host).toContain("const documentName = browserDocumentName ?? currentDocument.name;");
++    expect(host).toContain("useDocumentTitleV1(ownsPage, brand?.windowTitle ?? activeAppTitle, documentName)");
+     expect(source("🎮️focus-and-input", "🟦️.tsx")).toMatch(/return \{\s*panel, activeAppTitle,/u);
+   });
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🔁️notice-retry/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🔁️notice-retry/🟦️.tsx
+@@ -86,7 +86,7 @@
+     guestSuccessorsV1.adopted(handle, 7, 8);
+     sessionRef.current = { ...session, instanceId: 8 };
+   };
+-  return { archive, handle, session, sessionRef, notices, restart, state: buildScopeState({ core } as unknown as Parameters<typeof buildScopeState>[0]) };
++  return { archive, handle, session, sessionRef, notices, restart, state: buildScopeState({ core: { ...core, scope: { ownsPage: false }, backboneWorkerRef: { current: null }, openKeptDocumentRef: { current: null } }, currentOwner: (owner: { pluginId: string; instanceId: number }) => owner.pluginId === sessionRef.current.pluginId && owner.instanceId === sessionRef.current.instanceId } as unknown as Parameters<typeof buildScopeState>[0]) };
+ }
+ 
+ const shown = (action: TransientNoticeViewV1["action"]) => renderToStaticMarkup(<TransientNotice notice={{ id: 1, message: "failed", kind: "error", action }} closeLabel="Close" onClose={() => {}} />);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⛓️key-chain/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⛓️key-chain/🧪️tests/🟦️.ts
+@@ -29,7 +29,7 @@
+ 
+   test("every bound command and history chord dispatches through the chain, after the gesture lanes", () => {
+     const source = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx"), "utf8");
+-    expect(source).toContain("event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action }))); return;");
++    expect(source).toContain("event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction(addressed))); return;");
+     expect(source).toContain("void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: historyVerb })));");
+     expect(source).not.toMatch(/^\s*(?:void )?onAction\(\{ controllerId: keyApp\.controllerId, action: historyVerb \}\);/m);
+   });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚪️close-guard/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚪️close-guard/🟦️.tsx
+@@ -30,7 +30,7 @@
+   React.useEffect(() => keepRef.current?.focus(), []);
+   return (
+     <Surface
+-      overlay level="dialog" fill="glass" ref={frameRef}
++      overlay level="dialog" fill="glass" ref={frameRef} data-glass-chip=""
+       role="alertdialog"
+       aria-modal="true"
+       aria-labelledby={titleId}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -383,7 +383,7 @@
+         const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
+         if (result.outcome === "rejected") throw new Error(result.reason);
+       };
+-    const fitting = opened.filter((file) => !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
++    const fitting = opened.filter((file) => above !== undefined || !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
+     for (const file of opened) if (!fitting.includes(file)) transfers.notifyDocumentTransfer("import-command-limit", file.name, "error", { detail: `(${Math.ceil(file.contents.length * 3 / 4 / 1024)} KB)` });
+     if (fitting.length === 0) return;
+     const presentBytes = async () => actor === null && pluginEntry.handle.readAppDocumentArchive ? encodeDocumentArchiveBytes(await pluginEntry.handle.readAppDocumentArchive(baseSession.instanceId)).join() : undefined;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🧪️tests/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 🖱️ A window's readers answer the registers as they are at the moment of the input, pending inputs included. */
+-import { expect, test } from "bun:test";
++import { expect, test } from "vitest";
+ import { beginActiveInput } from "../../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ import { windowInputReadersV1 } from "../🟦️.ts";
+ import law from "./🔣️.json" with { type: "json" };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 📷️ Which operations the window reports as running imports, and that the band's control cancels them once. */
+-import { expect, test } from "bun:test";
++import { expect, test } from "vitest";
+ import { beginOperationTaskV1, cancelOperationTaskV1, importOperationTasksV1, operationTasksSnapshotV1 } from "../../🧵️tasks/🟦️.ts";
+ import law from "./🔣️.json" with { type: "json" };
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts
+@@ -1,24 +1,24 @@
+ /** ⏳️ Input queued behind slower work is unconfirmed only after a whole watchdog period without progress ahead of it. */
+-import { expect, jest, test } from "bun:test";
++import { expect, vi, test } from "vitest";
+ import { OPERATION_SETTLE_WATCHDOG_MS, operationProgressedV1, watchOperationStallV1 } from "../../🟦️.ts";
+ import law from "./🔣️.json" with { type: "json" };
+ 
+ test("the watchdog measures silence ahead of an operation, not its own wait", () => {
+   expect(OPERATION_SETTLE_WATCHDOG_MS).toBe(law.watchdogMs);
+   for (const row of law.cases) {
+-    jest.useFakeTimers();
++    vi.useFakeTimers();
+     const operations = row.operations as [string, number][], stalled: number[] = [];
+     const stops = operations.map(([lane, operation], index) => watchOperationStallV1(lane, BigInt(operation), () => stalled.push(index)));
+     let now = 0;
+     for (const [at, index] of row.completions as [number, number][]) {
+-      jest.advanceTimersByTime(at - now);
++      vi.advanceTimersByTime(at - now);
+       now = at;
+       stops[index]!();
+       operationProgressedV1(operations[index]![0], BigInt(operations[index]![1]));
+     }
+-    jest.advanceTimersByTime(row.at - now);
++    vi.advanceTimersByTime(row.at - now);
+     expect([row.name, stalled]).toEqual([row.name, row.stalled]);
+     for (const stop of stops) stop();
+-    jest.useRealTimers();
++    vi.useRealTimers();
+   }
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️busy-sign/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⏳️busy-sign/🟦️.tsx
+@@ -4,5 +4,5 @@
+ 
+ export function BusySignV1({ locale }: Readonly<{ locale: string }>): React.ReactElement | null {
+   const shown = React.useSyncExternalStore(busySignV1.subscribe, busySignV1.shown, busySignV1.shown);
+-  return shown ? <p role="status" aria-live="polite" data-semio-busy="" className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 border bg-background px-double py-single text-sm shadow-lg">{busySignTextV1(locale)}</p> : null;
++  return shown ? <p role="status" aria-live="polite" data-semio-busy="" className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 border bg-background px-double py-single text-sm">{busySignTextV1(locale)}</p> : null;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/✋️provisional/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/✋️provisional/🟦️.tsx
+@@ -50,7 +50,7 @@
+   });
+ }
+ 
+-const SHAPES: Record<ProvisionalMark["shape"], string> = { frame: "rounded-sm border border-dashed border-foreground", rule: "border-t border-dashed border-foreground", dot: "rounded-full bg-foreground ring-2 ring-background" };
++const SHAPES: Record<ProvisionalMark["shape"], string> = { frame: "border border-dashed border-foreground", rule: "border-t border-dashed border-foreground", dot: "rounded-full bg-foreground ring-2 ring-background" };
+ 
+ export function GraphProvisionalMarks({ ids, marks, label }: { readonly ids: readonly string[]; readonly marks: readonly ProvisionalMark[]; readonly label: string }) {
+   return (
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🖼️dag-overlays/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🖼️dag-overlays/🟦️.tsx
+@@ -636,7 +636,7 @@
+       type="text"
+       inputMode="decimal"
+       aria-label={label}
+-      className="absolute w-[6em] rounded border border-accent bg-background text-right tabular-nums text-foreground"
++      className="absolute w-[6em] border border-accent bg-background text-right tabular-nums text-foreground"
+       style={style}
+       value={text}
+       onFocus={(event) => event.currentTarget.select()}
+@@ -667,7 +667,7 @@
+       autoFocus
+       rows={3}
+       aria-label={label}
+-      className="absolute z-50 w-56 -translate-x-1/2 -translate-y-1/2 rounded border border-accent bg-background p-1 text-sm text-foreground"
++      className="absolute z-50 w-56 -translate-x-1/2 -translate-y-1/2 border border-accent bg-background p-1 text-sm text-foreground"
+       style={{ left: at.x, top: at.y }}
+       value={value}
+       onFocus={(event) => event.currentTarget.select()}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx
+@@ -210,7 +210,7 @@
+   return (
+     <div className="pointer-events-none absolute inset-0 z-60" style={{ containerType: "size" }}>
+       <Surface
+-        overlay level="menu" fill="glass" ref={rootRef}
++        overlay level="menu" fill="glass" ref={rootRef} data-glass-chip=""
+         className={cn("pointer-events-auto absolute left-0 top-0 flex max-h-full min-h-0 w-layout-floating-menu-sm max-w-full flex-col overflow-hidden", floatingMenuSurfaceClass)}
+         style={{ translate: `clamp(0px, ${state.screen.x}px, 100cqw - 100%) clamp(0px, ${state.screen.y}px, 100cqh - 100%)` }}
+         onPointerDown={(event) => event.stopPropagation()}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🖱️editors/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🖱️editors/🟦️.tsx
+@@ -44,7 +44,7 @@
+             <button
+               ref={openKey === editor.key ? trigger : undefined}
+               type="button"
+-              className="block cursor-pointer rounded border border-transparent bg-transparent p-0 hover:border-accent focus-visible:border-accent"
++              className="block cursor-pointer border border-transparent bg-transparent p-0 hover:border-accent focus-visible:border-accent"
+               style={{ width: editor.width, height: editor.height }}
+               data-graph-input={editor.key}
+               aria-label={shown ? `${name}: ${shown}` : name}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📺️displays/🖱️layer/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/📺️displays/🖱️layer/🟦️.tsx
+@@ -26,7 +26,7 @@
+ function Body({ content, language }: { readonly content: DisplayContent; readonly language: string }) {
+   const rest = (shown: number, total: number) => (total > shown ? <div className="text-muted-foreground">{`+${total - shown} ${displayLabel("more", language)}`}</div> : null);
+   if (content.kind === "text") return <div className="break-words">{content.text}</div>;
+-  if (content.kind === "color") return <div className="flex items-center gap-1"><span className="h-4 w-4 rounded-sm border" style={{ background: content.color }} />{content.color}</div>;
++  if (content.kind === "color") return <div className="flex items-center gap-1"><span className="h-4 w-4 border" style={{ background: content.color }} />{content.color}</div>;
+   if (content.kind === "image") return <img className="max-h-full max-w-full object-contain" src={content.src} alt={displayLabel("picture", language)} />;
+   if (content.kind === "tree")
+     return (
+@@ -87,7 +87,7 @@
+         const content = cache.get(nodeId) ?? cache.set(nodeId, displayContent(entry.display.kind, entry.value)).get(nodeId)!;
+         return (
+           <section key={nodeId} aria-label={`${names.get(nodeId)} · ${port}`} data-graph-display={nodeId} data-display-kind={content.kind} data-display-level={level}
+-            className="absolute overflow-hidden rounded-md border bg-background px-1 text-[11px] leading-4 text-foreground" style={{ left: rect.left, top: rect.top, width: rect.width, maxHeight: rect.height }}>
++            className="absolute overflow-hidden border bg-background px-1 text-[11px] leading-4 text-foreground" style={{ left: rect.left, top: rect.top, width: rect.width, maxHeight: rect.height }}>
+             {level === "chip" ? <div className="truncate">{summary(content, language)}</div> : <Body content={content} language={language} />}
+           </section>
+         );
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️controls/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️controls/🟦️.tsx
+@@ -7,8 +7,9 @@
+     <SharedBorderRow
+       orientation="vertical"
+       data-graph-controls=""
++      overlay="chip"
+       style={{ position: "absolute" }}
+-      className="left-0 top-0 z-50 max-h-[66%] w-fit max-w-full bg-background text-xs text-foreground"
++      className="left-0 top-0 z-50 max-h-[66%] w-fit max-w-full text-xs text-foreground"
+       onPointerDown={(event) => event.stopPropagation()}
+       onDoubleClick={(event) => event.stopPropagation()}
+       onWheel={(event) => event.stopPropagation()}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🗒️annotations/🖱️layer/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🗒️annotations/🖱️layer/🟦️.tsx
+@@ -166,11 +166,11 @@
+   return (
+     <div ref={rootRef} className="pointer-events-none absolute inset-0 overflow-hidden" data-graph-annotations={annotations.length}>
+       {looks.map(({ annotation, look }) => (
+-        <div key={annotation.id} aria-hidden="true" data-annotation={annotation.id} data-annotation-level={look.level} className="absolute rounded-md border" style={{ ...look.rect, borderColor: ANNOTATION_HUES[annotation.color], background: tint(annotation.color) }} />
++        <div key={annotation.id} aria-hidden="true" data-annotation={annotation.id} data-annotation-level={look.level} className="absolute border" style={{ ...look.rect, borderColor: ANNOTATION_HUES[annotation.color], background: tint(annotation.color) }} />
+       ))}
+       {carried.map((box) => {
+         const rect = annotationLook({ id: box.id, kind: "canvasComment", x: box.left + drag!.dx, y: box.top + drag!.dy, width: box.width, height: box.height, text: "", color: "neutral" }, camera, size, near).rect;
+-        return <div key={box.id} aria-hidden="true" data-annotation-carried={box.id} className="absolute rounded-sm border border-dashed border-foreground" style={rect} />;
++        return <div key={box.id} aria-hidden="true" data-annotation-carried={box.id} className="absolute border border-dashed border-foreground" style={rect} />;
+       })}
+       {looks.map(({ annotation, look }) => (
+         <React.Fragment key={annotation.id}>
+@@ -184,7 +184,7 @@
+               onPointerDown={(event) => startDrag(event, annotation, false)} onDoubleClick={() => setEditing(annotation.id)} onContextMenu={(event) => { event.preventDefault(); event.stopPropagation(); setEditing(annotation.id); }} {...pointer} />
+           ) : null}
+           {editable && look.level !== "far" ? (
+-            <button type="button" tabIndex={-1} aria-hidden="true" title={labels.text("resize")} data-annotation-resize={annotation.id} className="pointer-events-auto absolute z-[35] h-3 w-3 cursor-nwse-resize rounded-sm border bg-background" style={{ left: look.rect.left + look.rect.width - 12, top: look.rect.top + look.rect.height - 12, borderColor: ANNOTATION_HUES[annotation.color] }}
++            <button type="button" tabIndex={-1} aria-hidden="true" title={labels.text("resize")} data-annotation-resize={annotation.id} className="pointer-events-auto absolute z-[35] h-3 w-3 cursor-nwse-resize border bg-background" style={{ left: look.rect.left + look.rect.width - 12, top: look.rect.top + look.rect.height - 12, borderColor: ANNOTATION_HUES[annotation.color] }}
+               onPointerDown={(event) => startDrag(event, annotation, true)} {...pointer} />
+           ) : null}
+         </React.Fragment>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-edit/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️text-edit/🟦️.tsx
+@@ -91,7 +91,7 @@
+       data-text-edit=""
+       aria-label={edit.name}
+       aria-multiline={edit.multiline}
+-      className="absolute left-0 top-0 z-40 resize-none overflow-hidden rounded-sm border bg-background px-2 py-1 text-center text-sm text-foreground"
++      className="absolute left-0 top-0 z-40 resize-none overflow-hidden border bg-background px-2 py-1 text-center text-sm text-foreground"
+       rows={lines.length}
+       cols={Math.max(8, ...lines.map((line) => line.length + 1))}
+       wrap="off"
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx
+@@ -118,9 +118,9 @@
+       window.removeEventListener("pointerdown", elsewhere, true);
+     };
+   }, [close, surface]);
+-  const button = "rounded-sm border px-2 py-0.5 text-xs";
++  const button = "border px-2 py-0.5 text-xs";
+   const element = (
+-    <div ref={frame} data-text-ahead-frame="" className="absolute z-40 flex max-w-72 flex-col gap-1 rounded-sm border bg-background p-1 text-sm text-foreground" style={{ visibility: "hidden", left: 0, top: 0 }}>
++    <div ref={frame} data-text-ahead-frame="" className="absolute z-40 flex max-w-72 flex-col gap-1 border bg-background p-1 text-sm text-foreground" style={{ visibility: "hidden", left: 0, top: 0 }}>
+       <textarea
+         ref={field}
+         data-text-ahead=""
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗺️navigator/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗺️navigator/🟦️.tsx
+@@ -54,7 +54,7 @@
+   const corner = content ? navigatorToMap(layout, [content[0], content[1]]) : null;
+   const language = typeof document !== "undefined" && document.documentElement.lang.startsWith("de") ? "de" : "en";
+   return (
+-    <svg className="border-border bg-background/90 absolute right-2 bottom-2 touch-none rounded border" width={MAP[0]} height={MAP[1]} tabIndex={0} role="application" aria-label={WORDS[language]} data-slot="canvas-navigator" onPointerDown={press} onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)} onKeyDown={key}>
++    <svg className="border-border bg-background/90 absolute right-2 bottom-2 touch-none border" width={MAP[0]} height={MAP[1]} tabIndex={0} role="application" aria-label={WORDS[language]} data-slot="canvas-navigator" onPointerDown={press} onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)} onKeyDown={key}>
+       {content && corner ? <rect x={corner[0]} y={corner[1]} width={(content[2] - content[0]) * layout.scale} height={(content[3] - content[1]) * layout.scale} fill="var(--muted)" /> : null}
+       <polygon points={navigatorView(layout, view, size).map((spot) => spot.join(",")).join(" ")} fill="none" stroke="var(--foreground)" strokeWidth={1.5} />
+     </svg>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📈️chart-readout/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📈️chart-readout/🟦️.tsx
+@@ -75,7 +75,7 @@
+       {cursor && point ? (
+         <div aria-hidden="true" data-chart-readout-tip="" className="pointer-events-none absolute z-40" style={{ left, top }}>
+           <span className="absolute -left-1.5 -top-1.5 h-3 w-3 rounded-full border-2 border-foreground bg-background forced-colors:border-[Highlight]" />
+-          <span className="absolute bottom-2 w-max max-w-64 rounded border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow" style={left > viewportWidth / 2 ? { right: 8 } : { left: 8 }}>
++          <span className="absolute bottom-2 w-max max-w-64 border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow" style={left > viewportWidth / 2 ? { right: 8 } : { left: 8 }}>
+             {chartSentenceV1(chart, cursor)}
+           </span>
+         </div>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx
+@@ -73,7 +73,7 @@
+   }, []);
+   const faded = elapsed || moved.current;
+   return (
+-    <p role="note" data-slot="world-navigation-hint" data-faded={faded ? "true" : undefined} className={cn(className, "transition-opacity duration-500 motion-reduce:transition-none", faded && "opacity-0")}>
++    <p role="note" data-slot="world-navigation-hint" data-glass-chip="" data-faded={faded ? "true" : undefined} className={cn(className, "transition-opacity duration-500 motion-reduce:transition-none", faded && "opacity-0")}>
+       {text}
+     </p>
+   );
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/held-controls.json
+@@ -0,0 +1,9 @@
++[
++  {"change": "stay", "composing": false, "held": true, "origin": "x", "other": ""},
++  {"change": "stay", "composing": true, "held": false, "origin": "", "other": ""},
++  {"change": "move", "composing": false, "held": true, "origin": "", "other": ""},
++  {"change": "replace", "composing": false, "held": true, "origin": "", "other": ""},
++  {"change": "readonly", "composing": false, "held": true, "origin": "", "other": ""},
++  {"change": "disable", "composing": false, "held": true, "origin": "", "other": ""},
++  {"change": "remove", "composing": false, "held": true, "origin": "", "other": ""}
++]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🧪️tests/🧩️component/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🧪️tests/🧩️component/🟦️.tsx
+@@ -179,12 +179,12 @@
+     const mounted = render(<Tree sections={tree.sections} direction={fixture.displayResolvedOrder.direction} />);
+     expect(fixture.displayBranchPublication.rules.huggingPanelReflowsBeforePublication).toBe(true);
+     for (const label of ["Puzzle 3D", "Parallel", "Axonometric", "Oblique", "Perspective"]) {
+-      fireEvent.click(mounted.getByRole("button", { name: label }));
+-      if (label === "Puzzle 3D") expect(mounted.getByRole("button", { name: "Parallel" })).toBeTruthy();
++      fireEvent.click(mounted.getByRole("treeitem", { name: new RegExp(`^${label}\\b`, "u") }));
++      if (label === "Puzzle 3D") expect(mounted.getByRole("treeitem", { name: /^Parallel\b/u })).toBeTruthy();
+       if (label === "Parallel") expect(mounted.container.querySelector('[id$=".projection.parallel.orthographic"]')).toBeTruthy();
+     }
+     const ids = Array.from(mounted.container.querySelectorAll<HTMLElement>('[role="treeitem"]')).map((row) => row.id);
+-    expect(ids).toEqual(fixture.displayResolvedOrder.topToBottomIds);
++    expect(ids, "the window kind's own section row closes the bottom-anchored tree").toEqual([...fixture.displayResolvedOrder.topToBottomIds, "framework.display.windows.puzzle3dMain"]);
+     expect(ids.filter((id) => !isElementId(id)), "every Display row id is one element id").toEqual([]);
+   });
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.tsx
+@@ -14,7 +14,7 @@
+   }, [state.reached]);
+   if (!state.reached) return state.lost ? <>
+     {children}
+-    <div role="alertdialog" aria-modal="false" data-semio-storage-lost="" className="fixed left-1/2 top-1/4 z-50 flex w-[min(32rem,90vw)] -translate-x-1/2 flex-col gap-single border bg-background p-double text-sm shadow-lg">
++    <div role="alertdialog" aria-modal="false" data-semio-storage-lost="" className="fixed left-1/2 top-1/4 z-50 flex w-[min(32rem,90vw)] -translate-x-1/2 flex-col gap-single border bg-background p-double text-sm">
+       <p>{storageLimitTextV1(locale, "lost")}</p>
+       <div>
+         <button type="button" className="px-single underline" data-semio-storage-limit-action="seen" onClick={() => void storageLimitV1.seen().catch((error: unknown) => console.error("[os-shell] the changes that could not be kept were not dropped", error))}>{storageLimitTextV1(locale, "understood")}</button>
+@@ -29,7 +29,7 @@
+   const action = (label: string, run: () => void, name: string) => <button type="button" className="shrink-0 px-single underline" data-semio-storage-limit-action={name} onClick={run}>{label}</button>;
+   return <>
+     <div role="status" aria-live="polite" data-semio-save-state="beyond-limit" className="flex h-full min-w-0 items-center px-single text-xs text-destructive">{storageLimitTextV1(locale, "status")}</div>
+-    {state.explained ? null : <div role="alertdialog" aria-modal="false" data-semio-storage-limit="" className="fixed left-1/2 top-1/4 z-50 flex w-[min(32rem,90vw)] -translate-x-1/2 flex-col gap-single border bg-background p-double text-sm shadow-lg">
++    {state.explained ? null : <div role="alertdialog" aria-modal="false" data-semio-storage-limit="" className="fixed left-1/2 top-1/4 z-50 flex w-[min(32rem,90vw)] -translate-x-1/2 flex-col gap-single border bg-background p-double text-sm">
+       <p>{storageLimitTextV1(locale, "explanation")}</p>
+       <div className="flex flex-wrap gap-single">
+         {action(storageLimitTextV1(locale, "exportSvg"), () => storageLimitV1.export("svg"), "svg")}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 📮️ A refused stroke is kept, sent once more or told, never dropped in silence. */
+-import { expect, test } from "bun:test";
++import { expect, test } from "vitest";
+ import { Resends } from "../🟦️.ts";
+ import law from "./🔣️.json" with { type: "json" };
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts
+@@ -1,5 +1,5 @@
+ /** 🖼️ Which document changes make a surface frame its canvas by itself. */
+-import { expect, test } from "bun:test";
++import { expect, test } from "vitest";
+ import { paint2dFrameV1, paint2dNeedsFitV1 } from "../🟦️.ts";
+ import law from "./🔣️.json" with { type: "json" };
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/✒️signature/🖼️view/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/✒️signature/🖼️view/🟦️.tsx
+@@ -93,7 +93,7 @@
+         aria-label={`${document.label}: ${status}`}
+         tabIndex={drawable ? 0 : -1}
+         aria-disabled={document.disabled || undefined}
+-        className={`bg-background text-foreground border-border focus-visible:outline-ring w-full rounded-md border select-none focus-visible:outline-2 ${drawable ? "cursor-crosshair touch-none" : ""} ${document.disabled ? "opacity-50" : ""}`}
++        className={`bg-background text-foreground border-border focus-visible:outline-ring w-full border select-none focus-visible:outline-2 ${drawable ? "cursor-crosshair touch-none" : ""} ${document.disabled ? "opacity-50" : ""}`}
+         style={{ aspectRatio: `${width} / ${height}` }}
+         onPointerDown={(event) => {
+           if (!drawable || contact.current || event.button > 0) return;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -486,6 +486,14 @@
+   elementSuite("🖌️Paint2dHost", "🚚️asset-transport"),
+   elementSuite("🖌️Paint2dHost", "🚚️image-content", "tsx"),
+   elementSuite("🖌️Paint2dHost", "🧭️navigator-camera", "tsx"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️chrome-frame-laws/🟦️.ts"),
+   elementSuite("🖌️Paint2dHost/✍️editing", "🖱️selection-focus", "tsx"),
+   elementSuite("📃️UiDocumentStore/📥️intake", "📏️step-ceiling"),
+   elementSuite("🔐️HubSignIn", "🧩️component", "tsx"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️natural-scope/🟦️.tsx
+@@ -53,6 +53,7 @@
+     dispatch: vi.fn(),
+     programRetirementsInFlightRef: { current: new Set<Promise<unknown>>() },
+     openSecretPrompts: { request: vi.fn(async () => null) },
++    scope: { ownsPage: false },
+     persistProgramDocumentRef: { current: async (..._args: unknown[]) => {} },
+     openKeptDocumentRef: { current: async (..._args: unknown[]) => false },
+     historyStore: { get: () => ({}) as Record<string, unknown> }, identityRef: { current: null },
+@@ -86,7 +87,7 @@
+     showTransientNoticeRef: { current: vi.fn((_text: string, _kind: string, code: string) => { calls.push(code); }) },
+   };
+   selection.files = [new File(["hi"], document.name)]; selection.downloads = []; selection.segmented = []; selection.aborted = false;
+-  return { core, handle, calls, worker, target, state: buildScopeState({ core } as unknown as Parameters<typeof buildScopeState>[0]) };
++  return { core, handle, calls, worker, target, state: buildScopeState({ core, currentOwner: (owner: { pluginId: string; instanceId: number }) => owner.pluginId === target.pluginId && owner.instanceId === target.instanceId } as unknown as Parameters<typeof buildScopeState>[0]) };
+ }
+ it("validates neutral lifecycle cases using Ajv", () => { expect(new Ajv().validate(fixture.schema, fixture.cases)).toBe(true); });
+ it("keeps selected metadata and waits for archive, attachment and durable catalog before focus", async () => {
+@@ -290,7 +291,7 @@
+ 
+ function setupSave(bound = true, segmented = false) {
+   const view = setup(segmented);
+-  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistence: { writable: true } };
++  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistenceBindings: [{ kind: "folder" }], persistence: { writable: true } };
+   if (bound) view.core.openDocumentSessionsRef.current.set(document.documentId, entry);
+   else {
+     view.core.sessionRef.current = view.target;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎭️actor-window-actions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎭️actor-window-actions/🟦️.ts
+@@ -35,18 +35,30 @@
+       const action = window.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "onAction");
+       expect(action && ts.isJsxAttribute(action) && action.initializer && ts.isJsxExpression(action.initializer) && action.initializer.expression?.getText(tree)).toBe("onActionStable");
+     }
+-    const primaryStores = windows.flatMap((window) => window.attributes.properties.flatMap((attribute) => {
+-      if (!ts.isJsxAttribute(attribute) || attribute.name.getText(tree) !== "store" || !attribute.initializer || !ts.isJsxExpression(attribute.initializer)) return [];
+-      const expression = attribute.initializer.expression;
++    const bodyStoreOf = (element: ts.Node): ts.Expression | undefined => {
++      for (let scope: ts.Node | undefined = element; scope; scope = scope.parent) {
++        if (!ts.isBlock(scope)) continue;
++        for (const statement of scope.statements) {
++          if (!ts.isVariableStatement(statement)) continue;
++          const declaration = statement.declarationList.declarations.find((candidate) => candidate.name.getText(tree) === "bodyStore");
++          if (declaration?.initializer) return declaration.initializer;
++        }
++      }
++      return undefined;
++    };
++    const primaryStores = windows.flatMap((window) => {
++      const store = window.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "store");
++      expect(store?.getText(tree)).toBe("store={bodyStore}");
++      const expression = bodyStoreOf(window);
+       if (!expression || !ts.isBinaryExpression(expression) || !ts.isBinaryExpression(expression.left) || expression.left.left.getText(tree) !== "browserActorStore") return [];
+-      return [{ expression, window }];
+-    }));
++      return [{ expression, left: expression.left, window }];
++    });
+     expect(primaryStores).toHaveLength(2);
+     for (const [index, id] of ["kind.id", "instance.id"].entries()) {
+-      const { expression, window } = primaryStores[index]!;
++      const { expression, left, window } = primaryStores[index]!;
+       expect(expression.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
+-      expect(ts.isBinaryExpression(expression.left) && expression.left.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
+-      expect(ts.isBinaryExpression(expression.left) && expression.left.right.getText(tree)).toBe(`windowUiByWindowId[${id}]?.store`);
++      expect(left.operatorToken.kind).toBe(ts.SyntaxKind.QuestionQuestionToken);
++      expect(left.right.getText(tree)).toBe(`windowUiByWindowId[${id}]?.store`);
+       expect(ts.isCallExpression(expression.right) && expression.right.expression.getText(tree)).toBe("builtNodeStoreFor");
+       const intent = window.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText(tree) === "onIntent");
+       expect(intent?.getText(tree)).toBe(`onIntent={primaryWindowIntent(${id})}`);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️chrome-frame-laws/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️chrome-frame-laws/🟦️.ts
+@@ -33,10 +33,11 @@
+   });
+ 
+   it.each([
+-    ["🌐️World3dHost/🟦️.tsx", 3],
+-    ["🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx", 2],
++    ["🌐️World3dHost/🟦️.tsx", 1],
++    ["🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx", 4],
+     ["🌐️World3dHost/📏️modelling/🟦️.tsx", 1],
+-    ["🕸️NodeGraph/🟦️.tsx", 2],
++    ["🕸️NodeGraph/🟦️.tsx", 1],
++    ["🕸️NodeGraph/🎛️controls/🟦️.tsx", 1],
+     ["🏛️ShellHost/🧱️notice-bands/🟦️.tsx", 2],
+     ["🖌️Paint2dHost/🟦️.tsx", 2],
+   ])("%s marks its free-standing chips data-glass-chip (at least %i)", (path, count) => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪶️surface-idle-frames/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪶️surface-idle-frames/🟦️.tsx
+@@ -9,7 +9,7 @@
+ import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+ import { createElement, type ReactElement } from "react";
+ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+-import type { ActionDescriptor, UiComponentSceneNode } from "@semio-tech/framework";
++import type { ActionDescriptor, ActionDispatchLifecycleV1, UiComponentSceneNode } from "@semio-tech/framework";
+ import { Board2dHost } from "../../🧱️elements/🖥️Board2dHost/🟦️.tsx";
+ import { Paint2dHost } from "../../🧱️elements/🖌️Paint2dHost/🟦️.tsx";
+ import * as sessionLoader from "../../🧱️elements/🪪️WasmSessionLoader/🟦️.tsx";
+@@ -159,18 +159,21 @@
+   vi.spyOn(sessionLoader,"createRasterSession").mockResolvedValue(session);
+   let settle!:(value:unknown)=>void;
+   const completion=new Promise(resolve=>{settle=resolve;});
+-  const onEdit=vi.fn((action:ActionDescriptor)=>action.action==="applyFilter"?completion:undefined);
++  const onEdit=vi.fn((action:ActionDescriptor,lifecycle?:ActionDispatchLifecycleV1)=>{
++    if(action.action!=="applyFilter")return undefined;
++    lifecycle?.started({operationId:"1",generation:"1",cancel:async()=>({kind:"applied",inputSeq:2})});
++    return completion;
++  });
+   const node=paint2dNode(12);
+   const paint=node.paint2d!;
+   const edited={...node,paint2d:{...paint,documentSyncJson:'{"layers":[{"kind":"pixel","id":"p","width":2,"height":2}]}',selectionJson:'["p"]'}};
+   let view!:ReturnType<typeof render>;
+   await act(async()=>{view=render(createElement(Paint2dHost,{node:edited,onAction:onEdit}));await vi.advanceTimersByTimeAsync(30);});
+-  view.container.querySelector("details")!.open=true;
+-  const apply=view.getByRole("button",{name:"Apply",exact:true}) as HTMLButtonElement;
+-  await act(async()=>{fireEvent.click(apply);});
++  await act(async()=>{fireEvent.keyDown(view.getByRole("application",{name:"Image editor"}),{key:"Delete"});});
+   expect(onEdit.mock.calls.filter(([action])=>action.action==="applyFilter")).toHaveLength(1);
+-  expect(apply.disabled).toBe(true);
++  expect(view.getByText("Editing image; progress and cancellation are available in Tasks.")).toBeDefined();
++  expect(view.container.textContent).not.toContain("Edit applied");
+   await act(async()=>{settle({kind:"applied",inputSeq:1});await completion;});
+-  expect(apply.disabled).toBe(false);
++  expect(view.container.textContent).not.toContain("Editing image; progress and cancellation are available in Tasks.");
+   expect(view.getByText("Edit applied")).toBeDefined();
+ });

@@ -73,7 +73,7 @@ pub fn render(definition: &Block3dSnapshot, labels: &Block3dLabels, windows: &Tr
             Some(ui_label(labels.vortices.as_str())?),
             true,
             &definition.vortices,
-            |vortex| icon_item(format!("vortex:{}", vortex.id), &vortex.vortex_kind, None, "circle-dot", BLOCK3D_GRANULARITY_VORTEX),
+            |vortex| icon_item(format!("vortex:{}", vortex.id), &format!("{} · {}", vortex.label.as_deref().unwrap_or(&vortex.vortex_kind), vortex.id), None, "circle-dot", BLOCK3D_GRANULARITY_VORTEX),
             ui_label(labels.no_vortices.as_str())?,
         )?
         .interaction_domain(BLOCK3D_PLAY_APP_ID, BLOCK3D_INTERACTION_VORTEX)?

@@ -4,8 +4,11 @@
 #[path = "🖼️render/🦀️.rs"]
 pub mod render;
 
+#[path = "🔀️shuffle/🦀️.rs"]
+pub mod shuffle;
+
 use crate::playbook::{effective_values_where, eval_playbook_expr, playbook_expr_references, settle_step, PlaybookEffectiveValues, PlaybookExpr, PlaybookValues};
-use crate::schema::definition::FormsDefinition;
+use crate::schema::definition::{schedule, FormsDefinition, FormsSchedule};
 use crate::schema::response::report::piping::{piped, placeholders, PipeAnchor};
 use crate::schema::response::report::ReportWords;
 use crate::standards::v1::subsets::any::io::text::snapshot::value_to_dsl;
@@ -18,7 +21,7 @@ pub const OTHER: &str = "__other__";
 pub fn option_reference(index: usize, value: &str) -> String {
     use std::fmt::Write;
     let mut reference = format!("{index}.");
-    for byte in semio_framework_pack::content_hash(value.as_bytes()).0 { let _ = write!(reference, "{byte:02x}"); }
+    for byte in pack::content_hash(value.as_bytes()).0 { let _ = write!(reference, "{byte:02x}"); }
     reference
 }
 
@@ -32,8 +35,8 @@ pub fn resolve_option_reference<'a>(options: &'a [crate::FormQuestionOption], re
 pub const MAX_ANSWER_BYTES: usize = 900_000;
 /// 📦️ All unfinished answers travel in one state publication, which the framework caps at one mebibyte.
 pub const MAX_ANSWERS_BYTES: usize = 960_000;
-/// 📎️ The largest file whose base64 text still fits that publication.
-pub const MAX_FILE_BYTES: u32 = 524_288;
+/// 📎️ The largest file whose base64 text still fits one answer of that publication.
+pub const MAX_FILE_BYTES: u32 = crate::schema::validation::FORMS_FILE_MAX_BYTES as u32;
 /// 📨️ One answer command: the largest answer plus its addressing arguments.
 pub const ANSWER_WIRE_BYTES: usize = 1_048_576 + 65_536;
 
@@ -54,11 +57,32 @@ pub enum Phase {
     Submitted,
     Sending,
     Closed,
+    Upcoming,
+    Ended,
     Limit,
     Empty,
     Welcome,
     Review,
     Step { index: usize, position: usize, total: usize },
+}
+
+/// 📬️ Where one window's submission stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Delivery {
+    Unsent,
+    InFlight,
+    Arrived,
+    Delivered,
+}
+
+/// 📬️ `sent`: a response identity is kept; `delivered`: it was seen in the form before; `visible`: the form holds it now.
+pub fn delivery(sent: bool, delivered: bool, visible: bool) -> Delivery {
+    match (sent, delivered, visible) {
+        (false, _, _) => Delivery::Unsent,
+        (true, true, _) => Delivery::Delivered,
+        (true, false, true) => Delivery::Arrived,
+        (true, false, false) => Delivery::InFlight,
+    }
 }
 
 pub fn shown(condition: Option<&PlaybookExpr>, values: &PlaybookValues) -> bool {
@@ -84,6 +108,29 @@ pub fn phase(definition: &FormsDefinition, state: &AnswerState, values: &Playboo
     let current = state.current_step_index as usize;
     let index = steps.iter().copied().find(|index| *index >= current).unwrap_or(last);
     Phase::Step { index, position: steps.iter().position(|step| *step == index).map_or(1, |position| position + 1), total: steps.len() }
+}
+
+/// 🗓️ `shown` as the form's schedule allows it at `now_millis`: a sent or closed form stays so, otherwise the schedule wins.
+pub fn scheduled(definition: &FormsDefinition, shown: Phase, now_millis: u64) -> Phase {
+    if matches!(shown, Phase::Submitted | Phase::Closed) { return shown; }
+    match schedule(definition.settings.as_ref(), now_millis) {
+        FormsSchedule::Upcoming => Phase::Upcoming,
+        FormsSchedule::Ended => Phase::Ended,
+        FormsSchedule::Open => shown,
+    }
+}
+
+/// 📣️ What a respondent reads outside the schedule; `time` is the authored `YYYY-MM-DDTHH:MM`.
+pub fn schedule_notice(upcoming: bool, time: &str, german: bool) -> String {
+    let date = time.get(..10).unwrap_or_default();
+    let clock = time.get(11..).unwrap_or_default();
+    let day = match date.split('-').collect::<Vec<_>>()[..] { [year, month, day] if german => format!("{day}.{month}.{year}"), _ => date.to_string() };
+    match (upcoming, german) {
+        (true, false) => format!("This form opens on {day} at {clock} UTC."),
+        (true, true) => format!("Dieses Formular öffnet am {day} um {clock} Uhr UTC."),
+        (false, false) => format!("This form closed on {day} at {clock} UTC."),
+        (false, true) => format!("Dieses Formular ist seit dem {day} um {clock} Uhr UTC geschlossen."),
+    }
 }
 
 /// 📄️ Splits question node costs into pages of at most `budget` nodes; an oversized question gets its own page.

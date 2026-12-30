@@ -51,16 +51,25 @@
         "maximumIntervalMilliseconds": 15000,
         "reportMilliseconds": 15000,
         "maximumMilliseconds": 1800000,
+        "maximumTotalMilliseconds": 7200000,
         "messages": {
           "en": {
             "waiting": "[repo cargo] waiting {seconds} s for compiler image space: {available} free of the {required} this operation needs; other compiles or maintenance may still free it",
             "waitingCollector": "[repo cargo] waiting {seconds} s for compiler image space: {available} free of the {required} this operation needs; another collector holds the unit cache and frees idle lanes once it finishes",
-            "refused": "Insufficient physical compiler initial headroom: {available} free of the {required} this operation needs after {seconds} s; the host disk has {hostFree} free and the image maximum is {imageMaximum}"
+            "refused": "Insufficient physical compiler initial headroom: {available} free of the {required} this operation needs after {seconds} s; the host disk has {hostFree} free and the image maximum is {imageMaximum}",
+            "impossible": "{required} can never be free on this compiler image of {imageMaximum} ({usable} usable): not waited for and not repeated. A larger image is born with SEMIO_COMPILER_CHILD_REBIRTH=waiting.",
+            "momentary": "[repo cargo] momentary: {available} free of the {required} asked, waited {waited} s in all; this attempt ends so that its locks are freed, and the build is repeated",
+            "exhausted": "[repo cargo] gave up waiting for compiler image space: {total} s in all without room, {available} free of the {required} needed on an image of {imageMaximum}. First free what the image's own cleaning may: the compiled units in {units} (area unit-cache) and the image's Cargo build folders (area cargo-store); `repo cache status --area=unit-cache,cargo-store` shows them, `repo cache gc --area=unit-cache,cargo-store` frees them (add --dry-run to list first). If that is not enough, a larger image is born with SEMIO_COMPILER_CHILD_REBIRTH=waiting.",
+            "inAll": " ({total} s in all)"
           },
           "de": {
             "waiting": "[repo cargo] wartet seit {seconds} s auf Platz im Compiler-Image: {available} frei von den {required}, die dieser Vorgang benötigt; andere Compiles oder die Wartung geben vielleicht noch Platz frei",
             "waitingCollector": "[repo cargo] wartet seit {seconds} s auf Platz im Compiler-Image: {available} frei von den {required}, die dieser Vorgang benötigt; ein anderer Sammler hält den Einheiten-Cache und gibt ruhende Lanes frei, sobald er fertig ist",
-            "refused": "Unzureichender physischer Compiler-Startplatz: {available} frei von den {required}, die dieser Vorgang benötigt, nach {seconds} s; die Host-Platte hat {hostFree} frei und das Abbild-Maximum beträgt {imageMaximum}"
+            "refused": "Unzureichender physischer Compiler-Startplatz: {available} frei von den {required}, die dieser Vorgang benötigt, nach {seconds} s; die Host-Platte hat {hostFree} frei und das Abbild-Maximum beträgt {imageMaximum}",
+            "impossible": "{required} können auf diesem Compiler-Abbild von {imageMaximum} ({usable} nutzbar) nie frei sein: weder abgewartet noch wiederholt. Ein größeres Abbild entsteht mit SEMIO_COMPILER_CHILD_REBIRTH=waiting.",
+            "momentary": "[repo cargo] vorübergehend: {available} frei von den verlangten {required}; insgesamt {waited} s gewartet; dieser Versuch endet, damit seine Sperren frei werden, und der Build wird wiederholt",
+            "exhausted": "[repo cargo] das Warten auf Platz im Compiler-Image ist aufgegeben: insgesamt {total} s ohne Platz, {available} frei von den benötigten {required} auf einem Abbild von {imageMaximum}. Zuerst freigeben, was die eigene Bereinigung des Abbilds darf: die übersetzten Einheiten in {units} (Bereich unit-cache) und die Cargo-Build-Ordner des Abbilds (Bereich cargo-store); `repo cache status --area=unit-cache,cargo-store` zeigt sie, `repo cache gc --area=unit-cache,cargo-store` gibt sie frei (mit --dry-run zuerst auflisten). Reicht das nicht, entsteht ein größeres Abbild mit SEMIO_COMPILER_CHILD_REBIRTH=waiting.",
+            "inAll": " (insgesamt {total} s)"
           }
         }
       }
@@ -72,7 +81,7 @@
         "version",
         "wait"
       ],
-      "properties": {
+      "properties": {"repeats": {"type": "object", "description": "EN: the caller is a build the user waits for and stands under a repeat that frees its locks: an ended wait for room is momentary, not the end. DE: Der Aufrufer ist ein Build, auf den der Nutzer wartet, unter einer Wiederholung, die seine Sperren freigibt: ein abgelaufenes Warten auf Platz ist vorübergehend, nicht das Ende."}, 
         "version": {
           "const": 1
         },

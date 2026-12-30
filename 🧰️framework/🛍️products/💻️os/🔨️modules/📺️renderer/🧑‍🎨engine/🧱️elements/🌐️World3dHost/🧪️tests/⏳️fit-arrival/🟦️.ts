@@ -73,6 +73,7 @@ function firstVisit(projection: "threePoint" | "orthographic", publisher: "bound
   const seed = parseCameraState(JSON.stringify({ ...visit.seedCamera, projection: worldProjectionDefaults(projection) }));
   let camera: WorldParsedCameraState = seed;
   let memory = WORLD_AUTO_FIT_UNFITTED_V1;
+  const hostRef = { current: null };
   let viewportOwned = false;
   let framed: WorldParsedCameraState | null = null;
   let userMoved = false;
@@ -88,7 +89,7 @@ function firstVisit(projection: "threePoint" | "orthographic", publisher: "bound
     const bounds = publish.extent && publisher === "bounds" ? visit.bounds : null;
     const fit = { enabled: true, revision: 1 };
     const noop = () => {};
-    const core = { hostRef: { current: null }, activeUtility: "select", adoptViewportCamera: noop, autoFitBounds: bounds, cameraNavigating: false, cameraState: camera, dispatch: noop, dispatchWorldCameraDebounced: noop, externalPendingProjectionSpec: null, fit, instances, noteUserMovedCamera: noop, pendingProjectionSpecRef: { current: null }, projectionContentFrameSeededRef: { current: viewportOwned }, projectionFramePending: false, retainViewport: noop, retainedPendingProjectionSpecRef: { current: null }, sceneCameraAttachJson: "seed", selection: {}, userMovedFitRevision: userMoved ? 1 : null, viewportOwned };
+    const core = { hostRef, activeUtility: "select", adoptViewportCamera: noop, autoFitBounds: bounds, cameraNavigating: false, cameraState: camera, dispatchSettled: noop, dispatchWorldCameraDebounced: noop, externalPendingProjectionSpec: null, fit, instances, noteUserMovedCamera: noop, pendingProjectionSpecRef: { current: null }, projectionContentFrameSeededRef: { current: viewportOwned }, projectionFramePending: false, retainViewport: noop, retainedPendingProjectionSpecRef: { current: null }, sceneCameraAttachJson: "seed", selection: {}, viewportOwned };
     const hook = renderHook(() => useWorldPaintAndProjection(core as never));
     const host = hook.result.current;
     hook.unmount();
@@ -100,7 +101,7 @@ function firstVisit(projection: "threePoint" | "orthographic", publisher: "bound
     const whole = bounds !== null || (publish.extent && publish.count === visit.instances.length);
     const shapes = publish.extent ? visit.instances.slice(0, publish.count) : [];
     const key = world3dAutoFitKey(1, "seed", bounds);
-    const due = worldAutoFitDueV1(memory, key, host.autoFitUserMoved, () => whole && worldAutoFitWholeV1(shapes, meshes), step * 100);
+    const due = worldAutoFitDueV1(memory, key, userMoved, () => whole && worldAutoFitWholeV1(shapes, meshes), step * 100);
     memory = due.memory;
     if (!due.phase) continue;
     const extent = bounds ?? worldAutoFitBoundsV1(shapes, meshes);

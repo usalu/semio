@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"array","minItems":1,"items":{"type":"object","required":["id","situation","accepted","expected"],"additionalProperties":false,"properties":{"id":{"type":"string"},"situation":{"type":"string"},"accepted":{"type":"boolean"},"expected":{"type":"string"}}}}

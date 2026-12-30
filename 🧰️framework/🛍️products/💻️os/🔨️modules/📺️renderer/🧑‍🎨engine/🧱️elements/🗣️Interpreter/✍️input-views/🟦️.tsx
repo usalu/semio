@@ -11,6 +11,7 @@ import {
   useId,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactElement,
 } from "../../⚛️react-port/🟦️.ts";
 import catalog from "../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🎛️functions/🔣️.json";
 import { formulaCompletion } from "./formula-completion";
@@ -47,12 +48,13 @@ import {
   ToggleGroup,
   TreeCheckbox,
   classifyIconSelectorMode,
-  useLabel
+  useLabel,
+  useUiTranslation
 } from "@semio-tech/ui-react";
 import { type ContinuousGestureLane } from "@semio-tech/framework";
 import { type Component, type InputKind, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
 import { uiAccessibilityValueV1 } from "@semio-tech/ui-contract/presentation/accessibility";
-import { formatUiNumber, formatUiNumberFixed } from "@semio-tech/ui-contract/presentation/number-format";
+import { formatUiNumber, formatUiNumberFixed, uiNumberLocaleText, uiNumberStoredText } from "@semio-tech/ui-contract/presentation/number-format";
 import {
   uiNumberCrossedBound,
   uiNumberDisplayText,
@@ -230,6 +232,13 @@ function useCommitDraft(published: string, scope: string, guard: string, revisio
   }, () => { state.queue = []; if (state.awaiting?.settled && state.conflicted) state.awaiting = null; else if (state.awaiting) state.awaiting.cancelled = true; state.draft = state.published; state.committed = state.published; state.conflicted = false; for (const listener of state.listeners) listener(); update(); }, state.conflicted];
 }
 
+/** 📢️ Announces, in the user's language, a refused edit of a control that keeps no draft to show it. */
+function useRefusedEdit(): readonly [ReactElement | null, (completion: UiControlCompletion) => void] {
+  const label = useLabel("ui.host.inputRefused");
+  const [refused, setRefused] = useState(false);
+  return [refused ? <span role="alert" className="text-xs text-destructive">{label}</span> : null, (completion) => { setRefused(false); void completion?.then((outcome) => setRefused(outcome?.kind === "refused")); }];
+}
+
 /** 🪪️ Authored semantic identity separates a control target from changing command guards. A swatch shares its field's command but never its draft. */
 function inputDraftScope(record: UiNodeRecord): string {
   const input = record.component as Extract<Component, { type: "input" }>;
@@ -237,7 +246,7 @@ function inputDraftScope(record: UiNodeRecord): string {
   return input.draftTarget ?? JSON.stringify(input.commit === "swatch" ? [target, input.value] : target);
 }
 
-const HTML_INPUT_TYPES: Readonly<Record<Exclude<InputKind, "file" | "longText" | "color">, string>> = { text: "text", number: "number", date: "date", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
+const HTML_INPUT_TYPES: Readonly<Record<Exclude<InputKind, "file" | "longText" | "color">, string>> = { text: "text", number: "text", date: "date", email: "email", url: "url", tel: "tel", time: "time", dateTime: "datetime-local" };
 
 /** 🪪️ The autofill token of each input kind that asks for the user's own contact data; every other kind stays off. */
 const AUTOFILL_TOKENS: Partial<Record<InputKind, string>> = { email: "email", url: "url", tel: "tel" };
@@ -268,7 +277,10 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const value = lastValue.current;
   const storedNumber = Number(value);
   const shownText = (stored: number): string => (factor == null ? (component.precision == null ? formatUiNumber(stored) : formatUiNumberFixed(stored, component.precision)) : uiNumberDisplayText(stored, factor, component.precision));
-  const published = factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value);
+  const { i18n } = useUiTranslation();
+  const localized = (text: string) => (component.kind === "number" ? uiNumberLocaleText(text, i18n.language) : text);
+  const localizedIdle = (text: string | null) => (text === null ? null : localized(text));
+  const published = localized(factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value));
   const [refusal, setRefusal] = useState<{ readonly message: string | null } | null>(null);
   const [focused, setFocused] = useState(false);
   const [typing, setTyping] = useState<string | null>(null);
@@ -276,10 +288,11 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   const [completionIndex, setCompletionIndex] = useState(0);
   const [completionDismissed, setCompletionDismissed] = useState(false);
   const lane = useContinuousTriggerLane(context, record);
+  const [refusedEdit, watchEdit] = useRefusedEdit();
   /** 🚧️ The stored number a typed text means, or the refusal it earns: unreadable text, or a value crossing a hard bound (the
    * field's `limits`, else its inclusive `min`/`max`) — a refused value is never dispatched and the draft is kept. */
   const typedNumber = (raw: string): number | { readonly refused: string | null } => {
-    const typed = Number(raw.trim());
+    const typed = Number(uiNumberStoredText(raw.trim()));
     if (raw.trim() === "" || !Number.isFinite(typed)) return { refused: null };
     const stored = uiNumberTypedValue(typed, factor, component.precision, [storedNumber, ...(component.snaps ?? [])]);
     const crossed = uiNumberCrossedBound(stored, component.min, component.max, component.limits);
@@ -287,7 +300,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
   };
   const draftPublication = (raw: string): string => {
     const number = component.kind === "number" ? typedNumber(raw) : null;
-    return typeof number === "number" ? factor == null ? String(uiNumberInputTransport(raw, number, component.commit)) : shownText(number) : raw;
+    return typeof number === "number" ? localized(factor == null ? String(uiNumberInputTransport(uiNumberStoredText(raw), number, component.commit)) : shownText(number)) : raw;
   };
   const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, draftScope, JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive) => {
     const read = () => {
@@ -296,13 +309,13 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       const input = current.component;
       if (decimalQuad !== (input.kind === "text" && input.commit === UI_DECIMAL_QUAD_COMMIT)) return null;
       const value = context.controls.value(current) ?? input.value;
-      return { target: JSON.stringify([draftScope, input.kind, input.displayFactor, input.precision]), value: factor != null && value.trim() !== "" && Number.isFinite(Number(value)) ? shownText(Number(value)) : textForPublication(value), revision: input.publicationRevision ?? "" };
+      return { target: JSON.stringify([draftScope, input.kind, input.displayFactor, input.precision]), value: localized(factor != null && value.trim() !== "" && Number.isFinite(Number(value)) ? shownText(Number(value)) : textForPublication(value)), revision: input.publicationRevision ?? "" };
     };
     const send = () => {
       const current = resolve();
       if (!active() || !read() || !current) throw new Error("Input command target changed");
       const number = component.kind === "number" ? typedNumber(raw) : null;
-      const input = typeof number === "number" ? toUiValue(uiNumberInputTransport(raw, number, component.commit)) : (component.commit === UI_RETAINED_TEXT_COMMIT || component.commit === UI_RETAINED_TEXT_BODY_COMMIT) ? retainedUiTextInput(raw) as UiValue : toUiValue(raw);
+      const input = typeof number === "number" ? toUiValue(uiNumberInputTransport(uiNumberStoredText(raw), number, component.commit)) : (component.commit === UI_RETAINED_TEXT_COMMIT || component.commit === UI_RETAINED_TEXT_BODY_COMMIT) ? retainedUiTextInput(raw) as UiValue : toUiValue(raw);
       return dispatchTrigger(context, current, "commit", input);
     };
     return context.localDocumentOwner && component.publicationRevision != null
@@ -353,12 +366,12 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     }
     setRefusal(null);
     if (commitOnBlur) { commitDraft(raw); return; }
-    const value: UiValue = typeof number === "number" ? toUiValue(uiNumberInputTransport(raw, number, component.commit)) : toUiValue(raw);
+    const value: UiValue = typeof number === "number" ? toUiValue(uiNumberInputTransport(uiNumberStoredText(raw), number, component.commit)) : toUiValue(raw);
     if (continuous) {
       lane.offer(value);
       return;
     }
-    dispatchTrigger(context, record, commitOnBlur ? "commit" : "change", value);
+    watchEdit(dispatchTrigger(context, record, "change", value));
   };
   /** ⌨️ A draft's keys follow the shared text-control law (design §22.7, `uiTextInputKey`, corpus `🧫️text-controls`): Escape
    * drops the draft; a single-line field commits on Enter without waiting for focus to leave — the gesture a keyboard-only
@@ -392,13 +405,13 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
    * then the detent within tolerance, page keys the adjacent detent (`snaps`) else ten steps, Home/End a bound the field has —
    * staged in the draft of a blur-committed field, offered on the lane of a continuous one. */
   const lawKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => {
-    const typed = Number(commitOnBlur ? draft : (event.target as HTMLInputElement).value);
+    const typed = Number(uiNumberStoredText(commitOnBlur ? draft : (event.target as HTMLInputElement).value));
     const key = component.kind === "number" ? uiNumberFieldKey(event.key, event.shiftKey, component.min, component.max) : null;
     if (key === null || !Number.isFinite(typed)) return false;
     event.preventDefault();
     const current = uiNumberTypedValue(typed, factor, component.precision, [storedNumber, ...(component.snaps ?? [])]);
     const next = uiNumberKeyValue(current, component.min ?? null, component.max ?? null, component.step ?? 0, component.precision ?? null, factor, component.snaps ?? [], key.key, key.large);
-    const text = shownText(next);
+    const text = localized(shownText(next));
     if (commitOnBlur) setDraft(text);
     else commitValue(text);
     return true;
@@ -436,7 +449,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
     return false;
   };
   const draftConflictId = `${controlDomId(context, record)}-draft-conflict`;
-  const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation ?? (component.kind === "number" && component.commit !== UI_NUMBER_TEXT_COMMIT && factor == null && component.precision == null ? uiIdleNumberTextV1(published) : null) : null;
+  const idlePresentation = !focused && (!commitOnBlur || draft === published) ? component.presentation ?? (component.kind === "number" && component.commit !== UI_NUMBER_TEXT_COMMIT && factor == null && component.precision == null ? localizedIdle(uiIdleNumberTextV1(uiNumberStoredText(published))) : null) : null;
   const recovery = draftConflict ? <>
     <span id={draftConflictId} role="alert" className="sr-only">{draftConflictLabel}</span>
     <Popover>
@@ -471,6 +484,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
         onBlur={(event) => { setFocused(false); setTyping(null); if (commitOnBlur && blurCommitsV1(committedByEnterRef.current, event.target.value)) commitValue(event.target.value); committedByEnterRef.current = null; }}
       />
       {recovery}
+      {refusedEdit}
     </>);
   }
   if (component.kind === "file") {
@@ -518,7 +532,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
           invalid={!!draftConflict || context.field?.invalid} value={commitOnBlur ? draft : published} disabled={disabled}
           onPreview={commitOnBlur ? undefined : colour => lane.offer(toUiValue(colour))}
           onCancel={reason => lane.abort(reason)} onPick={pick} />
-        <HexColourField id={`${id}-hex`} value={published} label={label} disabled={disabled}
+        <HexColourField id={`${id}-hex`} value={published} label={label} labelledBy={context.field?.label} disabled={disabled}
           onCommit={hex => { recordRecentColor(hex); pick(hex); }} />
         {recovery}
       </SharedBorderRow>
@@ -544,7 +558,9 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
       aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
       disabled={context.controls.disabled(record)}
       type={inputType}
+      inputMode={component.kind === "number" ? "decimal" : undefined}
       autoComplete={AUTOFILL_TOKENS[component.kind ?? "text"]}
+      {...(component.kind === "number" ? { role: "spinbutton", "aria-valuenow": value.trim() !== "" && Number.isFinite(storedNumber) ? shown(storedNumber) : undefined, "aria-valuemin": shown(component.min), "aria-valuemax": shown(component.max) } : {})}
       className={context.tableCellId === record.id ? "min-h-0 w-full min-w-0 py-0" : "min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"}
       value={idlePresentation ?? (commitOnBlur ? draft : typing ?? published)}
       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
@@ -569,6 +585,7 @@ export function InputView({ record, context }: { readonly record: UiNodeRecord; 
         {signature.name}( {signature.parameters.map((parameter, index) => <span key={index}>{index > 0 ? ", " : ""}{index === Math.min(signature.argument, signature.parameters.length - 1) ? <strong aria-current="true">{provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}<span className="sr-only">{provider === "xlsx-formula-de" ? " (aktives Argument)" : " (active argument)"}</span></strong> : provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}</span>)} )
       </div> : null}
       {recovery}
+      {refusedEdit}
       {preview && preview.owner === previewOwner && preview.target === draftScope && preview.revision === previewRevision && preview.draft === draft ? <span role="status" aria-live="polite">{component.completion === "xlsx-formula-de" ? "Vorschau" : "Preview"}: {preview.value}</span> : null}
       {refusal?.message ? (
         <span id={refusalId} role={context.field?.error && document.getElementById(context.field.error)?.textContent?.trim() === refusal.message ? undefined : "alert"} data-slot="input-refusal" className="text-destructive block w-full text-xs leading-tight">
@@ -593,8 +610,9 @@ export function SelectView({ record, context }: { readonly record: UiNodeRecord;
   const lifetime = context.localDocumentOwner ?? context.controls.identity;
   const [opening, setOpening] = useState({ scope, lifetime, open: false });
   if (opening.scope !== scope || opening.lifetime !== lifetime) setOpening({ scope, lifetime, open: false });
+  const [refusedEdit, watchEdit] = useRefusedEdit();
   if (component.appearance === "segmented") {
-    return (
+    return (<>
       <ToggleGroup
         id={controlDomId(context, record)}
         kind="single"
@@ -609,13 +627,14 @@ export function SelectView({ record, context }: { readonly record: UiNodeRecord;
         aria-errormessage={context.field?.invalid ? context.field.error : undefined}
         disabled={context.controls.disabled(record)}
         value={value}
-        onValueChange={(value) => dispatchTrigger(context, record, "change", toUiValue(value))}
+        onValueChange={(value) => watchEdit(dispatchTrigger(context, record, "change", toUiValue(value)))}
         items={component.items.map((item, index) => ({ id: selectOptionDomId(controlDomId(context, record), index), value: item.value, icon: "circle-dot" as const, text: item.label }))}
       />
-    );
+      {refusedEdit}
+    </>);
   }
-  return (
-    <Select id={`${controlDomId(context, record)}-select`} disabled={context.controls.disabled(record)} value={value} open={opening.scope === scope && opening.lifetime === lifetime && opening.open} onOpenChange={(open) => setOpening({ scope, lifetime, open })} onValueChange={(value) => dispatchTrigger(context, record, "change", toUiValue(value))}>
+  return (<>
+    <Select id={`${controlDomId(context, record)}-select`} disabled={context.controls.disabled(record)} value={value} open={opening.scope === scope && opening.lifetime === lifetime && opening.open} onOpenChange={(open) => setOpening({ scope, lifetime, open })} onValueChange={(value) => watchEdit(dispatchTrigger(context, record, "change", toUiValue(value)))}>
       <SelectTrigger id={controlDomId(context, record)} aria-label={record.accessibility.label ?? undefined} aria-labelledby={context.field?.label} aria-describedby={context.field?.describedBy} aria-required={context.field?.required || undefined} aria-invalid={context.field?.invalid || undefined} aria-errormessage={context.field?.invalid ? context.field.error : undefined} data-ui-node-id={record.id} data-ui-node-key={record.key} className="min-h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0" size="sm">
         <SelectValue placeholder={component.placeholder ?? interpLabel("ui.common.select")} />
       </SelectTrigger>
@@ -627,7 +646,8 @@ export function SelectView({ record, context }: { readonly record: UiNodeRecord;
         ))}
       </SelectContent>
     </Select>
-  );
+    {refusedEdit}
+  </>);
 }
 
 export function ToggleView({ record, context }: { readonly record: UiNodeRecord; readonly context: UiControlContext }) {
@@ -650,7 +670,7 @@ export function ToggleView({ record, context }: { readonly record: UiNodeRecord;
   const errorMessage = field?.invalid ? field.error : undefined;
   const describedBy = [field?.describedBy, field?.required && component.appearance !== "checkbox" ? requiredId : undefined, conflicted ? conflictId : undefined].filter(Boolean).join(" ") || undefined;
   const disabled = context.controls.disabled(record) || conflicted;
-  const recovery = conflicted ? <><span id={conflictId} role="alert" className="sr-only">{conflictLabel}</span><Button id={`${conflictId}-discard`} text={discardLabel} onClick={discardDraft} /></> : null;
+  const recovery = conflicted ? <><span id={conflictId} role="alert" className="sr-only">{conflictLabel}</span><Button id={`${conflictId}-discard`} icon={resolveControlIconNode("undo-2")} text={discardLabel} onClick={discardDraft} /></> : null;
   if (component.appearance === "checkbox") return <><TreeCheckbox id={controlDomId(context, record)} checked={draft === "true"} disabled={disabled} text={component.text ?? undefined} ariaLabel={record.accessibility.label ?? component.text ?? undefined} ariaLabelledBy={component.text ? undefined : field?.label} ariaDescribedBy={describedBy} ariaRequired={field?.required} ariaInvalid={field?.invalid || conflicted} ariaErrorMessage={errorMessage} onCheckedChange={onChange} />{recovery}</>;
   return (
     <>

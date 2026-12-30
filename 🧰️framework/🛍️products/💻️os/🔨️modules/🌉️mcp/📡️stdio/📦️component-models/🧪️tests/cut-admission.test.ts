@@ -27,7 +27,7 @@ test("component admission checks each retained model against the held cut", asyn
       readArtifactBytesV1: async () => new TextEncoder().encode("{}"), modelSchema: { definitions: { Protocol: { const: { sources: "sources" } } } }, artifactsStorageSchema: { definitions: { Protocol: { const: { maximumOutputBytes: 1024 } } } },
       parseComponentSourcesV1: () => { if (row.provenance === "invalid") throw Error("invalid source evidence"); return { sourceTreeDigest: digest, rows: [["src", digest]] }; },
       assertComponentCheckoutProvenanceV1: async (root: string) => { expect(held).toBe(true); expect(root).toBe("/cut"); checks++; if (row.provenance === "changed") throw Error("source mismatch"); },
-      encodeMcpComponentModelManifestV1: JSON.stringify, process: { stderr: { write: () => {} } }, TextDecoder,
+      mcpModelCopyStoreV1: () => ({ take: async () => undefined }), encodeMcpComponentModelManifestV1: JSON.stringify, process: { stderr: { write: () => {} } }, TextDecoder,
     };
     const run = new Function(...Object.keys(ports), code + ";return withMcpComponentEnvironmentV1;")(...Object.values(ports));
     await run("/live", {}, control, { SEMIO_PLUGIN_CATALOG: "/catalog" }, async (env: Record<string, string>) => {

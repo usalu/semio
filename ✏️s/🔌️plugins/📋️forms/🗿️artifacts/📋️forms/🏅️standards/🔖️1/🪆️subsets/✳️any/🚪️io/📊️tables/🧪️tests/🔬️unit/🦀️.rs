@@ -194,8 +194,7 @@ fn response_identity_index_preserves_order_at_scale() {
     let mut conflicting = incoming[0].clone();
     conflicting.definition_version.push_str("-different");
     incoming.push(conflicting);
-    let mut merged = Merged::unchanged(&base);
-    merge_submissions(&mut merged, &base, &incoming);
+    let merged = TableMerge::answers(incoming).complete(&base);
     assert_eq!(merged.responses.len(), 5_000);
     assert!(merged.responses.iter().enumerate().all(|(index, response)| response.id == format!("new-{index}")));
     assert_eq!(merged.issues.len(), 1);
@@ -269,7 +268,7 @@ fn retained_delimited_reader_matches_the_synchronous_import_for_shared_vectors()
                 assert!(turns <= bytes.len().saturating_mul(5).saturating_add(16), "cursor stalled");
                 if reader.advance(grant).expect("parse") { break; }
             }
-            assert_eq!(reader.finish(&base).expect("merge"), expected, "{} grant {grant}", case["id"]);
+            assert_eq!(reader.finish().expect("merge").complete(&base), expected, "{} grant {grant}", case["id"]);
         }
     }
 }
@@ -281,7 +280,7 @@ fn retained_delimited_reader_cancels_without_a_partial_merge() {
         assert!(!reader.advance(64).expect("parse"));
         reader.cancel();
         assert!(reader.advance(64).is_err());
-        assert!(reader.finish(&empty()).is_err());
+        assert!(reader.finish().is_err());
     }
 }
 
@@ -294,6 +293,77 @@ fn retained_delimited_reader_preserves_invalid_utf8_and_zero_grants() {
         assert_eq!(actual, expected);
         let mut reader = DelimitedTableReader::new(name, b"id,name\nr1,A\n".to_vec()).expect("reader");
         assert!(!reader.advance(0).expect("zero grant"));
-        assert!(reader.finish(&empty()).is_err());
+        assert!(reader.finish().is_err());
+    }
+}
+
+fn turned(base: &FormsSnapshot, name: &str, bytes: &[u8], grant: usize) -> (Merged, usize) {
+    let mut merge = TableMerge::read(name, bytes).expect("read");
+    let mut turns = 1;
+    loop {
+        if let Some(merged) = merge.advance(base, grant) {
+            assert!(merge.advance(base, grant).is_none(), "a merge is handed out once");
+            return (merged, turns);
+        }
+        turns += 1;
+    }
+}
+
+#[test]
+fn a_merge_in_granted_turns_keeps_the_order_the_shared_fixtures_name() {
+    let fixture = fixture();
+    for (rows, added, issue_rows) in [("tableIdentities", "added", "issueRows"), ("answers", "added", "issueRows")] {
+        let case = &fixture[rows];
+        let bytes = oracle_csv(&grid(&case["rows"]));
+        for grant in [1, 7, 64, 65_536] {
+            let (merged, turns) = turned(&document(), "answers.csv", &bytes, grant);
+            assert_eq!(serde_json::json!(merged.responses.iter().map(|response| &response.id).collect::<Vec<_>>()), case[added], "{rows} {grant}");
+            assert_eq!(rows_of(&merged), serde_json::from_value::<Vec<usize>>(case[issue_rows].clone()).expect("rows"), "{rows} {grant}");
+            assert_eq!(grant == 65_536, turns == 1, "{rows} {grant}: {turns}");
+        }
+    }
+}
+
+#[test]
+fn every_format_merges_the_same_at_every_grant() {
+    let mut base = document();
+    base.responses.truncate(1);
+    let mut files: Vec<(String, Vec<u8>)> = vec![("edit.csv".into(), oracle_csv(&grid(&fixture()["edit"]["definition"])))];
+    for format in ["csv", "tsv", "xlsx", "json", "zip"] {
+        let (file, _) = export_file(&document(), format, Some("responses")).expect(format);
+        files.push((file.name, file.bytes));
+    }
+    for (name, bytes) in &files {
+        let expected = import_file(&base, name, bytes).expect(name);
+        for grant in [1, 2, 3, 7, 64] {
+            assert_eq!(turned(&base, name, bytes, grant).0, expected, "{name} {grant}");
+        }
+    }
+}
+
+#[test]
+fn a_cancelled_merge_never_hands_out_a_result() {
+    let case = fixture()["answers"].clone();
+    let mut merge = TableMerge::read("answers.csv", &oracle_csv(&grid(&case["rows"]))).expect("read");
+    assert!(merge.advance(&document(), 1).is_none());
+    merge.cancel();
+    assert!(merge.advance(&document(), usize::MAX).is_none());
+}
+
+/// 📋️ The label-only question tables shared with TypeScript, read by us and counted by the `csv` crate.
+#[test]
+fn question_tables_match_the_shared_vectors() {
+    use crate::standards::v1::subsets::any::io::import::deserializers::artifacts::csv::v_rfc4180::any::{questions_from_csv, CsvQuestionError};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🔣️questions.json")).expect("question fixture");
+    for table in fixture["tables"].as_array().expect("tables") {
+        let text = table["csv"].as_str().expect("csv");
+        let read: Vec<serde_json::Value> = questions_from_csv(text).expect("question table").iter().map(|row| serde_json::json!({ "stepId": row.step_id, "question": serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&row.question)).expect("question JSON") })).collect();
+        assert_eq!(serde_json::Value::Array(read), table["questions"], "{}", table["name"]);
+        let mut oracle = csv::ReaderBuilder::new().flexible(true).from_reader(text.trim_start_matches('\u{feff}').as_bytes());
+        assert_eq!(oracle.records().filter(|record| record.as_ref().is_ok_and(|record| record.iter().any(|field| !field.trim().is_empty()))).count(), table["questions"].as_array().expect("questions").len(), "{}", table["name"]);
+    }
+    for refusal in fixture["refusals"].as_array().expect("refusals") {
+        let CsvQuestionError { code, line, column } = questions_from_csv(refusal["csv"].as_str().expect("csv")).expect_err("refused");
+        assert_eq!(serde_json::json!({ "csv": refusal["csv"], "code": code, "line": line, "column": column }), *refusal);
     }
 }

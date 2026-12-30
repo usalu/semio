@@ -120,33 +120,141 @@ impl Block5dSnapshot {
 
 use semio_framework_pack_json::json;
 
+/// 🖼️ Screen pixels left around the framed plan.
+pub const BLOCK5D_PLAN_PADDING: f64 = 24.0;
+
+fn positive(value: Option<f64>, fallback: f64) -> f64 {
+    value.filter(|v| v.is_finite() && *v > 0.0).unwrap_or(fallback)
+}
+
+/// 📐️ Width and height of the planar part body.
+pub fn plan_part_size(document: &Block5dSnapshot) -> (f64, f64) {
+    let part = &document.part_2d;
+    if part.shape.as_deref() == Some("rectangle") {
+        (positive(part.width, 48.0), positive(part.height, 48.0))
+    } else {
+        let diameter = 2.0 * positive(part.radius, 20.0);
+        (diameter, diameter)
+    }
+}
+
+/// 🔘️ Half side of the square a planar grip marker is drawn and picked in: the share of the part body the 2D editor gives a handle.
+pub fn plan_grip_half(document: &Block5dSnapshot) -> f64 {
+    let (width, height) = plan_part_size(document);
+    width.max(height) * 0.04
+}
+
+/// 🏷️ The part's name below the drawing as `(text, size, width, top)`, or nothing for an unnamed part.
+fn plan_label(document: &Block5dSnapshot) -> Option<(&str, f64, f64, f64)> {
+    let kind = &document.part_kind;
+    let label = if kind.label.is_empty() { kind.name.as_str() } else { kind.label.as_str() };
+    let (width, height) = plan_part_size(document);
+    let extent = width.max(height);
+    let advance = label.chars().count() as f64 * 0.55;
+    let size = (extent / 10.0).min(extent * 1.6 / advance);
+    (!label.is_empty()).then(|| (label, size, advance * size, plan_drawing_bounds(document)[3] + size * 0.5))
+}
+
+/// 📷️ World bounds `[left, top, right, bottom]` of the part body, every finite grip marker and the name below them.
+pub fn plan_bounds(document: &Block5dSnapshot) -> [f64; 4] {
+    let bounds = plan_drawing_bounds(document);
+    plan_label(document).map_or(bounds, |(_, size, width, top)| [bounds[0].min(-width / 2.0), bounds[1], bounds[2].max(width / 2.0), top + size * 1.25])
+}
+
+fn plan_drawing_bounds(document: &Block5dSnapshot) -> [f64; 4] {
+    let (width, height) = plan_part_size(document);
+    let half = plan_grip_half(document);
+    let mut bounds = [-width / 2.0, -height / 2.0, width / 2.0, height / 2.0];
+    for grip in &document.grips {
+        if !grip.radius_2d.is_finite() || !grip.angle.is_finite() { continue; }
+        let (sin, cos) = grip.angle.sin_cos();
+        let (x, y) = (grip.radius_2d * cos, grip.radius_2d * sin);
+        bounds = [bounds[0].min(x - half), bounds[1].min(y - half), bounds[2].max(x + half), bounds[3].max(y + half)];
+    }
+    bounds
+}
+
+/// 🔑️ Changes with the open part only, so the view is kept on every edit and fitted on an example or document switch.
+pub fn plan_framing_revision(document: &Block5dSnapshot) -> u32 {
+    let hash = document.part_kind.id.bytes().fold(0xcbf29ce484222325_u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
+    (hash >> 32) as u32
+}
+
+fn selected_targets(selected_ids: &[String]) -> std::collections::HashSet<&str> {
+    selected_ids.iter().map(String::as_str).collect()
+}
+
+fn grip_selected(selected: &std::collections::HashSet<&str>, grip: &Block5dGripTemplate) -> bool {
+    !selected.is_empty() && (selected.contains(format!("grip:{}", grip.id).as_str()) || selected.contains(format!("gripKind:{}", grip.grip_kind).as_str()))
+}
+
 /// 🗺️ Projects authored planar geometry into the generic, locally navigable canvas.
 pub fn canvas_scene(document: &Block5dSnapshot, interactive: bool) -> semio_plugin::Canvas2dScene {
+    canvas_scene_with_selection(document, interactive, &[], None)
+}
+
+/// 🎯️ The planar scene with the selected grips marked and, for a blank document, the host's empty state.
+pub fn canvas_scene_with_selection(document: &Block5dSnapshot, interactive: bool, selected_ids: &[String], empty_state: Option<semio_framework_pack_json::Value>) -> semio_plugin::Canvas2dScene {
     let part = &document.part_2d;
     let rectangle = part.shape.as_deref() == Some("rectangle");
-    let positive = |value: Option<f64>, fallback| value.filter(|v| v.is_finite() && *v > 0.0).unwrap_or(fallback);
-    let diameter = 2.0 * positive(part.radius, 20.0);
-    let (width, height) = if rectangle { (positive(part.width, 48.0), positive(part.height, 48.0)) } else { (diameter, diameter) };
-    let meta = if interactive {
-        json!({ "role": "meta", "utility": "select", "leftDragPans": true, "rightDragPans": true, "hover": false, "grid": { "spacing": 10 }, "pickSelect": true, "localSelect": true, "pick": { "domainId": "grip", "granularity": "grip" } })
+    let (width, height) = plan_part_size(document);
+    let mut meta = if interactive {
+        json!({ "role": "meta", "rightDragPans": true, "hover": false, "textFraming": true, "grid": { "spacing": 10 }, "pickSelect": true, "localSelect": true, "localDrag": "rectangle", "pickDrag": "translateSelection", "nudge": { "step": 1, "large": 10 }, "pick": { "domainId": "grip", "granularity": "grip" } })
     } else {
-        json!({ "role": "meta", "leftDragPans": true, "rightDragPans": true, "hover": false, "grid": { "spacing": 10 } })
+        json!({ "role": "meta", "leftDragPans": true, "rightDragPans": true, "hover": false, "textFraming": true, "grid": { "spacing": 10 } })
     };
+    if let (Some(empty), Some(fields)) = (empty_state, meta.as_object_mut()) {
+        fields.insert("emptyState", empty);
+    }
     let mut layers = vec![
         meta,
-        layer("part", &document.part_kind.label, [-width / 2.0, -height / 2.0, width, height], if rectangle { "rectangle" } else { "circle" }, "overlay", part.color.as_deref(), [0.24, 0.44, 0.58, 1.0]),
+        layer("part", "", [-width / 2.0, -height / 2.0, width, height], if rectangle { "rectangle" } else { "circle" }, "overlay", part.color.as_deref(), [0.24, 0.44, 0.58, 1.0]),
     ];
     let kinds: std::collections::HashMap<_, _> = document.grip_kinds.iter().map(|kind| (kind.id.as_str(), kind)).collect();
+    let selected = selected_targets(selected_ids);
+    let half = plan_grip_half(document);
+    let mut bodies: Vec<[f64; 4]> = Vec::new();
+    let mut moving: Vec<String> = Vec::new();
+    let mut pivot = [0.0_f64; 2];
     for grip in &document.grips {
         if !grip.radius_2d.is_finite() || !grip.angle.is_finite() { continue; }
         let (sin, cos) = grip.angle.sin_cos();
         let (x, y) = (grip.radius_2d * cos, grip.radius_2d * sin);
         let kind = kinds.get(grip.grip_kind.as_str());
         let color = kind.map(|kind| kind.color.as_str());
-        layers.push(layer(&format!("grip:{}", grip.id), &grip.id, [x - 4.0, y - 4.0, 8.0, 8.0], "circle", "handle", color, [0.9, 0.62, 0.21, 1.0]));
+        let name = kind.map_or(grip.id.as_str(), |kind| kind.label.as_str());
+        let side = 2.0 * half;
+        let mut marker = layer(&format!("grip:{}", grip.id), name, [x - half, y - half, side, side], "circle", "handle", color, [0.9, 0.62, 0.21, 1.0]);
+        if grip_selected(&selected, grip) {
+            if let Some(fields) = marker.as_object_mut() {
+                fields.insert("selected", json!(true));
+            }
+            bodies.push([x - half, y - half, side, side]);
+            moving.push(format!("grip:{}", grip.id));
+            pivot = [pivot[0] + x, pivot[1] + y];
+        }
+        layers.push(marker);
+    }
+    if let Some((label, size, width, top)) = plan_label(document) {
+        layers.push(json!({ "id": "part-label", "role": "overlay", "x": -width / 2.0, "y": top,
+            "text": { "content": label, "size": size, "fontFamily": "Share Tech Mono" }, "fill": { "ink": { "role": "foreground" } } }));
+    }
+    if interactive && !moving.is_empty() {
+        let pivot = pivot.map(|sum| sum / moving.len() as f64);
+        layers.push(json!({ "id": "block5d-gumball", "role": "meta", "utility": "transform", "gumball": {
+            "active": true, "pivotLayer": pivot, "bodies": bodies, "selectionIds": moving,
+            "config": { "moveAxes": true, "rotate": true, "scaleAxes": false, "scaleUniform": false } } }));
     }
     let finite = |value: f64| if value.is_finite() { value } else { 0.0 };
-    semio_plugin::Canvas2dScene::base(finite(document.camera2d.x), finite(document.camera2d.y), positive(Some(document.camera2d.zoom), 1.0), json!(layers).to_string())
+    let mut scene = semio_plugin::Canvas2dScene::base(finite(document.camera2d.x), finite(document.camera2d.y), positive(Some(document.camera2d.zoom), 1.0), json!(layers).to_string());
+    scene.framing = Some(semio_plugin::Canvas2dFraming { revision: plan_framing_revision(document), bounds: plan_bounds(document), padding: BLOCK5D_PLAN_PADDING });
+    scene
+}
+
+/// 🎨️ The `#rrggbb` form of an authored colour, or nothing when the text names none.
+pub fn color_hex(text: &str) -> Option<String> {
+    let color = semio_ui_contract::parse_ui_color_hex(text).or_else(|| semio_ui_contract_colour::spaces::parse_colour(text).ok().map(|parsed| [parsed.rgb[0], parsed.rgb[1], parsed.rgb[2], parsed.alpha]))?;
+    Some(semio_ui_contract::ui_color_hex(&color, false))
 }
 
 /// 🎨️ Resolves authored colours once for the planar and spatial scene projections.
@@ -200,6 +308,11 @@ pub fn world_scene(document: &Block5dSnapshot, interactive: bool) -> semio_plugi
 
 /// 🎯️ Projects the current grip selection into the interactive world.
 pub fn world_scene_with_selection(document: &Block5dSnapshot, interactive: bool, selected_ids: &[String]) -> semio_plugin::World3dScene {
+    world_scene_with_camera(document, interactive, selected_ids, None)
+}
+
+/// 🎥️ The world through the camera the window kept, or else along the authored view direction, framed by the host.
+pub fn world_scene_with_camera(document: &Block5dSnapshot, interactive: bool, selected_ids: &[String], kept: Option<&BlockCamera3d>) -> semio_plugin::World3dScene {
     use semio_framework_pack_json::Value;
     use std::hash::{Hash, Hasher};
     let mut groups = std::collections::BTreeMap::<u64, std::collections::BTreeSet<&str>>::new();
@@ -218,19 +331,28 @@ pub fn world_scene_with_selection(document: &Block5dSnapshot, interactive: bool,
             mesh_ids.insert(url, id);
         }
     }
+    let selected = selected_targets(selected_ids);
     let mut instances = Vec::new();
-    let mut fit_items = Vec::new();
     let rotation = document.part_3d.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]);
     let scale = document.part_3d.scale.unwrap_or([1.0, 1.0, 1.0]);
     for representation in &document.representations {
         let Some(url) = representation.mesh_url.as_deref().filter(|url| !url.trim().is_empty()) else { continue };
         let Some(mesh_id) = mesh_ids.get(url) else { continue };
-        instances.push(json!({ "id": representation.id, "meshId": mesh_id, "position": [0.0, 0.0, 0.0], "rotation": rotation, "scale": scale, "label": document.part_kind.label, "objectKind": document.part_kind.id }));
-        fit_items.push((representation.id.as_str(), url));
+        let mut instance = json!({ "id": representation.id, "meshId": mesh_id, "position": [0.0, 0.0, 0.0], "rotation": rotation, "scale": scale, "label": document.part_kind.label, "objectKind": document.part_kind.id });
+        if interactive {
+            if let Some(fields) = instance.as_object_mut() {
+                let interaction_id = format!("representation:{}", representation.id);
+                fields.insert("interactionGranularityId", json!("representation"));
+                fields.insert("selected", json!(selected.contains(interaction_id.as_str())));
+                fields.insert("interactionId", json!(interaction_id));
+            }
+        }
+        instances.push(instance);
     }
     let object_id = if document.part_kind.id.is_empty() { "block5d-part" } else { &document.part_kind.id };
+    let colors: std::collections::HashMap<&str, &str> = document.grip_kinds.iter().map(|kind| (kind.id.as_str(), kind.color.as_str())).collect();
     let grips: Vec<Value> = document.grips.iter().map(|grip| {
-        let color = document.grip_kinds.iter().find(|kind| kind.id == grip.grip_kind).map(|kind| kind.color.as_str());
+        let color = colors.get(grip.grip_kind.as_str()).copied();
         let fill = scene_color(color, [136.0 / 255.0, 136.0 / 255.0, 136.0 / 255.0, 1.0]);
         let color = semio_ui_contract::ui_color_hex(&fill, false);
         let mut marker = json!({ "fullId": format!("{object_id}:{}", grip.id), "objectId": object_id, "vortexKind": grip.grip_kind, "position": grip.position, "direction": grip.direction, "radius": grip.radius_3d, "color": color });
@@ -238,27 +360,49 @@ pub fn world_scene_with_selection(document: &Block5dSnapshot, interactive: bool,
             if let Some(fields) = marker.as_object_mut() {
                 fields.insert("interactionGranularityId", json!("grip"));
                 let interaction_id = format!("grip:{}", grip.id);
-                fields.insert("selected", json!(selected_ids.contains(&interaction_id)));
+                fields.insert("selected", json!(grip_selected(&selected, grip)));
                 fields.insert("interactionId", json!(interaction_id));
             }
         }
         marker
     }).collect();
-    let camera = &document.camera3d;
-    let mut scene = semio_plugin::World3dScene::base(semio_plugin::world3d_camera_projection_json(camera.position, camera.target, None, camera.zoom, &semio_plugin::WorldProjectionConfig::default()), Value::from(meshes).to_string(), Value::from(instances).to_string(), semio_plugin::world3d_selection_json("rectangle", if interactive { selected_ids } else { &[] }, None));
+    let camera = kept.unwrap_or(&document.camera3d);
+    let zoom = kept.map_or(1.0, |camera| camera.zoom);
+    let mut scene = semio_plugin::World3dScene::base(semio_plugin::world3d_camera_projection_json(camera.position, camera.target, None, zoom, &semio_plugin::WorldProjectionConfig::default()), Value::from(meshes).to_string(), Value::from(instances).to_string(), semio_plugin::world3d_selection_json("rectangle", if interactive { selected_ids } else { &[] }, None));
     scene.vortices_json = Some(Value::from(grips).to_string());
     if interactive {
         scene.domain_id = Some("grip".into());
+        if let Some(gumball) = world_gumball_selection(document, &selected, &scene.selection_json) {
+            scene.selection_json = gumball;
+        }
     } else {
         scene.selection_json = json!({ "method": "rectangle", "mode": "replace", "ids": [], "interactive": false }).to_string();
     }
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     document.part_kind.id.hash(&mut hasher);
-    for value in rotation.into_iter().chain(scale) { value.to_bits().hash(&mut hasher); }
-    fit_items.sort_unstable();
-    fit_items.hash(&mut hasher);
+    for value in document.camera3d.position.into_iter().chain(document.camera3d.target).chain([document.camera3d.zoom]) { value.to_bits().hash(&mut hasher); }
+    (!mesh_ids.is_empty()).hash(&mut hasher);
     scene.fit_json = Some(semio_plugin::world3d_fit_json((hasher.finish() >> 32) as u32, 1.2, None));
     scene
+}
+
+/// 🕹️ The selection lane with the transform gumball over the selected grips, or nothing when no grip is selected.
+fn world_gumball_selection(document: &Block5dSnapshot, selected: &std::collections::HashSet<&str>, selection_json: &str) -> Option<String> {
+    let grips: Vec<_> = document.grips.iter().filter(|grip| grip_selected(selected, grip) && grip.position.iter().all(|axis| axis.is_finite())).collect();
+    if grips.is_empty() {
+        return None;
+    }
+    let target: [f64; 3] = std::array::from_fn(|axis| grips.iter().map(|grip| grip.position[axis]).sum::<f64>() / grips.len() as f64);
+    let ids: Vec<String> = grips.iter().map(|grip| format!("grip:{}", grip.id)).collect();
+    let mut selection = semio_framework_pack_json::parse(selection_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+    let fields = selection.as_object_mut()?;
+    fields.insert("selectionMode", json!("grip"));
+    fields.insert("transformMode", json!("transform"));
+    fields.insert("gumballActive", json!(true));
+    fields.insert("gumballTarget", json!(target));
+    fields.insert("gumballSelectionIds", json!(ids));
+    fields.insert("gumballConfig", json!({ "moveAxes": true, "movePlanes": true, "rotate": true, "scaleAxes": false, "scalePlanes": false, "scaleUniform": false }));
+    Some(selection.to_string())
 }
 
 //#region 🍃️FacetLeaves

@@ -1,0 +1,58 @@
+[
+  {
+    "case": "first-visit",
+    "saved": null,
+    "choose": null,
+    "state": "",
+    "expected": null,
+    "launches": 0
+  },
+  {
+    "case": "restore-german",
+    "saved": "de",
+    "choose": null,
+    "state": "de",
+    "expected": "de",
+    "launches": 1
+  },
+  {
+    "case": "restore-english",
+    "saved": "en",
+    "choose": null,
+    "state": "en",
+    "expected": "en",
+    "launches": 1
+  },
+  {
+    "case": "reject-unknown",
+    "saved": "fr",
+    "choose": null,
+    "state": "",
+    "expected": "fr",
+    "launches": 0
+  },
+  {
+    "case": "record-first",
+    "saved": null,
+    "choose": "de",
+    "state": "de",
+    "expected": "de",
+    "launches": 1
+  },
+  {
+    "case": "switch-after-mount",
+    "saved": "de",
+    "choose": "en",
+    "state": "en",
+    "expected": "en",
+    "launches": 1
+  },
+  {
+    "case": "storage-unavailable",
+    "saved": null,
+    "choose": "de",
+    "state": "de",
+    "expected": null,
+    "launches": 1
+  }
+]

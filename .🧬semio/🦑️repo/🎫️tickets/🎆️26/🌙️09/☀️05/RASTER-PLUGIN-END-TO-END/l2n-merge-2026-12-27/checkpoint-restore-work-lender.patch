@@ -1,0 +1,57 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🦀️.rs
+@@ -293,7 +293,34 @@
+         TASK_RECORDS.with(|records| records.borrow().iter().filter_map(|(_, record)| record.restart.as_ref().map(|command| semio_plugin_reactor_surfaces::checkpoint::TaskRestart { instance: record.instance, command: command.clone() })).collect());
+     semio_plugin_reactor_surfaces::checkpoint::checkpoint(runtime, &instances, timers, pending, task_restarts).await
+ }
++
++/// 🧾️ The Work a checkpoint restore lends its own authoring identity. A restore runs outside every turn, so no turn can lend it.
++struct RestoreWork;
+ 
++impl semio_framework_value::native_encoding::OriginalWorkRecipient for RestoreWork {
++    type Context<'t, 's> = () where 's: 't;
++    fn validate_context<'t, 's>(&self, _: &()) -> Result<(), semio_framework_value::ValueError> where 's: 't { Ok(()) }
++    fn source_turn<'t, 's>(&self, _: &()) -> Option<semio_framework_value::native_encoding::OriginalSourceTurnIdentity> where 's: 't { None }
++    fn admits<'r, 't, 's>(&mut self, _: &mut (), quote: semio_framework_value::native_encoding::OriginalWorkQuote<'r>, observed: u64, additional: u64) -> semio_framework_value::native_encoding::OriginalWorkQuoteComplete<'r> where 's: 't { quote.complete(Ok(observed.checked_add(additional).is_some())) }
++    fn settle_partial<'r, 't, 's>(&mut self, _: &mut (), check: semio_framework_value::native_encoding::OriginalWorkPartialCheck<'r>) -> semio_framework_value::native_encoding::OriginalWorkPartialCheckComplete<'r> where 's: 't { check.complete(Ok(())) }
++    fn recover_partial<'r, 't, 's>(&mut self, _: &mut (), check: semio_framework_value::native_encoding::OriginalWorkPartialCheck<'r>) -> semio_framework_value::native_encoding::OriginalWorkPartialCheckComplete<'r> where 's: 't { check.pending() }
++}
++
++/// 🤲️ Lends [`RestoreWork`] to every authoring hop and counts what the hops performed, which the turns after the restore owe.
++struct RestoreIdentityWork<'w> {
++    authority: semio_framework_value::native_encoding::OriginalWorkAuthority<RestoreWork>,
++    performed: &'w mut u128,
++}
++
++impl semio_os_kernel::os_vcs::io::binary::entity_identity::control::IdentityWorkLender for RestoreIdentityWork<'_> {
++    fn lend(&mut self, control: &mut semio_framework_value::NativeEncodeControl<'_>, operation: &mut dyn FnMut(&mut semio_framework_value::NativeEncodeControl<'_>) -> Result<(), semio_framework_value::ValueError>) -> Result<(), semio_framework_value::ValueError> {
++        let before = control.actual_work();
++        let lent = self.authority.with_loan(&mut (), |loan| control.with_work_recipient(loan, |control| operation(control)));
++        *self.performed = self.performed.saturating_add(control.actual_work().saturating_sub(before));
++        lent?
++    }
++}
++
+ /// 📸️ `checkpoint::restore` body — re-arms the timer list from the restored pack and hands every admitted document load
+ /// to the turn, which drives it to `Ready` (`📓️api-stepped-document-load.md` §4);
+ /// `pending_requests` are intentionally NOT re-parked (design-abi.md §4: async tasks are marked
+@@ -306,13 +333,17 @@
+ pub async fn restore_now<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, state: &[u8]) -> Result<(), semio_framework::Fault> {
+     let mut observe = |_: semio_framework_value::native_encoding::NativeEncodeProgress| true;
+     let observer: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_> = &mut observe;
+-    let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(semio_plugin_reactor_surfaces::checkpoint::RESTORE_AUTHORITY_BYTES, observer).map_err(semio_framework::FaultFrom::into_fault)?;
++    let mut authored = 0u128;
++    let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(semio_plugin_reactor_surfaces::checkpoint::RESTORE_AUTHORITY_BYTES, observer)
++        .map_err(semio_framework::FaultFrom::into_fault)?
++        .with_work_lender(Box::new(RestoreIdentityWork { authority: semio_framework_value::native_encoding::OriginalWorkAuthority::new(RestoreWork), performed: &mut authored }));
+     let mut accept = |_| true;
+     let mut native = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new(semio_plugin_reactor_surfaces::checkpoint::RESTORE_AUTHORITY_BYTES, &mut accept);
+     let mut original = semio_os_kernel::io::control::NativeSnapshotDecodeOwner::new(&mut native, runtime.mounted_owner_policy().preparation);
+     let semio_plugin_reactor_surfaces::checkpoint::RestoredCheckpoint { pack, document_loads, work } = semio_plugin_reactor_surfaces::checkpoint::restore(runtime, state, &mut identity, &mut original).await?;
+     RESTORED_DOCUMENT_LOADS.with(|loads| loads.borrow_mut().extend(document_loads));
+-    RESTORED_WORK.with(|owed| *owed.borrow_mut() += work);
++    drop(identity);
++    RESTORED_WORK.with(|owed| *owed.borrow_mut() += work + authored);
+     let instances = pack.instances().await;
+     let armed_timers = pack.timers().await.to_vec();
+     INSTANCE_METADATA.with(|metadata| {

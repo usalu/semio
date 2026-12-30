@@ -1,0 +1,17 @@
+# Component transform investigation
+
+Lowpoly gumball commands translate, rotate and scale use `LowpolyDispatch::new` to derive `LowpolySelection` from mesh-domain interaction and `read_threaded!` preserves it in scratch. `lowpoly_gumball_leaves` resolves component modes to explicit vertex IDs and emits component mutations; an object selection emits object transforms. A new native test covers each of vertex, edge and face against all three motions, asserting exact selected IDs and that the selection is a proper subset. Its repository test-file run remains queued; no successful native result is claimed.
+
+The viewport has a definite preview defect: `WorldInstancesLayer` applies gumball deltas to each selected instance root whenever `gumballLiveDispatch` is false, regardless of component mode. Lowpoly publishes no live-dispatch flag. Consequently every vertex visually moves during a component drag. Component commit must be observed separately to establish whether it also moves the whole mesh. Enabling live dispatch alone would stream ordinary committed Lowpoly commands without a phase/transaction contract. A correct immediate preview must avoid mutating shared geometries, map selected topology into possibly expanded draw buffers, update overlays, handle shared instances and retain or roll back the preview on commit/cancel. No speculative product fix has been applied.
+
+## Native selection and buffer contract
+
+Model now publishes `componentTransform: { instanceId, vertexIds }` for a nonempty vertex, edge or face selection. IDs come from native topology, sorted and deduplicated. Lowpoly mesh serialization now publishes `edgeVertexIds` with one source ID per `edgePositions` endpoint. Tessellation writes one source `vertexIds` entry alongside each position triplet; each edge position pair follows `edge_endpoints(EdgeId(edgeIds[i]))` in order. Shared `MeshData` schema, native ToValue/FromValue, serde, canonical tree and incremental decoder include the new optional buffer and validate its length when nonempty.
+
+Tests added: topology-mask sorted/deduplicated component IDs, serialized Lowpoly vertex/edge buffer positions against native halfedge positions, MeshData FromValue round-trip and integer type, and canonical tree against serde. Both native test-file attempts timed out after 300 seconds without a result; rustfmt --check parsed the shared model but reported existing formatting differences and is not a compiler validation. The 3D scene parser directly parses selection JSON; model cache JSON flows into both textured and solid scene paths.
+
+Commit tracing finds no whole-object mutation when authoritative interaction retains nonempty component selection: retained dispatch resolves selection into scratch, and component gumball leaves carry exact vertex IDs. Actual release and undo remain to be verified on a staged build.
+
+## Component gumball dispatch identity
+
+The Model world selection previously published `ids` from object-level IDs only, leaving it empty for a component selection. The host gumball gesture rejects an empty selection even though the retained command resolves component IDs from the authoritative mesh-domain interaction. Model now additionally publishes `gumballSelectionIds` for vertex, edge and face using the existing `document_target_row_id` encoding, while preserving `ids`. A publisher test checks each granularity and the unchanged empty object IDs. The focused native test-file invocation was started; its result remains pending.

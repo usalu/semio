@@ -13,7 +13,7 @@ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork,
 use semio_plugin::Emit;
 use semio_s_artifact_raster_raster_editor_commands::commands::work_app::RasterWorkApp;
 use semio_s_artifact_raster_raster_editor_commands::RasterCommand;
-use semio_s_artifact_raster_raster_editor_geometry::nudge_layer::{move_layer, moves_pixels};
+use semio_s_artifact_raster_raster_editor_geometry::nudge_layer::{move_layer, moves_pixels, selected_owner};
 use semio_s_artifact_raster_raster_editor_geometry::resize_image::ImageResize;
 use semio_s_artifact_raster_raster_editor_geometry::transform_selection::SelectionTransform;
 use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls, crop_canvas, fault, transform_canvas, transform_layer};
@@ -119,6 +119,7 @@ impl<A: RasterWorkApp> ArtifactCommandWork<A> for GeometryWork {
                         Some([layer]) => layer.to_string(),
                         _ => return Err(fault("raster.selection.one-layer-required").into()),
                     };
+                    selected_owner(&command.layer_id, std::slice::from_ref(&layer)).map_err(fault)?;
                     if !moves_pixels(input.config, &layer) {
                         let change = move_layer(command, &layer, input.snapshot).map_err(fault)?;
                         return published(input, change.map(RasterMutation::ChangeLayerTransform).into_iter().collect(), Vec::new());

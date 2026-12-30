@@ -31,3 +31,12 @@ test("a surface asked anew is answered once", () => {
   expect(takeSurfaceAnewV1("bim-edit-plan")).toBe(true);
   expect(takeSurfaceAnewV1("bim-edit-plan")).toBe(false);
 });
+
+test("an exceeded capacity is said in words, never as internal numbers", () => {
+  const reason = (locale: string, message: string) => (renderFaultNodeV1(locale, message, "bim-edit-world").children[1]!.component as { value: string }).value;
+  for (const message of [cases.messages[0]!.reason!, cases.messages[1]!.reason!, "ui.fixed-capacity: fixed UI admission failed at ui-document.nodes (128)"]) {
+    expect(reason("en", message)).toBe("It holds more content than one view can show.");
+    expect(reason("de", message)).toBe("Sie enthält mehr, als eine Ansicht anzeigen kann.");
+  }
+  expect(reason("en", cases.messages[2]!.reason!)).toBe(cases.messages[2]!.reason!);
+});

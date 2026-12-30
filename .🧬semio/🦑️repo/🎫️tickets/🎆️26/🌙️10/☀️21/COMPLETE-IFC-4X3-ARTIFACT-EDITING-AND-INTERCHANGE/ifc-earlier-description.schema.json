@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edition",
+          "fixture",
+          "entityId",
+          "attribute",
+          "argumentIndex",
+          "before",
+          "after",
+          "beforeLine",
+          "afterLine"
+        ],
+        "properties": {
+          "edition": {
+            "enum": [
+              "IFC4",
+              "IFC2X3"
+            ]
+          },
+          "fixture": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entityId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "attribute": {
+            "const": "Description"
+          },
+          "argumentIndex": {
+            "const": 3
+          },
+          "before": {
+            "type": "null"
+          },
+          "after": {
+            "type": "string",
+            "minLength": 1
+          },
+          "beforeLine": {
+            "type": "string",
+            "minLength": 1
+          },
+          "afterLine": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

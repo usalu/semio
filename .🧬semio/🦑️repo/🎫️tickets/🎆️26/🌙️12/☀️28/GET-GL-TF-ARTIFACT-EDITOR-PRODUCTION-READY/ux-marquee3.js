@@ -1,0 +1,2 @@
+const c = await h.canvas().boundingBox();
+return page.evaluate(([x, y]) => { const out = []; for (const e of document.elementsFromPoint(x, y).slice(0, 8)) { const s = getComputedStyle(e); out.push([e.tagName, String(e.className).slice(0, 90), e.getAttribute("data-slot"), [...e.attributes].map((a) => a.name).filter((n) => n.startsWith("data-")).slice(0, 6).join(), s.position, s.pointerEvents]); } return out; }, [c.x + 30, c.y + 150]);

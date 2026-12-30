@@ -1,0 +1,1276 @@
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/⌨️keyboard/🦀️.rs
+@@ -96,7 +96,7 @@
+                 }
+                 PixelKeyOutcome::Consumed
+             }
+-            PixelKeyTool::Bucket => match gesture::PaintGesture::keyboard_edit(self, "bucket", vec![center]) {
++            PixelKeyTool::Bucket | PixelKeyTool::MagicEraser => match gesture::PaintGesture::keyboard_edit(self, if tool == PixelKeyTool::Bucket { "bucket" } else { "magicEraser" }, vec![center]) {
+                 Some(edit) if edit.points.first().is_some_and(|point| point[0] < f64::from(extent.width) && point[1] < f64::from(extent.height)) => {
+                     self.paint_edit = Some(edit);
+                     PixelKeyOutcome::Edit
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧬️model/🦀️.rs
+@@ -215,7 +215,7 @@
+ impl PaintEditCommand {
+     /// 🏷️ The verb the edit dispatches, whatever its target: a bucket click fills, a stroke paints; the editor reads the
+     /// target from its session.
+-    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else{"paintStroke"}}}
++    pub fn action(&self)->&'static str{match self.params{EditParams::Retouch{..}=>"retouchStroke",EditParams::Gradient{..}=>"paintGradient",EditParams::None=>if self.tool=="bucket"{"fillRegion"}else if self.tool=="magicEraser"{"magicErase"}else{"paintStroke"}}}
+     /// 🎯️ The target the edit paints: the layer's pixels or its mask.
+     pub fn target(&self)->PaintTarget{self.target}
+     pub fn close_step(&mut self)->bool{
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🦀️.rs
+@@ -110,13 +110,13 @@
+         Some(PaintEditCommand{layer_id:id.clone(),target:host.paint_target,tool,points,params:host.edit_params(tool),phase:None,reason:None,press:next_press()})
+     }
+ 
+-    /// 🪣️ One bucket click on the selected layer's target: the clicked point in its image's pixels, or nothing when the
++    /// 🪣️ One bucket or magic eraser click on the selected layer's target: the clicked point in its image's pixels, or nothing when the
+     /// layer cannot be filled or the point is off its pixel grid.
+-    pub fn click(host:&RasterHost,point:Point)->Option<PaintEditCommand>{
+-        let Some(mut gesture)=Self::begin(host,point,"brush") else {return Self::locked_edit(host,point,"bucket")};
++    pub fn click(host:&RasterHost,point:Point,tool:&'static str)->Option<PaintEditCommand>{
++        let Some(mut gesture)=Self::begin(host,point,"brush") else {return Self::locked_edit(host,point,tool)};
+         let [x,y]=*gesture.points.first()?;
+         if !(x>=0.0&&y>=0.0&&x<f64::from(gesture.extent.0)&&y<f64::from(gesture.extent.1)){return None;}
+-        gesture.command.tool="bucket";
++        gesture.command.tool=tool;
+         gesture.command.points=std::mem::take(&mut gesture.points);
+         Some(gesture.command)
+     }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -192,7 +192,8 @@
+                     let alt = self.pointer_alt();
+                     self.paint_tool_down(world, alt);
+                 }
+-                "paintBucket" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy)),
++                "paintBucket" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy), "bucket"),
++                "paintMagicEraser" => self.paint_edit = gesture::PaintGesture::click(self, self.screen_to_world(sx, sy), "magicEraser"),
+                 "transformMove" | "transformFree" | "transformCrop" => self.transform_pointer_down(sx, sy),
+                 "addText" | "addShape" => self.content_pointer_down(sx, sy),
+                 _ => {}
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/🦀️.rs
+@@ -141,6 +141,7 @@
+     /// 🖌️ Smudge, dodge and burn.
+     Retouch(&'static str),
+     Bucket,
++    MagicEraser,
+     SampleColor,
+     Wand,
+     Rectangle,
+@@ -162,6 +163,7 @@
+             "retouchBurn" => Self::Retouch("burn"),
+             "paintEraser" => Self::Eraser,
+             "paintBucket" => Self::Bucket,
++            "paintMagicEraser" => Self::MagicEraser,
+             "sampleColor" => Self::SampleColor,
+             "selectWand" => Self::Wand,
+             "selectMarquee" => Self::Rectangle,
+--- a/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🦀️.rs
+@@ -4,6 +4,9 @@
+ use std::mem::size_of;
+ 
+ pub use semio_framework_pixels_codecs::{MAX_IMAGE_SIDE,MAX_IMAGE_PIXELS,PixelProgress,PixelEditError,validate_extent,validate_image};
++
++#[path = "🧽️similar/🦀️.rs"]
++pub mod similar;
+ pub type PixelColor = [u8; 4];
+ 
+ #[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+@@ -867,7 +867,7 @@
+ fn write_paint2d_edit(scene: &UiComponentSceneNode, edit: &semio_framework_surface::paint::PaintEditCommand, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
+     use semio_framework_surface::paint::EditParams;
+     let action = edit.action();
+-    let fill = action == "fillRegion";
++    let fill = action == "fillRegion" || action == "magicErase";
+     let path = match edit.params {
+         EditParams::Retouch { .. } => semio_framework_surface::paint::encode_path(&edit.points.iter().map(|point| [(point[0] * 16.0).round() as i32, (point[1] * 16.0).round() as i32]).collect::<Vec<_>>()),
+         _ => Vec::new(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🧩️mutation-candidate/🦀️.rs
+@@ -80,6 +80,7 @@
+             RasterMutation::ChangeLayerAdjustmentKind(value) => Some(&value.layer_id),
+             RasterMutation::PaintStroke(value) => Some(&value.layer_id),
+             RasterMutation::FillRegion(value) => Some(&value.layer_id),
++            RasterMutation::EraseSimilar(value) => Some(&value.layer_id),
+             RasterMutation::ApplyFilter(value) => Some(&value.layer_id),
+             RasterMutation::TransformImage(value) => Some(&value.layer_id),
+             RasterMutation::FillSelection(value) => Some(&value.layer_id),
+@@ -493,7 +494,7 @@
+             }
+             RasterMutation::UngroupLayer(_) => return Err("raster-store.ungroup-dispatch"),
+             RasterMutation::AddLayerAsset(_) | RasterMutation::RemoveLayerAsset(_)=>return Err("raster-store.asset-publication-dispatch"),
+-            RasterMutation::PaintStroke(_) | RasterMutation::FillRegion(_) | RasterMutation::ApplyFilter(_) | RasterMutation::TransformImage(_) | RasterMutation::FillSelection(_) | RasterMutation::WritePixelRegion(_) | RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) => {
++            RasterMutation::PaintStroke(_) | RasterMutation::FillRegion(_) | RasterMutation::EraseSimilar(_) | RasterMutation::ApplyFilter(_) | RasterMutation::TransformImage(_) | RasterMutation::FillSelection(_) | RasterMutation::WritePixelRegion(_) | RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) => {
+                 return Err("raster-store.pixel-publication-dispatch");
+             }
+         }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs
+@@ -7,6 +7,8 @@
+     arc_custody::{ArcLease,admit_shared_allocation,shared_allocation_value_demand},
+ };
+ use semio_s_artifact_raster_raster_mutations_pixels::{apply_filter,fill_region,gradient_fill,paint_stroke,retouch_stroke,transform_image,write_pixel_region};
++#[path="🧽️erase-similar/🦀️.rs"]
++mod erase_similar_pixels;
+ use semio_s_artifact_raster_raster_mutations_pixels::kernel_job::{RasterKernelIntent,RasterKernelJob};
+ 
+ #[derive(Default,semio_framework_value::RetireOwned)]
+@@ -27,7 +29,7 @@
+ }
+ 
+ #[derive(Clone,Copy,PartialEq,Eq)]
+-enum Phase { Begin,Source,ReserveSelection,Selection,ReservePoints,Points,Operation,StartFlood,ReserveFloodQueue,Flood,EndFlood,AdmitEdit,Scratch,Edit,EndEdit,Seed,ScratchStroke,ReserveWindow,FillWindow,Stroke,Merge,EndStroke,ReserveWrite,Write,AdmitKernel,Kernel,Done }
++enum Phase { Begin,Source,ReserveSelection,Selection,ReservePoints,Points,Operation,ReserveErase,Erase,StartFlood,ReserveFloodQueue,Flood,EndFlood,AdmitEdit,Scratch,Edit,EndEdit,Seed,ScratchStroke,ReserveWindow,FillWindow,Stroke,Merge,EndStroke,ReserveWrite,Write,AdmitKernel,Kernel,Done }
+ 
+ /// 🧮️ The kernel job `operation` runs instead of a pixel-engine edit: an effect filter, a gradient or a retouch stroke.
+ fn kernel_intent(operation: &RasterMutation) -> Option<RasterKernelIntent> {
+@@ -71,12 +73,22 @@
+     if mask{[255,255,255,semio_framework_pixels::compositing::layers::mask_coverage(pixel)]}else{pixel}
+ }
+ 
++/// 🌊️ The seed and tolerance of the connected region `operation` floods, `None` when it floods none.
++fn flood_seed(operation: &RasterMutation) -> Option<(u32,u32,u32)> {
++    match operation {
++        RasterMutation::FillRegion(value) => Some((value.seed.x,value.seed.y,value.tolerance)),
++        RasterMutation::EraseSimilar(value) if value.contiguous => Some((value.seed.x,value.seed.y,value.tolerance)),
++        _ => None,
++    }
++}
++
+ fn compute_error(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue,message) }
+ 
+ pub fn pixel_target(operation: &RasterMutation) -> Option<(&str,&str)> {
+     match operation {
+         RasterMutation::PaintStroke(value) => Some((&value.layer_id,&value.target)),
+         RasterMutation::FillRegion(value) => Some((&value.layer_id,&value.target)),
++        RasterMutation::EraseSimilar(value) => Some((&value.layer_id,&value.target)),
+         RasterMutation::ApplyFilter(value) => Some((&value.layer_id,"pixels")),
+         RasterMutation::TransformImage(value) => Some((&value.layer_id,"pixels")),
+         RasterMutation::FillSelection(value) => Some((&value.layer_id,&value.target)),
+@@ -91,6 +103,7 @@
+     match operation {
+         RasterMutation::PaintStroke(value) => value.selection.as_ref(),
+         RasterMutation::FillRegion(value) => value.selection.as_ref(),
++        RasterMutation::EraseSimilar(value) => value.selection.as_ref(),
+         RasterMutation::ApplyFilter(value) => value.selection.as_ref(),
+         RasterMutation::FillSelection(value) => value.selection.as_ref(),
+         RasterMutation::GradientFill(value) => value.selection.as_ref(),
+@@ -110,6 +123,7 @@
+     match operation {
+         RasterMutation::PaintStroke(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&paint_stroke::RASTER_PAINT_TOOLS.contains(&value.tool.as_str())&&!value.points.is_empty()&&value.points.len()<=paint_stroke::RASTER_STROKE_MAXIMUM_LEAF_POINTS&&value.brush.size.is_finite()&&(0.1..=4096.0).contains(&value.brush.size)&&unit(value.brush.hardness)&&unit(value.brush.opacity)&&color(&value.brush.color),
+         RasterMutation::FillRegion(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&value.tolerance<=255&&color(&value.color),
++        RasterMutation::EraseSimilar(value) => semio_s_artifact_raster_raster_mutations_pixels::erase_similar::invariant(value).is_ok(),
+         RasterMutation::FillSelection(value) => paint_stroke::RASTER_PAINT_TARGETS.contains(&value.target.as_str())&&color(&value.color),
+         RasterMutation::ApplyFilter(value) => apply_filter::invalid_field(value).is_none(),
+         RasterMutation::GradientFill(value) => gradient_fill::invariant(value).is_ok(),
+@@ -163,7 +177,7 @@
+             Phase::ReservePoints=>if let RasterMutation::PaintStroke(value)=operation{demand.capacity_bytes=value.points.len().min(paint_stroke::RASTER_STROKE_MAXIMUM_POINTS)*size_of::<[f64;2]>();},
+             Phase::Points=>if let RasterMutation::PaintStroke(value)=operation{demand.copy_bytes=(self.chunk_end(value.points.len())-self.chunk-data.points.len()).min(body.min(32768)/size_of::<[f64;2]>()).max(1)*size_of::<[f64;2]>();},
+             Phase::Seed=>demand.copy_bytes=((self.count()?-self.cursor)*4).min(body.min(32768)/4*4).max(4),
+-            Phase::Operation=>if matches!(operation,RasterMutation::FillRegion(_))&&!self.flood_complete{return shared_allocation_value_demand::<RasterImage>();},
++            Phase::Operation=>if flood_seed(operation).is_some()&&!self.flood_complete{return shared_allocation_value_demand::<RasterImage>();},
+             Phase::StartFlood=>demand.capacity_bytes=self.count()?.saturating_mul(2),
+             Phase::ReserveFloodQueue=>demand.capacity_bytes=self.count()?.saturating_mul(size_of::<u32>()),
+             Phase::Flood=>demand.copy_bytes=if body<26{26}else{((body.min(32768)-5)/21).min(1024)*21+5},
+@@ -179,6 +193,8 @@
+             Phase::EndStroke=>demand.copy_bytes=size_of::<StrokeSweep>(),
+             Phase::Stroke=>demand.copy_bytes=body.min(32768).max(size_of::<usize>()),
+             Phase::ReserveWrite=>demand.capacity_bytes=self.count()?*4,
++            Phase::ReserveErase=>demand.capacity_bytes=self.count()?*4,
++            Phase::Erase=>{let remaining=self.count()?*4-data.after.as_ref().map_or(0,|image|image.pixels.len());demand.copy_bytes=remaining.min(body.min(32768)/4*4).max(4);},
+             Phase::Write=>{let remaining=self.count()?*4-data.after.as_ref().map_or(0,|image|image.pixels.len());demand.copy_bytes=if remaining==0{0}else{remaining.min(body.min(32768)/4*4).max(4)};},
+             Phase::AdmitKernel=>demand.capacity_bytes=self.count()?.saturating_mul(5),
+             Phase::Kernel=>demand.copy_bytes=body.min(32768).max(4),
+@@ -240,13 +256,16 @@
+             }
+             Phase::Operation=>{
+                 if let RasterMutation::WritePixelRegion(value)=operation{let image=data.before.as_ref().need("write source missing")?;if u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height){return Err(compute_error("written region lies outside image"))}self.phase=Phase::ReserveWrite;}
+-                else if let RasterMutation::FillRegion(value)=operation {
+-                    if self.flood_complete {
+-                        data.operation=Some(fill_region::fill_operation(&value.target,&value.color));
+-                        self.phase=Phase::AdmitEdit;
+-                    } else {
++                else if matches!(operation,RasterMutation::EraseSimilar(_))&&(self.flood_complete||flood_seed(operation).is_none()) {
++                    self.phase=Phase::ReserveErase;
++                }
++                else if let (true,RasterMutation::FillRegion(value))=(self.flood_complete,operation) {
++                    data.operation=Some(fill_region::fill_operation(&value.target,&value.color));
++                    self.phase=Phase::AdmitEdit;
++                }
++                else if let Some((x,y,_))=flood_seed(operation) {
+                         let image=data.before.as_ref().need("flood source missing")?;
+-                        if value.seed.x>=image.width || value.seed.y>=image.height {return Err(compute_error("flood seed lies outside image"));}
++                        if x>=image.width || y>=image.height {return Err(compute_error("flood seed lies outside image"));}
+                         if work_budget<(shared_allocation_work_demand() as usize) {
+                             self.work_units=0;
+                             return Ok(RetainedCloneStep::Progress(Default::default()));
+@@ -266,15 +285,14 @@
+                                 return Err(error);
+                             }
+                         }
+-                    }
+                 }
+                 else if kernel_intent(operation).is_some(){self.phase=Phase::AdmitKernel;}
+                 else{let editing=match operation{RasterMutation::PaintStroke(value)=>paint_stroke::operation_with_points(value,std::mem::take(&mut data.points)),RasterMutation::ApplyFilter(value)=>apply_filter::operation(value).need("filter operation missing")?,RasterMutation::TransformImage(value)=>{let image=data.before.as_ref().need("transform source missing")?;if value.operation=="crop"&&(u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height)){return Err(compute_error("crop lies outside image"))}transform_image::operation(value)},RasterMutation::FillSelection(value)=>fill_region::fill_operation(&value.target,&value.color),_=>return Err(compute_error("pixel operation missing"))};data.operation=Some(editing);self.phase=if matches!(operation,RasterMutation::PaintStroke(_)){Phase::ScratchStroke}else{Phase::AdmitEdit};}
+             }
+             Phase::StartFlood=>{
+-                let RasterMutation::FillRegion(value)=operation else{return Err(compute_error("flood operation missing"));};
++                let (x,y,tolerance)=flood_seed(operation).need("flood operation missing")?;
+                 let source=data.flood_source.as_ref().and_then(|lease|lease.0.as_ref()).need("flood source missing")?;
+-                let flood=PixelFloodSelectionJob::new(source.clone(),value.seed.x,value.seed.y,value.tolerance as u8).map_err(|_|compute_error("flood creation failed"))?;
++                let flood=PixelFloodSelectionJob::new(source.clone(),x,y,tolerance as u8).map_err(|_|compute_error("flood creation failed"))?;
+                 receipt.retained_capacity_bytes=flood.storage_capacity_bytes();
+                 data.flood=Some(flood);
+                 self.phase=Phase::ReserveFloodQueue;
+@@ -335,6 +353,8 @@
+                 if end<value.points.len(){data.points.clear();self.chunk=end-1;self.phase=Phase::Points;}else{data.after=data.before.take();self.stroke_changed=Some(self.seeded||self.merged);self.phase=Phase::Done;}
+             }
+             Phase::ReserveWrite=>{let image=data.before.as_ref().need("write source missing")?;let mut pixels=Vec::new();pixels.try_reserve_exact(image.pixels.len()).map_err(|_|compute_error("write output reservation failed"))?;receipt.retained_capacity_bytes=pixels.capacity();data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Write;}
++            Phase::ReserveErase=>{let image=data.before.as_ref().need("pixel input missing")?;let mut pixels=Vec::new();pixels.try_reserve_exact(image.pixels.len()).map_err(|_|compute_error("erase output reservation failed"))?;receipt.retained_capacity_bytes=pixels.capacity();data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Erase;}
++            Phase::Erase=>return self.advance_erase(operation,demand,grant,work_budget),
+             Phase::Write=>{let RasterMutation::WritePixelRegion(value)=operation else{return Err(compute_error("write operation disappeared"))};let before=data.before.as_ref().unwrap();let after=data.after.as_mut().unwrap();let end=after.pixels.len()+demand.copy_bytes.min(work_budget.saturating_mul(4));self.work_units=0;receipt.copied_bytes=0;while after.pixels.len()<end{let index=after.pixels.len()/4;let(x,y)=(index%before.width as usize,index/before.width as usize);let written=if x>=value.x as usize&&x<(value.x+value.width)as usize&&y>=value.y as usize&&y<(value.y+value.height)as usize{let local=(y-value.y as usize)*value.width as usize+x-value.x as usize;if value.runs.is_empty(){Some(local)}else{let mut found=None;while let Some((start,length))=write_pixel_region::pixel_runs(&value.runs[self.run*8..]).next(){let(start,length)=(start as usize,length as usize);if local<start+length{if local>=start{found=Some(self.passed+local-start);}break;}self.passed+=length;self.run+=1;}found}}else{None};let bytes=match written{Some(at)=>&value.samples[at*4..at*4+4],None=>&before.pixels[index*4..index*4+4]};after.pixels.extend_from_slice(bytes);self.work_units+=1;receipt.copied_bytes+=4;}if after.pixels.len()==count*4{self.phase=Phase::Done;}}
+             Phase::AdmitKernel=>{let intent=kernel_intent(operation).need("kernel operation missing")?;let image=data.before.as_ref().need("pixel input missing")?;let job=RasterKernelJob::new(&intent,image.width,image.height,image.pixels.clone(),data.selection.clone()).map_err(|_|compute_error("pixel kernel admission failed"))?;self.kernel=Some(job);self.phase=Phase::Kernel;}
+             Phase::Kernel=>{let budget=(demand.copy_bytes/4).min(work_budget).max(1);let progress=self.kernel.as_mut().need("pixel kernel missing")?.advance(budget).map_err(|_|compute_error("pixel kernel failed"))?;self.work_units=budget;self.cursor=progress.completed;if progress.done{let pixels=self.kernel.take().need("pixel kernel missing")?.into_pixels().map_err(|_|compute_error("pixel kernel is unfinished"))?;let image=data.before.as_ref().need("pixel input missing")?;data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Done;}}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio
+@@ -81,3 +81,6 @@
+ # The text or shape a pixel layer is made of, with the pixels rendered from it.
+ record change-layer-content tag=29
+ field payload bytes
++# One magic eraser click.
++record erase-similar tag=30
++field payload bytes
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/original.rs
+@@ -9,7 +9,7 @@
+ };
+ use semio_s_artifact_raster_raster_model::{RasterImagePayload, RasterSelectionSpan};
+ use semio_s_artifact_raster_raster_mutations_pixels::{
+-    add_layer_asset::AddLayerAsset as AddAsset, apply_filter::ApplyFilter as Filter, fill_region::{FillRegion as Fill, RasterSeed},
++    add_layer_asset::AddLayerAsset as AddAsset, apply_filter::ApplyFilter as Filter, fill_region::{FillRegion as Fill, RasterSeed}, erase_similar::EraseSimilar as Erase,
+     fill_selection::FillSelection as SelectFill, gradient_fill::{GradientFill as Gradient, RasterGradient}, retouch_stroke::{RetouchStroke as Retouched, RasterRetouch, RasterRetouchPath}, paint_stroke::{PaintStroke as Stroke, RasterBrush, RasterStrokePoint,RasterStrokeSplit},
+     write_pixel_region::WritePixelRegion as PixelWrite,
+ };
+@@ -104,6 +104,7 @@
+     match input {
+         RasterMutationDsl::PaintStroke { selection, .. }
+         | RasterMutationDsl::FillRegion { selection, .. }
++        | RasterMutationDsl::EraseSimilar { selection, .. }
+         | RasterMutationDsl::ApplyFilter { selection, .. }
+         | RasterMutationDsl::FillSelection { selection, .. }
+         | RasterMutationDsl::GradientFill { selection, .. }
+@@ -293,6 +294,12 @@
+                     tolerance:*tolerance,color:take(color),selection:state.selection.take(),
+                 }));
+             }
++            EraseSimilar { layer_id,target,x,y,tolerance,contiguous,.. } => {
++                *output=Some(Self::EraseSimilar(Erase {
++                    layer_id:take(layer_id),target:take(target),seed:RasterSeed {x:*x,y:*y},
++                    tolerance:*tolerance,contiguous:*contiguous,selection:state.selection.take(),
++                }));
++            }
+             ApplyFilter { layer_id,filter,params,.. } => {
+                 *output=Some(Self::ApplyFilter(Filter {
+                     layer_id:take(layer_id),filter:take(filter),params:std::mem::replace(params,semio_framework_value::DslValue::Null),selection:state.selection.take(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/borrowed.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/borrowed.rs
+@@ -79,6 +79,14 @@
+             (RasterMutation::PaintStroke(value), [11]) => Ok(value.split.as_ref().filter(|split| split.opens).map_or(FieldProjectionView::Absent, |split| FieldProjectionView::Bool(split.opens))),
+             (RasterMutation::FillRegion(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6])),
+             (RasterMutation::WritePixelRegion(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6, 7])),
++            (RasterMutation::EraseSimilar(_), []) => Ok(FieldProjectionView::Record(&[0, 1, 2, 3, 4, 5, 6])),
++            (RasterMutation::EraseSimilar(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
++            (RasterMutation::EraseSimilar(value), [1]) => Ok(FieldProjectionView::Text(&value.target)),
++            (RasterMutation::EraseSimilar(value), [2]) => Ok(FieldProjectionView::UInt(u64::from(value.seed.x))),
++            (RasterMutation::EraseSimilar(value), [3]) => Ok(FieldProjectionView::UInt(u64::from(value.seed.y))),
++            (RasterMutation::EraseSimilar(value), [4]) => Ok(FieldProjectionView::UInt(u64::from(value.tolerance))),
++            (RasterMutation::EraseSimilar(value), [5]) => Ok(FieldProjectionView::Bool(value.contiguous)),
++            (RasterMutation::EraseSimilar(value), [6, rest @ ..]) => selection(&value.selection, rest),
+             (RasterMutation::FillRegion(value), [0]) => Ok(FieldProjectionView::Text(&value.layer_id)),
+             (RasterMutation::FillRegion(value), [1]) => Ok(FieldProjectionView::Text(&value.target)),
+             (RasterMutation::FillRegion(value), [2]) => Ok(FieldProjectionView::UInt(u64::from(value.seed.x))),
+@@ -248,6 +256,7 @@
+         RasterMutation::TransformImage(_) => "transform-image",
+         RasterMutation::PaintStroke(_) => "paint-stroke",
+         RasterMutation::FillRegion(_) => "fill-region",
++        RasterMutation::EraseSimilar(_) => "erase-similar",
+         RasterMutation::ApplyFilter(_) => "apply-filter",
+         RasterMutation::FillSelection(_) => "fill-selection",
+         RasterMutation::WritePixelRegion(_) => "write-pixel-region",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/📖️.grammar.semio
+@@ -17,7 +17,7 @@
+      / fill-selection
+      / write-pixel-region
+      / gradient-fill
+-     / retouch-stroke / change-canvas / change-guides / change-layer-clipping / change-layer-content
++     / retouch-stroke / change-canvas / change-guides / change-layer-clipping / change-layer-content / erase-similar
+ 
+ create-layer = "create-layer" SP index SP layer SP ("parent=" id)?
+ delete-layer = "delete-layer" SP "id=" id
+@@ -68,6 +68,7 @@
+ change-layer-adjustment-parameter = "change-layer-adjustment-parameter" SP "id=" id SP text SP ("expected=" literal)? SP ("value=" literal)?
+ 
+ change-layer-locked = "change-layer-locked" "id" "=" value "expected" "=" BOOL "locked" "=" BOOL
++erase-similar = "erase-similar" SP "id=" id SP text SP number SP number SP number SP BOOL SP ("selection=" selection-spans)?
+ change-layer-clipping = "change-layer-clipping" "id" "=" value "clipping" "=" BOOL
+ change-layer-content = "change-layer-content" SP "id=" id SP id? SP "content" "{" (SP literal)* SP "}" SP "pixels" "{" (SP literal)* SP "}" (SP "transform" "{" (SP literal)* SP "}")?
+ change-canvas = "change-canvas" SP "expected" "{" (SP literal)* SP "}" SP "canvas" "{" (SP literal)* SP "}"
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
+@@ -248,6 +248,17 @@
+         samples: RasterMutationOctets,
+         runs: RasterMutationOctets,
+     },
++    EraseSimilar {
++        #[dsl(key = "id")]
++        layer_id: String,
++        target: String,
++        x: u32,
++        y: u32,
++        tolerance: u32,
++        contiguous: bool,
++        #[dsl(key = "selection")]
++        selection: Option<Vec<RasterSelectionSpan>>,
++    },
+ }
+ 
+ //#region 🔖️HandcraftedOpCodecs
+@@ -329,6 +340,15 @@
+             color: payload.color.clone(),
+             selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
+         },
++        RasterMutation::EraseSimilar(payload) => RasterMutationDsl::EraseSimilar {
++            layer_id: payload.layer_id.clone(),
++            target: payload.target.clone(),
++            x: payload.seed.x,
++            y: payload.seed.y,
++            tolerance: payload.tolerance,
++            contiguous: payload.contiguous,
++            selection: payload.selection.as_ref().map(|spans| spans.iter().copied().collect()),
++        },
+         RasterMutation::ApplyFilter(payload) => RasterMutationDsl::ApplyFilter {
+             layer_id: payload.layer_id.clone(),
+             filter: payload.filter.clone(),
+@@ -408,6 +428,7 @@
+         RasterMutationDsl::AddLayerAsset { .. }
+         | RasterMutationDsl::PaintStroke { .. }
+         | RasterMutationDsl::FillRegion { .. }
++        | RasterMutationDsl::EraseSimilar { .. }
+         | RasterMutationDsl::ApplyFilter { .. }
+         | RasterMutationDsl::FillSelection { .. }
+         | RasterMutationDsl::GradientFill { .. }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+@@ -487,7 +487,8 @@
+         "change-canvas",
+         "change-guides",
+         "change-layer-clipping",
+-        "change-layer-content"
++        "change-layer-content",
++        "erase-similar"
+       ]
+     }
+   ],
+@@ -969,6 +970,27 @@
+             "operation": "paint-stroke",
+             "bridgeVersion": 1,
+             "variant": "PaintStroke"
++          },
++          "oracleRequirements": [
++            {
++              "capability": "raster-1-mutate",
++              "qualifyingKind": "verified-native-second-implementation"
++            }
++          ]
++        },
++        {
++          "id": "erase-similar",
++          "capability": "raster-1-mutate",
++          "payloadSchema": "🧬️.schema.json",
++          "outcomes": [
++            "applied",
++            "no-op",
++            "rejected"
++          ],
++          "productionDispatch": {
++            "operation": "erase-similar",
++            "bridgeVersion": 1,
++            "variant": "EraseSimilar"
+           },
+           "oracleRequirements": [
+             {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🥒️.feature
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🥒️.feature
+@@ -82,6 +82,7 @@
+ 
+       | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null,"split":null} |
+       | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
++      | erase-similar | {"mutation":"eraseSimilar","layerId":"paint","target":"pixels","seed":{"x":0,"y":0},"tolerance":0,"contiguous":true,"selection":null} |
+       | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","params":{},"selection":null} |
+       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
+       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
+@@ -126,6 +127,7 @@
+       | change-layer-content | {"mutation":"changeLayerContent","layerId":"backdrop","expectedImageKey":"semio-emblem","content":{"kind":"text","text":"Semio","fontFamily":"libertinusSerif","size":48,"weight":400,"italic":false,"alignment":"left","color":"#000000ff","lineHeight":1.25},"pixels":{"imageKey":"semio-emblem","width":2048,"height":512},"transform":null} |
+       | paint-stroke | {"mutation":"paintStroke","layerId":"paint","target":"pixels","tool":"brush","brush":{"size":1,"hardness":1,"opacity":1,"color":[0,0,1,1]},"points":[{"x":2.5,"y":2.5}],"selection":null,"split":null} |
+       | fill-region | {"mutation":"fillRegion","layerId":"paint","target":"pixels","seed":{"x":1,"y":0},"tolerance":0,"color":[0,0,1,1],"selection":null} |
++      | erase-similar | {"mutation":"eraseSimilar","layerId":"paint","target":"pixels","seed":{"x":0,"y":0},"tolerance":0,"contiguous":true,"selection":null} |
+       | apply-filter | {"mutation":"applyFilter","layerId":"paint","filter":"flipHorizontal","params":{},"selection":null} |
+       | transform-image | {"mutation":"transformImage","layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false} |
+       | fill-selection | {"mutation":"fillSelection","layerId":"paint","target":"pixels","color":[0,0,1,1],"selection":[{"start":6,"length":3,"coverage":255}]} |
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🦀️.rs
+@@ -423,7 +423,7 @@
+                 built = built.subject(&format!("spec-vector-{kind}"), subject::spec_vector(kind));
+             }
+         }
+-        for kind in ["paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region"] {
++        for kind in ["paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region", "erase-similar"] {
+             built = built.subject(&format!("mutate-{kind}"), subject::pixel(kind, false));
+             built = built.subject(&format!("inverse-{kind}"), subject::pixel(kind, true));
+         }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🐍️.py
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🖨️mutate-raster-1/🐍️.py
+@@ -658,7 +658,7 @@
+     """🔲 Independently applies the declared pixel vector and restores the overwritten image."""
+     def handler(ctx):
+         mutation = json.loads(doc_string(ctx))
+-        tags = {"paint-stroke": "paintStroke", "fill-region": "fillRegion", "apply-filter": "applyFilter", "transform-image": "transformImage", "fill-selection": "fillSelection", "write-pixel-region": "writePixelRegion"}
++        tags = {"paint-stroke": "paintStroke", "fill-region": "fillRegion", "apply-filter": "applyFilter", "transform-image": "transformImage", "fill-selection": "fillSelection", "write-pixel-region": "writePixelRegion", "erase-similar": "eraseSimilar"}
+         if mutation["mutation"] != tags[kind]:
+             raise AssertionError("pixel vector carries the wrong operation")
+         canvas = document_of(json_fixture(ctx, "⬅️before"))
+@@ -681,6 +681,22 @@
+                 raise AssertionError("fill reference expects the declared blank region")
+             for index in range(4, len(samples), 4):
+                 samples[index:index + 4] = blue
++        elif kind == "erase-similar":
++            seed = mutation["seed"]["y"] * 6 + mutation["seed"]["x"]
++            reference = before["samples"][seed * 4:seed * 4 + 4]
++            similar = {index for index in range(24) if all(abs(before["samples"][index * 4 + channel] - reference[channel]) <= mutation["tolerance"] for channel in range(4))}
++            if mutation["contiguous"]:
++                region, frontier = set(), [seed]
++                while frontier:
++                    index = frontier.pop()
++                    if index in region or index not in similar:
++                        continue
++                    region.add(index)
++                    x, y = index % 6, index // 6
++                    frontier += [j * 6 + i for i, j in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)) if 0 <= i < 6 and 0 <= j < 4]
++                similar = region
++            for index in similar:
++                samples[index * 4:index * 4 + 4] = [0, 0, 0, 0]
+         elif kind == "apply-filter":
+             if mutation["filter"] != "flipHorizontal":
+                 raise AssertionError("filter reference expects a horizontal flip")
+@@ -715,7 +731,7 @@
+         built = built.oracle("inverse-%s" % kind, inverse_handler(kind))
+         if kind not in ("change-layer-locked", "change-layer-adjustment-parameter", "change-layer-mask", "change-layer-transform"):
+             built = built.oracle("spec-vector-%s" % kind, spec_vector_handler(kind))
+-    for kind in ("paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region"):
++    for kind in ("paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region", "erase-similar"):
+         built = built.oracle("mutate-%s" % kind, pixel_handler(kind, False))
+         built = built.oracle("inverse-%s" % kind, pixel_handler(kind, True))
+     return built.oracle("identity-round-trip", identity_handler)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json
+@@ -92,6 +92,9 @@
+     },
+     {
+       "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/change-layer-content/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/raster/raster/mutation/erase-similar/schema.json"
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+@@ -100,6 +100,7 @@
+ type ChangeCanvas { expected: RasterCanvas! canvas: RasterCanvas! }
+ type ChangeGuides { expected: [RasterGuide!]! guides: [RasterGuide!]! }
+ type ChangeLayerClipping { layerId: String! clipping: Boolean! }
++type EraseSimilar { layerId: String!, target: String!, seed: RasterSeed!, tolerance: Int!, contiguous: Boolean!, selection: [RasterSelectionSpan!] }
+ type ChangeLayerContent { layerId: String! expectedImageKey: String content: RasterLayerContent pixels: RasterPixelContent! transform: RasterTransform }
+ 
+ union RasterMutation =
+@@ -113,6 +114,7 @@
+   | ChangeGuides
+   | ChangeLayerClipping
+   | ChangeLayerContent
++  | EraseSimilar
+   | ReorderLayers
+   | RenameLayer
+   | ChangeLayerLocked
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+@@ -35,6 +35,7 @@
+ use semio_s_artifact_raster_raster_mutations_layer_props::change_layer_adjustment_parameter;
+ use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke;
+ use semio_s_artifact_raster_raster_mutations_pixels::fill_region;
++use semio_s_artifact_raster_raster_mutations_pixels::erase_similar;
+ use semio_s_artifact_raster_raster_mutations_pixels::apply_filter;
+ use semio_s_artifact_raster_raster_mutations_pixels::transform_image;
+ use semio_s_artifact_raster_raster_mutations_pixels::fill_selection;
+@@ -56,7 +57,7 @@
+ #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, dsl::Mutations, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag = "mutation", rename_all = "camelCase")]
+-#[mutations(snapshot = RasterSnapshot, diff = RasterDiff, schema = "raster.raster", retire_cold = retire_raster_mutation, reference = RasterSnapshot, reference_diff = RasterDiff, sync_bounded(PaintStroke, FillRegion, ApplyFilter, FillSelection, GradientFill, RetouchStroke))]
++#[mutations(snapshot = RasterSnapshot, diff = RasterDiff, schema = "raster.raster", retire_cold = retire_raster_mutation, reference = RasterSnapshot, reference_diff = RasterDiff, sync_bounded(PaintStroke, FillRegion, ApplyFilter, FillSelection, GradientFill, RetouchStroke, EraseSimilar))]
+ pub enum RasterMutation {
+     CreateLayer(create_layer::CreateLayer),
+     DeleteLayer(delete_layer::DeleteLayer),
+@@ -88,6 +89,7 @@
+     ChangeGuides(change_guides::ChangeGuides),
+     ChangeLayerClipping(change_layer_clipping::ChangeLayerClipping),
+     ChangeLayerContent(change_layer_content::ChangeLayerContent),
++    EraseSimilar(erase_similar::EraseSimilar),
+ }
+ 
+ /// 🧯️ Closes scratch mutation owners at a synchronous store boundary.
+@@ -96,7 +98,7 @@
+         RasterMutation::CreateLayer(value) => semio_s_artifact_raster_raster_model::retire_raster_layer(*value.layer),
+         mutation @ (RasterMutation::AddLayerAsset(_) | RasterMutation::ApplyFilter(_) |
+             RasterMutation::FillRegion(_) | RasterMutation::FillSelection(_) | RasterMutation::PaintStroke(_) |
+-            RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) | RasterMutation::ChangeLayerContent(_)) => {
++            RasterMutation::GradientFill(_) | RasterMutation::RetouchStroke(_) | RasterMutation::ChangeLayerContent(_) | RasterMutation::EraseSimilar(_)) => {
+             semio_s_artifact_raster_raster_model::retire_raster_value_cold(mutation)
+                 .expect("retire original Raster mutation payload");
+         }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts
+@@ -36,7 +36,8 @@
+   | { mutation: 'changeCanvas'; expected: RasterCanvas; canvas: RasterCanvas }
+   | { mutation: 'changeGuides'; expected: RasterGuide[]; guides: RasterGuide[] }
+   | { mutation: 'changeLayerClipping'; layerId: string; clipping: boolean }
+-  | ({ mutation: 'changeLayerContent' } & ChangeLayerContent);
++  | ({ mutation: 'changeLayerContent' } & ChangeLayerContent)
++  | ({ mutation: 'eraseSimilar' } & EraseSimilar);
+ 
+ /** 🛑️ One colour stop: its position in 65536ths from start to end and its straight RGBA8 colour. */
+ export interface RasterGradientStop { at: number; color: [number, number, number, number] }
+@@ -67,6 +68,7 @@
+ /** 🪣️ One bucket fill on a layer's pixels or on its mask: the 4-connected region around the seed within the channel
+  * tolerance, filled with a straight-alpha sRGB colour (four channels 0..1), optionally clipped to a pixel selection. */
+ export interface FillRegion { layerId: string; target: "pixels" | "mask"; seed: RasterSeed; tolerance: number; color: [number, number, number, number]; selection: RasterSelectionSpan[] | null }
++export interface EraseSimilar { layerId: string; target: "pixels" | "mask"; seed: RasterSeed; tolerance: number; contiguous: boolean; selection: RasterSelectionSpan[] | null }
+ /** 🌈️ Every filter a layer image takes in place, with the closed range of its one `amount` parameter (`null`: it takes
+  * none; the effect filters take the named parameters of their kind). */
+ export const RASTER_FILTERS = {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+@@ -114,6 +114,7 @@
+ message ChangeCanvas { semio.s.raster.raster.artifact.RasterCanvas expected = 1; semio.s.raster.raster.artifact.RasterCanvas canvas = 2; }
+ message ChangeGuides { repeated semio.s.raster.raster.artifact.RasterGuide expected = 1; repeated semio.s.raster.raster.artifact.RasterGuide guides = 2; }
+ message ChangeLayerClipping { string layer_id = 1; bool clipping = 2; }
++message EraseSimilar { string layer_id = 1; string target = 2; RasterSeed seed = 3; uint32 tolerance = 4; bool contiguous = 5; optional RasterSelection selection = 6; }
+ message ChangeLayerContent { string layer_id = 1; optional string expected_image_key = 2; optional semio.s.raster.content.v1.RasterLayerContent content = 3; RasterPixelContent pixels = 4; optional semio.s.raster.raster.artifact.RasterTransform transform = 5; }
+ message RasterMutation {
+   oneof mutation {
+@@ -147,5 +148,6 @@
+     ChangeGuides change_guides = 28;
+     ChangeLayerClipping change_layer_clipping = 29;
+     ChangeLayerContent change_layer_content = 30;
++    EraseSimilar erase_similar = 31;
+   }
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌉️codec-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌉️codec-bridge/🦀️.rs
+@@ -17,4 +17,4 @@
+ /// `kinds_match_the_enum_and_the_catalog` below is what keeps this list honest against the enum,
+ /// since the framework never parses Rust.
+ pub const KINDS: &[&str] =
+-    &["create-layer", "delete-layer", "reorder-layers", "rename-layer", "change-layer-visible", "change-layer-locked", "change-layer-opacity", "change-layer-blend-mode", "move-layer", "resize-layer", "change-layer-adjustment-kind", "add-layer-asset", "remove-layer-asset", "change-layer-pixels", "change-layer-mask", "change-layer-transform", "change-layer-adjustment-parameter", "paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region", "ungroup-layer", "gradient-fill", "retouch-stroke", "change-canvas", "change-guides", "change-layer-clipping", "change-layer-content"];
++    &["create-layer", "delete-layer", "reorder-layers", "rename-layer", "change-layer-visible", "change-layer-locked", "change-layer-opacity", "change-layer-blend-mode", "move-layer", "resize-layer", "change-layer-adjustment-kind", "add-layer-asset", "remove-layer-asset", "change-layer-pixels", "change-layer-mask", "change-layer-transform", "change-layer-adjustment-parameter", "paint-stroke", "fill-region", "apply-filter", "transform-image", "fill-selection", "write-pixel-region", "ungroup-layer", "gradient-fill", "retouch-stroke", "change-canvas", "change-guides", "change-layer-clipping", "change-layer-content", "erase-similar"];
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/🦀️.rs
+@@ -18,6 +18,8 @@
+ pub mod change_layer_mask;
+ #[path = "../🎨️change-layer-pixels/🦀️.rs"]
+ pub mod change_layer_pixels;
++#[path = "../🧽️erase-similar/🦀️.rs"]
++pub mod erase_similar;
+ #[path = "../🪣️fill-region/🦀️.rs"]
+ pub mod fill_region;
+ #[path = "../🫗️fill-selection/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/🧪️tests/🥣️companion/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️pixels/🧪️tests/🥣️companion/🦀️.rs
+@@ -13,6 +13,8 @@
+ mod kernel_job_tests;
+ #[path = "../../../🌈️apply-filter/🧪️tests/🦀️.rs"]
+ mod apply_filter_tests;
++#[path = "../../../🧽️erase-similar/🧪️tests/🦀️.rs"]
++mod erase_similar_tests;
+ #[path = "../../../🔄️transform-image/🧪️tests/🦀️.rs"]
+ mod transform_image_tests;
+ #[path = "../../../🖌️paint-stroke/🧪️tests/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🔣️.json
+@@ -7,7 +7,7 @@
+   "aggregateVariant": "EraseSimilar",
+   "payloadSchema": "🧬️schema/🔣️.json",
+   "textOpcode": "erase-similar",
+-  "binaryTag": 0,
++  "binaryTag": 30,
+   "invertibility": "explicit-mutation",
+   "diffParticipation": "detect",
+   "outcomeClasses": [
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🦀️.rs
+@@ -42,9 +42,6 @@
+ /// 🧽️ Erases `payload` on `base`; `Ok(None)` when no pixel changes (the region is already transparent).
+ fn erase(payload: &EraseSimilar, base: &RasterSnapshot) -> Result<Option<Painted>, Refusal> {
+     let canvas = canvas(&payload.layer_id, &payload.target, base)?;
+-    if canvas.alpha_locked {
+-        return Err(Refusal::Error("mutation.target-mismatch", format!("Layer \"{}\" has its transparent pixels locked.", payload.layer_id)));
+-    }
+     let Some(frame) = canvas.source.frames.first() else { return Err(Refusal::Fatal("mutation.apply.image-invalid", "The target image has no frame.".to_string())) };
+     let mut image = RasterImage { width: canvas.source.width, height: canvas.source.height, pixels: frame.rgba8.clone() };
+     if payload.seed.x >= image.width || payload.seed.y >= image.height {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🧪️tests/🦀️.rs
+@@ -0,0 +1,60 @@
++//! 🧽️ The magic eraser's mutation over the shared table: which pixels of a green layer with a red wall lose their alpha, and
++//! that the inverse restores the document exactly.
++use semio_s_artifact_raster_raster_model::snapshot::{retire_raster_snapshot, RasterSnapshot};
++use semio_s_artifact_raster_raster_model::{find_layer, mint_raster_image_child, semio_image_from_rgba8, RasterLayerNode, SemioImageSnapshot, RASTER_DOCUMENT_SCHEMA};
++use semio_s_artifact_raster_raster_mutations::{inverse_raster_mutation, text::apply_raster_mutation, RasterMutation};
++use semio_s_artifact_raster_raster_mutations_pixels::erase_similar::EraseSimilar;
++use semio_s_artifact_raster_raster_mutations_pixels::fill_region::RasterSeed;
++
++const WALL: [u8; 4] = [200, 20, 20, 255];
++const FIELD: [u8; 4] = [20, 200, 20, 255];
++
++fn document(width: u32, height: u32, wall: &[u64]) -> RasterSnapshot {
++    let identity = r#"{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0}"#;
++    let mut document: RasterSnapshot = semio_framework_pack_json::from_json_str(&format!(
++        r#"{{"schema":"{RASTER_DOCUMENT_SCHEMA}","id":"erase","title":"Erase","canvas":{{"x":0.0,"y":0.0,"width":{width},"height":{height}}},"layers":[{{"kind":"pixel","id":"paint","name":"Paint","visible":true,"opacity":1.0,"blendMode":"normal","transform":{identity},"width":{width},"height":{height},"imageKey":"wall"}}]}}"#
++    ), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the erase base decodes");
++    let pixels = (0..width * height).flat_map(|index| if wall.contains(&u64::from(index % width)) { WALL } else { FIELD }).collect();
++    let image = semio_image_from_rgba8(width, height, pixels).expect("an image");
++    assert!(document.assets.insert("wall".into(), mint_raster_image_child("wall", &image)).is_ok());
++    document
++}
++
++fn alphas(document: &RasterSnapshot) -> Vec<u8> {
++    let Some(RasterLayerNode::Pixel { image_key: Some(key), .. }) = find_layer(&document.layers, "paint") else { panic!("the painted layer") };
++    let image = document.assets.get(key).and_then(|child| child.local_owner::<SemioImageSnapshot>()).expect("the image");
++    image.frames[0].rgba8.chunks_exact(4).map(|pixel| pixel[3]).collect()
++}
++
++#[test]
++fn the_magic_eraser_erases_the_listed_pixels_and_its_inverse_restores_them() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture json");
++    let number = |value: &serde_json::Value| value.as_u64().expect("number") as u32;
++    let (width, height) = (number(&fixture["width"]), number(&fixture["height"]));
++    let wall: Vec<u64> = fixture["wallColumns"].as_array().unwrap().iter().map(|column| column.as_u64().unwrap()).collect();
++    for case in fixture["cases"].as_array().unwrap() {
++        let before = document(width, height, &wall);
++        let selection = case["selection"].as_array().map(|runs| crate::selection_fixture(&runs.iter().map(|run| (number(&run[0]), number(&run[1]), number(&run[2]))).collect::<Vec<_>>()));
++        let erase = RasterMutation::EraseSimilar(EraseSimilar { layer_id: "paint".into(), target: "pixels".into(), seed: RasterSeed { x: number(&case["seed"][0]), y: number(&case["seed"][1]) }, tolerance: number(&case["tolerance"]), contiguous: case["contiguous"].as_bool().unwrap(), selection });
++        let after = apply_raster_mutation(&before, &erase).expect("the eraser applies");
++        let expected: Vec<u8> = (0..width * height).map(|index| {
++            let erased = match case["erasedColumns"].as_array() {
++                Some(columns) => columns.iter().any(|column| number(column) == index % width),
++                None => case["erasedPixels"].as_array().unwrap().iter().any(|pixel| number(pixel) == index),
++            };
++            if erased { 0 } else { 255 }
++        }).collect();
++        assert_eq!(alphas(&after), expected, "{}", case["name"]);
++        let mut restored = after.clone();
++        for undo in inverse_raster_mutation(&before, &erase).expect("an inverse") {
++            let next = apply_raster_mutation(&restored, &undo).expect("every undo step applies");
++            retire_raster_snapshot(std::mem::replace(&mut restored, next));
++            crate::retire_fixture(undo);
++        }
++        assert_eq!(restored, before, "{}", case["name"]);
++        for document in [before, after, restored] {
++            retire_raster_snapshot(document);
++        }
++        crate::retire_fixture(erase);
++    }
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,62 @@
++{
++  "width": 6,
++  "height": 4,
++  "wallColumns": [
++    2
++  ],
++  "cases": [
++    {
++      "name": "contiguous",
++      "seed": [
++        0,
++        0
++      ],
++      "tolerance": 0,
++      "contiguous": true,
++      "selection": null,
++      "erasedColumns": [
++        0,
++        1
++      ]
++    },
++    {
++      "name": "global",
++      "seed": [
++        0,
++        0
++      ],
++      "tolerance": 0,
++      "contiguous": false,
++      "selection": null,
++      "erasedColumns": [
++        0,
++        1,
++        3,
++        4,
++        5
++      ]
++    },
++    {
++      "name": "selection",
++      "seed": [
++        0,
++        0
++      ],
++      "tolerance": 0,
++      "contiguous": false,
++      "selection": [
++        [
++          0,
++          4,
++          255
++        ]
++      ],
++      "erasedColumns": null,
++      "erasedPixels": [
++        0,
++        1,
++        3
++      ]
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧽️erase-similar/🧬️schema/🔣️.json
+@@ -5,7 +5,7 @@
+   "x-semio-inverse-rows": {
+     "bounded": 4
+   },
+-  "description": "One magic eraser click: the pixels of the layer (or of its mask) whose channels lie within the tolerance of the seed's, the 4-connected region only when contiguous, clipped to the pixel selection, become transparent. A click that changes no pixel is `mutation.no-op`; a missing layer or image is `mutation.target-missing`; a locked layer, a transparency-locked layer, a layer without pixels, a mask target without a mask, a seed outside the image or a selection past it is `mutation.target-mismatch`.",
++  "description": "One magic eraser click: the pixels of the layer (or of its mask) whose channels lie within the tolerance of the seed's, the 4-connected region only when contiguous, clipped to the pixel selection, become transparent. A click that changes no pixel is `mutation.no-op`; a missing layer or image is `mutation.target-missing`; a locked layer, a layer without pixels, a mask target without a mask, a seed outside the image or a selection past it is `mutation.target-mismatch`.",
+   "x-semio-invariant": [
+     {
+       "id": "ordered-selection-runs",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️targets/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️targets/🦀️.rs
+@@ -3,6 +3,7 @@
+ use semio_framework_value::{ValueError,ValueRefusalKind};
+ fn parts(operation:&RasterMutation)->[&str;2]{match operation{
+  RasterMutation::CreateLayer(value)=>["layer/",semio_s_artifact_raster_raster_model::layer_node_id(&value.layer)],
++ RasterMutation::EraseSimilar(value)=>["layer/",&value.layer_id],
+  RasterMutation::DeleteLayer(value)=>["layer/",&value.layer_id],RasterMutation::UngroupLayer(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerClipping(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerContent(value)=>["layer/",&value.layer_id],RasterMutation::ChangeCanvas(_)=>["document/","canvas"],RasterMutation::ChangeGuides(_)=>["document/","guides"],RasterMutation::ReorderLayers(value)=>["layer/",&value.layer_id],RasterMutation::RenameLayer(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerVisible(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerLocked(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerOpacity(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerBlendMode(value)=>["layer/",&value.layer_id],RasterMutation::MoveLayer(value)=>["layer/",&value.layer_id],RasterMutation::ResizeLayer(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerAdjustmentKind(value)=>["layer/",&value.layer_id],RasterMutation::AddLayerAsset(value)=>["asset/",&value.asset_id],RasterMutation::RemoveLayerAsset(value)=>["asset/",&value.asset_id],RasterMutation::ChangeLayerPixels(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerMask(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerTransform(value)=>["layer/",&value.layer_id],RasterMutation::ChangeLayerAdjustmentParameter(value)=>["layer/",&value.layer_id],RasterMutation::PaintStroke(value)=>["layer/",&value.layer_id],RasterMutation::FillRegion(value)=>["layer/",&value.layer_id],RasterMutation::ApplyFilter(value)=>["layer/",&value.layer_id],RasterMutation::TransformImage(value)=>["layer/",&value.layer_id],RasterMutation::FillSelection(value)=>["layer/",&value.layer_id],RasterMutation::GradientFill(value)=>["layer/",&value.layer_id],RasterMutation::RetouchStroke(value)=>["layer/",&value.layer_id],RasterMutation::WritePixelRegion(value)=>["layer/",&value.layer_id],
+ }}
+ impl semio_os_store_operation_wire::ArtifactOperationTargets for RasterMutation{
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+@@ -98,6 +98,7 @@
+    "fillRegion"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
+    "applyFilter"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
+    "transformImage"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
++   "magicErase"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1),
+    "fillSelection"=>ToolExecutionContract::resumable(RASTER_PIXEL_EDIT_RAW_BYTES,RASTER_PIXEL_EDIT_DECODED_ITEMS,1024,RASTER_PIXEL_EDIT_OUTPUT_BYTES,7500,64,1)
+   }
+  }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -185,6 +185,9 @@
+             .command(raster_internal_command("paintStroke", LocalizedLabel::native("Paint Stroke", "Strich malen"), "document", ActionKind::Mutation))
+             .action_describe("paintStroke", LocalizedLabel::native("Paints one brush or eraser stroke on the selected layer's pixels or mask with the session brush. The whole stroke is one undoable edit whose brush and points can be edited in history.", "Malt einen Pinsel- oder Radierstrich mit dem Sitzungspinsel auf die Pixel oder die Maske der gewählten Ebene. Der ganze Strich ist ein rückgängig machbarer Schritt, dessen Pinsel und Punkte im Verlauf bearbeitet werden können."))
+             .action_interactive_job("paintStroke", InteractiveJobClassification::Migrated)
++            .command(raster_internal_command("magicErase", LocalizedLabel::native("Magic Erase", "Magisch radieren"), "document", ActionKind::Mutation))
++            .action_describe("magicErase", LocalizedLabel::native("Erases to transparency the pixels similar to the clicked one on the selected layer's pixels or mask, within the colour tolerance and the pixel selection, only the connected region while the wand is contiguous. One undoable edit.", "Macht die dem angeklickten Pixel ähnlichen Pixel oder Maskenwerte der gewählten Ebene transparent, innerhalb der Farbtoleranz und der Pixelauswahl, bei zusammenhängender Auswahl nur den verbundenen Bereich. Ein rückgängig machbarer Schritt."))
++            .action_interactive_job("magicErase", InteractiveJobClassification::Migrated)
+             .command(raster_internal_command("fillRegion", LocalizedLabel::native("Fill Region", "Region füllen"), "document", ActionKind::Mutation))
+             .action_describe("fillRegion", LocalizedLabel::native("Fills the connected region around the clicked pixel of the selected layer's pixels or mask with the session colour, within the colour tolerance and the pixel selection. The fill is one undoable edit whose seed, tolerance and colour can be edited in history.", "Füllt die zusammenhängende Region um das angeklickte Pixel der Pixel oder der Maske der gewählten Ebene mit der Sitzungsfarbe, innerhalb der Farbtoleranz und der Pixelauswahl. Die Füllung ist ein rückgängig machbarer Schritt, dessen Startpixel, Toleranz und Farbe im Verlauf bearbeitet werden können."))
+             .action_interactive_job("fillRegion", InteractiveJobClassification::Migrated)
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
+@@ -176,6 +176,7 @@
+         "mergeDown" => RasterCommand::MergeDown(decode(action, plain())?),
+         "paintStroke" => RasterCommand::PaintStroke(decode(action, layer())?),
+         "fillRegion" => RasterCommand::FillRegion(decode(action, layer())?),
++        "magicErase" => RasterCommand::MagicErase(decode(action, layer())?),
+         "applyFilter" => RasterCommand::ApplyFilter(decode(action, filter_args(layer()))?),
+         "paintGradient" => RasterCommand::PaintGradient(decode(action, layer())?),
+         "retouchStroke" => RasterCommand::RetouchStroke(decode(action, layer())?),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+@@ -51,6 +51,7 @@
+         RasterCommand::MaskFromSelection(semio_s_artifact_raster_raster_editor::commands::mask_from_selection::MaskFromSelection {layer_id:"l1".into(),expected_image_key:None}),
+         RasterCommand::PaintStroke(semio_s_artifact_raster_raster_editor::commands::paint_stroke::PaintStroke { layer_id: "l1".into(), tool: "eraser".into(), xs: vec![0.5, 3.25], ys: vec![1.5, 2.0], phase: None, reason: None, gesture: None }),
+         RasterCommand::FillRegion(semio_s_artifact_raster_raster_editor::commands::fill_region::FillRegion { layer_id: "l1".into(), x: 1.5, y: 0.25, press: None }),
++        RasterCommand::MagicErase(semio_s_artifact_raster_raster_editor::commands::magic_erase::MagicErase { layer_id: "l1".into(), x: 1.5, y: 0.25, press: None }),
+         RasterCommand::SetFillTolerance(semio_s_artifact_raster_raster_editor::commands::set_fill_tolerance::SetFillTolerance { value: 40 }),
+         RasterCommand::ApplyFilter(semio_s_artifact_raster_raster_editor::commands::apply_filter::ApplyFilter { layer_id: "l1".into(), filter: "posterize".into(), params: semio_framework_value::DslValue::Object(vec![("levels".into(), semio_framework_value::DslValue::uint(4))]), press: None }),
+         RasterCommand::TransformImage(semio_s_artifact_raster_raster_editor::commands::transform_image::TransformImage { layer_id: "l1".into(), operation: "crop".into(), x: 1, y: 2, width: 3, height: 4, bilinear: false, press: None }),
+@@ -133,7 +134,7 @@
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+     use std::collections::BTreeSet;
+     assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 65);
+-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 97);
++    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 98);
+     assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 65);
+     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
+@@ -224,7 +225,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn command_wire_keywords_are_unique_across_every_row() {
+     let commands = every_command();
+-    assert_eq!(commands.len(), 97, "every RasterCommand row must be covered by every_command()");
++    assert_eq!(commands.len(), 98, "every RasterCommand row must be covered by every_command()");
+     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
+     keywords.sort();
+     keywords.dedup();
+@@ -251,6 +252,7 @@
+                 RasterCommand::ImportPngFile(_) => "import-png-file",
+                 RasterCommand::PaintStroke(_) => "paint-stroke",
+                 RasterCommand::FillRegion(_) => "fill-region",
++                RasterCommand::MagicErase(_) => "magic-erase",
+                 RasterCommand::ApplyFilter(_) => "apply-filter",
+                 RasterCommand::TransformImage(_) => "transform-image",
+                 RasterCommand::FillSelection(_) => "fill-selection",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -32,7 +32,7 @@
+ /// 📐️ The geometry factory of the raster editor.
+ pub type RasterGeometryJobFactory = semio_s_artifact_raster_raster_editor_geometry_work::RasterGeometryJobFactory<EditorApp<RasterPlayApp>>;
+ 
+-pub const RASTER_PIXEL_EDIT_TOOL_IDS:&[&str]=&["paintStroke","fillRegion","applyFilter","transformImage","fillSelection"];
++pub const RASTER_PIXEL_EDIT_TOOL_IDS:&[&str]=&["paintStroke","fillRegion","magicErase","applyFilter","transformImage","fillSelection"];
+ const PIXEL_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_POINTS;
+ const PIXEL_LEAF_POINTS:usize=semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RASTER_STROKE_MAXIMUM_LEAF_POINTS;
+ const PIXEL_FIELD:usize=semio_s_artifact_raster_raster_model::RASTER_OWNED_FIELD_BYTES;
+@@ -284,6 +284,7 @@
+   ArtifactToolPublicationContract{tool_id:"applyFilter",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
+   ArtifactToolPublicationContract{tool_id:"transformImage",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
+   ArtifactToolPublicationContract{tool_id:"fillSelection",lanes:&[ArtifactToolPublicationLane::Artifact,ArtifactToolPublicationLane::Config]},
++  ArtifactToolPublicationContract{tool_id:"magicErase",lanes:&[ArtifactToolPublicationLane::Artifact]},
+  ];
+ }
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🖊️pressed-work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🖊️pressed-work/🦀️.rs
+@@ -36,6 +36,7 @@
+         RasterCommand::PaintGradient(value) => pressed(&value.press, &value.layer_id),
+         RasterCommand::RetouchStroke(value) => pressed(&value.press, &value.layer_id),
+         RasterCommand::FillRegion(value) => pressed(&value.press, &value.layer_id),
++        RasterCommand::MagicErase(value) => pressed(&value.press, &value.layer_id),
+         RasterCommand::FillSelection(value) => pressed(&value.press, &value.layer_id),
+         RasterCommand::ApplyFilter(value) => pressed(&value.press, &value.layer_id),
+         RasterCommand::TransformImage(value) => pressed(&value.press, &value.layer_id),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_plugin::WindowLayout;
+ 
+ pub const RASTER_PLAY_MODE_EDIT: &str = "edit";
+-pub const RASTER_TOOLS: [&str; 21] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape"];
++pub const RASTER_TOOLS: [&str; 22] = ["selectLayers", "transformMove", "transformFree", "transformCrop", "selectMarquee", "selectEllipse", "selectLasso", "selectWand", "paintBrush", "paintPencil", "paintEraser", "paintMagicEraser", "paintBucket", "paintGradient", "retouchClone", "retouchHeal", "retouchSmudge", "retouchDodge", "retouchBurn", "sampleColor", "addText", "addShape"];
+ 
+ /// 🧰️ `(id, [English, German] name, icon, key)` of every tool in [`RASTER_TOOLS`], in the same order.
+ pub const RASTER_TOOL_DEFINITIONS: &[(&str, [&str; 2], &str, &str)] = &[
+@@ -23,6 +23,7 @@
+     ("paintBrush", ["Brush", "Pinsel"], "paintbrush", "b"),
+     ("paintPencil", ["Pencil", "Bleistift"], "pencil", "p"),
+     ("paintEraser", ["Eraser", "Radiergummi"], "eraser", "e"),
++    ("paintMagicEraser", ["Magic Eraser", "Magischer Radierer"], "eraser", "shift+e"),
+     ("paintBucket", ["Bucket", "Farbeimer"], "paint-bucket", "g"),
+     ("paintGradient", ["Gradient", "Verlauf"], "combine", "shift+g"),
+     ("retouchClone", ["Clone Stamp", "Kopierstempel"], "copy", "s"),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tools.json
+@@ -10,6 +10,7 @@
+   "paintBrush",
+   "paintPencil",
+   "paintEraser",
++  "paintMagicEraser",
+   "paintBucket",
+   "paintGradient",
+   "retouchClone",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
+@@ -21,6 +21,15 @@
+     ]
+   ],
+   [
++    "paintMagicEraser",
++    [
++      "setFillTolerance",
++      "setPaintTool",
++      "setPaintTarget",
++      "setMaskValue"
++    ]
++  ],
++  [
+     "paintBucket",
+     [
+       "setFillTolerance",
+@@ -33,6 +42,7 @@
+     "selectWand",
+     [
+       "setFillTolerance",
++      "setPaintTool",
+       "setSelectionRadius",
+       "setPaintTarget",
+       "setMaskValue"
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
+@@ -9,7 +9,8 @@
+     match tool {
+         "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), target::measure(config, labels)],
+         "paintBucket" => vec![fill::measure(config, labels, true), target::measure(config, labels)],
+-        "selectWand" => vec![fill::measure(config, labels, false), selection::contiguous(config, labels), selection::measure(config, labels), target::measure(config, labels)],
++        "paintMagicEraser" => vec![fill::measure(config, labels, false), target::measure(config, labels)],
++        "selectWand" => vec![fill::measure(config, labels, false), selection::measure(config, labels), target::measure(config, labels)],
+         "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
+         "sampleColor" => vec![target::measure(config, labels)],
+         "paintPencil" => vec![paint_tools::pencil(config, labels), target::measure(config, labels)],
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🎯️selection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🎯️selection/🦀️.rs
+@@ -7,14 +7,6 @@
+ use semio_plugin::WindowMeasure;
+ 
+ //#region 🔖️Measure
+-/// 🔗️ Whether the magic wand takes only the region connected to the clicked pixel.
+-pub fn contiguous(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
+-    let mut on_change = raster_measure_action("setPaintTool");
+-    on_change.args = Some(semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("magicContiguous".into()))]));
+-    let label = labels.wand_contiguous.as_str().to_string();
+-    WindowMeasure::Toggle { id: "raster-wand-contiguous".into(), icon_id: "magnet".into(), label: Some(label.clone()), pressed: config.paint_tools.magic_contiguous, text: Some(label), on_change }
+-}
+-
+ pub fn measure(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
+     WindowMeasure::Group {
+         id: "raster-tool-options-selection".into(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs
+@@ -8,6 +8,14 @@
+ use semio_plugin::WindowMeasure;
+ 
+ //#region 🔖️Measure
++/// 🔗️ Whether the magic wand and the magic eraser take only the region connected to the clicked pixel.
++fn contiguous(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
++    let mut on_change = raster_measure_action("setPaintTool");
++    on_change.args = Some(semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("magicContiguous".into()))]));
++    let label = labels.wand_contiguous.as_str().to_string();
++    WindowMeasure::Toggle { id: "raster-wand-contiguous".into(), icon_id: "magnet".into(), label: Some(label.clone()), pressed: config.paint_tools.magic_contiguous, text: Some(label), on_change }
++}
++
+ pub fn measure(config: &RasterConfig, labels: &RasterPlayLabels, bucket: bool) -> WindowMeasure {
+     let mut children = vec![
+         WindowMeasure::Slider {
+@@ -26,6 +34,8 @@
+     ];
+     if bucket {
+         children.push(super::brush::foreground_measure(config, labels, "raster-paintBucket-color"));
++    } else {
++        children.push(contiguous(config, labels));
+     }
+     WindowMeasure::Group {
+         id: "raster-tool-options-fill".into(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -23,6 +23,8 @@
+     pub mod apply_filter;
+     #[path = "🪣️fill-region/🦀️.rs"]
+     pub mod fill_region;
++    #[path = "🧽️magic-erase/🦀️.rs"]
++    pub mod magic_erase;
+     #[path = "🫗️fill-selection/🦀️.rs"]
+     pub mod fill_selection;
+     #[path = "🥞️flatten-layers/🦀️.rs"]
+@@ -157,6 +159,7 @@
+         "beginTextEdit" as "begin-text-edit" => begin_text_edit::BeginTextEdit,
+         "cancelTextEdit" as "cancel-text-edit" => cancel_text_edit::CancelTextEdit,
+         "transformCanvas" as "transform-canvas" => transform_canvas::TransformCanvas,
++        "magicErase" as "magic-erase" => magic_erase::MagicErase,
+     }
+ }
+ 
+@@ -167,7 +170,7 @@
+ use crate::commands::{add_shape_layer, add_text_layer, begin_text_edit, cancel_text_edit, commit_text_edit, edit_layer_content, rasterize_layer, set_shape_kind};
+ use crate::commands::set_image_grid;
+ use crate::commands::{select_pixels, set_selection_merge, set_selection_radius, recenter_composite};
+-use crate::commands::{mask_from_selection, flatten_layers, merge_down, paint_stroke, fill_region, apply_filter, transform_image, fill_selection};
++use crate::commands::{mask_from_selection, flatten_layers, merge_down, paint_stroke, fill_region, apply_filter, transform_image, fill_selection, magic_erase};
+ use crate::commands::{add_layer, delete_layer, drop_layer_kind, duplicate_layer, move_layer, patch_layer, patch_layers, set_layer_visible, toggle_layer_visible};
+ use crate::commands::{set_brush_opacity, set_brush_size, set_brush_color, set_brush_hardness};
+ use crate::commands::camera::{set_camera, set_camera_zoom};
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/wand-and-opaque.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/wand-and-opaque.json
+@@ -0,0 +1,88 @@
++{
++  "width": 4,
++  "height": 2,
++  "pixels": [
++    200,
++    0,
++    0,
++    255,
++    200,
++    0,
++    0,
++    255,
++    0,
++    0,
++    200,
++    255,
++    200,
++    0,
++    0,
++    255,
++    200,
++    0,
++    0,
++    255,
++    200,
++    0,
++    0,
++    128,
++    0,
++    0,
++    200,
++    255,
++    200,
++    0,
++    0,
++    0
++  ],
++  "cases": [
++    {
++      "name": "opaque",
++      "method": "opaque",
++      "path": "[]",
++      "contiguous": true,
++      "coverage": [
++        255,
++        255,
++        255,
++        255,
++        255,
++        128,
++        255,
++        0
++      ]
++    },
++    {
++      "name": "contiguous wand",
++      "method": "wand",
++      "path": "[[0,0]]",
++      "contiguous": true,
++      "coverage": [
++        255,
++        255,
++        0,
++        0,
++        255,
++        0,
++        0,
++        0
++      ]
++    },
++    {
++      "name": "global wand",
++      "method": "wand",
++      "path": "[[0,0]]",
++      "contiguous": false,
++      "coverage": [
++        255,
++        255,
++        0,
++        255,
++        255,
++        0,
++        0,
++        0
++      ]
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧽️magic-erase/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧽️magic-erase/🦀️.rs
+@@ -1,10 +1,9 @@
+ //! 🧽️ `magicErase` — one click of the magic eraser makes every pixel similar to the clicked one transparent, as one
+ //! `erase-similar` edit: the session's colour tolerance and contiguity, clipped to the pixel selection.
+ 
+-use super::paint_refusal::{paint_target_refusal, raster_fault, selection};
++use super::paint_stroke::{paint_target_refusal, raster_fault, selection};
+ use crate::config::{RasterConfig, RasterConfigMutation};
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+-use semio_s_artifact_raster_raster_model::{find_layer, RasterLayerNode};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_framework_value_derive::{FromValue, ToValue};
+@@ -28,9 +27,6 @@
+         return Err(raster_fault("raster.fill.seed-invalid"));
+     }
+     paint_target_refusal(&payload.layer_id, document, config).map_or(Ok(()), Err)?;
+-    if config.paint_target == "pixels" && matches!(find_layer(&document.layers, &payload.layer_id), Some(RasterLayerNode::Pixel { alpha_locked: true, .. })) {
+-        return Err(raster_fault("raster.paint.alpha-locked"));
+-    }
+     let seed = RasterSeed { x: payload.x.floor() as u32, y: payload.y.floor() as u32 };
+     Ok(EraseSimilar { layer_id: payload.layer_id.clone(), target: config.paint_target.clone(), seed, tolerance: config.fill_tolerance, contiguous: config.paint_tools.magic_contiguous, selection: selection(config, &payload.layer_id)? })
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs
+@@ -17,3 +17,12 @@
+         }
+     }
+ }
++
++#[test]
++fn the_wand_toggle_stages_contiguity_and_refuses_another_value() {
++    let config = crate::config::RasterConfig::default();
++    let set = |value: semio_framework_value::DslValue| super::stage(&super::SetPaintTool { name: "magicContiguous".into(), value }, &config);
++    assert!(config.paint_tools.magic_contiguous);
++    assert!(!set(semio_framework_value::DslValue::Bool(false)).expect("a switch").magic_contiguous);
++    assert!(set(semio_framework_value::DslValue::String("no".into())).is_none());
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs
+@@ -316,4 +316,28 @@
+         close(&mut work);caller.finish();
+     }
+     retire(config);semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
++}
++
++#[test]
++fn opaque_pixels_and_both_wand_reaches_select_the_listed_coverage(){
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎯️select-pixels/🧪️tests/wand-and-opaque.json")).unwrap();
++    let width=fixture["width"].as_u64().unwrap() as u32;let height=fixture["height"].as_u64().unwrap() as u32;
++    let pixels:Vec<u8>=serde_json::from_value(fixture["pixels"].clone()).unwrap();
++    let mut base=document(width,height);
++    let art=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(width,height,pixels.clone());
++    assert!(base.assets.insert("art".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("art",&art)).is_ok());
++    if let RasterLayerNode::Pixel{image_key,..}=&mut base.layers[0]{*image_key=Some("art".into());}
++    let oracle=image::RgbaImage::from_raw(width,height,pixels).unwrap();
++    for case in fixture["cases"].as_array().unwrap(){
++        let mut config=RasterConfig{fill_tolerance:0,..Default::default()};config.paint_tools.magic_contiguous=case["contiguous"].as_bool().unwrap();
++        let mut payload=request(case["method"].as_str().unwrap(),"replace",case["path"].as_str().unwrap(),width,height);payload.expected_image_key=Some("art".into());
++        let mut work=SelectPixelsWork{request:Some(payload),..Default::default()};
++        let result=finish(&mut work,&base,&config);
++        let expected:Vec<u8>=serde_json::from_value(case["coverage"].clone()).unwrap();
++        assert_eq!(coverage(&result),expected,"{case}");
++        if case["method"]=="opaque"{assert_eq!(expected,oracle.pixels().map(|pixel|pixel[3]).collect::<Vec<_>>());}
++        if case["name"]=="global wand"{assert_eq!(expected,oracle.pixels().map(|pixel|if pixel==oracle.get_pixel(0,0){255}else{0}).collect::<Vec<_>>());}
++        retire(result);retire(config);
++    }
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🖼️pixel-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🖼️pixel-edit/🦀️.rs
+@@ -6,7 +6,7 @@
+ 
+ fn loan()->RetainedCloneGrant{RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128}}
+ fn snapshot()->RasterSnapshot{RasterSnapshot{schema:RASTER_DOCUMENT_SCHEMA.into(),id:"pixel-producer".into(),title:None,canvas:Default::default(),guides:Vec::new(),assets:RasterOwnedMap::new(),layers:vec![RasterLayerNode::Pixel{id:"paint".into(),name:"Paint".into(),visible:true,locked:false,clipping:false,opacity:1.0,blend_mode:Default::default(),transform:RasterTransform::default(),width:Some(4),height:Some(3),image_key:None,mask:Some(RasterLayerMask{enabled:true,linked:true,invert:false,width:Some(4),height:Some(3),image_key:None,transform:RasterTransform::default()}), content: None}]}}
+-fn command(row:&serde_json::Value)->RasterCommand{let p=&row["payload"];let layer_id=p["layerId"].as_str().unwrap().into();match row["tool"].as_str().unwrap(){"fillRegion"=>RasterCommand::FillRegion(fill_region::FillRegion{layer_id,x:p["x"].as_f64().unwrap(),y:p["y"].as_f64().unwrap()}),"applyFilter"=>RasterCommand::ApplyFilter(apply_filter::ApplyFilter{layer_id,filter:p["filter"].as_str().unwrap().into(),params:semio_framework_value::DslValue::from(p["params"].clone())}),"transformImage"=>RasterCommand::TransformImage(transform_image::TransformImage{layer_id,operation:p["operation"].as_str().unwrap().into(),x:p["x"].as_u64().unwrap()as u32,y:p["y"].as_u64().unwrap()as u32,width:p["width"].as_u64().unwrap()as u32,height:p["height"].as_u64().unwrap()as u32,bilinear:p["bilinear"].as_bool().unwrap()}),"fillSelection"=>RasterCommand::FillSelection(fill_selection::FillSelection{layer_id}),_=>panic!("closed semantic pixel route")}}
++fn command(row:&serde_json::Value)->RasterCommand{let p=&row["payload"];let layer_id=p["layerId"].as_str().unwrap().into();match row["tool"].as_str().unwrap(){"fillRegion"=>RasterCommand::FillRegion(fill_region::FillRegion{layer_id,x:p["x"].as_f64().unwrap(),y:p["y"].as_f64().unwrap(),press:None}),"magicErase"=>RasterCommand::MagicErase(magic_erase::MagicErase{layer_id,x:p["x"].as_f64().unwrap(),y:p["y"].as_f64().unwrap(),press:None}),"applyFilter"=>RasterCommand::ApplyFilter(apply_filter::ApplyFilter{layer_id,filter:p["filter"].as_str().unwrap().into(),params:semio_framework_value::DslValue::from(p["params"].clone()),press:None}),"transformImage"=>RasterCommand::TransformImage(transform_image::TransformImage{layer_id,operation:p["operation"].as_str().unwrap().into(),x:p["x"].as_u64().unwrap()as u32,y:p["y"].as_u64().unwrap()as u32,width:p["width"].as_u64().unwrap()as u32,height:p["height"].as_u64().unwrap()as u32,bilinear:p["bilinear"].as_bool().unwrap(),press:None}),"fillSelection"=>RasterCommand::FillSelection(fill_selection::FillSelection{layer_id,press:None}),_=>panic!("closed semantic pixel route")}}
+ fn numeric_json(value:&serde_json::Value)->serde_json::Value{match value{serde_json::Value::Number(value)=>serde_json::Value::Number(serde_json::Number::from_f64(value.as_f64().unwrap()).unwrap()),serde_json::Value::Array(values)=>serde_json::Value::Array(values.iter().map(numeric_json).collect()),serde_json::Value::Object(values)=>serde_json::Value::Object(values.iter().map(|(key,value)|(key.clone(),numeric_json(value))).collect()),_=>value.clone()}}
+ fn config(row:&serde_json::Value,caller:&mut OriginalWorkFixture)->RasterConfig{let mut config=RasterConfig{paint_target:row["target"].as_str().unwrap().into(),brush_color:"#ff0000".into(),brush_opacity:0.25,mask_value:128,fill_tolerance:32,..Default::default()};if let Some(filter)=row.get("filterOptions"){config.filter_kind=filter["kind"].as_str().unwrap().into();config.filter_params=Some(semio_framework_value::DslValue::from(filter["params"].clone()));}if let Some(grid)=row.get("grid"){config.image_grid.width=grid["width"].as_u64().unwrap()as u32;config.image_grid.height=grid["height"].as_u64().unwrap()as u32;config.image_grid.bilinear=grid["bilinear"].as_bool().unwrap();}if let Some(rows)=row["selection"].as_array(){let rows=rows.iter().map(|row|semio_s_artifact_raster_raster_model::RasterSelectionSpan{start:row["start"].as_u64().unwrap()as u32,length:row["length"].as_u64().unwrap()as u32,coverage:row["coverage"].as_u64().unwrap()as u32}).collect::<Vec<_>>();let spans=caller.receive_native::<_,semio_s_artifact_raster_raster_model::RasterSelectionSpans>(rows.to_value(),RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1<<17,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096});config.pixel_selection=Some(crate::selection::RasterPixelSelection{layer_id:"paint".into(),target:config.paint_target.clone(),width:4,height:3,spans});}config}
+ 
+@@ -20,7 +20,7 @@
+   let snapshot=snapshot();let mut caller=OriginalWorkFixture::with_source(semio_framework_job::OperationId(991),semio_framework_job::Generation(17),OriginalWorkFixture::stock(),||Some(1),u64::MAX,1<<24);let config=config(row,&mut caller);let mut command=command(row);let mut work=PixelLeafWork::new(row["tool"].as_str().unwrap());let mut received=false;let mut output=None;
+   for turn in 0..10000{if cut==Some(turn){break}caller.work_turn(loan(),1024,|cx|{if !received{received=work.receive(&mut command,cx)?;}else if let Some(emit)=work.advance(&snapshot,&config,"pixel-producer-author",cx)?{output=Some(emit)}Ok(())}).unwrap();if output.is_some(){break}}
+   let pending=output.is_none();
+-  if cut.is_none(){let mut emit=output.take().unwrap();assert_eq!(emit.artifact_mutations.len(),1);assert_eq!(emit.transaction.is_some(),row["tool"]=="fillRegion");let mutation=emit.artifact_mutations.pop().unwrap();let value=match &mutation{RasterMutation::FillRegion(value)=>value.to_value(),RasterMutation::ApplyFilter(value)=>value.to_value(),RasterMutation::TransformImage(value)=>value.to_value(),RasterMutation::FillSelection(value)=>value.to_value(),_=>panic!("exact semantic pixel leaf")};let actual:serde_json::Value=serde_json::from_str(&semio_framework_pack_json::to_json_string(&value)).unwrap();assert_eq!(numeric_json(&actual),numeric_json(&row["expected"]));if let Some(published)=row.get("published"){assert_eq!(numeric_json(&serde_json::Value::Array(emit.config_mutations.iter().map(session_change).collect())),numeric_json(published));}if let (Some(selected),RasterMutation::ApplyFilter(leaf))=(&config.pixel_selection,&mutation){if let Some(clip)=&leaf.selection{assert_eq!(clip, &selected.spans);assert!(!std::ptr::eq(clip.get(0).unwrap(),selected.spans.get(0).unwrap()));}}caller.retire_owned(mutation,loan());caller.retire_owned(std::mem::take(&mut emit.artifact_mutations),loan());if let Some(transaction)=emit.transaction.take(){caller.retire_owned(transaction,loan());}}
++  if cut.is_none(){let mut emit=output.take().unwrap();assert_eq!(emit.artifact_mutations.len(),1);assert_eq!(emit.transaction.is_some(),row["tool"]=="fillRegion");let mutation=emit.artifact_mutations.pop().unwrap();let value=match &mutation{RasterMutation::FillRegion(value)=>value.to_value(),RasterMutation::EraseSimilar(value)=>value.to_value(),RasterMutation::ApplyFilter(value)=>value.to_value(),RasterMutation::TransformImage(value)=>value.to_value(),RasterMutation::FillSelection(value)=>value.to_value(),_=>panic!("exact semantic pixel leaf")};let actual:serde_json::Value=serde_json::from_str(&semio_framework_pack_json::to_json_string(&value)).unwrap();assert_eq!(numeric_json(&actual),numeric_json(&row["expected"]));if let Some(published)=row.get("published"){assert_eq!(numeric_json(&serde_json::Value::Array(emit.config_mutations.iter().map(session_change).collect())),numeric_json(published));}if let (Some(selected),RasterMutation::ApplyFilter(leaf))=(&config.pixel_selection,&mutation){if let Some(clip)=&leaf.selection{assert_eq!(clip, &selected.spans);assert!(!std::ptr::eq(clip.get(0).unwrap(),selected.spans.get(0).unwrap()));}}caller.retire_owned(mutation,loan());caller.retire_owned(std::mem::take(&mut emit.artifact_mutations),loan());if let Some(transaction)=emit.transaction.take(){caller.retire_owned(transaction,loan());}}
+   if let Some(emit)=output.take(){caller.retire_owned(emit.artifact_mutations,loan());if let Some(transaction)=emit.transaction{caller.retire_owned(transaction,loan());}}
+   if cut.is_some(){caller.cancel().cancel_now();if pending && received{caller.turn(loan(),|cx|{let before=cx.retained_progress();assert!(work.advance(&snapshot,&config,"pixel-producer-author",cx)?.is_none());assert_eq!(cx.retained_progress(),before);Ok(())}).unwrap();}}
+   work.begin_close();for _ in 0..10000{if work.terminal_is_empty(){break}caller.turn(loan(),|cx|cx.with_original_retirement(|cx|{let d=work.close_demands(32768)?;semio_framework_job::close_original_effect_step(cx,d,|effect|work.close_one(32768,effect))?;Ok(())})).unwrap();}assert!(work.terminal_is_empty());caller.retire_owned(command,loan());caller.retire_owned(config,loan());caller.retire_owned(snapshot,loan());caller.finish();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs
+@@ -1,10 +1,10 @@
+ //! 🖼️ Four pixel intents prepare one semantic leaf through original geometry and output custody.
+-use crate::{RasterCommand,config::{RasterConfig,RasterConfigMutation},commands::{apply_filter,fill_region,fill_selection,transform_image,paint_stroke::hex_color}};
++use crate::{RasterCommand,config::{RasterConfig,RasterConfigMutation},commands::{apply_filter,fill_region,fill_selection,magic_erase,transform_image,paint_stroke::hex_color}};
+ use crate::commands::work_app::RasterWorkApp;
+ use semio_s_artifact_raster_raster_model::{find_layer,snapshot::RasterSnapshot,RasterLayerNode,RASTER_OWNED_FIELD_BYTES};
+ use semio_s_artifact_raster_raster_mutations_pixels::change_layer_content::ChangeLayerContent;
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+-use semio_s_artifact_raster_raster_mutations_pixels::{fill_region as fill_leaf,fill_selection as selection_leaf,apply_filter as filter_leaf,transform_image as transform_leaf};
++use semio_s_artifact_raster_raster_mutations_pixels::{fill_region as fill_leaf,fill_selection as selection_leaf,apply_filter as filter_leaf,transform_image as transform_leaf,erase_similar as erase_leaf};
+ use semio_s_artifact_raster_raster_host_pixel_pipeline::RasterPixelSourceWork;
+ use semio_s_artifact_raster_raster_import_ingress::image_storage::admit_resize;
+ use semio_plugin::{Emit,retained_command::{ArtifactCommandInputs,ArtifactCommandWork,ArtifactCommandWorkStep}};
+@@ -13,11 +13,11 @@
+ use std::mem::{size_of,ManuallyDrop};
+ 
+ #[derive(Clone,Copy,PartialEq,Eq)]
+-enum Route{Fill,Filter,Transform,Selection}
+-impl Route{fn id(self)->&'static str{match self{Self::Fill=>"fillRegion",Self::Filter=>"applyFilter",Self::Transform=>"transformImage",Self::Selection=>"fillSelection"}}}
++enum Route{Fill,Erase,Filter,Transform,Selection}
++impl Route{fn id(self)->&'static str{match self{Self::Fill=>"fillRegion",Self::Erase=>"magicErase",Self::Filter=>"applyFilter",Self::Transform=>"transformImage",Self::Selection=>"fillSelection"}}}
+ #[derive(semio_framework_value::RetireOwned)]
+-enum Request{Fill(fill_region::FillRegion),Filter(apply_filter::ApplyFilter),Transform(transform_image::TransformImage),Selection(fill_selection::FillSelection)}
+-impl Request{fn layer(&self)->&str{match self{Self::Fill(value)=>&value.layer_id,Self::Filter(value)=>&value.layer_id,Self::Transform(value)=>&value.layer_id,Self::Selection(value)=>&value.layer_id}}}
++enum Request{Fill(fill_region::FillRegion),Erase(magic_erase::MagicErase),Filter(apply_filter::ApplyFilter),Transform(transform_image::TransformImage),Selection(fill_selection::FillSelection)}
++impl Request{fn layer(&self)->&str{match self{Self::Fill(value)=>&value.layer_id,Self::Erase(value)=>&value.layer_id,Self::Filter(value)=>&value.layer_id,Self::Transform(value)=>&value.layer_id,Self::Selection(value)=>&value.layer_id}}}
+ #[derive(semio_framework_value::RetireOwned)]
+ struct Owned{request:Option<Request>,leaf:Option<RasterMutation>,actor:Option<protocol::ActorId>,tool:Option<String>,clock:Option<protocol::HybridLogicalTimestamp>,transaction:Option<protocol::TransactionRef>,rows:Vec<RasterMutation>}
+ pub struct PixelLeafWork{route:Route,owned:ManuallyDrop<Option<Owned>>,source:Option<RasterPixelSourceWork>,retirement:ManuallyDrop<Option<Box<dyn store::ErasedSnapshotRetirement>>>,original:Option<OriginalSourceBinding>,inputs:Option<(usize,usize,usize,usize)>,stage:u8,closing:bool,span_index:usize,bounds:Option<(u32,u32,u32,u32)>}
+@@ -40,25 +40,25 @@
+ fn holds_content(snapshot:&RasterSnapshot,layer:&str)->bool{matches!(find_layer(&snapshot.layers,layer),Some(RasterLayerNode::Pixel{content:Some(_),..}))}
+ 
+ impl PixelLeafWork{
+- pub fn new(tool:&str)->Self{let route=match tool{"fillRegion"=>Route::Fill,"applyFilter"=>Route::Filter,"transformImage"=>Route::Transform,"fillSelection"=>Route::Selection,_=>panic!("closed Raster pixel producer route")};Self{route,owned:ManuallyDrop::new(Some(Owned{request:None,leaf:None,actor:None,tool:None,clock:None,transaction:None,rows:Vec::new()})),source:None,retirement:ManuallyDrop::new(None),original:None,inputs:None,stage:0,closing:false,span_index:0,bounds:None}}
++ pub fn new(tool:&str)->Self{let route=match tool{"fillRegion"=>Route::Fill,"magicErase"=>Route::Erase,"applyFilter"=>Route::Filter,"transformImage"=>Route::Transform,"fillSelection"=>Route::Selection,_=>panic!("closed Raster pixel producer route")};Self{route,owned:ManuallyDrop::new(Some(Owned{request:None,leaf:None,actor:None,tool:None,clock:None,transaction:None,rows:Vec::new()})),source:None,retirement:ManuallyDrop::new(None),original:None,inputs:None,stage:0,closing:false,span_index:0,bounds:None}}
+  fn data(&self)->Result<&Owned,ValueError>{self.owned.as_ref().ok_or_else(||invalid("Raster pixel producer owner is absent"))}
+  fn request(&self)->Result<&Request,ValueError>{self.data()?.request.as_ref().ok_or_else(||invalid("Raster pixel command owner is absent"))}
+  fn validate_original(&self,cx:&StepContext<'_>)->Result<(),ValueError>{if self.original.is_some_and(|source|!source.matches(cx)){return Err(invalid("Raster pixel producer changed its original caller"))}Ok(())}
+  pub fn receive(&mut self,command:&mut RasterCommand,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+-  self.validate_original(cx)?;if self.data()?.request.is_some(){return Ok(true)}if self.closing||command.command_id()!=self.route.id(){return Err(invalid("Raster pixel command differs from its exact producer").into())}let d=quote(2*size_of::<Request>()+size_of::<Option<OriginalSourceBinding>>(),0);if cx.should_yield()||!cx.retained_work_can_enter(d){return Ok(false)}let request=match command{RasterCommand::FillRegion(value)=>Request::Fill(fill_region::FillRegion{layer_id:std::mem::take(&mut value.layer_id),x:value.x,y:value.y,press:None}),RasterCommand::ApplyFilter(value)=>Request::Filter(apply_filter::ApplyFilter{layer_id:std::mem::take(&mut value.layer_id),filter:std::mem::take(&mut value.filter),params:std::mem::replace(&mut value.params,semio_framework_value::DslValue::Null),press:None}),RasterCommand::TransformImage(value)=>Request::Transform(transform_image::TransformImage{layer_id:std::mem::take(&mut value.layer_id),operation:std::mem::take(&mut value.operation),x:value.x,y:value.y,width:value.width,height:value.height,bilinear:value.bilinear,press:None}),RasterCommand::FillSelection(value)=>Request::Selection(fill_selection::FillSelection{layer_id:std::mem::take(&mut value.layer_id),press:None}),_=>return Err(invalid("Raster pixel command is outside its closed producer").into())};self.original=Some(OriginalSourceBinding::borrow(cx));self.owned.as_mut().unwrap().request=Some(request);cx.consume_fuel(1);posted(cx,fixed(d.copy_bytes))?;Ok(true)
++  self.validate_original(cx)?;if self.data()?.request.is_some(){return Ok(true)}if self.closing||command.command_id()!=self.route.id(){return Err(invalid("Raster pixel command differs from its exact producer").into())}let d=quote(2*size_of::<Request>()+size_of::<Option<OriginalSourceBinding>>(),0);if cx.should_yield()||!cx.retained_work_can_enter(d){return Ok(false)}let request=match command{RasterCommand::MagicErase(value)=>Request::Erase(magic_erase::MagicErase{layer_id:std::mem::take(&mut value.layer_id),x:value.x,y:value.y,press:None}),RasterCommand::FillRegion(value)=>Request::Fill(fill_region::FillRegion{layer_id:std::mem::take(&mut value.layer_id),x:value.x,y:value.y,press:None}),RasterCommand::ApplyFilter(value)=>Request::Filter(apply_filter::ApplyFilter{layer_id:std::mem::take(&mut value.layer_id),filter:std::mem::take(&mut value.filter),params:std::mem::replace(&mut value.params,semio_framework_value::DslValue::Null),press:None}),RasterCommand::TransformImage(value)=>Request::Transform(transform_image::TransformImage{layer_id:std::mem::take(&mut value.layer_id),operation:std::mem::take(&mut value.operation),x:value.x,y:value.y,width:value.width,height:value.height,bilinear:value.bilinear,press:None}),RasterCommand::FillSelection(value)=>Request::Selection(fill_selection::FillSelection{layer_id:std::mem::take(&mut value.layer_id),press:None}),_=>return Err(invalid("Raster pixel command is outside its closed producer").into())};self.original=Some(OriginalSourceBinding::borrow(cx));self.owned.as_mut().unwrap().request=Some(request);cx.consume_fuel(1);posted(cx,fixed(d.copy_bytes))?;Ok(true)
+  }
+  fn clipped(&self)->bool{match self.request(){Ok(Request::Transform(_))=>false,Ok(Request::Filter(value))=>!matches!(value.filter.as_str(),"flipHorizontal"|"flipVertical"),_=>true}}
+  fn target<'a>(&self,config:&'a RasterConfig)->&'a str{config.paint_target.as_str()}
+  fn demands(&self,snapshot:&RasterSnapshot,config:&RasterConfig,seed:&str,body:usize)->Result<RetirementDemand,ValueError>{
+-  Ok(match self.stage{0=>quote(size_of::<(usize,usize,usize,usize,u8)>()+if matches!(self.request()?,Request::Filter(value) if value.filter=="currentFilterConfiguration"){config.filter_kind.len().min("currentFilterConfiguration".len())}else{0},0),1=>RasterPixelSourceWork::begin_demands(snapshot,self.request()?.layer(),self.target(config))?,2=>self.source.as_ref().ok_or_else(||invalid("Raster pixel geometry source is absent"))?.geometry_demands(body)?,3=>{let bytes=if matches!(self.route,Route::Fill|Route::Selection){config.paint_target.len()+4*size_of::<f64>()}else{0};quote(2*size_of::<RasterMutation>()+size_of::<Request>()+bytes,bytes)},4=>protocol::ActorId::seed_demands(seed)?,5=>quote(size_of::<protocol::HybridLogicalTimestamp>()+size_of::<String>()+fill_region::RASTER_FILL_TOOL_ID.len(),fill_region::RASTER_FILL_TOOL_ID.len()),6=>protocol::TransactionRef::original_mint_demands(self.data()?.actor.as_ref().ok_or_else(||invalid("Raster fill actor is absent"))?,self.data()?.clock.as_ref().ok_or_else(||invalid("Raster fill clock is absent"))?,self.data()?.tool.as_deref().ok_or_else(||invalid("Raster fill tool is absent"))?)?,7=>quote(size_of::<Vec<RasterMutation>>(),2*size_of::<RasterMutation>()),8=>quote(2*size_of::<RasterMutation>()+size_of::<Emit<RasterMutation,RasterConfigMutation>>()+size_of::<Option<protocol::TransactionRef>>(),0),10=>{let selection=config.pixel_selection.as_ref().ok_or_else(||invalid("raster.selection.empty"))?;if self.span_index<selection.spans.len(){{let mut demand=selection.spans.rank_observation_demand(self.span_index)?;demand.copy_bytes=demand.copy_bytes.max(size_of::<semio_s_artifact_raster_raster_model::RasterSelectionSpan>());demand}}else{quote(size_of::<Request>(),0)}},_=>quote(0,0)})
++  Ok(match self.stage{0=>quote(size_of::<(usize,usize,usize,usize,u8)>()+if matches!(self.request()?,Request::Filter(value) if value.filter=="currentFilterConfiguration"){config.filter_kind.len().min("currentFilterConfiguration".len())}else{0},0),1=>RasterPixelSourceWork::begin_demands(snapshot,self.request()?.layer(),self.target(config))?,2=>self.source.as_ref().ok_or_else(||invalid("Raster pixel geometry source is absent"))?.geometry_demands(body)?,3=>{let bytes=if matches!(self.route,Route::Fill|Route::Selection){config.paint_target.len()+4*size_of::<f64>()}else if self.route==Route::Erase{config.paint_target.len()}else{0};quote(2*size_of::<RasterMutation>()+size_of::<Request>()+bytes,bytes)},4=>protocol::ActorId::seed_demands(seed)?,5=>quote(size_of::<protocol::HybridLogicalTimestamp>()+size_of::<String>()+fill_region::RASTER_FILL_TOOL_ID.len(),fill_region::RASTER_FILL_TOOL_ID.len()),6=>protocol::TransactionRef::original_mint_demands(self.data()?.actor.as_ref().ok_or_else(||invalid("Raster fill actor is absent"))?,self.data()?.clock.as_ref().ok_or_else(||invalid("Raster fill clock is absent"))?,self.data()?.tool.as_deref().ok_or_else(||invalid("Raster fill tool is absent"))?)?,7=>quote(size_of::<Vec<RasterMutation>>(),2*size_of::<RasterMutation>()),8=>quote(2*size_of::<RasterMutation>()+size_of::<Emit<RasterMutation,RasterConfigMutation>>()+size_of::<Option<protocol::TransactionRef>>(),0),10=>{let selection=config.pixel_selection.as_ref().ok_or_else(||invalid("raster.selection.empty"))?;if self.span_index<selection.spans.len(){{let mut demand=selection.spans.rank_observation_demand(self.span_index)?;demand.copy_bytes=demand.copy_bytes.max(size_of::<semio_s_artifact_raster_raster_model::RasterSelectionSpan>());demand}}else{quote(size_of::<Request>(),0)}},_=>quote(0,0)})
+  }
+  fn build(&mut self,config:&RasterConfig,seed:&str)->Result<RetainedCloneProgress,ValueError>{
+-  let selected=if self.clipped(){config.pixel_selection.as_ref().filter(|selection|selection.layer_id==self.request().unwrap().layer()&&selection.target==config.paint_target)}else{None};if let Some(selection)=selected{selection.validate_fields().map_err(invalid)?;}let target=config.paint_target.as_str();let color=if matches!(self.route,Route::Fill|Route::Selection){Some(if target=="mask"{let grey=f64::from(config.mask_value.min(255))/255.0;vec![grey,grey,grey,if self.route==Route::Selection&&config.brush_opacity.is_finite(){config.brush_opacity.clamp(0.0,1.0)}else{1.0}]}else{hex_color(&config.brush_color).ok_or_else(||invalid("raster.brush.color-invalid"))?})}else{None};let clip=selected.map(|selection|selection.spans.clone());let cap=color.as_ref().map_or(0,|value|value.capacity()*size_of::<f64>())+if color.is_some(){target.len()}else{0};let data=self.owned.as_mut().unwrap();let leaf=match data.request.as_mut().unwrap(){Request::Fill(value)=>RasterMutation::FillRegion(fill_leaf::FillRegion{layer_id:std::mem::take(&mut value.layer_id),target:exact(target),seed:fill_leaf::RasterSeed{x:value.x.floor()as u32,y:value.y.floor()as u32},tolerance:config.fill_tolerance,color:color.unwrap(),selection:clip}),Request::Filter(value)=>{let value_filter=value.filter.clone();RasterMutation::ApplyFilter(filter_leaf::ApplyFilter{layer_id:std::mem::take(&mut value.layer_id),filter:std::mem::take(&mut value.filter),params:apply_filter::with_noise_seed(&value_filter,std::mem::replace(&mut value.params,semio_framework_value::DslValue::Null),seed),selection:clip})},Request::Transform(value)=>RasterMutation::TransformImage(transform_leaf::TransformImage{layer_id:std::mem::take(&mut value.layer_id),operation:std::mem::take(&mut value.operation),x:value.x,y:value.y,width:value.width,height:value.height,bilinear:value.bilinear}),Request::Selection(value)=>RasterMutation::FillSelection(selection_leaf::FillSelection{layer_id:std::mem::take(&mut value.layer_id),target:exact(target),color:color.unwrap(),selection:clip})};data.leaf=Some(leaf);Ok(RetainedCloneProgress{retained_capacity_bytes:cap,..fixed(2*size_of::<RasterMutation>()+size_of::<Request>()+cap)})
++  let selected=if self.clipped(){config.pixel_selection.as_ref().filter(|selection|selection.layer_id==self.request().unwrap().layer()&&selection.target==config.paint_target)}else{None};if let Some(selection)=selected{selection.validate_fields().map_err(invalid)?;}let target=config.paint_target.as_str();let color=if matches!(self.route,Route::Fill|Route::Selection){Some(if target=="mask"{let grey=f64::from(config.mask_value.min(255))/255.0;vec![grey,grey,grey,if self.route==Route::Selection&&config.brush_opacity.is_finite(){config.brush_opacity.clamp(0.0,1.0)}else{1.0}]}else{hex_color(&config.brush_color).ok_or_else(||invalid("raster.brush.color-invalid"))?})}else{None};let clip=selected.map(|selection|selection.spans.clone());let cap=color.as_ref().map_or(0,|value|value.capacity()*size_of::<f64>())+if color.is_some()||self.route==Route::Erase{target.len()}else{0};let data=self.owned.as_mut().unwrap();let leaf=match data.request.as_mut().unwrap(){Request::Erase(value)=>RasterMutation::EraseSimilar(erase_leaf::EraseSimilar{layer_id:std::mem::take(&mut value.layer_id),target:exact(target),seed:fill_leaf::RasterSeed{x:value.x.floor()as u32,y:value.y.floor()as u32},tolerance:config.fill_tolerance,contiguous:config.paint_tools.magic_contiguous,selection:clip}),Request::Fill(value)=>RasterMutation::FillRegion(fill_leaf::FillRegion{layer_id:std::mem::take(&mut value.layer_id),target:exact(target),seed:fill_leaf::RasterSeed{x:value.x.floor()as u32,y:value.y.floor()as u32},tolerance:config.fill_tolerance,color:color.unwrap(),selection:clip}),Request::Filter(value)=>{let value_filter=value.filter.clone();RasterMutation::ApplyFilter(filter_leaf::ApplyFilter{layer_id:std::mem::take(&mut value.layer_id),filter:std::mem::take(&mut value.filter),params:apply_filter::with_noise_seed(&value_filter,std::mem::replace(&mut value.params,semio_framework_value::DslValue::Null),seed),selection:clip})},Request::Transform(value)=>RasterMutation::TransformImage(transform_leaf::TransformImage{layer_id:std::mem::take(&mut value.layer_id),operation:std::mem::take(&mut value.operation),x:value.x,y:value.y,width:value.width,height:value.height,bilinear:value.bilinear}),Request::Selection(value)=>RasterMutation::FillSelection(selection_leaf::FillSelection{layer_id:std::mem::take(&mut value.layer_id),target:exact(target),color:color.unwrap(),selection:clip})};data.leaf=Some(leaf);Ok(RetainedCloneProgress{retained_capacity_bytes:cap,..fixed(2*size_of::<RasterMutation>()+size_of::<Request>()+cap)})
+  }
+  pub fn advance(&mut self,snapshot:&RasterSnapshot,config:&RasterConfig,seed:&str,cx:&mut StepContext<'_>)->Result<Option<Emit<RasterMutation,RasterConfigMutation>>,OriginalTurnFailure>{
+   self.validate_original(cx)?;if self.closing||self.stage==9||self.stage>10{return Err(invalid("Raster pixel producer is closed").into())}if cx.is_cancelled()||cx.should_yield(){return Ok(None)}let inputs=(snapshot as*const RasterSnapshot as usize,config as*const RasterConfig as usize,seed.as_ptr()as usize,seed.len());if self.inputs.is_some_and(|original|original!=inputs){return Err(invalid("Raster pixel producer sources changed").into())}let d=self.demands(snapshot,config,seed,cx.retained_grant().maximum_copy_bytes)?;if !cx.retained_work_can_enter(d){return Ok(None)}let grant=cx.retained_grant();let fixed_work=self.stage!=4&&self.stage!=10;let result=(||{
+   match self.stage{
+-   0=>{match self.owned.as_mut().unwrap().request.as_mut(){Some(Request::Transform(value))=>transform_image::resolve_configured_grid(value,config),Some(Request::Filter(value))=>apply_filter::resolve_configured_filter(value,config).map_err(invalid)?,_=>{}}let request=self.request()?;if request.layer().len()>RASTER_OWNED_FIELD_BYTES||seed.len()>RASTER_OWNED_FIELD_BYTES||config.paint_target.len()>16{return Err(invalid("Raster pixel command metadata is invalid").into())}if self.route!=Route::Transform&&config.paint_target=="pixels"&&holds_content(snapshot,request.layer()){return Err(invalid("raster.paint.content-layer").into())}if config.paint_target!="pixels"{match self.route{Route::Filter=>return Err(invalid("raster.filter.pixels-only").into()),Route::Transform=>return Err(invalid("raster.transform.pixels-only").into()),_=>{}}}match request{Request::Fill(value)if !value.x.is_finite()||!value.y.is_finite()||value.x<0.0||value.y<0.0||config.fill_tolerance>255=>return Err(invalid("raster.fill.seed-invalid").into()),Request::Filter(value)if value.filter.len()>64=>return Err(invalid("raster.filter.invalid").into()),Request::Transform(value)if value.operation.len()>64=>return Err(invalid("raster.transform.invalid").into()),_=>{}}self.inputs=Some(inputs);self.stage=1;posted(cx,fixed(d.copy_bytes))?;},
++   0=>{match self.owned.as_mut().unwrap().request.as_mut(){Some(Request::Transform(value))=>transform_image::resolve_configured_grid(value,config),Some(Request::Filter(value))=>apply_filter::resolve_configured_filter(value,config).map_err(invalid)?,_=>{}}let request=self.request()?;if request.layer().len()>RASTER_OWNED_FIELD_BYTES||seed.len()>RASTER_OWNED_FIELD_BYTES||config.paint_target.len()>16{return Err(invalid("Raster pixel command metadata is invalid").into())}if self.route!=Route::Transform&&config.paint_target=="pixels"&&holds_content(snapshot,request.layer()){return Err(invalid("raster.paint.content-layer").into())}if config.paint_target!="pixels"{match self.route{Route::Filter=>return Err(invalid("raster.filter.pixels-only").into()),Route::Transform=>return Err(invalid("raster.transform.pixels-only").into()),_=>{}}}match request{Request::Erase(value)if !value.x.is_finite()||!value.y.is_finite()||value.x<0.0||value.y<0.0||config.fill_tolerance>255=>return Err(invalid("raster.fill.seed-invalid").into()),Request::Fill(value)if !value.x.is_finite()||!value.y.is_finite()||value.x<0.0||value.y<0.0||config.fill_tolerance>255=>return Err(invalid("raster.fill.seed-invalid").into()),Request::Filter(value)if value.filter.len()>64=>return Err(invalid("raster.filter.invalid").into()),Request::Transform(value)if value.operation.len()>64=>return Err(invalid("raster.transform.invalid").into()),_=>{}}self.inputs=Some(inputs);self.stage=1;posted(cx,fixed(d.copy_bytes))?;},
+    1=>{if let Some((source,p))=RasterPixelSourceWork::begin(snapshot,self.request()?.layer(),self.target(config),grant)?{self.source=Some(source);self.stage=2;posted(cx,p)?;}},
+    2=>{let(step,descriptor)={let source=self.source.as_mut().unwrap();let step=source.advance_geometry(snapshot,grant)?;let descriptor=if matches!(step,RetainedCloneStep::Complete(_)){let descriptor=source.descriptor()?;Some((descriptor.protected,descriptor.visible,descriptor.width,descriptor.height))}else{None};(step,descriptor)};posted(cx,step.progress())?;if let Some((protected,visible,width,height))=descriptor{if protected{return Err(invalid("raster-layer-locked").into())}if !visible{return Err(invalid("raster.paint.layer-hidden").into())}let crop=matches!(self.request()?,Request::Transform(value) if value.operation=="cropToSelection");if self.clipped()||crop{let selection=config.pixel_selection.as_ref().filter(|selection|selection.layer_id==self.request().unwrap().layer()&&selection.target==config.paint_target);if crop&&selection.is_none(){return Err(invalid("raster.selection.empty").into())}if let Some(selection)=selection{selection.validate_fields().map_err(invalid)?;if(selection.width,selection.height)!=(width,height){return Err(invalid("raster.selection.extent-changed").into())}}}self.stage=if crop{10}else{3};}},
+    10=>{let selection=config.pixel_selection.as_ref().ok_or_else(||invalid("raster.selection.empty"))?;if self.span_index<selection.spans.len(){let(span,work)=selection.spans.get_with_work(self.span_index);let span=span.ok_or_else(||invalid("Raster crop span is absent"))?;transform_image::accumulate_selection_bounds(&mut self.bounds,selection.width,span.start,span.length,span.coverage).map_err(invalid)?;self.span_index+=1;cx.consume_fuel(work);posted(cx,fixed(size_of::<semio_s_artifact_raster_raster_model::RasterSelectionSpan>()))?;}else{let(x,y,right,bottom)=self.bounds.ok_or_else(||invalid("raster.selection.empty"))?;let Some(Request::Transform(value))=self.owned.as_mut().unwrap().request.as_mut()else{unreachable!()};value.operation.truncate(4);value.x=x;value.y=y;value.width=right-x;value.height=bottom-y;value.bilinear=false;self.stage=3;cx.consume_fuel(1);posted(cx,fixed(size_of::<Request>()))?;}},
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🧪️tests/fixtures.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🧪️tests/fixtures.json
+@@ -1 +1,2 @@
+-{"schema":"raster.pixel-semantic-producer.v1","cases":[{"tool":"fillRegion","target":"pixels","payload":{"layerId":"paint","x":1.75,"y":2.25},"expected":{"layerId":"paint","target":"pixels","seed":{"x":1,"y":2},"tolerance":32,"color":[1,0,0,1],"selection":null}},{"tool":"applyFilter","target":"pixels","payload":{"layerId":"paint","filter":"invert","params":{}},"expected":{"layerId":"paint","filter":"invert","selection":null,"params":{}},"published":[]},{"tool":"transformImage","target":"pixels","payload":{"layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false},"expected":{"layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false},"published":[]},{"tool":"fillSelection","target":"pixels","payload":{"layerId":"paint"},"expected":{"layerId":"paint","target":"pixels","color":[1,0,0,1],"selection":null}},{"tool":"fillSelection","target":"mask","payload":{"layerId":"paint"},"expected":{"layerId":"paint","target":"mask","color":[0.5019607843137255,0.5019607843137255,0.5019607843137255,0.25],"selection":null}},{"tool":"applyFilter","target":"pixels","selection":[{"start":1,"length":2,"coverage":128}],"payload":{"layerId":"paint","filter":"brightness","params":{"amount":0.25}},"expected":{"layerId":"paint","filter":"brightness","selection":[{"start":1,"length":2,"coverage":128}],"params":{"amount":0.25}}},{"tool":"applyFilter","target":"pixels","selection":[{"start":1,"length":2,"coverage":128}],"payload":{"layerId":"paint","filter":"flipHorizontal","params":{}},"expected":{"layerId":"paint","filter":"flipHorizontal","selection":null,"params":{}},"published":[]},{"tool":"transformImage","target":"pixels","grid":{"width":320,"height":192,"bilinear":true},"payload":{"layerId":"paint","operation":"resizeFromGrid","x":0,"y":0,"width":0,"height":0,"bilinear":false},"expected":{"layerId":"paint","operation":"resize","x":0,"y":0,"width":320,"height":192,"bilinear":true}},{"tool":"applyFilter","target":"pixels","filterOptions":{"kind":"brightness","params":{"amount":0.25}},"payload":{"layerId":"paint","filter":"currentFilterConfiguration","params":{}},"expected":{"layerId":"paint","filter":"brightness","selection":null,"params":{"amount":0.25}},"published":[{"filterDraft":"brightness","params":{"amount":0}}]},{"tool":"transformImage","target":"pixels","selection":[{"start":1,"length":2,"coverage":128},{"start":6,"length":1,"coverage":255},{"start":11,"length":1,"coverage":0}],"payload":{"layerId":"paint","operation":"cropToSelection","x":0,"y":0,"width":0,"height":0,"bilinear":false},"expected":{"layerId":"paint","operation":"crop","x":1,"y":0,"width":2,"height":2,"bilinear":false},"published":[{"selection":null}]}],"refusals":[{"tool":"transformImage","target":"pixels","payload":{"layerId":"paint","operation":"cropToSelection","x":0,"y":0,"width":0,"height":0,"bilinear":false},"accepted":false},{"tool":"applyFilter","target":"mask","payload":{"layerId":"paint","filter":"invert","params":{}},"accepted":false},{"tool":"applyFilter","target":"pixels","payload":{"layerId":"paint","filter":"emboss","params":{}},"accepted":false},{"tool":"applyFilter","target":"pixels","locked":true,"payload":{"layerId":"paint","filter":"invert","params":{}},"accepted":false}]}
++{"schema":"raster.pixel-semantic-producer.v1","cases":[
++    {"tool": "magicErase", "target": "pixels", "payload": {"layerId": "paint", "x": 1.75, "y": 2.25}, "expected": {"layerId": "paint", "target": "pixels", "seed": {"x": 1, "y": 2}, "tolerance": 32, "contiguous": true, "selection": null}, "published": []},{"tool":"fillRegion","target":"pixels","payload":{"layerId":"paint","x":1.75,"y":2.25},"expected":{"layerId":"paint","target":"pixels","seed":{"x":1,"y":2},"tolerance":32,"color":[1,0,0,1],"selection":null}},{"tool":"applyFilter","target":"pixels","payload":{"layerId":"paint","filter":"invert","params":{}},"expected":{"layerId":"paint","filter":"invert","selection":null,"params":{}},"published":[]},{"tool":"transformImage","target":"pixels","payload":{"layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false},"expected":{"layerId":"paint","operation":"rotateClockwise","x":0,"y":0,"width":0,"height":0,"bilinear":false},"published":[]},{"tool":"fillSelection","target":"pixels","payload":{"layerId":"paint"},"expected":{"layerId":"paint","target":"pixels","color":[1,0,0,1],"selection":null}},{"tool":"fillSelection","target":"mask","payload":{"layerId":"paint"},"expected":{"layerId":"paint","target":"mask","color":[0.5019607843137255,0.5019607843137255,0.5019607843137255,0.25],"selection":null}},{"tool":"applyFilter","target":"pixels","selection":[{"start":1,"length":2,"coverage":128}],"payload":{"layerId":"paint","filter":"brightness","params":{"amount":0.25}},"expected":{"layerId":"paint","filter":"brightness","selection":[{"start":1,"length":2,"coverage":128}],"params":{"amount":0.25}}},{"tool":"applyFilter","target":"pixels","selection":[{"start":1,"length":2,"coverage":128}],"payload":{"layerId":"paint","filter":"flipHorizontal","params":{}},"expected":{"layerId":"paint","filter":"flipHorizontal","selection":null,"params":{}},"published":[]},{"tool":"transformImage","target":"pixels","grid":{"width":320,"height":192,"bilinear":true},"payload":{"layerId":"paint","operation":"resizeFromGrid","x":0,"y":0,"width":0,"height":0,"bilinear":false},"expected":{"layerId":"paint","operation":"resize","x":0,"y":0,"width":320,"height":192,"bilinear":true}},{"tool":"applyFilter","target":"pixels","filterOptions":{"kind":"brightness","params":{"amount":0.25}},"payload":{"layerId":"paint","filter":"currentFilterConfiguration","params":{}},"expected":{"layerId":"paint","filter":"brightness","selection":null,"params":{"amount":0.25}},"published":[{"filterDraft":"brightness","params":{"amount":0}}]},{"tool":"transformImage","target":"pixels","selection":[{"start":1,"length":2,"coverage":128},{"start":6,"length":1,"coverage":255},{"start":11,"length":1,"coverage":0}],"payload":{"layerId":"paint","operation":"cropToSelection","x":0,"y":0,"width":0,"height":0,"bilinear":false},"expected":{"layerId":"paint","operation":"crop","x":1,"y":0,"width":2,"height":2,"bilinear":false},"published":[{"selection":null}]}],"refusals":[{"tool":"transformImage","target":"pixels","payload":{"layerId":"paint","operation":"cropToSelection","x":0,"y":0,"width":0,"height":0,"bilinear":false},"accepted":false},{"tool":"applyFilter","target":"mask","payload":{"layerId":"paint","filter":"invert","params":{}},"accepted":false},{"tool":"applyFilter","target":"pixels","payload":{"layerId":"paint","filter":"emboss","params":{}},"accepted":false},{"tool":"applyFilter","target":"pixels","locked":true,"payload":{"layerId":"paint","filter":"invert","params":{}},"accepted":false}]}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🧪️tests/execution.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🧪️tests/execution.json
+@@ -1 +1 @@
+-{"schema":"raster.pixel-command.execution.v1","tools":["paintStroke","fillRegion","applyFilter","transformImage","fillSelection"],"maximumPoints":2048,"maximumLeafPoints":131072,"maximumPixels":16777216,"maximumNumberBytes":24,"maximumEscapedBytesPerUtf8Byte":6,"maximumIdentifierUtf8Bytes":4096,"rawIdentifierFields":2,"rawSmallFieldUtf8Bytes":96,"rawHeaderBytes":512,"decodedHeaderItems":64,"maximumSpanJsonBytes":51,"maximumPointJsonBytes":59,"outputIdentifierFields":4,"outputStateFields":2,"maximumStateUtf8Bytes":64,"outputHeaderBytes":8192,"maximumRawBytes":152640,"maximumDecodedItems":4160,"maximumWorkUnitsPerStep":1024,"maximumOutputBytes":880386820,"maximumStepMicros":7500,"checkpointEverySteps":64,"progressEverySteps":1}
++{"schema":"raster.pixel-command.execution.v1","tools":["paintStroke","fillRegion","magicErase","applyFilter","transformImage","fillSelection"],"maximumPoints":2048,"maximumLeafPoints":131072,"maximumPixels":16777216,"maximumNumberBytes":24,"maximumEscapedBytesPerUtf8Byte":6,"maximumIdentifierUtf8Bytes":4096,"rawIdentifierFields":2,"rawSmallFieldUtf8Bytes":96,"rawHeaderBytes":512,"decodedHeaderItems":64,"maximumSpanJsonBytes":51,"maximumPointJsonBytes":59,"outputIdentifierFields":4,"outputStateFields":2,"maximumStateUtf8Bytes":64,"outputHeaderBytes":8192,"maximumRawBytes":152640,"maximumDecodedItems":4160,"maximumWorkUnitsPerStep":1024,"maximumOutputBytes":880386820,"maximumStepMicros":7500,"checkpointEverySteps":64,"progressEverySteps":1}

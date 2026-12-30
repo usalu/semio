@@ -1,0 +1,31 @@
+{
+  "kept": { "position": [-22.229212345678, -10.650512345678, 59.482512345678], "target": [-11.6511, -10.3618, 3.75], "up": [0, 0, 1], "zoom": 1, "projection": "perspective", "fov": 50, "projectionFrame": "preserveCamera", "explicitProjection": true, "fitRevision": 7, "framed": "50fc3e5d", "posed": true, "viewport": [800, 600] },
+  "placeholder": { "position": [420, -420, 320], "target": [0, 0, 40] },
+  "models": {
+    "kept": [{ "id": "roof", "meshId": "roof-mesh" }, { "id": "house", "meshId": "house-mesh" }],
+    "other": [{ "id": "terrain", "meshId": "terrain-mesh" }]
+  },
+  "reopened": {
+    "description": "A kept view opened in a view of another size under a square shot frame. A view the person posed keeps its pose and what its frame held; one that is still the fit of the model is fitted as on a first start, unless model centring is off.",
+    "viewport": [800, 800],
+    "sheet": [256, 256],
+    "kept": { "position": [20, -20, 20], "target": [0, 0, 0], "zoom": 2, "fov": 45 },
+    "cases": [
+      { "name": "a posed parallel view from a wide window", "posed": true, "centred": true, "projection": "orthographic", "seen": [1440, 420], "zoom": 3.8095238095238093 },
+      { "name": "a posed perspective view from a phone", "posed": true, "centred": true, "projection": "perspective", "seen": [375, 700], "zoom": 3.7333333333333334 },
+      { "name": "a posed view of the same size", "posed": true, "centred": true, "projection": "perspective", "seen": [800, 800], "zoom": 2 },
+      { "name": "a fitted view from a wide window", "posed": false, "centred": true, "projection": "perspective", "seen": [1440, 420], "zoom": null },
+      { "name": "a fitted view from a phone", "posed": false, "centred": true, "projection": "perspective", "seen": [375, 700], "zoom": null },
+      { "name": "a view with model centring off", "posed": false, "centred": false, "projection": "orthographic", "seen": [1440, 420], "zoom": 3.8095238095238093 }
+    ]
+  },
+  "cases": [
+    { "name": "the program's own camera arrives after the view", "deliveries": [{ "camera": "placeholder", "revision": 1 }, { "camera": "kept", "revision": 7 }], "pose": "kept", "framed": false },
+    { "name": "the view arrives over the program's camera", "deliveries": [{ "camera": "kept", "revision": 7 }], "pose": "kept", "framed": false },
+    { "name": "the framing revision settles after the view", "deliveries": [{ "camera": "placeholder", "revision": 1 }, { "camera": "placeholder", "revision": 7 }], "pose": "kept", "framed": false },
+    { "name": "another model owes a framing of its own", "deliveries": [{ "camera": "kept", "revision": 9, "model": "other" }], "pose": "kept", "framed": true },
+    { "name": "the program counts its framings anew after a reload", "deliveries": [{ "camera": "kept", "revision": 6 }], "pose": "kept", "framed": false },
+    { "name": "the counted-anew revision stays through unrelated publishes", "deliveries": [{ "camera": "placeholder", "revision": 6 }, { "camera": "kept", "revision": 6 }], "pose": "kept", "framed": false },
+    { "name": "a framing asked for after the reload is owed", "deliveries": [{ "camera": "kept", "revision": 6 }, { "camera": "kept", "revision": 8 }], "pose": "kept", "framed": true }
+  ]
+}

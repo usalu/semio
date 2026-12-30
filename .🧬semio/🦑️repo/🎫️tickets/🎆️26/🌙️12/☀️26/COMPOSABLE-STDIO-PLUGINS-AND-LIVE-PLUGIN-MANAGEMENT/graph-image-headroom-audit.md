@@ -1,0 +1,9 @@
+# Graph image publication headroom
+
+The terminal descriptor run `20261227T043113749Z-28465-34mt7e` reported 705,212,416 available bytes against a 1,073,741,824-byte required publication floor. That was a graph-image filesystem refusal, not host RAM.
+
+The later read-only `repo cache status --json` sample at 2026-12-27 08:49:01 UTC reported the graph partition mounted with 6,441,402,368 bytes capacity and 4,262,572,032 bytes used, leaving 2,178,830,336 bytes. The exact mounted filesystem `bavail * bsize` agreed. The latest `repo leases status` sample listed no graph-path or hashed native-storage-mapping holders or waiters; this is a point-in-time observation, not a reservation. Current free space exceeds the reported floor by 1,105,088,512 bytes.
+
+The current graph writer first runs optional maintenance under the image's exclusive maintenance custody. For an authenticated physical shortfall it closes that reader, reopens the actual graph partition and asks the selected-publication recovery owner for nonwaiting, identity-checked retirement. It retries only when the newly observed available bytes fund the original floor. The supported operator route is `repo cache gc --area=graph-inference --dry-run --language=en` to inspect, followed by its non-dry-run form if owner-directed reclamation is needed; it retains live leases and uses the same scoped recovery. No GC was run in this read-only audit.
+
+The graph partition's reported capacity is already at its declared 6 GiB image envelope; an older test refers to `growElasticImageForHeadroomV1`, but no production implementation of that name was found. This audit therefore does not assert a supported live image expansion. With current free space above the floor, the practical next action is the normal managed descriptor command, which remeasures and owns its recovery on execution. Disk availability and other host admission constraints can change before it runs.

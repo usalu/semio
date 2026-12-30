@@ -126,6 +126,31 @@ mod archive_images {
         assert!(actor.folder_write_acknowledgment_test().0);
     }
 
+    #[semio_framework_async_macros::async_test]
+    async fn archive_byte_tree_waits_for_missing_pages_and_survives_reopen() {
+        use semio_framework_replication_mutation::{ByteTreeReader, ByteTreeWriter, StoredReference};
+        let directory = Folder::new("byte-tree");
+        let store = BlobFolder::in_folder(&directory.0);
+        let bytes: Vec<u8> = (0..144_038).map(|index| (index / 65_536) as u8).collect();
+        let mut pages = Vec::new();
+        let mut writer = ByteTreeWriter::default();
+        writer.push(&bytes, &mut |hash, bytes| pages.push((hash, bytes))).unwrap();
+        let reference = writer.finish(&mut |hash, bytes| pages.push((hash, bytes))).unwrap();
+        for (hash, page) in &pages[1..] { place(&store, hash, page); }
+        let line = StoredReference::line(&[reference.into()]).unwrap();
+        let (mut actor, _) = actor(&directory).await;
+        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: archive().await, references: vec![line] }).await;
+        assert_eq!(actor.folder_writes_test(), 0);
+        place(&store, &pages[0].0, &pages[0].1);
+        actor.retry_folder_write_test().await;
+        assert_eq!(actor.folder_writes_test(), 1);
+        drop(actor);
+        let reopened = BlobFolder::in_folder(&directory.0);
+        let mut reader = ByteTreeReader::new(&reference).unwrap();
+        while let Some(link) = reader.next() { reader.accept(&BlobFolder::read_content(&[&reopened], &link.hash).unwrap()).unwrap(); }
+        assert_eq!(reader.into_bytes().unwrap(), bytes);
+    }
+
     /// 📨️ One operation another author made.
     fn received(id: usize) -> semio_os_spr::MutationEnvelope {
         let payload = || semio_framework_value::paged::PagedBytes::try_from_slice(&[7; 4]).expect("payload pages");
@@ -169,6 +194,27 @@ mod archive_images {
         actor.limit_history_identities(held + number("received"));
         actor.persist_received(&[received(held)]).await;
         assert_eq!(actor.folder_writes_test(), 2, "below the bound it is written");
+    }
+
+    #[semio_framework_async_macros::async_test]
+    async fn received_byte_reference_waits_for_its_tree_before_folder_log() {
+        use semio_framework_replication_mutation::{ByteTreeWriter, StoredReference};
+        let directory = Folder::new("received-byte");
+        let store = BlobFolder::in_folder(&directory.0);
+        let mut pages = Vec::new();
+        let mut writer = ByteTreeWriter::default();
+        writer.push(&vec![19; 70_000], &mut |hash, bytes| pages.push((hash, bytes))).unwrap();
+        let reference = writer.finish(&mut |hash, bytes| pages.push((hash, bytes))).unwrap();
+        let (mut actor, _) = actor(&directory).await;
+        actor.handle_test_cmd(ArtifactActorMsg::LocalDocumentArchive { archive: archive().await, references: Vec::new() }).await;
+        assert_eq!(actor.folder_writes_test(), 1);
+        let mut event = received(0);
+        event.references = StoredReference::line(&[reference.into()]);
+        actor.persist_received(&[event]).await;
+        assert_eq!(actor.folder_writes_test(), 1);
+        for (hash, page) in &pages { place(&store, hash, page); }
+        actor.retry_folder_write_test().await;
+        assert_eq!(actor.folder_writes_test(), 2);
     }
 
     #[semio_framework_async_macros::async_test]

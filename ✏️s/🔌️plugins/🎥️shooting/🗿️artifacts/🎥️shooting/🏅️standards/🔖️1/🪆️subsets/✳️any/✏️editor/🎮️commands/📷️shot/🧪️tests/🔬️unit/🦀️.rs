@@ -42,7 +42,7 @@ async fn set_active_shot_label_patches_active_shot() {
 #[semio_framework_async_macros::async_test]
 async fn add_shot_action_appends_shot() {
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "ellipse".into() })).await;
+    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "ellipse".into(), sheet: None })).await;
     assert!(app.snapshot().expect("snapshot").shots.iter().any(|shot| shot.format == "svg" && shot.shape == "ellipse"));
 }
 
@@ -73,7 +73,7 @@ async fn inspector_edits_reach_the_exported_drawing_and_camera() {
     use crate::editor::shooting::commands::export::export_active_shot::ExportActiveShot;
     let fixture: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎮️commands/📷️shot/🧪️tests/🧫️fixtures/🔢️field-values.json")).expect("drawing settings");
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() })).await;
+    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into(), sheet: None })).await;
     let shot_id = app.snapshot().expect("snapshot").active_shot_id.clone();
     for key in ["drawing", "camera", "poseFields"] {
         for (field, v) in fixture[key].as_object().expect("field map") {
@@ -155,7 +155,7 @@ async fn shot_list_commands_match_the_neutral_cases() {
     for group in ["delete", "move", "duplicate"] {
         for case in cases[group].as_array().expect("cases") {
             let mut app = shooting_app().await;
-            dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() })).await;
+            dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into(), sheet: None })).await;
             let ids: Vec<String> = app.snapshot().expect("snapshot").shots.iter().map(|shot| shot.id.clone()).collect();
             let names = texts(&cases["shots"]);
             assert_eq!(ids.len(), names.len());
@@ -194,7 +194,7 @@ async fn sheet_fields_and_new_shots_match_the_neutral_cases() {
     let rows = cases["sheet"]["cases"].as_array().expect("cases");
     for case in rows {
         let mut app = shooting_app().await;
-        dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() })).await;
+        dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into(), sheet: None })).await;
         let shot = crate::active_shot(&app.snapshot().expect("snapshot")).expect("new shot").clone();
         let expected = &cases["newShot"];
         assert_eq!((u64::from(shot.width), u64::from(shot.height)), (expected["width"].as_u64().unwrap(), expected["height"].as_u64().unwrap()));
@@ -209,6 +209,23 @@ async fn sheet_fields_and_new_shots_match_the_neutral_cases() {
     for case in cases["sheet"]["refused"].as_array().expect("refused") {
         let outcome = sheet_mutations(&shot, case["field"].as_str().unwrap(), case["value"].as_str().unwrap()).expect("sheet field");
         assert!(outcome.is_err(), "{case}");
+    }
+}
+
+#[test]
+fn a_new_resolution_keeps_the_exact_paper_size() {
+    for case in shot_cases()["sheetSizes"]["resolutions"].as_array().expect("resolutions") {
+        let size = |key: &str| u32::try_from(case[key].as_u64().unwrap()).unwrap();
+        let shot = ShootingShot { id: "s".into(), label: "S".into(), width: size("width"), height: size("height"), format: "svg".into(), shape: "rectangle".into(), background: None, drawing: None, camera_id: None, auto_fit: None, resolution: case["resolution"].as_f64(), scale: None, section: None };
+        let mut measured = (shot.width, shot.height);
+        for mutation in sheet_mutations(&shot, "resolution", &case["next"].to_string()).expect("sheet field").expect("valid resolution") {
+            match mutation {
+                ShootingMutation::ChangeShotWidth(change) => measured.0 = change.new_width,
+                ShootingMutation::ChangeShotHeight(change) => measured.1 = change.new_height,
+                _ => {}
+            }
+        }
+        assert_eq!(measured, (size("nextWidth"), size("nextHeight")), "{case}");
     }
 }
 

@@ -1,0 +1,869 @@
+diff -ruN base/Cargo.lock new/Cargo.lock
+--- base/Cargo.lock	2026-12-27 14:09:57
++++ new/Cargo.lock	2026-12-27 14:09:57
+@@ -21916,6 +21916,14 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-typed-ops-quote-laws"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-value",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-plugin-interaction"
+ version = "0.1.0"
+ dependencies = [
+@@ -23048,6 +23056,61 @@
+  "semio-plugin-reactor-lifecycle",
+  "semio-plugin-runtime-instances",
+  "semio-plugin-runtime-ops-wire",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-plugin-runtime-ops-laws"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-actor",
++ "semio-framework-artifact-reference",
++ "semio-framework-async",
++ "semio-framework-async-macros",
++ "semio-framework-hash",
++ "semio-framework-job",
++ "semio-framework-job-receiving",
++ "semio-framework-pack-json",
++ "semio-framework-schema-registry",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-native-owned",
++ "semio-framework-value-native-receiving-original",
++ "semio-framework-value-testing-allocator",
++ "semio-os-kernel",
++ "semio-plugin-abi",
++ "semio-plugin-actor-host",
++ "semio-plugin-app-builder",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-media",
++ "semio-plugin-decl-surface",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-job",
++ "semio-plugin-job-receiving",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-peer",
++ "semio-plugin-plugin-program",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-lifecycle",
++ "semio-plugin-runtime-instances",
++ "semio-plugin-runtime-ops-document",
++ "semio-plugin-runtime-ops-raw-media",
++ "semio-plugin-runtime-ops-surface",
++ "semio-plugin-runtime-ops-wire",
++ "semio-plugin-testing-caller",
++ "semio-plugin-window-config",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-contract-values-original",
++ "semio-ui-layout",
++ "semio-ui-runtime",
++ "serde",
+  "serde_json",
+ ]
+ 
+diff -ruN base/Cargo.toml new/Cargo.toml
+--- base/Cargo.toml	2026-12-27 14:09:57
++++ new/Cargo.toml	2026-12-27 14:09:57
+@@ -473,6 +473,7 @@
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🛡️wire-limits/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/💼️jobs/📦️packages/🦀️rust",
+@@ -611,6 +612,7 @@
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust",
+diff -ruN base/📋️build-owners.json new/📋️build-owners.json
+--- base/📋️build-owners.json	2026-12-27 14:09:57
++++ new/📋️build-owners.json	2026-12-27 14:09:57
+@@ -14928,6 +14928,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-plugin-instance-typed-ops-quote-laws",
++      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
+       "name": "semio-plugin-interpreter-instance",
+       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏗️instance/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏗️instance/📦️packages/🦀️rust/Cargo.toml",
+@@ -15422,6 +15428,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-plugin-runtime-ops-laws",
++      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
+       "name": "semio-plugin-runtime-ops-raw-media",
+       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📦️packages/🦀️rust/Cargo.toml",
+@@ -15499,6 +15511,12 @@
+       "name": "semio-framework-pixels-tests",
+       "root": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "semio-framework-pixels-kernel-laws",
++      "root": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/📋️project.json",
+       "packages": []
+     },
+     {
+diff -ruN base/🧰️framework/Cargo.lock new/🧰️framework/Cargo.lock
+--- base/🧰️framework/Cargo.lock	2026-12-27 14:09:57
++++ new/🧰️framework/Cargo.lock	2026-12-27 14:09:57
+@@ -8359,6 +8359,17 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-pixels-kernel-laws"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-pixels",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-testing-allocator",
++ "serde_json",
++]
++
++[[package]]
+ name = "semio-framework-pixels-layer-style"
+ version = "0.1.0"
+ dependencies = [
+diff -ruN base/🧰️framework/Cargo.toml new/🧰️framework/Cargo.toml
+--- base/🧰️framework/Cargo.toml	2026-12-27 14:09:57
++++ new/🧰️framework/Cargo.toml	2026-12-27 14:09:57
+@@ -249,6 +249,7 @@
+     "🔨️modules/🔲️pixels/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🧩️compositing/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust",
++    "🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust",
+     "🔨️modules/🕸️graph/⏯️layout-run/📦️packages/🦀️rust",
+     "🔨️modules/🕸️graph/⚙️engine/📦️packages/🦀️rust",
+     "🔨️modules/🕸️graph/🖊️drawing/📦️packages/🦀️rust",
+@@ -700,6 +701,7 @@
+     "🔨️modules/🔲️pixels/🗂️tiff/📥️decode/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🧇️bmp/📥️decode/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🧪️tests/🥣️companion/📦️packages/🦀️rust",
++    "🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🧱️tiles/📦️packages/🦀️rust",
+     "🔨️modules/🔲️pixels/🪄️materialize/📦️packages/🦀️rust",
+     "🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust",
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🧽️similar/🦀️.rs	2026-12-27 14:09:56
+@@ -53,7 +53,3 @@
+     }
+     Ok(changed)
+ }
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🦀️.rs"]
+-mod tests;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🦀️.rs	2026-12-27 14:09:56
+@@ -72,4 +72,4 @@
+ fn allocation()->ValueError{ValueError::literal(ValueRefusalKind::AllocationFailed,"Flood allocation refused")}
+ fn invalid(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
+ impl Drop for FloodRegionCursor{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"flood workspace requires funded closure")}}
+-#[cfg(test)]#[path="🧪️tests/🦀️.rs"]mod tests;
++#[cfg(all(test, feature = "whitebox-laws"))]#[path="🧪️tests/🦀️.rs"]mod tests;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/✍️editing/🪣️flood/🧱️tiled/🦀️.rs	2026-12-27 14:09:56
+@@ -134,6 +134,6 @@
+     }
+ }
+ 
+-#[cfg(test)]
++#[cfg(all(test, feature = "whitebox-laws"))]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🌫️gaussian/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/🌫️gaussian/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/🌫️gaussian/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/🌫️gaussian/🦀️.rs	2026-12-27 14:09:56
+@@ -236,7 +236,3 @@
+         }
+     })
+ }
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🦀️.rs"]
+-mod tests;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/💧️sample/🦀️.rs	2026-12-27 14:09:56
+@@ -34,7 +34,3 @@
+     let count = samples.len() as u64;
+     Some(((samples.into_iter().map(|pixel| u64::from(of(pixel))).sum::<u64>() + count / 2) / count) as u8)
+ }
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🦀️.rs"]
+-mod tests;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/Cargo.toml	2026-12-27 14:09:56
+@@ -24,6 +24,8 @@
+ semio-framework-2d = { path = "../../../◻️2d/📦️packages/🦀️rust" }
+ 
+ [features]
++# 🪝️ Mounts the flood laws, which the companion crate `semio-framework-pixels-kernel-laws` compiles beside the sources they read.
++whitebox-laws = []
+ # 🪝️ Exposes the `testkit` hooks (aliases and forwarders of crate-private items) for the companion crate `semio-framework-pixels-tests`.
+ testkit = ["semio-framework-pixels-codecs/testkit"]
+ 
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📋️project.json	2026-12-27 14:09:57
++++ new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📋️project.json	2026-12-27 14:09:57
+@@ -26,6 +26,7 @@
+         "reads",
+         "cargoToolchain",
+         "{workspaceRoot}/🧰️framework/🔨️modules/🗜️deflate/**/*",
++        "{workspaceRoot}/🧰️framework/🔨️modules/◻️2d/🛤️path/🎟️work/**/*",
+         "{workspaceRoot}/🧰️framework/🔨️modules/🚪️io/🔤️base64/**/*",
+         "{workspaceRoot}/🧰️framework/🔨️modules/🚪️io/🔢️binary/📥️source/**/*",
+         "{workspaceRoot}/🧰️framework/🔨️modules/🖼️assets/🔤️fonts/😀️noto-emoji/🪉️supplement/⚖️medium/🔤️outline.ttf",
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📜️script.ts new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📜️script.ts
+--- base/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📜️script.ts	2026-12-27 14:09:57
++++ new/🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust/📜️script.ts	2026-12-27 14:09:57
+@@ -18,7 +18,7 @@
+ }
+ class TestScript extends BundleScript {
+   async run(segments: string[]): Promise<void> {
+-    await runNativeCargoTestsV1({ manifestPath: resolve(this.root,"Cargo.toml"),packages:["semio-framework-pixels-tests","semio-framework-deflate","semio-framework-io-base64","semio-framework-io-binary-source"],cwd:resolve(this.root,"../.."),extraArgs:segments });
++    await runNativeCargoTestsV1({ manifestPath: resolve(this.root,"Cargo.toml"),packages:["semio-framework-pixels-tests","semio-framework-pixels-kernel-laws","semio-framework-deflate","semio-framework-io-base64","semio-framework-io-binary-source"],cwd:resolve(this.root,"../.."),extraArgs:segments });
+   }
+ }
+ 
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/✍️encode/🦀️.rs	2026-12-27 14:09:56
+@@ -130,7 +130,3 @@
+         if run!=0{self.value(self.ac[table][0],0,0,output);}
+     }
+ }
+-
+-#[cfg(test)]
+-#[path="🧪️tests/🦀️.rs"]
+-mod tests;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/✨️effect/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/✨️effect/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/✨️effect/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/✨️effect/🦀️.rs	2026-12-27 14:09:56
+@@ -124,7 +124,3 @@
+         }
+     }
+ }
+-
+-#[cfg(test)]
+-#[path="🧪️tests/🦀️.rs"]
+-mod tests;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🧩️compositing/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🧩️compositing/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🧩️compositing/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️companion/🧩️compositing/🦀️.rs	2026-12-27 14:09:57
+@@ -7,3 +7,7 @@
+ 
+ #[path = "../../../🧩️compositing/🧪️tests/🦀️.rs"]
+ pub(crate) mod tests;
++use semio_framework_pixels::compositing::effect::{CompositeEffect,CompositeShadow,EffectFilterJob};
++
++#[path = "../../../🧩️compositing/✨️effect/🧪️tests/🦀️.rs"]
++mod effect_laws;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/Cargo.toml	2026-12-27 14:09:57
+@@ -0,0 +1,29 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-pixels-kernel-laws"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Kernel laws of pixels, among them the flood laws compiled beside their sources"
++publish = false
++
++[package.metadata.semio]
++role = "framework"
++id = "pixels-kernel-laws"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[features]
++default = ["whitebox-laws"]
++whitebox-laws = []
++
++[dev-dependencies]
++semio-framework-pixels = { path = "../../../../📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../🌱️value/📦️packages/🦀️rust" }
++semio-framework-trace = { path = "../../../../../⏱️trace/📦️packages/🦀️rust" }
++semio-framework-value-testing-allocator = { path = "../../../../../🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
++serde_json = { workspace = true }
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/📦️packages/🦀️rust/📋️project.json	2026-12-27 14:09:57
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-framework-pixels-kernel-laws",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/🦀️.rs	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🔲️pixels/🧪️tests/🥣️kernel/🦀️.rs	2026-12-27 14:09:57
+@@ -0,0 +1,27 @@
++//! 🥣️ Kernel laws of pixels that the library test target has no room for: flood and tiled flood beside their sources, JPEG rows, gaussian, sampling, decontamination and similar pixels.
++#![cfg(test)]
++#![allow(dead_code)]
++#![allow(unexpected_cfgs)]
++
++use semio_framework_pixels::decontaminate::DecontaminateJob;
++use semio_framework_pixels::editing::similar::{erase_in_place,similar_selection};
++use semio_framework_pixels::editing::{flood_selection,validate_extent,PixelEditError,PixelRect};
++use semio_framework_pixels::gaussian::{weights,GaussianJob,Sharpening};
++use semio_framework_pixels::jpeg_encoding::JpegRowEncoder;
++use semio_framework_pixels::sample::{average,coverage};
++use semio_framework_pixels::{image_decoding,RasterImage};
++
++#[path = "../../✍️editing/🪣️flood/🦀️.rs"]
++mod flood;
++#[path = "../../✍️editing/🪣️flood/🧱️tiled/🦀️.rs"]
++mod tiled;
++#[path = "../../📸️jpeg/✍️encode/🧪️tests/🦀️.rs"]
++mod jpeg_row_laws;
++#[path = "../../🌫️gaussian/🧪️tests/🦀️.rs"]
++mod gaussian_laws;
++#[path = "../../💧️sample/🧪️tests/🦀️.rs"]
++mod sample_laws;
++#[path = "../../🧼️decontaminate/🧪️tests/🦀️.rs"]
++mod decontaminate_laws;
++#[path = "../../✍️editing/🧽️similar/🧪️tests/🦀️.rs"]
++mod similar_laws;
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🧼️decontaminate/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/🧼️decontaminate/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/🧼️decontaminate/🦀️.rs	2026-12-27 14:09:56
++++ new/🧰️framework/🔨️modules/🔲️pixels/🧼️decontaminate/🦀️.rs	2026-12-27 14:09:56
+@@ -131,7 +131,3 @@
+         end - start
+     }
+ }
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🦀️.rs"]
+-mod tests;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs	2026-12-27 14:09:57
+@@ -400,9 +400,14 @@
+ }
+ 
+ #[doc(hidden)]
+-#[cfg(any(test,feature="original-actor-context-testing"))]
++#[cfg(any(all(test, feature = "manifest-laws"),feature="original-actor-context-testing"))]
+ #[path="🧪️tests/🦀️.rs"]
+ pub mod tests;
++
++#[doc(hidden)]
++#[cfg(any(all(test, not(feature = "manifest-laws")),feature="original-actor-context-testing"))]
++#[path="🧪️tests/📦️archive/🦀️.rs"]
++pub mod archive_tests;
+ 
+ #[doc(hidden)]
+ #[cfg(feature="original-actor-context-testing")]
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/📦️archive/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/📦️archive/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/📦️archive/🦀️.rs	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/📦️archive/🦀️.rs	2026-12-27 14:09:57
+@@ -0,0 +1,89 @@
++//! 🧪️ Archive producers, abandoned archive responses and archive admission keep their owners until paid closure.
++#![allow(unused_imports)]
++use semio_plugin_decl_app::ArtifactApp;
++use semio_framework_value::{DslValue, FromValue, ToValue};
++use semio_framework::FaultFrom;
++use semio_framework::manifest::CommandOwnerAddress as ManifestCommandOwnerAddress;
++use crate::ops_ingress::original_manifest_receiving::OriginalManifestCommandReceiving;
++use semio_plugin_reactor_app::PluginApp;
++use semio_plugin_plugin_program::PluginProgram;
++use semio_framework_value::retained_clone::RetainedCloneGrant;
++use serde_json::Value;
++/// 🧹️ A cancelled archive producer must close before its original media allocation retires.
++#[cfg_attr(test,test)]
++pub fn original_archive_producer_closes_before_media_source(){
++ use super::OriginalDecodedPluginCommand;
++ use semio_plugin_reactor_app::OriginalMediaArchiveProducer;
++ struct Producer{pending:bool}
++ impl OriginalMediaArchiveProducer for Producer{
++  fn advance(&mut self,_:semio_plugin_decl_app::OriginalMediaArchiveTarget<'_>,_:&semio_framework::Media,_:&mut Option<protocol::DocumentArchivePack>,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Ok(false)}
++  fn close_demands(&self,_:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}
++  fn close_step(&mut self,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if self.pending{self.pending=false;Ok(false)}else{Ok(true)}}
++  fn release_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{release_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()}}
++ }
++ let mut owner=OriginalDecodedPluginCommand::new(protocol::AppCommand::MediaIn{seq:1,port:String::new(),descriptor:Vec::new(),data:Vec::new()});
++ let bytes=vec![1,2,3];let ptr=bytes.as_ptr();
++ *owner.media_source=Some(semio_framework::Media{media_type:semio_framework::MediaType{class:semio_framework::MediaClass::Data,form:semio_framework::MediaForm::Value},payload:semio_framework::MediaPayload::Intrinsic{schema:String::new(),value:DslValue::Bytes(bytes)}});
++ owner.media_import.archive_producer=Some(Box::new(Producer{pending:true}));
++ let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
++ let loan=RetainedCloneGrant{maximum_items:16,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
++ assert!(cx.with_retained_loan(loan,|cx|owner.close_original_media_source(cx)).is_err());
++ assert!(!cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap());
++ assert!(owner.media_import.archive_producer.is_some());
++ assert!(matches!(&owner.media_source.as_ref().unwrap().payload,semio_framework::MediaPayload::Intrinsic{value:DslValue::Bytes(bytes),..} if bytes.as_ptr()==ptr));
++ for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap();}
++ assert!(owner.terminal_is_empty());drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
++}
++
++/// 🧷️ A refused response retains its exact archive recovery owner until paid cancellation.
++#[cfg_attr(test,test)]
++pub fn abandoned_archive_response_keeps_its_recovery_lease(){
++ use super::OriginalDecodedPluginCommand;
++ use semio_plugin_reactor_app::OriginalArchiveAbandon;
++ use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
++ struct Lease{calls:Arc<AtomicUsize>,admitted:bool}
++ impl OriginalArchiveAbandon for Lease{
++  fn set_admitted(&mut self,admitted:bool){self.admitted=admitted}
++  fn is_admitted(&self)->bool{self.admitted}
++  fn close_step(&mut self,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if self.admitted{Ok(self.calls.fetch_add(1,Ordering::SeqCst)>0)}else{Ok(true)}}
++  fn release_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{release_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()}}
++ }
++ let calls=Arc::new(AtomicUsize::new(0));let mut owner=OriginalDecodedPluginCommand::new(protocol::AppCommand::MediaIn{seq:47,port:String::new(),descriptor:Vec::new(),data:Vec::new()});
++ owner.media_import.archive_abandon=Some(Box::new(Lease{calls:calls.clone(),admitted:true}));
++ let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();let loan=RetainedCloneGrant{maximum_items:16,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
++ for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_success_step(cx))).unwrap(){break}}
++ assert!(owner.media_import.archive_abandon.is_some());assert_eq!(calls.load(Ordering::SeqCst),0);
++ assert!(!cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap());assert_eq!(calls.load(Ordering::SeqCst),1);assert!(owner.media_import.archive_abandon.is_some());
++ for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap();}
++ assert!(owner.terminal_is_empty());assert_eq!(calls.load(Ordering::SeqCst),2);drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
++}
++
++/// 🧷️ Archive preflight preserves the grant boundary and an existing recovery owner.
++#[cfg_attr(test,test)]
++pub fn archive_admission_preflight_observes_grants_and_typed_faults(){
++ use super::OriginalDecodedPluginCommand;
++ use semio_plugin_reactor_app::OriginalArchiveAbandon;
++ use std::cell::Cell;
++ struct Lease;
++ impl OriginalArchiveAbandon for Lease{
++  fn set_admitted(&mut self,_:bool){}
++  fn is_admitted(&self)->bool{false}
++  fn close_step(&mut self,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Ok(true)}
++  fn release_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{release_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()}}
++ }
++ type Factory=fn()->Box<dyn OriginalArchiveAbandon>;
++ let fixture:Value=serde_json::from_str(include_str!("../archive-admission.json")).unwrap();
++ let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
++ let wide=RetainedCloneGrant{maximum_items:16,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
++ for row in fixture["cases"].as_array().unwrap(){
++  let state=row["state"].as_str().unwrap();let calls=Cell::new(0);let mut owner=OriginalDecodedPluginCommand::new(protocol::AppCommand::MediaIn{seq:1,port:String::new(),descriptor:Vec::new(),data:Vec::new()});
++  if state=="existing"{owner.media_import.archive_abandon=Some(Box::new(Lease));}
++  let grant=if state=="denied"{RetainedCloneGrant{maximum_capacity_bytes:0,..wide}}else{wide};
++  let result=cx.with_retained_loan(grant,|cx|owner.admit_archive_abandon(std::mem::size_of::<Lease>(),||{calls.set(calls.get()+1);Err::<Factory,_>(semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault("fixture authority fault").into())},cx));
++  let observed=match result{Ok(true)=>"ready",Ok(false)=>"pending",Err(error)=>{assert!(error.primary_fault().is_some());"fault"}};
++  assert_eq!(observed,row["result"].as_str().unwrap());assert_eq!(calls.get(),row["prepareCalls"].as_u64().unwrap());
++  for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(wide,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap();}
++  assert!(owner.terminal_is_empty());drop(owner);
++ }
++ let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs	2026-12-27 14:09:57
+@@ -155,82 +155,3 @@
+         }
+     }
+ }
+-
+-/// 🧹️ A cancelled archive producer must close before its original media allocation retires.
+-#[cfg_attr(test,test)]
+-pub fn original_archive_producer_closes_before_media_source(){
+- use super::OriginalDecodedPluginCommand;
+- use semio_plugin_reactor_app::OriginalMediaArchiveProducer;
+- struct Producer{pending:bool}
+- impl OriginalMediaArchiveProducer for Producer{
+-  fn advance(&mut self,_:semio_plugin_decl_app::OriginalMediaArchiveTarget<'_>,_:&semio_framework::Media,_:&mut Option<protocol::DocumentArchivePack>,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Ok(false)}
+-  fn close_demands(&self,_:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{Ok(Default::default())}
+-  fn close_step(&mut self,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if self.pending{self.pending=false;Ok(false)}else{Ok(true)}}
+-  fn release_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{release_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()}}
+- }
+- let mut owner=OriginalDecodedPluginCommand::new(protocol::AppCommand::MediaIn{seq:1,port:String::new(),descriptor:Vec::new(),data:Vec::new()});
+- let bytes=vec![1,2,3];let ptr=bytes.as_ptr();
+- *owner.media_source=Some(semio_framework::Media{media_type:semio_framework::MediaType{class:semio_framework::MediaClass::Data,form:semio_framework::MediaForm::Value},payload:semio_framework::MediaPayload::Intrinsic{schema:String::new(),value:DslValue::Bytes(bytes)}});
+- owner.media_import.archive_producer=Some(Box::new(Producer{pending:true}));
+- let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
+- let loan=RetainedCloneGrant{maximum_items:16,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
+- assert!(cx.with_retained_loan(loan,|cx|owner.close_original_media_source(cx)).is_err());
+- assert!(!cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap());
+- assert!(owner.media_import.archive_producer.is_some());
+- assert!(matches!(&owner.media_source.as_ref().unwrap().payload,semio_framework::MediaPayload::Intrinsic{value:DslValue::Bytes(bytes),..} if bytes.as_ptr()==ptr));
+- for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap();}
+- assert!(owner.terminal_is_empty());drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+-}
+-
+-/// 🧷️ A refused response retains its exact archive recovery owner until paid cancellation.
+-#[cfg_attr(test,test)]
+-pub fn abandoned_archive_response_keeps_its_recovery_lease(){
+- use super::OriginalDecodedPluginCommand;
+- use semio_plugin_reactor_app::OriginalArchiveAbandon;
+- use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
+- struct Lease{calls:Arc<AtomicUsize>,admitted:bool}
+- impl OriginalArchiveAbandon for Lease{
+-  fn set_admitted(&mut self,admitted:bool){self.admitted=admitted}
+-  fn is_admitted(&self)->bool{self.admitted}
+-  fn close_step(&mut self,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{if self.admitted{Ok(self.calls.fetch_add(1,Ordering::SeqCst)>0)}else{Ok(true)}}
+-  fn release_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{release_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()}}
+- }
+- let calls=Arc::new(AtomicUsize::new(0));let mut owner=OriginalDecodedPluginCommand::new(protocol::AppCommand::MediaIn{seq:47,port:String::new(),descriptor:Vec::new(),data:Vec::new()});
+- owner.media_import.archive_abandon=Some(Box::new(Lease{calls:calls.clone(),admitted:true}));
+- let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();let loan=RetainedCloneGrant{maximum_items:16,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
+- for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_success_step(cx))).unwrap(){break}}
+- assert!(owner.media_import.archive_abandon.is_some());assert_eq!(calls.load(Ordering::SeqCst),0);
+- assert!(!cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap());assert_eq!(calls.load(Ordering::SeqCst),1);assert!(owner.media_import.archive_abandon.is_some());
+- for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(loan,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap();}
+- assert!(owner.terminal_is_empty());assert_eq!(calls.load(Ordering::SeqCst),2);drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+-}
+-
+-/// 🧷️ Archive preflight preserves the grant boundary and an existing recovery owner.
+-#[cfg_attr(test,test)]
+-pub fn archive_admission_preflight_observes_grants_and_typed_faults(){
+- use super::OriginalDecodedPluginCommand;
+- use semio_plugin_reactor_app::OriginalArchiveAbandon;
+- use std::cell::Cell;
+- struct Lease;
+- impl OriginalArchiveAbandon for Lease{
+-  fn set_admitted(&mut self,_:bool){}
+-  fn is_admitted(&self)->bool{false}
+-  fn close_step(&mut self,_:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{Ok(true)}
+-  fn release_demand(&self)->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{release_bytes:std::mem::size_of::<Self>(),depth:1,..Default::default()}}
+- }
+- type Factory=fn()->Box<dyn OriginalArchiveAbandon>;
+- let fixture:Value=serde_json::from_str(include_str!("archive-admission.json")).unwrap();
+- let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
+- let wide=RetainedCloneGrant{maximum_items:16,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
+- for row in fixture["cases"].as_array().unwrap(){
+-  let state=row["state"].as_str().unwrap();let calls=Cell::new(0);let mut owner=OriginalDecodedPluginCommand::new(protocol::AppCommand::MediaIn{seq:1,port:String::new(),descriptor:Vec::new(),data:Vec::new()});
+-  if state=="existing"{owner.media_import.archive_abandon=Some(Box::new(Lease));}
+-  let grant=if state=="denied"{RetainedCloneGrant{maximum_capacity_bytes:0,..wide}}else{wide};
+-  let result=cx.with_retained_loan(grant,|cx|owner.admit_archive_abandon(std::mem::size_of::<Lease>(),||{calls.set(calls.get()+1);Err::<Factory,_>(semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault("fixture authority fault").into())},cx));
+-  let observed=match result{Ok(true)=>"ready",Ok(false)=>"pending",Err(error)=>{assert!(error.primary_fault().is_some());"fault"}};
+-  assert_eq!(observed,row["result"].as_str().unwrap());assert_eq!(calls.get(),row["prepareCalls"].as_u64().unwrap());
+-  for _ in 0..semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns(){if owner.terminal_is_empty(){break}cx.with_retained_loan(wide,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))).unwrap();}
+-  assert!(owner.terminal_is_empty());drop(owner);
+- }
+- let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+-}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️media/🦀️.rs	2026-12-27 14:09:57
+@@ -13,7 +13,7 @@
+ use semio_plugin_reactor_app::app_runtime_helpers::plugin_internal_fault;
+ use semio_plugin_runtime_instances::inst_wire_frames::{with_instances_mut, with_instances_original_mut};
+ 
+-#[cfg(test)]
++#[cfg(all(test, not(feature = "manifest-laws")))]
+ #[path="🧪️tests/🫴️encoder-lending/🦀️.rs"]
+ mod encoder_lending_tests;
+ 
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs	2026-12-27 14:09:57
+@@ -365,6 +365,6 @@
+ semio_framework_value::artifact_retire_leaf!(OriginalPublicationReceiving);
+ 
+ 
+-#[cfg(test)]
++#[cfg(all(test, not(feature = "manifest-laws")))]
+ #[path = "🧪️tests/🧭️mounted-origin/🦀️.rs"]
+ mod mounted_origin_tests;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust/Cargo.toml	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📦️packages/🦀️rust/Cargo.toml	2026-12-27 14:09:57
+@@ -22,6 +22,8 @@
+ path = "../../🦀️.rs"
+ 
+ [features]
++# 🪝️ Selects the laws the companion crate `semio-plugin-runtime-ops-laws` compiles instead of this library's own test target.
++manifest-laws = []
+ artifact-app-testing = []
+ original-actor-context-testing = ["dep:semio-plugin-testing-caller","semio-framework-job/testkit","semio-plugin-plugin-program/original-surface-testing"]
+ 
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🦀️.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🦀️.rs	2026-12-27 14:09:57
+@@ -20,7 +20,7 @@
+ pub mod ops_typed_operations;
+ 
+ #[doc(hidden)]
+-#[cfg(test)]
++#[cfg(all(test, feature = "manifest-laws"))]
+ #[path = "🧪️tests/🦀️.rs"]
+ pub mod tests;
+ #[cfg(test)]
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/original-view-read.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/original-view-read.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/original-view-read.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/original-view-read.rs	2026-12-27 14:09:57
+@@ -32,7 +32,7 @@
+ 
+ #[test]
+ fn abandoned_archive_response_keeps_its_recovery_lease(){
+- semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::tests::abandoned_archive_response_keeps_its_recovery_lease();
++ semio_plugin_runtime_ops::ops_ingress::original_manifest_receiving::archive_tests::abandoned_archive_response_keeps_its_recovery_lease();
+ }
+ 
+ struct Rig{caller:OriginalJobFixtureCaller,decoder:OriginalJobDecodeOwner,stock:RetainedCloneGrant,calls:usize,born:usize,released:usize,seed:usize}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/Cargo.toml	2026-12-27 14:09:57
+@@ -0,0 +1,82 @@
++[package]
++workspace = "../../../../../../../../../../../.."
++name = "semio-plugin-runtime-ops-laws"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Manifest command laws of the runtime operations, compiled beside their sources"
++publish = false
++
++[package.metadata.semio]
++role = "framework"
++id = "plugin-runtime-ops-laws"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../../../🦀️.rs"
++
++[features]
++default = ["manifest-laws"]
++manifest-laws = []
++artifact-app-testing = []
++original-actor-context-testing = ["dep:semio-plugin-testing-caller","semio-framework-job/testkit","semio-plugin-plugin-program/original-surface-testing"]
++
++[dependencies]
++semio-plugin-decl-tool-records = { path = "../../../../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
++semio-plugin-runtime-ops-wire = { path = "../../../../🛡️wire-limits/📦️packages/🦀️rust" }
++semio-plugin-runtime-ops-document = { path = "../../../../📄️document/📦️packages/🦀️rust" }
++semio-plugin-runtime-ops-surface = { path = "../../../../🖥️surface-render/📦️packages/🦀️rust" }
++semio-plugin-runtime-ops-raw-media = { path = "../../../../🎞️raw-media/📦️packages/🦀️rust" }
++semio-plugin-testing-caller = { path = "../../../../../../../🧪️testing/🎟️caller/📦️packages/🦀️rust", optional = true }
++semio-framework-value-native-owned = { path = "../../../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
++semio-framework-value-native-receiving-original = { path = "../../../../../../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust" }
++semio-plugin-window-config = { path = "../../../../../../../🪟️window/🎚️config/📦️packages/🦀️rust" }
++semio-plugin-abi = { path = "../../../../../../../🚪️io/📦️packages/🦀️rust" }
++semio-plugin-actor-host = { path = "../../../../../../../🌐host/📦️packages/🦀️rust" }
++semio-plugin-operation = { path = "../../../../../../../♻️cancellation/📦️packages/🦀️rust" }
++semio-plugin-window-transient = { path = "../../../../../../../🪟️window/📦️packages/🦀️rust" }
++semio-plugin-decl-views = { path = "../../../../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
++semio-plugin-decl-media = { path = "../../../../../../../📜️declaration/🎞️media/📦️packages/🦀️rust" }
++semio-plugin-decl-emission = { path = "../../../../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
++semio-plugin-decl-app = { path = "../../../../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
++semio-plugin-decl-surface = { path = "../../../../../../../📜️declaration/🪟️surface/📦️packages/🦀️rust" }
++semio-plugin-document-media = { path = "../../../../../../../🗃️document/📦️packages/🦀️rust" }
++semio-plugin-job = { path = "../../../../../../../👷️job/📦️packages/🦀️rust" }
++semio-plugin-job-receiving = { path = "../../../../../../../👷️job/🛬️receiving/📦️packages/🦀️rust" }
++semio-plugin-peer = { path = "../../../../../../../👥️peer/📦️packages/🦀️rust" }
++semio-plugin-reactor-app = { path = "../../../../../../🔌️app/📦️packages/🦀️rust" }
++semio-plugin-plugin-program = { path = "../../../../../../../🏗️builder/🔌️program/📦️packages/🦀️rust" }
++semio-plugin-reactor-lifecycle = { path = "../../../../../../📨️pending/📦️packages/🦀️rust" }
++semio-plugin-runtime-instances = { path = "../../../../../📦️instances/📦️packages/🦀️rust" }
++semio-framework = { path = "../../../../../../../../../../../📦️packages/🦀️rust" }
++semio-framework-artifact-reference = { workspace = true }
++semio-framework-async = { path = "../../../../../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-job = { path = "../../../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
++semio-framework-job-receiving = { path = "../../../../../../../../../../../🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin-ownership = { path = "../../../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
++semio-plugin-app-builder = { path = "../../../../../../../🏗️builder/🧩️app/📦️packages/🦀️rust" }
++semio-framework-schema-registry = { path = "../../../../../../../../../../../🔨️modules/🧬️schema/📇️registry/📦️packages/🦀️rust" }
++semio-framework-trace = { workspace = true }
++semio-framework-hash = { workspace = true }
++semio-framework-value = { path = "../../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-framework-value-derive = { path = "../../../../../../../../../../../🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++serde = { version = "1.0.219", features = ["derive"] }
++serde_json = "1.0.140"
++semio_ui_contract = { path = "../../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
++semio-ui-layout = { path = "../../../../../../../../../../../🔨️modules/🖱️ui/📜️declaration/📐️layout/📦️packages/🦀️rust" }
++semio_ui_runtime = { path = "../../../../../../../../../../../🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust", package = "semio-ui-runtime" }
++
++semio-ui-contract-values-original = { path = "../../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🌱️values/🌱️original/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++semio-framework-actor = { workspace = true }
++semio-framework-job = { path = "../../../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
++semio-os-kernel = { path = "../../../../../../../../../📦️packages/🦀️rust", features = ["mutation-testing"] }
++semio-framework-async-macros = { path = "../../../../../../../../../../../🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
++semio-plugin-testing-caller = { path = "../../../../../../../🧪️testing/🎟️caller/📦️packages/🦀️rust" }
++
++semio-framework-value-testing-allocator = { path = "../../../../../../../../../../../🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧪️tests/🥣️laws/📦️packages/🦀️rust/📋️project.json	2026-12-27 14:09:57
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-plugin-runtime-ops-laws",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🧾️typed-operations/🦀️.rs	2026-12-27 14:09:57
+@@ -89,7 +89,7 @@
+         eprintln!("[TRACE] typed-operation slots instance={instance} live={live}/{} peak={peak}", semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS);
+     }
+ }
+-#[cfg(test)]
++#[cfg(all(test, not(feature = "manifest-laws")))]
+ #[path = "🧪️tests/👣️slot-trace/🦀️.rs"]
+ mod slot_trace_tests;
+ #[doc(hidden)]
+@@ -777,6 +777,6 @@
+ #[doc(hidden)]
+ pub fn media_export_handle_into_wire(handle:ArtifactMediaExportHandle)->protocol::MediaExportHandleWire{protocol::MediaExportHandleWire{app_instance_id:handle.app_instance_id,parent_document_id:handle.parent_document_id,operation_id:handle.operation_id.0,base_revision:handle.base_revision.0,generation:handle.generation.0}}
+ 
+-#[cfg(test)]
++#[cfg(all(test, not(feature = "manifest-laws")))]
+ #[path = "🧪️tests/⏱️slice-deadline/🦀️.rs"]
+ mod slice_deadline_laws;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🎟️receiving-quote/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🎟️receiving-quote/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🎟️receiving-quote/🦀️.rs	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🎟️receiving-quote/🦀️.rs	2026-12-27 14:09:57
+@@ -0,0 +1,19 @@
++//! 🎟️ The receiving quote of one private child publication step.
++
++use semio_framework_value::retained_clone::RetainedCloneGrant;
++
++/// 🎟️ Quotes one child publication step within the live turn and receiving scope setup.
++pub(super) fn child_publication_receiving_quote(
++    requested: RetainedCloneGrant,
++    live: RetainedCloneGrant,
++    (scope_items, scope_copy, scope_work): (usize, usize, u64),
++    fuel: u64,
++) -> (RetainedCloneGrant, u64) {
++    let grant = requested.restricted_by(live);
++    let quote = RetainedCloneGrant {
++        maximum_items: grant.maximum_items.min(live.maximum_items.saturating_sub(scope_items)).min(1),
++        maximum_copy_bytes: grant.maximum_copy_bytes.min(live.maximum_copy_bytes.saturating_sub(scope_copy)),
++        ..grant
++    };
++    (quote, fuel.div_ceil(2).min(fuel.saturating_sub(scope_work)))
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs	2026-12-27 14:09:57
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/🪆️child-group/🦀️.rs	2026-12-27 14:09:57
+@@ -40,25 +40,9 @@
+ use semio_plugin_publication_mounted::mounted_child_group_receipt_group::command::entry::MountedCommandEntrySource;
+ use semio_plugin_instance_docs::docs_instance_root::typed_operation_document_is_fresh;
+ 
+-/// 🎟️ Quotes one child publication step within the live turn and receiving scope setup.
+-fn child_publication_receiving_quote(
+-    requested: RetainedCloneGrant,
+-    live: RetainedCloneGrant,
+-    (scope_items, scope_copy, scope_work): (usize, usize, u64),
+-    fuel: u64,
+-) -> (RetainedCloneGrant, u64) {
+-    let grant = requested.restricted_by(live);
+-    let quote = RetainedCloneGrant {
+-        maximum_items: grant.maximum_items.min(live.maximum_items.saturating_sub(scope_items)).min(1),
+-        maximum_copy_bytes: grant.maximum_copy_bytes.min(live.maximum_copy_bytes.saturating_sub(scope_copy)),
+-        ..grant
+-    };
+-    (quote, fuel.div_ceil(2).min(fuel.saturating_sub(scope_work)))
+-}
+-
+-#[cfg(test)]
+-#[path = "🧪️tests/🦀️.rs"]
+-mod tests;
++#[path = "🎟️receiving-quote/🦀️.rs"]
++mod receiving_quote;
++use receiving_quote::child_publication_receiving_quote;
+ 
+ impl<'ctx, A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static, X: InstanceExtension> TypedCtx<'ctx, A, M, X> {
+     fn advance_private_child_group(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,cx:&mut semio_framework_job::StepContext<'_>,loan:RetainedCloneGrant)->Result<RetainedCloneStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure>{
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/Cargo.toml	2026-12-27 14:09:57
+@@ -0,0 +1,22 @@
++[package]
++workspace = "../../../../../../../../../../.."
++name = "semio-plugin-instance-typed-ops-quote-laws"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Receiving quote laws of typed plugin operations"
++publish = false
++
++[package.metadata.semio]
++role = "framework"
++id = "plugin-instance-typed-ops-quote-laws"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dev-dependencies]
++semio-framework-value = { path = "../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++serde_json = "1.0.140"
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust/📋️project.json	2026-12-27 14:09:57
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-plugin-instance-typed-ops-quote-laws",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/🦀️.rs	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/🦀️.rs	2026-12-27 14:09:57
+@@ -0,0 +1,11 @@
++//! 🥣️ The receiving quote laws, compiled beside the quote alone because the library test target of typed operations has no room for them.
++#![cfg(test)]
++
++use semio_framework_value::retained_clone::RetainedCloneGrant;
++
++#[path = "../../📥️staging/🪆️child-group/🎟️receiving-quote/🦀️.rs"]
++mod receiving_quote;
++use receiving_quote::child_publication_receiving_quote;
++
++#[path = "../../📥️staging/🪆️child-group/🧪️tests/🦀️.rs"]
++mod tests;

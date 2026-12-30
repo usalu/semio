@@ -8,6 +8,10 @@
   "generation": "7",
   "operationHex": "000000000000002a",
   "generationHex": "0000000000000007",
+  "previewCancellationOutcomes": [
+    { "name": "commit wins", "fault": null, "notice": null },
+    { "name": "cancel wins", "fault": "operation.cancelled", "notice": "import-cancelled" }
+  ],
   "signedImportOutcomes": [
     { "id": "committed", "fault": null, "notice": null, "cancel": false },
     { "id": "commit-after-cancel", "fault": null, "notice": null, "cancel": true },

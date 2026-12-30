@@ -1,0 +1,26 @@
+[
+  {
+    "host": 360,
+    "toolbar": 44,
+    "content": 2200,
+    "grow": true,
+    "viewport": 316,
+    "wheel": 160
+  },
+  {
+    "host": 520,
+    "toolbar": 40,
+    "content": 2600,
+    "grow": true,
+    "viewport": 480,
+    "wheel": 140
+  },
+  {
+    "host": 360,
+    "toolbar": 44,
+    "content": 72,
+    "grow": false,
+    "viewport": 72,
+    "wheel": 0
+  }
+]

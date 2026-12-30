@@ -1,0 +1,119 @@
+--- a/✏️s/Cargo.lock
++++ b/✏️s/Cargo.lock
+@@ -37721,6 +37721,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-layer-style",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+@@ -141,9 +141,9 @@
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape, ToolJobFactory};
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+     use std::collections::BTreeSet;
+-    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 67);
+-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 100);
+-    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 67);
++    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 73);
++    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 106);
++    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 73);
+     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
+ 
+@@ -234,7 +234,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn command_wire_keywords_are_unique_across_every_row() {
+     let commands = every_command();
+-    assert_eq!(commands.len(), 100, "every RasterCommand row must be covered by every_command()");
++    assert_eq!(commands.len(), 106, "every RasterCommand row must be covered by every_command()");
+     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
+     keywords.sort();
+     keywords.dedup();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+@@ -101,6 +101,9 @@
+     "raster.rasterize-layer-requires-retained-work"
+   ],
+   "notFault": [
++    "raster-eyedropper-sample-all",
++    "raster-eyedropper-size",
++    "raster-tool-options-eyedropper",
+     "raster-wand-contiguous",
+     "raster-wand-sample-all",
+     "raster-gradient-color",
+--- a/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
++++ b/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
+@@ -43875,6 +43875,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-layer-style",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -75128,6 +75128,7 @@
+  "semio-s-artifact-raster-raster-editor-content-work",
+  "semio-s-artifact-raster-raster-editor-draft-preview",
+  "semio-s-artifact-raster-raster-editor-geometry-work",
++ "semio-s-artifact-raster-raster-editor-mask-work",
+  "semio-s-artifact-raster-raster-editor-merge",
+  "semio-s-artifact-raster-raster-editor-modes",
+  "semio-s-artifact-raster-raster-editor-panels",
+@@ -75383,10 +75384,28 @@
+  "semio-plugin",
+  "semio-s-artifact-raster-raster-editor-commands",
+  "semio-s-artifact-raster-raster-editor-geometry",
++ "semio-s-artifact-raster-raster-editor-session",
++ "semio-s-artifact-raster-raster-import-ingress",
++ "semio-s-artifact-raster-raster-model",
++ "semio-s-artifact-raster-raster-mutations",
++]
++
++[[package]]
++name = "semio-s-artifact-raster-raster-editor-mask-work"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-pixels",
++ "semio-framework-value",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-raster-raster-editor-commands",
+  "semio-s-artifact-raster-raster-editor-session",
+  "semio-s-artifact-raster-raster-import-ingress",
+  "semio-s-artifact-raster-raster-model",
+  "semio-s-artifact-raster-raster-mutations",
++ "semio-s-artifact-raster-raster-mutations-pixels",
++ "semio-s-artifact-stdio-semio-image",
+ ]
+ 
+ [[package]]
+@@ -75640,6 +75659,7 @@
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
++ "semio-framework-pixels-layer-style-render",
+  "semio-framework-schema",
+  "semio-framework-value",
+  "semio-os-kernel",
+@@ -75697,6 +75717,7 @@
+  "semio-framework-io-base64",
+  "semio-framework-pack",
+  "semio-framework-pixels",
++ "semio-framework-pixels-layer-style-render",
+  "semio-framework-schema",
+  "semio-framework-value",
+  "semio-os-kernel",
+@@ -75720,6 +75741,7 @@
+  "semio-framework-pack-json",
+  "semio-framework-pixels",
+  "semio-framework-pixels-adjust",
++ "semio-framework-pixels-layer-style",
+  "semio-framework-schema",
+  "semio-framework-schema-composition",
+  "semio-framework-schema-registry",

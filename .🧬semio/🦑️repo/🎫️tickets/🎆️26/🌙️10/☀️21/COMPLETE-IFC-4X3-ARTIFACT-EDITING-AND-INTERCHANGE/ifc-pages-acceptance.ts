@@ -21,8 +21,8 @@ process.once("SIGINT", cancel);
 process.once("SIGTERM", cancel);
 let closeServer: (() => Promise<void>) | undefined;
 
-async function execute(args: string[], env: Record<string, string>): Promise<void> {
-  const child = spawn("repo", ["tools", "exec", "--light", "bun", "--", ...args], {
+async function execute(args: string[], env: Record<string, string>, runtime: "bun" | "node" = "bun"): Promise<void> {
+  const child = spawn("repo", ["tools", "exec", "--light", runtime, "--", ...args], {
     env: { ...process.env, ...env },
     stdio: "inherit",
     signal: control.signal,
@@ -54,6 +54,16 @@ async function nativeAcceptance(): Promise<void> {
   closeServer = () => closeStaticSite(server);
   const config = resolve("🏢️semio-tech/🎡️play/🔨️modules/🧪️e2e/🎚️config/🟦️.ts");
   const runner = createRequire(config).resolve("@playwright/test/cli");
+  const fixture = resolve("🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🧫️fixtures/🏗️ifc/🔣️.json");
+  const workflow = JSON.parse(await readFile(fixture, "utf8")) as { sample: string; otherEditions: { sample: string }[] };
+  const modelInputs = [workflow.sample, ...workflow.otherEditions.map(edition => edition.sample), "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/column-extruded-solid.ifc"].map(path => resolve(path));
+  const oracle = join(import.meta.dirname, "ifc-browser-wall-oracle.mjs");
+  const webIfc = resolve(process.env.IFC_WEBIFC_PROOF_ROOT ?? join(generated, "web-ifc-proof"));
+  const acceptance = resolve("🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🟦️.ts");
+  const proofInputs = [acceptance, config, fixture, ...modelInputs, oracle, join(webIfc, "package.json"), join(webIfc, "web-ifc-api-node.js"), join(webIfc, "web-ifc-node.wasm")];
+  const fingerprints = () => Promise.all(proofInputs.map(async path => createHash("sha256").update(await readFile(path)).digest("hex")));
+  assert.equal(JSON.parse(await readFile(join(webIfc, "package.json"), "utf8")).version, "0.0.81", "The native exchange oracle requires the pinned WebIFC version");
+  const originalProofInputs = await fingerprints();
   await execute([runner, "test", "--config", config, "🎭️acceptance/🟦️.ts",
     "--grep", "native IFC (wall|edition|geometry)", "--output", join(run, "pw"), "--reporter", "list,json"], {
     PLAYWRIGHT_BASE_URL: origin,
@@ -65,8 +75,11 @@ async function nativeAcceptance(): Promise<void> {
   });
   const passedJourneys = requireIfcBrowserOutcome(JSON.parse(await readFile(reporterFile, "utf8")), browserPlan.titles);
   const timings = JSON.parse(await readFile(timingFile, "utf8"));
+  await execute([oracle, fixture, exportFile, webIfc], {}, "node");
+  assert.deepEqual(await fingerprints(), originalProofInputs, "The native exchange proof inputs changed during acceptance");
+  const wallExportSha256 = createHash("sha256").update(await readFile(exportFile)).digest("hex");
   await verify();
-  console.log(JSON.stringify({ passedJourneys, acceptedReceiptSha256: receipt, evidenceDirectory: run, timings }));
+  console.log(JSON.stringify({ passedJourneys, acceptedReceiptSha256: receipt, evidenceDirectory: run, timings, wallExportSha256, webIfcVersion: "0.0.81" }));
 }
 
 try {

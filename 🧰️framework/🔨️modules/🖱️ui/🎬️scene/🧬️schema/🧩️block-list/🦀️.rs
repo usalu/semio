@@ -31,7 +31,9 @@ fn block_list_optional<'de,D:serde::Deserializer<'de>,T:Deserialize<'de>>(deseri
 
 /// 🗃️ Admits a present group name only when it is nonempty.
 fn block_list_group<'de,D:serde::Deserializer<'de>>(deserializer:D)->Result<Option<String>,D::Error> {
-    block_list_text(deserializer).map(Some)
+    let value=block_list_optional::<D,String>(deserializer)?;
+    if value.as_deref()==Some("") {return Err(serde::de::Error::custom("block-list metadata must be nonempty"));}
+    Ok(value)
 }
 
 /// 🌱️ Preserves the distinction between an absent field and a refused explicit null.
@@ -103,16 +105,16 @@ fn block_list_control<'de,D:serde::Deserializer<'de>>(deserializer:D)->Result<St
 
 /// 🎮️ Validates the declared command names through the independent Serde facet.
 fn block_list_commands<'de,D:serde::Deserializer<'de>>(deserializer:D)->Result<Option<Vec<String>>,D::Error> {
-    let values=Vec::<String>::deserialize(deserializer)?;
-    if values.iter().any(|value|!BLOCK_LIST_COMMANDS.contains(&value.as_str())) {return Err(serde::de::Error::custom("unknown block-list command"));}
-    Ok(Some(values))
+    let values=block_list_optional::<D,Vec<String>>(deserializer)?;
+    if values.iter().flatten().any(|value|!BLOCK_LIST_COMMANDS.contains(&value.as_str())) {return Err(serde::de::Error::custom("unknown block-list command"));}
+    Ok(values)
 }
 
 /// ☑️ Validates a present list of nonempty ids through the independent Serde facet.
 fn block_list_ids<'de,D:serde::Deserializer<'de>>(deserializer:D)->Result<Option<Vec<String>>,D::Error> {
-    let values=Vec::<String>::deserialize(deserializer)?;
-    if values.iter().any(String::is_empty) {return Err(serde::de::Error::custom("block-list metadata must be nonempty"));}
-    Ok(Some(values))
+    let values=block_list_optional::<D,Vec<String>>(deserializer)?;
+    if values.iter().flatten().any(String::is_empty) {return Err(serde::de::Error::custom("block-list metadata must be nonempty"));}
+    Ok(values)
 }
 
 /// 🏷️ The owned BlockListBadge scene record.

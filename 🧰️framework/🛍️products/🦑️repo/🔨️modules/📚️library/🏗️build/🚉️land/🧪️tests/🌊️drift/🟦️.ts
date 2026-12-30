@@ -86,7 +86,7 @@ test("a peer edit of the same lines is a real conflict: refused naming the file,
  expect(read(env.root,"lib/a.ts")).toBe(CLASH);expect(read(env.root,"landings.md")).toBe("# landings\n");
 }));
 
-test("without --rebase the drift is refused as before",scratch(async directory=>{
+test("with --no-rebase the drift is refused as before",scratch(async directory=>{
  const env=mini(directory);
  const result=await landRunV1(env.root,request(env.stage,{rebase:false}),ports(env,call=>{if(call===1)write(env.root,"lib/a.ts",PEER);}),env.limits);
  expect(result.status).toBe("refused");expect(read(env.root,"lib/a.ts")).toBe(PEER);

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "filename_invalid",
+    "en": "filename is invalid",
+    "de": "Der Dateiname ist ungültig."
+  },
+  {
+    "id": "filename_bom",
+    "en": "filename starts with U+FEFF",
+    "de": "Der Dateiname beginnt mit U+FEFF."
+  },
+  {
+    "id": "record_boundary",
+    "en": "record boundary is invalid",
+    "de": "Die Datensatzgrenze ist ungültig."
+  },
+  {
+    "id": "extra_incomplete",
+    "en": "has an incomplete extra field",
+    "de": "Ein Zusatzfeld ist unvollständig."
+  },
+  {
+    "id": "extra_unsupported",
+    "en": "requires unsupported ZIP64 or extra data",
+    "de": "ZIP64 oder zusätzliche Daten werden nicht unterstützt."
+  },
+  {
+    "id": "unicode_ambiguous",
+    "en": "has an ambiguous or incomplete Unicode path",
+    "de": "Der Unicode-Pfad ist mehrdeutig oder unvollständig."
+  },
+  {
+    "id": "root_required",
+    "en": "must contain a root .ifc file",
+    "de": "Das Archiv muss eine IFC-Datei im Hauptverzeichnis enthalten."
+  },
+  {
+    "id": "footer_ambiguous",
+    "en": "has ambiguous directory footers",
+    "de": "Das Verzeichnisende ist mehrdeutig."
+  },
+  {
+    "id": "single_model",
+    "en": "must contain one model on one disk",
+    "de": "Das Archiv muss ein Modell auf einem Datenträger enthalten."
+  },
+  {
+    "id": "directory_boundary",
+    "en": "directory boundary is invalid",
+    "de": "Die Verzeichnisgrenze ist ungültig."
+  },
+  {
+    "id": "root_member",
+    "en": "must have one regular root member",
+    "de": "Das Archiv muss eine reguläre Datei im Hauptverzeichnis enthalten."
+  },
+  {
+    "id": "regular_file",
+    "en": "does not contain a regular file",
+    "de": "Das Archiv enthält keine reguläre Datei."
+  },
+  {
+    "id": "compression_flags",
+    "en": "uses unsupported compression or flags",
+    "de": "Die Komprimierung oder die Kennzeichen werden nicht unterstützt."
+  },
+  {
+    "id": "member_directory",
+    "en": "member directory is invalid",
+    "de": "Der Dateieintrag im Verzeichnis ist ungültig."
+  },
+  {
+    "id": "size_limit",
+    "en": "exceeds the model size limit",
+    "de": "Das Modell überschreitet die zulässige Größe."
+  },
+  {
+    "id": "headers_mismatch",
+    "en": "local and directory headers disagree",
+    "de": "Lokaler Header und Verzeichniseintrag stimmen nicht überein."
+  },
+  {
+    "id": "member_overlap",
+    "en": "member overlaps the directory",
+    "de": "Die Datei überschneidet das Verzeichnis."
+  },
+  {
+    "id": "names_mismatch",
+    "en": "names in local and directory headers disagree",
+    "de": "Die Dateinamen im lokalen Header und im Verzeichnis stimmen nicht überein."
+  },
+  {
+    "id": "unicode_mismatch",
+    "en": "Unicode paths in local and directory headers disagree",
+    "de": "Die Unicode-Pfade im lokalen Header und im Verzeichnis stimmen nicht überein."
+  },
+  {
+    "id": "metadata_mismatch",
+    "en": "local sizes or checksum disagree",
+    "de": "Die lokalen Größen oder die Prüfsumme stimmen nicht überein."
+  },
+  {
+    "id": "descriptor_invalid",
+    "en": "streamed member descriptor is invalid",
+    "de": "Der Datenbeschreiber ist ungültig."
+  },
+  {
+    "id": "descriptor_mismatch",
+    "en": "streamed member descriptor disagrees",
+    "de": "Der Datenbeschreiber stimmt nicht mit dem Verzeichnis überein."
+  },
+  {
+    "id": "unexpected_trailer",
+    "en": "has unexpected bytes before its directory",
+    "de": "Vor dem Verzeichnis stehen unerwartete Daten."
+  },
+  {
+    "id": "declared_size",
+    "en": "model exceeds its declared size",
+    "de": "Das Modell überschreitet seine angegebene Größe."
+  },
+  {
+    "id": "payload_mismatch",
+    "en": "model size or checksum changed",
+    "de": "Die Modellgröße oder Prüfsumme stimmt nicht überein."
+  },
+  {
+    "id": "output_name",
+    "en": "requires a root .ifc filename",
+    "de": "Ein IFC-Dateiname im Hauptverzeichnis ist erforderlich."
+  },
+  {
+    "id": "source_size",
+    "en": "source byte length changed",
+    "de": "Die Größe der Quelldaten hat sich geändert."
+  },
+  {
+    "id": "unexpected",
+    "en": "could not process archive",
+    "de": "Das Archiv konnte nicht verarbeitet werden."
+  }
+]

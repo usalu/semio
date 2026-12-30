@@ -1,0 +1,11 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "ToolGate",
+ "description": "EN: when a change set that the repo tools reach may leave: once per content the tool check runs, red holds until what it names changes or the author releases by hand, a check that cannot run holds and is tried again. DE: wann eine Änderung, die die Repo-Werkzeuge erreichen, hinausgehen darf: je Inhalt läuft die Werkzeugprüfung einmal, Rot hält, bis sich das Genannte ändert oder der Autor von Hand freigibt, eine Prüfung, die nicht laufen kann, hält und wird wiederholt.",
+ "definitions": {
+  "Policy": {"type": "object", "additionalProperties": false, "required": ["retryMilliseconds"], "properties": {"retryMilliseconds": {"type": "integer", "minimum": 1}}, "const": {"retryMilliseconds": 60000}},
+  "State": {"enum": ["passed", "pending", "red", "unavailable"]},
+  "Problem": {"type": "object", "additionalProperties": false, "required": ["path", "reason", "target"], "properties": {"path": {"type": "string"}, "reason": {"type": "string"}, "target": {"type": ["string", "null"]}}},
+  "Vectors": {"type": "object", "additionalProperties": false, "required": ["retryMs", "cases"], "properties": {"retryMs": {"type": "integer"}, "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "members", "steps"], "properties": {"name": {"type": "string"}, "members": {"type": "array", "items": {"type": "string"}}, "steps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["atMs", "answer", "expected"], "properties": {"atMs": {"type": "integer"}, "files": {"type": "object", "additionalProperties": {"type": "string"}}, "answer": {"oneOf": [{"const": "broken"}, {"type": "array", "items": {"$ref": "#/definitions/Problem"}}]}, "expected": {"type": "array", "prefixItems": [{"$ref": "#/definitions/State"}, {"$ref": "#/definitions/State"}, {"type": "integer"}], "minItems": 3, "maxItems": 3}}}}}}}}}
+ }
+}

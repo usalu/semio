@@ -1,7 +1,14 @@
+import { File as NodeFile } from "node:buffer";
+import { writeZip } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
+import { browserBlobStore } from "../../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
+import { IndexedDbDouble } from "../../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
+import { ownedEffectInvocationV1 } from "../../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+import { parseByteFileUrl, readByteFile } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import {afterEach,expect,test,vi} from "vitest";
 import fixture from "./🔣️.json";
 import {operationTasksV1} from "../../../../🧵️TaskManager/🟦️.tsx";
 import {applyRequestFileOpenEffect} from "../🟦️.ts";
+import { IMPORT_ANSWER_GRACE_MS, noteImportEffectV1, watchHostAnswersV1 } from "../🛬️import-outcome/🟦️.ts";
 import {createSessionWorkLedgerV1} from "../../../🔀️surface-switch/🟦️.ts";
 import {SemioFaultError} from "@semio-tech/framework";
 import {syncShellLabelLocale} from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
@@ -233,8 +240,17 @@ for(const testCase of fixture.importFeedback)test(`a stepped import reports its 
   if(testCase.changes)byte=2;
   settle({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId),requestedEffects:testCase.effects});
   await vi.waitFor(()=>expect(reads).toHaveBeenCalledTimes(2));
-  await new Promise(resolve=>setTimeout(resolve,0));
-  expect(notify.mock.calls).toEqual(testCase.fallback?[["import-failed",fixture.fileName,"error"]]:[]);
+  if (testCase.fallback) await vi.waitFor(() => expect(notify.mock.calls).toEqual([["import-failed",fixture.fileName,"error"]]), { timeout: IMPORT_ANSWER_GRACE_MS + 1_000 });
+  else expect(notify).not.toHaveBeenCalled();
+}, IMPORT_ANSWER_GRACE_MS + 2_000);
+
+test("only a nonempty notification counts as import feedback", () => {
+  const handle = {};
+  const answers = watchHostAnswersV1(handle, fixture.instanceId);
+  noteImportEffectV1(handle, fixture.instanceId, { notify: { message: "" } });
+  expect(answers.told()).toBe(false);
+  noteImportEffectV1(handle, fixture.instanceId, { notify: { message: "Could not import" } });
+  expect(answers.told()).toBe(true);
 });
 
 test("a long import says so, can be cancelled and withdraws its notice when it ends",async()=>{
@@ -254,6 +270,32 @@ test("a long import says so, can be cancelled and withdraws its notice when it e
   settle({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId),fault:{fault:{code:"operation.cancelled"}}});
   await vi.waitFor(()=>expect(release).toHaveBeenCalledOnce());
   expect(notify.mock.calls).toEqual([["import-cancelled",fixture.fileName,"info"]]);
+});
+
+test("a cancelled import the program never answers is released and lets the next import run",async()=>{
+  vi.useFakeTimers({shouldAdvanceTime:true});
+  mocks.selection.mockResolvedValue([{name:fixture.fileName}]);mocks.read.mockResolvedValue([{name:fixture.fileName,contents:fixture.payload}]);
+  mocks.response={output:{operationId:fixture.operationId,generation:fixture.generation}};
+  let settle!:(value:unknown)=>void;const notify=vi.fn(),release=vi.fn(),hold=vi.fn(()=>release),abort=new AbortController(),onAction=vi.fn(async()=>({kind:"applied"}));
+  const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
+  const handle={pluginId:fixture.pluginId,subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}},effectOwner={inputSeq:3,source:null,plugin:handle,session};
+  const core={holdTransientNotice:hold,sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:onAction},awaitOperationSettle:()=>new Promise(resolve=>{settle=resolve;}),documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:abort.signal,cancel:()=>abort.abort(),progress:()=>{},finish:()=>{}}),notifyDocumentTransfer:notify}}};
+  const open=()=>applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
+  await open();
+  await vi.waitFor(()=>expect(hold).toHaveBeenCalledOnce());
+  const [text,code,action]=hold.mock.calls[0] as unknown as [string,string,{label:string;run():void}];
+  expect([text,code,action.label]).toEqual([`Importing “${fixture.fileName}”…`,"shell.documentTransfer.importing","Cancel"]);
+  expect(release).not.toHaveBeenCalled();
+  action.run();
+  await vi.waitFor(()=>expect(onAction).toHaveBeenCalledWith(expect.objectContaining({action:"cancelTypedOperation"}),undefined,false,undefined,effectOwner));
+  await vi.advanceTimersByTimeAsync(5_000);
+  await vi.waitFor(()=>expect(release).toHaveBeenCalledOnce());
+  expect(notify.mock.calls).toEqual([["import-cancelled",fixture.fileName,"info"]]);
+  const before=mocks.dispatch.mock.calls.length;
+  await open();
+  await vi.waitFor(()=>expect(mocks.dispatch.mock.calls.length).toBe(before+1));
+  settle({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId)});
+  vi.useRealTimers();
 });
 
 test("can cancel the window-owned import while reading it", async () => {
@@ -303,6 +345,7 @@ test("can cancel the window-owned import while reading it", async () => {
 
 test.each([
   { name: "picture.webp", type: "image/webp", webp: true, expected: true },
+  { name: "picture.WEBP", type: "application/octet-stream", webp: true, expected: true },
   { name: "picture", type: "application/octet-stream", webp: true, expected: true },
   { name: "data", type: "application/octet-stream", webp: false, expected: false },
 ])("routes early pending preview by WebP type or header: $name", async ({name,type,webp,expected}) => {
@@ -317,10 +360,91 @@ test.each([
 });
 
 
-test("generic WebP sniff never delays reading or creates a thumbnail after retirement",async()=>{
+test.each(["completed", "owner retired", "cancelled"])("generic WebP sniff never delays reading or creates a thumbnail after %s",async(retirement)=>{
  const head=Uint8Array.from([82,73,70,70,0,0,0,0,87,69,66,80]),header=Promise.withResolvers<ArrayBuffer>(),file=new File([head],"picture",{type:"application/octet-stream"});let sniffs=0;file.slice=(_start,end)=>({arrayBuffer:()=>end===4096&&++sniffs>1?header.promise:Promise.resolve(head.buffer)}) as unknown as Blob;
  const read=Promise.withResolvers<unknown[]>(),started=Promise.withResolvers<void>(),task=new AbortController(),declaration=fixture.pendingRead;pendingPicture.mockClear();mocks.selection.mockResolvedValueOnce([file]);mocks.read.mockImplementationOnce(()=>{started.resolve();return read.promise});
  const handle={pluginId:fixture.pluginId},app={id:"raster",controllerId:"raster",actions:[],windowKinds:[],commands:[{id:declaration.action,args:[{id:"pictureMaximumPixels",schema:{max:declaration.maximumPixels}}]}]},session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app,viewState:{windowId:fixture.windowId}},core={mobile:false,scope:{rootRef:{}},documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:task.signal,progress:vi.fn(),finish:vi.fn()}),notifyDocumentTransfer:vi.fn()}}};
- const work=applyRequestFileOpenEffect({originWindow:fixture.windowId,loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/webp",readAs:"dataUrl",importAction:declaration.action,multiple:false,maxFileBytes:declaration.maximumBytes}},baseSession:session,core,applyDeferredResponse:vi.fn(),effectOwner:{inputSeq:3,source:null,plugin:handle,session}} as never);
- await started.promise;expect(pendingPicture).not.toHaveBeenCalled();read.resolve([]);await work;header.resolve(head.buffer);await Promise.resolve();await Promise.resolve();expect(pendingPicture).not.toHaveBeenCalled();
+ let current=true;
+ const work=applyRequestFileOpenEffect({originWindow:fixture.windowId,loadedPlugins:[{handle}],isCurrentEffectOwner:()=>current,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/webp",readAs:"dataUrl",importAction:declaration.action,multiple:false,maxFileBytes:declaration.maximumBytes}},baseSession:session,core,applyDeferredResponse:vi.fn(),effectOwner:{inputSeq:3,source:null,plugin:handle,session}} as never);
+ await started.promise;expect(pendingPicture).not.toHaveBeenCalled();
+ if(retirement==="completed"){read.resolve([]);await work;}else if(retirement==="owner retired")current=false;else task.abort();
+ header.resolve(head.buffer);await Promise.resolve();await Promise.resolve();expect(pendingPicture).not.toHaveBeenCalled();
+ if(retirement!=="completed"){read.resolve([]);await work;}
+});
+
+test("a signed Puzzle picker delivers the original manifest and held byte trees, then releases a rejected catalog", async () => {
+  const factory = new IndexedDbDouble().factory;
+  const store = browserBlobStore({ factory });
+  vi.stubGlobal("indexedDB", factory);
+  try {
+    const manifest = '{"schema":"manifest","coordinate":-0.0,"description":"' + "ä".repeat(36_000) + '"}';
+    const name = "test.puzzle-catalog.zip";
+    const glb = Buffer.alloc(1_440_388, 0x74);
+    glb.write("glTF");
+    glb.writeUInt32LE(2, 4);
+    glb.writeUInt32LE(glb.length, 8);
+    glb.writeUInt32LE(4, 12);
+    glb.write("JSON{}  ", 16);
+    glb.writeUInt32LE(glb.length - 32, 24);
+    glb.write("BIN\0", 28);
+    const file = new NodeFile([writeZip([{ name: "catalog.json", bytes: new TextEncoder().encode(manifest) }, { name: "meshes/0.glb", bytes: glb }])], name);
+    mocks.selection.mockResolvedValue([file]);
+    const action = "importSnapshot";
+    const app = {
+      id: "puzzle3d", actions: [], windowKinds: [],
+      commands: [{ id: action, args: [
+        { id: "fileCatalog", schema: { kind: "string", options: [{ value: "manifest" }] } },
+        { id: "fileCatalogAssets", schema: { kind: "string" } },
+      ] }],
+    };
+    const session = { pluginId: "puzzle", instanceId: fixture.instanceId, app, viewState: { windowId: fixture.windowId } };
+    const attachment = { session, documentId: "catalog-document", persistenceBindings: [{ kind: "browser", epoch: 1 }] };
+    const commands: Record<string, string | number>[] = [];
+    let observed: { refs: string[]; size: number | undefined; holders: number; exact: boolean } | undefined;
+    let readError: unknown;
+    const dispatchDirectBrowserActorCommand = vi.fn(async (_actor, invocation: { args: Record<string, string | number> }) => {
+      const args = invocation.args;
+      commands.push(args);
+      if (Number(args.chunk) + 1 !== args.chunkCount) return { outcome: "applied" };
+      try {
+        const refs = JSON.parse(String(args.fileCatalogAssets));
+        const reference = parseByteFileUrl(refs["0"]);
+        observed = {
+          refs: Object.keys(refs), size: reference?.byteSize, holders: (await store.holders()).length,
+          exact: reference !== null && glb.equals(await readByteFile(reference, async hash => (await store.get(hash))?.bytes)),
+        };
+      } catch (error) { readError = error; }
+      return { outcome: "rejected", reason: "catalog refused by the application" };
+    });
+    vi.mocked(ownedEffectInvocationV1).mockImplementation((_, command, args) => ({ command, args }) as never);
+    const core = {
+      openDocumentSessionsRef: { current: new Map([[attachment.documentId, attachment]]) },
+      directBrowserActorForSession: () => ({}), dispatchDirectBrowserActorCommand,
+      documentTransferRef: {
+        current: {
+          trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: vi.fn(), finish: vi.fn() }),
+          notifyDocumentTransfer: vi.fn(),
+        },
+      },
+    };
+    await applyRequestFileOpenEffect({
+      loadedPlugins: [{ handle: { pluginId: session.pluginId } }], isCurrentEffectOwner: () => true,
+      resolvedTargetViewState: () => session.viewState,
+      effect: { requestFileOpen: { accept: ".zip", readAs: "dataUrl", importAction: action, multiple: false, maxFileBytes: 3 * 1024 * 1024 } },
+      baseSession: session, core, applyDeferredResponse: vi.fn(), effectOwner: { browserActor: {}, inputSeq: 3 },
+      uiTerminologyRef: { current: "native" }, showTransientNoticeRef: { current: vi.fn() },
+    } as never);
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(commands).toHaveLength(3);
+    expect(commands.map(({ payload }) => payload).join("")).toBe(manifest);
+    for (const [chunk, args] of commands.entries()) {
+      expect(args).toMatchObject({ name, fileCatalog: "manifest", fileCatalogAssets: commands[0]!.fileCatalogAssets, chunk, chunkCount: 3 });
+    }
+    expect(readError).toBeUndefined();
+    expect(observed).toEqual({ refs: ["0"], size: glb.length, holders: 1, exact: true });
+    expect(await store.holders()).toEqual([]);
+  } finally {
+    vi.mocked(ownedEffectInvocationV1).mockReset();
+    vi.unstubAllGlobals();
+  }
 });

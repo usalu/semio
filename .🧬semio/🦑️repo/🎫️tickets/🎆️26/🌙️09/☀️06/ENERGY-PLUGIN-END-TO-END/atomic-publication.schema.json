@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "beforeY",
+    "deltaY",
+    "cancelAfter",
+    "stages"
+  ],
+  "properties": {
+    "beforeY": {
+      "type": "number"
+    },
+    "deltaY": {
+      "type": "number"
+    },
+    "cancelAfter": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "surface",
+          "aperture"
+        ]
+      }
+    }
+  }
+}

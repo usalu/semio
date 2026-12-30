@@ -1,13 +1,18 @@
-type NameLibraryV1 = Readonly<{ list(): Promise<readonly Readonly<{ id: string; name: string }>[]>; subscribe(listener: () => void): () => void }>;
+import type { BrowserLibraryV1 } from "../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
 
-/** 🪧️ Observes one document name without allowing older reads to replace newer updates. */
-export function observeBrowserDocumentNameV1(library: NameLibraryV1, key: string, receive: (name: string | null) => void): () => void {
- let live = true, sequence = 0;
- const refresh = (): void => {
-  const turn = ++sequence;
-  void library.list().then(rows => { if (live && turn === sequence) receive(rows.find(row => row.id === key)?.name ?? null); }, () => { if (live && turn === sequence) receive(null); });
- };
- const stop = library.subscribe(refresh);
- refresh();
- return () => { live = false; stop(); };
+/** 📛️ Publish only the latest live name for this document. */
+export function observeBrowserDocumentNameV1(library: Pick<BrowserLibraryV1, "list" | "subscribe">, key: string, publish: (name: string | null) => void, publishOrigin?: (origin: string | null) => void): () => void {
+  let revision = 0;
+  const refresh = () => {
+    const current = ++revision;
+    const commit = (name: string | null) => { if (revision === current) publish(name); };
+    void library.list().then(entries => {
+      const found = entries.find(entry => entry.id === key);
+      commit(found?.name ?? null);
+      if (revision === current) publishOrigin?.(found?.origin ?? null);
+    }, () => commit(null));
+  };
+  const stop = library.subscribe(refresh);
+  refresh();
+  return () => { revision++; stop(); };
 }

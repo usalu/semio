@@ -46,11 +46,14 @@ export function roleButtonDisabledV1(isActive: boolean, switchBusy: boolean, ref
   return !isActive && (switchBusy || refused);
 }
 
-/** 👁️✏️ The app a role switch would open, or `null` when the request is a no-op (already that role) or
- * unserviceable (no sibling declared for the open document's dialect). */
-export function roleSwitchTargetV1<T extends RoleSurfaceAppV1>(apps: readonly T[], dialect: ArtifactDialect | undefined, currentRole: AppRole, requested: AppRole): T | null {
-  if (currentRole === requested) return null;
-  return surfaceRoleAppsV1(apps, dialect)?.[requested] ?? null;
+/** 👁️✏️ What a role request asks of the shell: nothing for the role already mounted, the sibling to open, or a refusal
+ * the user is told when no sibling is declared for the open document's dialect. */
+export type RoleSwitchRequestV1<T> = Readonly<{ kind: "none" }> | Readonly<{ kind: "unavailable" }> | Readonly<{ kind: "switch"; app: T }>;
+
+export function roleSwitchRequestV1<T extends RoleSurfaceAppV1>(apps: readonly T[], dialect: ArtifactDialect | undefined, currentRole: AppRole, requested: AppRole): RoleSwitchRequestV1<T> {
+  if (currentRole === requested) return { kind: "none" };
+  const app = surfaceRoleAppsV1(apps, dialect)?.[requested];
+  return app === undefined ? { kind: "unavailable" } : { kind: "switch", app };
 }
 
 /** 👁️✏️ Picks the app a non-host session boots into from the three boot axes, role LAST-WINS over the

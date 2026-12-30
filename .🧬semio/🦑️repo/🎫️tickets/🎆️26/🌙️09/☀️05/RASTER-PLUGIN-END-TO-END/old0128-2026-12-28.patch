@@ -1,0 +1,184 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️media-bridge/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@
+ semio-framework-async = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-framework-pixels = { workspace = true }
++semio-framework-pixels-colour = { workspace = true }
+ semio-framework-pixels-layer-style-render = { workspace = true }
+ semio-framework-schema = { workspace = true }
+ semio-s-artifact-raster-raster-model = { workspace = true }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/📤️edit/👁️.rs
+@@ -1,6 +1,6 @@
+ //! 👁️ The causal encoder reads actual retained Edit fields and original encoded operation pages.
+ use super::*;
+-use semio_framework_replication_causal::binary::{DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS,DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES,DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES};
++use semio_framework_replication_causal::binary::{DOCUMENT_BACKBONE_BATCH_MAXIMUM_DEPENDENCIES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_TARGET_SEGMENTS,DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES,DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES};
+ 
+ /// 🪪️ The Store lends these unchanged original headers under its real publication fence.
+ #[derive(Clone,Copy)]
+@@ -31,7 +31,7 @@
+             F::DiffPayload=>{if row!=self.current{return Err(invalid())}self.forward.ok_or_else(invalid)?.payload_len()?},
+             F::InversePayload=>0,
+             F::Target(index)=>self.targets(row)?.ok_or_else(invalid)?.segment_len(index)?,_=>self.original_text(row,field)?.len(),
+-        };let maximum=if matches!(field,F::DiffPayload|F::InversePayload){DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES}else{DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES};if length>maximum{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original causal field exceeds its authored backbone bound"))}Ok(length)
++        };let maximum=if matches!(field,F::DiffPayload|F::InversePayload){DOCUMENT_BACKBONE_BATCH_MAXIMUM_PAYLOAD_BYTES}else{DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES};if length>maximum{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original causal field exceeds its authored backbone bound"))}Ok(length)
+     }
+     fn read_bytes(&self,row:usize,field:CausalEnvelopeField,offset:usize,output:&mut[u8])->Result<usize,ValueError>{
+         use CausalEnvelopeField as F;match field{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -20,7 +20,7 @@
+ import { localDocumentOwnerIdentityForSessionV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+ import { actionStageKey } from "../../../🐚️Shell/🗃️state-shapes/🟦️.ts";
+ import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
+-import { cleanInterpreterFieldYieldsHistory, controlOwnsKeyboardEvent, isEditableEventTarget, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, resolveUtilityShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
++import { cleanInterpreterFieldYieldsHistory, appShortcutBlockedByFocusV1, isEditableEventTarget, keyboardEventMatchesChord, resolveKeybindingIntent, keybindingInvokesWithArgs, resolveToolShortcutIdV1, resolveUtilityShortcutIdV1, toolShortcutBlockedByFocus } from "../../../🛠️ShellHelpers/🪟️window-panes/⌨️keyboard-chords/🟦️.ts";
+ import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+@@ -214,7 +214,7 @@
+       if (entry && entryWindowId !== null && (!running || event.key === "Enter" || event.key === "Escape")) entrySteps.reset(entryWindowId);
+       const gestureOverridesFocus = editable ? entry && (event.key === "Tab" ? (running || cycle) && !event.defaultPrevented : event.key === "Escape" && running) : running && (event.key === "Escape" || event.key === "Backspace" || event.key === "Delete");
+       const shortcutUtilityId = resolveUtilityShortcutIdV1(keyApp.keybindings.map((binding) => ({ ...binding, keys: uiKeybindingOverrides[keybindingControlIdV1(binding.action.action, binding.action.args)] ?? binding.keys })), event, toolShortcutBlockedByFocus(event));
+-      if (controlOwnsKeyboardEvent(event) && !gestureOverridesFocus && shortcutUtilityId === null) return;
++      if (appShortcutBlockedByFocusV1(event) && !gestureOverridesFocus && shortcutUtilityId === null) return;
+       const targetKindId = mounted.find((instance) => instance.id === focusedWindowId)?.windowKindId;
+       const declares = (actionId: string) => scopeKinds.some((kind) => kind.actionIds.includes(actionId)) ? scopeKinds.some((kind) => kind.id === targetKindId && kind.actionIds.includes(actionId)) : keyApp.keybindings.some((binding) => binding.action.action === actionId);
+       const gestureBinding = keyApp.keybindings.find((binding) => binding.action.action.startsWith("gesture") && declares(binding.action.action) && effectiveChordsV1(binding.keys, keybindingControlIdV1(binding.action.action, binding.action.args), uiKeybindingOverrides).some((chord) => keyboardEventMatchesChord(event, chord)));
+@@ -308,7 +308,7 @@
+           }
+           const addressed: ShellInputActionV1 = withDeclaredCommandAddressV1(binding.action, { pluginId, app: keyApp, activeModeId });
+           const { commandAddress } = addressed;
+-          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, actionId: binding.action.action, editableFocused: controlOwnsKeyboardEvent(event), isCommand: commandAddress !== undefined });
++          const route = routeAppKeybindingV1({ kinds: scopeKinds, mounted, focusedWindowId, actionId: binding.action.action, editableFocused: appShortcutBlockedByFocusV1(event), isCommand: commandAddress !== undefined });
+           if (route.kind === "suppressed") return;
+           if (route.kind === "command") {
+             if (!commandAddress || !("app" in commandAddress.owner) || commandAddress.owner.app.pluginId !== pluginId || commandAddress.owner.app.appId !== keyApp.id || !["copy", "cut", "paste"].includes(commandAddress.commandId)) { event.preventDefault(); void chainKeyDispatch(() => runAfterGestureLanesV1(core.scope.rootRef, () => onAction(addressed))); return; }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -79,26 +79,6 @@
+   return commandId === SAVE_ARTIFACT_FILE_ACTION_ID && timeTravelActive ? documentTransferNoticeTextV1("file-save-history-active", "", locale) : undefined;
+ }
+ 
+-/** ⌨️ What Mod+S and Mod+O ask of the shell: an app with a file format saves or opens its file; without one Mod+S is answered that everything is saved already, so the browser never offers to save the page. */
+-export function fileKeyV1(event: Readonly<{ key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }>, savesFiles: boolean): "save" | "saved" | "open" | null {
+-  if (event.ctrlKey === event.metaKey || event.shiftKey || event.altKey) return null;
+-  const key = event.key.toLowerCase();
+-  if (key === "s") return savesFiles ? "save" : "saved";
+-  return key === "o" && savesFiles ? "open" : null;
+-}
+-
+-/** 🗝️ Answers Mod+S and Mod+O for the shell's key handler: true when the key was one of them, so nothing else acts on it. A held key is answered once. */
+-export function answerFileKeyV1(event: Parameters<typeof fileKeyV1>[0] & Readonly<{ repeat: boolean; preventDefault(): void }>, savesFiles: boolean, ports: Readonly<{ save(): unknown; open(): unknown; saidSaved(): void }>): boolean {
+-  const asked = fileKeyV1(event, savesFiles);
+-  if (asked === null) return false;
+-  event.preventDefault();
+-  if (!event.repeat) ({ save: ports.save, open: ports.open, saved: ports.saidSaved })[asked]();
+-  return true;
+-}
+-
+-/** 💾️ The sentence Mod+S gets where there is no file to save. */
+-export const EVERYTHING_SAVED_LABEL_V1 = { en: "Everything is saved already.", de: "Alles ist bereits gespeichert." } as const;
+-
+ /** 📄️ Exact natural representation mounted by one editor definition. */
+ export type NaturalFileFormatV1 = Readonly<{ formatKind: string; extension: string; mediaType: string; binary: boolean }>;
+ 
+@@ -253,16 +233,13 @@
+   | "import-unreadable"
+   | "import-failed"
+   | "import-unconfirmed"
+-  | "importing"
+   | "export-beyond-reader"
+   | "file-chooser-blocked"
++  | "import-busy"
+   | "import-cancelled"
+   | "import-size-limit"
+   | "import-command-limit"
+   | "stroke-lost"
+-  | "stroke-interrupted"
+-  | "shape-interrupted"
+-  | "move-interrupted"
+   | "paste-command-limit"
+   | "import-storage-full"
+   | "import-original-not-kept"
+@@ -294,20 +271,17 @@
+   "document-save-failed": { en: "“{file}” could not be saved on this device.", de: "„{file}“ konnte nicht auf diesem Gerät gespeichert werden." },
+   "document-rename-failed": { en: "“{file}” could not be renamed.", de: "„{file}“ konnte nicht umbenannt werden." },
+   "documents-unavailable": { en: "This installation has no folder to keep documents in; nothing was changed.", de: "Diese Installation hat keinen Ordner für Dokumente; nichts wurde geändert." },
++  "new-document-unloaded": { en: "A new empty document is open: loading it did not finish, so it is not being saved. Your earlier work is under File › Recent Documents.", de: "Ein neues leeres Dokument ist geöffnet: Das Laden wurde nicht abgeschlossen, daher wird es nicht gespeichert. Die bisherige Arbeit liegt unter Datei › Zuletzt verwendete Dokumente." },
+   "new-document-failed": { en: "A new document could not be created; the current document is unchanged.", de: "Ein neues Dokument konnte nicht angelegt werden; das aktuelle Dokument ist unverändert." },
+-  "new-document-unloaded": { en: "The new document could not be loaded; an empty, unsaved document is open.", de: "Das neue Dokument konnte nicht geladen werden; ein leeres, nicht gespeichertes Dokument ist geöffnet." },
+   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
+   "import-unreadable": { en: "“{file}” is not a document. Choose a .semio-archive file; a picture (PNG, JPEG, WebP, GIF, BMP or TIFF) is added with “Import Image”.", de: "„{file}“ ist kein Dokument. Wähle eine .semio-archive-Datei; ein Bild (PNG, JPEG, WebP, GIF, BMP oder TIFF) wird mit „Bild importieren“ hinzugefügt." },
+-  importing: { en: "Importing “{file}”…", de: "„{file}“ wird importiert…" },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+   "import-unconfirmed": { en: "“{file}” has not finished importing. Check the document before importing it again.", de: "„{file}“ ist noch nicht fertig importiert. Prüfe das Dokument, bevor du die Datei erneut importierst." },
+   "export-beyond-reader": { en: "The editor could not reopen “{file}”. The export was stopped.", de: "Der Editor konnte „{file}“ nicht wieder öffnen. Der Export wurde abgebrochen." },
+   "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
++  "import-busy": { en: "Another import is still running. Wait for it or cancel it.", de: "Ein anderer Import läuft noch. Darauf warten oder ihn abbrechen." },
+   "import-size-limit": { en: "“{file}” exceeds the {limit} limit for this import.", de: "„{file}“ überschreitet die Grenze von {limit} für diesen Import." },
+-  "stroke-interrupted": { en: "The stroke ended early.", de: "Der Strich endete früher." },
+-  "shape-interrupted": { en: "The shape was not drawn.", de: "Die Form wurde nicht gezeichnet." },
+-  "move-interrupted": { en: "Move cancelled.", de: "Verschieben abgebrochen." },
+   "stroke-lost": { en: "The last stroke could not be drawn.", de: "Der letzte Strich konnte nicht gezeichnet werden." },
+   "import-command-limit": { en: "“{file}” is too large for this preview (limit about 48 KB). Nothing was imported.", de: "„{file}“ ist für diese Vorschau zu groß (Grenze etwa 48 KB). Nichts wurde importiert." },
+   "paste-command-limit": { en: "The pasted content is too large for this preview (limit about 48 KB). Nothing was pasted.", de: "Der eingefügte Inhalt ist für diese Vorschau zu groß (Grenze etwa 48 KB). Nichts wurde eingefügt." },
+@@ -349,9 +323,6 @@
+   return (signal?.aborted === true && Object.is(error, signal.reason)) || (error instanceof DOMException && error.name === "AbortError");
+ }
+ 
+-/** 🛑️ What ends a running import. */
+-export const IMPORT_CANCEL_LABEL_V1 = { en: "Cancel", de: "Abbrechen" } as const;
+-
+ /** 🗣️ The localized notice for one outcome; an unknown locale renders every language. */
+ export function documentTransferNoticeTextV1(notice: DocumentTransferNoticeV1, file: string, locale: string, maximumBytes?: number): string {
+   const label = DOCUMENT_TRANSFER_NOTICE_LABELS_V1[notice];
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs
+@@ -315,7 +315,7 @@
+     /// 📋️ Every enabled runtime field has one retained cursor entry.
+     const LATEST_WINS_KEY_FIELD:usize=36;
+     const AFTER_LATEST_WINS_KEYS:usize=Self::LATEST_WINS_KEY_FIELD+ToolLatestWinsRegistry::INITIAL_FIELDS;
+-    pub const INITIAL_FIELDS:usize=40+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
++    pub const INITIAL_FIELDS:usize=42+ToolLatestWinsRegistry::INITIAL_FIELDS+(if cfg!(test){1}else{0});
+     /// 📏️ Quotes one bounded absent chunk or one atomic live field and its actual backing.
+     pub fn initial_field_demands(field:usize,byte:usize,body:usize,backing:bool)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{if (Self::LATEST_WINS_KEY_FIELD..Self::AFTER_LATEST_WINS_KEYS).contains(&field){return ToolLatestWinsRegistry::initial_field_demands(field-Self::LATEST_WINS_KEY_FIELD,byte,body)}
+      let field=if field>=Self::AFTER_LATEST_WINS_KEYS{field-(ToolLatestWinsRegistry::INITIAL_FIELDS-1)}else{field};
+@@ -360,8 +360,10 @@
+   38=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_construction);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+   39=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.original_emission_result);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+   40=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.detached_retirement_receipt);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
++  41=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lanes),capacity_bytes:0,depth:1,..Default::default()},
++  42=>semio_framework_value::RetirementDemand{copy_bytes:2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lane_ticket),capacity_bytes:0,depth:1,..Default::default()},
+   #[cfg(test)]
+-  41=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
++  43=>{let extent=initial_field_bytes::<Self,_>(|owner|&owner.test_tool_clock);if byte>extent{return Err(semio_framework_value::ValueError::invariant("absent field cursor exceeds its extent"))}semio_framework_value::RetirementDemand{copy_bytes:if byte==extent{0}else{body.max(1).min(extent-byte)},depth:1,..Default::default()}},
+   _=>return Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
+  })}
+     /// 🖋️ Copies one funded static absent chunk or initializes one selected live field in place.
+@@ -412,8 +414,10 @@
+   38=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_construction),byte,count)},
+   39=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).original_emission_result),byte,count)},
+   40=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).detached_retirement_receipt),byte,count)},
++  41=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lanes){return Err(semio_framework_value::ValueError::invariant("live initial field requires its full atomic copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).held_view_lanes).write(std::collections::VecDeque::new());}Ok(true)},
++  42=>{if byte!=0||count!=2*initial_field_bytes::<Self,_>(|owner|&owner.held_view_lane_ticket){return Err(semio_framework_value::ValueError::invariant("live initial field requires its full atomic copy extent"))}unsafe{std::ptr::addr_of_mut!((*target).held_view_lane_ticket).write(0);}Ok(true)},
+   #[cfg(test)]
+-  41=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
++  43=>unsafe{semio_framework_value::initialization::initialize_absent_field_at(std::ptr::addr_of_mut!((*target).test_tool_clock),byte,count)},
+   _=>Err(semio_framework_value::ValueError::invariant("initial field cursor exceeds its inventory")),
+  }}
+ 
+@@ -495,9 +499,7 @@
+     }
+ }
+ 
+-#[path="🏛️declarations/🦀️.rs"]
+-mod declared_tools;
+-pub use declared_tools::*;
++pub use semio_plugin_instance_jobs_declarations::*;
+ 
+ /// 🧷️ Native job dispatch borrows the committed registry alias until its paid return; reference construction retains its explicit bus.
+ pub enum ToolActionBus{Reference(semio_framework::ActionBus),Original(semio_framework::RegisteredActionBusAlias)}

@@ -18,9 +18,14 @@ export type ReplayRefusalReasonV1 = keyof typeof vocabulary.reasons;
 
 export type ReplayRefusalLabelV1 = { readonly en: string; readonly de: string };
 
+/** 🌍️ The language a locale tag names, whatever its region or script (`de-CH` is `de`, `en_GB` is `en`). */
+export function localeLanguageV1(locale: string): string {
+  return locale.toLowerCase().split(/[-_]/u)[0] ?? "";
+}
+
 /** 🗣️ Renders a label table row in `locale`; the primary language subtag picks the row (`de-DE` reads `de`); a tag without a row has no default language, so every language is rendered, joined in table order. */
 export function localizedLabelTextV1(label: Readonly<Record<string, string>>, locale: string, fields?: (language: string) => Readonly<Record<string, string>>): string {
-  const primary = locale.toLowerCase().split(/[-_]/u)[0] ?? "";
+  const primary = localeLanguageV1(locale);
   const known = Object.hasOwn(label, primary);
   if (!fields) return known ? label[primary]! : Object.values(label).join(" | ");
   return (known ? [primary] : Object.keys(label)).map(language => {

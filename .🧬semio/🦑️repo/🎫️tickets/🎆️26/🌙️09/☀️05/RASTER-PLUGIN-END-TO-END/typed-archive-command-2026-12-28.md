@@ -1,0 +1,7 @@
+# Typed archive command encoding
+
+The original `encodeAppCommand` built a JS number array containing the entire Load/Copy/Merge archive and then copied it to a Uint8Array. It now writes a short tag/sequence prefix and the archive body into one exactly sized Uint8Array using the shared canonical archive framing; persisted archives retain their existing byte cap and channel commands retain their existing member check without adding a byte cap. Paged transport and cancellation remain unchanged.
+
+A JSON fixture checks empty and 127/128 byte and sequence boundaries, member fields and 16384 sequence. The old wire writer and protobufjs Writer independently produce the same bytes for all three command tags; oversized member count is refused. Focused archive suite: 5 passed, 35 assertions. Existing import outcome tests also passed following the shared encoder refactor. No bundle synchronization or browser run was done.
+
+The guest warning is `memory.size` in 64 KiB pages: 647,757,824 bytes is 9,884 pages, 60.33% of the 1 GiB grant. It is linear-memory extent/high-water, not live heap or RSS. This host encoder reduces host allocation and synchronous pre-enqueue work; it does not change guest memory size or prove a cause of the later continuation warning. The paged archive parent retains original SPR while its history decoder may still need it even during cancellation/close, so earlier release needs original-source custody proof.

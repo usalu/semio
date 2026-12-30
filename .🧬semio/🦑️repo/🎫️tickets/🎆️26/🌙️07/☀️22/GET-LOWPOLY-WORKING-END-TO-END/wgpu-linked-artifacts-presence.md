@@ -1,0 +1,7 @@
+# WGPU linked-artifacts revalidation
+
+At this inspection the live 🎞️frame-worker/🔗️linked-artifacts/🟦️.ts already exists, with 1,495 bytes and SHA-256 28cffc9a31e0b494e6f3200c318cd36e91a6e3051c51468303d4fde02bc7f2f9 (run 20261227T092834547Z-72923-8e6mul). Its digest differs from the earlier recorded peer digest 6a124ba24a2350de9ab94ef71516e33b2ff88069ddcb9e236cf7e6feddddad20, so the existing source was retained without replacement. This does not establish its provenance or semantic equivalence to the prior peer record.
+
+The live boot-and-plugins and close-and-fault modules import the install and retire exports respectively (run 20261227T092826170Z-72402-ygo6z6). TypeScript parsing of the owner and each of its five direct local import paths produced zero syntax diagnostics, all five paths exist, and all six directly imported named symbols are exported at those paths (runs 20261227T092858279Z-73916-n40vwu and 20261227T092916184Z-75507-yca5tt). This is a bounded direct source-link check, not a full transitive TypeScript typecheck or WGPU build.
+
+The existing linked-artifact source suite passed 6/6 in run 20261227T092935451Z-76698-tvvts3, covering exact linked export, retirement and stale identity, pin integrity, cancellation, actor roster and dialect refusal. It tests the underlying source and bridge rather than the top-level install wrapper. No file was restored or modified and no heavy build was started.

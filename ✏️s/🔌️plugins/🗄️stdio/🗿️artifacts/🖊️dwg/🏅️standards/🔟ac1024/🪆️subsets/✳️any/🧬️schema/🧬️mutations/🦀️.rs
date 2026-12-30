@@ -57,7 +57,7 @@ pub enum DwgMutation {
     SetApplicationHistory(set_application_history::SetApplicationHistory),
     EditObjects(edit_objects::EditObjects),
 }
-dsl::original_pack_value_operation_receiving!(DwgMutation);
+dsl::original_decoded_operation_receiving!(DwgMutation);
 dsl::artifact_persisted_binary_operation!(DwgMutation);
 
 

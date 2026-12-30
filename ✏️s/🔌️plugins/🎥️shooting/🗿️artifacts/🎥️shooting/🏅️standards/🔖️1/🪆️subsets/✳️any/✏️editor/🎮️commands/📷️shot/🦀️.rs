@@ -1,6 +1,6 @@
 //! 📷️ Shooting play app commands — shot labeling and field patches, adding, duplicating, deleting and reordering shots, and drawing styles.
 
-use crate::editor::shooting::ui_helpers_and_io::{target_shots, SHOT_ROW_PREFIX};
+use crate::editor::shooting::ui_helpers_and_io::{rounded_text, sheet_of, sheet_pixels, target_shots, CUSTOM_SHEET, SHOT_ROW_PREFIX};
 use crate::editor::shooting::config::{ShootingConfig, ShootingConfigMutation};
 use crate::editor::shooting::ui_helpers_and_io::ShootingDispatchCtx;
 use crate::mutations::change_shot_format::ChangeShotFormat;
@@ -66,9 +66,9 @@ fn invalid_value(field: &str, value: &str) -> Fault {
     Fault::new(FaultOrigin::App, FaultCode::new("shooting.shot.value-invalid"), format!("'{value}' is not a valid value for '{field}'")).with_param("value", value.to_owned())
 }
 
-/// 📏️ The edits one sheet field needs on `shot`; `None` when `field` is not a sheet field. Millimetres become pixels at the shot's resolution, and a new resolution keeps the millimetres.
+/// 📏️ The edits one sheet field needs on `shot`; `None` when `field` is not a sheet field. Millimetres become pixels at the shot's resolution, and a new resolution keeps the millimetres, on a paper size its exact ones.
 pub fn sheet_mutations(shot: &ShootingShot, field: &str, raw: &str) -> Option<Result<Vec<ShootingMutation>, Fault>> {
-    if !matches!(field, "widthMm" | "heightMm" | "resolution" | "scale") {
+    if !matches!(field, "widthMm" | "heightMm" | "resolution" | "scale" | "sheetSize") {
         return None;
     }
     let value = raw.trim();
@@ -78,6 +78,18 @@ pub fn sheet_mutations(shot: &ShootingShot, field: &str, raw: &str) -> Option<Re
     Some((|| -> Result<Vec<ShootingMutation>, Fault> {
         let mut mutations = Vec::new();
         match field {
+            "sheetSize" => {
+                if value == CUSTOM_SHEET {
+                    return Ok(mutations);
+                }
+                let (width, height) = sheet_pixels(value, shot.dpi()).ok_or_else(|| invalid_value(field, raw))?;
+                if width != shot.width {
+                    mutations.push(ShootingMutation::ChangeShotWidth(ChangeShotWidth { id: id.clone(), new_width: width }));
+                }
+                if height != shot.height {
+                    mutations.push(ShootingMutation::ChangeShotHeight(ChangeShotHeight { id, new_height: height }));
+                }
+            }
             "widthMm" | "heightMm" => {
                 let size = pixels(number.ok_or_else(|| invalid_value(field, raw))?, shot.dpi())?;
                 if field == "widthMm" && size != shot.width {
@@ -97,7 +109,10 @@ pub fn sheet_mutations(shot: &ShootingShot, field: &str, raw: &str) -> Option<Re
                 }
                 if field == "resolution" {
                     let dpi = resolution.unwrap_or(ShootingShot::DEFAULT_RESOLUTION);
-                    let (width, height) = (pixels(shot.millimetres(shot.width), dpi)?, pixels(shot.millimetres(shot.height), dpi)?);
+                    let (width, height) = match sheet_pixels(&sheet_of(shot), dpi) {
+                        Some(size) => size,
+                        None => (pixels(shot.millimetres(shot.width), dpi)?, pixels(shot.millimetres(shot.height), dpi)?),
+                    };
                     if width != shot.width {
                         mutations.push(ShootingMutation::ChangeShotWidth(ChangeShotWidth { id: id.clone(), new_width: width }));
                     }
@@ -359,6 +374,19 @@ pub mod patch_shots {
         Some(ShootingMutation::SetShotDrawing(crate::mutations::set_shot_drawing::SetShotDrawing { id: shot.id.clone(), patch }))
     }
 
+    /// 🔢️ The camera number `field` names, as stored.
+    fn camera_number(camera: &crate::ShootingCamera, field: &str) -> Option<f64> {
+        let axis = match field.as_bytes().last() { Some(b'X') => 0, Some(b'Y') => 1, _ => 2 };
+        match field {
+            "zoom" => Some(camera.zoom),
+            "fov" => Some(camera.fov),
+            "eyeX" | "eyeY" | "eyeZ" => Some(camera.position[axis]),
+            "targetX" | "targetY" | "targetZ" => Some(camera.target[axis]),
+            "upX" | "upY" | "upZ" => Some(camera.up.unwrap_or([0.0, 0.0, 1.0])[axis]),
+            _ => None,
+        }
+    }
+
     fn patch_camera(camera: &mut crate::ShootingCamera, field: &str, value: &str) -> bool {
         match field {
             "projection" if matches!(value, "perspective" | "orthographic") => camera.projection = Some(value.to_owned()),
@@ -415,13 +443,14 @@ pub mod patch_shots {
                 result.artifact_mutations.push(mutation);
             } else {
                 let fallback = crate::shooting_resolve_shot_camera(doc.snapshot, shot, &cfg.snapshot.camera);
+                if camera_number(&fallback, field).is_some_and(|stored| rounded_text(stored) == payload.value) {
+                    continue;
+                }
                 let mut camera = fallback.clone();
                 if !patch_camera(&mut camera, field, &payload.value) {
                     return Err(invalid_value(field, &payload.value));
                 }
-                let manual_framing = field == "zoom"
-                    || (field == "fov" && camera.projection.as_deref() != Some("orthographic"))
-                    || field.starts_with("eye") || field.starts_with("target");
+                let manual_framing = field == "zoom" || field.starts_with("eye") || field.starts_with("target");
                 result.artifact_mutations.push(ShootingMutation::PatchShotCamera(PatchShotCamera {
                     shot_id: id.clone(),
                     field: field.to_owned(),
@@ -448,14 +477,19 @@ pub mod add_shot {
     pub struct AddShot {
         pub format: String,
         pub shape: String,
+        pub sheet: Option<String>,
     }
 
     pub fn handle(payload: &AddShot, doc: &ArtifactView<'_, crate::ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let snapshot = doc.snapshot;
         let id = fresh_id("shot", snapshot.shots.iter().map(|shot| shot.id.as_str()));
         let camera_id = fresh_id("camera", snapshot.saved_cameras.iter().map(|camera| camera.id.as_str()));
+        let (width, height) = match payload.sheet.as_deref().filter(|sheet| !sheet.is_empty() && *sheet != CUSTOM_SHEET) {
+            Some(sheet) => sheet_pixels(sheet, ShootingShot::DEFAULT_RESOLUTION).ok_or_else(|| invalid_value("sheet", sheet))?,
+            None => NEW_SHOT_SIZE,
+        };
         let saved_camera = crate::ShootingSavedCamera { id: camera_id.clone(), label: format!("Shot {}", snapshot.shots.len() + 1), camera: cfg.snapshot.camera.clone() };
-        let shot = ShootingShot { id: id.clone(), label: format!("Shot {}", snapshot.shots.len() + 1), width: NEW_SHOT_SIZE.0, height: NEW_SHOT_SIZE.1, format: payload.format.clone(), shape: payload.shape.clone(), background: None, drawing: None, camera_id: Some(camera_id), auto_fit: Some(true), resolution: None, scale: None, section: None };
+        let shot = ShootingShot { id: id.clone(), label: format!("Shot {}", snapshot.shots.len() + 1), width, height, format: payload.format.clone(), shape: payload.shape.clone(), background: None, drawing: None, camera_id: Some(camera_id), auto_fit: Some(true), resolution: None, scale: None, section: None };
         Ok(Emit {
             artifact_mutations: vec![ShootingMutation::CreateSavedCamera(CreateSavedCamera { saved_camera, index: Some(snapshot.saved_cameras.len()) }), ShootingMutation::CreateShot(CreateShot { shot, index: Some(snapshot.shots.len()) }), ShootingMutation::SetActiveShot(SetActiveShotMutation { shot_id: Some(id.clone()) })],
             config_mutations: vec![selection(vec![id])],

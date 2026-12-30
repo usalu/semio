@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "drafts"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "drafts": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "intent",
+          "decision",
+          "field"
+        ],
+        "properties": {
+          "intent": {
+            "enum": [
+              "sample",
+              "file",
+              "drop",
+              "new"
+            ]
+          },
+          "decision": {
+            "enum": [
+              "keep",
+              "escape",
+              "replace"
+            ]
+          },
+          "field": {
+            "enum": [
+              "entityText",
+              "documentName"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

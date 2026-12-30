@@ -1,0 +1,18 @@
+{
+  "owners": [
+    "stdio",
+    "stdio-bim",
+    "stdio-binary",
+    "stdio-cad",
+    "stdio-documents",
+    "stdio-image",
+    "stdio-media",
+    "stdio-mesh",
+    "stdio-office",
+    "stdio-pdf",
+    "stdio-text",
+    "stdio-video"
+  ],
+  "absent": "stdio-semio",
+  "receiptCount": 35
+}

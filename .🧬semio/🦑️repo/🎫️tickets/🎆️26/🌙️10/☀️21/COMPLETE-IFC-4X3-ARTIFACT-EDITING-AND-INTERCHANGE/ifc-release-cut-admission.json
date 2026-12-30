@@ -1,0 +1,183 @@
+[
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-ifc-4x3",
+      "react",
+      "release"
+    ],
+    "request": {
+      "variant": "stdio-ifc-4x3",
+      "renderer": "react",
+      "profile": "release"
+    },
+    "admitted": true
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-ifc-4x3",
+      "react",
+      "release",
+      "--serve-existing"
+    ],
+    "request": {
+      "variant": "stdio-ifc-4x3",
+      "renderer": "react",
+      "profile": "release",
+      "serveExisting": true
+    },
+    "admitted": true
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-ifc-4x3",
+      "react",
+      "release",
+      "--source-cut"
+    ],
+    "request": {
+      "variant": "stdio-ifc-4x3",
+      "renderer": "react",
+      "profile": "release",
+      "sourceCut": true
+    },
+    "admitted": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-ifc-4x3",
+      "react",
+      "prototype",
+      "--source-cut"
+    ],
+    "request": {
+      "variant": "stdio-ifc-4x3",
+      "renderer": "react",
+      "profile": "prototype",
+      "sourceCut": true
+    },
+    "admitted": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-ifc-4x3",
+      "react",
+      "release",
+      "--signed-layout-fixture",
+      "--source-cut"
+    ],
+    "request": {
+      "variant": "stdio-ifc-4x3",
+      "renderer": "react",
+      "profile": "release",
+      "signedLayoutFixture": true,
+      "sourceCut": true
+    },
+    "admitted": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "layout",
+      "react",
+      "release",
+      "--signed-layout-fixture",
+      "--source-cut"
+    ],
+    "request": {
+      "variant": "layout",
+      "renderer": "react",
+      "profile": "release",
+      "signedLayoutFixture": true,
+      "sourceCut": true
+    },
+    "admitted": true
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "stdio-ifc-4x3",
+      "react",
+      "release",
+      "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "request": {
+      "variant": "stdio-ifc-4x3",
+      "renderer": "react",
+      "profile": "release",
+      "sourceCut": true,
+      "sourceCutDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "admitted": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "layout",
+      "wgpu",
+      "release",
+      "--signed-layout-fixture",
+      "--source-cut"
+    ],
+    "request": {
+      "variant": "layout",
+      "renderer": "wgpu",
+      "profile": "release",
+      "signedLayoutFixture": true,
+      "sourceCut": true
+    },
+    "admitted": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "layout",
+      "react",
+      "prototype",
+      "--signed-layout-fixture",
+      "--source-cut"
+    ],
+    "request": {
+      "variant": "layout",
+      "renderer": "react",
+      "profile": "prototype",
+      "signedLayoutFixture": true,
+      "sourceCut": true
+    },
+    "admitted": false
+  },
+  {
+    "argv": [
+      "dev",
+      "playground",
+      "layout",
+      "react",
+      "release",
+      "--signed-layout-fixture",
+      "--serve-existing",
+      "--source-cut"
+    ],
+    "request": {
+      "variant": "layout",
+      "renderer": "react",
+      "profile": "release",
+      "signedLayoutFixture": true,
+      "serveExisting": true,
+      "sourceCut": true
+    },
+    "admitted": false
+  }
+]

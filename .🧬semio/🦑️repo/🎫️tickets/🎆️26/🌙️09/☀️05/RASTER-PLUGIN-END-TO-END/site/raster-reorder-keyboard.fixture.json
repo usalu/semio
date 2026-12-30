@@ -1,0 +1,7 @@
+{
+  "image": { "name": "keyboard-order.png", "width": 8, "height": 8 },
+  "cases": [
+    { "modifier": "Control", "down": "Control+Shift+ArrowDown", "up": "Control+Shift+ArrowUp" },
+    { "modifier": "Meta", "down": "Meta+Shift+ArrowDown", "up": "Meta+Shift+ArrowUp" }
+  ]
+}

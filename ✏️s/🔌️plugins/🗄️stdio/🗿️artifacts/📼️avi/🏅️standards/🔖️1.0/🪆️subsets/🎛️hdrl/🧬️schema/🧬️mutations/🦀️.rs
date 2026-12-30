@@ -55,7 +55,7 @@ pub enum AviMutation {
     RemoveUnknownChunk(remove_unknown_chunk::RemoveUnknownChunk),
     SetHdrlExtra(set_hdrl_extra::SetHdrlExtra),
 }
-dsl::original_pack_value_operation_receiving!(AviMutation);
+dsl::original_decoded_operation_receiving!(AviMutation);
 dsl::artifact_persisted_binary_operation!(AviMutation);
 
 /// 📇️ Kebab-case spelling of every `AviMutation` variant, in declaration order -- the exhaustive

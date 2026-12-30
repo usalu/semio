@@ -1,0 +1,7 @@
+# Registered Name dispatch runtime preflight
+
+The authored fixture `✏️s/.../4x3/.../📚️examples/🎬️demo/🏗️.ifc` contains exactly one `#16=IFCWALL(...,'Demo Wall',...)` and `FILE_SCHEMA IFC4X3_ADD2`; this matches `NameWork::selected_name` and the test’s expected Name position. The test uses `laws::meta("local")` instance 1 and changes the full revision’s last byte for the stale case; `NameWork::step` checks all 32 bytes and its actual operation instance. No static fixture mismatch was found.
+
+A specific coverage limitation is visible at `✏️editor/name-cas.rs:241–251`: either dispatch error or **any** settlement error sets `accepted` false, which is exactly what both stale and foreign cases expect. Those cases verify unchanged snapshot but do not assert the refusal code or establish that the specific revision/instance guard caused rejection. For example, an unrelated dispatch/settlement failure would also satisfy the negative assertions. Conversely, settlement can succeed after no pending operation: `settle_registered_typed_operation` returns its receipt once quiescent and the test does not inspect a completion or its dispatch result. The valid case additionally requires the exact modified snapshot and undo, which prevents an empty successful settle from passing that case. These are source-level assertion semantics, not evidence that the actual queued test will fail or that a native operation ran.
+
+No live edit, Cargo invocation or browser was performed for this preflight.

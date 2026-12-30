@@ -3,7 +3,7 @@
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::diff::GltfDiff;
 use crate::standards::v2_0::subsets::any::schema::mutations::GltfMutation;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
-use protocol::{ColdMutation, Mutation, MutationKind};
+use protocol::{ColdMutation, ColdMutationKind};
 use semio_framework_value::{FromValue, ToValue};
 use serde_json::Value;
 
@@ -40,7 +40,7 @@ pub(crate) fn scene_snapshot(value: &Value) -> GltfSnapshot {
     snapshot
 }
 
-pub(crate) fn assert_laws<K: MutationKind<GltfSnapshot, GltfMutation>>(mutation: &K, base: &GltfSnapshot, expected: &GltfSnapshot) {
+pub(crate) fn assert_laws<K: ColdMutationKind<GltfSnapshot, GltfMutation>>(mutation: &K, base: &GltfSnapshot, expected: &GltfSnapshot) {
     let outcome = mutation.diff(base);
     assert!(outcome.messages().is_empty(), "{:?}", outcome.messages());
     let wire: Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(outcome.diff())).unwrap();

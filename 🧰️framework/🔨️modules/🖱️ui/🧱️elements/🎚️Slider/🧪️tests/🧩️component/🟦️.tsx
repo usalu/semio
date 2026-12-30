@@ -7,6 +7,7 @@ import numberControlsFixture from "@semio-tech/ui-contract/testing/fixtures/numb
 
 import { Slider, clampSliderValuesToReady, normalizeSliderRange, normalizeSliderValues, resolveSliderDraftClear, sliderValuesMatch } from "../../🟦️.tsx";
 import { sliderAxisPosition } from "@semio-tech/ui-contract/component";
+import { setUiLocale } from "../../../../🌐️i18n/🟦️.ts";
 // #endregion 🔌️Adapters
 
 // #region 🎚️SliderMatrix
@@ -182,6 +183,48 @@ describe("Slider", () => {
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
+  it("cancels a pointer drag with Escape, back to where it began", () => {
+    const change = vi.fn();
+    const commit = vi.fn();
+    const cancel = vi.fn();
+    const { container, getByRole } = render(<Slider id="slider.escape" defaultValue={[20]} min={0} max={100} onValueChange={change} onValueCommit={commit} onPointerCancel={cancel} />);
+    const root = container.querySelector('[data-slot="slider"]') as HTMLDivElement;
+    const track = container.querySelector('[data-slot="slider-track"]') as HTMLDivElement;
+    track.getBoundingClientRect = () => ({ left: 0, right: 100, top: 0, bottom: 10, width: 100, height: 10 }) as DOMRect;
+    fireEvent.pointerDown(track, { pointerId: 5, clientX: 70, clientY: 5 });
+    fireEvent.pointerMove(root, { pointerId: 5, clientX: 80, clientY: 5 });
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    fireEvent.pointerMove(root, { pointerId: 5, clientX: 90, clientY: 5 });
+    fireEvent.pointerUp(root, { pointerId: 5, clientX: 90, clientY: 5 });
+    expect(change).toHaveBeenLastCalledWith([20]);
+    expect(getByRole("slider").getAttribute("aria-valuenow")).toBe("20");
+    expect(commit).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("writes and reads the exact entry with the decimal mark of the app language", async () => {
+    try {
+      await setUiLocale("de");
+      const commit = vi.fn();
+      const { container } = render(<Slider id="slider.locale" defaultValue={[0.25]} min={0} max={1} step={0.01} precision={2} onValueCommit={commit} />);
+      const readout = container.querySelector<HTMLElement>('[data-slot="slider-value"]')!;
+      expect(readout.textContent).toBe(new Intl.NumberFormat("de", { minimumFractionDigits: 2 }).format(0.25));
+      fireEvent.doubleClick(readout);
+      const field = container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
+      expect(field.value).toBe("0,25");
+      fireEvent.change(field, { target: { value: "0,5" } });
+      fireEvent.keyDown(field, { key: "Enter" });
+      expect(commit).toHaveBeenLastCalledWith([0.5]);
+    } finally {
+      await setUiLocale("en");
+    }
+  });
+
+  it("keeps the thumb's travel inside its own cell, clear of the value", () => {
+    const { container } = render(<Slider id="slider.inset" value={[1]} min={0} max={1} step={0.01} />);
+    expect(container.querySelector('[data-slot="slider-track-cell"]')!.className).toContain("px-[calc(var(--size-small)/2)]");
+  });
+
   it("maps arrows, pages, Home, and End through RTL and vertical orientation", () => {
     const rtlChange = vi.fn();
     const verticalChange = vi.fn();
@@ -345,20 +388,20 @@ describe("Slider", () => {
     const limits = { min: { value: 0, exclusive: true, refusal: "Must be greater than 0" }, max: null };
     const { container, getByRole, queryByRole } = render(<Slider id="slider.factor" scale="log" value={[1]} min={0.1} max={10} step={0.01} precision={2} limits={limits} onValueChange={change} onValueCommit={commit} />);
     fireEvent.doubleClick(container.querySelector('[data-slot="slider-value"]')!);
-    const field = container.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const field = container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
     fireEvent.change(field, { target: { value: "-5" } });
     fireEvent.keyDown(field, { key: "Enter" });
     expect(getByRole("alert").textContent).toBe("Must be greater than 0");
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(field.getAttribute("aria-describedby")).toBe("slider.factor-refusal");
-    expect(container.querySelector<HTMLInputElement>('input[type="number"]')!.value).toBe("-5");
+    expect(container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!.value).toBe("-5");
     expect(change).not.toHaveBeenCalled();
     expect(commit).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: "20" } });
     expect(queryByRole("alert")).toBeNull();
     fireEvent.keyDown(field, { key: "Enter" });
     expect(commit).toHaveBeenLastCalledWith([20]);
-    expect(container.querySelector('input[type="number"]')).toBeNull();
+    expect(container.querySelector('input[inputmode="decimal"]')).toBeNull();
   });
 });
 // #endregion 🎚️SliderMatrix

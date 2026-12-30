@@ -1,0 +1,264 @@
+{
+ "baseSeconds": 8,
+ "maximumSeconds": 120,
+ "causes": [
+  "implementation-behind"
+ ],
+ "cases": [
+  {
+   "name": "one refusal keeps every job of the same requester away, nobody else's",
+   "steps": [
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     0
+    ]
+   ],
+   "asks": [
+    {
+     "at": 7999,
+     "requester": "hub",
+     "codes": {
+      "m17": "a"
+     },
+     "held": [
+      "m17"
+     ]
+    },
+    {
+     "at": 8000,
+     "requester": "hub",
+     "codes": {
+      "m17": "a"
+     },
+     "held": []
+    },
+    {
+     "at": 1000,
+     "requester": "m02",
+     "codes": {
+      "m17": "a"
+     },
+     "held": []
+    }
+   ]
+  },
+  {
+   "name": "another code generation ends it at once",
+   "steps": [
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     0
+    ]
+   ],
+   "asks": [
+    {
+     "at": 1,
+     "requester": "hub",
+     "codes": {
+      "m17": "b"
+     },
+     "held": []
+    }
+   ]
+  },
+  {
+   "name": "the pause doubles up to its maximum",
+   "steps": [
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     0
+    ],
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     10000
+    ],
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     30000
+    ],
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     70000
+    ],
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     140000
+    ]
+   ],
+   "asks": [
+    {
+     "at": 259999,
+     "requester": "hub",
+     "codes": {
+      "m17": "a"
+     },
+     "held": [
+      "m17"
+     ]
+    },
+    {
+     "at": 260000,
+     "requester": "hub",
+     "codes": {
+      "m17": "a"
+     },
+     "held": []
+    }
+   ]
+  },
+  {
+   "name": "a new generation that is behind too starts at the first pause",
+   "steps": [
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     0
+    ],
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     9000
+    ],
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "b",
+     30000
+    ]
+   ],
+   "asks": [
+    {
+     "at": 37999,
+     "requester": "hub",
+     "codes": {
+      "m17": "b"
+     },
+     "held": [
+      "m17"
+     ]
+    },
+    {
+     "at": 38000,
+     "requester": "hub",
+     "codes": {
+      "m17": "b"
+     },
+     "held": []
+    }
+   ]
+  },
+  {
+   "name": "lack of memory is no lag",
+   "steps": [
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "memory",
+     "a",
+     0
+    ]
+   ],
+   "asks": [
+    {
+     "at": 1,
+     "requester": "hub",
+     "codes": {
+      "m17": "a"
+     },
+     "held": []
+    }
+   ]
+  },
+  {
+   "name": "a replica that is behind concerns only the refused job",
+   "steps": [
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "replica-behind",
+     "a",
+     0
+    ]
+   ],
+   "asks": [
+    {
+     "at": 1,
+     "requester": "hub",
+     "codes": {
+      "m17": "a"
+     },
+     "held": []
+    }
+   ]
+  },
+  {
+   "name": "a completed job ends the memory",
+   "steps": [
+    [
+     "refuse",
+     "m17",
+     "hub",
+     "implementation-behind",
+     "a",
+     0
+    ],
+    [
+     "succeed",
+     "m17",
+     "hub",
+     null,
+     null,
+     100
+    ]
+   ],
+   "asks": [
+    {
+     "at": 200,
+     "requester": "hub",
+     "codes": {
+      "m17": "a"
+     },
+     "held": []
+    }
+   ]
+  }
+ ]
+}

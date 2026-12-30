@@ -1,3 +1,4 @@
+import {releasedWorktreeV1} from "../../🗜️compaction/✋️hold/🧪️tests/🧰️released.ts";
 import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
 import {stretchedBudgetMillisecondsV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
 import {Database} from "bun:sqlite";
@@ -302,7 +303,7 @@ test("a snapshot is refused while a fold needs a rejoin and compaction then dele
  const events:ReplicaEventV1[]=[];
  expect(await snapshotV1(store,"a1",undefined,event=>events.push(event))).toBeUndefined();
  expect(events.some(event=>event.event==="refused"&&event.stage==="snapshot"&&event.reason==="rejoin-required")).toBe(true);
- const compacted=await compactV1(store,"a1",0);
+ const compacted=await compactV1(store,"a1",0,undefined,()=>{},Date.now,{worktree:releasedWorktreeV1()});
  expect(compacted.snapshot).toBeUndefined();expect(compacted.segments).toBe(0);
  expect(existsSync(join(store,"v1","snapshots","a1"))).toBe(false);
 });

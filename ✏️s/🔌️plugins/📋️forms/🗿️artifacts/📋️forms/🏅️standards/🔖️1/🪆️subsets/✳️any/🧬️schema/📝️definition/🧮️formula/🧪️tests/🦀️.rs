@@ -2,7 +2,6 @@
 
 use super::{format, parse};
 use crate::playbook::{effective_values, PlaybookExpr, PlaybookStep, PlaybookValues};
-use semio_framework_test_fixtures::fixture_text;
 use semio_framework_value::DslValue;
 
 fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
@@ -11,7 +10,7 @@ fn decode<T: semio_framework_value::FromValue>(value: &serde_json::Value) -> T {
 
 #[test]
 fn shared_vectors() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("🧫️fixtures/🔣️.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
     for case in fixture["cases"].as_array().unwrap() {
         let text = case["text"].as_str().unwrap();
         let expr = parse(text).expect(text);

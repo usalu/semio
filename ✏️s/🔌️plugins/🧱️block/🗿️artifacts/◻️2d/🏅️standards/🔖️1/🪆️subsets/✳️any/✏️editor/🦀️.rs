@@ -21,7 +21,7 @@ use crate::commands::patch_node_kind;
 use crate::commands::{add_compatibility_rule, remove_compatibility_rule};
 use crate::commands::{add_handle, remove_handle};
 use crate::commands::{add_handle_kind, remove_handle_kind};
-use crate::commands::{edit, set_active_example};
+use crate::commands::{edit, set_active_example, set_camera};
 use crate::config::{Block2dConfig, Block2dConfigMutation};
 use crate::modes::edit as edit_mode;
 use crate::modes::edit::windows::board;
@@ -31,6 +31,8 @@ use semio_framework::{DomainTopology, GranularityDefinition, HierarchyProvider, 
 use semio_plugin::app::InteractionView;
 use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
 use crate::commands::{export_snapshot, import_snapshot, open_import_snapshot};
+use crate::commands::{delete_selection, duplicate_selection, patch_attribute, patch_author, patch_handle, patch_handle_kind, rotate_selection, translate_selection};
+use crate::edits::{answer, notice, Refusal, Selection, BLOCK2D_CLIPBOARD_SCHEMA};
 use semio_s_plugin_block_exchange::Publication;
 use semio_plugin::AppIo;
 use semio_plugin::AppOperationContext;
@@ -42,6 +44,7 @@ use semio_plugin::ArtifactToolFactoryRegistry;
 use semio_plugin::ArtifactToolPublicationContract;
 use semio_plugin::ArtifactToolPublicationLane;
 use semio_plugin::ArtifactView;
+use semio_plugin::kernel::{ClipboardError, ClipboardFragment, PastePlacement};
 use semio_plugin::ConfigView;
 use {semio_framework_artifact_reference::Dialect};
 use semio_plugin::DraftView;
@@ -188,21 +191,29 @@ semio_plugin::app_commands! {
         "exportSnapshot" as "exportSnapshot" => export_snapshot::ExportSnapshot,
         "openImportSnapshot" as "openImportSnapshot" => open_import_snapshot::OpenImportSnapshot,
         "importSnapshot" as "importSnapshot" => import_snapshot::ImportSnapshot,
+        "patchHandle" as "patchHandle" => patch_handle::PatchHandle,
+        "patchHandleKind" as "patchHandleKind" => patch_handle_kind::PatchHandleKind,
+        "patchAttribute" as "patchAttribute" => patch_attribute::PatchAttribute,
+        "patchAuthor" as "patchAuthor" => patch_author::PatchAuthor,
+        "translateSelection" as "translateSelection" => translate_selection::TranslateSelection,
+        "rotateSelection" as "rotateSelection" => rotate_selection::RotateSelection,
+        "deleteSelection" as "deleteSelection" => delete_selection::DeleteSelection,
+        "duplicateSelection" as "duplicateSelection" => duplicate_selection::DuplicateSelection,
+        "setCamera" as "setCamera" => set_camera::SetCamera,
     }
 }
 //#endregion 🔖️Commands
 
 //#region 🧵️RetainedCommands
-/// 🧵️ Every `Block2dCommand` row, without exception — block2d declares no host-only/config-only verb,
-/// so the retained route table and `create_block2d_app`'s `Migrated` classification list are the same
-/// nine ids (pinned by `retained_route_dispositions_are_exact_and_exhaustive`).
-const BLOCK2D_RETAINED_TOOL_IDS: &[&str] = &["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"];
+/// 🧵️ Every `Block2dCommand` row, without exception: the retained route table and `create_block2d_app`'s `Migrated`
+/// classification list are the same ids (pinned by `retained_route_dispositions_are_exact_and_exhaustive`).
+const BLOCK2D_RETAINED_TOOL_IDS: &[&str] = &["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot", "patchHandle", "patchHandleKind", "patchAttribute", "patchAuthor", "translateSelection", "rotateSelection", "deleteSelection", "duplicateSelection", "setCamera"];
 const BLOCK2D_RETAINED_PAYLOAD_SCHEMA: &str = "block.2d.tool-command.v1";
 const BLOCK2D_RETAINED_RAW_BYTES: usize = 65_536;
 const BLOCK2D_RETAINED_WORK_ITEMS: usize = 4_096;
-/// 🛣️ Publication lanes per route — every block2d handler emits `Emit::mutations(..)`/`Emit::default()`
-/// over `Block2dMutation` only (`🎮️commands/*/🦀️.rs`), never a `Block2dConfigMutation`, so every route
-/// publishes into the artifact lane and nothing else.
+/// 🛣️ Publication lanes per route — every block2d document handler emits `Emit::mutations(..)`/`Emit::default()`
+/// over `Block2dMutation` only (`🎮️commands/*/🦀️.rs`), never a `Block2dConfigMutation`; `setCamera` alone publishes into
+/// the board window's own config.
 const BLOCK2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "patchNodeKind", lanes: &[ArtifactToolPublicationLane::Artifact] },
     ArtifactToolPublicationContract { tool_id: "addHandleKind", lanes: &[ArtifactToolPublicationLane::Artifact] },
@@ -215,7 +226,16 @@ const BLOCK2D_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "edit", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "exportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "openImportSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
-    ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "importSnapshot", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+    ArtifactToolPublicationContract { tool_id: "patchHandle", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "patchHandleKind", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "patchAttribute", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "patchAuthor", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "duplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
 ];
 
 fn block2d_retained_contract() -> ToolExecutionContract {
@@ -231,18 +251,54 @@ fn block2d_retained_extent(command: &Block2dCommand, snapshot: &Block2dSnapshot,
     (items <= BLOCK2D_RETAINED_WORK_ITEMS).then_some(1)
 }
 
+/// 🧭️ Runs one command against the current selection: a selection gesture without its own ids acts on the selection, and a
+/// refused gesture answers with a notice in the view's language.
+fn block2d_route(command: &Block2dCommand, doc: &ArtifactView<'_, Block2dSnapshot>, cfg: &ConfigView<'_, Block2dConfig>, selected: &[String], view: Option<&semio_plugin::ViewModel>) -> Result<Emit<Block2dMutation, Block2dConfigMutation, NoDraftMutation>, Fault> {
+    let snapshot = doc.snapshot;
+    let locale = view.map_or("", |view| view.locale.as_str());
+    fn targets<'a>(own: &'a [String], selected: &'a [String]) -> &'a [String] {
+        if own.is_empty() { selected } else { own }
+    }
+    let edits = match command {
+        Block2dCommand::PatchNodeKind(payload) => crate::edits::patch_node_kind(snapshot, &payload.field, &payload.value),
+        Block2dCommand::AddHandle(_) => crate::edits::add_handle(snapshot, &Selection::of(selected)),
+        Block2dCommand::RemoveHandle(payload) => crate::edits::remove_handle(snapshot, &payload.id),
+        Block2dCommand::RemoveHandleKind(payload) => crate::edits::remove_handle_kind(snapshot, &payload.id),
+        Block2dCommand::AddCompatibilityRule(payload) => crate::edits::add_compatibility_rule(snapshot, &payload.source, &payload.target),
+        Block2dCommand::RemoveCompatibilityRule(payload) => crate::edits::remove_compatibility_rule(snapshot, &payload.id),
+        Block2dCommand::PatchHandle(payload) => crate::edits::patch_handle(snapshot, &payload.id, &payload.field, &payload.value),
+        Block2dCommand::PatchHandleKind(payload) => crate::edits::patch_handle_kind(snapshot, &payload.id, &payload.field, &payload.value),
+        Block2dCommand::PatchAttribute(payload) => crate::edits::patch_attribute(snapshot, &payload.key, &payload.field, &payload.value),
+        Block2dCommand::PatchAuthor(payload) => crate::edits::patch_author(snapshot, &payload.id, &payload.field, &payload.value),
+        Block2dCommand::TranslateSelection(payload) => crate::edits::translate(snapshot, targets(&payload.ids, selected), payload.dx, payload.dy, payload.free),
+        Block2dCommand::RotateSelection(payload) => crate::edits::rotate(snapshot, targets(&payload.ids, selected), payload.angle),
+        Block2dCommand::DeleteSelection(payload) => crate::edits::delete_selection(snapshot, &Selection::of(targets(&payload.ids, selected))),
+        Block2dCommand::DuplicateSelection(payload) => crate::edits::duplicate_selection(snapshot, &Selection::of(targets(&payload.ids, selected))),
+        Block2dCommand::SetActiveExample(payload) if !["", set_active_example::BLOCK2D_EXAMPLE_LEFT, set_active_example::BLOCK2D_EXAMPLE_RIGHT].contains(&payload.id.as_str()) => return Ok(notice(Refusal::UnknownExample, locale)),
+        Block2dCommand::Edit(payload) if edit::parsed(&payload.text).is_none() => return Ok(notice(Refusal::InvalidDocument, locale)),
+        Block2dCommand::SetCamera(payload) => {
+            let revision = semio_s_artifact_block_2d_model::block2d_framing_revision(snapshot);
+            return Ok(Emit { window_config_mutations: crate::board_view::keep(view, payload.view, revision), ..Default::default() });
+        }
+        _ => return command.dispatch(doc, cfg),
+    };
+    Ok(answer(edits, locale))
+}
+
 #[expect(clippy::too_many_arguments, reason = "Implements the framework ArtifactCommandReducer callback signature.")]
 fn block2d_retained_reduce(
     command: &Block2dCommand,
     snapshot: &Block2dSnapshot,
     config: &Block2dConfig,
     history: &semio_plugin::HistoryView,
-    _interaction: &protocol::InteractionState,
+    interaction: &protocol::InteractionState,
     _hover: &semio_plugin::app::InteractionHoverState,
-    _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Block2dPlayApp>>>,
+    context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Block2dPlayApp>>>,
     operation: &AppOperationContext,
 ) -> Result<Emit<Block2dMutation, Block2dConfigMutation, NoDraftMutation>, Fault> {
-    command.dispatch(&ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None })
+    let selected = interaction.selection.get(BLOCK2D_INTERACTION_HANDLE).map_or(&[] as &[String], |selection| selection.ids.as_slice());
+    let view = context.and_then(|context| context.view_state.as_deref());
+    block2d_route(command, &ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None }, selected, view)
 }
 
 /// 📁️ The file commands: the export needs the view's locale for its notice and may stream, the import needs it for a refusal.
@@ -451,6 +507,19 @@ impl store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<Bloc
 }
 //#endregion 📬️StorePreparation
 
+//#region 🔖️Render
+fn block2d_render(body_key: &str, doc: &ArtifactView<'_, Block2dSnapshot>, cfg: &ConfigView<'_, Block2dConfig>, view_state: &semio_plugin::ViewModel, selected: &[String]) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+    let labels = block2d_labels(view_state);
+    let node = match body_key {
+        board::BLOCK2D_BODY_BOARD => board::render_kept(doc.snapshot, labels, selected, &crate::board_view::current(cfg))?,
+        document_panel::BLOCK2D_BODY_ARTIFACT => document_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK2D_BODY_ARTIFACT))?,
+        inspection_panel::BLOCK2D_BODY_INSPECTOR => inspection_panel::render_selected(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK2D_BODY_INSPECTOR), &Selection::of(selected))?,
+        _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "block2d unknown-body label admission failed"))?,
+    };
+    Ok(semio_plugin::built_to_component_tree(node))
+}
+//#endregion 🔖️Render
+
 //#region 🔖️Block2dPlayApp
 /// 🧪️ B1: unit struct — the former `selected_ids` `RefCell` field now lives in
 /// `crate::editor::block2d::config::Block2dConfig`, written through `Block2dConfigMutation`s.
@@ -478,6 +547,15 @@ impl ArtifactEditor for Block2dPlayApp {
     /// durable gesture (the boot `setActiveExample` swap) faults with `batched fold lacks exact snapshot
     /// or mutation retirement authority`, which the host only ever reports afterwards as a sticky
     /// `plugin.internal.prior-outcome` on the live-cleanup pump.
+    fn document_store_owners_source_demands() -> Result<semio_plugin::__value::RetirementDemand, semio_plugin::__value::ValueError> {
+        semio_plugin::cold_replay_document_store_owners_source_demands::<Self::Snapshot, Self::Mutation>()
+    }
+
+    /// 🔁️ A saved document may hold history without a head, as an undone example switch does, so the store replays it.
+    fn build_document_store_owners(grant: semio_plugin::__value::retained_clone::RetainedCloneGrant) -> Option<Result<(semio_os_kernel::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, semio_plugin::__value::retained_clone::RetainedCloneProgress), semio_os_kernel::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
+        Some(semio_plugin::cold_replay_document_store_owners(grant))
+    }
+
     fn build_document_store_disposer() -> Option<Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ArtifactStore<Self::Snapshot, Self::Mutation>>>> {
         Some(Box::new(semio_plugin::ArtifactDocumentStoreDisposer::<Self::Snapshot, Self::Mutation>::new()))
     }
@@ -521,7 +599,15 @@ impl ArtifactEditor for Block2dPlayApp {
         factory: "Block2dRetainedCommandJobFactory",
         factory_type: Block2dRetainedCommandJobFactory,
         contract: ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1),
-        tools: ["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot"]
+        tools: ["patchNodeKind", "addHandleKind", "removeHandleKind", "addHandle", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot", "patchHandle", "patchHandleKind", "patchAttribute", "patchAuthor", "translateSelection", "rotateSelection", "deleteSelection", "duplicateSelection", "setCamera"]
+    }
+
+    fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
+        crate::board_view::register(registry)
+    }
+
+    fn retained_window_config_target<'a>(verb: &str, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        crate::board_view::window_target(verb, view)
     }
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
@@ -570,6 +656,9 @@ impl ArtifactEditor for Block2dPlayApp {
         if let Some(fault) = original_fault.take() { return Err(fault); }
         let args = args.as_ref();
         let str_field = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_str).map(str::to_string);
+        let text = |key: &str| str_field(key).unwrap_or_default();
+        let number = |key: &str| args.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64).unwrap_or_default();
+        let ids = || args.and_then(|value| value.get("ids")).and_then(semio_framework_value::DslValue::as_array).map_or_else(Vec::new, |ids| ids.iter().filter_map(semio_framework_value::DslValue::as_str).map(str::to_string).collect::<Vec<_>>());
         match action {
             "patchNodeKind" => Ok(Block2dCommand::PatchNodeKind(patch_node_kind::PatchNodeKind { field: str_field("field").unwrap_or_default(), value: str_field("value").unwrap_or_default() })),
             "addHandleKind" => Ok(Block2dCommand::AddHandleKind(add_handle_kind::AddHandleKind {})),
@@ -583,6 +672,19 @@ impl ArtifactEditor for Block2dPlayApp {
             "exportSnapshot" => Ok(Block2dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
             "openImportSnapshot" => Ok(Block2dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
             "importSnapshot" => Ok(Block2dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
+            "patchHandle" => Ok(Block2dCommand::PatchHandle(patch_handle::PatchHandle { id: text("id"), field: text("field"), value: text("value") })),
+            "patchHandleKind" => Ok(Block2dCommand::PatchHandleKind(patch_handle_kind::PatchHandleKind { id: text("id"), field: text("field"), value: text("value") })),
+            "patchAttribute" => Ok(Block2dCommand::PatchAttribute(patch_attribute::PatchAttribute { key: text("key"), field: text("field"), value: text("value") })),
+            "patchAuthor" => Ok(Block2dCommand::PatchAuthor(patch_author::PatchAuthor { id: text("id"), field: text("field"), value: text("value") })),
+            "translateSelection" => Ok(Block2dCommand::TranslateSelection(translate_selection::TranslateSelection { ids: ids(), dx: number("dx"), dy: number("dy"), free: args.and_then(|value| value.get("free")).and_then(semio_framework_value::DslValue::as_bool).unwrap_or_default() })),
+            "rotateSelection" => Ok(Block2dCommand::RotateSelection(rotate_selection::RotateSelection { ids: ids(), angle: number("angle") })),
+            "deleteSelection" => Ok(Block2dCommand::DeleteSelection(delete_selection::DeleteSelection { ids: ids() })),
+            "duplicateSelection" => Ok(Block2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection { ids: ids() })),
+            "setCamera" => {
+                let camera = args.and_then(|value| value.get("camera"));
+                let axis = |key: &str| camera.and_then(|value| value.get(key)).and_then(semio_framework_value::DslValue::as_f64).unwrap_or_default();
+                Ok(Block2dCommand::SetCamera(set_camera::SetCamera { view: crate::board_view::BlockBoardView { x: axis("x"), y: axis("y"), zoom: axis("zoom"), revision: 0, fitted: args.and_then(|value| value.get("fitted")).and_then(semio_framework_value::DslValue::as_bool).unwrap_or_default() } }))
+            }
             other => Err(Fault::from(format!(
                 "action '{other}' is not a framework-reserved action (history/clipboard/revert/filter/noteShellCommand) — \
                  app actions are dispatched exclusively through the typed command channel now (see `dispatch_typed_command`)"
@@ -599,11 +701,53 @@ impl ArtifactEditor for Block2dPlayApp {
         command: &Block2dCommand,
         doc: &ArtifactView<'_, Block2dSnapshot>,
         cfg: &ConfigView<'_, Block2dConfig>,
-        _interaction: &InteractionView<'_>, _view_state: Option<&semio_plugin::ViewModel>,
+        interaction: &InteractionView<'_>, view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<Block2dMutation, Block2dConfigMutation, Self::DraftMutation>, Fault> {
-        command.dispatch(doc, cfg)
+        block2d_route(command, doc, cfg, &interaction.selection(BLOCK2D_INTERACTION_HANDLE).ids, view_state)
+    }
+
+    fn clipboard_media_type() -> Option<MediaType> {
+        Some(MediaType { class: MediaClass::Kit, form: MediaForm::Type })
+    }
+
+    fn clipboard_accepts() -> Vec<MediaType> {
+        Self::clipboard_media_type().into_iter().collect()
+    }
+
+    fn copy_fragment(doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>, interaction: &InteractionView<'_>) -> Result<ClipboardFragment, ClipboardError> {
+        let copied = crate::edits::copied(doc.snapshot, &Selection::of(&interaction.selection(BLOCK2D_INTERACTION_HANDLE).ids)).map_err(|_| ClipboardError::EmptySelection)?;
+        Ok(ClipboardFragment { schema: BLOCK2D_CLIPBOARD_SCHEMA.into(), media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, dsl_text: semio_framework_pack_json::to_json_string(&copied), pack_bytes: None, source_app: BLOCK2D_PLAY_APP_ID.into(), label: doc.snapshot.node_kind.name.clone() })
+    }
+
+    fn cut_operations(doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>, interaction: &InteractionView<'_>) -> Vec<Block2dMutation> {
+        crate::edits::delete_selection(doc.snapshot, &Selection::of(&interaction.selection(BLOCK2D_INTERACTION_HANDLE).ids)).unwrap_or_default()
+    }
+
+    fn paste_operations(doc: &ArtifactView<'_, Block2dSnapshot>, fragment: &ClipboardFragment, _placement: &PastePlacement) -> Result<Vec<Block2dMutation>, ClipboardError> {
+        if fragment.schema != BLOCK2D_CLIPBOARD_SCHEMA {
+            return Err(ClipboardError::IncompatibleMediaType(fragment.media_type.clone()));
+        }
+        let copied = edit::parsed(&fragment.dsl_text).ok_or_else(|| ClipboardError::ParseFailed(BLOCK2D_CLIPBOARD_SCHEMA.into()))?;
+        crate::edits::pasted(doc.snapshot, &copied).map_err(|_| ClipboardError::EmptySelection)
+    }
+
+    fn context_menu_with_request_context(_request: &semio_plugin::ContextMenuRequest, doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>, view_state: &semio_plugin::ViewModel, interaction: &InteractionView<'_>, registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
+        menu::rows(doc.snapshot, &Selection::of(&interaction.selection(BLOCK2D_INTERACTION_HANDLE).ids), view_state, registry)
+    }
+
+    fn render_with_request_context(
+        _owner: &semio_plugin::ArtifactInstanceOperationOwnerHandle,
+        body_key: &str,
+        doc: &ArtifactView<'_, Block2dSnapshot>,
+        cfg: &ConfigView<'_, Block2dConfig>,
+        view_state: &semio_plugin::ViewModel,
+        _transient: &semio_plugin::TransientView<'_, Self::Transient>,
+        interaction: &InteractionView<'_>,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+        block2d_render(body_key, doc, cfg, view_state, &interaction.selection(BLOCK2D_INTERACTION_HANDLE).ids).map(Some).map_err(Into::into)
     }
 
     /// 🕹️ ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM: the `handle` domain's
@@ -627,15 +771,8 @@ impl ArtifactEditor for Block2dPlayApp {
 })())
 }
 
-    fn render(body_key: &str, doc: &ArtifactView<'_, Block2dSnapshot>, _cfg: &ConfigView<'_, Block2dConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        let labels = block2d_labels(view_state);
-        let node = match body_key {
-            board::BLOCK2D_BODY_BOARD => board::render(doc.snapshot, labels)?,
-            document_panel::BLOCK2D_BODY_ARTIFACT => document_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BLOCK2D_BODY_ARTIFACT))?,
-            inspection_panel::BLOCK2D_BODY_INSPECTOR => inspection_panel::render(doc.snapshot, labels, &semio_plugin::TreeWindows::for_body(view_state, inspection_panel::BLOCK2D_BODY_INSPECTOR))?,
-            _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.fixed-capacity", "block2d unknown-body label admission failed"))?,
-        };
-        Ok(semio_plugin::built_to_component_tree(node))
+    fn render(body_key: &str, doc: &ArtifactView<'_, Block2dSnapshot>, cfg: &ConfigView<'_, Block2dConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+        block2d_render(body_key, doc, cfg, view_state, &[])
     }
 
     /// 🌉️ `puzzle2d_manifest_fragment`'s first real caller — wraps the block-2d document's
@@ -652,8 +789,10 @@ impl ArtifactEditor for Block2dPlayApp {
             let bytes = pack::snapshot::ArtifactPack::encode_pack(doc.snapshot);
             return Ok(Media { media_type, payload: MediaPayload::Structured { schema: Self::DOCUMENT_SCHEMA.to_string(), json: store::pack_rt::pack_value_to_base64(&bytes) } });
         }
-        let fragment = semio_s_artifact_block_2d_io_write::puzzle_catalog::puzzle2d_manifest_fragment(doc.snapshot);
-        Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Structured { schema: ARTIFACT_ID.into(), json: fragment.to_string() } })
+        let within_rows = doc.snapshot.handle_kinds.len() <= 64 && doc.snapshot.compatibility.len() <= 64;
+        let json = within_rows.then(|| semio_s_artifact_block_2d_io_write::puzzle_catalog::puzzle2d_manifest_fragment(doc.snapshot).to_string()).filter(|json| json.len() <= 256 * 1024);
+        let json = json.ok_or_else(|| MediaError::Payload(port.into(), "block2d.puzzle-catalog.capacity".into()))?;
+        Ok(Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: MediaPayload::Structured { schema: ARTIFACT_ID.into(), json } })
     }
 }
 //#endregion 🔖️Block2dPlayApp
@@ -697,22 +836,38 @@ pub fn create_block2d_app() -> semio_plugin::AppDefinition {
                 selection: SelectionSpec { modes: vec![SelectionMode::Multiple, SelectionMode::Single], methods: vec![SelectionMethod::Pick], merges: vec![MergeMode::Replace, MergeMode::Additive], transitive: false, broadcast: true },
             })
             .window_kind_interactions(board::BLOCK2D_WINDOW_BOARD, vec![InteractionRef::new(BLOCK2D_INTERACTION_HANDLE)])
+            .window_kind_actions(board::BLOCK2D_WINDOW_BOARD, vec![semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("setCamera", LocalizedLabel::native("Keep Canvas View", "Zeichenflächenansicht merken"), semio_plugin::ActionKind::View, "camera") }])
+            .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
+            .action_describe("setCamera", LocalizedLabel::native("Keeps the pan and zoom of the board window for the next opening; the block is not changed.", "Merkt sich Ausschnitt und Zoom des Brettfensters für das nächste Öffnen; der Block ändert sich nicht."))
             .default_layout(edit_mode::layout())
             .panel_tab_def(document_panel::definition())
             .panel_tab_def(inspection_panel::definition())
-            .app_command("patchNodeKind", LocalizedLabel::native("Patch Node Kind", "Knotenart bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
-            .app_command("addHandleKind", LocalizedLabel::native("Add Handle Kind", "Griffart hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
-            .app_command("removeHandleKind", LocalizedLabel::native("Remove Handle Kind", "Griffart entfernen"), "document", semio_plugin::ActionKind::Mutation)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("patchNodeKind", LocalizedLabel::native("Edit Block Property", "Blockeigenschaft bearbeiten"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::new("addHandleKind", LocalizedLabel::native("Add Handle Kind", "Griffart hinzufügen"), "document", "circle", semio_plugin::ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("removeHandleKind", LocalizedLabel::native("Remove Handle Kind", "Griffart entfernen"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
             .action_destructive("removeHandleKind")
-            .app_command("addHandle", LocalizedLabel::native("Add Handle", "Griff hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
-            .app_command("removeHandle", LocalizedLabel::native("Remove Handle", "Griff entfernen"), "document", semio_plugin::ActionKind::Mutation)
+            .command(semio_plugin::CommandDefinition::new("addHandle", LocalizedLabel::native("Add Handle", "Griff hinzufügen"), "document", "circle-dot", semio_plugin::ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("removeHandle", LocalizedLabel::native("Remove Handle", "Griff entfernen"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
             .action_destructive("removeHandle")
-            .app_command("addCompatibilityRule", LocalizedLabel::native("Add Compatibility Rule", "Kompatibilitätsregel hinzufügen"), "document", semio_plugin::ActionKind::Mutation)
-            .app_command("removeCompatibilityRule", LocalizedLabel::native("Remove Compatibility Rule", "Kompatibilitätsregel entfernen"), "document", semio_plugin::ActionKind::Mutation)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("addCompatibilityRule", LocalizedLabel::native("Add compatibility rule", "Kompatibilitätsregel hinzufügen"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("removeCompatibilityRule", LocalizedLabel::native("Remove Compatibility Rule", "Kompatibilitätsregel entfernen"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
             .action_destructive("removeCompatibilityRule")
-            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Set Active Example", "Aktives Beispiel festlegen"), "document", "panel-left", semio_plugin::ActionKind::Mutation))
+            .command(semio_plugin::CommandDefinition::new("setActiveExample", LocalizedLabel::native("Load Example", "Beispiel laden"), "document", "panel-left", semio_plugin::ActionKind::Mutation).with_in_palette(false))
             .action_destructive("setActiveExample")
-            .app_command("edit", LocalizedLabel::native("Edit", "Bearbeiten"), "document", semio_plugin::ActionKind::Mutation)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("edit", LocalizedLabel::native("Replace from JSON", "Aus JSON ersetzen"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("patchHandle", LocalizedLabel::native("Edit Handle", "Griff bearbeiten"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("patchHandleKind", LocalizedLabel::native("Edit Handle Kind", "Griffart bearbeiten"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("patchAttribute", LocalizedLabel::native("Edit Attribute", "Attribut bearbeiten"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("patchAuthor", LocalizedLabel::native("Edit Author", "Autor bearbeiten"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("translateSelection", LocalizedLabel::native("Move Handles", "Griffe verschieben"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::bounded_catalog("rotateSelection", LocalizedLabel::native("Rotate Handles", "Griffe drehen"), "document", semio_plugin::ActionKind::Mutation).with_in_palette(false))
+            .command(semio_plugin::CommandDefinition::new("deleteSelection", LocalizedLabel::native("Delete Selection", "Auswahl löschen"), "document", "trash", semio_plugin::ActionKind::Mutation))
+            .action_destructive("deleteSelection")
+            .command(semio_plugin::CommandDefinition::new("duplicateSelection", LocalizedLabel::native("Duplicate Selection", "Auswahl duplizieren"), "document", "copy", semio_plugin::ActionKind::Mutation))
+            .keybinding("delete,backspace", "deleteSelection")
+            .keybinding("mod+d", "duplicateSelection")
+            .keybinding("n", "addHandle")
+            .keybinding("shift+n", "addHandleKind")
             .action_interactive_job("patchNodeKind", InteractiveJobClassification::Migrated)
             .action_interactive_job("addHandleKind", InteractiveJobClassification::Migrated)
             .action_interactive_job("removeHandleKind", InteractiveJobClassification::Migrated)
@@ -722,24 +877,41 @@ pub fn create_block2d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("removeCompatibilityRule", InteractiveJobClassification::Migrated)
             .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
             .action_interactive_job("edit", InteractiveJobClassification::Migrated)
+            .action_interactive_job("patchHandle", InteractiveJobClassification::Migrated)
+            .action_interactive_job("patchHandleKind", InteractiveJobClassification::Migrated)
+            .action_interactive_job("patchAttribute", InteractiveJobClassification::Migrated)
+            .action_interactive_job("patchAuthor", InteractiveJobClassification::Migrated)
+            .action_interactive_job("translateSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("rotateSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("deleteSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("duplicateSelection", InteractiveJobClassification::Migrated)
+            .action_interactive_job("setCamera", InteractiveJobClassification::Migrated)
             .io(block2d_io())
-            .action_describe("patchNodeKind", LocalizedLabel::native("Sets one field of the 2D block's node kind: its name, label, variant, description or icon.", "Setzt ein Feld der Knotenart des 2D-Blocks: Name, Bezeichnung, Variante, Beschreibung oder Symbol."))
+            .action_describe("patchNodeKind", LocalizedLabel::native("Sets one field of the 2D block: name, label, variant, description, icon, unit, shape, size, colour or document description.", "Setzt ein Feld des 2D-Blocks: Name, Bezeichnung, Variante, Beschreibung, Symbol, Einheit, Form, Größe, Farbe oder Dokumentbeschreibung."))
             .action_describe("addHandleKind", LocalizedLabel::native("Adds a new handle kind (a named, coloured connector type with a default wire kind) to the 2D block.", "Fügt dem 2D-Block eine neue Griffart hinzu (einen benannten, farbigen Verbindertyp mit Standard-Leitungsart)."))
             .action_describe("removeHandleKind", LocalizedLabel::native("Removes one handle kind by id from the 2D block.", "Entfernt eine Griffart anhand ihrer Id aus dem 2D-Block."))
-            .action_describe("addHandle", LocalizedLabel::native("Adds a new handle of the first handle kind to the 2D block at a default angle and radius; without any handle kind nothing happens.", "Fügt dem 2D-Block einen neuen Griff der ersten Griffart mit Standardwinkel und -radius hinzu; ohne Griffart geschieht nichts."))
+            .action_describe("addHandle", LocalizedLabel::native("Adds a handle of the selected or first handle kind into the widest free gap of the outline; without a handle kind one is created.", "Fügt einen Griff der ausgewählten oder ersten Griffart in die größte freie Lücke des Umrisses ein; ohne Griffart wird eine angelegt."))
             .action_describe("removeHandle", LocalizedLabel::native("Removes one handle by id from the 2D block.", "Entfernt einen Griff anhand seiner Id aus dem 2D-Block."))
             .action_describe("addCompatibilityRule", LocalizedLabel::native("Adds a two-way compatibility rule saying which handle kinds (source and target) may connect to each other.", "Fügt eine beidseitige Kompatibilitätsregel hinzu, welche Griffarten (Quelle und Ziel) miteinander verbunden werden dürfen."))
             .action_describe("removeCompatibilityRule", LocalizedLabel::native("Removes one compatibility rule by id, so its two handle kinds may no longer connect.", "Entfernt eine Kompatibilitätsregel anhand ihrer Id, sodass ihre zwei Griffarten nicht mehr verbunden werden dürfen."))
             .action_describe("setActiveExample", LocalizedLabel::native("Loads one of the plugin's bundled 2D block examples into the document, replacing what differs, by example id.", "Lädt eines der mitgelieferten 2D-Block-Beispiele in das Dokument und ersetzt Abweichendes, anhand der Beispiel-Id."))
             .action_describe("edit", LocalizedLabel::native("Replaces the whole 2D block document with one parsed from the given JSON text; invalid or identical JSON changes nothing.", "Ersetzt das gesamte 2D-Block-Dokument durch eines aus dem angegebenen JSON-Text; ungültiges oder identisches JSON ändert nichts."))
-            .app_command("exportSnapshot", LocalizedLabel::native("Export", "Exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .app_command("exportSnapshot", LocalizedLabel::native("Export Block File…", "Blockdatei exportieren…"), "transfer", semio_plugin::ActionKind::Shell)
             .command_args("exportSnapshot", vec![block2d_format_arg()])
-            .app_command("openImportSnapshot", LocalizedLabel::native("Import", "Importieren"), "transfer", semio_plugin::ActionKind::Shell)
-            .app_command("importSnapshot", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation)
+            .app_command("openImportSnapshot", LocalizedLabel::native("Import Block File…", "Blockdatei importieren…"), "transfer", semio_plugin::ActionKind::Shell)
+            .command(semio_plugin::CommandDefinition::bounded_catalog("importSnapshot", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
             .command_args("importSnapshot", semio_plugin::ActionArgDef::file_drop(&open_import_snapshot::BLOCK2D_IMPORT_EXTENSIONS, semio_s_plugin_block_exchange::IMPORT_FILE_BYTES as u32))
             .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("openImportSnapshot", InteractiveJobClassification::Migrated)
             .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
+            .action_describe("patchHandle", LocalizedLabel::native("Sets one handle's kind, angle in degrees or distance from the centre.", "Setzt Art, Winkel in Grad oder Abstand zur Mitte eines Griffs."))
+            .action_describe("patchHandleKind", LocalizedLabel::native("Renames, relabels, recolours or changes the default wire kind of one handle kind.", "Ändert Name, Bezeichnung, Farbe oder Standard-Leitungsart einer Griffart."))
+            .action_describe("patchAttribute", LocalizedLabel::native("Adds, removes, renames or revalues one attribute of the block.", "Fügt ein Attribut des Blocks hinzu, entfernt es oder ändert Schlüssel oder Wert."))
+            .action_describe("patchAuthor", LocalizedLabel::native("Adds, removes or rewrites one author of the block.", "Fügt einen Autor des Blocks hinzu, entfernt oder ändert ihn."))
+            .action_describe("translateSelection", LocalizedLabel::native("Moves the given or selected handles by a canvas offset; near the outline they snap onto it.", "Verschiebt die angegebenen oder ausgewählten Griffe; nahe am Umriss rasten sie darauf ein."))
+            .action_describe("rotateSelection", LocalizedLabel::native("Turns the given or selected handles around the centre by an angle in radians.", "Dreht die angegebenen oder ausgewählten Griffe um einen Winkel in Radiant um die Mitte."))
+            .action_describe("deleteSelection", LocalizedLabel::native("Deletes the given or selected handles and handle kinds; a kind takes its handles and rules with it.", "Löscht die angegebenen oder ausgewählten Griffe und Griffarten; eine Griffart nimmt ihre Griffe und Regeln mit."))
+            .action_describe("duplicateSelection", LocalizedLabel::native("Duplicates the given or selected handles and handle kinds.", "Dupliziert die angegebenen oder ausgewählten Griffe und Griffarten."))
             .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the node kind as JSON, ZIP or text, or its drawing as SVG, DXF, DWG, PDF or PNG.", "Lädt die Knotenart als JSON, ZIP oder Text herunter, oder ihre Zeichnung als SVG, DXF, DWG, PDF oder PNG."))
             .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file replaces the node kind, an SVG, DXF, DWG or PDF drawing replaces its shape and handles.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei ersetzt die Knotenart, eine SVG-, DXF-, DWG- oder PDF-Zeichnung ersetzt Form und Anschlüsse."))
             .action_describe("importSnapshot", LocalizedLabel::native("Reads an opened or dropped file: JSON, text or ZIP replaces the node kind, an SVG, DXF, DWG or PDF drawing replaces its shape and handles.", "Liest eine geöffnete oder abgelegte Datei: JSON, Text oder ZIP ersetzt die Knotenart, eine SVG-, DXF-, DWG- oder PDF-Zeichnung ersetzt Form und Anschlüsse."))
@@ -757,10 +929,18 @@ pub(crate) mod unit_tests;
 //#region 🪢️Mounts
 #[path = "🎚️config/🦀️.rs"]
 pub mod config;
+/// 🪟️ The window whose canvas view [`board_view`] keeps.
+pub const BLOCK_BOARD_VIEW_WINDOW_KIND: &str = board::BLOCK2D_WINDOW_BOARD;
+#[path = "../../../../../../../🔨️modules/🪟️board-view/🦀️.rs"]
+pub mod board_view;
 #[path = "👥️presence/🦀️.rs"]
 pub mod presence;
 #[path = "🗣️terminology/🦀️.rs"]
 pub mod terminology;
+#[path = "🧮️edits/🦀️.rs"]
+pub mod edits;
+#[path = "🖱️menu/🦀️.rs"]
+pub mod menu;
 #[path = "."]
 pub mod commands {
     #[path = "🎮️commands/🔗️add-compatibility-rule/🦀️.rs"]
@@ -787,6 +967,24 @@ pub mod commands {
     pub mod remove_handle_kind;
     #[path = "🎮️commands/🎬️set-active-example/🦀️.rs"]
     pub mod set_active_example;
+    #[path = "🎮️commands/🩹️patch-handle/🦀️.rs"]
+    pub mod patch_handle;
+    #[path = "🎮️commands/🖍️patch-handle-kind/🦀️.rs"]
+    pub mod patch_handle_kind;
+    #[path = "🎮️commands/🧩️patch-attribute/🦀️.rs"]
+    pub mod patch_attribute;
+    #[path = "🎮️commands/👤️patch-author/🦀️.rs"]
+    pub mod patch_author;
+    #[path = "🎮️commands/🚚️translate-selection/🦀️.rs"]
+    pub mod translate_selection;
+    #[path = "🎮️commands/🔄️rotate-selection/🦀️.rs"]
+    pub mod rotate_selection;
+    #[path = "🎮️commands/🧹️delete-selection/🦀️.rs"]
+    pub mod delete_selection;
+    #[path = "🎮️commands/🎥️set-camera/🦀️.rs"]
+    pub mod set_camera;
+    #[path = "🎮️commands/👯️duplicate-selection/🦀️.rs"]
+    pub mod duplicate_selection;
 }
 #[path = "."]
 pub mod modes {

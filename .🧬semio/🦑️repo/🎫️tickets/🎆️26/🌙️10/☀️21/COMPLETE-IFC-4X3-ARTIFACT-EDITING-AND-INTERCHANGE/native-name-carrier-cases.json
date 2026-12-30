@@ -1,0 +1,1 @@
+{"revisionByte":170,"instance":7,"entity":16,"cases":[{"id":"same","accept":true},{"id":"revision-last-byte","accept":false},{"id":"instance","accept":false},{"id":"entity","accept":false},{"id":"distinct-owner","accept":false},{"id":"retired","accept":false},{"id":"cancelled","accept":false}]}

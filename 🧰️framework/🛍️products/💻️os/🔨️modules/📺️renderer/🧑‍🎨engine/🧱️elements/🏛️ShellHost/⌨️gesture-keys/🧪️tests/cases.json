@@ -1,0 +1,1 @@
+[{"candidates":["other","active"],"expected":"active"},{"candidates":[null,"other"],"expected":null},{"candidates":["active","second"],"expected":"active"}]

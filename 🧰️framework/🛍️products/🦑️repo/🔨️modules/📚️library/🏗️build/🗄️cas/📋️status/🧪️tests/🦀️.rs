@@ -12,7 +12,7 @@ fn shared_status_cases() {
         let census = if row["census"] == true { &fixture["census"] } else { &Value::Null };
         let partition: Option<Partition> = serde_json::from_value(row["partition"].clone()).unwrap();
         let language = row["language"].as_str().map(str::to_owned);
-        let report = render::output(&Request {json:true,language:language.clone()}, "/cas", partition.as_ref(), census, &row["hint"], now).unwrap();
+        let report = render::output(&Request {json:true,language:language.clone()}, "/cas", partition.as_ref(), census, &row["hint"], &Value::Null, now).unwrap();
         schema.validate_json(&report).unwrap();
         let mut report: Value = serde_json::from_str(&report).unwrap();
         assert_eq!(report["effectiveCapBytes"],row["effectiveCapBytes"],"{}",row["name"]);
@@ -20,7 +20,7 @@ fn shared_status_cases() {
         assert_eq!(report.as_object_mut().unwrap().remove("census").unwrap(),*census);
         let oracle = &expected[row["name"].as_str().unwrap()];
         assert_eq!(report,oracle["json"],"{}",row["name"]);
-        let text = render::output(&Request {json:false,language}, "/cas", partition.as_ref(), census, &row["hint"], now).unwrap();
+        let text = render::output(&Request {json:false,language}, "/cas", partition.as_ref(), census, &row["hint"], &Value::Null, now).unwrap();
         assert!(text.starts_with(if row["language"] == "de" { "Cache-Speicher /cas" } else { "Cache store /cas" }),"{text}");
         assert_eq!(text,oracle["text"].as_str().unwrap());
     }

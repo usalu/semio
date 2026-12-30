@@ -34,8 +34,18 @@ async function supervisor():Promise<number>{
  return 1;
 }
 
+/** ✋️ The line of the standing hold when this call would compact the store: judged here, before the supervisor chooses between the worktree and a sealed copy that may not know the hold. A check that does not load holds.
+ * @see ../🗜️compaction/✋️hold/🟦️.ts */
+async function compactionHeld():Promise<string|undefined>{
+ if(args[0]!=="compact"&&!(args[0]==="compaction"&&args.includes("--apply")))return undefined;
+ try{return ((await import(pathToFileURL(join(here,"..","🗜️compaction","✋️hold","🟦️.ts")).href)) as {compactionHoldV1:(worktree:string)=>{line:string}|undefined}).compactionHoldV1(root)?.line;}
+ catch(error){return `The compaction is held: its hold cannot be read. Nothing was removed. / Die Verdichtung ist angehalten: Die Sperre ist nicht lesbar. Es wurde nichts entfernt. (${error instanceof Error?error.message:String(error)})`;}
+}
+
 /** 🪃️ The stable service entry. It imports nothing but Node built-ins, and the guard of the daemon refuses every incoming change to it that does not parse and pass `--trampoline-self-test`. `run` hands over to the boot program installed beside the machine (outside the worktree, see `🥾️entry`) when it belongs to this worktree and stays valid; if that program ends within 10 s with an error the script falls back to `🛟️supervisor`. Every other command, and `run` without a boot program, goes to `🛟️supervisor` (or its verified copy in `.cache/f/boot`). */
 async function main():Promise<number>{
+ const held=await compactionHeld();
+ if(held!==undefined){process.stderr.write(`${held}\n`);return 79;}
  const shim=args[0]==="run"&&process.env.SEMIO_FLEET_ENTRY===undefined?installed():undefined;
  if(shim===undefined)return supervisor();
  const started=Date.now(),program=platform==="win32"?"powershell.exe":"/bin/sh",flags=platform==="win32"?["-NoProfile","-ExecutionPolicy","Bypass","-File"]:[];

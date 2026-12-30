@@ -5,7 +5,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 export const BROWSER_DOCUMENT_FILE_V1=schema.definitions.Container.const;
 export type BrowserBlobV1=Readonly<{hash:string;mediaType:string;encoding:string;bytes:Uint8Array}>;
 /** 🫧️ What the library needs of the pinned blob store; a holder keeps its blobs until it acknowledges. */
-export type BrowserBlobsV1=Readonly<{get(hash:string):Promise<BrowserBlobV1|undefined>;pin(holder:string,blobs:readonly BrowserBlobV1[]):Promise<void>;hold(holder:string,hashes:readonly string[]):Promise<unknown>;acknowledge(holder:string):Promise<unknown>}>;
+export type BrowserBlobsV1=Readonly<{get(hash:string):Promise<BrowserBlobV1|undefined>;pin(holder:string,blobs:readonly BrowserBlobV1[]):Promise<void>;hold(holder:string,hashes:readonly string[]):Promise<readonly string[]>;acknowledge(holder:string):Promise<unknown>}>;
 export const browserBlobHolderV1=(id:string):string=>`browser:${id}`;
 /** 🫴️ A document as it is right now, saved or not: its archive, the images its newest edits name, and its name and schema. */
 export type BrowserPresentDocumentV1=Readonly<{archive:Uint8Array;references:readonly string[];name:string;schema:string}>;
@@ -14,7 +14,7 @@ type BrowserLibraryListenerV1=Parameters<BrowserStoreV1["subscribe"]>[0];
 
 export type BrowserLibraryV1=Readonly<{
  list(options?:Readonly<{deleted?:boolean}>):Promise<readonly BrowserEntryV1[]>;
- create(name:string,schema:string):Promise<string>;
+ create(name:string,schema:string,origin?:string):Promise<string>;
  rename(id:string,name:string):Promise<void>;
  duplicate(id:string,name:string):Promise<string>;
  remove(id:string):Promise<void>;
@@ -52,9 +52,13 @@ export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,ident
  const entry=async(id:string):Promise<BrowserEntryV1>=>{const found=(await store.list()).find(row=>row.id===id)??(await store.list({deleted:true})).find(row=>row.id===id);if(!found)throw new BrowserStoreErrorV1("failed");return found;};
  return Object.freeze({
   list:options=>store.list(options),
-  async create(name,kind){const id=identity();await store.create(id,name,kind);return id;},
+  async create(name,kind,origin){const id=identity();await store.create(id,name,kind,origin);return id;},
   rename:(id,name)=>store.rename(id,name),
-  async duplicate(id,name){const copy=identity(),held=await store.references(id);if(held.length)await blobs.hold(browserBlobHolderV1(copy),held);await store.duplicate(id,copy,name);return copy;},
+  async duplicate(id,name){
+   const copy=identity(),held=await store.references(id);
+   if(held.length&&(await blobs.hold(browserBlobHolderV1(copy),held)).length){await blobs.acknowledge(browserBlobHolderV1(copy));throw new BrowserStoreErrorV1("failed");}
+   await store.duplicate(id,copy,name);return copy;
+  },
   remove:id=>store.remove(id),
   restore:id=>store.restore(id),
   async purge(id){await store.purge(id);await blobs.acknowledge(browserBlobHolderV1(id));},
@@ -63,7 +67,7 @@ export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,ident
    let about:Readonly<{name:string;schema:string}>,archive:Uint8Array,stored:readonly string[];
    if(present){
     about=present;archive=present.archive;
-    stored=await store.references(id).catch(()=>[]);
+    stored=await store.references(id);
    }else{
     const document=await store.read(id);
     if(!document)throw new BrowserStoreErrorV1("failed");

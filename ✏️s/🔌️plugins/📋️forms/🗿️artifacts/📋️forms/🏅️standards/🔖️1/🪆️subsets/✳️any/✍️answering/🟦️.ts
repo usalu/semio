@@ -2,14 +2,19 @@ import uiBudget from "../../../../../../../../../../🧰️framework/🔨️modu
 import {formsJsonNumber,formsValueJson,parseFormsJsonValue} from "../🚪️io/📝️text/📸️snapshot/🔣️json/🟦️.ts";
 /** ✍️ Answering a form: page flow, node paging, answer edits and error texts, shared with the Rust twin through fixtures. */
 import type { DslValue, FormQuestion, FormStep } from "../🧬️schema/🧱️form-model/🟦️.ts";
-import type { FormsDefinition } from "../🧬️schema/📝️definition/🟦️.ts";
+import { schedule, type FormsDefinition } from "../🧬️schema/📝️definition/🟦️.ts";
 import { isStepVisible, visibleQuestions } from "../🧬️schema/🧮️condition/🟦️.ts";
 
 export type Json = null | boolean | number | bigint | string | Json[] | { [key: string]: Json };
 export type Values = Readonly<Record<string, DslValue>>;
+export type Delivery = "unsent" | "inFlight" | "arrived" | "delivered";
+
+/** 📬️ Where one window's submission stands: whether a response identity is kept, was seen in the form before, or is in it now. */
+export const delivery = (sent: boolean, delivered: boolean, visible: boolean): Delivery => (!sent ? "unsent" : delivered ? "delivered" : visible ? "arrived" : "inFlight");
+
 export interface AnswerState { currentStepIndex?: number; currentPage?: number; started?: boolean; reviewing?: boolean; attempted?: boolean; submittedResponseId?: string }
 export type Phase =
-  | { phase: "submitted" | "sending" | "closed" | "limit" | "empty" | "welcome" | "review" }
+  | { phase: "submitted" | "sending" | "closed" | "upcoming" | "ended" | "limit" | "empty" | "welcome" | "review" }
   | { phase: "step"; stepIndex: number; position: number; total: number };
 
 export const OTHER = "__other__";
@@ -72,6 +77,22 @@ export function phase(definition: FormsDefinition, state: AnswerState, values: V
   const current = state.currentStepIndex ?? 0;
   const stepIndex = steps.find((index) => index >= current) ?? steps[steps.length - 1]!;
   return { phase: "step", stepIndex, position: steps.indexOf(stepIndex) + 1, total: steps.length };
+}
+
+/** 🗓️ `shown` as the form's schedule allows it at `nowMillis`: a sent or closed form stays so, otherwise the schedule wins. */
+export function scheduled(definition: FormsDefinition, shown: Phase, nowMillis: number): Phase {
+  if (shown.phase === "submitted" || shown.phase === "closed") return shown;
+  const window = schedule(definition.settings, nowMillis);
+  return window === "open" ? shown : { phase: window };
+}
+
+/** 📣️ What a respondent reads outside the schedule; `time` is the authored `YYYY-MM-DDTHH:MM`. */
+export function scheduleNotice(upcoming: boolean, time: string, german: boolean): string {
+  const date = time.slice(0, 10), clock = time.slice(11);
+  const [year, month, dayOfMonth] = date.split("-");
+  const day = german ? `${dayOfMonth}.${month}.${year}` : date;
+  if (upcoming) return german ? `Dieses Formular öffnet am ${day} um ${clock} Uhr UTC.` : `This form opens on ${day} at ${clock} UTC.`;
+  return german ? `Dieses Formular ist seit dem ${day} um ${clock} Uhr UTC geschlossen.` : `This form closed on ${day} at ${clock} UTC.`;
 }
 
 /** 📄️ Splits question node costs into pages of at most `budget` nodes; an oversized question gets its own page. */

@@ -8,7 +8,7 @@ use std::{future::Future, path::Path};
 
 const MAXIMUM_PLAN: usize = 256 * 1024;
 const MAXIMUM_ARCHIVE: u64 = 3 * 1024 * 1024;
-const MAXIMUM_MEMBER: u64 = 750_000;
+const MAXIMUM_INLINE_MEMBER: u64 = 750_000;
 
 enum Content { Text(String), Bytes(Vec<u8>), Reference(ByteReference) }
 struct Entry { path: String, content: Content }
@@ -58,7 +58,7 @@ impl NativeRetainedZipPlan {
                 let reference = parse_byte_file_url(url).ok_or(invalid)?;
                 (Content::Reference(reference), reference.byte_size)
             } else { return Err(invalid); };
-            if size > MAXIMUM_MEMBER { return Err("retained-zip.extent"); }
+            if !matches!(&content, Content::Reference(_)) && size > MAXIMUM_INLINE_MEMBER { return Err("retained-zip.extent"); }
             archive = archive.checked_add(92 + 2 * path.len() as u64).and_then(|value| value.checked_add(size)).filter(|value| *value <= MAXIMUM_ARCHIVE).ok_or("retained-zip.extent")?;
             entries.push(Entry { path: path.to_owned(), content });
         }
@@ -93,4 +93,17 @@ mod tests {
         let noncanonical = plan(serde_json::json!([{"path":"x","base64":"AB=="}]));
         assert!(NativeRetainedZipPlan::parse(&noncanonical, "catalog.zip", "application/zip").is_err());
     }
+    #[test]
+    fn retained_members_can_use_the_archive_budget_with_descriptors() {
+        let path = "meshes/0.glb";
+        let plan = |size| serde_json::json!({
+            "version":1,"revision":"04".repeat(32),
+            "entries":[{"path":"catalog.json","text":"{}"},{"path":path,"reference":format!("semio-blob:{}:{size}b","a".repeat(64))}]
+        }).to_string();
+        let allowance = MAXIMUM_ARCHIVE - 22 - 2 * 92 - 2 * (path.len() + "catalog.json".len()) as u64 - 2;
+        assert!(NativeRetainedZipPlan::parse(&plan(1_440_388), "catalog.zip", "application/zip").is_ok());
+        assert!(NativeRetainedZipPlan::parse(&plan(allowance), "catalog.zip", "application/zip").is_ok());
+        assert!(matches!(NativeRetainedZipPlan::parse(&plan(allowance + 1), "catalog.zip", "application/zip"), Err("retained-zip.extent")));
+    }
+
 }

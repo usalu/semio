@@ -1,0 +1,9 @@
+{
+  "chunkBytes": 1024,
+  "maximumBytes": 8388608,
+  "cases": [
+    {"name":"checkpoint with empty source","pin":"checkpoint","source":"","id":"checkpoint-42"},
+    {"name":"snapshot with Unicode and line endings","pin":"snapshot","source":"LOCATION,Zürich,ZH,CHE\r\n🌦️,été\n","id":"digest-01"},
+    {"name":"multi-page source","pin":"checkpoint","source":"ä☀️,weather\n","repeat":350,"id":"checkpoint-52"}
+  ]
+}

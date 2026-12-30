@@ -13,6 +13,7 @@
  "extraNotices": [
   { "title": "Typst assets (fonts of 🔤️guestslim-typst-fonts.bin)", "crate": "typst-assets", "file": "NOTICE" },
   { "title": "pdf.js standard fonts: Foxit", "path": "node_modules/pdfjs-dist/standard_fonts/LICENSE_FOXIT" },
-  { "title": "pdf.js standard fonts: Liberation", "path": "node_modules/pdfjs-dist/standard_fonts/LICENSE_LIBERATION" }
+  { "title": "pdf.js standard fonts: Liberation", "path": "node_modules/pdfjs-dist/standard_fonts/LICENSE_LIBERATION" },
+  { "title": "Basis Universal (KTX2 texture reader)", "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🧱️ktx2/NOTICE.txt" }
  ]
 }

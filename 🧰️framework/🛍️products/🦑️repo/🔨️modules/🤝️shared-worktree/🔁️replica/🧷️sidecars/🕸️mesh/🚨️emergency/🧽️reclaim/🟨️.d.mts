@@ -6,13 +6,12 @@ export type ReclaimLostProofPolicyV1 = Readonly<{ machine: string; manifest: str
 export type ReclaimLostProofV1 = "published" | "unpublished" | "store-unreadable" | "timed-out";
 export type ReclaimLostFactV1 = Readonly<{ whole: boolean; digest?: string; bytes?: number; fileBytes?: number; proof?: ReclaimLostProofV1 }>;
 export type ReclaimPublishedV1 = Readonly<{ state: "complete" | "store-unreadable" | "timed-out"; found: ReadonlySet<string> }>;
-export type ReclaimPolicyV1 = Readonly<{ nativeRoot: string; leaseResourcePrefix: string; rustContents: ReclaimRustContentsPolicyV1; snapshots: ReclaimSnapshotsPolicyV1; overlayVolume: ReclaimOverlayVolumePolicyV1; caches: readonly Readonly<{ id: string; path: readonly string[]; platforms?: readonly string[]; en: string; de: string }>[]; cacheAgeMilliseconds: number; reclaimMilliseconds: number; sizeMilliseconds: number; sizeKeptMilliseconds: number; setup?: Readonly<{ name: string; origin: string; days: number; keep: readonly string[] }>; lost: Readonly<{ directory: string; days: number }>; lostProof: ReclaimLostProofPolicyV1; runs: Readonly<{ directory: string; days: number }> }>;
-export type ReclaimRowV1 = Readonly<{ id: string; kind: "snapshots" | "cache" | "lost" | "runs" | "setup" | "overlay-volume" | "rust-contents"; state: "removed" | "thinned" | "would-remove" | "kept" | "failed" | "timed-out" | "absent"; bytes: number; freedBytes: number; key: string; params: Readonly<Record<string, string>> }>;
+export type ReclaimPolicyV1 = Readonly<{ nativeRoot: string; leaseResourcePrefix: string; rustContents: ReclaimRustContentsPolicyV1; snapshots: ReclaimSnapshotsPolicyV1; overlayVolume: ReclaimOverlayVolumePolicyV1; caches: readonly Readonly<{ id: string; path: readonly string[]; platforms?: readonly string[]; en: string; de: string }>[]; cacheAgeMilliseconds: number; reclaimMilliseconds: number; sizeMilliseconds: number; sizeKeptMilliseconds: number; lost: Readonly<{ directory: string; days: number }>; lostProof: ReclaimLostProofPolicyV1; runs: Readonly<{ directory: string; days: number }> }>;
+export type ReclaimRowV1 = Readonly<{ id: string; kind: "snapshots" | "cache" | "lost" | "runs" | "overlay-volume" | "rust-contents"; state: "removed" | "thinned" | "would-remove" | "kept" | "failed" | "timed-out" | "absent"; bytes: number; freedBytes: number; key: string; params: Readonly<Record<string, string>> }>;
 export type ReclaimRequestV1 = Readonly<{ policy: ReclaimPolicyV1; home: string; worktree: string; platform: string; floorBytes: number; targetBytes: number; nowMs: number; deadline: number; dryRun?: boolean; cancelled?: () => boolean }>;
 export type ReclaimPortsV1 = EmergencyPortsV1 & {
   newest(path: string, deadline: number, youngerThan: number): Readonly<{ newestMs: number; partial: boolean; missing?: boolean }>;
   isLink(path: string): boolean;
-  machine(worktree: string): Readonly<{ origin?: string }> | null;
   thin(args: readonly string[]): Readonly<{ status: number | null; error: string }>;
   dates(): readonly string[] | null;
   mountsOf(): readonly Readonly<{ device: string; path: string }>[] | null;
@@ -45,7 +44,7 @@ export function reclaimOverlayVerdictV1(input: Readonly<{ present: boolean; moun
 /** 👥️ The pids that hold a file or their working directory below one of the roots. */
 export function reclaimOverlayHoldersV1(rows: readonly Readonly<{ pid: number; path: string }>[], roots: readonly string[], self?: readonly number[]): number[];
 /** 💽️ Unmounts and removes the retired overlay volume and its backing images. */
-export function reclaimOverlayVolumeV1(request: ReclaimRequestV1, ports: ReclaimPortsV1, say?: (row: ReclaimRowV1) => void): ReclaimResultV1;
+export function reclaimOverlayVolumeV1(request: Pick<ReclaimRequestV1, "policy" | "home" | "platform" | "deadline" | "dryRun" | "cancelled">, ports: ReclaimPortsV1, say?: (row: ReclaimRowV1) => void): ReclaimResultV1;
 /** 🔏️ Whether a round of the lost-and-found goes, else why it stays. */
 export function reclaimLostVerdictV1(input: Readonly<{ nowMs: number; writtenMs: number; whole: boolean; digest?: string; bytes?: number; fileBytes?: number; proof?: ReclaimLostProofV1 }>, limitMs: number): "take" | "young" | "no-manifest" | "unproven" | "store-unreadable" | "scan-timed-out" | "unpublished";
 /** 📚️ Which digests the store of the worktree publishes. */

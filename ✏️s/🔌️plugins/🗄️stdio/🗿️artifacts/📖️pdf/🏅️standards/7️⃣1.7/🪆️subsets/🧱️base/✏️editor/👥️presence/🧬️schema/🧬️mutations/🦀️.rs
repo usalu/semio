@@ -12,5 +12,5 @@ pub enum PdfPresenceMutation {
     #[dsl(key = "set-presence")]
     SetPresence(SetPresence),
 }
-dsl::original_pack_value_operation_receiving!(PdfPresenceMutation);
+dsl::original_decoded_operation_receiving!(PdfPresenceMutation);
 dsl::artifact_persisted_binary_operation!(PdfPresenceMutation);

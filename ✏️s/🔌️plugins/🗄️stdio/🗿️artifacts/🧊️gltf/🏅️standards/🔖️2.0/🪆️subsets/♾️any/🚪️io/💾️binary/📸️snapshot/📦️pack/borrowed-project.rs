@@ -19,7 +19,7 @@ pub(super) fn project<'a>(snapshot:&'a GltfSnapshot,path:&[usize])->Result<Field
         2=>match tail{
             []=>Ok(FieldProjectionView::List(snapshot.buffers.len())),
             [index] if *index<snapshot.buffers.len()=>Ok(FieldProjectionView::Record(&[0])),
-            [index,0,rest @ ..]=>DslField::projection_view(snapshot.buffers.get(*index).ok_or_else(projection_path_error)?,rest),
+            [index,0]=>Ok(FieldProjectionView::Bytes(snapshot.buffers.get(*index).ok_or_else(projection_path_error)?)),
             _=>Err(projection_path_error()),
         },
         3=>DslField::projection_view(&snapshot.source_form,tail),

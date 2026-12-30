@@ -182,10 +182,10 @@ export function changeJournalHostDirectoryV1(root:string,environment:Readonly<Re
 /** 📨️ One request to open the journal of a workspace in the host. */
 export type ChangeJournalOpenRequestV1=Readonly<{root:string;directory:string}>;
 
-/** 🏠️ Everything one host run needs: the services it opens share one watcher factory (and so one native watcher process). */
+/** 🏠️ Everything one host run needs: the services it opens share one watcher factory (and so one native watcher process); `renewWatcher` ends that process after a service found it deaf, and no service opens before it ended. */
 export type ChangeJournalHostOptionsV1=Readonly<{
  directory:string;fence:string;exclude:ChangeJournalServiceOptionsV1["exclude"];binary?:string;watcherPolicy:Record<string,unknown>;createSupervisor:ChangeWatchFactoryV1;
- policy?:ChangeJournalPolicyV1;now?:()=>number;log?:(kind:string,detail:string)=>void;maximumRoots?:number;idleHostMilliseconds?:number;pollMilliseconds?:number;residentBytes?:()=>number;
+ renewWatcher?:()=>Promise<void>;policy?:ChangeJournalPolicyV1;now?:()=>number;log?:(kind:string,detail:string)=>void;maximumRoots?:number;idleHostMilliseconds?:number;pollMilliseconds?:number;residentBytes?:()=>number;
 }>;
 
 const readOpenRequest=(file:string):ChangeJournalOpenRequestV1|undefined=>{
@@ -211,7 +211,7 @@ export async function runChangeJournalHostV1(options:ChangeJournalHostOptionsV1)
  rmSync(join(directory,CHANGE_JOURNAL_FILES_V1.heartbeat),{force:true});
  const requests=join(directory,"requests"),services=new Map<string,Awaited<ReturnType<typeof runChangeJournalServiceV1>>>();
  mkdirSync(requests,{recursive:true,mode:0o700});
- let closeResolve!:(reason:string)=>void,stopping:Promise<void>|undefined,timer:ReturnType<typeof setInterval>|undefined,quietSince=now(),busy=false;
+ let closeResolve!:(reason:string)=>void,stopping:Promise<void>|undefined,timer:ReturnType<typeof setInterval>|undefined,renewing:Promise<void>|undefined,quietSince=now(),busy=false;
  const closed=new Promise<string>(resolve=>{closeResolve=resolve;});
  const stop=(reason:string):Promise<void>=>stopping??=(async()=>{
   if(timer)clearInterval(timer);
@@ -224,7 +224,10 @@ export async function runChangeJournalHostV1(options:ChangeJournalHostOptionsV1)
   try{
    const service=await runChangeJournalServiceV1({root:request.root,directory:request.directory,fence:options.fence,exclude:options.exclude,binary:options.binary,watcherPolicy:options.watcherPolicy,createSupervisor:options.createSupervisor,policy,now,log,...(options.residentBytes?{residentBytes:options.residentBytes}:{residentBytes:()=>0})});
    services.set(request.directory,service);
-   void service.closed.then(()=>{services.delete(request.directory);});
+   void service.closed.then(reason=>{
+    services.delete(request.directory);
+    if(reason==="deaf"&&options.renewWatcher!==undefined)renewing??=options.renewWatcher().catch(error=>{log("renew-failed",String((error as Error).message));}).finally(()=>{renewing=undefined;});
+   });
   }catch(error){if(!(error instanceof ChangeJournalRunningErrorV1))log("open-failed",request.root+": "+String((error as Error).message));}
  };
  const poll=async()=>{
@@ -232,6 +235,7 @@ export async function runChangeJournalHostV1(options:ChangeJournalHostOptionsV1)
   try{
    if(!changeLockOwnedV1(directory)){void stop("lock-lost");return;}
    const at=now();touchChangeFileV1(directory,CHANGE_JOURNAL_FILES_V1.heartbeat,at);
+   if(renewing!==undefined)return;
    let names:string[]=[];try{names=readdirSync(requests).filter(name=>name.endsWith(".json")).sort();}catch{}
    for(const name of names){
     const file=join(requests,name),request=readOpenRequest(file);
@@ -271,13 +275,13 @@ export async function startChangeJournalServiceV1(options:Readonly<{directory:st
 }
 
 /** 🏁️ The command line of the detached host process: `--host <host directory> [--binary <watcher>]`. */
-export async function runChangeJournalMainV1(argv:readonly string[],dependencies:Readonly<{createSupervisor:ChangeWatchFactoryV1;watcherPolicy:Record<string,unknown>;exclude:ChangeJournalServiceOptionsV1["exclude"];fence:string;locate:()=>Promise<string|undefined>;release?:()=>Promise<void>}>):Promise<number>{
+export async function runChangeJournalMainV1(argv:readonly string[],dependencies:Readonly<{createSupervisor:ChangeWatchFactoryV1;watcherPolicy:Record<string,unknown>;exclude:ChangeJournalServiceOptionsV1["exclude"];fence:string;locate:()=>Promise<string|undefined>;renewWatcher?:()=>Promise<void>;release?:()=>Promise<void>}>):Promise<number>{
  const value=(name:string):string|undefined=>{const at=argv.indexOf(name);return at<0?undefined:argv[at+1];};
  const directory=value("--host");
  if(!directory)throw refuseBuildV1("usage","journal.arguments-required");
  const binary=value("--binary")??await dependencies.locate();
  let host;
- try{host=await runChangeJournalHostV1({directory,fence:dependencies.fence,exclude:dependencies.exclude,binary,watcherPolicy:dependencies.watcherPolicy,createSupervisor:dependencies.createSupervisor,residentBytes:()=>process.memoryUsage().rss});}
+ try{host=await runChangeJournalHostV1({directory,fence:dependencies.fence,exclude:dependencies.exclude,binary,watcherPolicy:dependencies.watcherPolicy,createSupervisor:dependencies.createSupervisor,...dependencies.renewWatcher===undefined?{}:{renewWatcher:dependencies.renewWatcher},residentBytes:()=>process.memoryUsage().rss});}
  catch(error){return error instanceof ChangeJournalRunningErrorV1?0:1;}
  for(const signal of["SIGTERM","SIGINT"] as const)process.once(signal,()=>{void host.stop(signal);setTimeout(()=>process.exit(1),CHANGE_JOURNAL_POLICY_V1.stopWaitMilliseconds*3).unref();});
  await host.closed;

@@ -1,0 +1,14 @@
+{
+  "source": {
+    "type": "FeatureCollection",
+    "features": [
+      { "type": "Feature", "id": "lake", "properties": {}, "geometry": { "type": "Polygon", "coordinates": [[[7.0, 46.0], [8.0, 46.0], [8.0, 47.0], [7.0, 47.0], [7.0, 46.0]], [[7.25, 46.25], [7.25, 46.75], [7.75, 46.75], [7.75, 46.25], [7.25, 46.25]]] } },
+      { "type": "Feature", "id": "island", "properties": {}, "geometry": { "type": "Polygon", "coordinates": [[[7.4, 46.4], [7.6, 46.4], [7.6, 46.6], [7.4, 46.6], [7.4, 46.4]]] } }
+    ]
+  },
+  "regions": [
+    { "holes": 1, "area": 0.75 },
+    { "holes": 0, "area": 0.04 }
+  ],
+  "picture": { "paths": 2, "subpaths": 3 }
+}

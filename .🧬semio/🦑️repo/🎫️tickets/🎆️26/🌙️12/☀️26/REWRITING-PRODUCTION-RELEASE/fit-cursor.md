@@ -1,0 +1,3 @@
+# Fit cursor investigation
+
+Widget kit briefly declared a missing 📷️fit-cursor/🦀️.rs module and re-exported FrameFitCamera, FrameFitCursor, FrameFitStep, FrameFitToken and FRAME_FIT_MAX_PROBES. No other references to these symbols were found under 🧰️framework or ✏️s in Rust, JSON or feature files; no fit cursor fixture or contract was found. The declarations disappeared from the shared kit file during this investigation. No speculative module was created. WGPU minimap has a separate content-fit implementation in 🗺️minimap/🦀️.rs; no widget-kit camera fit implementation was found. The claim snapshot had no live claims but warned of incomplete event processing.

@@ -1,0 +1,29 @@
+# Combined Description and ZIP localization shadow
+
+## v3 baseline
+
+The independent raw bundles both produced eight identical assets and 6,337,172 bytes. Exact inventory SHA-256 `e2eafeedbeda41043626aa49b0c312dc0f1e9cd4bbe81ce02b22c159cba5f432`. Independent byte comparison and authenticated snapshot `20261228T151226687Z-22166-90adjj`. Combined strict TypeScript passed `20261228T151120928Z-19149-a1tpu2`. The current ordinary source and Pages remained on R135.
+
+The Description worker validates encoded input against the 32,767-octet Part 21 string limit using the same writer as the source splice. Both editions accepted valid values and refused oversize values before advancing history. The tests include ASCII and doubled apostrophe cases at and above the boundary (`20261228T151116441Z-18902-kylxxu`). Pinned WebIFC 0.0.81 independently parsed the accepted synthetic boundary records (`20261228T151225342Z-22088-0nkcq4`). The header-only export optimization and full earlier-edition Design are in the [Description evidence](./ifc-earlier-description-shadow-browser-report.md).
+
+The authenticated loopback browser (`20261228T151239235Z-22879-mrnhco`) confirmed a 32,768-character ASCII Description was refused before Undo became available, while the selected IFC4 proxy #30 remained active. An exact 32,767-character ASCII edit exported successfully and Undo restored the original bytes. In German, the IFC2X3 wall #17 accepted its Description edit. A conflicting ZIP then displayed the fully German ZIP error, retained that model and exported the edited STEP without changes outside the requested slot. The browser outputs independently matched exact expected bytes (`20261228T151349277Z-29159-xw9498`). WebIFC checked all 52 and 17 records and independently read Description values of 32,767 and 11 bytes (`20261228T151410329Z-31246-9dtzkl`).
+
+The actual oversize warning at this stage exposed the internal worker reason after the localized generic prefix. An actionable English and German message is required before promotion of the combined candidate. [Integration audit](./ifc-earlier-description-integration-independent-audit.md)
+
+## Final v4 and the installed R136 checkpoint
+
+Two fresh v4 shadow bundles and the ordinary live-source build matched exactly. Final manifest `32f4a0439b5bcb70bc637463c6cfbfe3a1f7c936ed2ded75e50dafdfbf65b721`, eight files, 6,337,390 bytes. Authentication passed `20261228T151705825Z-40763-37dtbs` and strict app/worker typechecking passed `20261228T151610704Z-37960-z9iq48`.
+
+On exact v4, the real browser at authenticated loopback `20261228T151710577Z-40905-lfcxdm` verified actionable English and German size errors and no undo entries after refusal. It also wrote an IFC4 Description with a newline, umlauts and an apostrophe, exported the native IFC, and kept the multiline value after a rejected ZIP that displayed its German error. Independent WebIFC 0.0.81 verified the exact decoded multiline Description and all 52 records in `20261228T151826628Z-45549-3upk5u`.
+
+The exact seven live source paths were claimed (`20261228T151956216Z-56341-jxibih`), then installed with a pinned plan and postimage audit (`20261228T152004291Z-57323-j8rxzf`). Ordinary source build `20261228T152018105Z-59216-ncfv6i` matched all eight authenticated assets in `20261228T152025074Z-59989-6kz86g`. Strict TypeScript `20261228T152018102Z-59214-yx7tin`, Git whitespace check `20261228T152018097Z-59215-ku3c2k`, and 30 unit cases with 117 assertions `20261228T152018100Z-59217-8ey2pb` passed. The two edition owners and the real ordinary-source worker also passed 3 tests and 70 assertions `20261228T152248784Z-68057-4c3u44`, including export, replay, and Part 21 text boundaries. The seven source claims were released `20261228T152032203Z-60851-lwy5om`.
+
+Pages installation `20261228T152038239Z-61660-wy07vn` and independent installed byte check `20261228T152044244Z-62488-ifh8aq` passed. R135 rollback bytes were independently verified `20261228T152031977Z-60844-dfyazz`. The user retains commit and push. The dedicated managed Chromium admission for the latest R136 build is `20261228T152140844Z-66763-r85nnq`. The queued historical R135 Chromium probe was superseded before browser launch and exited 130 in `20261228T144301371Z-12618-emcxh3`. Wider release suites and the native mounted editor remain separate pending gates.
+
+## Installed R136 wall opening geometry
+
+A real browser opened the exact installed Pages bytes from authenticated loopback `20261228T152401475Z-69539-t1n35k` and selected opening #33 in Front view. The editor refused an out-of-wall placement and exported the source bytes unchanged. Moving the opening to local X=1 m and widening it to 1.5 m changed exactly STEP records #26 and #29. Selection and Front view stayed active. Undo returned original bytes and redo reproduced the edited bytes exactly (`20261228T152516246Z-71292-7mafvh`). Independent WebIFC verified wall #21, opening #33, unchanged void relation #34, 32 mesh triangles and about 2.1 m³ remaining wall volume (`20261228T152521992Z-71381-w9hzy5`).
+
+## Installed R136 mobile language and keyboard checkpoint
+
+The actual installed R136 checkout authenticated on loopback (`20261228T153055969Z-78887-pnu5rm`). At a 390 × 844 viewport the browser opened the IFC2X3 wall in German and focused the Description textbox. Pressing Enter on Apply with the invalid Description showed the actionable localized status and did not add undo history. The canvas and status box were both 366 CSS pixels wide, from x=12 through x=378. The document’s scroll width equaled its 390-pixel viewport, and the localized status fit without horizontal overflow. The browser restored its default viewport and closed the temporary tab and server. The check used the in-app browser’s viewport emulation to cover responsive layout and keyboard interaction.

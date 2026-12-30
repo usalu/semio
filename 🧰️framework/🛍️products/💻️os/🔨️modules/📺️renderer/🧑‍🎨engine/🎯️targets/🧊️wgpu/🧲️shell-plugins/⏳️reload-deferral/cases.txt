@@ -1,0 +1,7 @@
+isolated|a,b||a|b|a
+blocked-owner|a,b|owner>a|owner|b|a
+selected-chain|a,b,c|a>b;b>c|a||a,b,c
+unchanged-dependency|a|a>base|base|a|
+transitive-owner|a,b|owner>x;x>a;a>b|owner||a,b
+cycle|a,b,c|a>b;b>a|b|c|a,b
+unknown|a,b||other|a,b|

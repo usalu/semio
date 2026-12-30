@@ -1,0 +1,7 @@
+{
+  "surfaces": [
+    { "name": "a small wavy sheet", "columns": 6, "rows": 4, "height": 0.4, "seed": 1, "rays": 200 },
+    { "name": "a folded sheet with tens of thousands of triangles", "columns": 160, "rows": 120, "height": 3, "seed": 7, "rays": 300 },
+    { "name": "a flat sheet whose boxes have no depth", "columns": 40, "rows": 40, "height": 0, "seed": 3, "rays": 200 }
+  ]
+}

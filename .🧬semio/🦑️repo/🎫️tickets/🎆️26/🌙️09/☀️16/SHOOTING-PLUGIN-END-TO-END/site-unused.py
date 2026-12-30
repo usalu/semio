@@ -11,7 +11,10 @@ if new not in text:
     os.remove(path)
     open(path, "w", encoding="utf8").write(text.replace(old, new).replace('owner: "infinite:fonts" },', 'owner: "infinite:fonts" }]),'))
 text = open(path, encoding="utf8").read()
-packed = 'gzipComponentCores: process.env.SEMIO_STATIC_SITE === "1" && process.env.SEMIO_SITE_PACKED !== "1"'
+old = 'gzipComponentCores: gzipSiteCoresV1('
+packed = 'gzipComponentCores: process.env.SEMIO_SITE_PACKED !== "1" && gzipSiteCoresV1('
 if packed not in text:
+    if text.count(old) != 1:
+        sys.exit("packing anchor not found")
     os.remove(path)
-    open(path, "w", encoding="utf8").write(text.replace('gzipComponentCores: process.env.SEMIO_STATIC_SITE === "1"', packed))
+    open(path, "w", encoding="utf8").write(text.replace(old, packed))

@@ -1,0 +1,82 @@
+{
+  "type": "object",
+  "properties": {
+    "storageVersion": {
+      "const": 1
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "writable": {
+      "type": "boolean"
+    },
+    "document": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "savedAtMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "archive": {},
+        "identity": {
+          "type": "object",
+          "properties": {
+            "pluginId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "appId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "documentId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "pluginId",
+            "appId",
+            "name",
+            "documentId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "savedAtMs",
+        "references",
+        "archive"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "storageVersion",
+    "epoch",
+    "writable",
+    "document"
+  ]
+}

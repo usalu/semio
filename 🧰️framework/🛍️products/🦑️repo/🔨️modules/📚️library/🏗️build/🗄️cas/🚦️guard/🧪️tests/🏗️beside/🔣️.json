@@ -1,0 +1,7 @@
+{"highWatermark":0.9,"cases":[
+{"name":"29 December 07:41: a build that expects 4 GiB beside a store below its mark","capBytes":42949672960,"heldBytes":37965526003,"incomingBytes":0,"besideBytes":4294967296,"totalBytes":1099511627776,"freeBytes":549755813888,"collects":false,"highUsedFraction":0.98828125},
+{"name":"the same 4 GiB as content for the store","capBytes":42949672960,"heldBytes":37965526003,"incomingBytes":4294967296,"besideBytes":0,"totalBytes":1099511627776,"freeBytes":549755813888,"collects":true,"highUsedFraction":0.98828125},
+{"name":"a build that fills the partition above its high share","capBytes":42949672960,"heldBytes":1000000000,"incomingBytes":0,"besideBytes":50000000000,"totalBytes":500000000000,"freeBytes":60000000000,"collects":true,"highUsedFraction":0.974230196224},
+{"name":"a build that leaves the partition below its high share","capBytes":42949672960,"heldBytes":1000000000,"incomingBytes":0,"besideBytes":10000000000,"totalBytes":500000000000,"freeBytes":60000000000,"collects":false,"highUsedFraction":0.974230196224},
+{"name":"a store above its mark is cleaned whatever the build expects","capBytes":42949672960,"heldBytes":39900000000,"incomingBytes":0,"besideBytes":1,"totalBytes":1099511627776,"freeBytes":549755813888,"collects":true,"highUsedFraction":0.98828125}
+]}

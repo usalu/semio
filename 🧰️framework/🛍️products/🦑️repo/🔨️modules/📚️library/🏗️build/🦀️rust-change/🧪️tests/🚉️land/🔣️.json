@@ -79,8 +79,7 @@
    "entries": [
     {
      "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/Cargo.toml",
-     "op": "write"
-    }
+     "op": "write", "text": "[workspace]\nmembers=[\"📦️packages/🦀️rust\",\"📦️packages/🅱️rust\"]\nresolver=\"2\"\n[profile.dev]\nopt-level=1\n"}
    ],
    "crates": [
     "plug-a",
@@ -117,7 +116,7 @@
    ]
   },
   {
-   "name": "deleted mounted module",
+   "name": "deleted mounted module", "stoppedBy": "limits",
    "entries": [
     {
      "path": "✏️s/🔌️plugins/p/🗿️artifacts/a/🧬️schema/🦀️.rs",

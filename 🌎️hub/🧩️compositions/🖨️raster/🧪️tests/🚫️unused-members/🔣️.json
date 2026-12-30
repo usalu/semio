@@ -1,0 +1,5 @@
+{
+  "root": "🌎️hub/🧩️compositions/🖨️raster/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+  "required": ["semio-s-artifact-stdio-semio-drawing", "semio-s-artifact-stdio-semio-image", "semio-s-artifact-stdio-svg"],
+  "forbidden": ["semio-s-artifact-stdio-semio", "semio-s-artifact-stdio-semio-base-registry"]
+}

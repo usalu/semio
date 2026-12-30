@@ -9,11 +9,12 @@ import {OFFLOAD_POLICY_V1} from "../../🚀️offload/📐️policy/🟦️.ts";
 import {placeRemoteExecutionLinkV1,remoteExecutionLinkEscapesV1,selectRemoteExecutionSandboxV1} from "../../🔒️sandbox/🟦️.ts";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
 import {remoteExecutionThreadsOfMetadataV1} from "../../🟦️.ts";
-import {executeRemoteExecutionActionV1,RemoteExecutionBlobCacheV1,REMOTE_EXECUTION_INPUT_ROOT_ENV_V1,remoteExecutionBlobBoundBytesV1,remoteExecutionInputFetchOfV1,remoteExecutionWardenCancelledV1,remoteExecutionWorkNameV1,runRemoteExecutionWorkerV1} from "../🟦️.ts";
+import {executeRemoteExecutionActionV1,RemoteExecutionBlobCacheV1,REMOTE_EXECUTION_INPUT_ROOT_ENV_V1,remoteExecutionBlobBoundBytesV1,remoteExecutionInputFetchOfV1,remoteExecutionWardenCancelledV1,remoteExecutionWorkNameV1,runRemoteExecutionWorkerV1,type RemoteExecutionReserveV1} from "../🟦️.ts";
 import {casObjectPathV1} from "../../../🗄️cas/🗃️store/🟦️.ts";
 import bounds from "./📐️blob-bound/🔣️.json";
 import blobTransfer from "./blob-transfer.json";
 import reportShutdown from "./report-shutdown.json";
+import reportOrder from "./report-order.json";
 
 import {generateKeyPairSync,sign} from "node:crypto";
 import {closeSync,openSync} from "node:fs";
@@ -73,6 +74,37 @@ test("worker shutdown cancels a held result report before deregistering",async()
   expect(stopped).toBe(true);
   expect(steps).toEqual(fixture.expected);
  }finally{owner.abort();released.resolve(Response.json({accepted:true}));await done;}
+});
+
+test("a worker gives the grant of a finished unit back before it reports it, so the unit the scheduler answers with finds the room free, and it names the unit as running until the report arrived",async()=>{
+ const fixture=reportOrder,memory=new Memory(),directory=temporary(),owner=new AbortController(),digest=action(memory,{},[process.execPath,"-e",""],{},[]);
+ const steps:string[]=[],refusals:string[]=[],waiting=[...fixture.tasks],polls:((task:string|undefined)=>void)[]=[];const listed:number[]=[];let booked=0,running=0,open=1;
+ const next=()=>{while(open>0&&waiting.length>0&&polls.length>0){open--;polls.shift()!(waiting.shift());}};
+ const transport=Object.assign(async(input:RequestInfo|URL,init?:RequestInit)=>{
+  const path=new URL(String(input)).pathname;
+  if(path==="/v1/workers")return Response.json({version:1,id:"worker",heartbeatSeconds:1,pollSeconds:1,leaseSeconds:6,cache:{url:"http://store.invalid",relative:false},language:"none"});
+  if(path.endsWith("/poll")){
+   const task=await new Promise<string|undefined>(resolve=>{polls.push(resolve);init?.signal?.addEventListener("abort",()=>{resolve(undefined);},{once:true});next();});
+   return Response.json({version:1,known:true,cancel:[],task:task===undefined?null:{id:task,instance:"main",action:digest,timeoutSeconds:10,attempt:1,peakMegabytes:fixture.unitMegabytes}});
+  }
+  if(path.endsWith("/result")){
+   const body=JSON.parse(String(init?.body)) as {outcome:string;refusal?:string};
+   steps.push(`report ${body.outcome} with ${booked} booked`);listed.push(running);if(body.refusal!==undefined)refusals.push(body.refusal);
+   open++;next();await Bun.sleep(fixture.answerMilliseconds);
+   if(steps.length>=fixture.tasks.length)owner.abort(Error("done"));
+   return Response.json({accepted:true});
+  }
+  return Response.json({version:1,known:true,cancel:[]});
+ },{preconnect:fetch.preconnect});
+ const reserve:RemoteExecutionReserveV1=async(task,run)=>{
+  if(booked+task.megabytes>fixture.roomMegabytes)return {admit:false,reason:"memory"};
+  booked+=task.megabytes;
+  return {admit:true,finished:run().finally(()=>{booked-=task.megabytes;})};
+ };
+ await runRemoteExecutionWorkerV1({scheduler:"http://scheduler.invalid",fetch:transport,content:memory,concurrency:4,directory,sandbox:"isolated-root",materialize:"copy",maximumBlobBytes:4096,inlineOutputBytes:4096,actions:"any",unconfinedForTests:true,reserve,observe:state=>{running=state.running;},signal:owner.signal});
+ expect(refusals).toEqual([]);
+ expect(steps).toEqual(fixture.expected);
+ expect(Math.min(...listed),"the unit being reported is still listed as running").toBeGreaterThanOrEqual(1);
 });
 
 test("the blob cache releases a failed destination and a retry installs the verified bytes",async()=>{

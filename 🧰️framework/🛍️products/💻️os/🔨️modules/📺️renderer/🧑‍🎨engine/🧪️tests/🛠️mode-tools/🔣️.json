@@ -1,0 +1,66 @@
+{
+  "modes": [
+    {
+      "id": "edit",
+      "tools": [
+        "brush",
+        "fill"
+      ]
+    },
+    {
+      "id": "view",
+      "tools": [
+        "inspect"
+      ]
+    },
+    {
+      "id": "empty",
+      "tools": []
+    },
+    {
+      "id": "unspecified"
+    }
+  ],
+  "cases": [
+    {
+      "mode": "edit",
+      "active": "brush",
+      "expected": "brush"
+    },
+    {
+      "mode": "edit",
+      "active": "inspect",
+      "expected": null
+    },
+    {
+      "mode": "view",
+      "active": "fill",
+      "expected": null
+    },
+    {
+      "mode": "view",
+      "active": "inspect",
+      "expected": "inspect"
+    },
+    {
+      "mode": "empty",
+      "active": "brush",
+      "expected": null
+    },
+    {
+      "mode": "unspecified",
+      "active": "brush",
+      "expected": null
+    },
+    {
+      "mode": "missing",
+      "active": "brush",
+      "expected": null
+    },
+    {
+      "mode": "edit",
+      "active": null,
+      "expected": null
+    }
+  ]
+}

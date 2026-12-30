@@ -51,6 +51,29 @@ fn shared_change_cases_move_the_window_state() {
 }
 
 #[test]
+fn every_question_is_offered_for_sorting_on_one_page() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    for case in fixture["sortChoices"].as_array().unwrap() {
+        let number = |key: &str| case[key].as_u64().unwrap() as usize;
+        let (page, pages, offered) = sort_choices(number("total"), number("page"), case["selected"].as_u64().map(|at| at as usize));
+        assert_eq!((page, pages), (number("expectPage"), number("pages")), "{case}");
+        assert_eq!(offered, serde_json::from_value::<Vec<usize>>(case["offered"].clone()).unwrap(), "{case}");
+    }
+}
+
+#[test]
+fn the_sort_choice_pages_through_every_question() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let blocks: Vec<_> = (0..70).map(|at| serde_json::json!({ "id": format!("q-{at}"), "label": format!("Question {at}"), "kind": "text" })).collect();
+    let mut snapshot = responses(2, 1);
+    snapshot.definition = semio_framework_pack_json::from_json_str(&serde_json::json!({ "steps": [{ "id": "s", "title": "S", "blocks": blocks }] }).to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let last = rendered(&snapshot, &FormsResultsWindowTransient { sort_page: 2, ..shown("single") }, Locale::En);
+    assert!(last.contains("Later Sort Questions") && last.contains("Question 69") && last.contains("q-60"));
+    let few = rendered(&responses(2, 1), &shown("single"), Locale::En);
+    assert!(!few.contains("Later Sort Questions"));
+}
+
+#[test]
 fn responses_declare_a_chrome_aware_surface() {
     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
     let surface = definition().surface_kind;
@@ -233,7 +256,9 @@ fn every_answer_kind_reads_as_text_and_the_summary_charts_it() {
     let mut snapshot = FormsSnapshot::default();
     snapshot.definition = semio_framework_pack_json::from_json_str(&fixture["definition"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     snapshot.responses = vec![semio_framework_pack_json::from_json_str(&fixture["response"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()];
-    let trees = rendered(&snapshot, &shown("summary"), Locale::En) + &rendered(&snapshot, &FormsResultsWindowTransient { view: "single".into(), ..Default::default() }, Locale::En);
+    let tall = ViewModel { tree_viewport_rows: Some(64), ..view(Locale::En) };
+    let whole = |state: &FormsResultsWindowTransient| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&snapshot, Some(&REVISION), state, forms_play_labels(&tall), &tall).unwrap())).unwrap();
+    let trees = whole(&shown("summary")) + &whole(&FormsResultsWindowTransient { view: "single".into(), ..Default::default() });
     for expected in fixture["readable"].as_array().unwrap().iter().chain(fixture["summary"].as_array().unwrap()) {
         assert!(trees.contains(expected.as_str().unwrap()), "{expected}");
     }

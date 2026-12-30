@@ -1,0 +1,16 @@
+{
+  "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/wall-extruded-solid.ifc",
+  "wall": "303",
+  "directRelation": "305",
+  "typeRelation": "211",
+  "typeDefinitionRelation": "301",
+  "usage": "304",
+  "layerSet": "210",
+  "layers": [
+    "204",
+    "206",
+    "208"
+  ],
+  "airLayer": "206",
+  "airThickness": "50 mm"
+}

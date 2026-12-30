@@ -46,7 +46,7 @@ pub(crate) mod context {
         semio_plugin::App { definition: create_block2d_app(), examples: Vec::new() }
     }
 
-    semio_plugin::history_edit_acceptance_law!("block", Block2dPlayApp, block2d_app_manifest_for_tests, "../..");
+    semio_plugin::history_edit_acceptance_law!("block", Block2dPlayApp, block2d_app_manifest_for_tests, "../../..");
     
     /// 🧬️ A wrapper carrying the real registry so kind discipline (View-emits-operations rejection) runs.
     /// 🪪️ Bound to the `local` instance id, as the runtime mounts it — an unbound app refuses every
@@ -96,22 +96,22 @@ use semio_plugin::PluginApp;
 
 //#region 🔖️CommandSurface
 /// ⚖️ LAW: block2d's retained route table, its publication contracts, its bounded-first-step proofs
-/// and the manifest's `Migrated` classifications are the SAME nine ids — the exact join the
+/// and the manifest's `Migrated` classifications are the SAME ids — the exact join the
 /// framework's `validate_tool_job_rows` demands (`interactive-job.catalog-authority` /
 /// `interactive-job.catalog-incomplete`). Mirrors generation2d's
 /// `retained_route_dispositions_are_exact_and_exhaustive`.
 #[semio_framework_async_macros::async_test]
 async fn retained_route_dispositions_are_exact_and_exhaustive() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
-    assert_eq!(BLOCK2D_RETAINED_TOOL_IDS.len(), 12);
-    assert_eq!(<Block2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 12);
-    assert_eq!(Block2dRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 12);
+    assert_eq!(BLOCK2D_RETAINED_TOOL_IDS.len(), 21);
+    assert_eq!(<Block2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 21);
+    assert_eq!(Block2dRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 21);
     assert_eq!(block2d_retained_contract().shape, ToolExecutionShape::Resumable);
     assert_eq!(block2d_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
     for tool_id in BLOCK2D_RETAINED_TOOL_IDS {
         let contract = Block2dRetainedCommandJobFactory::PUBLICATION_CONTRACTS.iter().find(|contract| contract.tool_id == *tool_id).unwrap_or_else(|| panic!("publication contract for {tool_id}"));
-        let lane = if matches!(*tool_id, "setActiveExample" | "edit" | "exportSnapshot" | "openImportSnapshot" | "importSnapshot") { ArtifactToolPublicationLane::HostOnly } else { ArtifactToolPublicationLane::Artifact };
-        assert_eq!(contract.lanes, [lane].as_slice(), "every block2d handler emits document mutations only, except the two whole-document loads (host-only)");
+        let lane = if matches!(*tool_id, "setActiveExample" | "edit" | "exportSnapshot" | "openImportSnapshot" | "importSnapshot") { ArtifactToolPublicationLane::HostOnly } else if *tool_id == "setCamera" { ArtifactToolPublicationLane::WindowConfig } else { ArtifactToolPublicationLane::Artifact };
+        assert_eq!(contract.lanes, [lane].as_slice(), "every block2d handler emits document mutations only, except the whole-document loads (host-only) and the kept canvas view (window config)");
     }
     let definition = create_block2d_app();
     let migrated: Vec<&str> = every_command().iter().map(Block2dCommand::command_id).collect();
@@ -137,6 +137,15 @@ fn every_command() -> Vec<Block2dCommand> {
         Block2dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: "svg".into() }),
         Block2dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
         Block2dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "a.svg".into(), payload: "<svg/>".into() }),
+        Block2dCommand::PatchHandle(patch_handle::PatchHandle { id: "h0".into(), field: "angle".into(), value: "90".into() }),
+        Block2dCommand::PatchHandleKind(patch_handle_kind::PatchHandleKind { id: "k".into(), field: "color".into(), value: "#112233".into() }),
+        Block2dCommand::PatchAttribute(patch_attribute::PatchAttribute { key: "a".into(), field: "value".into(), value: "b".into() }),
+        Block2dCommand::PatchAuthor(patch_author::PatchAuthor { id: "a".into(), field: "name".into(), value: "b".into() }),
+        Block2dCommand::TranslateSelection(translate_selection::TranslateSelection { ids: vec!["handle:h0".into()], dx: 1.0, dy: 2.0, free: false }),
+        Block2dCommand::RotateSelection(rotate_selection::RotateSelection { ids: vec!["handle:h0".into()], angle: 0.5 }),
+        Block2dCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["handle:h0".into()] }),
+        Block2dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection { ids: vec!["handle:h0".into()] }),
+        Block2dCommand::SetCamera(set_camera::SetCamera { view: crate::board_view::BlockBoardView { x: 1.0, y: 2.0, zoom: 3.0, revision: 0, fitted: false } }),
     ]
 }
 
@@ -148,7 +157,7 @@ async fn command_ids_are_unique_and_cover_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 12, "every Block2dCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 21, "every Block2dCommand row must be covered by every_command()");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -175,6 +184,55 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
 async fn command_from_action_covers_every_declared_action_and_rejects_unknown_ones() {
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Block2dPlayApp>>(crate::unit_tests::context::block2d_app_manifest_for_tests).await;
     assert!(Block2dPlayApp::command_from_action("noSuchAction", &mut None, &mut None).is_err());
+}
+/// 🎥️ The shell's own restore path: the bytes one board window saved enter a fresh instance through
+/// `advance_window_config_load`; damaged bytes and another vocabulary's bytes are ignored.
+#[semio_framework_async_macros::async_test]
+async fn a_saved_board_view_is_restored_into_its_window_only() {
+    use semio_plugin::plugin_app_close_prelude::semio_plugin_window_config::WindowConfigPackSource;
+    let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.window_instances = ["board-a", "board-b"].map(|id| semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: board::BLOCK2D_WINDOW_BOARD.into() }).into();
+    let (first, second) = (view.for_window_instance("board-a").expect("first board"), view.for_window_instance("board-b").expect("second board"));
+    async fn render(app: &mut Block2dAppFixture, view: &semio_plugin::ViewModel) -> String {
+        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, board::BLOCK2D_BODY_BOARD, view, app.1.cx()).await.expect("render board")
+    }
+    fn restore(app: &mut Block2dAppFixture, window_kind_id: &str, envelope_pack: Vec<u8>) -> bool {
+        let mut entry = protocol::WindowConfigPackEntry { window_id: "board-a".into(), window_kind_id: window_kind_id.into(), envelope_pack };
+        let mut load = Default::default();
+        for _ in 0..1_000_000 {
+            match app.0.advance_window_config_load(&mut load, &mut entry, app.1.cx()) {
+                Ok(true) => return true,
+                Ok(false) => {}
+                Err(_) => return false,
+            }
+        }
+        panic!("the window config load never ended")
+    }
+    let mut source = new_app().await;
+    let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(first.clone())), ..semio_plugin::artifact_app_laws::meta("local") };
+    let command = Block2dCommand::SetCamera(set_camera::SetCamera { view: crate::board_view::BlockBoardView { x: -12.5, y: 30.0, zoom: 3.5, revision: 0, fitted: false } });
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut source.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("keep the view");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut source.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("publish the view");
+    let kept = render(&mut source, &first).await;
+    let saved = source.window_config_packs().await.expect("window packs").into_iter().find(|pack| pack.window_id == "board-a").expect("the board window saved its view");
+    let bytes = match saved.source {
+        WindowConfigPackSource::Pair(files) => semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await,
+        WindowConfigPackSource::Framed(bytes) => bytes,
+    };
+    let mut reopened = new_app().await;
+    let (fitted, other) = (render(&mut reopened, &first).await, render(&mut reopened, &second).await);
+    assert_ne!(kept, fitted, "the kept view is what the source window shows");
+    let document = source.document_pack().await.expect("document");
+    let foreign = semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&document.pack, &document.spr).await;
+    let mut flipped = bytes.clone();
+    flipped[0] ^= 0xff;
+    for (window_kind_id, damaged) in [(board::BLOCK2D_WINDOW_BOARD, bytes[..bytes.len() / 2].to_vec()), (board::BLOCK2D_WINDOW_BOARD, flipped), (board::BLOCK2D_WINDOW_BOARD, Vec::new()), (board::BLOCK2D_WINDOW_BOARD, foreign), ("block-other-window", bytes.clone())] {
+        assert!(!restore(&mut reopened, window_kind_id, damaged), "a damaged or foreign setting is refused");
+        assert_eq!(render(&mut reopened, &first).await, fitted, "a refused setting changes nothing");
+    }
+    assert!(restore(&mut reopened, board::BLOCK2D_WINDOW_BOARD, bytes), "the saved setting is admitted");
+    assert_eq!(render(&mut reopened, &first).await, kept);
+    assert_eq!(render(&mut reopened, &second).await, other, "another window keeps its own view");
 }
 //#endregion 🔖️CommandSurface
 
@@ -432,4 +490,137 @@ async fn set_active_example_empty_id_loads_the_empty_document() {
     assert_ne!(app.snapshot().expect("snapshot"), Block2dSnapshot::default());
     crate::unit_tests::context::load_example(&mut app, "").await;
     assert_eq!(app.snapshot().expect("snapshot"), Block2dSnapshot::default());
+}
+
+//#region 🔖️Surface
+fn surface_fixture() -> serde_json::Value {
+    serde_json::from_str(include_str!("../🧫️fixtures/🔣️surface.json")).expect("surface fixture")
+}
+
+fn surface_texts(value: &serde_json::Value) -> Vec<String> {
+    value.as_array().expect("array").iter().map(|item| item.as_str().expect("text").to_string()).collect()
+}
+
+fn surface_block() -> Block2dSnapshot {
+    let mut document = Block2dSnapshot::default();
+    for id in ["a", "b"] {
+        document.handle_kinds.push(semio_s_artifact_block_2d_model::Block2dHandleKind { id: id.into(), name: id.into(), label: id.into(), color: "#112233".into(), default_wire_kind: "cable.link".into() });
+    }
+    for (id, kind, angle) in [("h0", "a", 0.0), ("h1", "b", 2.0)] {
+        document.handles.push(semio_s_artifact_block_2d_model::Block2dHandleTemplate { id: id.into(), handle_kind: kind.into(), angle, radius: 0.36 });
+    }
+    document
+}
+
+#[test]
+fn bound_chords_and_palette_entries_are_the_fixtures() {
+    let fixture = surface_fixture();
+    let definition = create_block2d_app();
+    let reserved = surface_texts(&fixture["reservedChords"]);
+    for binding in fixture["keybindings"].as_array().unwrap() {
+        assert!(definition.keybindings.iter().any(|own| own.keys == binding["keys"].as_str().unwrap() && own.action.action == binding["action"].as_str().unwrap()), "{binding}");
+        assert!(binding["keys"].as_str().unwrap().split(',').all(|chord| !reserved.iter().any(|taken| taken == chord)), "{binding}");
+    }
+    for (list, shown) in [("shown", true), ("hidden", false)] {
+        for id in surface_texts(&fixture["palette"][list]) {
+            let command = definition.commands.iter().find(|command| command.id == id).unwrap_or_else(|| panic!("{id} is declared"));
+            assert_eq!(command.in_palette, shown, "{id}");
+        }
+    }
+}
+
+#[test]
+fn the_context_menu_offers_what_the_selection_allows() {
+    let registry = semio_plugin::AppActionRegistry::from_definition(&create_block2d_app());
+    let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    for case in surface_fixture()["contextMenu"].as_array().unwrap() {
+        let selected = surface_texts(&case["selected"]);
+        let rows: Vec<String> = crate::menu::rows(&surface_block(), &crate::edits::Selection::of(&selected), &view, &registry).into_iter().map(|row| if row.separator == Some(true) { "|".to_string() } else { row.id }).collect();
+        assert_eq!(rows, surface_texts(&case["rows"]), "{case}");
+    }
+}
+
+#[test]
+fn copied_handles_paste_back_through_the_clipboard_text() {
+    use semio_s_artifact_block_2d_mutations::Block2dMutation;
+    for case in surface_fixture()["clipboard"].as_array().unwrap() {
+        let selected = surface_texts(&case["selected"]);
+        let copied = crate::edits::copied(&surface_block(), &crate::edits::Selection::of(&selected)).expect("something to copy");
+        let text = semio_framework_pack_json::to_json_string(&copied);
+        let read = crate::commands::edit::parsed(&text).expect("the clipboard text is a document");
+        assert_eq!(read.handle_kinds.len() as u64, case["copiedKinds"].as_u64().unwrap(), "{case}");
+        assert_eq!(read.handles.len() as u64, case["copiedHandles"].as_u64().unwrap(), "{case}");
+        let target = if case["target"] == "same" { surface_block() } else { Block2dSnapshot::default() };
+        let edits = crate::edits::pasted(&target, &read).expect("something to paste");
+        let kinds = edits.iter().filter(|edit| matches!(edit, Block2dMutation::CreateHandleKind(_))).count() as u64;
+        let handles = edits.iter().filter(|edit| matches!(edit, Block2dMutation::CreateHandle(_))).count() as u64;
+        assert_eq!((kinds, handles), (case["createdKinds"].as_u64().unwrap(), case["createdHandles"].as_u64().unwrap()), "{case}");
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn switching_the_example_over_an_edit_keeps_the_edit_one_undo_away() {
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_action, dispatch_original_fixture_command, fixture_identity, load_published_documents, meta, settle_framework_reserved_admission, settle_registered_typed_operation};
+    let mut app = new_app().await;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    crate::unit_tests::context::dispatch(&mut app, Block2dCommand::PatchNodeKind(patch_node_kind::PatchNodeKind { field: "name".into(), value: "My edited block".into() })).await;
+    assert_eq!(app.snapshot().expect("snapshot").node_kind.name, "My edited block");
+    let switch = Block2dCommand::SetActiveExample(set_active_example::SetActiveExample { id: set_active_example::BLOCK2D_EXAMPLE_RIGHT.into() });
+    let mut effects = dispatch_original_fixture_command(&mut app.0, &switch, &meta("local"), policy, &mut fixture_identity(), app.1.cx()).await.expect("switch").requested_effects;
+    effects.extend(settle_registered_typed_operation(&mut app.0, meta("local").instance_id, policy, &mut fixture_identity(), app.1.cx()).await.expect("switch publication").effects);
+    assert_eq!(load_published_documents(&mut app.0, &effects, &mut fixture_identity(), app.1.cx()).await.expect("the example loads"), 1);
+    assert_ne!(app.snapshot().expect("snapshot").node_kind.name, "My edited block");
+    let admitted = dispatch_fixture_action(&mut app.0, "undo", None, &meta("local"), &mut fixture_identity(), app.1.cx(), policy.maintenance).await.expect("undo admission");
+    let mut undone = settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit").requested_effects;
+    undone.extend(settle_registered_typed_operation(&mut app.0, meta("local").instance_id, policy, &mut fixture_identity(), app.1.cx()).await.expect("undo publication").effects);
+    assert_eq!(load_published_documents(&mut app.0, &undone, &mut fixture_identity(), app.1.cx()).await.expect("the kept document loads"), 1, "undo publishes one whole-document load");
+    assert_eq!(app.snapshot().expect("snapshot").node_kind.name, "My edited block");
+}
+
+#[test]
+fn only_another_document_refits_the_view() {
+    let framing = |document: &Block2dSnapshot| semio_s_artifact_block_2d_model::canvas_scene(document, true).framing.expect("framing").revision;
+    let mut document = surface_block();
+    document.node_kind.id = "kind".into();
+    let opened = framing(&document);
+    document.node_kind.name = "Renamed".into();
+    document.node_kind.label = "Renamed".into();
+    document.node_kind.variant = Some("v2".into());
+    document.presentation.radius = Some(2.0);
+    document.handles.clear();
+    assert_eq!(framing(&document), opened, "editing the open node kind keeps the view");
+    document.node_kind.id = "another".into();
+    assert_ne!(framing(&document), opened, "another node kind is fitted anew");
+}
+//#endregion 🔖️Surface
+
+/// 💾️ What a user saves reopens in a fresh app with the same document and the same composed members: every example and every example after an edit.
+#[semio_framework_async_macros::async_test]
+async fn every_saved_document_reopens_in_a_fresh_app() {
+    let mut operation = 0;
+    for example in [None, Some(set_active_example::BLOCK2D_EXAMPLE_LEFT), Some(set_active_example::BLOCK2D_EXAMPLE_RIGHT)] {
+        for edited in [false, true] {
+            operation += 1;
+            let mut source = crate::unit_tests::context::new_app().await;
+            if let Some(id) = example {
+                crate::unit_tests::context::load_example(&mut source, id).await;
+            }
+            let loaded = source.snapshot().expect("loaded snapshot");
+            if edited {
+                for command in [Block2dCommand::PatchNodeKind(patch_node_kind::PatchNodeKind { field: "name".into(), value: "Saved".into() }), Block2dCommand::AddHandleKind(add_handle_kind::AddHandleKind {}), Block2dCommand::AddHandle(add_handle::AddHandle {})] {
+                    crate::unit_tests::context::dispatch(&mut source, command).await;
+                }
+                assert!(source.snapshot().expect("edited snapshot") != loaded, "the edit must change {example:?}");
+            }
+            let snapshot = source.snapshot().expect("saved snapshot");
+            let archive = PluginApp::document_archive(&source.0).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} saves: {fault:?}"));
+            let members: Vec<_> = archive.members.iter().map(|member| (member.reference.artifact_id.clone(), member.owner.slot.clone(), member.owner.child_id.clone())).collect();
+            let mut reopened = crate::unit_tests::context::new_app().await;
+            semio_plugin::artifact_app_laws::admit_document_archive_load(&mut reopened.0, operation, archive, reopened.1.cx()).unwrap_or_else(|failure| panic!("{example:?} edited={edited} is admitted: {failure:?}"));
+            semio_plugin::artifact_app_laws::settle_document_archive_load(&mut reopened.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.unwrap_or_else(|failure| panic!("{example:?} edited={edited} reopens: {failure:?}"));
+            assert!(reopened.snapshot().expect("reopened snapshot") == snapshot, "{example:?} edited={edited} reopens with another document");
+            let again = PluginApp::document_archive(&reopened.0).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} saves again: {fault:?}"));
+            assert_eq!(again.members.iter().map(|member| (member.reference.artifact_id.clone(), member.owner.slot.clone(), member.owner.child_id.clone())).collect::<Vec<_>>(), members, "{example:?} edited={edited} keeps its members");
+        }
+    }
 }

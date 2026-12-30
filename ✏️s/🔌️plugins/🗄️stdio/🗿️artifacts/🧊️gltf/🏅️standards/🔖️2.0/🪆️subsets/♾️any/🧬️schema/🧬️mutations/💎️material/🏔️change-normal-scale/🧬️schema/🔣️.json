@@ -25,7 +25,7 @@
     "value": {
       "type": "number",
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "stepper",
         "label": {
           "en": "Normal scale",
           "de": "Normalenstärke"

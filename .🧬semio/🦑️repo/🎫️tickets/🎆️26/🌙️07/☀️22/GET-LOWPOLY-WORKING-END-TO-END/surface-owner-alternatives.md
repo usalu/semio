@@ -1,0 +1,7 @@
+# Surface Owner Alternatives
+
+Surface run `20261226T190524692Z-75892-f1v7wq` ended in `plan-grant-unfundable` before its target executed; the graph came from a snapshot while the task was configured to run live, and the terminal log reports 666 observed live-file changes. The exception points to resident slice-pool lines inconsistent with current source; this is evidence of revision drift, not permission to stop the resident.
+
+The repository operation catalog contains no standalone Surface or Wasm browser-package operation. Direct `repo …/surface/📦️packages/🦀️rust/📜️script.ts --help` was previously tested and refuses before routing because the Original parent Script invocation is required. `repo cargo build` can build raw Wasm but does not perform Surface's admitted wasm-bindgen package, actual browser consumer test, or owned product publication. The declared `@semio-tech/framework-surface-rs:wasm` target remains the proven owner entry.
+
+A supported fresh immutable retry is `repo --tool=semio run @semio-tech/framework-surface-rs:wasm --configuration=release --exclude-dependencies --source=snapshot`. This still uses graph planning and capacity; no success or speedup is implied. `--snapshot=last` requires an earlier snapshot-executed run of the same task and roots, with its lane held and free. The failed run executed live, so eligibility to reuse that old graph snapshot is not established. No new run or resident restart was started.

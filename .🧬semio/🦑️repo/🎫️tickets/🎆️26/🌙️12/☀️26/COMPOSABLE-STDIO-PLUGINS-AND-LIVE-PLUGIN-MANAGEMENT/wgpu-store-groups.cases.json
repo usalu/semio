@@ -1,0 +1,18 @@
+[
+  {
+    "case": "valid",
+    "accepted": true
+  },
+  {
+    "case": "missing",
+    "accepted": false
+  },
+  {
+    "case": "duplicate",
+    "accepted": false
+  },
+  {
+    "case": "wrong-hash",
+    "accepted": false
+  }
+]

@@ -8,11 +8,12 @@ import { writeIfcStepValue } from "../🚪️io/step-values.ts";
 import { writeIfc4x3OwnedEntityChunks } from "../🚪️io/step-writer.ts";
 
 type SourceSlots = ReadonlyMap<bigint, ReadonlyMap<number, IfcValue>>;
-type SourcePlan = { entities: SourceSlots; removed?: ReadonlySet<bigint>; addedIds?: ReadonlySet<bigint>; fileName?: readonly IfcValue[]; fileNameFirst?: IfcValue };
+type SourcePlan = { entities: SourceSlots; typedPropertySlots?: ReadonlyMap<bigint, ReadonlySet<number>>; removed?: ReadonlySet<bigint>; addedIds?: ReadonlySet<bigint>; fileName?: readonly IfcValue[]; fileNameFirst?: IfcValue };
 const admittedSuffix = new WeakMap<SourcePlan, readonly IfcEntity[]>();
 type SourceEdit = { start: number; end: number; text: string | Blob };
 
-async function sourceValueKind(value: IfcValue, control: IfcIoControl): Promise<"text" | "number" | "coordinates" | "references" | undefined> {
+async function sourceValueKind(value: IfcValue, control: IfcIoControl, allowLabel = false): Promise<"text" | "number" | "coordinates" | "references" | "typed-label" | "typed-boolean" | "typed-integer" | "typed-text" | undefined> {
+  if(allowLabel && value.kind === "typedValue" && value.value.items.length===1){const item=value.value.items[0];if(value.value.name==="IFCLABEL"&&item?.kind==="string")return "typed-label";if(value.value.name==="IFCTEXT"&&item?.kind==="string")return "typed-text";if(value.value.name==="IFCBOOLEAN"&&item?.kind==="enum"&&(item.value==="T"||item.value==="F"))return "typed-boolean";if(value.value.name==="IFCINTEGER"&&item?.kind==="integer")return "typed-integer";}
   if (value.kind === "string" || value.kind === "unset") return "text";
   if (value.kind === "integer" || value.kind === "real") return "number";
   if (value.kind !== "aggregate" || !value.value.length) return;
@@ -89,18 +90,18 @@ async function statementEnd(reader: IfcStepReader): Promise<void> {
   reader.fail("step.syntax", "Expected statement terminator");
 }
 
-async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<number, IfcValue>, output: SourceEdit[]): Promise<boolean> {
+async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<number, IfcValue>, output: SourceEdit[], labels?: ReadonlySet<number>): Promise<boolean> {
   await reader.take("(");
   let index = 0, matched = 0;
   if (!await reader.is(")")) {
     for (;;) {
       await reader.skip();
-      const replacement = requested.get(index++);
+      const slot = index++, replacement = requested.get(slot);
       const start = replacement ? reader.origin() : 0;
       const before = await reader.value(0);
       if (replacement) {
-        const kind = await sourceValueKind(before, reader.control);
-        if (!kind || kind !== await sourceValueKind(replacement, reader.control)) return false;
+        const allowLabel=labels?.has(slot)??false,kind = await sourceValueKind(before, reader.control, allowLabel);
+        if (!kind || kind !== await sourceValueKind(replacement, reader.control, allowLabel)) return false;
         matched++;
         const same = kind === "references"
           ? await runIfcEditAsync(equalIfcValueSteps(before, replacement), { signal: reader.control.signal, yieldEvery: 256 })
@@ -201,7 +202,7 @@ export async function inspectIfc4x3Source(text: string, requested: SourcePlan, o
         if (!slots) { await statementEnd(reader); continue; }
         if (await reader.is("(")) return;
         await reader.word();
-        if (!await inspectArguments(reader, slots, output)) return;
+        if (!await inspectArguments(reader, slots, output, requested.typedPropertySlots?.get(id))) return;
       }
       if (++found === changes && !addedIds.size) {
         await ifcCheckpoint(control, "source-edit-slots", reader.origin(), text.length);

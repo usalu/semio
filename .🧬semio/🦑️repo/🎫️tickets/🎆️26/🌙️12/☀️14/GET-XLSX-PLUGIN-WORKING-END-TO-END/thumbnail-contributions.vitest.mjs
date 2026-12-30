@@ -1,0 +1,1 @@
+export default {"esbuild":{"jsx":"automatic"},"test":{"environment":"jsdom","include":["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧪️tests/🧩️component/🖼️thumbnail/🟦️.tsx","🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🔬️consumed-topics-for-app/🟦️.ts"]}};

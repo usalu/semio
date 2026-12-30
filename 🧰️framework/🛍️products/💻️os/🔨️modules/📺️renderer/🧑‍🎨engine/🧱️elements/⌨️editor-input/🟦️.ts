@@ -93,11 +93,8 @@ export function editorCanvasOwnsKey(host: HTMLElement | null, event: KeyboardEve
   return !target || (host.contains(target) && !isEditorControlTarget(target));
 }
 
-/** 🪝️ Captures the pointer while it is still down; a press delivered after its command settled may already be up. */
+/** 🪝️ Captures a still-active pointer; a delayed press may already have ended. */
 export function capturePointerIfDownV1(element: Element | null | undefined, pointerId: number): void {
-  try {
-    element?.setPointerCapture?.(pointerId);
-  } catch (error) {
-    if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
-  }
+  try { element?.setPointerCapture?.(pointerId); }
+  catch (error) { if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error; }
 }

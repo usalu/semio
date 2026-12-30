@@ -1,6 +1,6 @@
 //! 📚️ Original source frames publish bounded coordinates only after exact committed-span verification.
 use semio_framework_value_native_decoding_loan::NativeDecodeCloseControl;
-use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits},format::retained::{RetainedSprVerification,RetainedSprLimits}};
+use protocol::{codec::{RetainedWireByteSource,OriginalWireSourceIdentity,HistoryReadLimits},format::retained::{RetainedSprDiagnostic,RetainedSprVerification,RetainedSprLimits}};
 use semio_framework_value::{ValueError, ValueRefusalKind, RetainedCloneGrant, RetainedCloneProgress, RetirementDemand};
 use semio_framework_value_native_owned::native_decoding::NativeDecodeControl;
 #[derive(Debug,PartialEq,Eq)]
@@ -68,8 +68,8 @@ impl RetainedHistorySourceFrames{
          result.map_err(|_| fault("original History frame or commit verification failed"))?;
      }
      if self.position == self.range.1 {
-         let span = verifier.finish().map_err(|_| fault("original History frame verification is incomplete"))?;
-         if span.sequence() == 0 || span.end() != (self.range.1 - self.range.0) as u64 || span.tail() != 0 {
+         let span = verifier.finish_complete().map_err(|error| fault(if error == RetainedSprDiagnostic::Commit { "original History requires one exact committed span" } else { "original History frame verification is incomplete" }))?;
+         if span.end() != (self.range.1 - self.range.0) as u64 {
              return Err(fault("original History requires one exact committed span"));
          }
          self.sequence = span.sequence();

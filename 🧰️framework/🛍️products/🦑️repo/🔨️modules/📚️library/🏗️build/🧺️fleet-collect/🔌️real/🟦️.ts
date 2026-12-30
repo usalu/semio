@@ -7,7 +7,7 @@ import{casPartitionBudgetV1}from"../../🗄️cas/🌡️partition/🟦️.ts";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import{rm}from"node:fs/promises";
 import{homedir,tmpdir}from"node:os";
-import{dirname,join}from"node:path";
+import{dirname,join,sep}from"node:path";
 import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import{createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1,type FleetRegistryV1,type FleetRoleV1}from"../../🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
 import{FLEET_COLLECT_POLICY_V1 as P,FleetCollectCasBusyV1,fleetCollectRefusalV1,type FleetCollectClassOutcomeV1,type FleetCollectPickupV1,createFleetCollectPickupV1,fleetCollectFilesV1,fleetCollectProblemV1,type FleetCollectPressureRunV1,type FleetCollectCollectorV1,type FleetCollectItemV1,type FleetCollectKeptV1,type FleetCollectSigningV1}from"../🟦️.ts";
@@ -186,6 +186,7 @@ export async function realCacheImagePortsV1(context:Readonly<{root:string;enviro
  const host=()=>{try{const row=nativeStatfsSyncV1(machinePathV1(context.root,".cache"));return{freeBytes:Number(row.bavail)*row.bsize,totalBytes:Number(row.blocks)*row.bsize};}catch{return null;}};
  return Object.freeze<CacheImagePortsV1>({
   volume:host,
+  store:async()=>{const[{readCasCensusV1},{casRootV1}]=await Promise.all([import("../../🗄️cas/🧹️collector/🟦️.ts"),import("../../🗄️cas/📍️root/🟦️.ts")]);return readCasCensusV1(casRootV1(context.environment,process.platform,context.home??homedir()));},
   oversize:()=>{
    const rows:{partition:string;bytes:number}[]=[],total=host()?.totalBytes;
    for(const partition of P.cacheImages.partitions){
@@ -212,7 +213,7 @@ export async function realCacheImagePortsV1(context:Readonly<{root:string;enviro
 const listed=(rows:readonly FleetCollectItemV1[]):readonly FleetCollectItemV1[]=>[...rows].sort((first,second)=>second.bytes-first.bytes||(first.path<second.path?-1:1));
 const grouped=(rows:Map<string,{count:number;bytes:number}>):readonly FleetCollectKeptV1[]=>[...rows].map(([reason,row])=>({reason,...row})).sort((first,second)=>second.bytes-first.bytes||(first.reason<second.reason?-1:1));
 
-/** 🧺️ The collectors of this worker, one per class of the closed set, each the worker's own: the unit cache of the `r` image (`reclaimUnitStorageNativeV1`, up to `targetBytes`; a dry run answers the estimate of `estimateUnitStorageV1`), the content store (the `cas-lru` writer of the disk recovery), the ticket output (the sweep of idle `🗑️generated` folders with the real volume), the overlays and clones of the land base with no write inside for `overlayAgeMilliseconds` (never one that holds the checkout or the store, is or holds a mount point, is in use or names a short-root cache partition), the leaked images, the cache images, the build outputs the replica does not share (`collectBuildOutputsV1`), the repository partitions (`collectRepositoryPartitionsV1`) and the leaked processes (trees of repository work whose owner is gone, never a foreign process). No request names a command or a path; these functions are all a request can reach. */
+/** 🧺️ The collectors of this worker, one per class of the closed set, each the worker's own: the unit cache of the `r` image (`reclaimUnitStorageNativeV1`, up to `targetBytes`; a dry run answers the estimate of `estimateUnitStorageV1`), the content store (the `cas-lru` writer of the disk recovery), the ticket output (the sweep of idle `🗑️generated` folders with the real volume), the worker overlays and clones of the land base with no write inside for `overlayAgeMilliseconds`, while stage, pool and warm overlays go only by the writer `land-overlays` of the disk recovery (its age limit, comparison, rescue and base lock) (never one that holds the checkout or the store, is or holds a mount point, is in use or names a short-root cache partition), the leaked images, the cache images, the build outputs the replica does not share (`collectBuildOutputsV1`), the repository partitions (`collectRepositoryPartitionsV1`) and the leaked processes (trees of repository work whose owner is gone, never a foreign process). No request names a command or a path; these functions are all a request can reach. */
 export function realFleetCollectorsV1(context:Readonly<{root:string;environment:NodeJS.ProcessEnv;home?:string}>):Readonly<Record<string,FleetCollectCollectorV1>>{
  const volume=()=>{try{const row=nativeStatfsSyncV1(machinePathV1(context.root,".cache"));return{freeBytes:Number(row.bavail)*row.bsize,totalBytes:Number(row.blocks)*row.bsize};}catch{return null;}};
  const unitCache:FleetCollectCollectorV1=async({dryRun,signal})=>{
@@ -230,15 +231,16 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   const taken=findings.filter(row=>row.state==="removed"||row.state==="would-remove");
   return{bytes:taken.reduce((sum,row)=>sum+row.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken.map(row=>({path:row.path,bytes:row.bytes,reason:row.reason??"idle"})))};
  };
- const overlays:FleetCollectCollectorV1=async({dryRun,signal})=>{
+ const overlays:FleetCollectCollectorV1=async({dryRun,signal,report})=>{
   const[{landOverlayBaseV1},{readLandPolicyV1},{cleanRemoteRootsV1,remoteCleanProtectedNameV1,remoteWorkerOverlayNameV1,remoteCleanSurveyV1},{REMOTE_OPERATION_POLICY_V1},{toolOverlayV1}]=await Promise.all([import("../../🚉️land/🏠️overlay-base/🟦️.ts"),import("../../🚉️land/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/🧼️clean/🟦️.ts"),import("../../🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts"),import("../../🚉️land/🎭️stage-run/🧹️retention/🟦️.ts")]);
-  const base=landOverlayBaseV1(context.root,context.environment),pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u"),kept=new Map<string,{count:number;bytes:number}>(),old:string[]=[],items:FleetCollectItemV1[]=[],keptItems:FleetCollectItemV1[]=[];
-  let entries:string[];try{entries=readdirSync(base);}catch{return{bytes:0};}
+  const home=context.home??homedir(),base=landOverlayBaseV1(context.root,context.environment,context.home),pattern=new RegExp(REMOTE_OPERATION_POLICY_V1.clean.namePattern,"u"),kept=new Map<string,{count:number;bytes:number}>(),old:string[]=[],staged:{name:string;bytes:number}[]=[],items:FleetCollectItemV1[]=[],keptItems:FleetCollectItemV1[]=[];
+  let entries:string[];try{entries=readdirSync(base);}catch{entries=[];}
   for(const name of entries.sort()){
    signal.throwIfAborted();
    if(!pattern.test(name))continue;
    const survey=remoteCleanProtectedNameV1(name)?undefined:await remoteCleanSurveyV1(join(base,name),{signal}),bytes=survey?.bytes??0;
    const foreign=survey!==undefined&&!remoteWorkerOverlayNameV1(name)&&lstatSync(join(base,name),{throwIfNoEntry:false})?.isDirectory()===true&&!toolOverlayV1(base,name);
+   if(survey!==undefined&&!remoteWorkerOverlayNameV1(name)&&toolOverlayV1(base,name)){staged.push({name,bytes});continue;}
    const reason=survey===undefined?"protected":survey.blocked??(foreign?"foreign":Date.now()-survey.newestMs<P.overlayAgeMilliseconds?"young":undefined);
    if(reason!==undefined){const row=kept.get(reason)??{count:0,bytes:0};kept.set(reason,{count:row.count+1,bytes:row.bytes+bytes});keptItems.push({path:name,bytes,reason,...reason==="foreign"?{ageHours:Math.floor((Date.now()-survey!.newestMs)/3_600_000)}:{}});}
    else{old.push(name);items.push({path:name,bytes,reason:"aged"});}
@@ -246,6 +248,12 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   const machine=readFleetMachineV1(context.root),done=await cleanRemoteRootsV1({base,checkout:context.root,stores:machine?.storeRoot===undefined?[]:[machine.storeRoot],names:old,dryRun,signal});
   for(const row of done.kept){const size=items.find(item=>item.path===row.name)?.bytes??0,key=kept.get(row.reason)??{count:0,bytes:0};kept.set(row.reason,{count:key.count+1,bytes:key.bytes+size});keptItems.push({path:row.name,bytes:size,reason:row.reason});}
   const taken=items.filter(item=>done.removed.includes(item.path));
+  const{realDiskWritersV1}=await import("../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts"),land=staged.length===0||!base.startsWith(join(home,".l")+sep)?undefined:realDiskWritersV1({workspace:context.root,home,tmp:tmpdir(),uid:process.getuid?.()??0,environment:context.environment,language:"both",report,dryRun}).find(row=>row.row.id==="land-overlays"),freed=await land?.collect?.({needBytes:0,signal})??0;
+  for(const overlay of staged){
+   if(!dryRun&&!existsSync(join(base,overlay.name)))taken.push({path:overlay.name,bytes:overlay.bytes,reason:"land-rule"});
+   else{const row=kept.get("land-rule")??{count:0,bytes:0};kept.set("land-rule",{count:row.count+1,bytes:row.bytes+overlay.bytes});keptItems.push({path:overlay.name,bytes:overlay.bytes,reason:"land-rule"});}
+  }
+  if(dryRun&&freed>0)taken.push({path:"land-overlays",bytes:freed,reason:"land-rule-preview"});
   return{bytes:taken.reduce((sum,item)=>sum+item.bytes,0),kept:grouped(kept),keptItems:listed(keptItems),items:listed(taken)};
  };
  const leakedImages:FleetCollectCollectorV1=({dryRun,signal,report})=>collectLeakedImagesV1(context.root,realLeakedImagePortsV1(),{dryRun,signal,report,remove:async path=>{await rm(path,{recursive:true,force:true});}});

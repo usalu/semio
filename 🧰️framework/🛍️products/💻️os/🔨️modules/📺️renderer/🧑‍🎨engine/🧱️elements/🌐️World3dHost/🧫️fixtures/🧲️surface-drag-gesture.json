@@ -1,0 +1,6 @@
+{
+  "marker": { "fullId": "part:v1", "objectId": "part", "interactionId": "vortex:v1", "interactionGranularityId": "vortex", "surfaceDropAction": "dropVortex", "position": [0, 0, 0.5], "direction": [1, 0, 0], "radius": 0.2 },
+  "surface": { "objectId": "part", "positions": [-6, -6, 0, 6, -6, 0, 6, 6, 0, -6, 6, 0], "indices": [0, 1, 2, 0, 2, 3] },
+  "press": [400, 400],
+  "move": [470, 430]
+}

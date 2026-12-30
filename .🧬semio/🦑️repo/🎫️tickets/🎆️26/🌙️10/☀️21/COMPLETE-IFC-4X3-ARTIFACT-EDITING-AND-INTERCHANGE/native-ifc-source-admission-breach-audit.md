@@ -1,0 +1,11 @@
+# Native IFC source-admission breach
+
+Descriptor receipt 20261228T195816502Z-29442-iaraf4, retained 🗑️generated/stdio-bim-describe-1798487896529.log:7247–7293, passed the emitter prerequisite but failed source admission for semio-s-artifact-stdio-ifc-4x3 at unit 706/839. The outer process.source.boundary-exceeded records 19 files of 32 and 273932 bytes against 262144. Its cause process.source.read-bytes-exceeded is the same event, not an independent 1150-byte per-file policy: the first 18 files consumed 260994 bytes, leaving 1150; the next held ✏️editor/guided-work.rs is 12938 bytes, yielding 273932. This is a prefix observed at first refusal, not the complete closure size.
+
+The reader checks file identity and accepted remaining byte budget before allocating (📥️source/🎟️admission/📖️read/🟦️.ts:20,33); admission derives the remaining per-unit budget and translates the refusal with its cause (admission/🟦️.ts:57,79). The global default is ⚡️caching/🔣️policy.json:658–660. Exact-unit overrides match manifest, package, target and kind, with any unit boundary taking the tighter limit (admission/🟦️.ts:26–32). A fix must preserve source closure custody and other units; this audit does not establish a safe complete closure budget.
+
+The held file in cut e4f40c637cde and current live file were both 12938 bytes and SHA-256 69d2765d6a0e7c6ca7b723f25add8b92a0926ebbb219f617014a2612801278c2 at read receipt 20261228T202229662Z-25575-vdz2zh. Matching one file does not establish the entire cut matches current source.
+
+Existing focused controls: admission/🧪️tests/🟦️.ts:89–97 exercise translated aggregate refusal and original cause; admission/📖️read/🧪️tests/🟦️.ts:18,54,66 exercise read-byte admission including no allocation for oversized input; admission/🧪️tests/📦️embedded/🟦️.ts:17–18 distinguishes source versus embedded budget. Current closure must be remeasured under its owner and tested at the exact allowed/refused boundary; do not lower or remove validation to make this run pass.
+
+Read-only receipts 20261228T202132716Z-23931-t0pc3o, 20261228T202143270Z-24199-y877y9, 20261228T202201751Z-24616-9ohnbr, 20261228T202211685Z-24932-gmy9ui, 20261228T202217975Z-25181-atrw6l, and 20261228T202229662Z-25575-vdz2zh. No source owner changed and no new build was started.

@@ -1,0 +1,38 @@
+[
+  [
+    "editIfc4x3WallOpeningSteps, inspectIfc4x3WallOpeningSteps,",
+    "editIfc4x3WallOpeningSteps, inspectIfc4x3MovableOpeningSteps, moveIfc4x3FilledWallOpeningSteps,"
+  ],
+  [
+    "ReturnType<typeof inspectIfc4x3WallOpeningSteps>",
+    "ReturnType<typeof inspectIfc4x3MovableOpeningSteps>"
+  ],
+  [
+    "inspectIfc4x3WallOpeningSteps(snapshot, { openingId: BigInt(owner) })",
+    "inspectIfc4x3MovableOpeningSteps(snapshot, { openingId: BigInt(owner) })"
+  ],
+  [
+    "    openingEdit: \"Edit opening\",",
+    "    filledOpeningMove: \"Move filled opening\", filledOpeningApply: \"Move opening and filling\",\n    includedFilling: \"moves with the opening\",\n    openingEdit: \"Edit opening\","
+  ],
+  [
+    "    openingEdit: \"Öffnung bearbeiten\",",
+    "    filledOpeningMove: \"Gefüllte Öffnung verschieben\", filledOpeningApply: \"Öffnung und Einbauteil verschieben\",\n    includedFilling: \"wird mit der Öffnung verschoben\",\n    openingEdit: \"Öffnung bearbeiten\","
+  ],
+  [
+    "  openingFields.disabled = locked || opening || !openingOwner || openingForm.hidden;\n  openingNote.hidden = !openingSelected;\n  openingFilling.hidden = !openingSelected || !openingRead;",
+    "  openingFields.disabled = locked || opening || !openingOwner || openingForm.hidden;\n  const filling = openingSelected ? openingRead?.filling : undefined;\n  openingLength.disabled = openingThickness.disabled = openingHeight.disabled = !!filling;\n  openingNote.hidden = !openingSelected;\n  openingFilling.hidden = !openingSelected || !openingRead || !!filling;"
+  ],
+  [
+    "    openingTitle.textContent = openingSelected ? text.openingEdit : text.openingCreate;\n    openingApply.textContent = openingSelected ? text.openingEditApply : text.openingCreate;\n    const note = openingRead ? text.openingEditHost + \" #\" + openingRead.hostId\n      : openingRead === null ? text.openingEditUnsupported : operation?.kind === \"inspecting\" ? text.inspecting : text.openingEditRetry;",
+    "    openingTitle.textContent = filling ? text.filledOpeningMove : openingSelected ? text.openingEdit : text.openingCreate;\n    openingApply.textContent = filling ? text.filledOpeningApply : openingSelected ? text.openingEditApply : text.openingCreate;\n    const fillingLabel = filling && (filling.kind === \"door\" ? text.fillDoor : text.fillWindow);\n    const note = openingRead ? text.openingEditHost + \" #\" + openingRead.hostId + (filling ? \" · \" + fillingLabel + \" #\" + filling.id + \" \" + text.includedFilling : \"\")\n      : openingRead === null ? text.openingEditUnsupported : operation?.kind === \"inspecting\" ? text.inspecting : text.openingEditRetry;"
+  ],
+  [
+    "    const steps = target\n      ? editIfc4x3WallOpeningSteps(original, { ...input, openingId: selectedId })\n      : insertIfc4x3WallOpeningSteps(original, { ...input, openingGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId() });",
+    "    const filling = target?.filling;\n    let steps: ReturnType<typeof editIfc4x3WallOpeningSteps>;\n    if (filling) {\n      steps = moveIfc4x3FilledWallOpeningSteps(original, {\n        hostId: input.hostId, openingId: selectedId, fillingId: filling.id, relationId: filling.relationId, position: input.position,\n      });\n    } else if (target) {\n      steps = editIfc4x3WallOpeningSteps(original, { ...input, openingId: selectedId });\n    } else {\n      steps = insertIfc4x3WallOpeningSteps(original, { ...input, openingGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId() });\n    }"
+  ],
+  [
+    "      openingRead = { ...target, ...input };",
+    "      openingRead = target.filling ? { ...target, position: input.position } : { ...target, ...input };"
+  ]
+]

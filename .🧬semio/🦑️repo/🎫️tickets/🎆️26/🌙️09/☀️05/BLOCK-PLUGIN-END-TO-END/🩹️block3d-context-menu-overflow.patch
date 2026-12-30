@@ -1,0 +1,116 @@
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️context-menu/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️context-menu/🦀️.rs
+@@ -39,19 +39,34 @@
+     }
+ }
+ 
+-/// 📤️ One export entry per format, mesh formats first, so that no entry writes a format the person did not choose. The
+-/// formats and their words are those of the export command's form.
++/// 📏️ The rows one menu level shows before the organizer folds the rest into a group it cannot name.
++const MENU_ROWS: usize = 9;
++
++/// 📤️ One export entry per format, mesh formats first and the other formats in their own submenu, so that no entry writes a
++/// format the person did not choose. The formats and their words are those of the export command's form.
+ fn export_menu<'a>(menu: semio_plugin::Menu<'a>, labels: &Block3dLabels, view_state: &semio_plugin::ViewModel) -> semio_plugin::Menu<'a> {
+     let format = semio_s_plugin_block_exchange::brep_format_arg();
+     let semio_framework::ArgSchema::String { options, .. } = &format.schema else { return menu };
+     let mesh = |value: &str| semio_s_plugin_block_exchange::mesh_export::MESH_FILE_FORMATS.contains(&value);
++    let entry = |menu: semio_plugin::Menu<'a>, option: &semio_framework::ActionArgOption| {
++        menu.item(row(format!("export:{}", option.value), option.label.resolve(view_state.terminology, view_state.locale), "download", "exportSnapshot", Some(json!({ "format": option.value.as_str() })), false))
++    };
+     menu.submenu("export", labels.export_file.as_str(), "download", |submenu| {
+-        options.iter().filter(|option| mesh(&option.value)).chain(options.iter().filter(|option| !mesh(&option.value))).fold(submenu, |submenu, option| {
+-            submenu.item(row(format!("export:{}", option.value), option.label.resolve(view_state.terminology, view_state.locale), "download", "exportSnapshot", Some(json!({ "format": option.value.as_str() })), false))
+-        })
++        options.iter().filter(|option| mesh(&option.value)).fold(submenu, entry)
++            .submenu("export-more", labels.more_formats.as_str(), "download", |more| options.iter().filter(|option| !mesh(&option.value)).fold(more, entry))
+     })
+ }
+ 
++/// 🎨️ One row per vortex kind; past [`MENU_ROWS`] the list continues in a submenu.
++fn kind_rows<'a>(menu: semio_plugin::Menu<'a>, kinds: &[semio_s_artifact_block_3d_model::Block3dVortexKind], ids: &[String], labels: &Block3dLabels) -> semio_plugin::Menu<'a> {
++    let direct = if kinds.len() > MENU_ROWS { MENU_ROWS - 1 } else { kinds.len() };
++    let menu = kinds[..direct].iter().fold(menu, |menu, kind| menu.item(row(format!("kind:{}", kind.id), kind.label.as_str(), "circle-dot", "patchVortex", Some(json!({ "ids": ids.to_vec(), "field": "vortexKind", "value": kind.id.as_str() })), false)));
++    if direct == kinds.len() {
++        return menu;
++    }
++    menu.submenu("more-kinds", labels.more_kinds.as_str(), "circle-dot", |more| kind_rows(more, &kinds[direct..], ids, labels))
++}
++
+ pub(super) fn items(request: &semio_plugin::ContextMenuRequest, snapshot: &Block3dSnapshot, selected: &[String], labels: &Block3dLabels, view_state: &semio_plugin::ViewModel, registry: &semio_plugin::AppActionRegistry) -> Vec<semio_plugin::ContextMenuItemSpec> {
+     let ids = targets(request, selected);
+     let vortices = selection::selected_vortices(snapshot, &ids).len();
+@@ -71,7 +86,9 @@
+         menu = menu.item(row("focus", labels.focus.as_str(), "crosshair", "focusSelection", Some(json!({ "ids": ids.clone() })), false));
+         menu = menu.item(row("flip", labels.flip_direction.as_str(), "undo", "patchVortex", Some(json!({ "ids": ids.clone(), "field": "flip" })), false));
+         let kinds = semio_s_artifact_block_3d_model::vortex_kinds_of(snapshot);
+-        menu = kinds.iter().fold(menu, |menu, kind| menu.item(row(format!("kind:{}", kind.id), format!("{}: {}", labels.kind.as_str(), kind.label), "circle-dot", "patchVortex", Some(json!({ "ids": ids.clone(), "field": "vortexKind", "value": kind.id.as_str() })), false)));
++        if !kinds.is_empty() {
++            menu = menu.submenu("kind", labels.kind.as_str(), "circle-dot", |submenu| kind_rows(submenu, &kinds, &ids, labels));
++        }
+     }
+     menu.item(row("delete", format!("{} ({count})", labels.delete.as_str()), "trash", "deleteSelection", Some(json!({ "ids": ids })), true)).build()
+ }
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -50,6 +50,8 @@
+         duplicate: native_en "Duplicate", native_de "Duplizieren", reuse_en "Duplicate", reuse_de "Duplizieren";
+         delete: native_en "Delete", native_de "Löschen", reuse_en "Delete", reuse_de "Löschen";
+         flip_direction: native_en "Flip direction", native_de "Richtung umkehren", reuse_en "Flip direction", reuse_de "Richtung umkehren";
++        more_formats: native_en "More formats", native_de "Weitere Formate", reuse_en "More formats", reuse_de "Weitere Formate";
++        more_kinds: native_en "More kinds", native_de "Weitere Arten", reuse_en "More kinds", reuse_de "Weitere Arten";
+         import_mesh: native_en "Import mesh…", native_de "Netz importieren…", reuse_en "Import mesh…", reuse_de "Netz importieren…";
+         import_file: native_en "Import block file…", native_de "Blockdatei importieren…", reuse_en "Import block file…", reuse_de "Blockdatei importieren…";
+         export_file: native_en "Export mesh or block file…", native_de "Netz oder Blockdatei exportieren…", reuse_en "Export mesh or block file…", reuse_de "Netz oder Blockdatei exportieren…";
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧭️manipulation/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧭️manipulation/🦀️.rs
+@@ -36,6 +36,23 @@
+     }
+ }
+ 
++/// 🗂️ Every level of a menu shows all its rows under their own words: nothing is folded into a generated group.
++fn assert_readable(items: &[semio_plugin::ContextMenuItemSpec], name: &str) {
++    let rows = items.iter().filter(|item| item.separator != Some(true)).count();
++    assert!(rows as u64 <= fixture()["menuRows"].as_u64().unwrap(), "{name}: {rows} rows on one level are folded");
++    for item in items {
++        assert!(!item.id.starts_with("menu.group."), "{name}: {} is a generated group", item.id);
++        if item.separator != Some(true) {
++            assert!(item.label.as_deref().is_some_and(|label| !label.is_empty()), "{name}: {} has no label", item.id);
++        }
++        assert_readable(item.children.as_deref().unwrap_or_default(), name);
++    }
++}
++
++fn labelled(items: &[semio_plugin::ContextMenuItemSpec], id: &str) -> Option<String> {
++    items.iter().find_map(|item| if item.id == id { item.label.clone() } else { labelled(item.children.as_deref().unwrap_or_default(), id) })
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn the_context_menu_offers_what_fits_the_pointed_row() {
+     let mut app = app_with_registry().await;
+@@ -55,6 +72,14 @@
+         exported_formats(&items, &mut formats);
+         let offered = if strings(&case["present"]).iter().any(|action| action == "exportSnapshot") { strings(&fixture()["exportFormats"]) } else { Vec::new() };
+         assert_eq!(formats, offered.into_iter().map(Some).collect::<Vec<_>>(), "{name}: every export entry states the format it writes");
++        for (language, locale) in [("en", semio_ui_locale::Locale::En), ("de", semio_ui_locale::Locale::De)] {
++            let view = ViewModel { locale, ..world_view_state(BLOCK3D_DEFAULT_WINDOW_ID) };
++            let items = app.context_menu(&request, &view).await;
++            assert_readable(&items, name);
++            if !formats.is_empty() {
++                assert_eq!(labelled(&items, "export-more").as_deref(), fixture()["moreFormats"][language].as_str(), "{name}");
++            }
++        }
+         for action in strings(&case["present"]) {
+             assert!(menu.contains(&format!("\"{action}\"")), "{name}: {action} is missing from {menu}");
+         }
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🖱️editor-surface.json
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🖱️editor-surface.json
+@@ -2,6 +2,8 @@
+   "withheld": { "actions": ["openImportBrep"], "dropTypes": [".sbrep"] },
+   "vortices": ["v0", "v1"],
+   "exportFormats": ["glb", "gltf", "obj", "stl", "ply", "png", "json", "zip", "txt", "sbrep"],
++  "menuRows": 9,
++  "moreFormats": { "en": "More formats", "de": "Weitere Formate" },
+   "menus": [
+     { "name": "empty space offers to add, import and export", "hit": null, "present": ["addVortex", "addVortexKind", "addRepresentation", "openImportSnapshot", "exportSnapshot"], "absent": ["deleteSelection", "duplicateSelection", "focusSelection"] },
+     { "name": "a connection point offers focus, duplicate, flip, kind and delete", "hit": "vortex:v0", "present": ["focusSelection", "duplicateSelection", "patchVortex", "deleteSelection"], "absent": ["addVortex", "exportSnapshot"] },

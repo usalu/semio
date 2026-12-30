@@ -3,7 +3,7 @@ import type { ActionBinding, SurfaceId, UiIntent, UiNodeId, UiNodeRecord, Trigge
 import type { LocalDocumentOwnerV1 } from "../🧭️local-document-owner/🟦️.ts";
 import { UI_RETAINED_TEXT_BODY_COMMIT } from "@semio-tech/ui-contract/component";
 import { retainedTextBody } from "../🚚️surface-scene-lanes/🟦️.ts";
-import type { InputOutcomeV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { inputRefusedV1, type InputOutcomeV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 
 export type UiControlCompletion = void | Promise<void | InputOutcomeV1>;
 
@@ -82,16 +82,21 @@ export function documentControlContext(context: UiControlScope & { readonly stor
       queryDraft: context.queryDraft ? (record, draft, signal) => disabled(record) || signal.aborted ? Promise.resolve(undefined) : context.queryDraft!(record, draft, signal) : undefined,
       dispatch: (record, trigger, input) => {
         if (disabled(record)) return;
-        let binding: ActionBinding | undefined;
-        for (const candidate of record.bindings ?? []) {
-          if (candidate.trigger !== trigger) continue;
-          if (binding) return;
-          binding = candidate;
+        const matching = (record.bindings ?? []).filter((candidate) => candidate.trigger === trigger);
+        if (matching.length === 1) return context.onIntent(source.buildIntent(record, matching[0]!, input));
+        if (losesEdit(record, trigger)) {
+          const detail = `control "${record.key}" binds ${matching.length} "${trigger}" actions (bound: ${(record.bindings ?? []).map((candidate) => `${candidate.trigger} ${candidate.action.name}`).join(", ") || "none"})`;
+          console.error(`semio: edit refused, ${detail}`);
+          return Promise.resolve(inputRefusedV1(0, "undeclared-action", detail));
         }
-        if (binding) return context.onIntent(source.buildIntent(record, binding, input));
       },
     },
   };
+}
+
+/** 🕳️ Whether a value trigger without a binding would drop the user's edit: a field that answers `submit` keeps its draft for that gesture, every other editable control has lost it. */
+function losesEdit(record: UiNodeRecord, trigger: UiTrigger): boolean {
+  return (trigger === "commit" || trigger === "change") && (record.component.type === "input" || record.component.type === "select" || record.component.type === "toggle") && !record.bindings?.some((binding) => binding.trigger === "submit");
 }
 
 /** ⚡️ Consumes a control trigger through its original source authority. */

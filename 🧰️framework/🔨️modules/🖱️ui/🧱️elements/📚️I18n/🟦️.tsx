@@ -588,6 +588,7 @@ export type UiTranslationSchema = {
       readonly gestureClear: UiLabelValue;
       readonly inputDraftConflict: UiLabelValue;
       readonly inputDraftDiscard: UiLabelValue;
+      readonly inputRefused: UiLabelValue;
       readonly recentColor: UiLabelValue;
       readonly colourAlphaDropped: UiLabelValue;
       readonly colourArea: UiLabelValue;
@@ -670,6 +671,15 @@ export type UiTranslationSchema = {
       readonly sourcePage: UiLabelValue;
       readonly sourceDraftTooLarge: UiLabelValue;
       readonly iconShot: UiLabelValue;
+      readonly drawingView: UiLabelValue;
+      readonly drawingViewHelp: UiLabelValue;
+      readonly drawingViewControls: UiLabelValue;
+      readonly zoomIn: UiLabelValue;
+      readonly zoomOut: UiLabelValue;
+      readonly zoomFit: UiLabelValue;
+      readonly zoomActual: UiLabelValue;
+      readonly transparentExport: UiLabelValue;
+      readonly checkerboard: UiLabelValue;
       readonly projection: UiLabelValue;
       readonly frameVisible: UiLabelValue;
       readonly perspective: UiLabelValue;

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc",
+  "sha256": "4b8830fe56611e804a5469dfe099a6d4a0f40f421d733cfaae8b0311b1c430d0",
+  "cases": [
+    {
+      "id": "ascii-space",
+      "name": " model.ifc",
+      "expected": "accept"
+    },
+    {
+      "id": "nbsp",
+      "name": " model.ifc",
+      "expected": "accept"
+    },
+    {
+      "id": "accent",
+      "name": "café.ifc",
+      "expected": "accept"
+    },
+    {
+      "id": "nested",
+      "name": "nested/model.ifc",
+      "expected": "refuse"
+    },
+    {
+      "id": "bom",
+      "name": "﻿model.ifc",
+      "expected": "refuse"
+    }
+  ]
+}

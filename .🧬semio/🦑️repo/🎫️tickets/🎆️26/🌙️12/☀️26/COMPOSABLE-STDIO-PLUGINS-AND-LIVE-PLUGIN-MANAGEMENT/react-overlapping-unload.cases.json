@@ -1,0 +1,12 @@
+[
+  {
+    "name": "manual retirement survives a cancelling group",
+    "origin": "manual",
+    "suppressed": true
+  },
+  {
+    "name": "source removal does not become a manual unload",
+    "origin": "source",
+    "suppressed": false
+  }
+]

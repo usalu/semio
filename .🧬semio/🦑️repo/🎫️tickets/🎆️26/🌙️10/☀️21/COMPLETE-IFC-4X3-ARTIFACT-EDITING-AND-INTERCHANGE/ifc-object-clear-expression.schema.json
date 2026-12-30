@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edition",
+          "entity",
+          "rule",
+          "predefined",
+          "objectType",
+          "expected"
+        ],
+        "properties": {
+          "edition": {
+            "enum": [
+              "IFC4",
+              "IFC2X3"
+            ]
+          },
+          "entity": {
+            "enum": [
+              "IFCBUILDINGELEMENTPROXY",
+              "IFCSLAB"
+            ]
+          },
+          "rule": {
+            "type": "string"
+          },
+          "predefined": {
+            "enum": [
+              "USERDEFINED",
+              "NOTDEFINED",
+              null
+            ]
+          },
+          "objectType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expected": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

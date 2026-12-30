@@ -4,6 +4,7 @@ import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import policy from "./🔣️.json" with {type:"json"};
 import ledger from "../../../🧾️ledger/🔣️policy.json" with {type:"json"};
+import {machineCommandRefusalV1,startedCommandsV1} from "./🧯️machine-commands/🟨️.mjs";
 import journal from "../../../../../🏗️build/📜️change-journal/🔣️.json" with {type:"json"};
 
 const require=createRequire(import.meta.url),fs=require("node:fs"),childProcess=require("node:child_process");
@@ -80,13 +81,13 @@ function reachesHomeRootV1(roots,checkouts,target){
  return reached.some(root=>!own.some(folder=>within(folder,target)&&!within(folder,root)));
 }
 
-/** 🚼️ Refuses, in a test process, to start a program that is handed the live store. */
-function guardStartsV1(stores,holder,keys){
+/** 🚼️ Refuses, in a test process, to start a program with a command that changes this machine, or one that is handed the live store. */
+function guardStartsV1(stores,holder,keys,checkouts,own){
  for(const key of keys)wrap(holder,key,function(original,args){
   const options=args.find(argument=>argument&&typeof argument==="object"&&!Array.isArray(argument));
   const words=[...args.flatMap(argument=>Array.isArray(argument)?argument:typeof argument==="string"?argument.split(/\s+/u):[]),...options?.cmd??[]].map(String);
   const environment=options?.env??process.env;
-  const error=handedV1(stores,key,environment,words);
+  const error=machineCommandRefusalV1(startedCommandsV1(key,args),{environment,cwd:options?.cwd?String(options.cwd):process.cwd(),checkouts,own})??handedV1(stores,key,environment,words);
   if(error)throw error;
   return original.apply(this,args);
  });
@@ -117,10 +118,13 @@ function passEnvironmentV1(){
 }
 
 /** 🚧️ Refuses every write of this process below `directories`, except the lease parts written by the lease module itself (`custody`), every write below `stores`, every removal or renaming that reaches a cache root in the home folder of the account, and every start of a program that is handed one of them, in English and German; `node:fs` (sync, callback, promises, streams), `Bun.write` and `Bun.file` writers. Children that inherit the environment get the same guard. @see https://bun.sh/docs/test/mocks#module-mocks-with-mock-module */
-export function installLiveStateGuardV1(directories,stores=[],checkouts=[],account=accountHomeV1){
+export function installLiveStateGuardV1(directories,stores=[],checkouts=[],account=accountHomeV1,own=[]){
  let homeRoots;
  if(globalThis[installed])return;
  globalThis[installed]=true;
+ const made=[...own];
+ /** 🌱️ Keeps the temporary folders this process made: they are its own, wherever they lie. */
+ const kept=path=>{made.push(String(path));return path;};
  const protectedDirectories=[...directories,...stores.map(store=>["store",store])];
  const granted=(part,directory,target)=>{
   const at=below(directory,target)?[part,...relative(directory,target).split(sep).filter(Boolean)].join("/"):part;
@@ -143,12 +147,12 @@ export function installLiveStateGuardV1(directories,stores=[],checkouts=[],accou
   for(const [index,mode] of WRITES[name]){const error=refusal(operation,args[index],mode,args[1]);if(error)return error;}
  };
  for(const name of Object.keys(WRITES)){
-  wrap(fs,name+"Sync",function(original,args){const error=check(name,name+"Sync",args);if(error)throw error;return original.apply(this,args);});
+  wrap(fs,name+"Sync",function(original,args){const error=check(name,name+"Sync",args);if(error)throw error;const result=original.apply(this,args);return name==="mkdtemp"?kept(result):result;});
   wrap(fs,name,function(original,args){const error=check(name,name,args),done=args.at(-1);if(!error)return original.apply(this,args);if(typeof done!=="function")throw error;process.nextTick(done,error);});
-  wrap(fs.promises,name,function(original,args){const error=check(name,name,args);return error?Promise.reject(error):original.apply(this,args);});
+  wrap(fs.promises,name,function(original,args){const error=check(name,name,args);return error?Promise.reject(error):name==="mkdtemp"?original.apply(this,args).then(kept):original.apply(this,args);});
  }
  wrap(fs,"createWriteStream",function(original,args){const error=refusal("createWriteStream",args[0],"follow");if(error)throw error;return original.apply(this,args);});
- guardStartsV1(stores,childProcess,["spawn","spawnSync","exec","execSync","execFile","execFileSync","fork"]);
+ guardStartsV1(stores,childProcess,["spawn","spawnSync","exec","execSync","execFile","execFileSync","fork"],checkouts,made);
  if(process.versions.bun){
   const {mock}=require("bun:test");
   for(const [name,real] of [["fs",fs],["fs/promises",fs.promises],["child_process",childProcess]])for(const specifier of [name,"node:"+name])mock.module(specifier,()=>({...real,default:real}));
@@ -159,7 +163,7 @@ export function installLiveStateGuardV1(directories,stores=[],checkouts=[],accou
    return file;
   });
   passEnvironmentV1();
-  guardStartsV1(stores,Bun,["spawn","spawnSync"]);
+  guardStartsV1(stores,Bun,["spawn","spawnSync"],checkouts,made);
  }else syncBuiltinESMExports();
 }
 
@@ -169,13 +173,13 @@ export function guardLiveStateV1(checkouts,environment=process.env,ports={}){
  const handed=inherited&&handedV1(inherited.stores,"start",environment,process.argv.slice(1));
  if(handed)throw handed;
  if(inherited&&productProgramV1(process.argv[1],inherited.checkouts)){delete environment[GUARD];passEnvironmentV1();return;}
- const live=environment[LIVE],guard=inherited??{checkouts:[...checkouts,...live?[live]:[]],directories:liveStateDirectoriesV1(checkouts,environment),stores:liveStoreRootsV1(checkouts,environment),home:(ports.account??accountHomeV1)()};
+ const live=environment[LIVE],guard=inherited??{checkouts:[...checkouts,...live?[live]:[]],directories:liveStateDirectoriesV1(checkouts,environment),stores:liveStoreRootsV1(checkouts,environment),home:(ports.account??accountHomeV1)(),own:ports.own??[]};
  if(!inherited&&handedV1(guard.stores,"start",environment,[]))delete environment[STORE];
  environment[GUARD]=JSON.stringify(guard);
  const self=fileURLToPath(import.meta.url),hand=(name,option)=>{if(!environment[name]?.includes(option))environment[name]=[option,environment[name]].filter(Boolean).join(" ");};
  if(!/\s/u.test(self))hand("BUN_OPTIONS","--preload="+self);
  hand("NODE_OPTIONS","--import="+pathToFileURL(self).href);
- installLiveStateGuardV1(guard.directories,guard.stores,guard.checkouts,()=>guard.home);
+ installLiveStateGuardV1(guard.directories,guard.stores,guard.checkouts,()=>guard.home,guard.own);
 }
 
 if(process.env[GUARD])guardLiveStateV1([]);

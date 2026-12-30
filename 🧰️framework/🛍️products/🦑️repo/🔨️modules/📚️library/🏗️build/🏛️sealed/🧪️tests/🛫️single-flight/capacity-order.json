@@ -1,0 +1,9 @@
+{
+  "peer": "promoted",
+  "result": {
+    "status": "served",
+    "firstCaptures": 0,
+    "peerCaptures": 1,
+    "capacityCalls": 1
+  }
+}

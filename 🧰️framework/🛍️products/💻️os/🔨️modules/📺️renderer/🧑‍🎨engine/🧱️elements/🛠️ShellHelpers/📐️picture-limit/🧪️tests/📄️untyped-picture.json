@@ -1,0 +1,53 @@
+{
+  "width": 40,
+  "height": 30,
+  "maximumPixels": 300,
+  "maximumBytes": 65536,
+  "cases": [
+    {
+      "format": "png",
+      "declared": "",
+      "output": "image/png"
+    },
+    {
+      "format": "png",
+      "declared": "application/octet-stream",
+      "output": "image/png"
+    },
+    {
+      "format": "png",
+      "declared": "image/jpeg",
+      "output": "image/png"
+    },
+    {
+      "format": "jpeg",
+      "declared": "",
+      "output": "image/jpeg"
+    },
+    {
+      "format": "jpeg",
+      "declared": "application/octet-stream",
+      "output": "image/jpeg"
+    },
+    {
+      "format": "jpeg",
+      "declared": "image/png",
+      "output": "image/jpeg"
+    },
+    {
+      "format": "webp",
+      "declared": "",
+      "output": "image/png"
+    },
+    {
+      "format": "webp",
+      "declared": "application/octet-stream",
+      "output": "image/png"
+    },
+    {
+      "format": "webp",
+      "declared": "image/jpeg",
+      "output": "image/png"
+    }
+  ]
+}

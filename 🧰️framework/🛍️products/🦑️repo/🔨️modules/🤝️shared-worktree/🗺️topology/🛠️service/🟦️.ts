@@ -1,4 +1,5 @@
 import {spawnSync} from "node:child_process";
+import {foreignServiceRefusalV1} from "../../🔁️replica/🧷️sidecars/🕸️mesh/🏠️account/🟨️.mjs";
 import {createHash,randomBytes} from "node:crypto";
 import {accessSync,chmodSync,constants,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
@@ -72,7 +73,7 @@ export function realServiceDefinitionPortsV1(entryDirectory:string,busy:()=>bool
   write:(path,data,mode)=>{mkdirSync(dirname(path),{recursive:true});const temporary=`${path}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;try{writeFileSync(temporary,data);if(mode!==undefined)chmodSync(temporary,mode);renameSync(temporary,path);}catch(error){rmSync(temporary,{force:true});throw error;}},
   remove:path=>{rmSync(path,{force:true});},
   writable:path=>{try{accessSync(path,constants.W_OK);accessSync(dirname(path),constants.W_OK);return true;}catch{return false;}},
-  run:(command,args)=>{try{const outcome=spawnSync(command,[...args],{encoding:"utf8",timeout:30_000,windowsHide:true});return {status:outcome.status,stdout:outcome.stdout??""};}catch{return {status:null,stdout:""};}}};
+  run:(command,args)=>{if(foreignServiceRefusalV1(command,args,home)!==undefined)return {status:null,stdout:""};try{const outcome=spawnSync(command,[...args],{encoding:"utf8",timeout:30_000,windowsHide:true});return {status:outcome.status,stdout:outcome.stdout??""};}catch{return {status:null,stdout:""};}}};
 }
 
 function readState(ports:ServiceDefinitionPortsV1,directory:string):State{

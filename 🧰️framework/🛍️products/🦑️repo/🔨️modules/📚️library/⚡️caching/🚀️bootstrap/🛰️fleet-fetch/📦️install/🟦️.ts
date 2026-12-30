@@ -1,18 +1,19 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {createHash,randomBytes} from "node:crypto";
 import {createReadStream,createWriteStream,readdirSync,type BigIntStats} from "node:fs";
-import {lstat,mkdir,open,readdir,readFile,readlink,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
+import {lstat,mkdir,open,readdir,readFile,readlink,rename,rm,stat,statfs,symlink,utimes,writeFile} from "node:fs/promises";
 import {hostname} from "node:os";
 import {dirname,join,posix} from "node:path";
 import {spawn} from "node:child_process";
-import {createGzip,gunzipSync,gzipSync} from "node:zlib";
+import {gunzipSync,gzipSync} from "node:zlib";
 import {pipeline} from "node:stream/promises";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import {FLEET_FETCH_POLICY_V1 as policy,fleetFetchSettleV1,type FleetFetchContextV1} from "../🟦️.ts";
 import {createFleetRegistryV1,readFleetMachineV1,signFleetDocumentV1,verifyFleetDocumentV1} from "../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
-import {readFreeSpaceV1} from "../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
+import {judgeFreeSpaceRowV1,readFreeSpaceV1,type FreeSpaceFactsV1} from "../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {FleetInstallInodeRefusalV1,FleetInstallInodeProofRefusalV1,fleetInstallInodeLowerBoundV1,fleetInstallPlannedInodeUpperBoundV1,fleetInstallInodeRefusalV1,isFleetInstallInodeRefusalV1} from "./📏️inode/🟦️.ts";
+import {fleetInstallUnitArchiveV1} from "./🗜️tar/🟦️.ts";
 import {captureFleetInstallHardlinksV1,fleetInstallPathFitsV1,fleetInstallRelativeNameV1,planFleetInstallHardlinkRestoreV1,type FleetInstallHardlinkV1} from "./🔗️hardlinks/🟦️.ts";
 import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
@@ -84,7 +85,6 @@ export type FleetInstallRequestV1=Readonly<{
  owner?:string;
  space?:string;
  lock?:Readonly<{packages:number;sha256:string}>;
- keep?:number;
 }>;
 
 /** 📚️ What the index blob of a pack lists: the directories to create, the links to recreate and the unit blobs to extract. */
@@ -116,13 +116,6 @@ const runTar=(argv:readonly string[],cwd:string,check:()=>void,stdio:["pipe"|"ig
  child.once("close",()=>clearInterval(poll));child.once("error",()=>clearInterval(poll));
  return child;
 };
-/** 🕳️ Waits for a tar stream and its exit code, and refuses a tar that exited while its stream never drains (`drainMilliseconds` after the exit) instead of waiting for ever.
- * @see ./🧪️tests/⏱️tar-drain/🟦️.ts */
-export async function settleFleetTarFlowV1(flow:Promise<void>,exit:Promise<number>,drainMilliseconds:number=policy.installDrainMilliseconds):Promise<number>{
- const first=await Promise.race([flow.then(()=>"flow" as const),exit.then(()=>"exit" as const)]);
- if(first==="exit"){let timer:ReturnType<typeof setTimeout>|undefined;try{await Promise.race([flow,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(refuseCachingV1("failed","bootstrap.tar-exited-but-its-stream-never-drained")),drainMilliseconds);})]);}finally{clearTimeout(timer);}}
- return exit;
-}
 const closed=(child:ReturnType<typeof spawn>):Promise<number>=>new Promise((resolve,reject)=>{child.once("error",reject);child.once("close",code=>resolve(code??-1));});
 
 function absoluteFleetInstallLinkV1(path:string,platform:NodeJS.Platform):string|undefined{
@@ -217,7 +210,6 @@ export type PackBlobV1=Readonly<{sha256:string;bytes:number}>;
 
 export const blobPathOf=(directory:string,sha256:string):string=>join(directory,...policy.installBlobDirectory,sha256.slice(0,2),sha256);
 const blobTemporaryDirectory=(directory:string):string=>join(directory,...policy.installBlobDirectory);
-const tarOwnerArguments=(platform:NodeJS.Platform):readonly string[]=>platform==="linux"?["--owner=0","--group=0","--numeric-owner"]:["--uid","0","--gid","0","--uname","","--gname",""];
 
 export async function placeBlobV1(directory:string,temporary:string,blob:PackBlobV1):Promise<void>{
  const target=blobPathOf(directory,blob.sha256),have=await stat(target).catch(()=>undefined);
@@ -268,31 +260,27 @@ export async function packFleetUnitV1(request:Pick<FleetInstallRequestV1,"direct
  const known=cache.get(unit.signature);
  if(known){const have=await stat(blobPathOf(blobs,known.sha256)).catch(()=>undefined);if(have?.isFile()&&have.size===known.bytes){const now=new Date();await utimes(blobPathOf(blobs,known.sha256),now,now).catch(()=>{});return known;}}
  const scratch=blobTemporaryDirectory(blobs);await mkdir(scratch,{recursive:true});
- const stem=join(scratch,`.${randomBytes(8).toString("hex")}`),listing=stem+".list",temporary=stem+".tmp",hash=createHash("sha256");
+ const temporary=join(scratch,`.${randomBytes(8).toString("hex")}.tmp`),hash=createHash("sha256");
  let bytes=0;
  try{
-  await writeFile(listing,unit.entries.map(name=>name.startsWith("-")?"./"+name:name).join("\n")+"\n");
-  const child=runTar(["-cf","-","--no-xattrs","--no-recursion",...tarOwnerArguments(process.platform),"-C",request.directory,"-T",listing],request.directory,request.check,["ignore","pipe","pipe"]);
-  child.stderr?.resume();
-  const exit=closed(child);
   const counted=async function*(source:AsyncIterable<Buffer>){for await(const chunk of source){hash.update(chunk);bytes+=chunk.byteLength;await advance?.(chunk.byteLength);yield chunk;}};
-  const flowing=pipeline(child.stdout!,createGzip({level:1}),counted,createWriteStream(temporary,{flags:"wx",mode:0o644}));
-  if(await settleFleetTarFlowV1(flowing,exit)!==0)throw refuseCachingV1("failed","bootstrap.tar-refused-a-unit-of-the-install");
+  const [entries,compressed,unnamed]=fleetInstallUnitArchiveV1(request.directory,unit.entries,request.check);
+  await pipeline(entries,compressed,unnamed,counted,createWriteStream(temporary,{flags:"wx",mode:0o644}));
   const blob={sha256:hash.digest("hex"),bytes};
   await placeBlobV1(blobs,temporary,blob);
   cache.set(unit.signature,blob);
   return blob;
- }finally{await rm(listing,{force:true}).catch(()=>{});await rm(temporary,{force:true}).catch(()=>{});}
+ }finally{await rm(temporary,{force:true}).catch(()=>{});}
 }
 
 export const unitCachePath=(root:string):string=>machinePathV1(root,".cache","f","install-pack-units.json");
 export const readUnitCache=async(root:string):Promise<Map<string,PackBlobV1>>=>{
- try{const value=JSON.parse(await readFile(unitCachePath(root),"utf8")) as {version?:number;rows?:Record<string,PackBlobV1>};return new Map(value.version===1?Object.entries(value.rows??{}):[]);}catch{return new Map();}
+ try{const value=JSON.parse(await readFile(unitCachePath(root),"utf8")) as {version?:number;rows?:Record<string,PackBlobV1>};return new Map(value.version===2?Object.entries(value.rows??{}):[]);}catch{return new Map();}
 };
 export const writeUnitCache=async(root:string,cache:Map<string,PackBlobV1>):Promise<void>=>{
  try{
   const rows=Object.fromEntries([...cache].slice(-policy.installUnitCacheEntries)),path=unitCachePath(root),temporary=path+`.${randomBytes(4).toString("hex")}.tmp`;
-  await mkdir(dirname(path),{recursive:true});await writeFile(temporary,JSON.stringify({version:1,rows}));await rename(temporary,path);
+  await mkdir(dirname(path),{recursive:true});await writeFile(temporary,JSON.stringify({version:2,rows}));await rename(temporary,path);
  }catch{}
 };
 
@@ -313,7 +301,39 @@ export function fleetInstallProgressGateV1(interval:number,publish:(row:FleetIns
  return {advance:async row=>{if(failed)throw failure;if(pending||now()<next)return;await turn(row);},finish:async row=>{if(pending)await pending;if(failed)throw failure;if(!last||last.bytes!==row.bytes||last.units!==row.units||last.unitsTotal!==row.unitsTotal)await turn(row);}};
 }
 
-/** 📤️ Packs the roots of a complete installed generation into content-addressed unit blobs in the group store (one gzip tar per package, named by its own SHA-256, so a package that several generations share is stored once), then an index blob, then the signed manifest. Blobs are renamed into place before the index and the index before the manifest, so a reader that sees the manifest sees every blob. Units whose stat signature a previous publish of this machine packed are reused without reading them. Refuses a tree with a link that cannot move to another worktree or past the size bound; `false` leaves nothing referenced behind. */
+const hostFreeSpaceV1=async(path:string):Promise<FreeSpaceFactsV1>=>{
+ if(process.platform==="win32")return readFreeSpaceV1(path,{nearest:true});
+ for(let at=path;;at=dirname(at)){
+  try{return judgeFreeSpaceRowV1(await statfs(at));}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT"||dirname(at)===at)throw error;}
+ }
+};
+/** 🚧️ Why a publication into `directory` is refused for room, in both languages: its file system has less than `installPublishFloorBytes` free, or does not say within the store timeout; `undefined` when there is room. Asked asynchronously, so a mount that stopped answering never holds the event loop (Windows asks its volume call, behind the store gate). */
+async function fleetInstallRoomRefusalV1(context:FleetFetchContextV1,directory:string):Promise<string|undefined>{
+ let timer:ReturnType<typeof setTimeout>|undefined,facts:FreeSpaceFactsV1;
+ try{facts=await Promise.race([(context.freeSpace??hostFreeSpaceV1)(directory),new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error("timeout")),policy.storeTimeoutMilliseconds);})]);}
+ catch(error){facts={known:false,reason:"unreadable",detail:error instanceof Error?error.message:String(error)};}
+ finally{clearTimeout(timer);}
+ if(facts.known&&facts.availableBytes>=policy.installPublishFloorBytes)return undefined;
+ const gibibytes=(bytes:number):string=>(bytes/2**30).toFixed(1),values:Readonly<Record<string,string>>={free:facts.known?gibibytes(facts.availableBytes):"",reason:facts.known?"":facts.detail,floor:gibibytes(policy.installPublishFloorBytes)},text=schema.definitions.PublishTexts.const[facts.known?"below":"unknown"];
+ return [text.en,text.de].map(line=>line.replace(/\{(\w+)\}/gu,(_match,name:string)=>values[name]??"")).join(" / ");
+}
+
+/** 🧾️ The names under `directory` outside the packed roots, sorted and bounded: what an install scan counts that no pack carries, said by the publisher and by a restorer whose entry count differs, so both logs name the difference. */
+async function fleetInstallOutsideRootsV1(directory:string,roots:readonly string[],check:()=>void):Promise<string>{
+ const rows:string[]=[],packed=new Set(roots);
+ const walk=async(path:string,relative:string):Promise<void>=>{
+  for(const name of (await readdir(path)).sort()){
+   check();const here=relative===""?name:`${relative}/${name}`;
+   if(packed.has(here)||rows.length>=policy.installOutsideNamesMaximum)continue;
+   rows.push(here);
+   if((await lstat(join(path,name))).isDirectory())await walk(join(path,name),here);
+  }
+ };
+ await walk(directory,"").catch(()=>{});
+ return `${rows.length} entries outside the packed roots: ${rows.join(", ")}`;
+}
+
+/** 📤️ Packs the roots of a complete installed generation into content-addressed unit blobs in the group store (one gzip tar per package, named by its own SHA-256, so a package that several generations share is stored once), then an index blob, then the signed manifest. Blobs are renamed into place before the index and the index before the manifest, so a reader that sees the manifest sees every blob. Units whose stat signature a previous publish of this machine packed are reused without reading them. Refuses a tree with a link that cannot move to another worktree or past the size bound; `false` leaves nothing referenced behind. A store with too little free room is skipped before anything is scanned or created. It removes nothing from the store: it returns once the manifest is announced. */
 export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replace:boolean=false):Promise<boolean>{
  request={...request,context:await fleetFetchSettleV1(request.context)};
  const {context}=request,directory=directoryOf(context,request.space),key=fleetInstallKeyV1(request.projectionSha256,request.runtime),installed=request.installed();
@@ -321,6 +341,8 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
  const lock=request.lock??await lockOf(request.directory,request.lockFile);
  if(lock===undefined){request.event?.({stage:"skip",detail:"no lockfile to bind the pack to"});return false;}
  if(!replace&&await fleetInstallManifestV1(context,key,request.space)){request.event?.({stage:"skip",detail:"published"});return true;}
+ const refusal=await fleetInstallRoomRefusalV1(context,directory);
+ if(refusal!==undefined){request.event?.({stage:"skip",detail:refusal});return false;}
  const roots=[];for(const root of request.roots){if(!fleetInstallPathFitsV1(request.directory,root))return false;if(await lstat(join(request.directory,...root.split("/"))).then(()=>true,()=>false))roots.push(root);}
  if(roots.length===0)return false;
  const origin=readFleetMachineV1(context.root)?.originId;
@@ -360,6 +382,9 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
   await writeUnitCache(context.root,cache);
   const draft={version:1 as const,key,projectionSha256:request.projectionSha256,runtime:request.runtime,installed,shape,storeRoot:request.storeRoot,fingerprint,roots,index:{...indexBlob,units:packed.length,links:plan.links.length,packedBytes:total},lock,createdAtMs:context.now()};
   await proof.recheck();request.check();
+  const after=await request.scan();
+  if(after.sha256!==shape.sha256||after.entries!==shape.entries){request.event?.({stage:"skip",detail:`the tree changed while it was packed: ${shape.entries} entries before, ${after.entries} after`});return false;}
+  request.event?.({stage:"pack",detail:await fleetInstallOutsideRootsV1(request.directory,roots,request.check)});
   const signed=signFleetDocumentV1(context.root,"cache-write","install-pack",signedText(draft,origin));
   if(signed===undefined||signed.origin!==origin){request.event?.({stage:"skip",detail:"this machine has no fleet identity to sign the pack"});return false;}
   const manifest:FleetInstallManifestV1={...draft,publisher:{origin:signed.origin,signature:signed.signature}};
@@ -369,7 +394,6 @@ export async function fleetInstallPublishV1(request:FleetInstallRequestV1,replac
   await rename(staged,join(directory,key+policy.installManifestSuffix));
   request.event?.({stage:"publish",detail:key,bytes:total});
   await announce(context,key,manifest);
-  await pruneFleetInstallsV1(directory,context.now(),request.keep).catch(()=>{});
   return true;
  }catch(error){
   if(error instanceof Error&&/cancel|abort/iu.test(error.message))throw error;
@@ -455,7 +479,7 @@ export async function extractFleetPackUnitsV1(directory:string,units:readonly Re
    }
    if(read!==unit.bytes||hash.digest("hex")!==unit.sha256||!await sameArchive())throw refuseCachingV1("invalid","bootstrap.a-pack-blob-does-not-match-its");
    check();
-   const child=runTar(["-xzf","-","--no-same-owner","-C",target],target,check,[file.fd,"ignore","pipe"]);
+   const child=runTar(["-xzf","-","-m",...process.platform==="darwin"?["--options","!mac-ext"]:[],"--no-same-owner","-C",target],target,check,[file.fd,"ignore","pipe"]);
    let said="";child.stderr?.on("data",chunk=>{said=(said+chunk).slice(-300);});
    if(await closed(child)!==0)throw refuseCachingV1("failed","fleet-fetch.tar-refused-a-pack-blob",{said:said.trim()});
    if(!await sameArchive())throw refuseCachingV1("invalid","bootstrap.a-pack-blob-does-not-match-its");
@@ -528,6 +552,7 @@ export async function fleetInstallRestoreV1(request:FleetInstallRequestV1,manife
   const fingerprintDifference=fleetInstallRestoreDifferenceV1(found.fingerprint,fingerprint);
   if(fingerprintDifference)throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher",fingerprintDifference);
   const shape=await request.scan(),difference=fleetInstallRestoreDifferenceV1(found.fingerprint,fingerprint,found.shape,shape,found.storeRoot===request.storeRoot);
+  if(difference?.field==="entries")request.event?.({stage:"skip",detail:await fleetInstallOutsideRootsV1(request.directory,found.roots,request.check)});
   if(difference)throw refuseCachingV1("invalid","bootstrap.restored-tree-differs-from-its-publisher",difference);
   request.event?.({stage:"restore",detail:key});
   return true;
@@ -544,6 +569,8 @@ export async function fleetInstallSeedV1(requests:readonly FleetInstallRequestV1
  for(const request of requests){
   const directory=directoryOf(request.context,request.space),key=fleetInstallKeyV1(request.projectionSha256,request.runtime);
   if(directory!==undefined&&await fleetInstallManifestV1(request.context,key,request.space)){present++;continue;}
+  const refusal=directory===undefined?undefined:await fleetInstallRoomRefusalV1(request.context,directory);
+  if(refusal!==undefined){request.event?.({stage:"skip",detail:refusal});continue;}
   if(await fleetInstallPublishV1(request).catch(()=>false))published++;else failed++;
  }
  return {published,present,failed};
@@ -568,7 +595,7 @@ const awaitStored=async(context:FleetFetchContextV1,key:string):Promise<string|u
  }catch{return undefined;}
 };
 
-/** 🛎️ Restores the install state from the fleet when it is published, otherwise takes the fleet claim so that exactly one machine installs it while the others wait for the published archive; every failure of the claim route, the store or the wait degrades to a plain local installation. The caller installs when `restored` is false and then calls `publish`, always `release` at the end. */
+/** 🛎️ Restores the install state from the fleet when it is published, otherwise takes the fleet claim so that exactly one machine installs it while the others wait for the published archive; every failure of the claim route, the store or the wait degrades to a plain local installation. The caller installs when `restored` is false and then calls `publish`, always `release` at the end. A published state is restored whatever room the store has; a machine takes a claim and waits for another only while the store has room to publish, asked again before every turn of the wait. */
 export async function fleetInstallAcquireV1(request:FleetInstallRequestV1):Promise<FleetInstallAcquisitionV1>{
  request={...request,context:await fleetFetchSettleV1(request.context)};
  const {context}=request,none:FleetInstallAcquisitionV1={restored:false,publish:async()=>false,release:async()=>{}};
@@ -579,11 +606,17 @@ export async function fleetInstallAcquireV1(request:FleetInstallRequestV1):Promi
  if(await attempt())return {...none,restored:true};
  if(stale||context.remote?.authenticated!==true)return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release:async()=>{}};
  const started=context.now(),deadline=started+policy.installWaitMaximumMilliseconds;
+ const directory=directoryOf(context,request.space)!;
  let noticed=-Infinity,timer:ReturnType<typeof setInterval>|undefined,held=false;
  const release=async():Promise<void>=>{if(timer){clearInterval(timer);timer=undefined;}if(held){held=false;await callClaim(context,key,"release",{owner});}};
  try{
   for(;;){
    request.check();
+   const refusal=await fleetInstallRoomRefusalV1(context,directory);
+   if(refusal!==undefined){
+    if(noticed>-Infinity&&await attempt())return {...none,restored:true};
+    request.event?.({stage:"skip",detail:refusal});return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};
+   }
    const claim=await callClaim(context,key,"claim",{owner,ttlMilliseconds:policy.installClaimTtlMilliseconds});
    if(claim===undefined||claim.state==="full")return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};
    if(context.now()>deadline){request.event?.({stage:"fallback",detail:"wait-exceeded",milliseconds:context.now()-started});return {restored:false,publish:()=>fleetInstallPublishV1(request,stale),release};}

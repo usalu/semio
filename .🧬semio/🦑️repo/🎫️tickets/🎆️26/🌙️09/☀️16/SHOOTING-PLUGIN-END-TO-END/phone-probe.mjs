@@ -1,0 +1,26 @@
+/** 📱️ Opens the published editor at phone width, imports through the menu by touch and prints every console line with its time. Usage: bun phone-probe.mjs <origin> <model file> <output folder> */
+import { join } from "node:path";
+import { loadPlaywrightV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
+import { findWorkspaceRoot } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+import { browserLaunchOptionsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
+const [origin, model, out] = process.argv.slice(2);
+const { chromium } = await loadPlaywrightV1(findWorkspaceRoot());
+const browser = await chromium.launch({ ...browserLaunchOptionsV1(), args: ["--use-angle=metal", "--ignore-gpu-blocklist"], channel: "chromium" });
+const page = await (await browser.newContext({ locale: "en-US", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+const started = performance.now(), said = text => console.log(`${((performance.now() - started) / 1000).toFixed(1)} s`, text);
+page.on("console", message => said(`${message.type()}: ${message.text().slice(0, 330)}`));
+page.on("pageerror", error => said(`page error: ${error.message.slice(0, 300)}`));
+page.on("filechooser", async chooser => { said("file chooser opens"); await chooser.setFiles(model); });
+await page.goto(origin, { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(12_000);
+await page.screenshot({ path: join(out, "phone-1.png") });
+const skip = page.getByRole("button", { name: /^(Skip|Überspringen)$/ }).first();
+if (await skip.isVisible()) await skip.tap();
+said("taps the catalogue");
+await page.locator('[id="framework.panel.catalogue"]').first().tap({ timeout: 5_000 }).catch(error => said(error.message.split("\n")[0]));
+await page.waitForTimeout(1_500);
+await page.screenshot({ path: join(out, "phone-2.png") });
+await page.getByText("Import 3D model", { exact: false }).last().tap({ timeout: 5_000 }).catch(error => said(error.message.split("\n").slice(0, 12).join(" | ")));
+await page.waitForTimeout(10_000);
+await page.screenshot({ path: join(out, "phone-3.png") });
+await browser.close();

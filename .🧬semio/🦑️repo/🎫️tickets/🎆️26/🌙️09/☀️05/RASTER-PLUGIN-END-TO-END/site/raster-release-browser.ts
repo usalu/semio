@@ -26,6 +26,7 @@ import { parseRasterBrowserArgs } from "./raster-browser-cli.ts";
 import { patternImage } from "./raster-pattern-fixture.ts";
 import { waitForDocumentOpening } from "./raster-opening-gate.ts";
 import { PNG_EXPORT_EXECUTE_SELECTOR } from "./raster-export-control.ts";
+import { assertRasterCloseHealthV1 } from "./raster-close-health.ts";
 
 /** ⏱️ A proof over an unoptimised core starts slowly; only its time limits stretch. */
 const bootLimit = 180_000 * Number(process.env.RASTER_PROOF_TIME_SCALE ?? 1);
@@ -40,7 +41,7 @@ const navigator = '[data-view-mode="navigator"][data-layers-json]';
 let pngExportAttempt = 0;
 
 /** 🖼️ Reads an editor export using an independent PNG decoder. */
-async function exportPixels(page: Page) {
+export async function exportPixels(page: Page, openFileMenu?: () => Promise<void>) {
   const attempt = ++pngExportAttempt;
   let phase = "prepare";
   await page.evaluate("window.__h.out.length = 0; window.__h.nativeDownload = true");
@@ -60,8 +61,11 @@ async function exportPixels(page: Page) {
   const control = PNG_EXPORT_EXECUTE_SELECTOR;
   const trigger = async () => {
     phase = "file menu";
-    const fileMenu = page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true });
-    if (await fileMenu.getAttribute("aria-expanded") !== "true") await fileMenu.click({ timeout: bootLimit });
+    if(openFileMenu)await openFileMenu();
+    else {
+      const fileMenu = page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true });
+      if (await fileMenu.getAttribute("aria-expanded") !== "true") await fileMenu.click({ timeout: bootLimit });
+    }
     await page.getByRole("menu").getByRole("menuitem", { name: /\bExport PNG\b/u }).first().click({ timeout: bootLimit });
     phase = "waiting for enabled Execute or download";
     const execute = page.locator(control).filter({ visible: true }).first();
@@ -157,7 +161,7 @@ async function menu(page: Page, group: string, label: string): Promise<void> {
 }
 
 /** 🧰️ Waits for the renderer to adopt a different imported layer before exporting. */
-async function waitForImport(page: Page, existing: string[], selector = composite): Promise<void> {
+export async function waitForImport(page: Page, existing: string[], selector = composite): Promise<void> {
   const witness = await page.waitForFunction(({ selector, prior }) => {
     const layers = JSON.parse(document.querySelector(selector)?.getAttribute("data-layers-json") ?? "[]") as { imageKey?: string }[];
     return layers.some(row => row.imageKey && !prior.includes(row.imageKey));
@@ -697,15 +701,16 @@ async function withReleasePage(browser: Browser, origin: string, locale: string,
     assert.deepEqual(errors, []);
     const reported = errors.length;
     const open = measureMemory ? await footprint() : undefined;
-    if (String(await page.evaluate(locale.startsWith("de") ? 'window.__h.menu("Datei", "Neu")' : 'window.__h.menu("File", "New")')) === "ok") {
+    const closeMenu = String(await page.evaluate(locale.startsWith("de") ? 'window.__h.menu("Datei", "Neu")' : 'window.__h.menu("File", "New")'));
+    if (closeMenu === "ok") {
       const discard = page.getByRole("button", { name: /^(Continue without saving|Ohne Speichern fortfahren)$/u }).first();
       if (await discard.waitFor({ timeout: 5000 }).then(() => true, () => false)) await discard.click();
       await page.waitForTimeout(8000);
       const closed = open === undefined ? undefined : await footprint();
       if (open !== undefined && closed !== undefined) console.log(`Proof measurement: this browser held ${open} MiB with the document open, ${closed} MiB after closing it`);
     }
-    const closing = await page.evaluate("window.__h.faults()") as { log: string[] };
-    for (const line of [...closing.log, ...errors.slice(reported)]) console.log(`While closing the document: ${line.slice(0, 300)}`);
+    const closing = await page.evaluate("window.__h.faults()") as { stopped: boolean; log: string[] };
+    assertRasterCloseHealthV1({menu:closeMenu,stopped:closing.stopped,log:closing.log,errors:errors.slice(reported)});
   } finally {
     clearInterval(sample);
     stopTrace?.();
@@ -795,6 +800,14 @@ function rasterPageScenariosV1(): readonly RasterPageScenario[] {
     { name: "Enter drawing and history", run: page => verifyRasterDrawing(page, drawing, "Enter") },
     { name: "Space drawing and history", run: page => verifyRasterDrawing(page, drawing, "Space") },
     { name: "Layer opacity and history", run: page => verifyRasterOpacity(page, drawing) },
+    { name: "Layer visibility and history", run: async page => {
+      const { verifyRasterVisibility } = await import("./raster-visibility-gate.ts");
+      await verifyRasterVisibility(page, drawing);
+    } },
+    { name: "Move selected layer and history", run: async page => {
+      const { verifyRasterMove } = await import("./raster-move-gate.ts");
+      await verifyRasterMove(page, drawing);
+    } },
     { name: "Rectangle selection and history", run: page => verifyRasterSelection(page, drawing) },
     { name: "Keyboard layer deletion and history", run: page => verifyRasterLayerDelete(page, drawing) },
     { name: "Lossless WebP import", run: page => verifyRasterWebpImport(page, drawing) },
@@ -852,6 +865,10 @@ function rasterPageScenariosV1(): readonly RasterPageScenario[] {
       const { verifyRasterKeyboardReorder } = await import("./raster-reorder-keyboard-gate.ts");
       await verifyRasterKeyboardReorder(page, drawing);
     } },
+    ...(process.env.RASTER_BLEND_PREVIEW === "1" ? [{ name: "Blend mode live preview and history", run: async (page:Page) => {
+      const { verifyRasterBlendPreviewV1 } = await import("./raster-blend-preview-gate.ts");
+      await verifyRasterBlendPreviewV1(page, drawing);
+    } }] : []),
     { name: "Space pan", run: page => verifySpacePan(page, drawing) },
     ...([[512, 384], [1600, 1200], [4000, 3000]] as const).map(([width, height]) => ({ name: `Import ${width}x${height}, undo, redo and reload`, run: (page: Page) => verifyImportSize(page, drawing, width, height) })),
   ];
@@ -859,8 +876,24 @@ function rasterPageScenariosV1(): readonly RasterPageScenario[] {
 }
 
 /** 📋️ Lists the editor scenarios scheduled for a full packed release run. */
-export function rasterReleasePageScenarioNamesV1(): readonly string[] {
-  return rasterPageScenariosV1().map(({ name }) => name);
+function rasterReleaseBrowserScenariosV1(): readonly { name: string; run: (browser: Browser, origin: string) => Promise<void> }[] {
+  return [
+    { name: "Editable project archive", run: verifyRasterArchive },
+    {
+      name: "Large editable project archive and JSON-size guidance",
+      run: async (browser, origin) => {
+        const { verifyRasterLargeArchive } = await import("./raster-large-archive-gate.ts");
+        await verifyRasterLargeArchive(browser, origin);
+      },
+    },
+    { name: "Recent Documents after reload", run: verifyRasterLocalCatalog },
+    { name: "JPEG and WebP downloads", run: verifyRasterBitmapExports },
+    { name: "PDF and SVG downloads", run: verifyRasterDocumentExports },
+  ];
+}
+
+export function rasterReleaseScenarioNamesV1(): readonly string[] {
+  return [...rasterPageScenariosV1(), ...rasterReleaseBrowserScenariosV1()].map(({ name }) => name);
 }
 
 export async function verifyRasterScenarios(folder: string, filter: RegExp | undefined, repeat: number, signal?: AbortSignal, clipboard = false): Promise<void> {
@@ -890,12 +923,7 @@ export async function verifyRasterScenarios(folder: string, filter: RegExp | und
     const scenarios = pageScenarios.map(({ name, locale, nativeChooser, run }) => ({
       name, run: () => runBrowser(browser => withReleasePage(browser, origin, locale ?? "en-US", run, nativeChooser)),
     }));
-    scenarios.push(
-      { name: "Editable project archive", run: () => runBrowser(browser => verifyRasterArchive(browser, origin)) },
-      { name: "Recent Documents after reload", run: () => runBrowser(browser => verifyRasterLocalCatalog(browser, origin)) },
-      { name: "JPEG and WebP downloads", run: () => runBrowser(browser => verifyRasterBitmapExports(browser, origin)) },
-      { name: "PDF and SVG downloads", run: () => runBrowser(browser => verifyRasterDocumentExports(browser, origin)) },
-    );
+    scenarios.push(...rasterReleaseBrowserScenariosV1().map(({ name, run }) => ({ name, run: () => runBrowser(browser => run(browser, origin)) })));
     if (clipboard) scenarios.push({
       name: "Isolated clipboard and history",
       run: async () => {

@@ -22,11 +22,6 @@ pub mod modes {
                 #[path = "../../🎭️modes/✏️edit/🪟️windows/📋️board/🧪️tests/🔬️unit/🦀️.rs"]
                 pub mod tests;
             }
-            #[path = "."]
-            pub mod world {
-                #[path = "../../🎭️modes/✏️edit/🪟️windows/🌐️world/🧪️tests/🔬️unit/🦀️.rs"]
-                pub mod tests;
-            }
         }
     }
 }

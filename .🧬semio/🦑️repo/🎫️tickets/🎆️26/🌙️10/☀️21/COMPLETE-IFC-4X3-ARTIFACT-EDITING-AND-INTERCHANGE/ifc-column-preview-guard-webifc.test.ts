@@ -1,0 +1,13 @@
+import { expect, test } from "bun:test";
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { validRectangularColumnPreview } from "./ifc-column-preview-guard.ts";
+
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any"), ticket=resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE");
+const {parseIfc4x3Step,ifcReal,writeIfc4x3Step}=await import(root+"/🚪️io/step.ts"),{declaredField}=await import(root+"/🧪️prototype/model-fields.ts"),{inspectExtrusionDepth,beamDimensionsDiff}=await import(root+"/🧪️prototype/extrusion.ts"),{IfcEditHistory}=await import(root+"/🧬️schema/🧬️mutations/🟦️.ts");
+const web=createRequire(import.meta.url)("./🗑️generated/web-ifc-proof/web-ifc-api-node.js");
+test("independent WebIFC geometry agrees on ordinary and collapsed section",async()=>{
+ const source=await parseIfc4x3Step(await readFile((process.env.IFC_COLUMN_PREVIEW_FIXTURE ?? resolve(ticket,"🗑️generated/ifc-column-section-before.ifc")),"utf8"));const entity=source.entities.find((e:any)=>e.name==="IFCCOLUMN")!,get=(id:bigint)=>source.entities.find((e:any)=>e.id===id)!,shape=get(declaredField(entity,"REPRESENTATION").value.value),body=get(declaredField(shape,"REPRESENTATIONS").value.value[0].value),solid=get(declaredField(body,"ITEMS").value.value[0].value),target=await inspectExtrusionDepth(source,entity.id,solid.id,{});expect(target?.section).toBeDefined();
+ const api=new web.IfcAPI();await api.Init();try{for(const [width,accepted] of [[.5,true],[1e-20,false]] as const){const h=await IfcEditHistory.create(source),diff=beamDimensionsDiff(target!,ifcReal(4),ifcReal(width),ifcReal(.6));await h.executeAsync({mutation:"applyDiff",diff},0);const bytes=new TextEncoder().encode(await writeIfc4x3Step(h.snapshot)),model=api.OpenModel(bytes);try{const flat=api.GetFlatMesh(model,Number(entity.id));let valid=false;if(flat.geometries.size()===1){const part=flat.geometries.get(0),geo=api.GetGeometry(model,part.geometryExpressID);try{const v=api.GetVertexArray(geo.GetVertexData(),geo.GetVertexDataSize()),indices=Array.from(api.GetIndexArray(geo.GetIndexData(),geo.GetIndexDataSize())) as number[],m=part.flatTransformation,positions:number[][]=[];for(let i=0;i<v.length;i+=6){const [x,y,z]=v.slice(i,i+3);positions.push([0,1,2].map(n=>m[n+12]+x*m[n]+y*m[n+4]+z*m[n+8]));}valid=validRectangularColumnPreview({positions,indices});}finally{geo.delete();}}expect(valid).toBe(accepted);}finally{api.CloseModel(model);}}}finally{api.Dispose();}
+});

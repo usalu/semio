@@ -1,0 +1,7 @@
+# Final plan reply during host reload
+
+A test-owned host and the real plan client exchanged frames over a real local socket. The planner was held until the host entered reload-draining, then resolved or rejected. Neutral cases covered a successful plan, plan-memory refusal, scope-budget-exceeded refusal with the same verdict shape as the production error, and an unrelated failure. SQLite independently selects each expected terminal code from the neutral table.
+
+Run 20261227T090715385Z-42756-dbmnnd passed all 10 assertions. The scope-budget refusal reached the client as unserved with retry never and the target in its message; each service then closed with reason reload. The first run 20261227T090635195Z-33235-zlh119 exposed an incorrect expected code in the new fixture: generic failures are internal, not failed. The fixture was corrected against the existing failure classification.
+
+The observed production EOF was not reproduced. The service awaits the terminal send before deleting its request, and drain waits for pending requests; however, a successful socket write reports that bytes were accepted for buffering, not that the peer consumed them. This observation alone does not establish a defect or explain the production EOF. The fixture does not simulate arbitrary backpressure, process death, filesystem state, client cancellation, or the long production workload. No production source, graph scope, active service, or release was changed.

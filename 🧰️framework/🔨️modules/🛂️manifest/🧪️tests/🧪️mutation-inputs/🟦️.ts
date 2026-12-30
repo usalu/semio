@@ -7,6 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import { Validator } from "jsonschema";
 import corpus from "../🧫️fixtures/🧫️mutation-inputs/🔣️.json" with { type: "json" };
+import absentMembers from "../🧫️fixtures/🫥️absent-members.json" with { type: "json" };
 import glossaryDocument from "../../🔣️input-labels.json" with { type: "json" };
 import manifestSchema from "../../🧬️schema/🔣️.json" with { type: "json" };
 import { parseInputLabelGlossary, parseInputUi } from "../../🧬️schema/🟦️.ts";
@@ -240,4 +241,11 @@ describe("🧬️ mutation input descriptors", () => {
       expect(value === undefined ? undefined : referenceIdText(value)).toBe(row.spelled);
     }
   });
+});
+
+test("optional null members are absent from the validated instance", () => {
+  const instance = mutationInputInstance(absentMembers.schema, resolver, absentMembers.payload);
+  expect(instance).toEqual(absentMembers.instance);
+  expect(new Validator().validate(instance, absentMembers.schema).valid).toBe(true);
+  expect(new Validator().validate(absentMembers.payload, absentMembers.schema).valid).toBe(false);
 });

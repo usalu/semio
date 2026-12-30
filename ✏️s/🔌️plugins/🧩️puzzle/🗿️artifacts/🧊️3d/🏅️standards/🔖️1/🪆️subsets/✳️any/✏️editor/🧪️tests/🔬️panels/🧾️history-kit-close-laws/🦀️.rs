@@ -269,6 +269,44 @@ async fn puzzle3d_catalog_file_and_kit_in_import_media_restore_portable_glbs() {
     assert_eq!(projection_of(&app), initial, "the repeated intrinsic delivery adds no history row");
 }
 
+
+/// 📥️ A host-staged catalog is one undoable edit and rejects incomplete asset maps.
+#[semio_framework_async_macros::async_test]
+async fn puzzle3d_host_staged_catalog_imports_only_bound_roots() {
+    let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🧩️puzzle/📋️catalog.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut fragment = fixture["wire"].clone();
+    let object = &mut fragment.get_mut("objectKinds").and_then(Value::as_array_mut).unwrap()[0];
+    let rows = object.get_mut("representations").and_then(Value::as_array_mut).unwrap();
+    *rows[1].get_mut("url").unwrap() = Value::String("semio-catalog:meshes/1.glb".into());
+    let url = format!("semio-blob:{}:1440388b", "a".repeat(64));
+    let payload = fragment.to_string();
+    let mut app = app().await;
+    let before = projection_of(&app);
+    for (name, marker, assets) in [
+        ("catalog.puzzle-catalog.zip", "manifest", "{}".to_owned()),
+        ("catalog.json", "manifest", json!({"1": url}).to_string()),
+        ("catalog.puzzle-catalog.zip", "other", json!({"1": url}).to_string()),
+    ] {
+        dispatch(&mut app, "importSnapshot", Some(&json!({"name": name, "payload": payload, "fileCatalog": marker, "fileCatalogAssets": assets})), None).await.unwrap();
+        assert_eq!(projection_of(&app), before);
+    }
+    for bad in [
+        json!({"name":"catalog.puzzle-catalog.zip", "payload":payload, "fileCatalog":"manifest"}),
+        json!({"name":"catalog.puzzle-catalog.zip", "payload":"not JSON", "fileCatalog":"manifest", "fileCatalogAssets":json!({"1":url}).to_string()}),
+    ] {
+        dispatch(&mut app, "importSnapshot", Some(&bad), None).await.unwrap();
+        assert_eq!(projection_of(&app), before);
+    }
+    let args = json!({"name":"catalog.puzzle-catalog.zip", "payload":payload, "fileCatalog":"manifest", "fileCatalogAssets":json!({"1":url}).to_string()});
+    dispatch(&mut app, "importSnapshot", Some(&args), None).await.unwrap();
+    let after = projection_of(&app);
+    let kinds = after.pointer("/meta/kindCatalogs/objects").and_then(Value::as_array).unwrap();
+    let capsule = kinds.iter().find(|row| row["id"].as_str() == Some("capsule")).unwrap();
+    assert_eq!(capsule["representations"][1]["url"].as_str(), Some(url.as_str()));
+    dispatch(&mut app, "undo", None, None).await.unwrap();
+    assert_eq!(projection_of(&app), before);
+}
+
 //#endregion 🔖️KitInPort
 
 //#region 🔖️Convergence

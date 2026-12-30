@@ -1,4 +1,18 @@
 {
+  "browserExtent": [
+    { "format": "png", "orientation": 6, "width": 800, "height": 400, "bounded": true },
+    { "format": "jpeg", "orientation": 2, "width": 400, "height": 800, "bounded": true },
+    { "format": "webp", "orientation": 6, "width": 800, "height": 400, "bounded": true },
+    { "format": "jpeg", "orientation": 6, "width": 800, "height": 799, "bounded": false }
+  ],
+  "noticeBoundary": { "name": "photo-$&-{width}.png", "width": 64, "height": 64, "maximumBytes": 16777216, "fileBytes": 16777217 },
+  "minimumEncoding": { "width": 1, "height": 1, "maximumBytes": 8, "colour": "#436a83" },
+  "offer": {
+    "files": [{"name": "left.jpg", "size": 20}, {"name": "large.jpg", "size": 1000}, {"name": "right.jpg", "size": 30}],
+    "fitted": {"width": 5016, "height": 3344},
+    "secondOversized": { "name": "another-large.jpg", "size": 1200 },
+    "resizeOutput": [1, 2, 3]
+  },
   "preflight": [{"format":"png","width":64,"height":48,"limits":{"maximumPixels":4096,"maximumBytes":16384},"offered":false},{"format":"jpeg","width":128,"height":192,"limits":{"maximumPixels":24576,"maximumBytes":16384},"offered":false},{"format":"jpeg","width":160,"height":192,"limits":{"maximumPixels":24576,"maximumBytes":16384},"offered":true},{"format":"webp","name":"lossy","width":127,"height":63,"limits":{"maximumPixels":8192,"maximumBytes":16384},"offered":false},{"format":"webp","name":"lossless","width":125,"height":61,"limits":{"maximumPixels":8192,"maximumBytes":16384},"offered":false},{"format":"webp","name":"extended with alpha","width":123,"height":59,"limits":{"maximumPixels":8192,"maximumBytes":16384},"offered":false}],
   "limits": {"maximumPixels": 16777216, "maximumBytes": 16777216},
   "bounds": [

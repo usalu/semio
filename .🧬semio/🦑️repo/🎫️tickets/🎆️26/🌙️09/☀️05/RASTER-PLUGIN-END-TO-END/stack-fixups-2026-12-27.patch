@@ -1,0 +1,76 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+@@ -135,9 +135,9 @@
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape, ToolJobFactory};
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+     use std::collections::BTreeSet;
+-    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 65);
+-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 98);
+-    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 65);
++    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 67);
++    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 100);
++    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 67);
+     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
+ 
+@@ -228,7 +228,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn command_wire_keywords_are_unique_across_every_row() {
+     let commands = every_command();
+-    assert_eq!(commands.len(), 98, "every RasterCommand row must be covered by every_command()");
++    assert_eq!(commands.len(), 100, "every RasterCommand row must be covered by every_command()");
+     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
+     keywords.sort();
+     keywords.dedup();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+@@ -6,6 +6,7 @@
+     "raster-map."
+   ],
+   "internal": [
++    "raster-selection-composite-missing",
+     "raster-image-tiles-require-retained-work",
+     "raster.stroke-selection-requires-retained-work",
+     "raster.stroke-shape-requires-retained-work",
+@@ -100,6 +101,8 @@
+     "raster.rasterize-layer-requires-retained-work"
+   ],
+   "notFault": [
++    "raster-wand-contiguous",
++    "raster-wand-sample-all",
+     "raster-gradient-color",
+     "raster-gradient-dither",
+     "raster-gradient-opacity",
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json
+@@ -6,7 +6,7 @@
+   "additionalProperties": false,
+   "required": ["filterKind", "filterAmount", "imageGrid"],
+   "properties": {
+-    "filterKind": {"enum": ["invert", "grayscale", "brightness", "contrast", "saturation", "gamma", "threshold", "posterize", "blur", "sharpen", "clear", "flipHorizontal", "flipVertical", "levels", "curves", "hueSaturation", "colorBalance", "noise"]},
++    "filterKind": {"enum": ["invert", "grayscale", "brightness", "contrast", "saturation", "gamma", "threshold", "posterize", "blur", "sharpen", "clear", "flipHorizontal", "flipVertical", "levels", "curves", "hueSaturation", "colorBalance", "noise", "gaussianBlur", "unsharpMask", "decontaminate", "exposure", "vibrance", "lut"]},
+     "filterAmount": {"type": "number"},
+     "paintTools": {
+       "type": "object", "additionalProperties": false,
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs
+@@ -156,7 +156,7 @@
+     pub paint_tools:Paint2dPaintTools,
+ }
+ 
+-fn filter_supported(value:&str)->bool{matches!(value,"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise")}
++fn filter_supported(value:&str)->bool{matches!(value,"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise"|"gaussianBlur"|"unsharpMask"|"decontaminate"|"exposure"|"vibrance"|"lut")}
+ fn read_filter_kind<'de,D:serde::Deserializer<'de>>(input:D)->Result<String,D::Error>{let value=String::deserialize(input)?;if filter_supported(&value){Ok(value)}else{Err(serde::de::Error::custom("unsupported paint filter"))}}
+ fn read_grid_number<'de,D:serde::Deserializer<'de>>(input:D,min:u32,max:u32)->Result<u32,D::Error>{let value=u32::deserialize(input)?;if(min..=max).contains(&value){Ok(value)}else{Err(serde::de::Error::custom("image grid value exceeds its bounds"))}}
+ fn read_grid_coordinate<'de,D:serde::Deserializer<'de>>(input:D)->Result<u32,D::Error>{read_grid_number(input,0,16384)}
+--- a/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎬️scene/📄️documents/🟦️.ts
+@@ -43,7 +43,7 @@
+ 
+ /** 🖌️ A 2D paint surface scene payload — mirrors the wasm `componentScene` node's `paint2d` field. */
+ export type Paint2dImageGrid={readonly x:number;readonly y:number;readonly width:number;readonly height:number;readonly bilinear:boolean};
+-export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean}};
++export type Paint2dEditingOptions={readonly filterKind:"invert"|"grayscale"|"brightness"|"contrast"|"saturation"|"gamma"|"threshold"|"posterize"|"blur"|"sharpen"|"clear"|"flipHorizontal"|"flipVertical"|"levels"|"curves"|"hueSaturation"|"colorBalance"|"noise"|"gaussianBlur"|"unsharpMask"|"decontaminate"|"exposure"|"vibrance"|"lut";readonly filterAmount:number;readonly imageGrid:Paint2dImageGrid;readonly paintTools?:{readonly gradientShape:"linear"|"radial";readonly gradientDither:boolean;readonly gradientStops:readonly {readonly at:number;readonly color:string}[];readonly tonalRange:"shadows"|"midtones"|"highlights"|"all";readonly shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";readonly shapeSides:number};readonly viewAids?:{readonly rulers:boolean;readonly grid:boolean;readonly gridSpacing:number;readonly guides:boolean;readonly snapping:boolean}};
+ export type Paint2dScene = {
+   readonly documentSyncJson: string;
+   readonly assetsJson: string;

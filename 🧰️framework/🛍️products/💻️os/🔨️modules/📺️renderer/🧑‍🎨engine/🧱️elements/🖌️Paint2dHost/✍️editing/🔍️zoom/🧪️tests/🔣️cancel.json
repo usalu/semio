@@ -1,0 +1,7 @@
+{
+  "start": [0, 0, 2],
+  "press": [20, 30],
+  "move": [30, 40],
+  "expected": [-5, -5, 2],
+  "interruptions": ["pointercancel", "lostpointercapture", "escape", "blur", "unmount"]
+}

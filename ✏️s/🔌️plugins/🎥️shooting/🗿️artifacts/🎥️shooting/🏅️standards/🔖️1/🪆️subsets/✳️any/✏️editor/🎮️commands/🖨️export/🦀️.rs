@@ -1,5 +1,6 @@
 //! 🖨️ Shooting play app commands — export the active shot or every shot as picture files
-//! (`exportActiveShot`, `exportAllShots`) or PDF sheets (`exportActiveShotPdf`, `exportAllShotsPdf`), and copy the
+//! (`exportActiveShot`, `exportAllShots`), PDF sheets (`exportActiveShotPdf`, `exportAllShotsPdf`) or DXF CAD drawings
+//! (`exportActiveShotDxf`, `exportAllShotsDxf`), and copy the
 //! active drawing (`copyActiveShot`), each as icon-render requests. Shell effects, no operations. One row each with
 //! one shared body: `app_commands!`'s `command_id()` is a static row→literal mapping, so each manifest
 //! `.shell_command(...)` owns its own payload (ticket 26/09/16/SHOOTING-PLUGIN-END-TO-END retired the
@@ -53,21 +54,22 @@ pub fn export_file_names(shots: &[(&str, &str, &str)]) -> Vec<String> {
 //#endregion 🔖️FileNames
 
 //#region 🔖️Export
-/// 📬️ What one export hands out: the shots' own picture files, vector PDF sheets, or the clipboard.
+/// 📬️ What one export hands out: the shots' own picture files, vector PDF sheets, DXF CAD drawings, or the clipboard.
 #[derive(Clone, Copy, PartialEq)]
 enum Delivery {
     Files,
     Sheets,
+    Drawings,
     Clipboard,
 }
 
-/// 📝️ The shot's render request; sheets are drawn as vectors, and a clipboard request says so.
+/// 📝️ The shot's render request; sheets and CAD drawings are drawn as vectors, and a clipboard request says so.
 fn render_request(json: &str, delivery: Delivery) -> DslValue {
     let mut request = semio_framework_pack_json::parse(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_or(DslValue::Null, |value| semio_framework_pack_json::to_dsl_value(&value));
     if let DslValue::Object(entries) = &mut request {
         match delivery {
             Delivery::Files => {}
-            Delivery::Sheets => {
+            Delivery::Sheets | Delivery::Drawings => {
                 entries.retain(|(key, _)| key != "format");
                 entries.push(("format".into(), DslValue::String("svg".into())));
             }
@@ -84,6 +86,7 @@ fn export(all: bool, delivery: Delivery, doc: &ArtifactView<'_, ShootingSnapshot
         let shots: Vec<&ShootingShot> = if all { snapshot.shots.iter().collect() } else { crate::active_shot(doc.snapshot).into_iter().collect() };
         let extension = |shot: &ShootingShot| match delivery {
             Delivery::Sheets => "pdf",
+            Delivery::Drawings => "dxf",
             _ if shot.format == "png" => "png",
             _ => "svg",
         };
@@ -156,6 +159,34 @@ pub mod export_all_shots_pdf {
     }
 }
 //#endregion 🔖️ExportAllShotsPdf
+
+//#region 🔖️ExportActiveShotDxf
+pub mod export_active_shot_dxf {
+    use super::*;
+
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "export-active-shot-dxf")]
+    pub struct ExportActiveShotDxf {}
+
+    pub fn handle(_payload: &ExportActiveShotDxf, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        export(false, Delivery::Drawings, doc, cfg)
+    }
+}
+//#endregion 🔖️ExportActiveShotDxf
+
+//#region 🔖️ExportAllShotsDxf
+pub mod export_all_shots_dxf {
+    use super::*;
+
+    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+    #[dsl(keyword = "export-all-shots-dxf")]
+    pub struct ExportAllShotsDxf {}
+
+    pub fn handle(_payload: &ExportAllShotsDxf, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+        export(true, Delivery::Drawings, doc, cfg)
+    }
+}
+//#endregion 🔖️ExportAllShotsDxf
 
 //#region 🔖️CopyActiveShot
 pub mod copy_active_shot {

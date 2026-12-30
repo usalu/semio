@@ -1,0 +1,11 @@
+import {mkdirSync,writeFileSync,utimesSync,existsSync,mkdtempSync,lstatSync,realpathSync,rmSync,readFileSync} from "node:fs";import {join} from "node:path";
+const root=process.argv[2],base=process.argv[3],DAY=86400000;
+const {reclaimLeftoversV1}=await import(join(root,"🚨️emergency","🧽️reclaim","🟨️.mjs"));
+const find=o=>{if(o&&typeof o==="object"){if(o.lostProof&&o.runs&&o.lost)return o;for(const v of Object.values(o)){const r=find(v);if(r)return r;}}};
+const policy=find(JSON.parse(readFileSync(join(root,"🧬️schema","🔣️.json"),"utf8")));
+const home=mkdtempSync(join(base,"home-")),w=join(home,"w"),p=join(home,"semio-g1-m02-setup");
+mkdirSync(join(w,".cache","f"),{recursive:true});writeFileSync(join(w,".cache","f","machine.json"),JSON.stringify({origin:"g1-m02"}));mkdirSync(p);writeFileSync(join(p,"backup.tar"),"x");
+const old=new Date(Date.now()-17*DAY);utimesSync(join(p,"backup.tar"),old,old);utimesSync(p,old,old);
+const ports={self:process.pid,free:()=>0,open:()=>[],exists:existsSync,isLink:x=>lstatSync(x).isSymbolicLink(),realpath:x=>realpathSync(x),machine:x=>JSON.parse(readFileSync(join(x,".cache","f","machine.json"),"utf8")),size:()=>({bytes:1,files:1,partial:false}),newest:()=>({newestMs:Date.now()-17*DAY,partial:false}),list:()=>[],children:()=>[],empty:x=>{if(!x.startsWith(home))throw Error("outside");rmSync(join(x,"backup.tar"));return {bytes:1,files:1,done:true};},remove:x=>{if(!x.startsWith(home))throw Error("outside");rmSync(x,{recursive:true});return true;}};
+const rows=[];reclaimLeftoversV1({policy,home,worktree:w,platform:"darwin",floorBytes:1,targetBytes:1e12,nowMs:Date.now(),deadline:Date.now()+20000},ports,r=>rows.push(r));
+console.log("rule in policy:",policy.setup!==undefined,"| backup still there:",existsSync(join(p,"backup.tar")),"|",rows.map(r=>r.id+" "+r.state).join(", ")||"no rows");

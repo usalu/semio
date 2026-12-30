@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Ending a child of a landing / Ende eines Kindprozesses einer Landung",
+  "$comment": "EN: A child of a landing runs in its own process group. A cancellation asks the group to end and kills it after `stopGraceMilliseconds`; when the landing itself ends, every group still alive is killed. DE: Ein Kindprozess einer Landung läuft in einer eigenen Prozessgruppe. Ein Abbruch bittet die Gruppe zu enden und beendet sie nach `stopGraceMilliseconds` hart; endet die Landung selbst, wird jede noch lebende Gruppe beendet. EN: What a run starts carries the run mark (see the service environment of the process modules), so a cancellation also ends what left the process tree. The command itself ends `cancelGraceMilliseconds` after the first signal at the latest. DE: Was ein Lauf startet, trägt die Laufmarke in seiner Umgebung (siehe die Dienstumgebung der Prozessmodule), sodass ein Abbruch auch beendet, was den Prozessbaum verlassen hat. Der Befehl selbst endet spätestens `cancelGraceMilliseconds` nach dem ersten Signal.",
+  "definitions": {
+    "Policy": {"type": "object", "additionalProperties": false, "required": ["version", "stopGraceMilliseconds", "cancelGraceMilliseconds"], "properties": {"version": {"const": 1}, "stopGraceMilliseconds": {"type": "integer", "minimum": 1}, "cancelGraceMilliseconds": {"type": "integer", "minimum": 1}}}
+  }
+}

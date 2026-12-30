@@ -1,0 +1,9 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Which tests a landing runs and in what parts",
+  "type": "object", "additionalProperties": false, "required": ["version", "size", "limit", "rows"],
+  "properties": {
+    "version": {"const": 1}, "size": {"type": "integer", "minimum": 1}, "limit": {"type": "integer", "minimum": 0},
+    "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "declared", "affected", "shared", "parts", "omitted", "hub"], "properties": {"name": {"type": "string"}, "declared": {"type": "integer", "minimum": 0}, "affected": {"type": "integer", "minimum": 0}, "shared": {"type": "integer", "minimum": 0}, "parts": {"type": "array", "items": {"type": "integer", "minimum": 1}}, "omitted": {"type": "integer", "minimum": 0}, "hub": {"type": "integer", "minimum": 0}}}}
+  }
+}

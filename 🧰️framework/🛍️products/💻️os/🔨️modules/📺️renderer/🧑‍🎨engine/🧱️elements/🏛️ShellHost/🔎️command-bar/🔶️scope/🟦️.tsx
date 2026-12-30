@@ -4,7 +4,8 @@ import { type AppDefinition, type AppRole, documentActivationLabel, examplesForA
 import { inputRefusalNoticeTextV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { MODE_STEP_CONTROL_IDS, SURFACE_ROLE_CONTROL_IDS, SURFACE_ROLE_ORDER, roleButtonDisabledV1, surfaceRoleAppsV1 } from "../../🔀️surface-switch/🟦️.ts";
 import { programHistoryKeyV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
-import { ButtonGroup, ButtonGroupItem, cn, ariaKeyshortcutsText, type IconName, interactiveActiveFillClass, NavbarExampleSelect } from "@semio-tech/ui-react";
+import { ButtonGroup, ButtonGroupItem, cn, ariaKeyshortcutsText, type IconName, interactiveActiveFillClass } from "@semio-tech/ui-react";
+import { ShownDocumentPickerV1 } from "../../🪪️shown-document/🟦️.tsx";
 import { offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
 import { MobileModeMenu } from "../../📱️mobile-mode-menu/🟦️.tsx";
 import { sharedDocumentRoleSwitchRefusedV1 } from "../../🧭️opening/🟦️.ts";
@@ -94,7 +95,7 @@ export function useScopeState({ core }: { readonly core: ShellCoreAfterCheckInAn
   const exampleSelectElement = useMemo(() => {
     if (!session || !focusedApp || exampleOptions.length === 0 || locks.exampleId || (hostMode && focusedApp.id === landingAppId)) return null;
     return (
-      <NavbarExampleSelect
+      <ShownDocumentPickerV1
         key="fixture"
         id="playground.navbar.fixture"
         value={activeExampleId}

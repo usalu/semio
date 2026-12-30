@@ -1,0 +1,5 @@
+# Array formula creation progress
+
+Array creation now supplies a localized description during the existing retained command progress and pending turns. It identifies worksheet and range checking, calculation, and saving. The change leaves the paid work, cancellation, publication, and checkpoint contracts as they were. An actual-source Rust harness matched all four neutral preparation, calculation, and saving states against an independent Python JSON reader in `20261228T022308824Z-83775-63q3dy`. The harness also checked the production command uses the result for both retained turn kinds. Native integration and mounted progress remain pending.
+
+Source review found that the generic retained command driver suppressed the array preview when the command opted out of intermediate checkpoints. The driver now handles preview and checkpoint publication independently. Existing commands retain their existing defaults, and the array command requests previews while continuing without intermediate checkpoints. The wiring fixture failed before the change and passed with the phase fixtures in `20261228T025309307Z-40993-c57iel`. Mounted reporting still awaits the release.

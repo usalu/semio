@@ -1,0 +1,81 @@
+[
+  {
+    "name": "proof may omit",
+    "proof": true,
+    "expected": null,
+    "actual": {},
+    "valid": true
+  },
+  {
+    "name": "missing",
+    "proof": false,
+    "expected": null,
+    "actual": {
+      "a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": false
+  },
+  {
+    "name": "empty",
+    "proof": false,
+    "expected": {},
+    "actual": {},
+    "valid": false
+  },
+  {
+    "name": "exact",
+    "proof": false,
+    "expected": {
+      "a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "actual": {
+      "a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": true
+  },
+  {
+    "name": "changed",
+    "proof": false,
+    "expected": {
+      "a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "actual": {
+      "a.wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "valid": false
+  },
+  {
+    "name": "unknown added",
+    "proof": false,
+    "expected": {
+      "a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "actual": {
+      "a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "b.wasm": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "valid": false
+  },
+  {
+    "name": "unsafe name",
+    "proof": false,
+    "expected": {
+      "../a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "actual": {
+      "../a.wasm": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": false
+  },
+  {
+    "name": "invalid digest",
+    "proof": false,
+    "expected": {
+      "a.wasm": "bad"
+    },
+    "actual": {
+      "a.wasm": "bad"
+    },
+    "valid": false
+  }
+]

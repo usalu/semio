@@ -18,7 +18,7 @@ it.each(cases)("protects the original document on $choice ($save) • $locale", 
   expect(dialog.textContent).toContain("Study");
   const button = (choice: "cancel" | "save" | "discard") => view.getByRole("button", { name: labels[choice][locale] });
   expect(document.activeElement).toBe(button("cancel"));
-  expect(button("cancel").closest("[data-shared-border-scroll]")).toBeTruthy();
+  for (const choice of ["cancel", "discard", "save"] as const) expect(button(choice).closest(".overflow-auto"), choice).toBe(dialog);
   await act(async () => {
     if (row.choice === "escape") fireEvent.keyDown(button("cancel"), { key: "Escape", code: "Escape" });
     else fireEvent.click(button(row.choice as "cancel" | "save" | "discard"));
@@ -31,4 +31,18 @@ it.each(cases)("protects the original document on $choice ($save) • $locale", 
   expect(await result).toBe(row.allowed);
   expect(save).toHaveBeenCalledTimes(Number(row.choice === "save"));
   expect(gate.current()).toBeNull();
+});
+
+it("names the document the shell shows rather than the program", async () => {
+  const gate = new SupersedeGateV1();
+  gate.naming("Study");
+  gate.connect({ capture: () => ({ name: "Editor", alive: () => true, current: () => true, atRisk: async () => true, save: async () => "saved" as const }) });
+  const view = render(<SupersedeDialogV1 gate={gate} locale="en" />);
+  let result!: Promise<boolean>;
+  await act(async () => { result = gate.allow(); });
+  const dialog = await view.findByRole("alertdialog", { name: labels.title.en });
+  expect(dialog.textContent).toContain(labels.body.en.replace("{name}", "Study"));
+  expect([gate.documentName("Editor"), new SupersedeGateV1().documentName("Editor")]).toEqual(["Study", "Editor"]);
+  await act(async () => { fireEvent.click(view.getByRole("button", { name: labels.cancel.en })); });
+  expect(await result).toBe(false);
 });

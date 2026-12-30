@@ -93,7 +93,7 @@ test("the real scheduler places a test file only on a worker that offers checkou
   await eventuallyV1(()=>existsSync(pidFile),30000,"the test process did not start on the worker");
   const pid=Number(readFileSync(pidFile,"utf8"));
   controller.abort();
-  expect(await pending).toEqual({kind:"local",reason:"cancelled",detail:""});
+  expect(await pending).toEqual({kind:"local",reason:"cancelled",detail:"",submitted:true});
   await eventuallyV1(()=>{try{process.kill(pid,0);return false;}catch{return true;}},30000,"the test process of the worker is still running after the cancel");
  }finally{
   stopReports.abort();await Promise.all(reporters.map(row=>row.catch(()=>undefined)));

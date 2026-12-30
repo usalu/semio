@@ -190,7 +190,7 @@ pub fn render_world_3d(
             let override_material = environment_authored_material(&state.scene.environment);
             if let Some(appearance) = state.scene.mesh_appearances.get(&draw.mesh_key) {
                 for primitive in appearance.primitives() {
-                    let material = override_material.clone().unwrap_or_else(|| primitive.material.clone());
+                    let material = override_material.clone().unwrap_or_else(|| primitive.material.or_neutral(authored_instances[0].color));
                     for texture_key in SceneMaterialKind3d::Authored(material.clone()).texture_keys() {if let Some(lease)=appearance.texture_upload(texture_key,&pool){gpu.ensure_world_plane_texture(texture_key,lease);}}
                     material_draws.push(SceneMaterialDraw3d {
                         mesh_key: draw.mesh_key.clone(),

@@ -7,11 +7,19 @@ import json
 from pathlib import Path, PurePosixPath
 
 
-def inspect(root: Path, draw_core: Path | None = None) -> dict:
+def inspect(root: Path, draw_core: Path | None = None, *, require_release: bool = False) -> dict:
     manifest_text = (root / "semio-release.json").read_bytes()
     manifest = json.loads(manifest_text)
     assert manifest["schema"] == "semio.release/v1"
     assert manifest["kind"] in {"preview", "release"}
+    if require_release:
+        if manifest["kind"] != "release":
+            raise ValueError(f"Expected a production release, found {manifest['kind']}")
+        if draw_core is None:
+            raise ValueError("A production release requires the issued Draw core")
+        receipt = root / ".semio-site.json"
+        if not receipt.is_file() or receipt.is_symlink():
+            raise ValueError("A production release requires its managed site receipt")
     version_payload = json.dumps(
         [manifest["kind"], manifest["files"]], ensure_ascii=False, separators=(",", ":")
     ).encode()
@@ -49,6 +57,8 @@ def inspect(root: Path, draw_core: Path | None = None) -> dict:
     assert paths[manifest["entry"]]["start"]
     assert paths["index.html"]["start"] and paths["404.html"]["start"]
     assert any(path.startswith("semio-boot-") and paths[path]["start"] for path in paths)
+    if require_release and "🧾️packed.json" not in paths:
+        raise ValueError("A production release requires its packed files manifest")
     if "🧾️packed.json" in paths:
         assert paths["🧾️packed.json"]["start"]
         packed = json.loads((root / "🧾️packed.json").read_bytes())
@@ -91,5 +101,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("site", type=Path)
     parser.add_argument("--draw-core", type=Path)
+    parser.add_argument("--release", action="store_true", help="require production release evidence")
     args = parser.parse_args()
-    print(json.dumps(inspect(args.site.resolve(), args.draw_core), indent=2, ensure_ascii=False))
+    try:
+        report = inspect(args.site.resolve(), args.draw_core, require_release=args.release)
+    except ValueError as error:
+        parser.error(str(error))
+    print(json.dumps(report, indent=2, ensure_ascii=False))

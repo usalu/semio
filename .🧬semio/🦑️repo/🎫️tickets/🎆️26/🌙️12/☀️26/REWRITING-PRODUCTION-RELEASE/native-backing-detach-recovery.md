@@ -1,0 +1,17 @@
+# Native backing detach recovery
+
+The Surface build `20261227T024243394Z-16684-16s77t` passed graph planning and failed during task execution before compilation. Its backing resize waited 120 seconds for the newly created Nx cache image `.cache/b/n/fixed.dmg`. The kernel inventory listed disk14 and disk15 with no mounted volumes. The exact backing was born during that build and is 64 MiB with no publication receipt. The observed root is unmounted and the backing has one hard link. A read-only file and device holder census returned empty in `20261227T040201826Z-92585-mdwtyc`. This alone conveys no authority to alter the image.
+
+The stale probe issued a request containing only an image path. The guarded image planner requires an exact mount or device so every old release attempt refused before invoking the platform command. The new path requires the privately scoped creator to verify its exclusive write lease, physical ancestry, original backing and original mount directory. A guarded unmounted detach then verifies custody and inventory again immediately before the single polite command. A missing proof, changed device mapping, newly mounted volume or lost proof prevents the command. The generic probe can still observe another owner's backing.
+
+The independent SQLite table and eight integration cases found two failures before the fix `20261227T035908767Z-38042-avrvqs` and passed afterward `20261227T035942649Z-68184-ckautx`. The existing creator tests also passed all nine cases `20261227T035942665Z-68185-t0sr8z`. The full probe and image-detach run passed 56 tests `20261227T040241768Z-28635-gx5hav` and exercised real macOS holder census and the plist parser oracle.
+
+The fix applies to a live creator with exact custody. The previously failed image has no published receipt, so this fix by itself does not establish a safe current-session recovery for that existing image. No shared disk image has been detached, removed, or resized by this work.
+
+## Guarded next-opener proof
+
+The opener now upgrades a plausible, unreceipted, top-level cache backing to its genuine writer. It refuses to release paths with a receipt, foreign directory member, nonempty mount placeholder, hard link, symlink, revoked writer or changed backing. The ordinary torn receiver verdict is reevaluated after successful detach and a free census. It remains responsible for retirement and recreation. This covers the previously failed creation even after the original owner exited.
+
+The expanded torn receiver suite passed 10 tests `20261227T040619660Z-15078-8jvacz`. The isolated macOS detach test `20261227T040313129Z-57040-z4xbgf` proved a two-device unmounted attachment could be politely detached after two private custody observations, and then resized from 64 to 80 MiB. The ordinary persistent receiver integration `20261227T040714772Z-58551-hzctbh` retired a disposable torn envelope, certified a new backing inode, published its receipt and mounted the replacement. Both scratch trees were removed after use.
+
+The actual repository's owned `openRepositoryCachePartitionV1` subsequently admitted and recovered the Nx cache in `20261227T040750650Z-87212-ry1081`. Its new mounted root passed the receiver recheck and reports 1,609,564,160 filesystem bytes and a 1,610,612,736-byte envelope. The operation ran under normal command capacity and used the authored writer and normal retirement path. No manual or forced detach was needed. Surface still needs a new build using the latest sources.

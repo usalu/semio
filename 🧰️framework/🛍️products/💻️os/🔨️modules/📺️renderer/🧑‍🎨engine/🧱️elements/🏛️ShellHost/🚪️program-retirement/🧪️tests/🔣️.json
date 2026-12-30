@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "an untouched example leaves no copy", "dataDir": "/@browser/os", "documentId": "d1", "touched": false, "kept": false },
+    { "name": "a changed document is kept", "dataDir": "/@browser/os", "documentId": "d1", "touched": true, "kept": true },
+    { "name": "nothing is kept without a data folder", "dataDir": null, "documentId": "d1", "touched": true, "kept": false },
+    { "name": "nothing is kept without a document", "dataDir": "/@browser/os", "documentId": null, "touched": true, "kept": false }
+  ]
+}

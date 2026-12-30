@@ -1,0 +1,101 @@
+[
+  {
+    "name": "current dormant failure",
+    "staged": [
+      "a@1",
+      "b@1"
+    ],
+    "current": [
+      "a@1",
+      "b@1"
+    ],
+    "pinned": true,
+    "failed": [
+      "a"
+    ],
+    "resident": [],
+    "withdraw": [
+      "a"
+    ],
+    "proceed": true
+  },
+  {
+    "name": "superseded failure",
+    "staged": [
+      "a@1",
+      "b@1"
+    ],
+    "current": [
+      "a@2",
+      "b@1"
+    ],
+    "pinned": true,
+    "failed": [
+      "a"
+    ],
+    "resident": [],
+    "withdraw": [],
+    "proceed": false
+  },
+  {
+    "name": "writer holds store",
+    "staged": [
+      "a@1"
+    ],
+    "current": [
+      "a@1"
+    ],
+    "pinned": false,
+    "failed": [
+      "a"
+    ],
+    "resident": [],
+    "withdraw": [],
+    "proceed": false
+  },
+  {
+    "name": "resident predecessor",
+    "staged": [
+      "a@1",
+      "b@1"
+    ],
+    "current": [
+      "a@1",
+      "b@1"
+    ],
+    "pinned": true,
+    "failed": [
+      "a"
+    ],
+    "resident": [
+      "a"
+    ],
+    "withdraw": [],
+    "proceed": true
+  },
+  {
+    "name": "verified dormant compiler failure",
+    "staged": ["a@1"],
+    "current": ["a@1"],
+    "pinned": true,
+    "failed": ["a"],
+    "verified": ["a"],
+    "resident": [],
+    "withdraw": [],
+    "proceed": true
+  },
+  {
+    "name": "no failures proceed without pin",
+    "staged": [
+      "a@1"
+    ],
+    "current": [
+      "a@2"
+    ],
+    "pinned": false,
+    "failed": [],
+    "resident": [],
+    "withdraw": [],
+    "proceed": true
+  }
+]

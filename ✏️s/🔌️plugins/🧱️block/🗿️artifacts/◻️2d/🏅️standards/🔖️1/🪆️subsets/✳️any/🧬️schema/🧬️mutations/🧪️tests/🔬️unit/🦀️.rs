@@ -2,6 +2,7 @@
 use semio_s_artifact_block_2d_mutations::*;
 use semio_s_artifact_block_2d_io::text::snapshot::empty_block2d_snapshot;
 use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCompatibilityRule};
+use protocol::ColdMutation;
 use protocol::MutationDiff;
 use protocol::SemanticMutation;
 use semio_os_kernel::os_spr::protocol_laws::{assert_mutation_diff_absorb_law, assert_mutation_inverse_law, assert_mutation_inverse_sum_law};
@@ -117,8 +118,8 @@ async fn every_mutation_kind_satisfies_the_inverse_law() {
     base.attributes.push(BlockAttribute { key: "material".into(), value: "concrete".into(), definition: None });
     base.authors.push(BlockAuthor { id: "a0".into(), name: "Ada".into(), email: None });
 
-    assert_mutation_inverse_law(&base, &rename_node_kind("x".into())).await;
-    assert_mutation_inverse_law(&base, &change_node_kind_label("x".into())).await;
+    assert_mutation_inverse_law(&base, &rename_node_kind::<Block2dMutation>("x".into())).await;
+    assert_mutation_inverse_law(&base, &change_node_kind_label::<Block2dMutation>("x".into())).await;
     assert_mutation_inverse_law(&base, &change_node_kind_variant(Some("v2".into()))).await;
     assert_mutation_inverse_law(&base, &change_node_kind_description("d".into())).await;
     assert_mutation_inverse_law(&base, &change_node_kind_icon(Some("i".into()))).await;
@@ -154,8 +155,8 @@ async fn every_mutation_kind_satisfies_the_inverse_sum_law() {
     base.attributes.push(BlockAttribute { key: "material".into(), value: "concrete".into(), definition: None });
     base.authors.push(BlockAuthor { id: "a0".into(), name: "Ada".into(), email: None });
 
-    assert_mutation_inverse_sum_law(&rename_node_kind("x".into()), &base).await;
-    assert_mutation_inverse_sum_law(&change_node_kind_label("x".into()), &base).await;
+    assert_mutation_inverse_sum_law(&rename_node_kind::<Block2dMutation>("x".into()), &base).await;
+    assert_mutation_inverse_sum_law(&change_node_kind_label::<Block2dMutation>("x".into()), &base).await;
     assert_mutation_inverse_sum_law(&change_node_kind_variant(Some("v2".into())), &base).await;
     assert_mutation_inverse_sum_law(&change_node_kind_description("d".into()), &base).await;
     assert_mutation_inverse_sum_law(&change_node_kind_icon(Some("i".into())), &base).await;
@@ -185,9 +186,9 @@ async fn every_mutation_kind_satisfies_the_inverse_sum_law() {
 #[semio_framework_async_macros::async_test]
 async fn change_node_kind_label_diff_absorb_law() {
     let base = empty_block2d_snapshot();
-    let d1 = change_node_kind_label("first".into()).diff(&base).into_parts().0;
+    let d1 = change_node_kind_label::<Block2dMutation>("first".into()).diff(&base).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = change_node_kind_label("second".into()).diff(&mid).into_parts().0;
+    let d2 = change_node_kind_label::<Block2dMutation>("second".into()).diff(&mid).into_parts().0;
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
@@ -196,9 +197,9 @@ async fn move_handle_diff_absorb_law() {
     let mut base = empty_block2d_snapshot();
     base.handle_kinds.push(semio_s_artifact_block_2d_model::Block2dHandleKind { id: "hk0".into(), name: "hk0".into(), label: "HK0".into(), color: "#888".into(), default_wire_kind: "cable.link".into() });
     base.handles.push(semio_s_artifact_block_2d_model::Block2dHandleTemplate { id: "h0".into(), handle_kind: "hk0".into(), angle: 0.0, radius: 0.2 });
-    let d1 = move_handle("h0".into(), 0.5, 0.3).diff(&base).into_parts().0;
+    let d1 = move_handle::<Block2dMutation>("h0".into(), 0.5, 0.3).diff(&base).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = move_handle("h0".into(), 1.1, 0.6).diff(&mid).into_parts().0;
+    let d2 = move_handle::<Block2dMutation>("h0".into(), 1.1, 0.6).diff(&mid).into_parts().0;
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
@@ -243,6 +244,11 @@ use semio_s_artifact_block_2d_mut_node_kind::change_node_kind_icon::change_node_
 use semio_s_artifact_block_2d_mut_node_kind::change_node_kind_unit::change_node_kind_unit;
 use semio_s_artifact_block_2d_mut_handles::change_handle_kind_default_wire_kind::change_handle_kind_default_wire_kind;
 use semio_s_artifact_block_2d_mut_handles::change_handle_handle_kind::change_handle_handle_kind;
+use semio_s_artifact_block_2d_mut_handles::change_handle_kind_color::change_handle_kind_color;
+use semio_s_artifact_block_2d_mut_handles::change_handle_kind_label::change_handle_kind_label;
+use semio_s_artifact_block_2d_mut_handles::create_handle_kind::{create_handle_kind, create_handle_kind_at};
+use semio_s_artifact_block_2d_mut_handles::delete_handle_kind::delete_handle_kind;
+use semio_s_artifact_block_2d_mut_handles::rename_handle_kind::rename_handle_kind;
 use semio_s_artifact_block_2d_mut_handles::create_handle::create_handle_at;
 use semio_s_artifact_block_2d_mut_meta::add_compatibility_rule::add_compatibility_rule_at;
 use semio_s_artifact_block_2d_mut_meta::add_attribute::add_attribute_at;
@@ -251,8 +257,8 @@ use semio_s_artifact_block_2d_mut_meta::add_author::add_author_at;
 #[semio_framework_async_macros::async_test]
 async fn missing_target_is_error_per_verb_family() {
     let base = empty_block2d_snapshot();
-    assert_missing_target_is_error(&base, &delete_handle("missing".into())).await;
-    assert_missing_target_is_error(&base, &delete_handle_kind("missing".into())).await;
+    assert_missing_target_is_error(&base, &delete_handle::<Block2dMutation>("missing".into())).await;
+    assert_missing_target_is_error(&base, &delete_handle_kind::<Block2dMutation>("missing".into())).await;
     assert_missing_target_is_error(&base, &remove_author("missing".into())).await;
     assert_missing_target_is_error(&base, &remove_attribute("missing".into())).await;
     assert_missing_target_is_error(&base, &remove_compatibility_rule("missing".into())).await;
@@ -267,7 +273,7 @@ async fn create_duplicate_id_is_fatal_and_never_applies() {
     let mut base = empty_block2d_snapshot();
     let handle_kind = semio_s_artifact_block_2d_model::Block2dHandleKind { id: "hk0".into(), name: "hk0".into(), label: "HK0".into(), color: "#888".into(), default_wire_kind: "cable.link".into() };
     base.handle_kinds.push(handle_kind.clone());
-    let outcome = create_handle_kind(handle_kind).diff(&base);
+    let outcome = create_handle_kind::<Block2dMutation>(handle_kind).diff(&base);
     assert_fatal_never_applies(&outcome).await;
     assert_eq!(outcome.worst_level(), Some(semio_framework_diagnostic::Severity::Fatal));
     assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.duplicate-id"));

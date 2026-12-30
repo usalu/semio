@@ -1,0 +1,72 @@
+{
+  "turns": [
+    {
+      "key": "v",
+      "invoked": [
+        "reserved",
+        "shortcut"
+      ],
+      "claimed": true
+    },
+    {
+      "key": "x",
+      "invoked": [
+        "reserved",
+        "shortcut",
+        "command",
+        "typing"
+      ],
+      "claimed": false
+    }
+  ],
+  "matches": [
+    {
+      "id": "owned accepts a shared chord",
+      "keys": "mod+v",
+      "reserved": [],
+      "utilities": [],
+      "owned": [
+        "paste"
+      ],
+      "action": "paste",
+      "utilityId": null
+    },
+    {
+      "id": "active utility wins shared chord",
+      "keys": "mod+v",
+      "reserved": [],
+      "utilities": [
+        "paste-tool"
+      ],
+      "owned": [
+        "paste"
+      ],
+      "action": "setActiveUtility",
+      "utilityId": "paste-tool"
+    },
+    {
+      "id": "reserved chord does not reach the app",
+      "keys": "mod+v",
+      "reserved": [
+        "mod+v"
+      ],
+      "utilities": [
+        "paste-tool"
+      ],
+      "owned": [
+        "paste"
+      ],
+      "action": null,
+      "utilityId": null
+    },
+    {
+      "id": "unavailable action is kept for the contextual notice",
+      "keys": "mod+v",
+      "reserved": [],
+      "utilities": [],
+      "owned": [],
+      "action": "copy",
+      "utilityId": null
+    }
+  ]
+}

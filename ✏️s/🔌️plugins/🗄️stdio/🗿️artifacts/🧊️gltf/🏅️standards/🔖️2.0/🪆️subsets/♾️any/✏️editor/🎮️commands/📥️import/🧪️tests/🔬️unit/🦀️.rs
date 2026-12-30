@@ -50,7 +50,7 @@ fn a_pick_refuses_a_payload_beyond_its_remaining_byte_budget() {
         let payload = case["payload"].as_str().unwrap();
         let remaining = case["remaining"].as_u64().unwrap() as usize;
         let expected: Option<Vec<u8>> = serde_json::from_value(case["decoded"].clone()).unwrap();
-        assert_eq!(bytes_of(payload, remaining).ok(), expected, "{case}");
+        assert_eq!(bytes_of("model.gltf", payload, remaining).ok(), expected, "{case}");
     }
 }
 
@@ -93,12 +93,12 @@ fn replacing_a_document_advances_the_fit_epoch_and_preserves_other_masks() {
     let count = fixture["count"].as_u64().unwrap() as usize;
     let hidden: Vec<u32> = serde_json::from_value(fixture["hidden"].clone()).unwrap();
     let folded: Vec<u32> = serde_json::from_value(fixture["folded"].clone()).unwrap();
-    let remember = crate::viewer::gltf::surface::view::remember;
-    let other_hidden = remember(&[], other, count, &hidden);
-    let other_folded = remember(&[], other, count, &folded);
+    let mark = |entries: &[String], document: &str, indices: &[u32]| crate::viewer::gltf::surface::lineage::Lineage::of(&GltfViewConfig::default(), document, count).marked(&GltfViewConfig::default(), entries, document, indices);
+    let other_hidden = mark(&[], other, &hidden);
+    let other_folded = mark(&[], other, &folded);
     let config = GltfViewConfig {
-        hidden: remember(&other_hidden, document, count, &hidden),
-        collapsed: remember(&other_folded, document, count, &folded),
+        hidden: mark(&other_hidden, document, &hidden),
+        collapsed: mark(&other_folded, document, &folded),
         frame_epoch: 7.0,
         ..Default::default()
     };
@@ -149,4 +149,27 @@ fn scoped_pick_follows_the_explicit_terminal_fixture() {
         };
         assert_eq!(accepted, step["accepted"].as_bool().unwrap(), "{step}");
     }
+}
+
+#[test]
+fn a_file_that_cannot_be_opened_is_refused_by_name_with_the_reason_in_both_languages() {
+    let base = parse_gltf_document(br#"{"asset":{"version":"2.0"}}"#).expect("opens");
+    let Err(fault) = receive(&file(0, 1, "broken.gltf", "{"), &base, 4711) else { panic!("refused") };
+    assert_eq!(fault.code.as_str(), "gltf.finding.invalid-document");
+    assert_eq!(fault.param("file"), Some("broken.gltf"));
+    let (english, german) = (fault.param("reason").expect("reason"), fault.param("reason.de").expect("Grund"));
+    assert_ne!(english, german);
+    assert!(fault.message.starts_with("broken.gltf cannot be opened. ") && fault.message.contains(english), "{}", fault.message);
+    let Err(fault) = receive(&file(0, 1, "notes.bin", "abcd"), &base, 4712) else { panic!("refused") };
+    assert_eq!((fault.code.as_str(), fault.param("file")), ("gltf.package.without-document", Some("notes.bin")));
+}
+
+#[test]
+fn an_opened_file_carries_the_bounds_its_view_frames() {
+    let off_centre = r#"{"asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"translation":[40,0,0]}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],"accessors":[{"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]}]}"#;
+    let DslValue::Object(mut args) = file(0, 1, "model.gltf", off_centre) else { panic!("file") };
+    args.iter_mut().find(|(key, _)| key == "mode").expect("mode").1 = DslValue::String("open".into());
+    let config = GltfViewConfig { frame_epoch: 2.0, ..Default::default() };
+    let planned = super::receive(&DslValue::Object(args), &GltfSnapshot::default(), 972, &config, "fixture").expect("opens");
+    assert!(planned.config.contains(&GltfViewConfigMutation::Frame(vec![3.0, 40.0, 0.0, 0.0, 41.0, 1.0, 0.0])), "{:?}", planned.config);
 }

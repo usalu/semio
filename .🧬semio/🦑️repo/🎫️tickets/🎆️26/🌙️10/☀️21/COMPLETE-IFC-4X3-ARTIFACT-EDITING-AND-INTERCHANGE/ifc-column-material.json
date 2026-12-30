@@ -1,0 +1,18 @@
+{
+  "relationGuid": "0PPPPPPPPPPPPPPPPPPPPP",
+  "materialName": "Concrete",
+  "refusals": [
+    "duplicate",
+    "wrong-slot",
+    "layer",
+    "type",
+    "complex",
+    "profile",
+    "duplicate-member",
+    "shared-target",
+    "dangling",
+    "missing-name",
+    "owner",
+    "bad-guid"
+  ]
+}

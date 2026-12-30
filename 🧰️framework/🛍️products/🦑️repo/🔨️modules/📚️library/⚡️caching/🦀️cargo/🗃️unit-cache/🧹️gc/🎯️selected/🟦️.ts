@@ -1,8 +1,10 @@
-import {lstatSync,readdirSync} from "node:fs";
+import {lstatSync,readFileSync,readdirSync} from "node:fs";
 import {basename,dirname,join} from "node:path";
 import {lanePathsV1,laneRestartHeldV1,readLaneV1,removeLaneV1} from "../../🧵️lane/🟦️.ts";
 import {laneHeldByBuildV1,type LaneBusyPortsV1} from "../../🧵️lane/🛡️busy/🟦️.ts";
 import {retainRemovedLaneV1} from "../../🧵️lane/📤️retention/🟦️.ts";
+import {processAliveV1} from "../../🔒️lock/🟦️.ts";
+import {parseProcessIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {compilerActiveInLaneV1} from "../🛡️compilers/🟦️.ts";
 
 type PortsV1=Readonly<{busy?:LaneBusyPortsV1;compiler?:(store:string,id:string)=>boolean}>;
@@ -12,7 +14,8 @@ export function selectedLaneV1(root:string,id:string,remove:boolean,ports:PortsV
  const valid=()=>{try{if(basename(root)!=="u")return false;for(const path of [root,dirname(paths.base),paths.base,paths.live]){const s=lstatSync(path);if(!s.isDirectory()||s.isSymbolicLink())return false;}const base=lstatSync(paths.base),parent=lstatSync(dirname(paths.base)),metadata=lstatSync(paths.metadata),record=readLaneV1(root,id);return base.dev===parent.dev&&metadata.isFile()&&!metadata.isSymbolicLink()&&record?.version===1&&record.id===id&&typeof record.createdMs==="number"&&Number.isFinite(record.createdMs)&&(record.holdUntilMs===undefined||typeof record.holdUntilMs==="number"&&Number.isFinite(record.holdUntilMs));}catch{return false;}};
  if(!valid())return result("unavailable");
  const identity=lstatSync(paths.base),same=()=>{try{const current=lstatSync(paths.base);return valid()&&current.dev===identity.dev&&current.ino===identity.ino;}catch{return false;}};
- const active=()=>{try{return !same()||readdirSync(paths.live).length>0||laneRestartHeldV1(root,id,Date.now())||laneHeldByBuildV1(paths.base,ports.busy)!==undefined||(ports.compiler??compilerActiveInLaneV1)(dirname(root),id);}catch{return true;}};
+ const holders=()=>readdirSync(paths.live).some(name=>{try{const file=join(paths.live,name),stat=lstatSync(file);if(!stat.isFile()||stat.isSymbolicLink())return true;const identity=parseProcessIdentityV1(JSON.parse(readFileSync(file,"utf8")));return identity===undefined||identity.startMs===0||processAliveV1(identity);}catch{return true;}});
+ const active=()=>{try{return !same()||holders()||laneRestartHeldV1(root,id,Date.now())||laneHeldByBuildV1(paths.base,ports.busy)!==undefined||(ports.compiler??compilerActiveInLaneV1)(dirname(root),id);}catch{return true;}};
  if(!remove)return result(active()?"held":"eligible");
  if(active())return result("held");
  const removed=removeLaneV1(root,id,"lane",Date.now(),()=>!active()&&retainRemovedLaneV1(paths).length===0,ports.busy);

@@ -1,0 +1,23 @@
+{
+  "keybindings": [
+    { "keys": "delete,backspace", "action": "deleteSelection" },
+    { "keys": "mod+d", "action": "duplicateSelection" },
+    { "keys": "n", "action": "addHandle" },
+    { "keys": "shift+n", "action": "addHandleKind" }
+  ],
+  "reservedChords": ["escape", "mod+a", "mod+c", "mod+v", "mod+x", "mod+z", "mod+shift+z", "mod+y", "space", "shift+1", "shift+2"],
+  "palette": {
+    "shown": ["addHandleKind", "addHandle", "deleteSelection", "duplicateSelection"],
+    "hidden": ["patchNodeKind", "removeHandleKind", "removeHandle", "addCompatibilityRule", "removeCompatibilityRule", "setActiveExample", "edit", "patchHandle", "patchHandleKind", "patchAttribute", "patchAuthor", "translateSelection", "rotateSelection", "importSnapshot"]
+  },
+  "contextMenu": [
+    { "selected": [], "rows": ["paste", "|", "addHandle", "addHandleKind"] },
+    { "selected": ["handle:h0"], "rows": ["duplicateSelection", "copy", "cut", "paste", "changeKind", "|", "addHandle", "addHandleKind", "|", "deleteSelection"] },
+    { "selected": ["handleKind:a", "handleKind:b"], "rows": ["duplicateSelection", "copy", "cut", "paste", "connectKinds", "|", "addHandle", "addHandleKind", "|", "deleteSelection"] }
+  ],
+  "clipboard": [
+    { "selected": ["handle:h0"], "target": "empty", "copiedKinds": 1, "copiedHandles": 1, "createdKinds": 1, "createdHandles": 1 },
+    { "selected": ["handle:h0"], "target": "same", "copiedKinds": 1, "copiedHandles": 1, "createdKinds": 0, "createdHandles": 1 },
+    { "selected": ["handleKind:a", "handleKind:b"], "target": "empty", "copiedKinds": 2, "copiedHandles": 2, "createdKinds": 2, "createdHandles": 2 }
+  ]
+}

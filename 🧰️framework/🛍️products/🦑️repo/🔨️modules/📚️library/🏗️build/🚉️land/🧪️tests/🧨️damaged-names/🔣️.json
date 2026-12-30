@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "cases": [
+  {"name": "a new emoji path", "bases": {"lib/🧪️tests/a.ts": null}, "tree": {"lib/🧪️tests/a.ts": "new"}, "deletes": [], "refused": null, "changes": [["write", "lib/🧪️tests/a.ts"]]},
+  {"name": "a new path with one replacement character", "bases": {"lib/�️tests/a.ts": null}, "tree": {"lib/�️tests/a.ts": "new"}, "deletes": [], "refused": "lib/�️tests/a.ts", "changes": []},
+  {"name": "a changed path with three replacement characters", "bases": {"lib/���️tests/a.ts": "old"}, "tree": {"lib/���️tests/a.ts": "new"}, "deletes": [], "refused": "lib/���️tests/a.ts", "changes": []},
+  {"name": "a new path with four replacement characters", "bases": {"lib/����/a.ts": null}, "tree": {"lib/����/a.ts": "new"}, "deletes": [], "refused": "lib/����/a.ts", "changes": []},
+  {"name": "a damaged path only in deletes beside a good write", "bases": {"lib/🧪️tests/a.ts": null, "lib/���️tests/a.ts": "old"}, "tree": {"lib/🧪️tests/a.ts": "new"}, "deletes": ["lib/���️tests/a.ts"], "refused": null, "changes": [["write", "lib/🧪️tests/a.ts"], ["delete", "lib/���️tests/a.ts"]]},
+  {"name": "a damaged new base entry without a staged file", "bases": {"lib/�️tests/a.ts": null}, "tree": {}, "deletes": [], "refused": "lib/�️tests/a.ts", "changes": []},
+  {"name": "a damaged tracked base entry without a staged file", "bases": {"lib/�️tests/a.ts": "old"}, "tree": {}, "deletes": [], "refused": "lib/�️tests/a.ts", "changes": []},
+  {"name": "an unchanged copy of a damaged file", "bases": {"lib/�️tests/a.ts": "old"}, "tree": {"lib/�️tests/a.ts": "old"}, "deletes": [], "refused": null, "changes": []},
+  {"name": "a damaged file in tree that stage.json does not list", "bases": {"lib/🧪️tests/a.ts": null}, "tree": {"lib/🧪️tests/a.ts": "new", "lib/����/a.ts": "new"}, "deletes": [], "refused": "lib/����/a.ts", "changes": []}
+ ]
+}

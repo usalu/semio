@@ -1,0 +1,14 @@
+[
+  {
+    "locale": "en",
+    "cancel": "Cancel opening",
+    "status": "Opening…",
+    "action": "click"
+  },
+  {
+    "locale": "de-CH",
+    "cancel": "Öffnen abbrechen",
+    "status": "Wird geöffnet…",
+    "action": "escape"
+  }
+]

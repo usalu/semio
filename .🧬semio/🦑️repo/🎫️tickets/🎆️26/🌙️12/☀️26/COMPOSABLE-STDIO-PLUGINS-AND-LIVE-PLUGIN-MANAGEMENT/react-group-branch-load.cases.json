@@ -1,0 +1,32 @@
+[
+  {
+    "id": "missing-prerequisite",
+    "nodes": [{"id":"branch-app","selected":true,"dependencies":["branch-missing"]},{"id":"branch-healthy","selected":true,"dependencies":[]}],
+    "suppressed": [], "failed": [],
+    "calls": ["branch-healthy"], "loaded": ["branch-healthy"], "outcome": "refused"
+  },
+  {
+    "id": "cyclic-prerequisite",
+    "nodes": [{"id":"branch-app","selected":true,"dependencies":["branch-cycle"]},{"id":"branch-cycle","selected":false,"dependencies":["branch-app"]},{"id":"branch-healthy","selected":true,"dependencies":[]}],
+    "suppressed": [], "failed": [],
+    "calls": ["branch-healthy"], "loaded": ["branch-healthy"], "outcome": "refused"
+  },
+  {
+    "id": "suppressed-prerequisite",
+    "nodes": [{"id":"branch-app","selected":true,"dependencies":["branch-0-prerequisite"]},{"id":"branch-0-prerequisite","selected":false,"dependencies":[]},{"id":"branch-healthy","selected":true,"dependencies":[]}],
+    "suppressed": ["branch-0-prerequisite"], "failed": [],
+    "calls": ["branch-healthy"], "loaded": ["branch-healthy"], "outcome": "refused"
+  },
+  {
+    "id": "explicitly-selected-suppressed-prerequisite",
+    "nodes": [{"id":"branch-app","selected":true,"dependencies":["branch-0-prerequisite"]},{"id":"branch-0-prerequisite","selected":true,"dependencies":[]},{"id":"branch-healthy","selected":true,"dependencies":[]}],
+    "suppressed": ["branch-0-prerequisite"], "failed": [],
+    "calls": ["branch-0-prerequisite","branch-app","branch-healthy"], "loaded": ["branch-0-prerequisite","branch-app","branch-healthy"], "outcome": "complete"
+  },
+  {
+    "id": "failed-prerequisite",
+    "nodes": [{"id":"branch-app","selected":true,"dependencies":["branch-0-prerequisite"]},{"id":"branch-0-prerequisite","selected":false,"dependencies":[]},{"id":"branch-healthy","selected":true,"dependencies":[]}],
+    "suppressed": [], "failed": ["branch-0-prerequisite"],
+    "calls": ["branch-0-prerequisite","branch-healthy"], "loaded": ["branch-healthy"], "outcome": "failed"
+  }
+]

@@ -1,0 +1,479 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -3,19 +3,18 @@
+  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
+ import { encodePackValue } from "@semio-tech/framework/packs";
+ import { encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+-import { equalByteArrays } from "../../../../../../🏪️store/🧮️bytes/🟦️.ts";
+ import { createHostedNaturalSourceSenderV1 } from "../../../🔌️PluginRuntime/📚️natural-source/🌐️hosted/🟦️.ts";
+ import { yieldPluginUiContinuation } from "../../../🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts";
+ import { currentShellLocaleV1 } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+-import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+ import { guestRefusalFaultV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
+ import { SemioFaultError, type Effect } from "@semio-tech/framework";
+ import { takeDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+-import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
++import { preselectedEffectV1, preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
++import { oversizedPictureV1, oversizedPictureWordsV1, pictureMaximumPixelsV1 } from "../../../🛠️ShellHelpers/📐️picture-limit/🟦️.ts";
+ import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+-import { documentTransferNoticeCodeV1, documentTransferNoticeTextV1, documentLoadCancelledV1, IMPORT_CANCEL_LABEL_V1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { fileChooserAllowedV1, FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+@@ -36,13 +35,15 @@
+ import { documentLoadRunningV1, noteDocumentLoadEndV1 } from "../../⏳️document-load-gate/🟦️.ts";
+ import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import { backgroundWorkOvertakenV1, startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+-import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
++import { beginDispatchedOperationTaskV1, beginOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+-import { selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
++import { selectedFileRefusalNoticeV1, selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
++import { importOutcomeV1 } from "./🛬️import-outcome/🟦️.ts";
++import { importLandingV1 } from "./🚦️import-landing/🟦️.ts";
+ import { takeNewDocumentFallbackV1 } from "../../🆕️new-document/🟦️.ts";
+ 
+ const IMPORT_RERUN_LIMIT = 8;
+-const IMPORT_NOTICE_DELAY_MS = 400;
++const IMPORT_SETTLE_WAITS = 20;
+ const importLanes = new WeakMap<OpenDocumentSession["plugin"], Map<number, Promise<void>>>();
+ 
+ /** 🛤️ Imports of one program instance take turns, each against the document the previous one left; `waited` says whether another import was still running. */
+@@ -59,22 +60,10 @@
+   } };
+ }
+ 
+-/** ⏳️ Says that an import runs, with a way to cancel it, once it takes noticeably long; the answered function ends that. */
+-function tellRunningImportV1(core: ShellCoreAfterSpawnedSession, title: string, cancel: () => void): () => void {
+-  let release: (() => void) | undefined;
+-  const locale = currentShellLocaleV1();
+-  const timer = setTimeout(() => {
+-    release = core.holdTransientNotice(documentTransferNoticeTextV1("importing", title, locale), documentTransferNoticeCodeV1("importing"), { label: localizedLabelTextV1(IMPORT_CANCEL_LABEL_V1, locale), run: cancel });
+-  }, IMPORT_NOTICE_DELAY_MS);
+-  return () => {
+-    clearTimeout(timer);
+-    release?.();
+-  };
+-}
+-
+-/** 🔁️ Dispatches one import in its turn and returns once it is admitted; an import a newer document overtook runs again until it lands, and one that never lands is told as failed. `landing` receives the promise that says whether an admitted import landed. */
+-async function dispatchOwnedImportV1(request: Parameters<typeof admitOwnedImportV1>[0], landing: (landed: Promise<boolean>) => void): Promise<void> {
+-  const { core, handle, session, current, title, signal } = request;
++/** 🔁️ Dispatches one import in its turn and returns once it is admitted; an import a newer document overtook runs again until it lands, and one that never lands is told as failed. A large picture runs past one settle watchdog, so the import waits
++ * {@link IMPORT_SETTLE_WAITS} of them before it is called unconfirmed. */
++async function dispatchOwnedImportV1(request: Parameters<typeof admitOwnedImportV1>[0] & { readonly landing: (settled: Promise<boolean>) => void }): Promise<void> {
++  const { core, handle, session, current, title, signal, landing } = request;
+   const releaseWork = core.sessionWorkRef.current.begin(session.pluginId, session.instanceId, "typed-operation");
+   const lane = await enterImportLane(handle, session.instanceId);
+   const end = (): void => {
+@@ -90,11 +79,24 @@
+     landing((async () => {
+       let operation: bigint | undefined = first;
+       for (let run = 0; operation !== undefined; run += 1) {
+-        const completion = await core.awaitOperationSettle(handle, session.instanceId, operation, signal);
+-        const code = completion?.fault?.fault.code;
+-        if (code === undefined) return true;
+-        if (!backgroundWorkOvertakenV1(code) || signal.aborted || !current()) return false;
+-        if (run === IMPORT_RERUN_LIMIT) throw new Error(code);
++        const settle = async () => {
++          for (let wait = 1; ; wait += 1) {
++            const completion = await core.awaitOperationSettle(handle, session.instanceId, operation!, signal);
++            if (completion !== null || signal.aborted || !current() || wait >= IMPORT_SETTLE_WAITS) return completion;
++          }
++        };
++        const landed = importLandingV1(await settle(), signal.aborted || !current(), backgroundWorkOvertakenV1);
++        if (landed.kind === "landed") return true;
++        if (landed.kind === "unconfirmed") {
++          core.documentTransferRef.current.notifyDocumentTransfer("import-unconfirmed", title, "warning");
++          return false;
++        }
++        if (landed.kind === "refused") {
++          const reason = settledFaultNoticeV1(landed.fault, session.app, core.uiTerminologyRef.current).text;
++          core.documentTransferRef.current.notifyDocumentTransfer("action-file-failed", title, "error", { detail: reason });
++          return false;
++        }
++        if (run === IMPORT_RERUN_LIMIT) throw new Error(landed.code);
+         operation = await admitOwnedImportV1(request);
+       }
+       return true;
+@@ -127,6 +129,9 @@
+     subscribeTerminal: (listener) => handle.subscribeOperationTerminals(session.instanceId, listener),
+   });
+   let admitted: bigint | undefined;
++  let cancelledEarly = false;
++  const startedAt = Date.now();
++  const waiting = beginOperationTaskV1({ title, actionId: action, owner: session.pluginId, current, revealMs: core.operationRevealDelay, cancel: async () => { cancelledEarly = true; return { kind: "applied" }; } });
+   signal.addEventListener("abort", task.cancel, { once: true });
+   try {
+     await dispatch(async (response, target) => {
+@@ -134,17 +139,17 @@
+       if (started !== undefined && admitted === undefined) {
+         admitted = started.operation;
+         const cancellation = typedOperationCancellationActionV1({ controllerId: session.app.controllerId, action }, started);
+-        task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue);
+-        if (signal.aborted) task.cancel();
++        task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue, Math.max(0, core.operationRevealDelay - (Date.now() - startedAt)));
++        waiting.end();
++        if (signal.aborted || cancelledEarly) task.cancel();
+       }
+       await apply(response, target);
+     });
+     return admitted;
+   } finally {
+-    if (admitted === undefined) {
+-      signal.removeEventListener("abort", task.cancel);
+-      task.end();
+-    }
++    signal.removeEventListener("abort", task.cancel);
++    waiting.end();
++    if (admitted === undefined) task.end();
+   }
+ }
+ 
+@@ -199,12 +204,11 @@
+       const cancelled = documentLoadCancelledV1(error, signal);
+       reportedFailure = { error, cancelled };
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(cancelled ? "load-cancelled" : "load-failed")} ${baseSession.pluginId}#${baseSession.instanceId}`, error);
+-      if (cancelled) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
+-      else {
+-        const back = takeNewDocumentFallbackV1(pluginEntry.handle, baseSession.instanceId);
+-        if (back !== undefined) void back().catch((fault: unknown) => { console.warn("[os-shell] new document has no way back", fault); return false; }).then((shown) => core.documentTransferRef.current.notifyDocumentTransfer(shown ? "new-document-failed" : "new-document-unloaded", file, "error"));
+-        else core.documentTransferRef.current.notifyDocumentTransfer("load-failed", file, "error", { available: current, retry: () => void applyLoadDocumentEffect({ ...request, operation: undefined }).then((loaded) => loaded ? core.refreshUi(baseSession, { kind: "full" }) : undefined) });
+-      }
++      /** 🆕️ A new instance has no previous document of its own, so "unchanged" would be false: go back, or say what is open now. */
++      const back = takeNewDocumentFallbackV1(pluginEntry.handle, baseSession.instanceId);
++      if (back !== undefined) void back().catch(() => false).then((returned) => core.documentTransferRef.current.notifyDocumentTransfer(returned ? "new-document-failed" : "new-document-unloaded", file, "error"));
++      else if (cancelled) core.documentTransferRef.current.notifyDocumentTransfer("load-cancelled", file, "info");
++      else core.documentTransferRef.current.notifyDocumentTransfer("load-failed", file, "error", { available: current, retry: () => void applyLoadDocumentEffect({ ...request, operation: undefined }).then((loaded) => loaded ? core.refreshUi(baseSession, { kind: "full" }) : undefined) });
+       return cancelled;
+     };
+     try {
+@@ -218,8 +222,8 @@
+         try { await entry.persistence.published(); } catch (error) { persistenceFailure = { error }; }
+       }, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
+       ownedLoad?.finish(loaded);
+-      switched = loaded;
+       if (loaded) takeNewDocumentFallbackV1(pluginEntry.handle, baseSession.instanceId);
++      switched = loaded;
+       if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);
+       if (loaded && sprBytes.length > 0) noteReplacedExampleV1(core.committedExamplesByProgramRef, exampleKey, replacedExample);
+       if (loaded && selected === undefined) await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
+@@ -364,9 +368,25 @@
+   const transfers = core.documentTransferRef.current;
+   const current = () => isCurrentEffectOwner(effectOwner);
+   const title = picked.map((file) => file.name).join(", ");
++  const maximumPixels = pictureMaximumPixelsV1(baseSession.app, importAction || "importSnapshot", core.mobile ? "mobile" : "desktop");
++  if (maximumPixels !== undefined && maxFileBytes !== undefined && selected !== undefined && picked === selected) {
++    const limits = { maximumPixels, maximumBytes: maxFileBytes };
++    for (const file of selected) {
++      const oversized = await oversizedPictureV1(file, limits, browserPictureCodec);
++      if (oversized === undefined) continue;
++      if (!current()) return;
++      const words = oversizedPictureWordsV1(oversized, limits, core.uiLocaleRef.current);
++      showTransientNoticeRef.current(words.told, "warning", "shell.documentTransfer.picture-too-large", {
++        label: words.offer,
++        available: current,
++        run: () => void oversized.scaled(new AbortController().signal)
++          .then((scaled) => importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect: preselectedEffectV1(effect, [scaled]), baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }))
++          .catch((error: unknown) => { console.warn(`[os-shell] scaled import of ${file.name} failed`, error); transfers.notifyDocumentTransfer("import-failed", file.name, "error"); }),
++      });
++      return;
++    }
++  }
+   const task = transfers.trackDocumentTransfer(title, baseSession.pluginId);
+-  const landings: Promise<boolean>[] = [];
+-  const told = tellRunningImportV1(core, title, task.cancel);
+   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
+     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+   try {
+@@ -394,11 +414,12 @@
+       }, { signal: task.signal, progress: readProgress });
+     let next = 0;
+     const opened = models === undefined ? read : models.map((model) => ({ name: model.name, contents: "refusal" in model ? model.refusal : read[next++]!.contents }));
++    const landings: Promise<boolean>[] = [];
+     const dispatchOne: EffectDispatchOne = actor === null
+       ? (action, args) => dispatchOwnedImportV1({
+-        core, handle: pluginEntry.handle, session: baseSession, effectOwner, current, title, action, signal: task.signal, apply: applyDeferredResponse,
++        landing: (settled) => landings.push(settled), core, handle: pluginEntry.handle, session: baseSession, effectOwner, current, title, action, signal: task.signal, apply: applyDeferredResponse,
+         dispatch: (sink) => selectedFileDispatchV1(selectedFileOperations, core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId, current, [pluginEntry, baseSession, sink, current, resolvedTargetViewState, { causedBy: effectOwner.inputSeq, windowId: baseSession.viewState.windowId ?? null }])(action, args),
+-      }, (landed) => void landings.push(landed))
++      })
+       : async (action, args) => {
+         if (!isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: selected file owner retired");
+         const viewState = resolvedTargetViewState(baseSession);
+@@ -406,24 +427,17 @@
+         const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
+         if (result.outcome === "rejected") throw new Error(result.reason);
+       };
+-    const fitting = opened.filter((file) => !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
++    const fitting = opened.filter((file) => above !== undefined || !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
+     for (const file of opened) if (!fitting.includes(file)) transfers.notifyDocumentTransfer("import-command-limit", file.name, "error", { detail: `(${Math.ceil(file.contents.length * 3 / 4 / 1024)} KB)` });
+     if (fitting.length === 0) return;
+-    const presentBytes = async () => actor === null && pluginEntry.handle.readAppDocumentArchive ? encodeDocumentArchiveBytes(await pluginEntry.handle.readAppDocumentArchive(baseSession.instanceId)) : undefined;
++    const presentBytes = async () => actor === null && pluginEntry.handle.readAppDocumentArchive ? encodeDocumentArchiveBytes(await pluginEntry.handle.readAppDocumentArchive(baseSession.instanceId)).join() : undefined;
+     const before = await presentBytes();
+     const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), (localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined);
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+     else {
+-      const conclude = async (): Promise<void> => {
+-        const after = before === undefined ? undefined : await presentBytes();
+-        if (before !== undefined && after !== undefined && equalByteArrays(before, after)) transfers.notifyDocumentTransfer("import-failed", picked[0]!.name, "error");
+-        else await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
+-      };
+-      if (landings.length === 0) await conclude();
+-      else void Promise.all(landings).then((landed) => {
+-        if (landed.some(Boolean) && current()) return conclude();
+-        if (task.signal.aborted) transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+-      }).catch((error: unknown) => console.warn(`[os-shell] import of ${title} could not be compared`, error));
++      const outcome = await importOutcomeV1(landings, before, presentBytes);
++      if (outcome === "unchanged") transfers.notifyDocumentTransfer("import-failed", picked[0]!.name, "error");
++      else if (outcome === "changed") await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
+     }
+   } catch (error) {
+     const refusal = documentLoadCancelledV1(error, task.signal) ? null : programRefusalV1(error);
+@@ -437,11 +451,9 @@
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+-      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : error instanceof BlobStoreFault && error.code === "storage.full" ? "import-storage-full" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
++      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : error instanceof BlobStoreFault && error.code === "storage.full" ? "import-storage-full" : selectedFileRefusalNoticeV1(error), picked[0]!.name, cancelled ? "info" : "error");
+     }
+   } finally {
+     task.finish();
+-    if (landings.length === 0) told();
+-    else void Promise.allSettled(landings).then(told);
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -173,7 +173,29 @@
+             mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision[..8].try_into().expect("revision lane width")));
+             mounted.operation.generation = semio_framework_job::Generation(live_generation);
+         }
+-        if !typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation) || stale_window_config {
++        let rebasable = !stale_window_config && mounted.pending_artifact_publication.is_none() && mounted.contract.is_some_and(|contract| contract.rebases());
++        if rebasable && self.stores.store.open_transaction().is_some() {
++            mounted.publication_stall_streak = 0;
++            note_publication_wait(op, "the rebasable publication waits for the open tool transaction to close", [live_generation, 0, 0]);
++            return Ok(());
++        }
++        if rebasable && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
++            let locale = mounted.meta.view_state.as_deref().map_or("en", |view| view.locale.as_str());
++            let verdict = match mounted.publication.as_ref() {
++                Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) => A::admit_rebased_publication(self.stores.store.snapshot_ref(), &emit.artifact_mutations, locale),
++                _ => Ok(false),
++            };
++            match verdict {
++                Ok(true) => {
++                    mounted.artifact_generation = live_generation;
++                    mounted.canonical_revision = live_revision;
++                }
++                Ok(false) => {}
++                Err(fault) => return self.end_publication(mounted, cx, fault.code.as_str(), &fault.message),
++            }
++        }
++        let adopted = mounted.contract.is_some_and(|contract| contract.rebases()) && mounted.canonical_revision == live_revision && mounted.artifact_generation == live_generation;
++        if !(adopted || typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation)) || stale_window_config {
+             let message = if stale_window_config {
+                 "typed-operation pending publication rejected a stale window configuration root"
+             } else {
+@@ -727,11 +749,15 @@
+     }
+     /// 🛑️ Cancels one mounted publication whose captured root a newer commit superseded, as a benign `interactive-job.stale` terminal fault.
+     fn cancel_stale_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, message: &'static str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
++        self.end_publication(mounted, cx, "interactive-job.stale", message)
++    }
++    /// 🧾️ Cancels one mounted publication under the terminal fault it is refused with.
++    fn end_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, code: &str, message: &str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+             let demand = semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of_val(&mounted.terminal_fault), depth: 1, ..Default::default() };
+             cx.with_original_retirement(|cx| {
+                 semio_framework_job::close_original_retained_step(cx, demand, |_| {
+                     mounted.terminal_fault = Some(semio_plugin_decl_app::completion_fault::borrowed_report(
+-                        FaultOrigin::Framework, "interactive-job.stale", semio_framework::Severity::Error,
++                        FaultOrigin::Framework, code, semio_framework::Severity::Error,
+                         message, false,
+                     ));
+                     mounted.cancellation_lease.as_ref().expect("claimed publication lease").cancel();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🟦️.ts
+@@ -3,7 +3,7 @@
+ import { tmpdir } from "node:os";
+ import { dirname, join, resolve, sep } from "node:path";
+ import { promisify } from "node:util";
+-import { gunzip, gzipSync } from "node:zlib";
++import { createInflateRaw, gunzip } from "node:zlib";
+ import { isCompressedBrowserCore } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts";
+ import { staticSitePartDigestV1, type StaticSiteManifest } from "./🛰️routes/🟦️.ts";
+ import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-rs/index";
+@@ -113,11 +113,62 @@
+   return files.sort();
+ }
+ 
++type ByteRange = Readonly<{ start: number; end: number }>;
++type VerifiedPackedPart = Readonly<{ bytes: number; sha256: string; deflate: readonly ByteRange[] | undefined }>;
++
++/** 🗜️ Locates deflate payloads only in canonical gzip members with no optional metadata. */
++async function canonicalGzipDeflateRanges(bytes: Uint8Array, maximumOutputBytes: number): Promise<readonly ByteRange[] | undefined> {
++  const ranges: ByteRange[] = [];
++  let offset = 0;
++  while (offset < bytes.length) {
++    if (bytes.length - offset < 18 || bytes[offset] !== 0x1f || bytes[offset + 1] !== 0x8b || bytes[offset + 2] !== 8 || bytes[offset + 3] !== 0) return undefined;
++    const start = offset + 10;
++    const inflater = createInflateRaw({ maxOutputLength: maximumOutputBytes });
++    const consumed = await new Promise<number | undefined>(resolve => {
++      inflater.on("data", () => undefined);
++      inflater.once("end", () => resolve(inflater.bytesWritten));
++      inflater.once("error", () => resolve(undefined));
++      inflater.end(bytes.subarray(start));
++    });
++    if (consumed === undefined || consumed <= 0) return undefined;
++    const end = start + consumed;
++    if (end + 8 > bytes.length) return undefined;
++    ranges.push({ start, end });
++    offset = end + 8;
++  }
++  return ranges.length ? ranges : undefined;
++}
++
++function staticSiteFindingsOutside(bytes: Uint8Array, excluded: readonly ByteRange[], forbiddenWords: readonly string[], applied: StaticSiteRules): readonly string[] {
++  const findings: string[] = [];
++  let offset = 0;
++  for (const range of excluded) {
++    if (range.start > offset) findings.push(...staticSiteFindings(bytes.subarray(offset, range.start), forbiddenWords, applied));
++    offset = Math.max(offset, range.end);
++  }
++  if (offset < bytes.length) findings.push(...staticSiteFindings(bytes.subarray(offset), forbiddenWords, applied));
++  return findings;
++}
++
++function intersectByteRanges(left: readonly ByteRange[], right: readonly ByteRange[]): readonly ByteRange[] {
++  return left.flatMap(a => right.flatMap(b => {
++    const start = Math.max(a.start, b.start), end = Math.min(a.end, b.end);
++    return start < end ? [{ start, end }] : [];
++  }));
++}
++
++function recordVerifiedPackedPart(parts: Map<string, VerifiedPackedPart>, path: string, bytes: number, sha256: string, deflate: readonly ByteRange[] | undefined): void {
++  const previous = parts.get(path);
++  parts.set(path, { bytes, sha256, deflate: previous ? previous.deflate && deflate ? intersectByteRanges(previous.deflate, deflate) : undefined : deflate });
++}
++
+ /** 🧵️ Admits packed module entries and checks that every split file joins to its declared bytes. */
+-async function packedFindings(source: string, built: readonly string[], manifest: StaticSiteManifest | undefined, forbiddenWords: readonly string[], applied: StaticSiteRules, { signal, progress }: Pick<StaticSitePublicationInput, "signal" | "progress">, verifiedParts: Map<string, string>): Promise<string[]> {
++async function packedFindings(source: string, built: readonly string[], manifest: StaticSiteManifest | undefined, forbiddenWords: readonly string[], applied: StaticSiteRules, { signal, progress }: Pick<StaticSitePublicationInput, "signal" | "progress">): Promise<Readonly<{ findings: string[]; parts: ReadonlyMap<string, VerifiedPackedPart> }>> {
+   signal?.throwIfAborted();
+-  if (!manifest) return [];
++  if (!manifest) return { findings: [], parts: new Map() };
+   const findings: string[] = [];
++  const verifiedParts = new Map<string, VerifiedPackedPart>();
++  const unsafeParts = new Set<string>();
+   const paths = new Set(built.map(path => "/" + path));
+   const modules = new Set(built.filter(path => /\.m?js$/u.test(path)).map(path => "/" + path.split("/").map(encodeURIComponent).join("/")));
+   if (!Array.isArray(manifest.entries) || !manifest.entries.length) findings.push("semio-site.json: module entry required");
+@@ -130,37 +181,54 @@
+     signal?.throwIfAborted();
+     const missing = file.parts.filter(part => !paths.has(part.path));
+     if (missing.length) {
++      for (const part of file.parts) unsafeParts.add(part.path.replace(/^\//u, ""));
+       findings.push(...missing.map(part => `${part.path}: parts: the site leaves out a part of ${file.path}`));
+       continue;
+     }
+     const parts = await Promise.all(file.parts.map(part => readFile(platformPath(source, part.path.slice(1)), { signal }).catch(() => { signal?.throwIfAborted(); return undefined; })));
+-    let bytes: Uint8Array | undefined;
++    let bytes: Uint8Array | undefined, joined: Buffer | undefined;
+     try {
+       if (parts.every((part, index) => {
+         const row = file.parts[index]!;
+         return part !== undefined && part.length === row.bytes && createHash("sha256").update(part).digest("hex") === staticSitePartDigestV1(row.path);
+       })) {
+-        const joined = Buffer.concat(parts as Buffer[]);
++        joined = Buffer.concat(parts as Buffer[]);
+         bytes = file.encoding === "identity" ? joined : await decompressGzip(joined, { maxOutputLength: Math.min(file.bytes, applied.maximumTotalBytes) });
+       }
+     } catch { bytes = undefined; }
+     signal?.throwIfAborted();
+-    if (!bytes || bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) findings.push(`${file.path}: parts: they do not join to the file`);
+-    else {
+-      if (isCompressedBrowserCore(file.path)) {
+-        const decoded = await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined);
+-        signal?.throwIfAborted();
+-        const canonical = decoded && gzipSync(decoded, { level: 9 }).equals(bytes);
+-        findings.push(...staticSiteFindings(canonical ? Buffer.concat([bytes.subarray(0, 10), bytes.subarray(-8)]) : bytes, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
+-        if (decoded) findings.push(...staticSiteFindings(decoded, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
+-        else findings.push(`${file.path}: compressed-core: invalid or exceeds the decoded size limit`);
+-        if (canonical && file.encoding === "identity") for (const part of file.parts) verifiedParts.set(part.path.slice(1), staticSitePartDigestV1(part.path)!);
+-      } else findings.push(...staticSiteFindings(bytes, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
++    if (!bytes || bytes.length !== file.bytes || createHash("sha256").update(bytes).digest("hex") !== file.sha256) {
++      for (const part of file.parts) unsafeParts.add(part.path.replace(/^\//u, ""));
++      findings.push(`${file.path}: parts: they do not join to the file`);
++      continue;
+     }
++    const compressedCore = isCompressedBrowserCore(file.path);
++    const decodedCore = compressedCore ? await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined) : undefined;
++    signal?.throwIfAborted();
++    const deflate = file.encoding !== "identity" || (compressedCore && decodedCore !== undefined) ? await canonicalGzipDeflateRanges(joined!, applied.maximumTotalBytes) : undefined;
++    signal?.throwIfAborted();
++    const scanned = file.encoding === "identity" && deflate ? staticSiteFindingsOutside(bytes, deflate, forbiddenWords, applied) : staticSiteFindings(bytes, forbiddenWords, applied);
++    findings.push(...scanned.map(finding => `${file.path}: ${finding}`));
++    if (compressedCore) {
++      if (decodedCore) findings.push(...staticSiteFindings(decodedCore, forbiddenWords, applied).map(finding => `${file.path}: ${finding}`));
++      else findings.push(`${file.path}: compressed-core: invalid or exceeds the decoded size limit`);
++    }
++    const canExclude = deflate !== undefined && (!compressedCore || decodedCore !== undefined);
++    let offset = 0;
++    for (let index = 0; index < file.parts.length; index++) {
++      const part = file.parts[index]!, data = parts[index] as Buffer, digest = staticSitePartDigestV1(part.path);
++      const ranges = canExclude ? deflate!.flatMap(range => {
++        const start = Math.max(range.start, offset), end = Math.min(range.end, offset + data.length);
++        return start < end ? [{ start: start - offset, end: end - offset }] : [];
++      }) : undefined;
++      if (digest) recordVerifiedPackedPart(verifiedParts, part.path.replace(/^\//u, ""), part.bytes, digest, ranges);
++      offset += data.length;
++    }
+   }
++  for (const path of unsafeParts) verifiedParts.delete(path);
+   if (manifest.files.length) progress?.({ phase: "verify", done: manifest.files.length, total: manifest.files.length, path: manifest.files.at(-1)!.path });
+   signal?.throwIfAborted();
+-  return findings;
++  return { findings, parts: verifiedParts };
+ }
+ 
+ /** 🪪️ The target must be the site's own checkout: a directory with `.git` and a `CNAME` naming the site host. */
+@@ -243,8 +311,8 @@
+       retained.set(file.path, file);
+       total += file.bytes;
+     }
+-    const verifiedParts = new Map<string, string>();
+-    const findings = await packedFindings(source, built, manifest, input.forbiddenWords ?? [], applied, input, verifiedParts);
++    const packed = await packedFindings(source, built, manifest, input.forbiddenWords ?? [], applied, input);
++    const findings = packed.findings;
+     for (const [done, path] of paths.entries()) {
+       input.signal?.throwIfAborted();
+       const bytes = generated.get(path) ?? await readFile(platformPath(source, path), { signal: input.signal });
+@@ -254,12 +322,17 @@
+       if (platformPath(target, path).length > applied.maximumPathUnits) fail(`Path exceeds ${applied.maximumPathUnits} characters: ${path}`, `Pfad länger als ${applied.maximumPathUnits} Zeichen: ${path}`);
+       if (bytes.length >= applied.maximumFileBytes) findings.push(`${path}: file-size: ${bytes.length}`);
+       if (total >= applied.maximumTotalBytes) fail(`The site reaches ${applied.maximumTotalBytes} bytes`, `Die Seite erreicht ${applied.maximumTotalBytes} Bytes`);
+-      findings.push(...staticSiteFindings(encode(path), input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
+-      if (isCompressedBrowserCore(path)) {
+-        const decoded = await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined);
+-        input.signal?.throwIfAborted();
+-        const canonical = decoded && gzipSync(decoded, { level: 9 }).equals(bytes);
+-        findings.push(...staticSiteFindings(canonical ? Buffer.concat([bytes.subarray(0, 10), bytes.subarray(-8)]) : bytes, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
++      const verifiedPart = packed.parts.get(path);
++      const partDigest = verifiedPart ? staticSitePartDigestV1("/" + path) : undefined;
++      const partUnchanged = verifiedPart !== undefined && partDigest === verifiedPart.sha256 && bytes.length === verifiedPart.bytes && sha256 === verifiedPart.sha256;
++      if (verifiedPart && !partUnchanged) findings.push(`${path}: parts: changed after verification`);
++      const compressedCore = isCompressedBrowserCore(path);
++      const decoded = compressedCore ? await decompressGzip(bytes, { maxOutputLength: applied.maximumTotalBytes }).catch(() => undefined) : undefined;
++      const deflate = compressedCore ? decoded ? await canonicalGzipDeflateRanges(bytes, applied.maximumTotalBytes) : undefined : partUnchanged ? verifiedPart?.deflate : undefined;
++      input.signal?.throwIfAborted();
++      const contentFindings = deflate ? staticSiteFindingsOutside(bytes, deflate, input.forbiddenWords, applied) : staticSiteFindings(bytes, input.forbiddenWords, applied);
++      findings.push(...contentFindings.map(finding => `${path}: ${finding}`), ...staticSiteFindings(encode(path), input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
++      if (compressedCore) {
+         if (decoded) findings.push(...staticSiteFindings(decoded, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));
+         else findings.push(`${path}: compressed-core: invalid or exceeds the decoded size limit`);
+       } else if (verifiedParts.get(path) !== sha256) findings.push(...staticSiteFindings(bytes, input.forbiddenWords, applied).map(finding => `${path}: ${finding}`));

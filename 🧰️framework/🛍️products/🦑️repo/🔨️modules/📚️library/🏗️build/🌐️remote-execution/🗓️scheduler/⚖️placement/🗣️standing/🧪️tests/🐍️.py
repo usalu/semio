@@ -1,6 +1,7 @@
 import json,sys
 
 RECOVERY=json.load(open(sys.argv[1],encoding="utf-8"))["policy"]["recovery"]
+BOOKED=int(sys.argv[2])
 
 CONTROL=("semio-offload","semio-origin","semio-peak-mb","semio-implementation","semio-need-class")
 
@@ -24,7 +25,8 @@ def peak_of(platform):
             return int(p["value"])
     return 0
 
-def reason_without_room(w,entry,now,peak,operation):
+def reason_without_room(w,entry,now,declared,operation):
+    peak=declared or BOOKED
     if w["draining"]:
         return "draining"
     if w["running"]>=w["concurrency"]:
@@ -34,15 +36,15 @@ def reason_without_room(w,entry,now,peak,operation):
     if any(now<c["untilMs"] and peak>=c["peakMegabytes"] for c in w.get("cooldowns",[])):
         return "cooling"
     if entry is None:
-        return "open" if peak<=0 else "silent"
+        return "open" if declared<=0 else "silent"
     r=entry["report"]
     if r["pressure"]=="critical":
         return "pressure"
     if not r["headroom"]:
         return "headroom"
-    if operation and peak>0 and "need" not in r:
+    if operation and "need" not in r:
         return "generation"
-    if peak>0 and r["freeMegabytes"]-w.get("committedMegabytes",0)<peak:
+    if r["freeMegabytes"]-w.get("committedMegabytes",0)<peak:
         return "memory"
     return "open"
 

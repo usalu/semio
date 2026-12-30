@@ -206,6 +206,15 @@ pub async fn plugin_begin_document_archive_load<PA:PluginApp>(runtime:&PluginRun
     if admitted { cell.pending_effects.retain(); }
     Ok(admitted)
 }
+/// 🔎️ Admits exact archive bytes to a disposable instance for complete-history inspection.
+pub async fn plugin_begin_document_archive_inspection<PA:PluginApp>(runtime:&PluginRuntime<PA>,instance_id:u32,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+    let cell=runtime_instance_cell(runtime,instance_id)?;
+    let mut instance=cell.host_instance().ok_or_else(||plugin_internal_fault("archive inspection requires its exact available instance"))?;
+    let admitted=instance.app.begin_document_archive_inspection(operation,archive,None,admission,cx)?;
+    cell.note_instance_progress(semio_plugin_reactor_lifecycle::life_app_cell::InstanceProgressOwner::ArchiveLoadAdmission);
+    if admitted { cell.pending_effects.retain(); }
+    Ok(admitted)
+}
 /// 🔔️ Signals paid live archive maintenance so status queries can observe it independently.
 pub fn plugin_document_archive_maintenance_is_runnable<PA: PluginApp>(
     runtime: &PluginRuntime<PA>,

@@ -1,0 +1,59 @@
+[
+  {
+    "id": "selected-newer-build",
+    "announced": "a",
+    "candidate": "a",
+    "observed": 7,
+    "build": 8,
+    "outcome": "refused"
+  },
+  {
+    "id": "prerequisite-newer-build",
+    "announced": "b",
+    "candidate": "b",
+    "observed": 7,
+    "build": 8,
+    "outcome": "refused"
+  },
+  {
+    "id": "unrelated-newer-build",
+    "announced": "b",
+    "candidate": "a",
+    "observed": 7,
+    "build": 8,
+    "outcome": "complete"
+  },
+  {
+    "id": "matching-acquisition",
+    "announced": "a",
+    "candidate": "a",
+    "observed": 8,
+    "build": 8,
+    "outcome": "complete"
+  },
+  {
+    "id": "replayed-build",
+    "announced": "a",
+    "candidate": "a",
+    "observed": 8,
+    "build": 7,
+    "outcome": "complete"
+  },
+  {
+    "id": "no-observed-build",
+    "announced": "a",
+    "candidate": "a",
+    "observed": null,
+    "build": 8,
+    "outcome": "refused"
+  },
+  {
+    "id": "same-url-explicit-newer-build",
+    "announced": "a",
+    "candidate": "a",
+    "observed": 7,
+    "build": 8,
+    "withUrl": true,
+    "outcome": "refused"
+  }
+]

@@ -31,6 +31,7 @@ import {
   GLTFLoader,
   sourceLayerNames,
   type SourceLayerList,
+  type WebGLRenderer,
 } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
 import { world3dGlbSubElementMeshData, type World3dSubElementPaint } from "../📏️modelling/🟦️.tsx";
@@ -42,10 +43,11 @@ import { celebrateConicAngleRadians, createCelebratingConicMaterial } from "../�
 import { buildFaceOverlayGeometry, buildVertexOverlayGeometry, buildVertexPickData } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { applyGlbMeshEdgeBorders, GLB_MESH_LOCAL_BOUNDS, glbMeshFrameCorners, WORLD_VERTEX_DOT_PX } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { applyWorldInstanceMeshRaycast } from "../🔗️instance-selection/🟦️.ts";
+import { lightWorldMetalsV1, worldGltfMaterialUnauthoredV1, worldMetalMaterialsV1, worldNeutralGltfMaterialV1 } from "./🎨️material/🟦️.ts";
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
-/** 🎭️ Clones authored materials for neutral styles and applies reversible active selection paint. */
+/** 🎭️ Clones authored materials for neutral styles, gives materials without colour information the neutral surface, and applies reversible selection paint that shades flat where a primitive has no normals. */
 export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,style:{meshColor:string;emissiveIntensity:number;opacity:number},emissive=style.meshColor,brand?:WorldBrand):Object3D {
   const cloned=source.clone(true);const owned=new Set<MeshStandardMaterial|ShaderMaterial>();const retained=new Map<object,MeshStandardMaterial>();const textures=new Map<Texture,Map<string,Texture>>();const geometries=new Set<BufferGeometry>();
   cloned.userData.semioOwnedSurfaceMaterials=owned;cloned.userData.semioOwnedSurfaceGeometries=geometries;
@@ -54,6 +56,7 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
     if(revision === "neutral" || revision === "disabled"){
       const clone=(material:MeshStandardMaterial)=>{
         let result=retained.get(material);
+        if(!result && worldGltfMaterialUnauthoredV1(material)){result=worldNeutralGltfMaterialV1(material,{...style,emissive});retained.set(material,result);owned.add(result);}
         if(!result){
           result=material.clone();retained.set(material,result);owned.add(result);
           for(const role of ["map","metalnessMap","roughnessMap","normalMap","aoMap","emissiveMap"] as const){
@@ -73,7 +76,7 @@ export function cloneWorldGlbSurface(source:Object3D,revision:MeshStyleKind,styl
       if(missing.length){const geometry=child.geometry.clone();for(const set of missing){const attribute=geometry.getAttribute(`texcoord_${set}`);if(!attribute){geometry.dispose();throw new Error("GLB texture references an absent UV set");}geometry.setAttribute(set?`uv${set}`:"uv",attribute);}child.geometry=geometry;geometries.add(geometry);}
 
     }else{
-      const material=revision === "celebrated" ? createCelebratingConicMaterial(style.opacity,brand) : new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:style.opacity<1,opacity:style.opacity});
+      const material=revision === "celebrated" ? createCelebratingConicMaterial(style.opacity,brand) : new MeshStandardMaterial({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,color:new Color(style.meshColor),emissive:new Color(emissive),emissiveIntensity:style.emissiveIntensity,metalness:0,roughness:1,transparent:style.opacity<1,opacity:style.opacity,flatShading:!child.geometry.hasAttribute("normal")});
       child.material=material;owned.add(material);
     }
   });}catch(error){cloned.userData.semioOwnedSurfaceTextures=new Set([...textures.values()].flatMap(roles=>[...roles.values()]));disposeWorldGlbSurface(cloned);throw error;}
@@ -138,11 +141,17 @@ export const worldGlbProgress: WorldMeshProgress = {
   },
 };
 
+const loadingHttpAssets = new Map<string, Promise<unknown>>();
+
 class WorldGlbLoader extends GLTFLoader {
   override load(...args: Parameters<GLTFLoader["load"]>) {
     const [url, onLoad, , onError] = args;
     if (!/^https?:\/\//u.test(url)) return super.load(...args);
-    void httpAssets.load(url).then(onLoad, onError);
+    const job = httpAssets.load(url);
+    loadingHttpAssets.set(url, job);
+    const settled = () => { if (loadingHttpAssets.get(url) === job) loadingHttpAssets.delete(url); };
+    void job.then(settled, settled);
+    void job.then(onLoad, onError);
   }
 }
 
@@ -165,6 +174,16 @@ export function retainWorldGlbSource(url: string): (() => void) | undefined {
   if (parseByteFileUrl(url)) return pageByteFileSources.retain(url);
   const delivery = worldGlbDeliveryUrl(url);
   return /^https?:\/\//u.test(delivery) ? httpAssets.retain(delivery) : undefined;
+}
+
+/** 🛫️ Requests a public mesh into the renderer's cache from outside the canvas and holds it until released. */
+export function openWorldGlbSource(url: string): { readonly ready: Promise<unknown>; readonly release: () => void } | undefined {
+  if (parseByteFileUrl(url)) return undefined;
+  const delivery = worldGlbDeliveryUrl(url);
+  if (!/^https?:\/\//u.test(delivery)) return undefined;
+  const release = httpAssets.retain(delivery);
+  useLoader.preload(WorldGlbLoader, delivery);
+  return { ready: loadingHttpAssets.get(delivery) ?? Promise.resolve(), release };
 }
 
 /** 🔄️ Clears exactly the renderer cache entry keyed by this mesh's delivery URL. */
@@ -222,6 +241,8 @@ export function GlbInstanceMesh({
     return cloned;
   }, [gltf.scene, material?.metalness, material?.roughness, shadowEnabled, color, emissive, emissiveIntensity, opacity, borderColor, revision, brand]);
   useEffect(()=>()=>disposeWorldGlbSurface(scene),[scene]);
+  const metals = useMemo(() => worldMetalMaterialsV1(scene), [scene]);
+  useFrame((state) => lightWorldMetalsV1(metals, state.scene.environment, state.gl as WebGLRenderer));
   useFrame(() => {
     if (!celebrating) return;
     const angle = celebrateConicAngleRadians();

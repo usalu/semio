@@ -1,0 +1,9 @@
+{
+  "image": 128,
+  "firstPosition": 0.46,
+  "secondPosition": 0.54,
+  "radius": 6,
+  "steps": 6,
+  "undo": "ControlOrMeta+z",
+  "redo": "ControlOrMeta+Shift+z"
+}

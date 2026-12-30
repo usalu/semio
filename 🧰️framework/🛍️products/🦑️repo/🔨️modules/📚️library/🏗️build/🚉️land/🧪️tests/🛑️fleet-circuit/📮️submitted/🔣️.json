@@ -1,0 +1,295 @@
+{
+ "version": 1,
+ "limits": {
+  "infrastructureRefusals": 2,
+  "unsubmittedRefusals": 4
+ },
+ "rows": [
+  {
+   "name": "two slow uploads in a row do not open it",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    }
+   ],
+   "open": [
+    false,
+    false
+   ]
+  },
+  {
+   "name": "four uploads in a row that never left open it",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    }
+   ],
+   "open": [
+    false,
+    false,
+    false,
+    true,
+    true
+   ]
+  },
+  {
+   "name": "two refusals a worker could have seen open it",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    }
+   ],
+   "open": [
+    false,
+    true
+   ]
+  },
+  {
+   "name": "a refusal that does not say counts as submitted",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure"
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure"
+    }
+   ],
+   "open": [
+    false,
+    true
+   ]
+  },
+  {
+   "name": "an upload in between does not reset the submitted ones",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    }
+   ],
+   "open": [
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "name": "a submitted one in between does not reset the uploads",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    }
+   ],
+   "open": [
+    false,
+    false,
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "name": "a verdict resets both",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "verdict"
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": false
+    }
+   ],
+   "open": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "a busy fleet resets both",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "no-idle-machine",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    }
+   ],
+   "open": [
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "a cancelled request changes nothing",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "cancelled",
+     "submitted": false
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    }
+   ],
+   "open": [
+    false,
+    false,
+    true
+   ]
+  },
+  {
+   "name": "once open it stays open",
+   "answers": [
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "unavailable",
+     "reason": "infrastructure",
+     "submitted": true
+    },
+    {
+     "kind": "verdict"
+    }
+   ],
+   "open": [
+    false,
+    true,
+    true
+   ]
+  }
+ ]
+}

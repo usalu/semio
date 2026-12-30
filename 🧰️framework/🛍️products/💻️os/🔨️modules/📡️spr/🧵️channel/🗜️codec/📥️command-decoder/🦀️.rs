@@ -97,6 +97,7 @@ pub async fn decode_app_command(bytes: &[u8]) -> Result<AppCommand, protocol::Pr
         },
         31 => AppCommand::ReadWindowConfigs { seq: protocol::read_varint_u64(bytes, &mut pos)? },
         32 => AppCommand::LoadDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)?, archive: read_document_archive(bytes, &mut pos).await? },
+        53 => AppCommand::InspectDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)?, archive: read_document_archive(bytes, &mut pos).await? },
         52 => AppCommand::CopyDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)?, archive: read_document_archive(bytes, &mut pos).await? },
         33 => AppCommand::ReadDocumentArchive { seq: protocol::read_varint_u64(bytes, &mut pos)? },
         34 => AppCommand::PollDocumentArchiveLoad { seq: protocol::read_varint_u64(bytes, &mut pos)?, operation: protocol::read_varint_u64(bytes, &mut pos)? },

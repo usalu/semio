@@ -1,0 +1,15 @@
+# R160 private Boolean and Integer editing
+
+The Pages checkout at `/Users/ueli/Documents/ifc.semio-tech.com` received R160 at 20:38 UTC on 28 December. Its eight payloads total 6,438,429 bytes. The exact manifest SHA-256 is `d2404d624e043b2cbe6b1a22b61fb8f1faff712931673b3d8978f1553f5bc0e0`.
+
+IFC4 and IFC2X3 can edit existing private occurrence properties whose `IfcPropertySingleValue` uses `IfcBoolean` or `IfcInteger`. The app uses localized Boolean controls and retains signed 64-bit integer input as exact decimal text. Explicit eligibility and the mutation each verify the product, relationship, set and property at the current revision. Shared or unsupported property shapes stay read-only. Property Label, Name, selection, Undo and Redo remain covered by the same ordered history and source-preserving export.
+
+## Executed gates
+
+- Actual Chromium rejected 9223372036854775808 with Undo still disabled. It accepted 9007199254740993 in English IFC4, then edited a Boolean on the same Native property set. A second tab restored both commands from a named draft. Boolean Undo and Redo showed False and True respectively and preserved the exact Integer.
+- The German IFC2X3 controls accepted -9223372036854775808 and the Boolean value Wahr. Both browser downloads matched the original sources byte for byte except at their two edited nominal slots (`20261228T203606208Z-72240-hrw0ud`). IFC4 export SHA-256 was `a95fb263a7987dc1d8390c32894fc59e3db657029ca4fc5e941397455ad7158d`. IFC2X3 export SHA-256 was `00b18611c24e08fe956819863a98ccb965760b4d10b94f25722fa421ac36f266`.
+- Python independently checked the full-width decimal tokens (`20261228T203625078Z-73208-rtknwn`). WebIFC agreed on both schemas, the entity roster, unrelated records, the typed wrappers and Boolean semantics (`20261228T203744398Z-77618-cnmlik`). WebIFC rounds some integers above 2^53, so the exact integer check relied on the native bytes and Python arbitrary-precision integers.
+- The exact packaged Worker passed shared, type, stale and boundary refusals, Label regression, termination and original-source recovery, and a four-command Name, Label, Boolean and Integer replay (`20261228T203436104Z-66953-rf6vjc`, `20261228T203446764Z-67742-i5j0lw`, `20261228T203517917Z-69263-5etw72`, `20261228T203620409Z-73094-1oqq1h`). The 14-file packaged regression suite passed 107 tests and 481 assertions (`20261228T203705113Z-75384-kt6ifh`).
+- Two virtual builds authenticated the candidate (`20261228T203307105Z-61833-9lbvxc`). Guarded installation pinned eleven source paths (`20261228T203827053Z-79941-nix9j5`), strict ordinary TypeScript passed (`20261228T203832359Z-80337-vc2r6p`), and the ordinary build matched the candidate (`20261228T203850811Z-81350-jnbfdq`). Guarded promotion and the independent installed-byte check both passed (`20261228T203854904Z-81660-f29se7`, `20261228T203900915Z-82031-yzhh2b`).
+
+The worktree is prepared for the user's commit and push. Managed component acceptance and authentic multi-user editing remain open.

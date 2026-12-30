@@ -1,0 +1,148 @@
+{
+  "locks": {
+    "native": "version = 4\n",
+    "other": "version = 3\n"
+  },
+  "cases": [
+    {
+      "name": "exact recorded lock and program",
+      "receipt": {
+        "wasmSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3"
+      },
+      "sources": {
+        "schema": "semio.plugin.component-sources/v1",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3",
+        "rows": [
+          [
+            "🌎️hub/Cargo.lock",
+            "083791b01c1a67ae66aca99070c9ee48082d04307473d494376e6de7cf9a654a"
+          ]
+        ]
+      },
+      "inventoryComponentSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+      "lock": "native",
+      "success": true
+    },
+    {
+      "name": "different lock with the same program",
+      "receipt": {
+        "wasmSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3"
+      },
+      "sources": {
+        "schema": "semio.plugin.component-sources/v1",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3",
+        "rows": [
+          [
+            "🌎️hub/Cargo.lock",
+            "083791b01c1a67ae66aca99070c9ee48082d04307473d494376e6de7cf9a654a"
+          ]
+        ]
+      },
+      "inventoryComponentSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+      "lock": "other",
+      "success": false
+    },
+    {
+      "name": "same lock with a different program",
+      "receipt": {
+        "wasmSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3"
+      },
+      "sources": {
+        "schema": "semio.plugin.component-sources/v1",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3",
+        "rows": [
+          [
+            "🌎️hub/Cargo.lock",
+            "083791b01c1a67ae66aca99070c9ee48082d04307473d494376e6de7cf9a654a"
+          ]
+        ]
+      },
+      "inventoryComponentSha256": "b78c8cfd6f18e364a21c531139971b6526fff7a51c8f194ccdd1d8c8046eeae1",
+      "lock": "native",
+      "success": false
+    },
+    {
+      "name": "different roster from receipt",
+      "receipt": {
+        "wasmSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3"
+      },
+      "sources": {
+        "schema": "semio.plugin.component-sources/v1",
+        "sourceTreeDigest": "415f8c50d1bd83857050af545977482088dbb1e20824a530a2e746718b6634fe",
+        "rows": [
+          [
+            "🌎️hub/Cargo.lock",
+            "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+          ]
+        ]
+      },
+      "inventoryComponentSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+      "lock": "other",
+      "success": false
+    },
+    {
+      "name": "roster has no lock",
+      "receipt": {
+        "wasmSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+        "sourceTreeDigest": "a740f7e680fd5d56669e358b5b1bcfb3a36ba0a628bdeba2df1e0f2f0636c2e7"
+      },
+      "sources": {
+        "schema": "semio.plugin.component-sources/v1",
+        "sourceTreeDigest": "a740f7e680fd5d56669e358b5b1bcfb3a36ba0a628bdeba2df1e0f2f0636c2e7",
+        "rows": [
+          [
+            "🌎️hub/Cargo.toml",
+            null
+          ]
+        ]
+      },
+      "inventoryComponentSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+      "lock": "native",
+      "success": false
+    },
+    {
+      "name": "altered row retaining digest",
+      "receipt": {
+        "wasmSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3"
+      },
+      "sources": {
+        "schema": "semio.plugin.component-sources/v1",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3",
+        "rows": [
+          [
+            "🌎️hub/Cargo.lock",
+            "a6302849064e016e520e513a22aef99a2d874333e7fcbf0b2c2260cb6ffb42f6"
+          ]
+        ]
+      },
+      "inventoryComponentSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+      "lock": "other",
+      "success": false
+    },
+    {
+      "name": "missing inventory lock",
+      "receipt": {
+        "wasmSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3"
+      },
+      "sources": {
+        "schema": "semio.plugin.component-sources/v1",
+        "sourceTreeDigest": "180a93520dcd75685c5e22f077e379c9f81059954a9fc76c83ba3bca993c92f3",
+        "rows": [
+          [
+            "🌎️hub/Cargo.lock",
+            "083791b01c1a67ae66aca99070c9ee48082d04307473d494376e6de7cf9a654a"
+          ]
+        ]
+      },
+      "inventoryComponentSha256": "c8eb58d2996dcf5be1f7ddfbaba057b6b0283a1531c39089b3e2d21123901773",
+      "lock": null,
+      "success": false
+    }
+  ]
+}

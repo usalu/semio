@@ -1,0 +1,110 @@
+{
+  "shown": 7,
+  "cases": [
+    {
+      "name": "New with nothing to lose asks nothing",
+      "locale": "en",
+      "atRisk": false,
+      "answer": null,
+      "title": null,
+      "switched": false,
+      "replaced": true
+    },
+    {
+      "name": "Escape keeps the document",
+      "locale": "en",
+      "atRisk": true,
+      "answer": "Escape",
+      "title": "Save this document first?",
+      "switched": false,
+      "replaced": false
+    },
+    {
+      "name": "Escape keeps the document in German",
+      "locale": "de",
+      "atRisk": true,
+      "answer": "Escape",
+      "title": "Dieses Dokument zuerst speichern?",
+      "switched": false,
+      "replaced": false
+    },
+    {
+      "name": "cancel keeps the document",
+      "locale": "de",
+      "atRisk": true,
+      "answer": "cancel",
+      "title": "Dieses Dokument zuerst speichern?",
+      "switched": false,
+      "replaced": false
+    },
+    {
+      "name": "continuing without saving replaces it",
+      "locale": "en",
+      "atRisk": true,
+      "answer": "continue",
+      "title": "Save this document first?",
+      "switched": false,
+      "replaced": true
+    },
+    {
+      "name": "saving replaces it",
+      "locale": "en",
+      "atRisk": true,
+      "answer": "save",
+      "title": "Save this document first?",
+      "switched": false,
+      "replaced": true
+    },
+    {
+      "name": "another document shown meanwhile is not replaced",
+      "locale": "en",
+      "atRisk": true,
+      "answer": "continue",
+      "title": "Save this document first?",
+      "switched": true,
+      "replaced": false
+    }
+  ],
+  "focus": [
+    {
+      "action": "shiftTab",
+      "choice": "cancel"
+    },
+    {
+      "action": "tab",
+      "choice": "save"
+    },
+    {
+      "action": "tab",
+      "choice": "continue"
+    },
+    {
+      "action": "tab",
+      "choice": "cancel"
+    },
+    {
+      "action": "tab",
+      "choice": "save"
+    },
+    {
+      "action": "outside",
+      "choice": "save"
+    }
+  ],
+  "modalStack": [
+    {
+      "key": "Escape",
+      "top": false,
+      "supersede": true
+    },
+    {
+      "key": "Escape",
+      "top": false,
+      "supersede": false
+    }
+  ],
+  "descriptions": {
+    "en": "Save a file copy of “Plan” to open it again later.",
+    "de": "Speichere eine Dateikopie von „Plan“, um das Dokument später wieder zu öffnen."
+  }
+}

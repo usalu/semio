@@ -1,0 +1,9 @@
+[
+  {"phase":null,"detached":false,"active":false,"manual":true,"automatic":true},
+  {"phase":"Resolving","detached":false,"active":true,"manual":false,"automatic":false},
+  {"phase":"Loading","detached":false,"active":true,"manual":false,"automatic":false},
+  {"phase":"Cancelled","detached":false,"active":false,"manual":true,"automatic":false},
+  {"phase":"Failed","detached":false,"active":false,"manual":true,"automatic":false},
+  {"phase":"Cancelled","detached":true,"active":true,"manual":false,"automatic":false},
+  {"phase":null,"detached":true,"active":true,"manual":false,"automatic":false}
+]

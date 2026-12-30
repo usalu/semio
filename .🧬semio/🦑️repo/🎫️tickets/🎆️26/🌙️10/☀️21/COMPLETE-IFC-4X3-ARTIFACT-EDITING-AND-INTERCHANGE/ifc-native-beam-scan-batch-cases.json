@@ -1,0 +1,7 @@
+[
+  {"id":"first","count":97,"matches":[0],"expected":"found"},
+  {"id":"last","count":97,"matches":[96],"expected":"found"},
+  {"id":"missing","count":97,"matches":[],"expected":"missing"},
+  {"id":"duplicate-across-batches","count":97,"matches":[31,32],"expected":"duplicate"},
+  {"id":"duplicate-last-batch","count":97,"matches":[0,96],"expected":"duplicate"}
+]

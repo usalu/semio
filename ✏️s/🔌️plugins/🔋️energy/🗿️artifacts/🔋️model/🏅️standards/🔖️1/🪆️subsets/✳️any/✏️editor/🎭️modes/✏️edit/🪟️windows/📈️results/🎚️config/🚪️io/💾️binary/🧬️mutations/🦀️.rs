@@ -6,7 +6,7 @@ use super::*;
 use crate::config::mutations::*;
 use crate::config::{ResultsViewState, EnergyResultsWindowConfig};
 
-dsl::original_pack_value_operation_receiving!(EnergyResultsWindowConfigMutation);
+dsl::original_pack_value_operation_receiving!(EnergyResultsWindowConfigMutation, raw);
 
 impl protocol::OpBinary for EnergyResultsWindowConfigMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

@@ -1,0 +1,7 @@
+# Release capacity snapshot
+
+At the read-only status sample, 3,961 MB of 16,384 MB was available; the 2,457 MB free floor and existing charges produced −780 MB admission headroom. There were 15 grants and 30 requests. Lease status reported no wait-for cycle. PID 22642 is the XLSX release `repo run ...build-local-site-stdio-xlsx-react-release`; it was not itself a listed capacity grant or waiter and had no child at the process snapshot, so this evidence does not establish its exact resident-service dependency.
+
+The capacity evaluation's directly memory-blocked 512 MB `tool-query` PID 5403 was a separate lowpoly bridge `repo cargo ... update --workspace`; other listed queries and cargo requests were behind queue order. Multiple long-lived interactive service grants each held roughly 321–385 MB, and a 2,048 MB command grant was also present in the immediately preceding lease sample. These are live owners, not demonstrated abandoned resources, and stopping them would affect other work. Fleet `why-not-ready` returned exit 2, “The fleet store could not be read,” so a ready remote handoff is not established. The prior release receipt audit also found no supported full descriptor handoff from fleet component-only output.
+
+No safe immediate acceleration was established within the constraints. Preserve the release and other jobs; observe their progress and the capacity sample. No new build, cancellation, service change or admission override was made.

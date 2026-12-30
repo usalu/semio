@@ -1,0 +1,5 @@
+# Cross-shell completion gate
+
+The ordered release follower calls the live Hub target with both `--mounted-play` and `--mounted-native` (`verify-live-hub-after-publication.ts:86–89`). The browser Play fixture names all five requested tags. The current native mounted fixture `🧪️tests/🔬️wgpu-renderer-renderer-io-retained/🧪️native-hub-group.json` drives load, reload, cancellation and unload for `3d-artifacts` (stdio-bim/cad/mesh) while retaining `spreadsheets` (stdio-office). It does not drive native operations for the other four named tags or a newly authored arbitrary tag. That is a real test coverage limit, not a proven native runtime failure.
+
+A complete real gate requires current-source mounted React and browser WGPU runs and native mounted runs that exercise all named tags and at least one independently authored new tag, preserving unrelated owners and checking actual owner/session custody. The follower has native and browser stages but its current fixture alone cannot establish that full native coverage. No additional actionable functional source defect was established in this pass. No jobs or product edits were made.

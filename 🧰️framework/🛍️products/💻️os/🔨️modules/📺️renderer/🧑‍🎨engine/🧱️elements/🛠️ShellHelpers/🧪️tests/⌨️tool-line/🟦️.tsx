@@ -63,7 +63,7 @@ function mount({ locale = "en", echo = true, complaint = false }: { readonly loc
     </ShellScopeProvider>,
     { container: root },
   );
-  const line = () => view.queryByRole("combobox", { name: fixture.placeholder[locale] }) as HTMLInputElement | null;
+  const line = () => (view.queryByRole("combobox", { name: fixture.placeholder[locale] }) ?? view.queryByRole("textbox", { name: fixture.placeholder[locale] })) as HTMLInputElement | null;
   const unfold = () => view.container.querySelector<HTMLElement>('[id="framework.window.toolWindow.search.toggle"]')!;
   return { view, line, unfold, log, user: userEvent.setup() };
 }
@@ -129,12 +129,13 @@ describe("value rows", () => {
   }
 
   it("keep the focus in the line after a commit that ends the tool", async () => {
-    const { line, unfold, log, user } = mount();
+    const { view, line, unfold, log, user } = mount();
     await user.click(unfold());
     await waitFor(() => expect(document.activeElement).toBe(line()));
     await user.keyboard("{Escape}");
     expect(log).toEqual(["select:cancel"]);
     expect(document.activeElement).toBe(line());
+    expect(view.queryByRole("combobox", { name: fixture.placeholder.en })).toBeNull();
     await user.keyboard("box{Enter}");
     expect(log.at(-1)).toBe("submit:box");
     expect(document.activeElement).toBe(line());

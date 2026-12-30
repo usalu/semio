@@ -1,0 +1,8 @@
+[
+  {"panel":true,"scope":"drawing","action":"undo","keys":"ctrl+h","expected":"Control+H","verb":"undo"},
+  {"panel":true,"scope":"drawing","action":"redo","keys":"alt+r,ctrl+shift+i","expected":"Alt+R Control+Shift+I","verb":"redo"},
+  {"panel":true,"scope":"drawing","action":"undo","keys":"","expected":null,"verb":"undo"},
+  {"panel":false,"scope":"drawing","action":"undo","keys":"ctrl+h","expected":"authored","verb":"undo"},
+  {"panel":true,"scope":"other","action":"undo","keys":"ctrl+h","expected":"authored","verb":null},
+  {"panel":true,"scope":"drawing","action":"inspect","keys":"ctrl+h","expected":"authored","verb":null}
+]

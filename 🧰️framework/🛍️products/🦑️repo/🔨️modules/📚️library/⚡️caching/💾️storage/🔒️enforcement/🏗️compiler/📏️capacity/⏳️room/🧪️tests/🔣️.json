@@ -1,0 +1,900 @@
+{
+ "budgetMilliseconds": 100,
+ "pollMilliseconds": 60,
+ "cases": [
+  {
+   "name": "room at once",
+   "free": [
+    4
+   ],
+   "requiredBytes": 4,
+   "usableBytes": 10,
+   "wait": true,
+   "repeats": false,
+   "callerLimit": false,
+   "events": [
+    "attempt"
+   ],
+   "result": "admitted"
+  },
+  {
+   "name": "room after one poll",
+   "free": [
+    3,
+    4
+   ],
+   "requiredBytes": 4,
+   "usableBytes": 10,
+   "wait": true,
+   "repeats": false,
+   "callerLimit": false,
+   "events": [
+    "attempt",
+    "relieve",
+    "poll",
+    "attempt"
+   ],
+   "result": "admitted"
+  },
+  {
+   "name": "by default the wait ends after its budget",
+   "free": [
+    3,
+    3,
+    3
+   ],
+   "requiredBytes": 4,
+   "usableBytes": 10,
+   "wait": true,
+   "repeats": false,
+   "callerLimit": false,
+   "events": [
+    "attempt",
+    "relieve",
+    "poll",
+    "attempt",
+    "relieve",
+    "poll",
+    "attempt"
+   ],
+   "result": "refused"
+  },
+  {
+   "name": "a caller that asks gets a momentary end",
+   "free": [
+    3,
+    3,
+    3
+   ],
+   "requiredBytes": 4,
+   "usableBytes": 10,
+   "wait": true,
+   "repeats": true,
+   "callerLimit": false,
+   "events": [
+    "attempt",
+    "relieve",
+    "poll",
+    "attempt",
+    "relieve",
+    "poll",
+    "attempt",
+    "momentary 120"
+   ],
+   "result": "momentary"
+  },
+  {
+   "name": "the caller's own limit ends it plainly even when it asks",
+   "free": [
+    3,
+    3,
+    3
+   ],
+   "requiredBytes": 4,
+   "usableBytes": 10,
+   "wait": true,
+   "repeats": true,
+   "callerLimit": true,
+   "events": [
+    "attempt",
+    "relieve",
+    "poll",
+    "attempt",
+    "relieve",
+    "poll",
+    "attempt"
+   ],
+   "result": "refused"
+  },
+  {
+   "name": "a requirement the image can never hold is refused at once",
+   "free": [
+    3
+   ],
+   "requiredBytes": 11,
+   "usableBytes": 10,
+   "wait": true,
+   "repeats": false,
+   "callerLimit": false,
+   "events": [
+    "attempt"
+   ],
+   "result": "impossible"
+  },
+  {
+   "name": "and at once for a caller that asks",
+   "free": [
+    3
+   ],
+   "requiredBytes": 11,
+   "usableBytes": 10,
+   "wait": true,
+   "repeats": true,
+   "callerLimit": false,
+   "events": [
+    "attempt"
+   ],
+   "result": "impossible"
+  },
+  {
+   "name": "a caller that does not wait is refused",
+   "free": [
+    3
+   ],
+   "requiredBytes": 4,
+   "usableBytes": 10,
+   "wait": false,
+   "repeats": true,
+   "callerLimit": false,
+   "events": [
+    "attempt"
+   ],
+   "result": "refused"
+  }
+ ],
+ "limitMilliseconds": 400,
+ "sequences": [
+  {
+   "name": "three rounds in vain and the fourth ends for good",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 1000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 2000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 3000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "momentary",
+    "momentary",
+    "momentary",
+    "exhausted"
+   ],
+   "inAll": [
+    null,
+    120,
+    240,
+    360
+   ]
+  },
+  {
+   "name": "room in the third round sets the total back",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 1000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 2000,
+     "free": [
+      3,
+      4
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 3000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 4000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 5000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 6000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "momentary",
+    "momentary",
+    "admitted",
+    "momentary",
+    "momentary",
+    "momentary",
+    "exhausted"
+   ],
+   "inAll": [
+    null,
+    120,
+    240,
+    null,
+    120,
+    240,
+    360
+   ]
+  },
+  {
+   "name": "a caller with its own limit ends plainly as before and adds nothing",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "callerLimit": true
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 1000,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "callerLimit": true
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 2000,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "callerLimit": true
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 3000,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "callerLimit": true
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 4000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "momentary"
+   ]
+  },
+  {
+   "name": "a caller that does not repeat is refused after its budget however long it waited",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "repeats": false
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 1000,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "repeats": false
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 2000,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "repeats": false
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 3000,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "repeats": false
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 4000,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "repeats": false
+    }
+   ],
+   "results": [
+    "refused",
+    "refused",
+    "refused",
+    "refused",
+    "refused"
+   ]
+  },
+  {
+   "name": "two images count apart",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "y",
+     "startMs": 1000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 2000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "y",
+     "startMs": 3000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 4000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "y",
+     "startMs": 5000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 6000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "y",
+     "startMs": 7000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "exhausted",
+    "exhausted"
+   ]
+  },
+  {
+   "name": "two builds in one process, the second starting later, each end after their own total",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 120,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "b",
+     "image": "x",
+     "startMs": 240,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 300,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "b",
+     "image": "x",
+     "startMs": 360,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 420,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "b",
+     "image": "x",
+     "startMs": 480,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "b",
+     "image": "x",
+     "startMs": 600,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "exhausted",
+    "momentary",
+    "exhausted"
+   ]
+  },
+  {
+   "name": "two waits of one build at the same time count their time once",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 120,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 120,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 240,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 240,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 360,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "exhausted"
+   ]
+  },
+  {
+   "name": "two waits that overlap in part cover their time",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 60,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 180,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 240,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 360,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "momentary",
+    "momentary",
+    "momentary",
+    "momentary",
+    "exhausted"
+   ]
+  },
+  {
+   "name": "room granted to another build leaves mine",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "b",
+     "image": "x",
+     "startMs": 1000,
+     "free": [
+      3,
+      4
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 2000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 3000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 4000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "momentary",
+    "admitted",
+    "momentary",
+    "momentary",
+    "exhausted"
+   ]
+  },
+  {
+   "name": "cancelling in the wait ends at once and adds nothing",
+   "waits": [
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 0,
+     "free": [
+      3,
+      3,
+      3
+     ],
+     "cancel": true
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 1000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 2000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 3000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    },
+    {
+     "build": "a",
+     "image": "x",
+     "startMs": 4000,
+     "free": [
+      3,
+      3,
+      3
+     ]
+    }
+   ],
+   "results": [
+    "cancelled",
+    "momentary",
+    "momentary",
+    "momentary",
+    "exhausted"
+   ]
+  }
+ ]
+}

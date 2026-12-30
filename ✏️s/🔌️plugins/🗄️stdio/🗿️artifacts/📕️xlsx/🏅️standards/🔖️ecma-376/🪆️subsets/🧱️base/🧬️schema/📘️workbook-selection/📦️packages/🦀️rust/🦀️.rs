@@ -150,6 +150,16 @@ impl WorkbookSheetsCursor {
     /// 📍️ Returns the first matching child index after completion.
     pub fn child_index(&self) -> Option<usize> { self.selected }
 
+    /// ⏩ Continues from the held match towards a later occurrence or restarts for any other; `false` when `nth` is already held.
+    pub fn retarget(&mut self, nth: usize) -> bool {
+        match self.selected {
+            Some(_) if self.matched == nth => return false,
+            Some(_) if self.matched < nth => { self.selected = None; self.complete = false; }
+            _ => *self = Self::default(),
+        }
+        true
+    }
+
     /// 🏷️ Borrows the prefix already parsed for the selected child.
     pub fn selected_prefix<'a>(&self, child: &'a XmlNode) -> Option<&'a str> {
         self.selected?;

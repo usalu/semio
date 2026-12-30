@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "host": "303",
+  "ambiguousOpening": "325",
+  "existingOpening": "336",
+  "firstSyntheticOpening": 10000,
+  "firstSyntheticRelation": 11000,
+  "syntheticCount": 35,
+  "duplicateRelation": 12000,
+  "pageSize": 32,
+  "totalVisible": 36,
+  "lastPageVisible": 4
+}

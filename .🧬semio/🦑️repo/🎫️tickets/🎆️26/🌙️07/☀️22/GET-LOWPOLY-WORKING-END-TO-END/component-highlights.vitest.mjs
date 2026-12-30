@@ -1,0 +1,1 @@
+export default { test: { environment:"jsdom", include:["/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/component-highlights.test.ts"], maxWorkers:1, fileParallelism:false } };

@@ -1,0 +1,1295 @@
+{
+ "arrivals": [
+  {
+   "name": "an unchanged announced file waits for its publication",
+   "live": "a",
+   "announced": [
+    "a"
+   ],
+   "latest": "a",
+   "head": null,
+   "settledMs": 0,
+   "expected": "wait"
+  },
+  {
+   "name": "the author's newer bytes are kept as soon as they are there",
+   "live": "b",
+   "announced": [
+    "a"
+   ],
+   "latest": "a",
+   "head": null,
+   "settledMs": 0,
+   "expected": "keep"
+  },
+  {
+   "name": "a deletion by the author is remembered",
+   "live": null,
+   "announced": [
+    "a"
+   ],
+   "latest": "a",
+   "head": null,
+   "settledMs": 0,
+   "expected": "keep"
+  },
+  {
+   "name": "an edit back to the announced bytes before any publication is the author's",
+   "live": "a",
+   "announced": [
+    "a"
+   ],
+   "latest": "b",
+   "head": null,
+   "settledMs": 0,
+   "expected": "keep"
+  },
+  {
+   "name": "the normal way published it first",
+   "live": "a",
+   "announced": [
+    "a"
+   ],
+   "latest": "a",
+   "head": {
+    "own": true,
+    "sha256": "a"
+   },
+   "settledMs": 0,
+   "expected": "settled"
+  },
+  {
+   "name": "the arriving version replaced the newer text, which goes back",
+   "live": "a",
+   "announced": [
+    "a"
+   ],
+   "latest": "b",
+   "head": {
+    "own": false,
+    "sha256": "a"
+   },
+   "settledMs": 0,
+   "expected": "restore"
+  },
+  {
+   "name": "published but not yet applied, the newer text is still in place",
+   "live": "b",
+   "announced": [
+    "a"
+   ],
+   "latest": "b",
+   "head": {
+    "own": false,
+    "sha256": "a"
+   },
+   "settledMs": 0,
+   "expected": "wait"
+  },
+  {
+   "name": "an edit during the arrival is kept first",
+   "live": "c",
+   "announced": [
+    "a"
+   ],
+   "latest": "b",
+   "head": {
+    "own": false,
+    "sha256": "a"
+   },
+   "settledMs": 0,
+   "expected": "keep"
+  },
+  {
+   "name": "the newer text was published by this machine",
+   "live": "b",
+   "announced": [
+    "a"
+   ],
+   "latest": "b",
+   "head": {
+    "own": true,
+    "sha256": "b"
+   },
+   "settledMs": 0,
+   "expected": "settled"
+  },
+  {
+   "name": "an arrival without an edit settles only after the settle time",
+   "live": "a",
+   "announced": [
+    "a"
+   ],
+   "latest": "a",
+   "head": {
+    "own": false,
+    "sha256": "a"
+   },
+   "settledMs": 119999,
+   "expected": "wait"
+  },
+  {
+   "name": "an arrival without an edit that stayed is settled",
+   "live": "a",
+   "announced": [
+    "a"
+   ],
+   "latest": "a",
+   "head": {
+    "own": false,
+    "sha256": "a"
+   },
+   "settledMs": 120000,
+   "expected": "settled"
+  },
+  {
+   "name": "another content arrived, nothing is changed",
+   "live": "c",
+   "announced": [
+    "a"
+   ],
+   "latest": "b",
+   "head": {
+    "own": false,
+    "sha256": "c"
+   },
+   "settledMs": 0,
+   "expected": "report"
+  },
+  {
+   "name": "a deletion meanwhile is reported, the arrived file stays",
+   "live": "a",
+   "announced": [
+    "a"
+   ],
+   "latest": null,
+   "head": {
+    "own": false,
+    "sha256": "a"
+   },
+   "settledMs": 0,
+   "expected": "report"
+  },
+  {
+   "name": "an older announced content that arrives gives way to the newest text",
+   "live": "a",
+   "announced": [
+    "a",
+    "b"
+   ],
+   "latest": "b",
+   "head": {
+    "own": false,
+    "sha256": "a"
+   },
+   "settledMs": 0,
+   "expected": "restore"
+  }
+ ],
+ "verdicts": [
+  {
+   "name": "a new file is taken",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "expected": "take",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "a path the journals name is known",
+   "sha256": "a",
+   "live": null,
+   "history": [
+    "put"
+   ],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "expected": "known",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "live holds these bytes already",
+   "sha256": "a",
+   "live": "a",
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "expected": "known",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "live holds other bytes",
+   "sha256": "a",
+   "live": "b",
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "expected": "exists",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "two machines announce different bytes",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": true,
+   "committed": false,
+   "ageMs": 1000,
+   "expected": "rival",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "a deleted path is not revived",
+   "sha256": "a",
+   "live": null,
+   "history": [
+    "put",
+    "delete"
+   ],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "expected": "replayed",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "committed history holds it",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": true,
+   "ageMs": 1000,
+   "expected": "replayed",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "no complete answer of git means wait",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": null,
+   "ageMs": 1000,
+   "expected": "wait",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "an old announcement waits",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 60001,
+   "expected": "stale",
+   "complete": true,
+   "elsewhere": []
+  },
+  {
+   "name": "a path deleted once is never created, also after a later put",
+   "sha256": "a",
+   "live": null,
+   "history": [
+    "put",
+    "delete",
+    "put"
+   ],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": true,
+   "elsewhere": [],
+   "expected": "replayed"
+  },
+  {
+   "name": "journals that are not read completely mean wait",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": false,
+   "elsewhere": [],
+   "expected": "wait"
+  },
+  {
+   "name": "another version on another machine is a rival",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": true,
+   "elsewhere": [
+    {
+     "machine": "g1-m07",
+     "state": "other"
+    }
+   ],
+   "expected": "rival"
+  },
+  {
+   "name": "the same bytes on another machine are no rival",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": true,
+   "elsewhere": [
+    {
+     "machine": "g1-m07",
+     "state": "same"
+    },
+    {
+     "machine": "g1-m08",
+     "state": "absent"
+    }
+   ],
+   "expected": "take"
+  },
+  {
+   "name": "a machine that cannot be asked holds the file back",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": true,
+   "elsewhere": [
+    {
+     "machine": "g1-m09",
+     "state": "unreachable"
+    }
+   ],
+   "expected": "unreachable"
+  },
+  {
+   "name": "a machine whose answer cannot be read means wait",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": true,
+   "elsewhere": [
+    {
+     "machine": "g1-m07",
+     "state": "unknown"
+    }
+   ],
+   "expected": "wait"
+  },
+  {
+   "name": "a file that may not be shared is refused before all else",
+   "sha256": "a",
+   "live": null,
+   "history": [
+    "put",
+    "delete"
+   ],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": true,
+   "elsewhere": [],
+   "expected": "refused",
+   "refused": "credential"
+  },
+  {
+   "name": "a machine that is excused does not block",
+   "sha256": "a",
+   "live": null,
+   "history": [],
+   "rival": false,
+   "committed": false,
+   "ageMs": 1000,
+   "complete": true,
+   "elsewhere": [
+    {
+     "machine": "g1-m19",
+     "state": "excused"
+    }
+   ],
+   "expected": "take"
+  }
+ ],
+ "refusals": [
+  {
+   "name": "an ordinary source is shared",
+   "path": "a/m.ts",
+   "content": "export {};",
+   "expected": null
+  },
+  {
+   "name": "an ignored path stays",
+   "path": "x.tmp",
+   "content": "",
+   "expected": "not-shared"
+  },
+  {
+   "name": "generated output stays",
+   "path": "a/🤖️generated/g.ts",
+   "content": "",
+   "expected": "not-shared"
+  },
+  {
+   "name": "ticket scratch stays",
+   "path": "t/🗑️generated/o.txt",
+   "content": "",
+   "expected": "not-shared"
+  },
+  {
+   "name": "the local cache stays",
+   "path": ".cache/f/x.json",
+   "content": "",
+   "expected": "not-shared"
+  },
+  {
+   "name": "git stays",
+   "path": ".git/config",
+   "content": "",
+   "expected": "not-shared"
+  },
+  {
+   "name": "a path out of the tree stays",
+   "path": "../x.ts",
+   "content": "",
+   "expected": "not-shared"
+  },
+  {
+   "name": "an environment file looks like credentials",
+   "path": "a/.env.local",
+   "content": "A=1",
+   "expected": "credential"
+  },
+  {
+   "name": "a key file looks like credentials",
+   "path": "a/server.pem",
+   "content": "x",
+   "expected": "credential"
+  },
+  {
+   "name": "a private key in any file looks like credentials",
+   "path": "a/notes.txt",
+   "content": "-----BEGIN OPENSSH PRIVATE KEY-----\n",
+   "expected": "credential"
+  },
+  {
+   "name": "an access key looks like credentials",
+   "path": "a/c.ts",
+   "content": "const key=\"AKIAABCDEFGHIJKLMNOP\";",
+   "expected": "credential"
+  }
+ ],
+ "limits": [
+  {
+   "name": "one machine has its limit",
+   "machines": [
+    [
+     "g1-m01",
+     40
+    ]
+   ],
+   "expected": [
+    [
+     "g1-m01",
+     32
+    ]
+   ]
+  },
+  {
+   "name": "the round has its limit",
+   "machines": [
+    [
+     "g1-m01",
+     40
+    ],
+    [
+     "g1-m02",
+     40
+    ],
+    [
+     "g1-m03",
+     40
+    ]
+   ],
+   "expected": [
+    [
+     "g1-m01",
+     32
+    ],
+    [
+     "g1-m02",
+     32
+    ]
+   ]
+  }
+ ],
+ "proposals": [
+  {
+   "name": "real 28 December: 🖼️last-picture/opening-progress.tsx, importer published by a machine of the decided version",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/opening-progress.tsx",
+   "versions": [
+    {
+     "machine": "g1-m21",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m07",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m01",
+     "sha256": "b3fa4cb0dc1f0d7f722aad0b820dfd907ccc16f19e9004d2f1bca42f85fbadfa"
+    },
+    {
+     "machine": "g1-m02",
+     "sha256": "8805160f9dca6bb41bf11a00842be1f0b85e7ec68bc37d71aa0e7aa5c3622d74"
+    }
+   ],
+   "publishers": [
+    "g1-m21"
+   ],
+   "expected": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+  },
+  {
+   "name": "real 28 December: 🖼️last-picture/opening-progress.tsx, no published importer means no proposal",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/opening-progress.tsx",
+   "versions": [
+    {
+     "machine": "g1-m21",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m07",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m01",
+     "sha256": "b3fa4cb0dc1f0d7f722aad0b820dfd907ccc16f19e9004d2f1bca42f85fbadfa"
+    },
+    {
+     "machine": "g1-m02",
+     "sha256": "8805160f9dca6bb41bf11a00842be1f0b85e7ec68bc37d71aa0e7aa5c3622d74"
+    }
+   ],
+   "publishers": [],
+   "expected": null
+  },
+  {
+   "name": "real 28 December: 🧭️webp-orientation/🟦️.ts, importer published by a machine of the decided version",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📷️picture-import/🧭️webp-orientation/🟦️.ts",
+   "versions": [
+    {
+     "machine": "g1-m18",
+     "sha256": "a51a78cb6b4589ff962f6550ee4f4f02bcfbeac28cb21c44e9944b20a2352685"
+    },
+    {
+     "machine": "g1-m21",
+     "sha256": "b60daaf38db299e25872019dff8a0309e33706150eb8b2601e6b72837f9306b4"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "b60daaf38db299e25872019dff8a0309e33706150eb8b2601e6b72837f9306b4"
+    },
+    {
+     "machine": "g1-m07",
+     "sha256": "b60daaf38db299e25872019dff8a0309e33706150eb8b2601e6b72837f9306b4"
+    },
+    {
+     "machine": "g1-m01",
+     "sha256": "a0656dbf9e897cd60c67b8710b5b774cad82ff8b39a5b47dc4942667424af636"
+    },
+    {
+     "machine": "g1-m02",
+     "sha256": "2dba229a7c9c5ced237c536b817a2e4ba1ed0c7d20bd4f52c53dc1a749fbfa8b"
+    }
+   ],
+   "publishers": [
+    "g1-m18"
+   ],
+   "expected": "a51a78cb6b4589ff962f6550ee4f4f02bcfbeac28cb21c44e9944b20a2352685"
+  },
+  {
+   "name": "real 28 December: 🧭️webp-orientation/🟦️.ts, no published importer means no proposal",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📷️picture-import/🧭️webp-orientation/🟦️.ts",
+   "versions": [
+    {
+     "machine": "g1-m18",
+     "sha256": "a51a78cb6b4589ff962f6550ee4f4f02bcfbeac28cb21c44e9944b20a2352685"
+    },
+    {
+     "machine": "g1-m21",
+     "sha256": "b60daaf38db299e25872019dff8a0309e33706150eb8b2601e6b72837f9306b4"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "b60daaf38db299e25872019dff8a0309e33706150eb8b2601e6b72837f9306b4"
+    },
+    {
+     "machine": "g1-m07",
+     "sha256": "b60daaf38db299e25872019dff8a0309e33706150eb8b2601e6b72837f9306b4"
+    },
+    {
+     "machine": "g1-m01",
+     "sha256": "a0656dbf9e897cd60c67b8710b5b774cad82ff8b39a5b47dc4942667424af636"
+    },
+    {
+     "machine": "g1-m02",
+     "sha256": "2dba229a7c9c5ced237c536b817a2e4ba1ed0c7d20bd4f52c53dc1a749fbfa8b"
+    }
+   ],
+   "publishers": [],
+   "expected": null
+  },
+  {
+   "name": "real 28 December: 🖱️selection-focus/fill-retry.json, importer published by a machine of the decided version",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/fill-retry.json",
+   "versions": [
+    {
+     "machine": "g1-m18",
+     "sha256": "e79c3c193d01f397f1061640aafd3889d7998c4bcfab41ce39ddf4eaa3caa1f0"
+    },
+    {
+     "machine": "g1-m21",
+     "sha256": "dfbe86cd97678448dcf87aed248f7a3e2701272d68f9056c0e0233543d6c7536"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "dfbe86cd97678448dcf87aed248f7a3e2701272d68f9056c0e0233543d6c7536"
+    }
+   ],
+   "publishers": [
+    "g1-m18"
+   ],
+   "expected": "e79c3c193d01f397f1061640aafd3889d7998c4bcfab41ce39ddf4eaa3caa1f0"
+  },
+  {
+   "name": "real 28 December: 🖱️selection-focus/fill-retry.json, no published importer means no proposal",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/fill-retry.json",
+   "versions": [
+    {
+     "machine": "g1-m18",
+     "sha256": "e79c3c193d01f397f1061640aafd3889d7998c4bcfab41ce39ddf4eaa3caa1f0"
+    },
+    {
+     "machine": "g1-m21",
+     "sha256": "dfbe86cd97678448dcf87aed248f7a3e2701272d68f9056c0e0233543d6c7536"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "dfbe86cd97678448dcf87aed248f7a3e2701272d68f9056c0e0233543d6c7536"
+    }
+   ],
+   "publishers": [],
+   "expected": null
+  },
+  {
+   "name": "real 28 December: 🖱️selection-focus/fill-retry.schema.json, importer published by a machine of the decided version",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/fill-retry.schema.json",
+   "versions": [
+    {
+     "machine": "g1-m18",
+     "sha256": "9ef56023bcf6cdc3e0b4b1dd45fc5a03e946ab23d67267c8af4a6669bf2974be"
+    },
+    {
+     "machine": "g1-m21",
+     "sha256": "147efb5a969b8835e00b6a737e6048ad155d3737c84a7082d6164cd14a91bd47"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "147efb5a969b8835e00b6a737e6048ad155d3737c84a7082d6164cd14a91bd47"
+    }
+   ],
+   "publishers": [
+    "g1-m18"
+   ],
+   "expected": "9ef56023bcf6cdc3e0b4b1dd45fc5a03e946ab23d67267c8af4a6669bf2974be"
+  },
+  {
+   "name": "real 28 December: 🖱️selection-focus/fill-retry.schema.json, no published importer means no proposal",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/fill-retry.schema.json",
+   "versions": [
+    {
+     "machine": "g1-m18",
+     "sha256": "9ef56023bcf6cdc3e0b4b1dd45fc5a03e946ab23d67267c8af4a6669bf2974be"
+    },
+    {
+     "machine": "g1-m21",
+     "sha256": "147efb5a969b8835e00b6a737e6048ad155d3737c84a7082d6164cd14a91bd47"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "147efb5a969b8835e00b6a737e6048ad155d3737c84a7082d6164cd14a91bd47"
+    }
+   ],
+   "publishers": [],
+   "expected": null
+  },
+  {
+   "name": "an importer of a machine without a version means no proposal",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/opening-progress.tsx",
+   "versions": [
+    {
+     "machine": "g1-m21",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m07",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m01",
+     "sha256": "b3fa4cb0dc1f0d7f722aad0b820dfd907ccc16f19e9004d2f1bca42f85fbadfa"
+    },
+    {
+     "machine": "g1-m02",
+     "sha256": "8805160f9dca6bb41bf11a00842be1f0b85e7ec68bc37d71aa0e7aa5c3622d74"
+    }
+   ],
+   "publishers": [
+    "g1-m20"
+   ],
+   "expected": null
+  },
+  {
+   "name": "importers of two machines with different versions mean no proposal",
+   "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/opening-progress.tsx",
+   "versions": [
+    {
+     "machine": "g1-m21",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m03",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m07",
+     "sha256": "ea6c2d0410756994a6729135ac4767cb5ee7c68ef17049bb269e298a83f2d22d"
+    },
+    {
+     "machine": "g1-m01",
+     "sha256": "b3fa4cb0dc1f0d7f722aad0b820dfd907ccc16f19e9004d2f1bca42f85fbadfa"
+    },
+    {
+     "machine": "g1-m02",
+     "sha256": "8805160f9dca6bb41bf11a00842be1f0b85e7ec68bc37d71aa0e7aa5c3622d74"
+    }
+   ],
+   "publishers": [
+    "g1-m21",
+    "g1-m01"
+   ],
+   "expected": null
+  }
+ ],
+ "manifests": [
+  {
+   "name": "a workspace whose new member is here or comes with it",
+   "path": "w/Cargo.toml",
+   "text": "[workspace]\nmembers=[\"a\"]\n",
+   "here": [
+    "w/a/Cargo.toml"
+   ],
+   "expected": null
+  },
+  {
+   "name": "a member that is nowhere keeps the workspace back",
+   "path": "w/Cargo.toml",
+   "text": "[workspace]\nmembers=[\"a\"]\n",
+   "here": [],
+   "expected": "names w/a/Cargo.toml, which is not here"
+  },
+  {
+   "name": "a path dependency beside the folder is decided by what is there",
+   "path": "w/a/Cargo.toml",
+   "text": "[dependencies]\nb={path=\"../b\"}\n",
+   "here": [
+    "w/b/Cargo.toml"
+   ],
+   "expected": null
+  },
+  {
+   "name": "a glob cannot be decided",
+   "path": "w/Cargo.toml",
+   "text": "[workspace]\nmembers=[\"crates/*\"]\n",
+   "here": [],
+   "expected": "undecidable: glob crates/*"
+  },
+  {
+   "name": "a path that leaves the tree cannot be decided",
+   "path": "Cargo.toml",
+   "text": "[dependencies]\nx={path=\"../x\"}\n",
+   "here": [],
+   "expected": "undecidable: ../x leaves the tree"
+  },
+  {
+   "name": "a manifest that cannot be read cannot be decided",
+   "path": "Cargo.toml",
+   "text": "[",
+   "here": [],
+   "expected": "undecidable: not readable"
+  }
+ ],
+ "excuses": [
+  {
+   "name": "a retired machine does not block",
+   "enrolled": true,
+   "retired": true,
+   "attestedAgeMs": 1000,
+   "expected": "retired"
+  },
+  {
+   "name": "a machine that never enrolled does not block",
+   "enrolled": false,
+   "retired": false,
+   "attestedAgeMs": null,
+   "expected": "never-enrolled"
+  },
+  {
+   "name": "a machine silent for more than two days does not block",
+   "enrolled": true,
+   "retired": false,
+   "attestedAgeMs": 172800001,
+   "expected": "silent"
+  },
+  {
+   "name": "two days of silence still block",
+   "enrolled": true,
+   "retired": false,
+   "attestedAgeMs": 172800000,
+   "expected": null
+  },
+  {
+   "name": "a machine that attests but cannot be reached blocks",
+   "enrolled": true,
+   "retired": false,
+   "attestedAgeMs": 1000,
+   "expected": null
+  },
+  {
+   "name": "an enrolled machine that never attested blocks",
+   "enrolled": true,
+   "retired": false,
+   "attestedAgeMs": null,
+   "expected": null
+  }
+ ],
+ "asks": [
+  {
+   "name": "a machine that answers is asked once",
+   "paths": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9"
+   ],
+   "upTo": 10,
+   "damaged": [],
+   "never": [],
+   "expected": {
+    "answered": [
+     "p0",
+     "p1",
+     "p2",
+     "p3",
+     "p4",
+     "p5",
+     "p6",
+     "p7",
+     "p8",
+     "p9"
+    ],
+    "calls": [
+     10
+    ]
+   }
+  },
+  {
+   "name": "a busy machine that gives no answer to the whole question is asked in fifths",
+   "paths": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9"
+   ],
+   "upTo": 2,
+   "damaged": [],
+   "never": [],
+   "expected": {
+    "answered": [
+     "p0",
+     "p1",
+     "p2",
+     "p3",
+     "p4",
+     "p5",
+     "p6",
+     "p7",
+     "p8",
+     "p9"
+    ],
+    "calls": [
+     10,
+     2,
+     2,
+     2,
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "name": "one that answers only single paths is asked one by one",
+   "paths": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9"
+   ],
+   "upTo": 1,
+   "damaged": [],
+   "never": [],
+   "expected": {
+    "answered": [
+     "p0",
+     "p1",
+     "p2",
+     "p3",
+     "p4",
+     "p5",
+     "p6",
+     "p7",
+     "p8",
+     "p9"
+    ],
+    "calls": [
+     10,
+     2,
+     2,
+     2,
+     2,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "name": "a damaged path in a reply does not count and is asked again",
+   "paths": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9"
+   ],
+   "upTo": 10,
+   "damaged": [
+    "p3"
+   ],
+   "never": [],
+   "expected": {
+    "answered": [
+     "p0",
+     "p1",
+     "p2",
+     "p3",
+     "p4",
+     "p5",
+     "p6",
+     "p7",
+     "p8",
+     "p9"
+    ],
+    "calls": [
+     10,
+     1
+    ]
+   }
+  },
+  {
+   "name": "a path that is never answered stays open",
+   "paths": [
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8",
+    "p9"
+   ],
+   "upTo": 10,
+   "damaged": [],
+   "never": [
+    "p7"
+   ],
+   "expected": {
+    "answered": [
+     "p0",
+     "p1",
+     "p2",
+     "p3",
+     "p4",
+     "p5",
+     "p6",
+     "p8",
+     "p9"
+    ],
+    "calls": [
+     10,
+     1,
+     1
+    ]
+   }
+  }
+ ],
+ "blocked": [
+  {
+   "name": "three turns without an answer are named once an hour with the number of rows",
+   "turns": [
+    {
+     "atMs": 0,
+     "unanswered": {
+      "m3": [
+       "a",
+       "b"
+      ]
+     },
+     "expected": []
+    },
+    {
+     "atMs": 10000,
+     "unanswered": {
+      "m3": [
+       "a",
+       "b"
+      ]
+     },
+     "expected": []
+    },
+    {
+     "atMs": 20000,
+     "unanswered": {
+      "m3": [
+       "a",
+       "b"
+      ]
+     },
+     "expected": [
+      [
+       "m3",
+       2
+      ]
+     ]
+    },
+    {
+     "atMs": 30000,
+     "unanswered": {
+      "m3": [
+       "a",
+       "b"
+      ]
+     },
+     "expected": []
+    },
+    {
+     "atMs": 3620000,
+     "unanswered": {
+      "m3": [
+       "a"
+      ]
+     },
+     "expected": [
+      [
+       "m3",
+       1
+      ]
+     ]
+    },
+    {
+     "atMs": 3630000,
+     "unanswered": {},
+     "expected": []
+    },
+    {
+     "atMs": 7300000,
+     "unanswered": {
+      "m3": [
+       "a"
+      ]
+     },
+     "expected": []
+    }
+   ]
+  }
+ ],
+ "absences": [
+  {
+   "name": "the folder is listed without the name: absent",
+   "path": "a/b/n.ts",
+   "listed": {
+    "a/b": [
+     "x.ts"
+    ]
+   },
+   "expected": "absent",
+   "calls": 1
+  },
+  {
+   "name": "the name is listed although the file was refused",
+   "path": "a/b/n.ts",
+   "listed": {
+    "a/b": [
+     "n.ts"
+    ]
+   },
+   "expected": "present",
+   "calls": 1
+  },
+  {
+   "name": "a name that differs only in case is taken as there",
+   "path": "a/b/n.ts",
+   "listed": {
+    "a/b": [
+     "N.ts"
+    ]
+   },
+   "expected": "present",
+   "calls": 1
+  },
+  {
+   "name": "the folder is missing and the folder above shows it",
+   "path": "a/b/n.ts",
+   "listed": {
+    "a": [
+     "x"
+    ]
+   },
+   "expected": "absent",
+   "calls": 2
+  },
+  {
+   "name": "two folders are missing",
+   "path": "a/b/c/n.ts",
+   "listed": {
+    "a": [
+     "x"
+    ]
+   },
+   "expected": "absent",
+   "calls": 3
+  },
+  {
+   "name": "the root shows that the first folder is missing",
+   "path": "a/n.ts",
+   "listed": {
+    "": [
+     "x"
+    ]
+   },
+   "expected": "absent",
+   "calls": 2
+  },
+  {
+   "name": "a folder that is named above but cannot be listed leaves it open",
+   "path": "a/b/n.ts",
+   "listed": {
+    "a": [
+     "b"
+    ]
+   },
+   "expected": "unknown",
+   "calls": 2
+  },
+  {
+   "name": "without any listing nothing is known",
+   "path": "a/b/n.ts",
+   "listed": {},
+   "expected": "unknown",
+   "calls": 3
+  },
+  {
+   "name": "a listing with a damaged name is no listing",
+   "path": "a/b/n.ts",
+   "listed": {
+    "a/b": [
+     "x�"
+    ],
+    "a": [
+     "b"
+    ]
+   },
+   "expected": "unknown",
+   "calls": 2
+  }
+ ]
+}

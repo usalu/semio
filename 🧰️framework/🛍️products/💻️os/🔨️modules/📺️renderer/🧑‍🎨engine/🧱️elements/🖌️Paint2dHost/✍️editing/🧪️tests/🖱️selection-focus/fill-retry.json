@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name":"same fill settings retry the same press","utility":"paintBucket","action":"fillRegion","before":12,"after":12,"beforeContiguous":true,"afterContiguous":true,"retries":1},
+    {"name":"changed tolerance cancels fill retry","utility":"paintBucket","action":"fillRegion","before":12,"after":20,"beforeContiguous":true,"afterContiguous":true,"retries":0},
+    {"name":"an unrelated eraser setting leaves fill retry intact","utility":"paintBucket","action":"fillRegion","before":12,"after":12,"beforeContiguous":true,"afterContiguous":false,"retries":1},
+    {"name":"same magic erase settings retry the same press","utility":"paintMagicEraser","action":"magicErase","before":0,"after":0,"beforeContiguous":false,"afterContiguous":false,"retries":1},
+    {"name":"changed tolerance cancels magic erase retry","utility":"paintMagicEraser","action":"magicErase","before":0,"after":20,"beforeContiguous":false,"afterContiguous":false,"retries":0},
+    {"name":"changed contiguity cancels magic erase retry","utility":"paintMagicEraser","action":"magicErase","before":12,"after":12,"beforeContiguous":true,"afterContiguous":false,"retries":0}
+  ]
+}

@@ -94,7 +94,7 @@ pub enum BitmapOutputWindowConfigMutation {
     SetShowPins { show_pins: bool },
     SetCamera { x: Option<f64>, y: Option<f64>, zoom: f64 },
 }
-semio_os_kernel::original_pack_value_operation_receiving!(BitmapOutputWindowConfigMutation);
+semio_os_kernel::original_decoded_operation_receiving!(BitmapOutputWindowConfigMutation);
 
 impl protocol::Mutation<BitmapOutputWindowConfig> for BitmapOutputWindowConfigMutation {
     type Diff = BitmapOutputWindowConfigDiff;

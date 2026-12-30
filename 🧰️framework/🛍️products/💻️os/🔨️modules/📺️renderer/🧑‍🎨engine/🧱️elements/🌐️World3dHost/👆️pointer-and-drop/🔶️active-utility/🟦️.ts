@@ -18,6 +18,7 @@ import { registerGestureProbeV1 } from "../../../🏛️ShellHost/⌨️gesture-
 import { raycastWorkingPlane, world3dPointerRay, world3dEngagedEverywhere, world3dPressEngages, world3dPressHitsModel, type World3dPlanePick } from "../../📐️working-plane/🟦️.ts";
 import { createSendLaneV1 } from "../../../🚦️input-order/🟦️.ts";
 import { registerGestureLaneV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { WORLD_SURFACE_BRUSH_UTILITY_V1 } from "../../🖌️surface-brush/🟦️.ts";
 
 type EngagementPointer = Pick<World3dPlanePick, "unitsPerPixel"> & { readonly position: readonly number[]; readonly rayOrigin?: readonly number[]; readonly rayDirection?: readonly number[]; readonly revision: number; readonly shiftKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; readonly metaKey: boolean; readonly camera: ReturnType<typeof world3dPointerCamera> };
 
@@ -206,6 +207,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
       marqueeStartRef.current = start;
       wasMarqueeDragRef.current = false;
       if (world3dLeftPressOrbits(event, { activeUtility: interaction.activeUtility, paintMode, paintOnModel: paintMode && !!hostRef.current && !!cameraRef.current ? world3dPressHitsModel(event, instancesRef.current, meshesRef.current, hostRef.current.getBoundingClientRect(), cameraRef.current) : undefined, engagementSessionActive: selection.engagementSessionActive })) return;
+      if (interaction.activeUtility === WORLD_SURFACE_BRUSH_UTILITY_V1) return;
       const modifiers = { shiftKey: event.shiftKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey };
       marqueeInput.current = { path: [start], modifiers };
       setMarqueeModifiers(modifiers);
@@ -297,6 +299,11 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
     wasMarqueeDragRef.current = true;
     const mergeMode = resolveWorldMergeMode(selection.selectionMergeMode, input.modifiers, persistentSelectionMode);
     const coverage = marqueeCoverageFromGesture({ method, startX: start.x, endX: end.x, path: input.path });
+    const markers = core.marqueeMarkerTargets(input.path);
+    if (markers.length && interactionDomainId) {
+      void dispatch("interactionSelect", world3dSelectionTargetsActionArgs(interactionDomainId, markers, mergeMode, method === "lasso" ? "lasso" : "rectangle"));
+      return;
+    }
     const preview = projectMarqueeSelection(input.path, mergeMode, coverage);
     const instancesChange = world3dMarqueeCommitsMerge(preview.mergedInstanceIds, selection.ids);
     const componentsChange = world3dMarqueeCommitsMerge(preview.mergedComponentIds, selection.componentIds);
@@ -344,7 +351,7 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore6 }) {
         window.setTimeout(() => setMarqueeCommitHold((hold) => (hold?.mergedComponentIds === preview.mergedComponentIds ? null : hold)), 250);
       });
     }
-  }, [clearMarqueeInput, dispatch, interactionDomainId, interactionGranularity, method, persistentSelectionMode, projectMarqueeSelection, selection.activeObjectId, selection.componentIds, selection.ids, selection.selectionMergeMode, selectionMode, setMarqueePath]);
+  }, [clearMarqueeInput, dispatch, interactionDomainId, interactionGranularity, method, persistentSelectionMode, core.marqueeMarkerTargets, projectMarqueeSelection, selection.activeObjectId, selection.componentIds, selection.ids, selection.selectionMergeMode, selectionMode, setMarqueePath]);
   const holdTouchPress = useCallback((): void => {
     dropEngagementPress();
     abortMarquee();

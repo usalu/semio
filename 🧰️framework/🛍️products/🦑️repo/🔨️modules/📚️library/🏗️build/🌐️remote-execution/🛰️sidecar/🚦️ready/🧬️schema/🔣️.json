@@ -30,6 +30,7 @@
         "memoryPollMilliseconds": 60000,
         "held": [{"stage": "fleet-host", "reason": "grant", "passable": true}, {"stage": "worker-status", "reason": "grant", "passable": true}, {"stage": "native", "reason": "grant", "passable": false}],
         "heldPollMilliseconds": 300000,
+        "degradedYieldMaximumMilliseconds": 900000, "degradedYieldCeilingMilliseconds": 7200000,
         "replicaBacklogEvents": 2000,
         "replicaAttestationFreshMilliseconds": 180000, "replicaStallMilliseconds": 900000,
         "observePollMilliseconds": 30000,

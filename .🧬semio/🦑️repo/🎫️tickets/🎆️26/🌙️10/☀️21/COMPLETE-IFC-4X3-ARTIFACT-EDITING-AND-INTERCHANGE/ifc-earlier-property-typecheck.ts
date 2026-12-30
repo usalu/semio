@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+import {path as edition} from "./ifc-earlier-property-session-shadow.ts";
+import {path as app} from "./ifc-earlier-property-app-shadow.ts";
+import {updates as sources} from "./ifc-earlier-property-portable.ts";
+const ts:typeof import("typescript")=createRequire(import.meta.url)("typescript");
+const options={target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,skipLibCheck:true,strict:true,noEmit:true};
+const host=ts.createCompilerHost(options),read=host.getSourceFile.bind(host),fileExists=host.fileExists.bind(host),readFile=host.readFile.bind(host);
+host.fileExists=name=>sources.has(resolve(name))||fileExists(name);
+host.readFile=name=>sources.get(resolve(name))??readFile(name);
+host.getSourceFile=(name,language,onError,createNew)=>{const src=sources.get(resolve(name));return src===undefined?read(name,language,onError,createNew):ts.createSourceFile(name,src,language,true);};
+const roots=[app,edition,...sources.keys()];
+const errors=ts.getPreEmitDiagnostics(ts.createProgram(roots,options,host));
+assert.equal(errors.length,0,ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:process.cwd,getCanonicalFileName:name=>name,getNewLine:()=>"\n"}));
+console.log(JSON.stringify({kind:"earlier-property-strict",roots:roots.length,errors:0}));

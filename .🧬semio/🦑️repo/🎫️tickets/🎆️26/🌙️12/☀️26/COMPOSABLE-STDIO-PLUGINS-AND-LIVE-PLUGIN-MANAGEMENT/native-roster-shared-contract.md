@@ -1,0 +1,5 @@
+# Shared native roster contract
+
+Native roster DTOs and the canonical SHA-256 framing now live in `semio-os-directory-schema::native_plugin_roster`. The Hub verified-catalog projection constructs the same shared DTO and retains its existing JSON endpoint method. The response decoder enforces the published four-MiB bound, closed fields, space ID grammar, ordered distinct package/dependency/tag identities, digest syntax and exact recomputed roster identity.
+
+The shared fixture is derived from the existing neutral producer fixture with canonical package and tag ordering. Independent Ajv validation against the authored response schema and Node SHA-256 framing matched its expected identity in `20261227T160832638Z-76562-43v1c6`. Rust tests cover the fixture, tampered identity input, duplicate rows, invalid space and oversize. No managed Rust build was started; compilation and the Hub HTTP response must still be verified by the coordinated release. The host rustfmt executable was unavailable.

@@ -3,6 +3,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | rig}; pinned by `🧫️fixtures/🎞️rig.json`.
  */
+import { localizedLabelTextV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { decodeWorldBase64 } from "../../🎨️mesh-render/📦️mesh-body/🟦️.ts";
 
 export type RigPath = "translation" | "rotation" | "scale" | "weights";
@@ -48,7 +49,7 @@ const MESSAGES: Readonly<Record<RigProblemCode, Readonly<Record<"en" | "de", str
 };
 
 export function rigProblemMessage(code: RigProblemCode, locale: string): string {
-  return MESSAGES[code][locale.toLowerCase().startsWith("de") ? "de" : "en"];
+  return localizedLabelTextV1(MESSAGES[code], locale);
 }
 
 export const RIG_FRAME: readonly number[] = [1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1];

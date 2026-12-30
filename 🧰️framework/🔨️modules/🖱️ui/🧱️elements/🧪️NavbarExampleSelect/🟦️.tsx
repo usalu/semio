@@ -40,6 +40,8 @@ export interface NavbarExampleSelectProps {
   readonly onValueChange: (exampleId: string) => void;
   readonly className?: string;
   readonly includeNoExample?: boolean;
+  /** 📛️ The name of the document on screen, where the trigger shows it in place of the choice. */
+  readonly documentName?: string | null;
 }
 
 /** 🎮️ Center-navbar dropdown for switching playground examples (kits, graphs, shape sources).
@@ -52,7 +54,7 @@ export interface NavbarExampleSelectProps {
  * history panel's command filter on this shell) — ticket 26/09/02/PUZZLE-3D-END-TO-END wave B30.
  * The accessible label names the control while its visible text shows the active example. A choice opens another
  * document, so the trigger does not take the focus back: it would keep the next tool keys for its own type-ahead. */
-function NavbarExampleSelect({ id, label, value, commitSequence, options, onValueChange, className, includeNoExample = false }: NavbarExampleSelectProps) {
+function NavbarExampleSelect({ id, label, value, commitSequence, options, onValueChange, className, includeNoExample = false, documentName }: NavbarExampleSelectProps) {
   const exampleLabel = useLabel("ui.common.example");
   const noExampleLabel = useLabel("ui.common.noExample");
   const resolvedLabel = label ?? exampleLabel;
@@ -64,7 +66,8 @@ function NavbarExampleSelect({ id, label, value, commitSequence, options, onValu
   const choseRef = reactHostPort.useRef(false);
   if (resolvedOptions.length === 0) return null;
   const resolvedValue = !value || value === NAVBAR_NO_EXAMPLE_ID ? (includeNoExample ? NAVBAR_NO_EXAMPLE_ID : "") : value;
-  const selectedOption = resolvedOptions.find((row) => row.id === resolvedValue);
+  const namedDocument = documentName || null;
+  const selectedOption = namedDocument === null ? resolvedOptions.find((row) => row.id === resolvedValue) : undefined;
   return (
     <Select
       id={`${id}.select`}
@@ -77,7 +80,7 @@ function NavbarExampleSelect({ id, label, value, commitSequence, options, onValu
       <SelectTrigger aria-label={resolvedLabel} data-commit-sequence={commitSequence} className={cn("h-medium w-full min-w-0 max-w-md [[data-slot=navbar]_&]:w-fit [[data-slot=navbar]_&]:max-w-[12rem]", className)} id={id} size="sm">
         <span className="flex min-w-0 flex-1 items-center gap-single">
           {selectedOption ? <span data-slot="navbar-example-icon" className="inline-flex shrink-0"><Icon icon={selectedOption.icon} size="small" /></span> : null}
-          <SelectValue placeholder={resolvedLabel} className="min-w-0 truncate" />
+          {namedDocument === null ? <SelectValue placeholder={resolvedLabel} className="min-w-0 truncate" /> : <span data-slot="select-value" className="min-w-0 truncate">{namedDocument}</span>}
         </span>
       </SelectTrigger>
       <SelectContent

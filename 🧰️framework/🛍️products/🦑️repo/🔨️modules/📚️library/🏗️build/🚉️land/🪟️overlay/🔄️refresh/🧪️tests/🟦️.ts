@@ -5,8 +5,9 @@ import {lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSy
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {landCloneTreeV1,landUpdateTreeV1} from "../../🟦️.ts";
+import {readLandPolicyV1} from "../../../🟦️.ts";
 import {readStageSyncManifestV1} from "../../../🎭️stage-run/🔁️change-sync/🟦️.ts";
-import {LAND_REFRESH_POLICY_V1,landExcludedPathsV1,landGateWritesV1,landMarkGatesV1,landPrepareRefreshV1,landRecordGateWritesV1,type LandRefreshPortsV1} from "../🟦️.ts";
+import {LAND_REFRESH_POLICY_V1,landRefreshedBuildV1,landSetRootsAsideV1,landExcludedPathsV1,landGateWritesV1,landMarkGatesV1,landPrepareRefreshV1,landRecordGateWritesV1,type LandRefreshPortsV1} from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import fixture from "./🔣️refresh-scenarios.json" with {type:"json"};
 
@@ -156,5 +157,41 @@ test("a record left open without the start of gates is a run that died in its bu
   await landPrepareRefreshV1({root:live,overlay,staged:[],warm:true},ports(log,[],notices));
   expect(notices[0]).toContain("progress.refresh.unfinished");
   expect(notices.at(-1)).toContain("progress.refresh.full");
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a warm overlay that would have to be walked is set aside folder by folder for a clone, and nothing is deleted",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"land-anew-"));
+ try{
+  const live=join(directory,"live"),overlay=join(directory,"overlay"),log:Row[]=[],notices:string[]=[];
+  put(live,"lib/a.ts","a\n",1000);put(overlay,"lib/stale.ts","s\n",1000);put(overlay,"own/kept.ts","k\n",1000);
+  const first=await landPrepareRefreshV1({root:live,overlay,staged:[],warm:false},ports(log,[],notices));
+  first.synced("lib");first.finish(0);
+  expect(first.anew).toBeUndefined();
+  const aged=await landPrepareRefreshV1({root:live,overlay,staged:[],warm:true},ports(log,[],notices));
+  expect(aged.anew).toBeDefined();
+  const aside=landSetRootsAsideV1(live,overlay)!;
+  expect(readdirSync(aside)).toEqual(["lib"]);
+  expect(readdirSync(overlay)).toEqual(["own"]);
+  expect(files(aside)).toEqual({"lib/stale.ts":"s\n"});
+ }finally{rmSync(directory,{recursive:true,force:true});}
+});
+
+test("a landing build whose warm overlay would be walked clones it anew through the clone port and keeps the old folders aside",async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"land-reclone-"));
+ try{
+  const live=join(directory,"live"),base=join(directory,"base"),overlay=join(base,"warm-0"),log:Row[]=[],notices:string[]=[],cloned:string[]=[];
+  put(live,"lib/a.ts","a\n",1000);mkdirSync(base);
+  const policy=readLandPolicyV1(),limits={...policy,overlay:{...policy.overlay,roots:["lib"],rustRoots:[],links:[],rootFiles:[],inputs:[],retain:true}} as typeof policy;
+  const changeset={entries:[],bytes:new Map()} as never,build={clone:async(source:string,target:string)=>{cloned.push(source.slice(live.length+1));await landCloneTreeV1(source,target);}};
+  await landRefreshedBuildV1(live,overlay,changeset,build,limits,ports(log,[],notices));
+  expect(cloned).toEqual(["lib"]);
+  put(overlay,"lib/left.ts","l\n",1000);
+  await landRefreshedBuildV1(live,overlay,changeset,build,limits,{...ports(log,[],notices),now:()=>1e12});
+  expect(cloned).toEqual(["lib","lib"]);
+  expect(notices.some(line=>line.startsWith("progress.refresh.anew"))).toBe(true);
+  expect(files(join(overlay,"lib"))).toEqual(files(join(live,"lib")));
+  const aside=readdirSync(base).filter(name=>/^trash-warm-0-[0-9a-f]{6}$/u.test(name));
+  expect(aside.length).toBe(1);expect(files(join(base,aside[0]!))["lib/left.ts"]).toBe("l\n");
  }finally{rmSync(directory,{recursive:true,force:true});}
 });

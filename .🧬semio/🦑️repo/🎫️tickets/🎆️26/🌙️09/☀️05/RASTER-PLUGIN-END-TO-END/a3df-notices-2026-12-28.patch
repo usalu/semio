@@ -1,0 +1,25 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -2,6 +2,11 @@
+   "note": "📢️ The notices of the framework-owned refusal codes apps raise (ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING design §20.12): a command the surface does not offer, malformed command input, a command that needs a selection, an unavailable kind, a target still in use, a command routed to another tool, a target that is gone or no longer fits the change, a gesture larger than the store records at once (`mutation.too-large`, design §20.5), and a window transient addressed without a window, to a closed window or to a window of another kind (`window-transient.*`, audit K3). The Rust kernel (`FRAMEWORK_FAULT_NOTICE_LABELS`) and its TypeScript twin carry exactly these rows in this order.",
+   "notices": [
+     {
++      "code": "document.archive-full",
++      "en": "This document is full: saved, it could not be opened again. This change was not made; deleting layers, undo, saving and exporting still work.",
++      "de": "Dieses Dokument ist voll: gespeichert ließe es sich nicht mehr öffnen. Diese Änderung wurde nicht vorgenommen; Ebenen löschen, Rückgängig, Speichern und Exportieren gehen weiterhin."
++    },
++    {
+       "code": "app.command.unsupported",
+       "en": "This action is not available here.",
+       "de": "Diese Aktion ist hier nicht verfügbar."
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️framework-notices/🔣️.json
+@@ -28,7 +28,7 @@
+         "properties": {
+           "code": {
+             "type": "string",
+-            "pattern": "^(app|mutation|sync|plugin|history-filter|window-transient|timeTravel|toolRun|toolTransaction|transaction|interactive-job|artifact-envelope|artifact-store|window-config|interaction|file-import|clipboard)(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
++            "pattern": "^(app|document|mutation|sync|plugin|history-filter|window-transient|timeTravel|toolRun|toolTransaction|transaction|interactive-job|artifact-envelope|artifact-store|window-config|interaction|file-import|clipboard)(\\.[a-z][a-z0-9]*(-[a-z0-9]+)*)+$"
+           },
+           "en": {
+             "type": "string",

@@ -13,7 +13,7 @@ fn submission_routes_errors_and_prevents_duplicate_responses() {
         let chunks = case["values"].as_object().unwrap().iter().map(|(key, value)| (key.clone(), semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::String(value.to_string())]))).collect();
         let transient = FormsTryWindowTransient { try_values: semio_framework_value::FromValue::from_value(semio_framework_value::DslValue::Object(chunks)).unwrap(), ..Default::default() };
         let config = FormsTryWindowConfig { current_step_index: 1, ..Default::default() };
-        let (emit, next) = handle_window(&spec, &config, &transient, "revision-a".into(), false).unwrap();
+        let (emit, next) = handle_window(&spec, &config, &transient, "revision-a".into(), false, &[]).unwrap();
         if !case["expected"]["errors"].as_array().unwrap().is_empty() {
             assert!(emit.artifact_mutations.is_empty());
             let id = case["expected"]["errors"][0]["questionId"].as_str().unwrap();
@@ -23,8 +23,8 @@ fn submission_routes_errors_and_prevents_duplicate_responses() {
             continue;
         }
         assert_eq!(emit.artifact_mutations.len(), 1);
-        assert!(handle_window(&spec, &next, &transient, "revision-a".into(), false).unwrap().0.artifact_mutations.is_empty(), "a second submit before the commit is visible");
-        let (retried, again) = handle_window(&spec, &next, &transient, "revision-a".into(), true).unwrap();
+        assert!(handle_window(&spec, &next, &transient, "revision-a".into(), false, &[]).unwrap().0.artifact_mutations.is_empty(), "a second submit before the commit is visible");
+        let (retried, again) = handle_window(&spec, &next, &transient, "revision-a".into(), true, &[]).unwrap();
         assert_eq!(retried.artifact_mutations.len(), 1);
         assert_eq!(again.submitted_response_id, next.submitted_response_id, "a retry keeps the response identity");
         spec = protocol::apply_diff_cold(emit.artifact_mutations[0].diff(&spec).diff(), &spec).expect("valid mutation diff");
@@ -35,7 +35,11 @@ fn submission_routes_errors_and_prevents_duplicate_responses() {
         let packed = <FormsTryWindowConfig as pack::snapshot::ArtifactPack>::encode_pack(&next);
         let restored = <FormsTryWindowConfig as pack::snapshot::ArtifactPack>::decode_pack(&packed).unwrap();
         assert_eq!(restored, next);
-        assert!(handle_window(&spec, &restored, &transient, "revision-b".into(), false).unwrap().0.artifact_mutations.is_empty());
+        let (emit, settled) = handle_window(&spec, &restored, &transient, "revision-b".into(), false, &[]).unwrap();
+        assert!(emit.artifact_mutations.is_empty());
+        assert!(settled.delivered && settled.answers_json.is_empty() && settled.seen_json.is_empty(), "no local copy of a sent response");
+        spec.responses.clear();
+        assert!(handle_window(&spec, &settled, &transient, "revision-c".into(), true, &[]).unwrap().0.artifact_mutations.is_empty(), "a discarded response is not sent again");
     }
 }
 
@@ -131,4 +135,14 @@ fn a_long_form_submits_in_several_turns_with_every_answer() {
     assert_eq!(emit.artifact_mutations.len(), 1);
     let applied = protocol::apply_diff_cold(emit.artifact_mutations[0].diff(&spec).diff(), &spec).expect("valid mutation diff");
     assert_eq!(applied.responses[0].answers.len(), 4 * SUBMIT_QUESTIONS_PER_TURN);
+}
+
+#[test]
+fn a_second_submission_waits_until_the_running_one_is_released() {
+    let (mut first, mut second) = (SubmitWork::default(), SubmitWork::default());
+    assert!(first.claim("claim-app", "window") && first.claim("claim-app", "window"));
+    assert!(!second.claim("claim-app", "window"));
+    assert!(SubmitWork::default().claim("claim-app", "other-window"));
+    first.retire();
+    assert!(second.claim("claim-app", "window"));
 }

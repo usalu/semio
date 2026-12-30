@@ -6,7 +6,7 @@ use super::*;
 use crate::modes::view::windows::model::config::mutations::*;
 use crate::modes::view::windows::model::config::{EnergyModelViewerCameraPose, EnergyModelViewerWindowConfig};
 
-dsl::original_pack_value_operation_receiving!(EnergyModelViewerWindowConfigMutation);
+dsl::original_pack_value_operation_receiving!(EnergyModelViewerWindowConfigMutation, raw);
 
 impl protocol::OpBinary for EnergyModelViewerWindowConfigMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

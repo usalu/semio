@@ -1,11 +1,12 @@
 import {randomBytes} from "node:crypto";
-import {lstatSync,readFileSync,renameSync,writeFileSync} from "node:fs";
+import {lstatSync,renameSync,writeFileSync} from "node:fs";
 import {availableParallelism,totalmem} from "node:os";
 import {join} from "node:path";
 import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1} from "../🔁️change-sync/🟦️.ts";
+import {STAGE_SYNC_POLICY_V1,stageRecordV1,stageWhyFileV1,type StageWalkReasonV1} from "../🔁️change-sync/🟦️.ts";
 import {landOverlayMarkerV1} from "../../🪟️overlay/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {landLiveTextV1} from "../../📖️live-read/🟦️.ts";
 
 /** 🎰️ The declared policy of the pool (`./🧬️schema/🔣️.json`). */
 export type StagePoolPolicyV1=Readonly<{version:1;prefix:string;trashPrefix:string;holderSuffix:string;rules:readonly Readonly<{minimumMemoryGibibytes:number;minimumCores:number;count:number}>[];otherwise:number;pollMilliseconds:number;reportMilliseconds:number}>;
@@ -38,7 +39,7 @@ export function stagePoolPickV1(slots:readonly StagePoolSlotV1[],stage:string):n
 export const stagePoolHolderNameV1=(environment:NodeJS.ProcessEnv):string=>environment.SEMIO_AGENT_SESSION||environment.SEMIO_AGENT||environment.CLAUDE_CODE_SESSION_ID||"pid "+process.pid;
 
 const json=<T>(file:string,definition:unknown):T|undefined=>{
- try{const value:unknown=JSON.parse(readFileSync(file,"utf8"));return validateJsonSchemaSubset(definition as never,value,schema).length?undefined:value as T;}catch{return undefined;}
+ try{const value:unknown=JSON.parse(landLiveTextV1(file));return validateJsonSchemaSubset(definition as never,value,schema).length?undefined:value as T;}catch{return undefined;}
 };
 const publish=(file:string,value:unknown):void=>{const temporary=file+"."+process.pid;writeFileSync(temporary,JSON.stringify(value));renameSync(temporary,file);};
 
@@ -52,19 +53,28 @@ export const writeStagePoolMarkerV1=(overlay:string,marker:Readonly<{files:numbe
 const present=(path:string):boolean=>lstatSync(path,{throwIfNoEntry:false})!==undefined;
 const folder=(path:string):boolean=>lstatSync(path,{throwIfNoEntry:false})?.isDirectory()===true;
 
-/** ✅️ Whether an overlay may be refreshed in place: a real folder with no set-aside folder beside it, a marker (the build was complete) that matches its sync record, which is closed or holds `gated`, and every real folder of the live checkout a real folder in it. */
-export function stagePoolFinishedV1(root:string,overlay:string,realFolders:readonly string[],realSuffix:string):boolean{
- if(!folder(overlay)||present(overlay+realSuffix))return false;
- const marker=json<{epoch:string;seq:number;at:number}>(join(overlay,landOverlayMarkerV1),schema.definitions.Marker),held=readStageSyncManifestV1(overlay+STAGE_SYNC_POLICY_V1.manifestSuffix);
- if(marker===undefined||held===undefined||held.open===true&&held.gated===undefined||marker.epoch!==held.epoch||marker.seq!==held.seq||marker.at!==held.at)return false;
- return realFolders.every(name=>!folder(join(root,name))||folder(join(overlay,name)));
+/** ✅️ Why an overlay may not be refreshed in place, nothing when it may: it is absent, a set-aside folder lies beside it, its marker or sync record is missing, unreadable or of another tool version, they do not match, the record is open without `gated`, or a real folder of the live checkout is missing. */
+export function stagePoolUnfinishedV1(root:string,overlay:string,realFolders:readonly string[],realSuffix:string):StageWalkReasonV1|undefined{
+ if(!folder(overlay))return "cold";
+ if(present(overlay+realSuffix))return "killed-mirror";
+ const file=overlay+STAGE_SYNC_POLICY_V1.manifestSuffix,found=stageRecordV1(file),path=join(overlay,landOverlayMarkerV1);
+ if(!present(path))return found.record===undefined&&found.reason!=="record-missing"?found.reason:"marker-missing";
+ let raw:{version?:unknown}|undefined;
+ try{raw=JSON.parse(landLiveTextV1(path));}catch{return "marker-unreadable";}
+ if(typeof raw?.version==="number"&&raw.version!==1)return "marker-version";
+ const marker=json<{epoch:string;seq:number;at:number}>(path,schema.definitions.Marker),held=found.record;
+ if(marker===undefined)return "marker-unreadable";
+ if(held===undefined)return found.reason;
+ if(held.open===true&&held.gated===undefined)return "record-open";
+ if(marker.epoch!==held.epoch||marker.seq!==held.seq||marker.at!==held.at)return "marker-record";
+ return realFolders.every(name=>!folder(join(root,name))||folder(join(overlay,name)))?undefined:"folder-missing";
 }
 
 /** 🗄️ Renames an overlay, its set-aside folder and its sync record to one `trash-…` name; nothing is deleted. Returns that name when anything was there. */
 export function stagePoolSetAsideV1(overlay:string,realSuffix:string,policy:StagePoolPolicyV1=STAGE_POOL_POLICY_V1):string|undefined{
  const at=overlay.length-overlay.split(/[\\/]/u).at(-1)!.length,aside=overlay.slice(0,at)+policy.trashPrefix+overlay.slice(at)+"-"+randomBytes(3).toString("hex");
  let moved=false;
- for(const suffix of [STAGE_SYNC_POLICY_V1.manifestSuffix,realSuffix,""])if(present(overlay+suffix)){renameSync(overlay+suffix,aside+suffix);moved=true;}
+ for(const suffix of [STAGE_SYNC_POLICY_V1.manifestSuffix,stageWhyFileV1(STAGE_SYNC_POLICY_V1.manifestSuffix),realSuffix,""])if(present(overlay+suffix)){renameSync(overlay+suffix,aside+suffix);moved=true;}
  return moved?aside:undefined;
 }
 

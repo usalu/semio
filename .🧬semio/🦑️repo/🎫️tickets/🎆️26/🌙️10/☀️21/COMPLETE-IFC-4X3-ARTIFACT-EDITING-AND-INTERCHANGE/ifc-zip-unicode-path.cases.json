@@ -1,0 +1,202 @@
+{
+  "schema": "ifc-zip-unicode-path-v1",
+  "cases": [
+    {
+      "id": "both-cp437",
+      "rawHex": "636166822e696663",
+      "utf8": false,
+      "local": {
+        "version": 1,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "accepted": true,
+      "name": "élément.ifc",
+      "pythonName": "élément.ifc"
+    },
+    {
+      "id": "central-ascii",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "accepted": true,
+      "name": "élément.ifc",
+      "pythonName": "élément.ifc"
+    },
+    {
+      "id": "stale-crc",
+      "rawHex": "636166822e696663",
+      "utf8": false,
+      "central": {
+        "version": 1,
+        "crc": "stale",
+        "name": "élément.ifc"
+      },
+      "accepted": true,
+      "name": "café.ifc",
+      "pythonName": "café.ifc"
+    },
+    {
+      "id": "unknown-version",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "central": {
+        "version": 2,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "accepted": true,
+      "name": "model.ifc",
+      "pythonName": "model.ifc"
+    },
+    {
+      "id": "invalid-flagged-utf8",
+      "rawHex": "636166822e696663",
+      "utf8": true,
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "accepted": false,
+      "pythonError": "UnicodeDecodeError"
+    },
+    {
+      "id": "alternate-nested",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "nested/élément.ifc"
+      },
+      "accepted": false,
+      "pythonName": "nested/élément.ifc"
+    },
+    {
+      "id": "conflicting-alternates",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "local": {
+        "version": 1,
+        "crc": "correct",
+        "name": "premier.ifc"
+      },
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "second.ifc"
+      },
+      "accepted": false,
+      "pythonName": "second.ifc"
+    },
+    {
+      "id": "flagged-raw-authority",
+      "rawHex": "636166c3a92e696663",
+      "utf8": true,
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "accepted": true,
+      "name": "café.ifc",
+      "pythonName": "élément.ifc"
+    },
+    {
+      "id": "local-only-ascii",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "local": {
+        "version": 1,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "accepted": true,
+      "name": "élément.ifc",
+      "pythonName": "model.ifc"
+    },
+    {
+      "id": "raw-nested-alternate-root",
+      "rawHex": "6e65737465642f6d6f64656c2e696663",
+      "utf8": false,
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "élément.ifc"
+      },
+      "accepted": false,
+      "pythonName": "élément.ifc"
+    },
+    {
+      "id": "bom-conflicting-alternates",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "local": {
+        "version": 1,
+        "crc": "correct",
+        "name": "﻿model.ifc"
+      },
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "model.ifc"
+      },
+      "accepted": false,
+      "pythonName": "model.ifc"
+    },
+    {
+      "id": "bom-matching-alternates",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "local": {
+        "version": 1,
+        "crc": "correct",
+        "name": "﻿model.ifc"
+      },
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "﻿model.ifc"
+      },
+      "accepted": false,
+      "pythonName": "﻿model.ifc"
+    },
+    {
+      "id": "bom-central-alternate",
+      "rawHex": "6d6f64656c2e696663",
+      "utf8": false,
+      "central": {
+        "version": 1,
+        "crc": "correct",
+        "name": "﻿model.ifc"
+      },
+      "accepted": false,
+      "pythonName": "﻿model.ifc"
+    },
+    {
+      "id": "bom-flagged-raw",
+      "rawHex": "efbbbf6d6f64656c2e696663",
+      "utf8": true,
+      "accepted": false,
+      "pythonName": "﻿model.ifc"
+    },
+    {
+      "id": "bom-interior-flagged",
+      "rawHex": "6d6f64656cefbbbf2e696663",
+      "utf8": true,
+      "accepted": true,
+      "name": "model﻿.ifc",
+      "pythonName": "model﻿.ifc"
+    }
+  ]
+}

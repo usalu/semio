@@ -5,10 +5,11 @@ import { initialShellState, mergeShellLockSources, resolveBootExampleId, resolve
 
 /** 🧷 Registers the locale, appearance and terminology resolution, lock merge, env default and boot example tests. */
 export function registerBootLocksAndDefaultsTests(): void {
-  it("resolves valid locale/appearance and falls back with a warning on invalid values while staying locked", () => {
+  it("resolves valid locale/appearance and warns on invalid values, locking no language it has no texts in", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(resolveShellLocks({ locale: "de" })).toMatchObject({ locale: "de" });
-    expect(resolveShellLocks({ locale: "fr" })).toMatchObject({ locale: "en" });
+    for (const [tag, language] of [["de-CH", "de"], ["de-AT", "de"], ["en-GB", "en"]] as const) expect(resolveShellLocks({ locale: tag })).toMatchObject({ locale: language });
+    expect(resolveShellLocks({ locale: "fr" })).not.toHaveProperty("locale");
     expect(resolveShellLocks({ appearance: "dark" })).toMatchObject({ appearance: "dark" });
     expect(resolveShellLocks({ appearance: "bogus" })).toMatchObject({ appearance: "system" });
     expect(warn).toHaveBeenCalled();

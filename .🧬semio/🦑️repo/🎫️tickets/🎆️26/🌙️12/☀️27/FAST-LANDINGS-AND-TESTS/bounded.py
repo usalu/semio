@@ -1,6 +1,8 @@
 """🪢️ Runs one command with a booked and guarded memory, for tests in scratch copies that nobody else books. Usage: python3 -I bounded.py [--memory=4096 MB] [--minutes=15] -- <command> <argument>...
-Books the memory through `repo capacity run` (waiting does not count as time), runs the command niced in the folder it was called from, in a process group of its own, adds up once a second what the group and everything it started really use, compressed and swapped memory included, and ends only those. Exit: the command's own; 125 above the memory, 124 over the time, 2 wrong call. macOS and Linux. Killed with SIGKILL itself, it cannot end the command."""
-import ctypes,os,signal,subprocess,sys,time
+Books the memory through `repo capacity run` (waiting does not count as time), runs the command niced in the folder it was called from, in a process group of its own, adds up once a second what the group and everything it started really use, compressed and swapped memory included, and ends only those. Exit: the command's own; 125 above the memory, 124 over the time, 2 wrong call. macOS and Linux. Killed with SIGKILL itself, it cannot end the command.
+The command and everything below it may not start the service manager, not even to read: launchd is one per user and ignores HOME, so a test's plist once took the place of the hub's real mesh (28 December 2026, 14 hours). macOS: the kernel refuses `launchctl` by name, by path and from scripts (a sandbox profile, inherited by every child; programs with set-uid, such as sudo, crontab and at, do not start either, `ps` does; a command that applies a sandbox of its own ends with `sandbox_apply: Operation not permitted`). Linux: stand-ins that refuse come first on PATH, so a call by absolute path is NOT caught. BOUNDED_ALSO_REFUSE=<path>:<path> adds programs, nothing takes one away."""
+import ctypes,json,os,signal,subprocess,sys,tempfile,time
+SERVICES={'darwin':['/bin/launchctl'],'linux':['systemctl','loginctl','service']}
 def options(argv):
     memory,minutes=4096,15.0
     while argv and argv[0]!='--':
@@ -33,7 +35,18 @@ def end(root,known,first):
         for _ in range(wait*10):
             if not family(root,known):return
             time.sleep(.1)
+def shut(command,folder):
+    also=[os.path.realpath(p) for p in os.environ.get('BOUNDED_ALSO_REFUSE','').split(':') if p]
+    if sys.platform=='darwin':
+        deny=' '.join('(literal '+json.dumps(p,ensure_ascii=False)+')' for p in SERVICES['darwin']+also)
+        return ['/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny process-exec* '+deny+')(allow process-exec* (with no-sandbox) (literal "/bin/ps"))',*command]
+    for name in SERVICES['linux']+[os.path.basename(p) for p in also]:
+        with open(os.path.join(folder,name),'w') as f:f.write('#!/bin/sh\necho "[bounded] refused: '+name+' $*" >&2\nexit 126\n')
+        os.chmod(os.path.join(folder,name),0o755)
+    os.environ['PATH']=folder+':'+os.environ.get('PATH','');return command
 def guard(memory,minutes,command):
+    with tempfile.TemporaryDirectory(prefix='bounded-') as folder:return watched(memory,minutes,shut(command,folder))
+def watched(memory,minutes,command):
     child=subprocess.Popen(['nice','-n','10',*command],start_new_session=True);known={};start=time.time();peak=0
     def stop(sig,_):end(child.pid,known,signal.SIGTERM);sys.exit(128+sig)
     for sig in (signal.SIGINT,signal.SIGTERM,signal.SIGHUP):signal.signal(sig,stop)

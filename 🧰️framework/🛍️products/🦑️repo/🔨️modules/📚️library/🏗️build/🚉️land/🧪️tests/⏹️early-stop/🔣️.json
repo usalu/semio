@@ -1,0 +1,694 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a green landing runs everything",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 1,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "passed",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "passed",
+     "typecheck": "passed",
+     "rust": "passed",
+     "tests": "passed",
+     "rust-workspace": "passed"
+    },
+    "reasons": {}
+   }
+  },
+  {
+   "name": "one cheap failure starts no slow gate",
+   "cheap": [
+    "dangling-imports"
+   ],
+   "gates": {
+    "typecheck": {
+     "step": 1,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 1,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 1,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "failed",
+    "started": [],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "failed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "skipped",
+     "typecheck": "skipped",
+     "rust": "skipped",
+     "tests": "skipped",
+     "rust-workspace": "passed"
+    },
+    "reasons": {
+     "typecheck": {
+      "kind": "not-run",
+      "gates": [
+       "dangling-imports"
+      ]
+     },
+     "rust": {
+      "kind": "not-run",
+      "gates": [
+       "dangling-imports"
+      ]
+     },
+     "tests": {
+      "kind": "not-run",
+      "gates": [
+       "dangling-imports"
+      ]
+     },
+     "bench": {
+      "kind": "not-run",
+      "gates": [
+       "dangling-imports"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "two cheap failures are both reported",
+   "cheap": [
+    "debug-lines",
+    "dangling-imports"
+   ],
+   "gates": {
+    "typecheck": {
+     "step": 1,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 1,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 1,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "failed",
+    "started": [],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "failed",
+     "dangling-imports": "failed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "skipped",
+     "typecheck": "skipped",
+     "rust": "skipped",
+     "tests": "skipped",
+     "rust-workspace": "passed"
+    },
+    "reasons": {
+     "typecheck": {
+      "kind": "not-run",
+      "gates": [
+       "debug-lines",
+       "dangling-imports"
+      ]
+     },
+     "rust": {
+      "kind": "not-run",
+      "gates": [
+       "debug-lines",
+       "dangling-imports"
+      ]
+     },
+     "tests": {
+      "kind": "not-run",
+      "gates": [
+       "debug-lines",
+       "dangling-imports"
+      ]
+     },
+     "bench": {
+      "kind": "not-run",
+      "gates": [
+       "debug-lines",
+       "dangling-imports"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "a certain typecheck failure cancels the running rust gate and starts no tests",
+   "cheap": [],
+   "tight": true,
+   "gates": {
+    "typecheck": {
+     "step": 1,
+     "ends": "caused"
+    },
+    "rust": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "failed",
+    "started": [
+     "typecheck",
+     "rust"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "skipped",
+     "typecheck": "failed",
+     "rust": "skipped",
+     "tests": "skipped",
+     "rust-workspace": "passed"
+    },
+    "reasons": {
+     "rust": {
+      "kind": "cancelled",
+      "gates": [
+       "typecheck"
+      ]
+     },
+     "tests": {
+      "kind": "not-run",
+      "gates": [
+       "typecheck"
+      ]
+     },
+     "bench": {
+      "kind": "not-run",
+      "gates": [
+       "typecheck"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "a certain rust failure cancels the two other running gates",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 1,
+     "ends": "caused"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "failed",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "skipped",
+     "typecheck": "skipped",
+     "rust": "failed",
+     "tests": "skipped",
+     "rust-workspace": "passed"
+    },
+    "reasons": {
+     "typecheck": {
+      "kind": "cancelled",
+      "gates": [
+       "rust"
+      ]
+     },
+     "tests": {
+      "kind": "cancelled",
+      "gates": [
+       "rust"
+      ]
+     },
+     "bench": {
+      "kind": "not-run",
+      "gates": [
+       "rust"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "a certain tests failure cancels what still runs",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 3,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 1,
+     "ends": "caused"
+    }
+   },
+   "expected": {
+    "result": "failed",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "skipped",
+     "typecheck": "skipped",
+     "rust": "skipped",
+     "tests": "failed",
+     "rust-workspace": "passed"
+    },
+    "reasons": {
+     "typecheck": {
+      "kind": "cancelled",
+      "gates": [
+       "tests"
+      ]
+     },
+     "rust": {
+      "kind": "cancelled",
+      "gates": [
+       "tests"
+      ]
+     },
+     "bench": {
+      "kind": "not-run",
+      "gates": [
+       "tests"
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "an unverified typecheck stops nothing",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 1,
+     "ends": "unverified"
+    },
+    "rust": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "retry-later",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "passed",
+     "typecheck": "unverified",
+     "rust": "passed",
+     "tests": "passed",
+     "rust-workspace": "passed"
+    },
+    "reasons": {}
+   }
+  },
+  {
+   "name": "an unverified rust gate stops nothing",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 1,
+     "ends": "unverified"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "retry-later",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "passed",
+     "typecheck": "passed",
+     "rust": "unverified",
+     "tests": "passed",
+     "rust-workspace": "passed"
+    },
+    "reasons": {}
+   }
+  },
+  {
+   "name": "a live-red tests gate stops nothing",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 3,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 1,
+     "ends": "live-red"
+    }
+   },
+   "expected": {
+    "result": "passed",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "passed",
+     "typecheck": "passed",
+     "rust": "passed",
+     "tests": "passed",
+     "rust-workspace": "passed"
+    },
+    "reasons": {}
+   }
+  },
+  {
+   "name": "a red that names no file stops nothing",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 1,
+     "ends": "unnamed"
+    },
+    "rust": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "failed",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "passed",
+     "typecheck": "failed",
+     "rust": "passed",
+     "tests": "passed",
+     "rust-workspace": "passed"
+    },
+    "reasons": {}
+   }
+  },
+  {
+   "name": "a gate that faulted stops nothing",
+   "cheap": [],
+   "gates": {
+    "typecheck": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 1,
+     "ends": "thrown"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "failed",
+    "started": [
+     "typecheck",
+     "rust",
+     "tests"
+    ],
+    "rows": {
+     "lock-sync": "passed",
+     "debug-lines": "passed",
+     "dangling-imports": "passed",
+     "limits": "passed",
+     "suite-law": "skipped",
+     "bench": "passed",
+     "typecheck": "passed",
+     "rust": "failed",
+     "tests": "passed",
+     "rust-workspace": "passed"
+    },
+    "reasons": {}
+   }
+  },
+  {
+   "name": "a cancellation by the user stays a cancellation",
+   "cheap": [],
+   "cancel": "typecheck",
+   "gates": {
+    "typecheck": {
+     "step": 1,
+     "ends": "passed"
+    },
+    "rust": {
+     "step": 2,
+     "ends": "passed"
+    },
+    "tests": {
+     "step": 3,
+     "ends": "passed"
+    }
+   },
+   "expected": {
+    "result": "cancelled"
+   }
+  }
+ ],
+ "order": [
+  {
+   "files": [
+    "a",
+    "b",
+    "c",
+    "d"
+   ],
+   "first": [
+    "c",
+    "z"
+   ],
+   "expected": [
+    "c",
+    "a",
+    "b",
+    "d"
+   ]
+  },
+  {
+   "files": [
+    "b",
+    "a"
+   ],
+   "first": [],
+   "expected": [
+    "b",
+    "a"
+   ]
+  },
+  {
+   "files": [
+    "a",
+    "b",
+    "c"
+   ],
+   "first": [
+    "c",
+    "a"
+   ],
+   "expected": [
+    "a",
+    "c",
+    "b"
+   ]
+  }
+ ],
+ "ends": [
+  {
+   "row": {
+    "id": "limits",
+    "status": "failed",
+    "verdict": "caused"
+   },
+   "thrown": false,
+   "expected": true
+  },
+  {
+   "row": {
+    "id": "limits",
+    "status": "failed",
+    "verdict": "caused"
+   },
+   "thrown": true,
+   "expected": false
+  },
+  {
+   "row": {
+    "id": "rust-workspace",
+    "status": "failed",
+    "verdict": "caused",
+    "blame": [
+     "a/Cargo.toml"
+    ]
+   },
+   "thrown": false,
+   "expected": true
+  },
+  {
+   "row": {
+    "id": "rust-workspace",
+    "status": "unverified",
+    "verdict": "unverified"
+   },
+   "thrown": false,
+   "expected": false
+  },
+  {
+   "row": {
+    "id": "typecheck",
+    "status": "failed",
+    "verdict": "caused",
+    "blame": [
+     "a.ts"
+    ]
+   },
+   "thrown": false,
+   "expected": true
+  },
+  {
+   "row": {
+    "id": "typecheck",
+    "status": "failed",
+    "verdict": "caused"
+   },
+   "thrown": false,
+   "expected": false
+  },
+  {
+   "row": {
+    "id": "rust",
+    "status": "failed",
+    "verdict": "caused",
+    "blame": [
+     "a.rs"
+    ]
+   },
+   "thrown": true,
+   "expected": false
+  },
+  {
+   "row": {
+    "id": "tests",
+    "status": "passed",
+    "verdict": "live-red"
+   },
+   "thrown": false,
+   "expected": false
+  }
+ ]
+}

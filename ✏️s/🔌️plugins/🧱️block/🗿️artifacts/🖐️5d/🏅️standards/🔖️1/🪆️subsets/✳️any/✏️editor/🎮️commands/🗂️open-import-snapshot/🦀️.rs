@@ -15,5 +15,5 @@ pub const BLOCK5D_IMPORT_REQUEST: u64 = 1320;
 pub struct OpenImportSnapshot {}
 
 pub fn handle(_payload: &OpenImportSnapshot, _doc: &ArtifactView<'_, Block5dSnapshot>, _cfg: &ConfigView<'_, Block5dConfig>) -> Result<Emit<Block5dMutation, Block5dConfigMutation>, Fault> {
-    Ok(Emit::effect(open_effect(BLOCK5D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::IMPORT_EXTENSIONS)))
+    Ok(Emit::effect(open_effect(BLOCK5D_IMPORT_REQUEST, &semio_s_plugin_block_exchange::DOCUMENT_EXTENSIONS)))
 }

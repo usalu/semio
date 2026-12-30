@@ -1,3 +1,4 @@
+import { localeLanguageV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from "../⚛️react-port/🟦️.ts";
 import { MEDIA_TRANSPORT_EXTENSION_ID, formatMediaTime, mediaKeyCommand, mediaTimeValueText, parseMediaTransportProps, seekedMediaPosition, trimValueForSelection, type MediaTransportProps } from "@semio-tech/plugin-window-kits/media";
 import { collectMediaTransportBytes, type MediaTransportPort } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
@@ -28,8 +29,9 @@ function parseProps(value: unknown): MediaTransportProps | null {
 
 function invalidContractLabel(value: unknown): string {
   const locale = typeof value === "object" && value !== null && "locale" in value ? (value as { readonly locale?: unknown }).locale : null;
-  if (locale === "de") return "Ungültiger Medienvertrag.";
-  if (locale === "en") return "Invalid media contract.";
+  const language = typeof locale === "string" ? localeLanguageV1(locale) : null;
+  if (language === "de") return "Ungültiger Medienvertrag.";
+  if (language === "en") return "Invalid media contract.";
   return `${MEDIA_TRANSPORT_EXTENSION_ID} · invalid-contract`;
 }
 

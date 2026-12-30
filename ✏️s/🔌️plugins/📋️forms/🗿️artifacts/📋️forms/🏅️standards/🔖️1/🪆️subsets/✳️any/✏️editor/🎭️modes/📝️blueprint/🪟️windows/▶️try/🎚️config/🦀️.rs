@@ -2,7 +2,7 @@
 
 use semio_framework_value_derive::{FromValue, ToValue};
 
-#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_os_kernel::DslArtifact, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[value(rename_all = "camelCase")]
 #[dsl(layout = "lines")]
 #[artifact(id = "s.forms.forms.try-window-config", extension = "formstrywindowcfg")]
@@ -27,6 +27,12 @@ pub struct FormsTryWindowConfig {
     /// 💾️ The unfinished answers as one JSON object, without file contents.
     #[value(default, skip_serializing_if = "String::is_empty")]
     pub answers_json: String,
+    /// 🎲️ Orders this session's shuffled questions and choices; zero until the session keeps it.
+    #[value(default, skip_serializing_if = "is_first")]
+    pub shuffle_seed: u32,
+    /// 📬️ The submitted response was seen in the form, so it stays submitted even after its author discards it.
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub delivered: bool,
 }
 
 fn is_first(page: &u32) -> bool { *page == 0 }
@@ -49,6 +55,18 @@ impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for Forms
 
 }
 
+impl store::os_store::codec_registry::native_snapshot::OriginalArtifactPackReceiving for FormsTryWindowConfig {
+    type Receiving = store::os_store::codec_registry::native_snapshot::OriginalSnapshotRecordReceiving<Self>;
+
+    fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand {
+        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
+    }
+
+    fn admit_original_pack(source: &[u8], limits: protocol::PackLimits, native: &semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
+        Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
+    }
+}
+
 semio_os_kernel::config_record! {
     record: FormsTryWindowConfig,
     diff: FormsTryWindowConfigDiff,
@@ -66,6 +84,8 @@ semio_os_kernel::config_record! {
         refusals: u32 => SetRefusals "set-refusals",
         seen_json: String => SetSeenJson "set-seen-json",
         answers_json: String => SetAnswersJson "set-answers-json",
+        shuffle_seed: u32 => SetShuffleSeed "set-shuffle-seed",
+        delivered: bool => SetDelivered "set-delivered",
     },
 }
 
@@ -90,6 +110,15 @@ impl semio_plugin::WindowConfigOwner for FormsTryWindowConfigOwner {
     fn preparation_source_birth() -> semio_framework_value::retained_clone::RetainedCloneBirthDemand { semio_plugin::bounded_window_config_preparation_source_birth::<Self>() }
     fn build_store_owners(grant: semio_framework_value::RetainedCloneGrant) -> Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::State, Self::Mutation>, semio_framework_value::RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::State, Self::Mutation>> { semio_plugin::bounded_window_config_store_owners::<Self>(grant) }
     fn build_one_item_preparation_factory() -> std::sync::Arc<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<Self::State, Self::Mutation>> { semio_plugin::bounded_window_config_preparation_factory::<Self>() }
+    fn native_pair_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+        Ok(semio_plugin::window_config_native_pair_demands::<Self::State>())
+    }
+    fn admit_native_pair(pack: &[u8], spr: &[u8], pack_limits: protocol::PackLimits, history_limits: store::os_store::codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits, native: &mut semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant, output: &mut Option<Box<dyn semio_plugin::WindowConfigNativePairReceiving<Self::State>>>) -> Result<semio_framework_value::RetainedCloneProgress, store::os_store::codec_registry::native_snapshot::OriginalArtifactPairFailure> {
+        semio_plugin::admit_window_config_native_pair::<Self::State>(pack, spr, pack_limits, history_limits, native, grant, output)
+    }
+    fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> {
+        store::os_store::ArtifactOperationWire::canonical().with_original_encoded_binary_receiving()
+    }
     fn store_disposer_birth() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> { semio_plugin::bounded_window_config_store_disposer_birth::<Self>() }
     fn build_store_disposer() -> Box<dyn semio_plugin::ArtifactOwnedDisposer<store::ConfigStore<Self::State, Self::Mutation>>> { semio_plugin::bounded_window_config_store_disposer::<Self>() }
 }

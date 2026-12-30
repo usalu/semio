@@ -1,0 +1,12 @@
+{
+  "bytes": [
+    { "name": "base64 picture", "url": "data:image/png;base64,iVBORw==", "bytes": [137, 80, 78, 71] },
+    { "name": "percent-encoded SVG", "url": "data:image/svg+xml;charset=utf-8,%3Csvg%3E%C3%A4%3C%2Fsvg%3E", "bytes": [60, 115, 118, 103, 62, 195, 164, 60, 47, 115, 118, 103, 62] }
+  ],
+  "offers": [
+    { "name": "no drawing on screen", "surfaces": {}, "picture": null },
+    { "name": "drawing still renders", "surfaces": { "sheet": null }, "picture": "later" },
+    { "name": "finished drawing", "surfaces": { "sheet": "data:text/plain,A" }, "picture": [65] },
+    { "name": "one of two finished", "surfaces": { "first": null, "second": "data:text/plain,B" }, "picture": [66] }
+  ]
+}

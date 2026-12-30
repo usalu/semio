@@ -1,0 +1,1 @@
+export default { root: process.cwd(), test: { include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🈳️empty-state/🧪️tests/**/*.tsx"], environment: "jsdom", maxWorkers: 1, minWorkers: 1 } };

@@ -1,0 +1,1463 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts
+@@ -63,15 +63,15 @@
+  get cancelled():boolean{return this.#cancelled}
+  /** 🪪️ The kernel operation whose stock funds this Source now; its own identity never changes. */
+  get tenure():bigint{return this.#tenure.operation}
+- #below(divisor:number):readonly [OriginalStockAxis,number,number]|undefined{for(const [axis] of currencies){const floor=Math.ceil(this.#tenure.grant[axis]/divisor);if(this.#remaining[axis]<floor)return [axis,this.#remaining[axis],floor]}const floor=Math.ceil(this.#tenure.fuel/divisor);return this.#fuel<floor?["fuel",this.#fuel,floor]:undefined}
++ #below(numerator:number,denominator:number):readonly [OriginalStockAxis,number,number]|undefined{for(const [axis] of currencies){const floor=Math.ceil(this.#tenure.grant[axis]*numerator/denominator);if(this.#remaining[axis]<floor)return [axis,this.#remaining[axis],floor]}const floor=Math.ceil(this.#tenure.fuel*numerator/denominator);return this.#fuel<floor?["fuel",this.#fuel,floor]:undefined}
+  /** 🪫️ Below its low-water mark a Source asks the kernel for a successor as soon as its actor is quiescent. */
+- get lowWater():boolean{return this.#below(ORIGINAL_STOCK_LOW_WATER)!==undefined}
++ get lowWater():boolean{return this.#below(ORIGINAL_STOCK_LOW_WATER_NUMERATOR,ORIGINAL_STOCK_LOW_WATER_DENOMINATOR)!==undefined}
+  /** 🚱️ New work needs stock above the floor; cleanup and succession spend the floor. */
+  /** 🛟️ Fuel one gated turn never receives, so a single poll cannot drain the stock and exhaustion settles typed at the next gate. */
+  get reserveFuel():number{return Math.ceil(this.#tenure.fuel/ORIGINAL_STOCK_RESERVE)}
+  /** 🪙️ Cleanup and succession turns spend the reserve. */
+  spendReserve():void{this.#reserved=false}
+- requireStock(cause?:unknown):void{this.#reserved=true;const below=this.#below(ORIGINAL_STOCK_FLOOR);if(below!==undefined)throw new OriginalStockExhausted(below[0],BigInt(below[1]),BigInt(below[2]),cause);if(this.operationClockUs()>=this.deadlineUs)throw new OriginalStockExhausted("maximumElapsedUs",0n,1n,cause)}
++ requireStock(cause?:unknown):void{this.#reserved=true;const below=this.#below(1,ORIGINAL_STOCK_FLOOR);if(below!==undefined)throw new OriginalStockExhausted(below[0],BigInt(below[1]),BigInt(below[2]),cause);if(this.operationClockUs()>=this.deadlineUs)throw new OriginalStockExhausted("maximumElapsedUs",0n,1n,cause)}
+  /** 🔁️ Names the exact turn after the next one as the predecessor that pays for and closes its own stock. */
+  quoteSuccession(successor:OriginalOperationAdmission,preparationTurns:0|1=1):OriginalOperationSuccession{if(this.#cancelled||identity(successor.operation)<=this.#tenure.operation)throw Error('original-turn.succession-refused');return Object.freeze({operation:this.operation,generation:this.generation,epoch:identity(this.#epoch+BigInt(preparationTurns)),successor:successor.operation,grant:grant(successor.grant),fuel:amount(successor.fuel)})}
+  /** 🤝️ Receives the predecessor's last receipt, then replaces only the funds; identity, epoch order, clock and deadline continue. */
+@@ -107,7 +107,8 @@
+ const ORIGINAL_JOB_CONTROL_WALL_US=30_000_000n;
+ const ORIGINAL_JOB_PENDING_PAGES=1024;
+ /** 🪫️ The low-water and floor fractions of one operation's stock, from `🔁️succession/📋️policy.json`. */
+-const ORIGINAL_STOCK_LOW_WATER:number=stockPolicy.lowWaterDivisor;
++const ORIGINAL_STOCK_LOW_WATER_NUMERATOR:number=stockPolicy.lowWaterNumerator;
++const ORIGINAL_STOCK_LOW_WATER_DENOMINATOR:number=stockPolicy.lowWaterDenominator;
+ const ORIGINAL_STOCK_FLOOR:number=stockPolicy.floorDivisor;
+ const ORIGINAL_STOCK_DEFERRAL:number=stockPolicy.maximumDeferral;
+ const ORIGINAL_STOCK_RESERVE:number=stockPolicy.reserveDivisor;
+@@ -245,7 +246,7 @@
+ }
+ 
+ /** 🌐️ Embeds the same defining original source into the actual component worker without a second implementation. */
+-export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_TURN_LOAN_FUEL=${ORIGINAL_TURN_LOAN_FUEL};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER=${ORIGINAL_STOCK_LOW_WATER};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
++export function originalOperationWorkerSource():string{return `const U64=0xffffffffffffffffn;const currencies=${JSON.stringify(currencies)};const ORIGINAL_SELF_ISSUED_GRANT=${JSON.stringify(ORIGINAL_SELF_ISSUED_GRANT)};const ORIGINAL_TURN_LOAN_FUEL=${ORIGINAL_TURN_LOAN_FUEL};const ORIGINAL_JOB_WORK_FUEL=${ORIGINAL_JOB_WORK_FUEL};const ORIGINAL_JOB_OUTPUT_PAGE_BYTES=${ORIGINAL_JOB_OUTPUT_PAGE_BYTES};const ORIGINAL_JOB_CONTROL_WALL_US=${ORIGINAL_JOB_CONTROL_WALL_US}n;const ORIGINAL_JOB_PENDING_PAGES=${ORIGINAL_JOB_PENDING_PAGES};const ORIGINAL_STOCK_LOW_WATER_NUMERATOR=${ORIGINAL_STOCK_LOW_WATER_NUMERATOR};const ORIGINAL_STOCK_LOW_WATER_DENOMINATOR=${ORIGINAL_STOCK_LOW_WATER_DENOMINATOR};const ORIGINAL_STOCK_FLOOR=${ORIGINAL_STOCK_FLOOR};const ORIGINAL_STOCK_DEFERRAL=${ORIGINAL_STOCK_DEFERRAL};const ORIGINAL_STOCK_RESERVE=${ORIGINAL_STOCK_RESERVE};const ORIGINAL_STOCK_STARVATION=${ORIGINAL_STOCK_STARVATION};const ORIGINAL_SELF_ISSUED_ELAPSED_US=${ORIGINAL_SELF_ISSUED_ELAPSED_US}n;${amount.toString()}\n${identity.toString()}\n${grant.toString()}\n${optionValue.toString()}\n${OriginalOperationReceiptRefusal.toString()}\n${OriginalStockExhausted.toString()}\n${OriginalOperationSource.toString()}\n${originalGrantWit.toString()}\n${originalTurnWit.toString()}\n${actorInputWireSourceV1()}
+ ${originalContextBudgetWit.toString()}\n${originalJobWallUs.toString()}\n${originalReceiptFromWit.toString()}\n${OriginalJobFunds.toString()}\n${originalSourceJob.toString()}\n${OriginalStockSuccession.toString()}\n${OriginalSelfIssuedTurns.toString()}`;}
+ 
+ /** 🧾️ Preserves the native exact receipt before any semantic browser projection. */
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/📋️policy.json
+@@ -1,6 +1,7 @@
+ {
+   "version": 1,
+-  "lowWaterDivisor": 4,
++  "lowWaterNumerator": 7,
++  "lowWaterDenominator": 8,
+   "floorDivisor": 16,
+   "maximumDeferral": 1024,
+   "reserveDivisor": 32,
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts
+@@ -89,7 +89,7 @@
+   const db = new Database(":memory:");
+   try {
+     for (const row of fixture.thresholds) {
+-      const oracle = db.query("SELECT ?1 < (?2 + ?3 - 1) / ?3 AS low, ?1 < (?2 + ?4 - 1) / ?4 AS gone").get(row.remaining, row.granted, policy.lowWaterDivisor, policy.floorDivisor) as { low: number; gone: number };
++      const oracle = db.query("SELECT ?1 < (?2 * ?3 + ?4 - 1) / ?4 AS low, ?1 < (?2 + ?5 - 1) / ?5 AS gone").get(row.remaining, row.granted, policy.lowWaterNumerator, policy.lowWaterDenominator, policy.floorDivisor) as { low: number; gone: number };
+       expect([Boolean(oracle.low), Boolean(oracle.gone)]).toEqual([row.lowWater, row.exhausted]);
+       const grant = { ...operation.grant, maximumItems: row.granted };
+       const source = new OriginalOperationSource({ operation: 1n, generation: 1n, grant, fuel: operation.fuel, maximumElapsedUs: 10n }, () => 0n);
+@@ -131,7 +131,7 @@
+     expect(spans.length).toBe(fixture.run.stocks);
+     for (const span of spans) expect([span.items! <= operation.grant.maximumItems, span.copied! <= operation.grant.maximumCopyBytes, span.capacity! <= operation.grant.maximumCapacityBytes, span.released! <= operation.grant.maximumReleaseBytes, span.work! <= operation.fuel]).toEqual([true, true, true, true, true]);
+     const total = db.query("SELECT sum(copied) AS copied FROM receipt").get() as { copied: number };
+-    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) / 2);
++    expect(total.copied).toBeGreaterThan(operation.grant.maximumCopyBytes * (fixture.run.stocks - 1) * (policy.lowWaterDenominator - policy.lowWaterNumerator) / policy.lowWaterDenominator);
+     expect(host.source.physicalSpent.copiedBytes).toBe(total.copied);
+   } finally { db.close(); }
+   expect(host.stock.retainedRemaining.maximumItems).toBe(0);
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🐘️cumulative/🟦️.ts
+@@ -0,0 +1,60 @@
++/** 🐘️ Laws of long sessions under the stock the renderer actually ships: cumulative traffic never ends a session, a runaway still stops. */
++import { expect, test } from "bun:test";
++import { Database } from "bun:sqlite";
++import { KernelOriginalBootstrapStock, originalBootstrapStockFromWire } from "../../../🏛️bootstrap/🟦️.ts";
++import { OriginalOperationSource, OriginalStockExhausted } from "../../../🟦️.ts";
++import shipped from "../../../../../🖼️canvas/🧵️renderer-work/🔣️stock.json";
++
++const PAGE = 64 * 1024 * 1024;
++const TURNS = 160;
++
++function session(renewed: boolean) {
++  const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(shipped)), admission = stock.admit();
++  let now = 0n, successions = 0, moved = 0;
++  const source = new OriginalOperationSource(admission, () => now++);
++  const turn = () => {
++    source.requireStock();
++    const issued = source.issue(), successor = renewed && source.lowWater ? stock.succeed(admission) : undefined;
++    const receipt = { input: issued.input, spent: { copiedItems: 1, copiedBytes: PAGE, retainedCapacityBytes: 0, releasedBytes: PAGE }, workUnitsSpent: 1, ...(successor ? { successor: successor.operation } : {}) };
++    if (successor) { source.succeed(receipt, successor); successions += 1; } else source.receive(receipt);
++    stock.receive(admission, receipt);
++    moved += PAGE;
++  };
++  return { source, turn, get successions() { return successions; }, get moved() { return moved; } };
++}
++
++test("more than 8 GiB of cumulative copies and releases leave the session alive through renewal", () => {
++  const host = session(true);
++  for (let index = 0; index < TURNS; index += 1) host.turn();
++  const database = new Database(":memory:");
++  expect((database.query("select ?1 * ?2 > 8 * 1024 * 1024 * 1024 as past").get(TURNS, PAGE) as { past: number }).past).toBe(1);
++  database.close();
++  expect(host.moved).toBe(TURNS * PAGE);
++  expect(host.successions).toBeGreaterThanOrEqual(4);
++  expect(() => host.source.requireStock()).not.toThrow();
++});
++
++test("a session nobody renews stops typed at the floor before its stock is gone", () => {
++  const host = session(false);
++  let refusal: unknown;
++  try { for (let index = 0; index < TURNS; index += 1) host.turn(); } catch (failure) { refusal = failure; }
++  expect(refusal).toBeInstanceOf(OriginalStockExhausted);
++  expect(host.moved).toBeLessThan(shipped.operation.grant.maximumCopyBytes);
++});
++
++test("twenty jobs of 700 MB each in a row survive, the stock renewed only between jobs", () => {
++  const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(shipped)), admission = stock.admit();
++  let now = 0n;
++  const source = new OriginalOperationSource(admission, () => now++);
++  for (let job = 0; job < 20; job += 1) {
++    const successor = source.lowWater ? stock.succeed(admission) : undefined;
++    for (let index = successor ? -1 : 0; index < 700 * 1024 * 1024 / PAGE; index += 1) {
++      source.requireStock();
++      const issued = source.issue(), bytes = index < 0 ? 0 : PAGE, next = index < 0 ? successor : undefined;
++      const receipt = { input: issued.input, spent: { copiedItems: 1, copiedBytes: bytes, retainedCapacityBytes: bytes, releasedBytes: bytes }, workUnitsSpent: 1, ...(next ? { successor: next.operation } : {}) };
++      if (next) source.succeed(receipt, next); else source.receive(receipt);
++      stock.receive(admission, receipt);
++    }
++  }
++  expect(() => source.requireStock()).not.toThrow();
++});
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🧫️fixtures/🔣️.json
+@@ -16,78 +16,22 @@
+     "fuel": 1000000
+   },
+   "thresholds": [
+-    {
+-      "granted": 0,
+-      "remaining": 0,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 1,
+-      "remaining": 1,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 1,
+-      "remaining": 0,
+-      "lowWater": true,
+-      "exhausted": true
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 6,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 5,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 4,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 1,
+-      "lowWater": true,
+-      "exhausted": true
+-    },
+-    {
+-      "granted": 20,
+-      "remaining": 2,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 536870912,
+-      "lowWater": false,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 536870911,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 134217728,
+-      "lowWater": true,
+-      "exhausted": false
+-    },
+-    {
+-      "granted": 2147483648,
+-      "remaining": 134217727,
+-      "lowWater": true,
+-      "exhausted": true
+-    }
++    {"granted": 0, "remaining": 0, "lowWater": false, "exhausted": false},
++    {"granted": 1, "remaining": 1, "lowWater": false, "exhausted": false},
++    {"granted": 1, "remaining": 0, "lowWater": true, "exhausted": true},
++    {"granted": 20, "remaining": 6, "lowWater": true, "exhausted": false},
++    {"granted": 20, "remaining": 5, "lowWater": true, "exhausted": false},
++    {"granted": 20, "remaining": 4, "lowWater": true, "exhausted": false},
++    {"granted": 20, "remaining": 1, "lowWater": true, "exhausted": true},
++    {"granted": 20, "remaining": 2, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 536870912, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 536870911, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 134217728, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 134217727, "lowWater": true, "exhausted": true},
++    {"granted": 20, "remaining": 18, "lowWater": false, "exhausted": false},
++    {"granted": 20, "remaining": 17, "lowWater": true, "exhausted": false},
++    {"granted": 2147483648, "remaining": 1879048192, "lowWater": false, "exhausted": false},
++    {"granted": 2147483648, "remaining": 1879048191, "lowWater": true, "exhausted": false}
+   ],
+   "admissions": [
+     {
+@@ -220,7 +164,7 @@
+     }
+   ],
+   "run": {
+-    "stocks": 6,
++    "stocks": 30,
+     "command": {
+       "copiedItems": 40,
+       "copiedBytes": 8192,
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧬️schema/🔣️.json
+@@ -79,7 +79,8 @@
+       "additionalProperties": false,
+       "required": [
+         "version",
+-        "lowWaterDivisor",
++        "lowWaterNumerator",
++        "lowWaterDenominator",
+         "floorDivisor",
+         "maximumDeferral",
+         "reserveDivisor",
+@@ -89,7 +90,12 @@
+         "version": {
+           "const": 1
+         },
+-        "lowWaterDivisor": {
++        "lowWaterNumerator": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 9007199254740991
++        },
++        "lowWaterDenominator": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 9007199254740991
+--- a/🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx
+@@ -76,18 +76,36 @@
+ /** 🙈️ Frame period used while no animation clock is running. */
+ export const HIDDEN_DEMAND_FRAME_MS = 32;
+ 
++/** 🐢️ How long a visible page may owe an animation frame before the timer clock runs it. */
++export const STALLED_DEMAND_FRAME_MS = 100;
++
+ /** 🎞️ Schedules one canvas frame. A hidden/background tab — and any DOM host without an
+  * animation clock, e.g. a jsdom test — never runs a frame callback, so an `requestAnimationFrame`-only
+  * loop silently stops repainting there; that is the class of defect a blank node-graph window in a
+- * hidden tab reduces to. Falls back to the timer clock, which keeps ticking while hidden. Shared by
++ * hidden tab reduces to. Falls back to the timer clock, which keeps ticking while hidden; a page that
++ * reports itself visible but is served a frame only about once a second (a covered or embedded pane)
++ * is caught by the same clock. Shared by
+  * every wasm surface loop so the fallback lives in exactly one place. */
+ export function scheduleDemandFrame(tick: () => void): { readonly cancel: () => void } {
+   if (globalThis.document?.hidden === true || typeof globalThis.requestAnimationFrame !== "function") {
+     const timer = setTimeout(tick, HIDDEN_DEMAND_FRAME_MS);
+     return { cancel: () => clearTimeout(timer) };
+   }
+-  const frame = requestAnimationFrame(tick);
+-  return { cancel: () => cancelAnimationFrame(frame) };
++  let frame = 0;
++  const timer = setTimeout(() => {
++    cancelAnimationFrame(frame);
++    tick();
++  }, STALLED_DEMAND_FRAME_MS);
++  frame = requestAnimationFrame(() => {
++    clearTimeout(timer);
++    tick();
++  });
++  return {
++    cancel: () => {
++      clearTimeout(timer);
++      cancelAnimationFrame(frame);
++    },
++  };
+ }
+ 
+ /** ⏱️ A render-on-demand frame clock for one canvas. `invalidate` marks the canvas dirty and paints it at the next
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -5,7 +5,8 @@
+ import { GuestRecoveryNotice } from "./🚑️guest-recovery/🪝️hook/🟦️.tsx";
+ import { SurfaceStartsContextV1 } from "../🈳️empty-state/🟦️.tsx";
+ import { StagedActionDialog } from "./📝️staging/🟦️.tsx";
+-import { OperationDocumentLoadBand } from "./🏁️operation-settle/📥️handoff/🟦️.tsx";
++import { OperationDocumentLoadBand, OperationImportBand } from "./🏁️operation-settle/📥️handoff/🟦️.tsx";
++import { importOperationTasksV1, operationTasksSnapshotV1, subscribeOperationTasksV1 } from "./🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import { OpenSecretPrompt } from "./🔑️secret-prompt/🟦️.tsx";
+ import { OpenWithPrompt } from "./🧭️open-with/🟦️.tsx";
+ import { OwnedShellDialog } from "./🗨️dialog-origin/🌐️browser/🟦️.tsx";
+@@ -314,6 +315,7 @@
+     closeDocument(browserOpen.key, browserOpen.entry.clientInstanceId);
+   };
+   const pictured = useLastPictureShownV1();
++  const importRunning = React.useSyncExternalStore(subscribeOperationTasksV1, () => importOperationTasksV1(operationTasksSnapshotV1()).length > 0, () => false);
+   const lastPictureKeeper = browserPath === null || browserOpen === undefined ? null : (
+     <LastPictureKeeperV1
+       folder={sharedBrowserFolderV1()}
+@@ -520,7 +522,7 @@
+               }
+               footer={<Footer items={footerItems} />}
+               subfooter={
+-                focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null || browserDocuments !== null || interruptedRun !== null ? (
++                focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null || browserDocuments !== null || interruptedRun !== null || importRunning ? (
+                   <div data-semio-bottom-bands="" className="flex w-full flex-col items-stretch">
+                     {browserDocuments}
+                     {folderReconnectOffer === null || browserOnly ? null : (
+@@ -536,6 +538,7 @@
+                     )}
+                     {focusedTimeTravel === null || focusedApp === null ? null : <TimeTravelBand session={focusedTimeTravel} terminology={uiTerminology} locale={uiLocale} controllerId={focusedApp.controllerId} onAction={onActionStable} />}
+                     {pictured ? null : <OperationDocumentLoadBand loads={operationDocumentLoads} locale={uiLocale} />}
++                    <OperationImportBand locale={uiLocale} />
+                     {focusedReprojection === null || focusedApp === null ? null : <HistoryReprojectionStatus reprojection={focusedReprojection} locale={uiLocale} sessionOpen={focusedTimeTravel !== null} controllerId={focusedApp.controllerId} onAction={onActionStable} />}
+                     {currentCheckIn === undefined || currentDocumentRuntimeKey === null ? null : (
+                       <SharedBorderRow role="status" aria-live="polite" data-semio-checkin-band={currentCheckIn.status.phase} className="text-sm">
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -41,6 +41,7 @@
+ import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
+ import { gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
+ import { runAfterGestureLanesV1 } from "../../🎯️input-ledger/🟦️.ts";
++import { beginActiveInput } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
+ import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+ import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
+@@ -283,7 +284,8 @@
+           const { windowId } = choice;
+           const expectedGeneration = utilityGenerationFor(windowId);
+           const mark = noteAuthorUtilityIntentV1(activeWindowIdRef, windowId);
+-          void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, select: true, expectedGeneration, [UTILITY_CHOICE_MARK_V1]: mark } })));
++          const settleChoice = beginActiveInput(core.utilityRegisterCell(windowId));
++          void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_UTILITY_ACTION_ID, args: { windowId, utilityId: shortcutUtilityId, select: true, expectedGeneration, [UTILITY_CHOICE_MARK_V1]: mark } }))).then(settleChoice, settleChoice);
+           return;
+         }
+       }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
+@@ -4,6 +4,8 @@
+ import { operationFaultIsQuietV1, operationFaultIsSettlingV1 } from "../../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+ import type { PluginOperationCompletion } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
+ import { backgroundWorkOvertakenV1 } from "../../🏁️operation-settle/🟦️.ts";
++import { createProgressRefreshPacerV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts";
++import { mergeUiDirtyScopeV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+ import { settleShellOperationCauseV1, shellOperationCauseV1 } from "../../🚧️agent-replacement-guard/🟦️";
+ import { subscribeContributorOperationLeasesV1 } from "./🎟️contributors/🟦️.ts";
+ import { useEffect } from "../../../⚛️react-port/🟦️.ts";
+@@ -200,12 +202,13 @@
+     const plugin = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === session.pluginId)?.handle;
+     if (!plugin) return;
+     const target = session;
++    const paced = createProgressRefreshPacerV1<UiDirtyScope>({ merge: mergeUiDirtyScopeV1, apply: (scope) => applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("typed-operation progress refresh failed")) });
+     try {
+       const unsubscribeOperations = plugin.subscribeOperationProgress(target.instanceId, (progress: OperationProgressV1) => {
+         const { scope, historyPatch } = operationProgressPartsV1(progress);
+         applyHistoryPatch(historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
+         if (scope.kind === "none") return;
+-        void applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("typed-operation progress refresh failed"));
++        paced.request(scope);
+       });
+       const unsubscribeJobs = plugin.subscribeSpawnedJobProgress?.(target.instanceId, () => {
+         void applyHostEffects([], target, { kind: "full" }, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned job progress refresh failed"));
+@@ -220,6 +223,7 @@
+         unsubscribeOperations();
+         unsubscribeJobs?.();
+         unsubscribeEffects?.();
++        paced.dispose();
+       };
+     } catch (error) {
+       return;
+@@ -237,13 +241,15 @@
+         const workspace = spawnedWorkspacesRef.current.read(spawned);
+         return workspace ? { pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(session.viewState, app, workspace.activeModeId) } : null;
+       };
++      const paced = createProgressRefreshPacerV1<UiDirtyScope>({ merge: mergeUiDirtyScopeV1, apply: async (scope) => {
++        const target = liveTarget();
++        if (target) await applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation progress refresh failed"));
++      } });
+       try {
+         const unsubscribeOperations = entry.handle.subscribeOperationProgress(spawned.instanceId, (progress: OperationProgressV1) => {
+           const { scope, historyPatch } = operationProgressPartsV1(progress);
+           applyHistoryPatch(historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
+-          const target = liveTarget();
+-          if (scope.kind === "none" || !target) return;
+-          void applyHostEffects([], target, scope, captureProgramEffectOwner(target)).catch(logUnlessRetiredV1("spawned typed-operation progress refresh failed"));
++          if (scope.kind !== "none") paced.request(scope);
+         });
+         const unsubscribeJobs = entry.handle.subscribeSpawnedJobProgress?.(spawned.instanceId, () => {
+           const target = liveTarget();
+@@ -262,6 +268,7 @@
+           unsubscribeOperations();
+           unsubscribeJobs?.();
+           unsubscribeEffects?.();
++          paced.dispose();
+         });
+       } catch (error) {
+         console.warn(`[os-shell] spawned operation-progress subscription refused for ${spawned.pluginId}#${spawned.instanceId}`, error);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -35,7 +35,7 @@
+ import { documentSwitchesV1 } from "../../🔀️document-switch/🟦️.ts";
+ import { exampleRestoredAfterUnappliedLoadV1, noteReplacedExampleV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
+ import { backgroundWorkOvertakenV1, startedTypedOperationV1, typedOperationCancellationActionV1, type DocumentLoadOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
+-import { beginDispatchedOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
++import { beginDispatchedOperationTaskV1, beginOperationTaskV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import type { OpenDocumentSession } from "../../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
+ import { selectedFileDispatchV1, selectedFileReplacementV1, type SelectedFileRegistryV1 } from "../🎟️selected-file-operations/🟦️.ts";
+ 
+@@ -108,6 +108,9 @@
+     subscribeTerminal: (listener) => handle.subscribeOperationTerminals(session.instanceId, listener),
+   });
+   let admitted: bigint | undefined;
++  let cancelledEarly = false;
++  const startedAt = Date.now();
++  const waiting = beginOperationTaskV1({ title, actionId: action, owner: session.pluginId, current, revealMs: core.operationRevealDelay, cancel: async () => { cancelledEarly = true; return { kind: "applied" }; } });
+   signal.addEventListener("abort", task.cancel, { once: true });
+   try {
+     await dispatch(async (response, target) => {
+@@ -115,14 +118,16 @@
+       if (started !== undefined && admitted === undefined) {
+         admitted = started.operation;
+         const cancellation = typedOperationCancellationActionV1({ controllerId: session.app.controllerId, action }, started);
+-        task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue);
+-        if (signal.aborted) task.cancel();
++        task.admit(started.operation, () => core.onActionRef.current(cancellation, effectOwner.source ?? undefined, false, undefined, effectOwner), started.generationValue, Math.max(0, core.operationRevealDelay - (Date.now() - startedAt)));
++        waiting.end();
++        if (signal.aborted || cancelledEarly) task.cancel();
+       }
+       await apply(response, target);
+     });
+     return admitted;
+   } finally {
+     signal.removeEventListener("abort", task.cancel);
++    waiting.end();
+     if (admitted === undefined) task.end();
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟦️.tsx
+@@ -26,7 +26,7 @@
+     }));
+   }, [searchApp, spawned, workspace?.generation, workspace?.windows, extraWindowInstances, mountedWindowIds]);
+   const { searchItems, commandSearchItems } = useSearchItems({ searchWindows, keysByActionId: core.keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp: searchApp, historyUndoBlock: Object.values(core.inferenceHistoryByRuntimeKeyRef.current).some((history) => history.status.canUndo) ? null : core.historyUndoBlock, historyRedoBlock: core.historyRedoBlock });
+-  const { modeWindows } = useModeWindows({ activeToolIdRef: core.activeToolIdRef, openDocumentSessionsRef: core.openDocumentSessionsRef, spawnedWorkspacesRef: core.spawnedWorkspacesRef, commandSearchItems, searchWindows, spawnedWorkspaceGeneration: activeSpawnedEntry ? core.spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.generation ?? null : null, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel });
++  const { modeWindows } = useModeWindows({ utilityRegisterCell: core.utilityRegisterCell, toolRegisters: core.toolRegisters, activeToolIdRef: core.activeToolIdRef, openDocumentSessionsRef: core.openDocumentSessionsRef, spawnedWorkspacesRef: core.spawnedWorkspacesRef, commandSearchItems, searchWindows, spawnedWorkspaceGeneration: activeSpawnedEntry ? core.spawnedWorkspacesRef.current.read(activeSpawnedEntry)?.generation ?? null : null, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel });
+   return {
+     mobilePanel, initialExampleReady, buildPanelSelectionProps, navbarItems, searchItems, modeWindows,
+     effectiveModeLayout, handleActiveWindowChange, handleModeLayoutChange
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts
+@@ -0,0 +1,6 @@
++/** 🖱️ The reads of one window's utility and tool registers that its input surfaces gate on. */
++import { readActiveInput, type ActiveInputCellV1 } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
++
++export function windowInputReadersV1(utility: ActiveInputCellV1<string | null>, tool: ActiveInputCellV1<string | null>) {
++  return { readWindowUtility: () => readActiveInput(utility), readTool: () => readActiveInput(tool) };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🧪️tests/🔣️.json
+@@ -0,0 +1,7 @@
++{
++  "cases": [
++    {"utility": null, "tool": "paintEraser", "opened": [], "read": {"utility": [null, false], "tool": ["paintEraser", false]}},
++    {"utility": null, "tool": "paintEraser", "opened": ["tool"], "read": {"utility": [null, false], "tool": ["paintEraser", true]}},
++    {"utility": "panCanvas", "tool": "paintBrush", "opened": ["utility"], "read": {"utility": ["panCanvas", true], "tool": ["paintBrush", false]}}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🧪️tests/🟦️.ts
+@@ -0,0 +1,16 @@
++/** 🖱️ A window's readers answer the registers as they are at the moment of the input, pending inputs included. */
++import { expect, test } from "bun:test";
++import { beginActiveInput } from "../../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
++import { windowInputReadersV1 } from "../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++test("readers follow the registers and their open inputs", () => {
++  for (const row of law.cases) {
++    const cell = (value: string | null) => ({ read: () => ({ value, generation: 1 }) });
++    const cells = { utility: cell(row.utility), tool: cell(row.tool) };
++    const readers = windowInputReadersV1(cells.utility, cells.tool);
++    for (const name of row.opened) beginActiveInput(cells[name as "utility" | "tool"]);
++    const utility = readers.readWindowUtility(), tool = readers.readTool();
++    expect({ utility: [utility.value, utility.pending], tool: [tool.value, tool.pending] }).toEqual(row.read);
++  }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
+@@ -1,4 +1,6 @@
+ /** 🟠️ The mode windows phase of usePanelHosting. */
++import { windowInputReadersV1 } from "../🖱️input-registers/🟦️.ts";
++import { focusedProgramKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { windowOwnedDispatchV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🪪️window-identity/🟦️.ts";
+ import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
+@@ -36,7 +38,7 @@
+ const armedForGesture = (armed: string | null | undefined): boolean => !!armed && !armed.startsWith("select");
+ 
+ /** 🟡 Builds modeWindows of usePanelHosting. */
+-export function useModeWindows({ searchWindows, commandSearchItems, activeToolIdRef, openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null; readonly activeToolIdRef?: Readonly<{ current: string | null }> } & { readonly searchWindows: ReadonlyMap<string, AppDefinition["windowKinds"][number]>; readonly commandSearchItems: Parameters<typeof windowSearchCommandsV1>[0] }) {
++export function useModeWindows({ utilityRegisterCell, toolRegisters, searchWindows, commandSearchItems, activeToolIdRef, openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ShellCoreAfterDockAssembly, "utilityRegisterCell" | "toolRegisters"> & Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null; readonly activeToolIdRef?: Readonly<{ current: string | null }> } & { readonly searchWindows: ReadonlyMap<string, AppDefinition["windowKinds"][number]>; readonly commandSearchItems: Parameters<typeof windowSearchCommandsV1>[0] }) {
+   const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
+   const spawnedScope = activeSpawnedEntry === undefined || activeSpawnedEntry === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: activeSpawnedEntry.pluginId, appId: activeSpawnedEntry.appId, instanceId: activeSpawnedEntry.instanceId });
+   const [descriptorCache] = useState(() => createWindowDescriptorCacheV1<ModeWindowDescriptor>());
+@@ -128,7 +130,7 @@
+                 <Canvas2dCameraSyncContext.Provider value={allowsCanvas2dCameraSync(spawnedApp, windowKind)}>
+                 <WindowInstanceIdContext.Provider value={windowId}>
+                   <ShellFaultBoundary boundaryId={`window-${windowId}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+-                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
++                    {bodyStore ? <TreeWindowContext.Provider value={windowTreeContext(windowId)}><MediaTransportOwnerScope owner={browserActorStore === undefined ? spawnedMediaOwner(windowId) : null}><InterpretedUiNode windowId={windowId} guestWindowId={guestId} windowUtilityId={activeUtilityByWindowId[windowId]} {...windowInputReadersV1(utilityRegisterCell(windowId), toolRegisters.forApp(focusedProgramKeyV1({ pluginId: activeSpawnedEntry!.pluginId, appId: activeSpawnedEntry!.appId, instanceId: activeSpawnedEntry!.instanceId, spawnedId: activeSpawnedEntry!.id })))} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={browserActorStore === undefined ? onIntentStable : (intent) => currentDocumentRuntimeKey !== null && spawnedActorUi !== undefined ? onBrowserActorIntent(currentDocumentRuntimeKey, spawnedActorUi, guestId, intent) : undefined} /></MediaTransportOwnerScope></TreeWindowContext.Provider> : spawnedWindowFault ? <WindowFaultStatus fault={spawnedWindowFault} /> : <WindowBodySkeleton />}
+                   </ShellFaultBoundary>
+                 </WindowInstanceIdContext.Provider>
+                 </Canvas2dCameraSyncContext.Provider>
+@@ -188,7 +190,7 @@
+                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                   {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                   <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
++                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} {...windowInputReadersV1(utilityRegisterCell(kind.id), toolRegisters.forApp(focusedProgramKeyV1({ pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId, spawnedId: null })))} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
+                   </TreeWindowContext.Provider>
+                 </ShellFaultBoundary>
+               </WindowInstanceIdContext.Provider>
+@@ -249,7 +251,7 @@
+                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                     <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
++                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} {...windowInputReadersV1(utilityRegisterCell(instance.id), toolRegisters.forApp(focusedProgramKeyV1({ pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId, spawnedId: null })))} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
+                     </TreeWindowContext.Provider>
+                   </ShellFaultBoundary>
+                 </WindowInstanceIdContext.Provider>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -24,7 +24,7 @@
+ import { viewerReadOnlyNoticeText } from "../../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+-import { startedTypedOperationV1, typedOperationCancellationActionV1, OPERATION_SETTLE_WATCHDOG_MS, type StartedTypedOperationV1, OVERTAKEN_RETRY_LIMIT_V1 } from "../../../🏁️operation-settle/🟦️.ts";
++import { startedTypedOperationV1, typedOperationCancellationActionV1, watchOperationStallV1, operationProgressedV1, type StartedTypedOperationV1, OVERTAKEN_RETRY_LIMIT_V1 } from "../../../🏁️operation-settle/🟦️.ts";
+ import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
+ import { encodeWindowActionInvocation, windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
+@@ -114,8 +114,9 @@
+         if (terminal !== undefined) {
+           const completion = await new Promise<BrowserActorOperationCompletionV1 | null>(resolve => {
+             let done = false;
+-            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; clearTimeout(watchdog); clearInterval(ownerCheck); resolve(value); };
+-            const watchdog = setTimeout(() => finish(null), OPERATION_SETTLE_WATCHDOG_MS);
++            const lane = `actor:${targetSession.instanceId}`;
++            const finish = (value: BrowserActorOperationCompletionV1 | null) => { if (done) return; done = true; stop(); if (value !== null) operationProgressedV1(lane, started.operation); clearInterval(ownerCheck); resolve(value); };
++            const stop = watchOperationStallV1(lane, started.operation, () => finish(null));
+             const ownerCheck = setInterval(() => { if (!operationLifecycle.current()) finish(null); }, 1000);
+             void terminal!.then(finish);
+           });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
+@@ -20,6 +20,35 @@
+  * faulted worker, a torn-down instance). Past it the caller resumes: a background tick loop must be
+  * able to recover from a lost frame, never wedge on one. */
+ export const OPERATION_SETTLE_WATCHDOG_MS = 30_000;
++
++const operationStallWatchers = new Map<string, Set<Readonly<{ operation: bigint; rearm: () => void }>>>();
++
++/** 🚶️ Restarts the wait of every operation admitted after `operation` in the same lane: the queue ahead of them moved. */
++export function operationProgressedV1(lane: string, operation: bigint): void {
++  for (const watcher of operationStallWatchers.get(lane) ?? []) if (watcher.operation > operation) watcher.rearm();
++}
++
++/** ⏳️ Calls `stalled` once [`OPERATION_SETTLE_WATCHDOG_MS`] passed in which nothing admitted before `operation` completed, so
++ * input queued behind slower work waits for its turn instead of being reported unconfirmed. Answers the stop. */
++export function watchOperationStallV1(lane: string, operation: bigint, stalled: () => void): () => void {
++  const watchers = operationStallWatchers.get(lane) ?? new Set();
++  operationStallWatchers.set(lane, watchers);
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  const watcher = {
++    operation,
++    rearm: (): void => {
++      clearTimeout(timer);
++      timer = setTimeout(stalled, OPERATION_SETTLE_WATCHDOG_MS);
++    },
++  };
++  watchers.add(watcher);
++  watcher.rearm();
++  return () => {
++    clearTimeout(timer);
++    watchers.delete(watcher);
++    if (watchers.size === 0 && operationStallWatchers.get(lane) === watchers) operationStallWatchers.delete(lane);
++  };
++}
+ 
+ /** 📌️ Uncommitted-since-last-checkpoint count, derived purely from a projection's entries (no new wire field): every applied
+  * `mutation`-kind entry counts, reset to 0 the moment a `commitCheckpoint` (`kind: "history"`) entry is seen — mirrors
+@@ -210,16 +239,19 @@
+   type Waiter = { resolve: (value: Completion | null) => void };
+   const handles = new WeakMap<Handle, number>();
+   let nextHandle = 0;
+-  const keyOf = (handle: Handle, instanceId: number, operation: bigint) => {
++  const handleId = (handle: Handle) => {
+     let id = handles.get(handle);
+     if (id === undefined) { id = ++nextHandle; handles.set(handle, id); }
+-    return `${id}:${operationSettleKeyV1(instanceId, operation)}`;
++    return id;
+   };
++  const keyOf = (handle: Handle, instanceId: number, operation: bigint) => `${handleId(handle)}:${operationSettleKeyV1(instanceId, operation)}`;
++  const laneOf = (handle: Handle, instanceId: number) => `${handleId(handle)}:${instanceId}`;
+   const waiters = new Map<string, Waiter>();
+   const settled = new Map<string, Completion>();
+   return {
+     settle(handle: Handle, completion: Completion): void {
+       const key = keyOf(handle, completion.instanceId, completion.operation);
++      operationProgressedV1(laneOf(handle, completion.instanceId), completion.operation);
+       const waiter = waiters.get(key);
+       if (waiter) { waiter.resolve(completion); return; }
+       if (completion.fault === undefined && settled.get(key)?.fault !== undefined) return;
+@@ -234,9 +266,9 @@
+       if (existing !== undefined) { settled.delete(key); return Promise.resolve(existing); }
+       if (signal?.aborted || waiters.size >= OPERATION_SETTLE_WAITER_SLOTS || waiters.has(key)) return Promise.resolve(null);
+       return new Promise(resolve => {
+-        const finish = (value: Completion | null) => { waiters.delete(key); clearTimeout(timer); signal?.removeEventListener("abort", abort); resolve(value); };
++        const finish = (value: Completion | null) => { waiters.delete(key); stop(); signal?.removeEventListener("abort", abort); resolve(value); };
+         const abort = () => finish(null);
+-        const timer = setTimeout(abort, OPERATION_SETTLE_WATCHDOG_MS);
++        const stop = watchOperationStallV1(laneOf(handle, instanceId), operation, abort);
+         waiters.set(key, { resolve: finish });
+         signal?.addEventListener("abort", abort, { once: true });
+       });
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "revealMs": 5,
++  "cases": [
++    {"name": "the raster file import", "actionId": "importPngFile", "shown": true},
++    {"name": "a qualified import command", "actionId": "raster.importPng", "shown": true},
++    {"name": "a plain import", "actionId": "import", "shown": true},
++    {"name": "a stroke", "actionId": "paintStroke", "shown": false},
++    {"name": "a word that only starts alike", "actionId": "importantAction", "shown": false},
++    {"name": "no action", "actionId": null, "shown": false}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🟦️.ts
+@@ -0,0 +1,18 @@
++/** 📷️ Which operations the window reports as running imports, and that the band's control cancels them once. */
++import { expect, test } from "bun:test";
++import { beginOperationTaskV1, cancelOperationTaskV1, importOperationTasksV1, operationTasksSnapshotV1 } from "../../🧵️tasks/🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++test("only file imports are reported, after the reveal delay, and cancel once", async () => {
++  let cancels = 0;
++  const tasks = law.cases.map((row) => beginOperationTaskV1({ title: row.name, ...(row.actionId === null ? {} : { actionId: row.actionId }), owner: "raster", current: () => true, cancel: async () => { cancels++; return { kind: "applied" }; }, revealMs: law.revealMs }));
++  expect(importOperationTasksV1(operationTasksSnapshotV1())).toEqual([]);
++  await new Promise((done) => setTimeout(done, law.revealMs * 20));
++  const shown = importOperationTasksV1(operationTasksSnapshotV1());
++  expect(shown.map((row) => row.title)).toEqual(law.cases.filter((row) => row.shown).map((row) => row.name));
++  expect(cancelOperationTaskV1(shown[0]!.id)).toBe(true);
++  expect(cancelOperationTaskV1(shown[0]!.id)).toBe(false);
++  expect(cancels).toBe(1);
++  for (const task of tasks) task.end();
++  expect(operationTasksSnapshotV1()).toEqual([]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🔣️.json
+@@ -0,0 +1,10 @@
++{
++  "watchdogMs": 30000,
++  "cases": [
++    {"name": "a lone operation that never completes is reported", "operations": [["a", 1]], "completions": [], "at": 30000, "stalled": [0]},
++    {"name": "queued input waits while earlier input completes", "operations": [["a", 1], ["a", 2], ["a", 3]], "completions": [[20000, 0], [45000, 1]], "at": 74000, "stalled": []},
++    {"name": "silence after progress is reported", "operations": [["a", 1], ["a", 2]], "completions": [[20000, 0]], "at": 50000, "stalled": [1]},
++    {"name": "another program's progress does not count", "operations": [["a", 1], ["b", 2]], "completions": [[20000, 1]], "at": 30000, "stalled": [0]},
++    {"name": "later background work does not keep a lost operation waiting", "operations": [["a", 1], ["a", 2]], "completions": [[20000, 1]], "at": 30000, "stalled": [0]}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts
+@@ -0,0 +1,24 @@
++/** ⏳️ Input queued behind slower work is unconfirmed only after a whole watchdog period without progress ahead of it. */
++import { expect, jest, test } from "bun:test";
++import { OPERATION_SETTLE_WATCHDOG_MS, operationProgressedV1, watchOperationStallV1 } from "../../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++test("the watchdog measures silence ahead of an operation, not its own wait", () => {
++  expect(OPERATION_SETTLE_WATCHDOG_MS).toBe(law.watchdogMs);
++  for (const row of law.cases) {
++    jest.useFakeTimers();
++    const operations = row.operations as [string, number][], stalled: number[] = [];
++    const stops = operations.map(([lane, operation], index) => watchOperationStallV1(lane, BigInt(operation), () => stalled.push(index)));
++    let now = 0;
++    for (const [at, index] of row.completions as [number, number][]) {
++      jest.advanceTimersByTime(at - now);
++      now = at;
++      stops[index]!();
++      operationProgressedV1(operations[index]![0], BigInt(operations[index]![1]));
++    }
++    jest.advanceTimersByTime(row.at - now);
++    expect([row.name, stalled]).toEqual([row.name, row.stalled]);
++    for (const stop of stops) stop();
++    jest.useRealTimers();
++  }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts
+@@ -31,6 +31,8 @@
+ }
+ /** 📸️ Stable published operation rows. */
+ export function operationTasksSnapshotV1(): readonly OperationTaskV1[] { return snapshot; }
++/** 📷️ The shown file imports, which the window reports next to its content and not only in the task list. */
++export function importOperationTasksV1(rows: readonly OperationTaskV1[]): readonly OperationTaskV1[] { return rows.filter(row => /(?:^|[.:/])import(?:[A-Z]|$)/.test(row.actionId ?? "")); }
+ /** 👂️ Subscribes to operation inventory changes. */
+ export function subscribeOperationTasksV1(listener: () => void): () => void { listeners.add(listener); return () => listeners.delete(listener); }
+ 
+@@ -48,11 +50,11 @@
+   disposeCompletion = input.subscribe(event => { if (event.instanceId === input.instanceId) receive(event.operation); });
+   disposeTerminal = input.subscribeTerminal?.(event => { if (event.receiver === input.instanceId) receive(event.operation, event.generation); }) ?? (() => {});
+   return {
+-    admit(id: bigint, cancel: () => Promise<{ readonly kind: string }>, gen?: bigint) {
++    admit(id: bigint, cancel: () => Promise<{ readonly kind: string }>, gen?: bigint, revealMs: number | undefined = input.revealMs) {
+       if (ended) return;
+       operation = id; generation = gen;
+       if (!input.current() || early.some(event => event.operation === id && (event.generation === undefined || event.generation === gen))) { finish(); return; }
+-      task = beginOperationTaskV1({ title: input.title, actionId: input.actionId, owner: input.owner, current: input.current, cancel, revealMs: input.revealMs, onEnd: finish });
++      task = beginOperationTaskV1({ title: input.title, actionId: input.actionId, owner: input.owner, current: input.current, cancel, revealMs, onEnd: finish });
+     },
+     /** 🛑️ Cancels the admitted operation, shown or not; without one nothing happens. */
+     cancel() { if (!ended) task?.cancel(); },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📥️handoff/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📥️handoff/🟦️.tsx
+@@ -2,6 +2,7 @@
+ import { useLayoutEffect, useState, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+ import { Button, SharedBorderRow, SharedBorderRowCell, useShellScopeOptional } from "@semio-tech/ui-react";
+ import type { createOperationDocumentLoadsV1 } from "../🟦️.ts";
++import { cancelOperationTaskV1, importOperationTasksV1, operationTasksSnapshotV1, subscribeOperationTasksV1 } from "../🧵️tasks/🟦️.ts";
+ 
+ type Loads = ReturnType<typeof createOperationDocumentLoadsV1>;
+ 
+@@ -43,3 +44,16 @@
+     </SharedBorderRow>;
+   })}</>;
+ }
++
++/** 📷️ Keeps a running file import visible, with its cancel control, once it has run long enough to be noticed. */
++export function OperationImportBand({ locale }: { readonly locale: string }) {
++  const rows = importOperationTasksV1(useSyncExternalStore(subscribeOperationTasksV1, operationTasksSnapshotV1, operationTasksSnapshotV1));
++  return <>{rows.map((row) => {
++    const text = localizedLabelTextV1(row.cancelling ? { en: "Cancelling import", de: "Import wird abgebrochen" } : { en: "Importing", de: "Wird importiert" }, locale);
++    return <SharedBorderRow key={row.id} data-semio-import-band="" role="status" aria-live="polite">
++      <SharedBorderRowCell><span id={`${row.id}.band`}>{row.title}: {text}</span></SharedBorderRowCell>
++      <SharedBorderRowCell><progress aria-labelledby={`${row.id}.band`} /></SharedBorderRowCell>
++      <SharedBorderRowCell><Button id={`${row.id}.band.cancel`} icon="x" type="button" text={localizedLabelTextV1({ en: "Cancel", de: "Abbrechen" }, locale)} aria-describedby={`${row.id}.band`} disabled={row.cancelling} onClick={() => { cancelOperationTaskV1(row.id); }} /></SharedBorderRowCell>
++    </SharedBorderRow>;
++  })}</>;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🚦️held-input/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🚦️held-input/🟦️.ts
+@@ -1,22 +1,10 @@
+ /** ✋️ Holds the World viewport's pointer input while a command that can change its routing is unsettled, then delivers the very events again, each seen by the camera of its own moment. */
+ import { useEffect } from "../../⚛️react-port/🟦️.ts";
+-import { type HeldDeliveryV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
++import { heldEventCopyV1, type HeldDeliveryV1, type InputBarrierV1 } from "../../🚦️input-order/🟦️.ts";
+ import { useHeldInputFlushV1 } from "../../🚦️input-order/⚛️use/🟦️.ts";
+ 
+ const HELD_EVENT_TYPES = ["pointerdown", "pointermove", "pointerup", "pointercancel", "click", "dblclick", "auxclick", "contextmenu"] as const;
+ const OWN_CONTROL_SELECTOR = 'button,a[href],input,select,textarea,[role="button"],[role="menu"],[role="menuitem"],[role="dialog"]';
+-const COPIED_EVENT_FIELDS = ["bubbles", "cancelable", "composed", "detail", "view", "screenX", "screenY", "clientX", "clientY", "button", "buttons", "ctrlKey", "shiftKey", "altKey", "metaKey", "relatedTarget", "pointerId", "pointerType", "isPrimary", "width", "height", "pressure", "tiltX", "tiltY", "twist"] as const;
+-
+-/** 🧬️ A fresh event with everything a router reads of `event`: where, which buttons and which modifiers, as they were then. */
+-export function world3dEventCopyV1(event: Event): Event {
+-  const init: Record<string, unknown> = {};
+-  for (const field of COPIED_EVENT_FIELDS) {
+-    const value = (event as unknown as Record<string, unknown>)[field];
+-    if (value !== undefined) init[field] = value;
+-  }
+-  return new (event.constructor as new (type: string, init: Record<string, unknown>) => Event)(event.type, init);
+-}
+-
+ export function useWorld3dHeldInputV1<Camera extends { clone(): Camera }>(hostRef: { readonly current: HTMLElement | null }, cameraRef: { current: Camera | null }, language: string | undefined, barrier: InputBarrierV1): void {
+   const queue = useHeldInputFlushV1(barrier, language);
+ 
+@@ -27,7 +15,7 @@
+       const target = event.target;
+       if (target instanceof Element && target !== host && target.closest(OWN_CONTROL_SELECTOR) && host.contains(target.closest(OWN_CONTROL_SELECTOR))) return;
+       const camera = cameraRef.current?.clone() ?? null;
+-      const copy = world3dEventCopyV1(event);
++      const copy = heldEventCopyV1(event);
+       const deliver = (): HeldDeliveryV1 => {
+         const current = hostRef.current;
+         const at = target instanceof Node && current?.contains(target) ? target : (current?.querySelector("canvas") ?? current);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🚦️input-order/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🚦️input-order/🟦️.ts
+@@ -119,6 +119,18 @@
+ /** 📏️ Most inputs one viewport holds; a hover move replaces the hover move before it, so a drag or a row of clicks is what fills it. */
+ export const HELD_INPUT_LIMIT = 256;
+ 
++const COPIED_EVENT_FIELDS = ["bubbles", "cancelable", "composed", "detail", "view", "screenX", "screenY", "clientX", "clientY", "button", "buttons", "ctrlKey", "shiftKey", "altKey", "metaKey", "relatedTarget", "pointerId", "pointerType", "isPrimary", "width", "height", "pressure", "tiltX", "tiltY", "twist", "key", "code", "repeat"] as const;
++
++/** 🧬️ A fresh event with everything a router reads of `event`: where, which buttons, keys and modifiers, as they were then. */
++export function heldEventCopyV1(event: Event): Event {
++  const init: Record<string, unknown> = {};
++  for (const field of COPIED_EVENT_FIELDS) {
++    const value = (event as unknown as Record<string, unknown>)[field];
++    if (value !== undefined) init[field] = value;
++  }
++  return new (event.constructor as new (type: string, init: Record<string, unknown>) => Event)(event.type, init);
++}
++
+ export type HeldInputV1<Entry> = {
+   /** ✋️ Takes the entry when it has to wait; `false` lets it through now. */
+   readonly offer: (entry: Entry, hover: boolean) => boolean;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -47,7 +47,14 @@
+ import { world3dHoverActionArgs, world3dSelectionActionArgs } from "../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
+ import { useMapContextMenuSpecs, useShellContextMenuFallback, openSurfaceContextMenu, type SurfaceContextMenuResult } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+ import { WindowActiveUtilityContext, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
++import { TransientNoticePortContext } from "../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
++import { heldEventCopyV1, ROUTING_HOLD_MS } from "../🚦️input-order/🟦️.ts";
++import { createHeldPressV1 } from "./🚦️held-press/🟦️.ts";
++import { paint2dFrameV1, paint2dNeedsFitV1, type Paint2dFrameV1 } from "./🖼️canvas-fit/🟦️.ts";
+ 
++/** ⏳️ How much of one frame the retained compositing may use before it yields to input and paint. */
++const PAINT2D_RENDER_BUDGET_MILLISECONDS = 8;
++
+ /** 🕹️ Raster's framework-owned layer interaction domain and its one granularity (`✏️editor/🦀️.rs`
+  * `.interaction(InteractionDefinition { id: "layers", granularities: [layer] })`). */
+ const PAINT2D_INTERACTION_DOMAIN = "layers";
+@@ -223,8 +230,32 @@
+     return { utility, tool, blocked };
+   };
+   const inputPending = readInput().blocked;
++  const readInputRef = useRef(readInput);
++  readInputRef.current = readInput;
++  const notify = useContext(TransientNoticePortContext);
++  const notifyRef = useRef(() => {});
++  const [heldPress] = useState(() => createHeldPressV1({ blocked: () => readInputRef.current().blocked, expired: () => notifyRef.current(), limitMs: ROUTING_HOLD_MS }));
++  useEffect(() => () => heldPress.dispose(), [heldPress]);
++  /** ✋️ Keeps an input that the chosen tool has to answer until that tool is on screen. */
++  const holdInput = (event: ReactPointerEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>, press: boolean) => {
++    const native = event.nativeEvent, surface = event.currentTarget, target = event.target as Element, pointerId = "pointerId" in native ? (native as PointerEvent).pointerId : undefined;
++    const copy = heldEventCopyV1(native);
++    const held = heldPress.offer(() => {
++      if (pointerId !== undefined && surface.hasPointerCapture?.(pointerId)) surface.releasePointerCapture(pointerId);
++      const under = "clientX" in copy && typeof document.elementFromPoint === "function" ? document.elementFromPoint((copy as PointerEvent).clientX, (copy as PointerEvent).clientY) : null;
++      (under && surface.contains(under) ? under : target.isConnected ? target : surface).dispatchEvent(copy);
++    }, press);
++    if (!held) return;
++    if (press && pointerId !== undefined) surface.setPointerCapture?.(pointerId);
++    event.preventDefault();
++    event.stopPropagation();
++  };
+   const { i18n } = useTranslation();
+   const navigatorLanguage = i18n.resolvedLanguage?.split("-")[0];
++  notifyRef.current = () => {
++    const words = navigatorLanguage === "de" ? "Das Werkzeug wurde nicht rechtzeitig gewechselt; die letzten Eingaben wurden nicht verwendet." : navigatorLanguage === "en" ? "The tool did not switch in time, so your last inputs were not used." : undefined;
++    if (words) notify?.(words, "warning", "paint.tool-not-switched");
++  };
+   const switchingTool = navigatorLanguage === "de" ? "Werkzeug wird gewechselt …" : navigatorLanguage === "en" ? "Switching tools…" : undefined;
+   const navigatorLabel = navigatorLanguage === "de" ? "Rasternavigator" : navigatorLanguage === "en" ? "Raster navigator" : undefined;
+   const viewerLabel = navigatorLanguage === "de" ? "Rasterbild" : navigatorLanguage === "en" ? "Raster image" : undefined;
+@@ -390,6 +421,7 @@
+     };
+   }, [wasmSession]);
+ 
++  const framedRef = useRef<Paint2dFrameV1 | null>(null);
+   const syncAll = useCallback(() => {
+     const session = sessionRef.current;
+     if (!session) return;
+@@ -422,6 +454,12 @@
+       session.setCamera(navigatorCamera.x, navigatorCamera.y, navigatorCamera.zoom);
+       cameraRef.current = navigatorCamera;
+       updateNavigatorOverlay(navigatorCamera);
++    } else if (paint2dNeedsFitV1(framedRef.current, paint2dFrameV1(scene.documentSyncJson))) {
++      const rect = containerRef.current?.getBoundingClientRect();
++      const fitted = parsePaint2dCameraJson(session.navigatorFitCameraJson(rect?.width || 1, rect?.height || 1));
++      session.setCamera(fitted.x, fitted.y, fitted.zoom);
++      cameraRef.current = fitted;
++      dispatchCameraRef.current();
+     } else {
+       const sceneCamera = parsePaint2dCameraJson(scene.cameraJson);
+       if (!paint2dCameraEqual(sceneCamera, cameraRef.current)) {
+@@ -429,6 +467,7 @@
+         cameraRef.current = sceneCamera;
+       }
+     }
++    framedRef.current = paint2dFrameV1(scene.documentSyncJson) ?? framedRef.current;
+     session.renderFrame();
+   }, [isNavigator, scene.documentSyncJson, scene.assetsJson, scene.cameraJson, scene.selectionJson, scene.hoveredId, scene.activeUtility, scene.brushSize, scene.brushOpacity, scene.viewMode, updateNavigatorOverlay]);
+   const syncAllRef = useRef(syncAll);
+@@ -840,15 +879,9 @@
+     <Surface ref={containerRef} data-utility-context-surface={utilityRegister?.surfaceId} data-utility-reader={readUtility ? "available" : "unavailable"} data-scene-utility={scene.activeUtility} data-tool-transition={inputPending ? "pending" : undefined} onPointerDownCapture={event => {
+       const { utility, tool, blocked } = readInput();
+       event.currentTarget.dataset.utilityInput = JSON.stringify({ value: utility?.value, generation: utility?.generation, pending: utility?.pending, tool: tool?.value, toolGeneration: tool?.generation, toolPending: tool?.pending, blocked });
+-      if (blocked) {
+-        event.preventDefault();
+-        event.stopPropagation();
+-      }
+-    }} onKeyDownCapture={event => {
+-      if (event.target instanceof HTMLElement && event.target.hasAttribute("data-pixel-editing") && (event.key === "Enter" || event.key === " ") && !event.ctrlKey && !event.metaKey && !event.altKey && readInput().blocked) {
+-        event.preventDefault();
+-        event.stopPropagation();
+-      }
++      holdInput(event, true);
++    }} onPointerMoveCapture={event => holdInput(event, false)} onPointerUpCapture={event => holdInput(event, false)} onPointerCancelCapture={event => holdInput(event, false)} onKeyDownCapture={event => {
++      if (event.target instanceof HTMLElement && event.target.hasAttribute("data-pixel-editing") && (event.key === "Enter" || event.key === " ") && !event.ctrlKey && !event.metaKey && !event.altKey) holdInput(event, true);
+     }} className={PAINT_2D_HOST_CLASS} data-controller-id={node.controllerId} data-surface-id={node.surfaceId} data-view-mode={scene.viewMode} data-layers-json={paintWitness.layersJson} data-assets-json={paintWitness.assetsJson}>
+       <Paint2dWasmCanvas sessionFactory={sessionFactory} onSessionReady={onSessionReady} onCancel={onCancelRender} />
+       {inputPending && switchingTool && <p role="status" className="pointer-events-none absolute bottom-0 left-0 z-40 text-xs">{switchingTool}</p>}
+@@ -919,7 +952,9 @@
+     const session = sessionFactory();
+     const scheduler = createDemandFrameScheduler(() => {
+       try {
+-        const pending=session.renderFrame();
++        const started=performance.now();
++        let pending=session.renderFrame();
++        while(pending&&performance.now()-started<PAINT2D_RENDER_BUDGET_MILLISECONDS)pending=session.renderFrame();
+         setProgress(JSON.parse(session.renderProgressJson()));
+         if(pending)scheduler.invalidate();
+       }catch(error){setProgress({pending:false,completed:0,total:0,error:String(error)});}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx
+@@ -41,6 +41,8 @@
+     strokeLimit: "Selection path limit reached; release to apply",
+     noLayer: "Select a pixel layer to edit",
+     locked: "This layer is locked. Unlock it to edit its pixels",
++    hidden: "This layer is hidden. Show it to edit its pixels",
++    stillWorking: "The last change is still being applied. Try again in a moment.",
+     pixelsOnly: "Retouching works on layer pixels, not on the mask",
+     contentLayer: "Painting changes pixels. Choose Turn into pixels first; the text or shape is then no longer editable.",
+     alphaLocked: "The layer's transparent pixels are locked. Unlock them to erase.",
+@@ -68,6 +70,8 @@
+     strokeLimit: "Pfadgrenze der Auswahl erreicht; zum Anwenden loslassen",
+     noLayer: "Eine Pixelebene zum Bearbeiten auswählen",
+     locked: "Diese Ebene ist gesperrt. Zum Bearbeiten der Pixel entsperren",
++    hidden: "Diese Ebene ist ausgeblendet. Zum Bearbeiten der Pixel einblenden",
++    stillWorking: "Die letzte Änderung wird noch angewendet. Gleich erneut versuchen.",
+     pixelsOnly: "Retusche wirkt auf die Ebenenpixel, nicht auf die Maske",
+     contentLayer: "Malen ändert Pixel. Zuerst „In Pixel umwandeln“ wählen; Text oder Form sind danach nicht mehr bearbeitbar.",
+     alphaLocked: "Die transparenten Pixel der Ebene sind gesperrt. Zum Radieren entsperren.",
+@@ -704,7 +708,7 @@
+ 
+   const cancel=()=>{gestureGeneration.current=null;epoch.current++;abort.current?.abort();working.current=false;abandonStream();points.current=[];gradient.current=null;strokeOffset.current=null;pointer.current=null;schedulePaint(true);settleCamera();setProgress(null);flushResends();};
+   const run=async(work:(signal:AbortSignal)=>Promise<void>)=>{
+-    if(!active?.visible || !selectionReady || working.current || submitted.current) return;
++    if(!active?.visible || !selectionReady || working.current || submitted.current) {setHint(!active?text?.noLayer??"":!active.visible?text?.hidden??"":text?.stillWorking??"");return;}
+     working.current=true;
+     const controller=new AbortController(),version=epoch.current;
+     abort.current=controller;setProgress(0);setError("");setMessage("");
+@@ -721,7 +725,12 @@
+       const result=await dispatch(action,payload,lifecycle);
+       if(!mounted.current)return;
+       const kind=result&&typeof result==="object"&&"kind" in result?result.kind:undefined;
+-      if(kind==="refused"||kind==="superseded"){released.current=null;if(press){tellLost(resends.forget(press)?1:0);drop(previews.remove(press));}}
++      if(kind==="refused"&&press){
++        const verdict=resends.refused(press,result as Readonly<{reason?:string;retryable?:boolean;detail?:string}>,style());
++        if(verdict==="resend")flushResends();
++        else if(verdict!=="unconfirmed"){released.current=null;tellLost(verdict==="lost"?1:0);drop(previews.remove(press));}
++      }
++      else if(kind==="superseded"){released.current=null;if(press){tellLost(resends.forget(press)?1:0);drop(previews.remove(press));}}
+       else if(press&&holding.current?.press===press)hold(press,1500);
+       else if(press&&pendingLayers.has(press))expire(press,1500);
+       if(kind==="refused") {
+@@ -751,11 +760,15 @@
+     const area=box.current??=host.getBoundingClientRect();
+     return layerPoint(active,view.x+(event.clientX-area.left-area.width/2)/view.zoom,view.y+(event.clientY-area.top-area.height/2)/view.zoom);
+   };
++  /** 🪣️ A fill names one point, so it is sent behind whatever is still being applied, like a stroke. */
++  const fill=(point:PixelPoint)=>{
++    if(!active) return;
++    const x=Math.floor(point[0]),y=Math.floor(point[1]);
++    if(x>=0&&y>=0&&x<active.width&&y<active.height)void dispatchEdit(tool==="magicEraser"?"magicErase":"fillRegion",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});
++  };
+   const pick=async(point:PixelPoint,signal:AbortSignal)=>{
+     if(!active) return;
+     const x=Math.floor(point[0]),y=Math.floor(point[1]);
+-    if(tool==="bucket") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("fillRegion",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
+-    if(tool==="magicEraser") {if(!signal.aborted&&!active.locked&&x>=0&&y>=0&&x<active.width&&y<active.height)await dispatchEdit("magicErase",{layerId:active.id,x:point[0],y:point[1],press:nextPress()});return;}
+     if(tool==="wand") {if(!signal.aborted&&x>=0&&y>=0&&x<active.width&&y<active.height)await select("wand",[point]);return;}
+     if(tool!=="eyedropper") return;
+     const pixel=await sampleLayer(active,assetsJson,x,y,target,signal,p=>setProgress(p*0.2));
+@@ -829,7 +842,8 @@
+       return true;
+     }
+     if((tool==="bucket"||tool==="magicEraser")&&refused(at)) return true;
+-    if(tool==="bucket"||tool==="magicEraser"||tool==="wand"||tool==="eyedropper") {void run(signal=>pick([at.x+0.5,at.y+0.5],signal));return true;}
++    if(tool==="bucket"||tool==="magicEraser") {fill([at.x+0.5,at.y+0.5]);return true;}
++    if(tool==="wand"||tool==="eyedropper") {void run(signal=>pick([at.x+0.5,at.y+0.5],signal));return true;}
+     if(tool==="rectangle"||tool==="ellipse"||tool==="lasso") {
+       const box=keyboardMarquee(anchor??at,at),method=tool==="ellipse"?"ellipse":"rectangle";
+       setAnchor(null);
+@@ -841,14 +855,15 @@
+   };
+   const down=(event:PointerEvent<HTMLDivElement>)=>{
+     if(event.button!==0 && event.button!==1) return;
+-    event.stopPropagation();event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);
++    event.stopPropagation();event.preventDefault();event.currentTarget.focus();try{event.currentTarget.setPointerCapture(event.pointerId);}catch(cause){if(!(cause instanceof DOMException))throw cause;}
+     if(navigation.pointers.length===0){gestureGeneration.current=utilityVersion();box.current=null;}
+     const verdict=navigation.down({pointerId:event.pointerId,x:event.clientX,y:event.clientY});
+     if(verdict.kind==="pinchBegin") {cancel();gestureGeneration.current=utilityVersion();pan.current=null;return;}
+     if(verdict.kind!=="single") return;
+     if(event.button===1 || tool==="hand" || space.current) {cancel();gestureGeneration.current=utilityVersion();pan.current=[event.clientX,event.clientY];return;}
+     setHint(active?"":text?.noLayer??"");
+-    if(!ready || !active) return;
++    if(!active) return;
++    if(!ready) {setHint(active.visible?text?.stillWorking??"":text?.hidden??"");return;}
+     if(usesSource(tool)&&event.altKey) {
+       try {retouchSource.current=setRetouchSource(active.id,localPoint(event));setAnnouncement(text?.sourceSet??"");schedulePaint(true);} catch(cause) {setError(String(cause));}
+       return;
+@@ -862,7 +877,7 @@
+       if(usesSource(tool)){const aligned=alignSource(retouchSource.current!,point);retouchSource.current=aligned;strokeOffset.current=aligned.offset;}
+       if(tool==="gradient")gradient.current={start:point,end:point,stage:"drag"};else extendLive(point);
+       if(tool==="brush"||tool==="eraser"||tool==="pencil")streamed.current={gesture:nextPress(),sent:0,layerId:active.id,tool};
+-      if(["wand","bucket","magicEraser","eyedropper"].includes(tool)) {pointer.current=null;points.current=[];void run(signal=>pick(point,signal));}
++      if(["wand","bucket","magicEraser","eyedropper"].includes(tool)) {pointer.current=null;points.current=[];if(tool==="bucket"||tool==="magicEraser")fill(point);else void run(signal=>pick(point,signal));}
+     } catch(cause) {setError(String(cause));cancel();}
+   };
+   const move=(event:PointerEvent<HTMLDivElement>)=>{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🟦️.ts
+@@ -15,7 +15,7 @@
+ };
+ export type Point = readonly [number, number];
+ export type RetouchSource = { readonly layerId: string; readonly point: Point; readonly offset: Point | null };
+-export type ToolRefusal = "locked" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
++export type ToolRefusal = "locked" | "hidden" | "pixelsOnly" | "noSource" | "contentLayer" | "alphaLocked";
+ 
+ /** 🎨️ The options a host paints with while the editor publishes none. */
+ export const DEFAULT_PAINT_TOOLS: PaintTools = { gradientShape: "linear", gradientDither: false, gradientStops: [], tonalRange: "midtones", shapeKind: "rectangle", shapeSides: 3 };
+@@ -54,9 +54,10 @@
+ }
+ 
+ /** 🚫️ Why `tool` cannot edit this layer target, or `null`; selecting and sampling are never refused. */
+-export function toolRefusal(tool: Tool, layer: { readonly id: string; readonly locked: boolean; readonly content?: boolean; readonly alphaLocked?: boolean }, target: "pixels" | "mask", source: RetouchSource | null): ToolRefusal | null {
++export function toolRefusal(tool: Tool, layer: { readonly id: string; readonly locked: boolean; readonly visible?: boolean; readonly content?: boolean; readonly alphaLocked?: boolean }, target: "pixels" | "mask", source: RetouchSource | null): ToolRefusal | null {
+   if (!isStrokeTool(tool) && tool !== "gradient" && tool !== "bucket" && tool !== "magicEraser") return null;
+   if (layer.locked) return "locked";
++  if (layer.visible === false) return "hidden";
+   if (target === "pixels" && layer.content) return "contentLayer";
+   if (target === "pixels" && layer.alphaLocked && (tool === "eraser" || tool === "magicEraser")) return "alphaLocked";
+   if (isRetouchTool(tool) && target === "mask") return "pixelsOnly";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🔣️.json
+@@ -1,5 +1,7 @@
+ {
+   "refusals": [
++    { "tool": "brush", "locked": false, "visible": false, "target": "pixels", "source": null, "refusal": "hidden" },
++    { "tool": "eyedropper", "locked": false, "visible": false, "target": "pixels", "source": null, "refusal": null },
+     { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": "alphaLocked" },
+     { "tool": "eraser", "locked": false, "alphaLocked": true, "target": "mask", "source": null, "refusal": null },
+     { "tool": "magicEraser", "locked": false, "alphaLocked": true, "target": "pixels", "source": null, "refusal": "alphaLocked" },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️tools/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@
+ 
+ for (const row of fixture.refusals) test(`${row.tool} on ${row.target}${row.locked ? " locked" : ""} is ${row.refusal ?? "admitted"}`, () => {
+   const source = row.source ? setRetouchSource(row.source, [0, 0]) : null;
+-  expect(toolRefusal(row.tool as Tool, { id: "p", locked: row.locked, alphaLocked: "alphaLocked" in row && row.alphaLocked === true }, row.target as "pixels" | "mask", source)).toBe(row.refusal as never);
++  expect(toolRefusal(row.tool as Tool, { id: "p", locked: row.locked, visible: !("visible" in row && row.visible === false), alphaLocked: "alphaLocked" in row && row.alphaLocked === true }, row.target as "pixels" | "mask", source)).toBe(row.refusal as never);
+ });
+ 
+ test("every new utility id selects its tool", () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🟦️.ts
+@@ -74,6 +74,16 @@
+     return true;
+   }
+ 
++  /** 🚫️ What a refused dispatch of `press` means: `unconfirmed` may still have been applied and waits for the publication,
++   * `resend` was queued once more, `lost` is to be told, `gone` ends quietly because it was cancelled. */
++  refused(press: string, outcome: Readonly<{ reason?: string; retryable?: boolean; detail?: string }>, style: string): "unconfirmed" | "resend" | "lost" | "gone" {
++    if (outcome.reason === "completion-unconfirmed") return "unconfirmed";
++    if (outcome.detail === "interactive-job.cancelled") { this.forget(press); return "gone"; }
++    if (outcome.retryable === true) return this.rejected(press, style) ? "lost" : "resend";
++    this.forget(press);
++    return "lost";
++  }
++
+   /** 📮️ Queues an edit once more as it was; `true` when that cannot be done, and it is forgotten. */
+   private again(sent: Sent, style: string): boolean {
+     if (sent.whole && sent.args.phase === undefined && sent.style === style) {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "cases": [
++    {"name": "an unconfirmed stroke is kept for the publication to settle", "outcomes": [{"reason": "completion-unconfirmed", "retryable": false}], "verdicts": ["unconfirmed"], "queued": 0},
++    {"name": "a transient refusal sends the stroke once more", "outcomes": [{"reason": "queue-full", "retryable": true}], "verdicts": ["resend"], "queued": 1},
++    {"name": "a second transient refusal is told", "outcomes": [{"reason": "queue-full", "retryable": true}, "taken", {"reason": "queue-full", "retryable": true}], "verdicts": ["resend", "lost"], "queued": 0},
++    {"name": "a lasting refusal is told at once", "outcomes": [{"reason": "viewer-read-only", "retryable": false}], "verdicts": ["lost"], "queued": 0},
++    {"name": "a cancelled edit ends quietly", "outcomes": [{"reason": "dispatch-failed", "retryable": true, "detail": "interactive-job.cancelled"}], "verdicts": ["gone"], "queued": 0}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🟦️.ts
+@@ -0,0 +1,18 @@
++/** 📮️ A refused stroke is kept, sent once more or told, never dropped in silence. */
++import { expect, test } from "bun:test";
++import { Resends } from "../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++for (const row of law.cases) test(row.name, () => {
++  const resends = new Resends(), verdicts: string[] = [];
++  resends.sent({ action: "paintStroke", args: { gesture: "p", xs: [1], ys: [1] } }, "s");
++  for (const outcome of row.outcomes) {
++    if (typeof outcome === "string") {
++      for (const edit of resends.take()) resends.sent(edit, "s");
++      continue;
++    }
++    verdicts.push(resends.refused("p", outcome, "s"));
++  }
++  expect(verdicts).toEqual(row.verdicts);
++  expect(resends.take()).toHaveLength(row.queued);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx
+@@ -290,6 +290,23 @@
+ });
+ 
+ 
++it("delivers a Navigator press held for a pending tool once that tool has settled", async () => {
++  await uiI18n.changeLanguage("en");
++  const actions: any[] = [];
++  let pending = true;
++  const scene = { documentSyncJson: "{\"layers\":[]}", assetsJson: "{}", cameraJson: "{\"x\":0,\"y\":0,\"zoom\":1}", selectionJson: "[]", activeUtility: "brush", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "navigator" as const, compositeWindowId: "composite" };
++  const register = { surfaceId: "navigator", utilityId: null, read: () => ({ value: null, generation: 1, revision: 1, pending }) };
++  const view = render(<WindowActiveUtilityContext.Provider value={register}><Paint2dHost node={{ type: "componentScene", surfaceId: "navigator", controllerId: "raster", componentKind: "paint2d", paint2d: scene }} onAction={action => { actions.push(action); }} /></WindowActiveUtilityContext.Provider>);
++  const input = view.getByRole("application", { name: "Raster navigator" });
++  input.setPointerCapture = () => {}; input.hasPointerCapture = () => false;
++  await act(async () => { for (const phase of ["pointerdown", "pointerup"]) input.dispatchEvent(new PointerEvent(phase, { bubbles: true, cancelable: true, pointerId: 1, button: 0, clientX: 10, clientY: 10 })); });
++  expect(actions).toEqual([]);
++  pending = false;
++  await act(async () => { await new Promise(resolve => setTimeout(resolve, 64)); });
++  expect(actions.map(action => action.action)).toContain("recenterComposite");
++});
++
++
+ it("keeps independent windows gated until each submitted utility settles", () => {
+   const composite = { read: () => ({ value: null, generation: 0 }) };
+   const navigator = { read: () => ({ value: null, generation: 0 }) };
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🟦️.ts
+@@ -0,0 +1,17 @@
++/** 🖼️ When a surface frames its whole canvas by itself: a document without layers got its first one on another canvas, as an import does. */
++export interface Paint2dFrameV1 { readonly canvas: string; readonly layers: number }
++
++/** 📐️ The canvas and layer count of one document payload; `null` while there is none. */
++export function paint2dFrameV1(documentSyncJson: string | undefined): Paint2dFrameV1 | null {
++  try {
++    const parsed = JSON.parse(documentSyncJson || "null") as { readonly canvas?: unknown; readonly layers?: unknown } | null;
++    return parsed?.canvas && Array.isArray(parsed.layers) ? { canvas: JSON.stringify(parsed.canvas), layers: parsed.layers.length } : null;
++  } catch {
++    return null;
++  }
++}
++
++/** 🚦️ True once, on the payload that brings the first layer together with the new canvas. */
++export function paint2dNeedsFitV1(previous: Paint2dFrameV1 | null, next: Paint2dFrameV1 | null): boolean {
++  return previous !== null && next !== null && previous.layers === 0 && next.layers > 0 && previous.canvas !== next.canvas;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "cases": [
++    {"name": "an import sets the canvas of an empty document", "previous": {"canvas": [512, 512], "layers": 0}, "next": {"canvas": [2364, 1773], "layers": 1}, "fit": true},
++    {"name": "a layer added to an empty document", "previous": {"canvas": [512, 512], "layers": 0}, "next": {"canvas": [512, 512], "layers": 1}, "fit": false},
++    {"name": "a second import", "previous": {"canvas": [2364, 1773], "layers": 1}, "next": {"canvas": [2364, 1773], "layers": 2}, "fit": false},
++    {"name": "a canvas resize of a painted document", "previous": {"canvas": [512, 512], "layers": 1}, "next": {"canvas": [600, 600], "layers": 1}, "fit": false},
++    {"name": "no document yet", "previous": null, "next": {"canvas": [2364, 1773], "layers": 1}, "fit": false}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🖼️canvas-fit/🧪️tests/🟦️.ts
+@@ -0,0 +1,10 @@
++/** 🖼️ Which document changes make a surface frame its canvas by itself. */
++import { expect, test } from "bun:test";
++import { paint2dFrameV1, paint2dNeedsFitV1 } from "../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++const frame = (row: { readonly canvas: number[]; readonly layers: number } | null) => paint2dFrameV1(row === null ? undefined : JSON.stringify({ canvas: { width: row.canvas[0], height: row.canvas[1] }, layers: Array.from({ length: row.layers }, (_, id) => ({ id })) }));
++
++for (const row of law.cases) test(row.name, () => {
++  expect(paint2dNeedsFitV1(frame(row.previous), frame(row.next))).toBe(row.fit);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🟦️.ts
+@@ -0,0 +1,65 @@
++/** 🚦️ Keeps a press that arrives while the chosen tool is not yet on screen, with the moves and the release that follow it, and
++ * hands them over in order once it is, so that a fast stroke is neither lost nor drawn with the previous tool. */
++import { createHeldInputV1, HELD_INPUT_LIMIT } from "../../🚦️input-order/🟦️.ts";
++
++/** ⏲️ How often a held input looks whether the chosen tool is on screen. */
++export const HELD_PRESS_POLL_MS = 16;
++
++export type HeldPressV1 = {
++  /** ✋️ Takes `deliver` when it has to wait; `false` lets the input through now. Only a press starts a wait. */
++  readonly offer: (deliver: () => void, press: boolean) => boolean;
++  readonly size: () => number;
++  /** 🗑️ Forgets everything held and stops looking. */
++  readonly dispose: () => void;
++};
++
++type Held = { readonly deliver: () => void; readonly press: boolean };
++
++export function createHeldPressV1(options: { readonly blocked: () => boolean; readonly expired: (presses: number) => void; readonly limitMs: number; readonly capacity?: number }): HeldPressV1 {
++  let timer: ReturnType<typeof setTimeout> | undefined;
++  let waited = 0;
++  let overflown = 0;
++  let delivering = false;
++  const queue = createHeldInputV1<Held>(() => options.blocked(), (entry) => entry.press, () => { overflown += 1; }, options.capacity ?? HELD_INPUT_LIMIT);
++  const stop = (): void => {
++    clearTimeout(timer);
++    timer = undefined;
++    waited = 0;
++  };
++  const deliver = (): void => {
++    delivering = true;
++    try {
++      queue.flush((entry) => entry.deliver());
++    } finally {
++      delivering = false;
++    }
++  };
++  const look = (): void => {
++    timer = undefined;
++    deliver();
++    waited += HELD_PRESS_POLL_MS;
++    if (queue.size() > 0 && waited < options.limitMs) {
++      timer = setTimeout(look, HELD_PRESS_POLL_MS);
++      return;
++    }
++    const lost = queue.size() > 0 ? queue.drop() + overflown : overflown;
++    overflown = 0;
++    stop();
++    if (lost > 0) options.expired(lost);
++  };
++  return {
++    offer: (input, press) => {
++      if (delivering) return false;
++      if (queue.size() > 0 && !options.blocked()) deliver();
++      if (!press && queue.size() === 0) return false;
++      if (!queue.offer({ deliver: input, press }, false)) return false;
++      timer ??= setTimeout(look, HELD_PRESS_POLL_MS);
++      return true;
++    },
++    size: queue.size,
++    dispose: () => {
++      queue.drop();
++      stop();
++    },
++  };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "limitMs": 160,
++  "cases": [
++    {"name": "a press on a current tool passes at once", "steps": [["press", "a"]], "delivered": [], "passed": ["a"], "lost": 0},
++    {"name": "a stroke right after a tool key is kept whole and in order", "steps": [["block"], ["press", "down"], ["more", "move"], ["more", "up"], ["wait", 48], ["unblock"], ["wait", 32]], "delivered": ["down", "move", "up"], "passed": [], "lost": 0},
++    {"name": "two quick strokes keep their order", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["press", "d2"], ["more", "u2"], ["unblock"], ["wait", 32]], "delivered": ["d1", "u1", "d2", "u2"], "passed": [], "lost": 0},
++    {"name": "an input handled again while a held one is delivered keeps the order", "steps": [["block"], ["reentrant", "down"], ["more", "up"], ["unblock"], ["wait", 32]], "delivered": ["down", "up"], "passed": ["down again"], "lost": 0},
++    {"name": "a hover move never starts a wait", "steps": [["block"], ["more", "move"]], "delivered": [], "passed": ["move"], "lost": 0},
++    {"name": "a tool that never arrives loses the presses and says so", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["press", "d2"], ["wait", 400]], "delivered": [], "passed": [], "lost": 2}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🟦️.ts
+@@ -0,0 +1,23 @@
++/** 🚦️ A press on a tool that is not on screen yet is delivered later and in order, or reported lost. */
++import { expect, jest, test } from "bun:test";
++import { createHeldPressV1 } from "../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++for (const row of law.cases) test(row.name, () => {
++  jest.useFakeTimers();
++  let blocked = false, lost = 0;
++  const delivered: string[] = [], passed: string[] = [];
++  const held = createHeldPressV1({ blocked: () => blocked, expired: (presses) => { lost += presses; }, limitMs: law.limitMs });
++  for (const [step, value] of row.steps as [string, string | number | undefined][]) {
++    if (step === "block") blocked = true;
++    else if (step === "unblock") blocked = false;
++    else if (step === "wait") jest.advanceTimersByTime(value as number);
++    else if (!held.offer(() => {
++      if (step === "reentrant" && !held.offer(() => { delivered.push("twice"); }, true)) passed.push(`${value} again`);
++      delivered.push(value as string);
++    }, step === "press" || step === "reentrant")) passed.push(value as string);
++  }
++  expect({ delivered, passed, lost }).toEqual({ delivered: row.delivered, passed: row.passed, lost: row.lost });
++  held.dispose();
++  jest.useRealTimers();
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🟦️.ts
+@@ -0,0 +1,66 @@
++/** ⏱️ What one paced progress refresh needs from its owner: how to apply a scope, how to join two owed scopes, and a clock. */
++export type ProgressRefreshPacerPortsV1<Scope> = Readonly<{
++  apply: (scope: Scope) => Promise<unknown>;
++  merge: (owed: Scope, next: Scope) => Scope;
++  now?: () => number;
++  setTimer?: (run: () => void, milliseconds: number) => unknown;
++  clearTimer?: (timer: unknown) => void;
++}>;
++
++/** 🚦️ The shortest time between the starts of two progress refreshes. */
++export const PROGRESS_REFRESH_GAP_MS = 100;
++
++/** ⚖️ How many times its own duration a progress refresh waits before the next one may start. */
++export const PROGRESS_REFRESH_REST_FACTOR = 4;
++
++/** 🪫️ Paces the refreshes a running operation asks for, so that drawing its progress never takes the main thread from the
++ * turns that do the work: the first request runs at once, later ones join into one owed scope that runs when the gap and
++ * the rest after the last refresh have passed. The last owed scope is always applied, also on disposal. A time clock, never
++ * an animation frame: a background page keeps its pace. */
++export function createProgressRefreshPacerV1<Scope>(ports: ProgressRefreshPacerPortsV1<Scope>): Readonly<{ request: (scope: Scope) => void; dispose: () => void }> {
++  const now = ports.now ?? (() => performance.now());
++  const setTimer = ports.setTimer ?? ((run: () => void, milliseconds: number) => setTimeout(run, milliseconds));
++  const clearTimer = ports.clearTimer ?? ((timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>));
++  let owed: { scope: Scope } | null = null;
++  let timer: { handle: unknown } | null = null;
++  let running = false;
++  let disposed = false;
++  let notBefore = 0;
++
++  const run = (): void => {
++    timer = null;
++    if (!owed || running) return;
++    const { scope } = owed;
++    owed = null;
++    running = true;
++    const started = now();
++    const settled = (): void => {
++      running = false;
++      notBefore = started + Math.max(PROGRESS_REFRESH_GAP_MS, (now() - started) * (1 + PROGRESS_REFRESH_REST_FACTOR));
++      schedule();
++    };
++    void ports.apply(scope).then(settled, settled);
++  };
++  const schedule = (): void => {
++    if (disposed || running || timer || !owed) return;
++    const wait = notBefore - now();
++    if (wait <= 0) run();
++    else timer = { handle: setTimer(run, wait) };
++  };
++
++  return {
++    request(scope) {
++      if (disposed) return;
++      owed = { scope: owed ? ports.merge(owed.scope, scope) : scope };
++      schedule();
++    },
++    dispose() {
++      disposed = true;
++      if (timer) clearTimer(timer.handle);
++      timer = null;
++      const last = owed;
++      owed = null;
++      if (last) void ports.apply(last.scope).catch(() => undefined);
++    },
++  };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧪️tests/🟦️.ts
+@@ -0,0 +1,60 @@
++// @vitest-environment node
++import throttle from "lodash/throttle";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
++import { createProgressRefreshPacerV1 } from "../🟦️.ts";
++
++const merge = (owed: string[], next: string[]): string[] => [...new Set([...owed, ...next])];
++
++/** 🎬️ Plays one fixture case on fake time and returns what was applied and when. */
++async function play(item: (typeof fixture.cases)[number]): Promise<unknown[]> {
++  vi.useFakeTimers({ now: 0 });
++  const applied: unknown[] = [];
++  const pacer = createProgressRefreshPacerV1<string[]>({
++    apply: (scope) => (applied.push([Date.now(), scope]), new Promise((resolve) => setTimeout(resolve, item.duration))),
++    merge,
++    now: () => Date.now(),
++  });
++  let at = 0;
++  for (const [time, scope] of item.requests as [number, string[]][]) {
++    await vi.advanceTimersByTimeAsync(time - at);
++    at = time;
++    pacer.request(scope);
++  }
++  await vi.advanceTimersByTimeAsync(2000);
++  return applied;
++}
++
++describe("progress refresh pacer", () => {
++  afterEach(() => void vi.useRealTimers());
++
++  it.each(fixture.cases)("$name", async (item) => expect(await play(item)).toEqual(item.applied));
++
++  it("keeps the same leading and trailing edges as lodash throttle when refreshes are quick", async () => {
++    const burst = fixture.cases[1]!;
++    vi.useFakeTimers({ now: 0 });
++    const times: number[] = [];
++    const reference = throttle(() => times.push(Date.now()), 100);
++    let at = 0;
++    for (const [time] of burst.requests as [number, string[]][]) {
++      await vi.advanceTimersByTimeAsync(time - at);
++      at = time;
++      reference();
++    }
++    await vi.advanceTimersByTimeAsync(2000);
++    expect((await play(burst)).map((row) => (row as [number])[0])).toEqual(times);
++  });
++
++  it("applies the owed scope on disposal and nothing after it", async () => {
++    vi.useFakeTimers({ now: 0 });
++    const applied: string[][] = [];
++    const pacer = createProgressRefreshPacerV1<string[]>({ apply: async (scope) => void applied.push(scope), merge, now: () => Date.now() });
++    pacer.request(["a"]);
++    await vi.advanceTimersByTimeAsync(1);
++    pacer.request(["b"]);
++    pacer.dispose();
++    pacer.request(["c"]);
++    await vi.advanceTimersByTimeAsync(2000);
++    expect(applied).toEqual([["a"], ["b"]]);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔄️ui-refresh/⏱️progress-pacer/🧫️fixtures/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "cases": [
++    { "name": "a single request runs at once", "duration": 10, "requests": [[0, ["a"]]], "applied": [[0, ["a"]]] },
++    { "name": "a burst is one leading refresh and one trailing refresh with everything owed", "duration": 10, "requests": [[0, ["a"]], [2, ["b"]], [4, ["c"]], [6, ["b"]]], "applied": [[0, ["a"]], [100, ["b", "c"]]] },
++    { "name": "a slow refresh rests four times its duration", "duration": 40, "requests": [[0, ["a"]], [50, ["b"]]], "applied": [[0, ["a"]], [200, ["b"]]] },
++    { "name": "a steady stream keeps the pace and the last one is applied", "duration": 10, "requests": [[0, ["a"]], [44, ["b"]], [88, ["c"]], [132, ["d"]], [176, ["e"]], [220, ["f"]]], "applied": [[0, ["a"]], [100, ["b", "c"]], [200, ["d", "e"]], [300, ["f"]]] }
++  ]
++}

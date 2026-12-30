@@ -94,6 +94,23 @@ fn time_travel_value_args(generation: u32, path: &str, value: UiValue) -> UiAsse
     Ok(UiValue::Map(args.finish()))
 }
 
+/// 🚫️ Why a history-edit input was not taken, in the reader's language. The code says which rule refused it; the technical
+/// reason stays on the editor for diagnostics and is never shown.
+pub fn time_travel_refusal_text(code: &str, locale: Locale) -> &'static str {
+    match (locale, code) {
+        (Locale::En, "item") => "This entry cannot be added or removed here.",
+        (Locale::De, "item") => "Dieser Eintrag lässt sich hier weder hinzufügen noch entfernen.",
+        (Locale::En, "rule") => "This value is outside what the field allows, for example its range or length. The previous value is kept.",
+        (Locale::De, "rule") => "Dieser Wert liegt außerhalb dessen, was das Feld erlaubt, etwa Bereich oder Länge. Der bisherige Wert bleibt.",
+        (Locale::En, "result") => "With this change the step would no longer be valid. The previous value is kept.",
+        (Locale::De, "result") => "Mit dieser Änderung wäre der Schritt nicht mehr gültig. Der bisherige Wert bleibt.",
+        (Locale::En, "unavailable") => "This step cannot be edited here.",
+        (Locale::De, "unavailable") => "Dieser Schritt lässt sich hier nicht bearbeiten.",
+        (Locale::En, _) => "This field does not accept that value. The previous value is kept.",
+        (Locale::De, _) => "Dieses Feld nimmt diesen Wert nicht an. Der bisherige Wert bleibt.",
+    }
+}
+
 /// 🧮️ Why a list edit is disabled, localized: "Maximum 8 items" (`maxItems` reached), "Minimum 1 item" (`minItems` left).
 #[doc(hidden)]
 pub fn time_travel_item_limit_text(limit: u32, max: bool, locale: Locale) -> String {
@@ -318,7 +335,7 @@ pub(crate) fn time_travel_editor_sections_with_fixed(panel: &TimeTravelPanel, ed
         .map_err(|_| error("time-travel-panel.editor-target"))?;
     rows.try_push(head).map_err(|_| error("time-travel-panel.editor-rows"))?;
     let uneditable = (!editor.editable).then(|| TimeTravelLabel::RefusalNotEditable.localized(LocalizedLabel::native).resolve(Terminology::Native, locale).to_string());
-    if let Some(reason) = uneditable.as_deref().or(editor.inputs_refused.as_deref()) {
+    if let Some(reason) = uneditable.as_deref().or(editor.inputs_refused.as_ref().map(|_| time_travel_refusal_text("unavailable", locale))) {
         let node = tree_item(Label(UiText::clipped(HistoryPanelText::NoInputs.text(locale))))
             .description(UiText::clipped(reason))
             .tone(Tone::Warning)
@@ -427,7 +444,7 @@ fn time_travel_input_row(row: &TimeTravelInputRow, editor: &TimeTravelEditorPane
     let label = row.label.resolve(Terminology::Native, locale);
     let id = format!("framework.history.editor.input{}", pointer.replace('/', "."));
     let cleared = arg.nullable && value.is_null();
-    let refused = editor.refused.as_ref().filter(|(path, _)| path == pointer).map(|(_, reason)| reason.as_str());
+    let refused = editor.refused.as_ref().filter(|(path, _)| path == pointer).map(|(_, code)| time_travel_refusal_text(code, locale));
     let described = |item: TreeItemBuilder, shown_unit: Option<String>| {
         if let Some(reason) = refused {
             return item.description(UiText::clipped(reason)).tone(Tone::Danger);

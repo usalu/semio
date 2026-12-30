@@ -1,0 +1,93 @@
+--- ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/🏗️authoring/wall.ts
++++ ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/🏗️authoring/wall.ts
+@@ -6,6 +6,7 @@
+ import type { IfcIoSteps } from "../../🚪️io/control.ts";
+ import { LengthUnitWork } from "../../../../../../📐️geometry/📏️units/🟦️.ts";
+ import { Ifc4GeometryGraph } from "../../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
++import { IfcGeometryGraph } from "../../🚪️io/geometry.ts";
+ 
+ export type Ifc4x3PrismKind = "wall" | "slab" | "column";
+ interface WallDimensions { name: string; length: number; thickness: number; height: number; kind?: Ifc4x3PrismKind }
+@@ -161,9 +162,6 @@
+   return value?.kind === "reference" ? value.value : undefined;
+ }
+ 
+-const retained = new Set(["IFCPROJECT", "IFCBUILDINGSTOREY", "IFCSITE", "IFCBUILDING", "IFCLOCALPLACEMENT", "IFCGEOMETRICREPRESENTATIONCONTEXT",
+-  "IFCUNITASSIGNMENT", "IFCSIUNIT", "IFCCONVERSIONBASEDUNIT", "IFCCONVERSIONBASEDUNITWITHOFFSET", "IFCCONTEXTDEPENDENTUNIT",
+-  "IFCRELAGGREGATES", "IFCRELCONTAINEDINSPATIALSTRUCTURE"]);
+ 
+ type WallTarget = { placement: bigint; context: bigint; storey: bigint; name: string | undefined; containment?: IfcEntity; nextId: bigint; metresPerUnit: number };
+ 
+@@ -186,7 +184,7 @@
+     }
+     if (entity.name === "IFCRELAGGREGATES") aggregates.push(entity);
+     if (entity.name === "IFCRELCONTAINEDINSPATIALSTRUCTURE") containments.push(entity);
+-    if (retained.has(entity.name)) records.set(entity.id, entity);
++    records.set(entity.id, entity);
+   }
+   if (!project || !storeys.length) return [];
+   const linked = (value: IfcValue | undefined) => {
+@@ -235,9 +233,11 @@
+     const rows = byStorey.get(id);
+     if (rows) rows.push(relation); else byStorey.set(id, [relation]);
+   }
++  const placements = yield* IfcGeometryGraph.placementValiditySteps(snapshot, storeys.map(storey => attribute(storey, "ObjectPlacement")));
+   const targets: WallTarget[] = [];
+-  for (const storey of storeys) {
+-    yield;
++  for (const [ordinal, storey] of storeys.entries()) {
++    yield;
++    if (!placements[ordinal]) continue;
+     const placement = linked(attribute(storey, "ObjectPlacement"));
+     if (placement?.name !== "IFCLOCALPLACEMENT") continue;
+     let parent = parents.get(storey.id);
+@@ -252,7 +252,19 @@
+     const relations = byStorey.get(storey.id) ?? [];
+     if (relations.length > 1) continue;
+     const containment = relations[0];
+-    if (containment && attribute(containment, "RelatedElements")?.kind !== "aggregate") continue;
++    if (containment) {
++      const members = attribute(containment, "RelatedElements");
++      if (members?.kind !== "aggregate" || !members.value.length) continue;
++      const seen = new Set<bigint>();
++      let valid = true;
++      for (const member of members.value) {
++        yield;
++        const id = reference(member), entity = id === undefined ? undefined : records.get(id);
++        if (id === undefined || seen.has(id) || !entity || !ifcIsSubtype(entity.name, "IFCPRODUCT")) { valid = false; break; }
++        seen.add(id);
++      }
++      if (!valid) continue;
++    }
+     if (maximum + (containment ? 11n : 12n) > lastId) continue;
+     const nameValue = attribute(storey, "Name");
+     targets.push({ placement: placement.id, context: context.id, storey: storey.id, name: nameValue?.kind === "string" ? nameValue.value : undefined, containment, nextId: maximum + 1n, metresPerUnit });
+--- ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry.ts
++++ ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/geometry.ts
+@@ -115,6 +115,26 @@
+     } else {z=[0,0,1];x=direction(axis.args[1],[1,0,0]);}
+     const y=ifcNormalizeDirection(cross(z,x));x=ifcNormalizeDirection(cross(y,z));
+     return [...x,0,...y,0,...z,0,...origin,1] as IfcMatrix;
++  }
++  /** 🧭️ Validate placement chains against one immutable original source in bounded steps. */
++  static *placementValiditySteps(snapshot:IfcSnapshot,values:readonly (IfcValue|undefined)[]):IfcIoSteps<boolean[]>{
++    const graph=new IfcGeometryGraph(snapshot);
++    for(let ordinal=0;ordinal<snapshot.entities.length;ordinal++){
++      yield;const entity=snapshot.entities[ordinal]!;
++      if(graph.#index.has(entity.id))return values.map(()=>false);
++      graph.#index.set(entity.id,Object.freeze({entity,ordinal}));
++      if(entity.name==="IFCGRID")for(let group=0;group<3;group++){
++        const roster=entity.args[7+group];if(roster?.kind!=="aggregate")continue;
++        for(const member of roster.value){yield;if(member.kind==="reference"){const rows=graph.#gridOwners.get(member.value),entry={grid:entity,group};if(rows)rows.push(entry);else graph.#gridOwners.set(member.value,[entry]);}}
++      }
++    }
++    const result:boolean[]=[];
++    for(const value of values){
++      yield;
++      try{const matrix=yield* graph.placementSteps(value);result.push(matrix.every(Number.isFinite)&&!!ifcMatrixOrientation(matrix));}
++      catch(error){if(!(error instanceof IfcStepError))throw error;result.push(false);}
++    }
++    return result;
+   }
+   placement(value:IfcValue|undefined):IfcMatrix{return drainIfcIoSteps(this.placementSteps(value));}
+   placementAsync(value:IfcValue|undefined,control:IfcIoControl={}):Promise<IfcMatrix>{return runIfcIoSteps(this.placementSteps(value),control,"placements");}

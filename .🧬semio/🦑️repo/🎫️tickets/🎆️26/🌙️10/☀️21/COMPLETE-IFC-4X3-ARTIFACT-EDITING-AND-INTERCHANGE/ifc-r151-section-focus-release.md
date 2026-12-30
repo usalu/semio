@@ -1,0 +1,9 @@
+# R151 fits the visible part of a sectioned selection
+
+Fit selection uses bounds from the selected product's retained section triangles. It returns disabled when clipping leaves no triangles. The selected-product scan works for off-screen geometry, yields in bounded work, and can be cancelled and retried. A stale selection or section plane cannot publish its bounds.
+
+In the authenticated R151 Chromium build, pressing End on the rotated slab's X-positive section mapped the browser's rounded value 12.4748737341529 to the section limit 12.474873734152915. Fit became disabled at the tangent edge. ArrowLeft to 12.4253762594698 made the visible tip focusable. Fit centered its rendered triangle in Top view, and disabling section restored ordinary fit. German section and Fit controls appeared on the same live model. The real browser's exported IFC was byte-identical to the test input (`20261228T181912253Z-74435-wkv8ro`). Both the released R149 baseline and the first shadow had left Fit enabled at that rounded endpoint. [Endpoint cases and precision](./ifc-section-focus-endpoint-report.md)
+
+A Three.js clipping oracle and the neutral schema passed 12 tests and 43 assertions (`20261228T181954181Z-75547-s8e2uq`). The ordinary app passed JSDOM assertions for tangent, near tip, stale plane, cancellation/retry and unsectioned fit (`20261228T181954141Z-75549-3h46dz)). Strict TypeScript passed (`20261228T181942056Z-75213-43sj1c`).
+
+Guarded source install `20261228T181934657Z-75055-41u835`, ordinary comparison `20261228T181954051Z-75548-zzakoy`, Pages stage `20261228T181959075Z-75683-fgkazq` and independently verified checkout `20261228T182002566Z-75761-4pzy7a` confirmed manifest `4bed6311062bc9e96f83c461d868360e0a5cec05609a1c98ca6d78275d1d46fb` with eight payloads totaling 6,365,878 bytes. The paired candidates retain the authenticated R150 worker byte for byte.

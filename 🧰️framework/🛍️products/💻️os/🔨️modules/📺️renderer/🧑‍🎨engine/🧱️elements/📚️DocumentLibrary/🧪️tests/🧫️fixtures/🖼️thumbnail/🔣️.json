@@ -18,5 +18,9 @@
     { "name": "ordinary raster", "width": 64, "height": 32, "size": [160, 80] },
     { "name": "zero-width raster", "width": 0, "height": 32, "size": null },
     { "name": "compressed raster with an oversized decoded surface", "width": 19200, "height": 10800, "size": null }
+  ],
+  "exportFailures": [
+    { "name": "a refusal of the program is final for the revision and silent", "refusal": { "origin": "plugin", "code": "media.payload", "severity": "error", "message": "no rasterizer here", "scope": {}, "retryable": false }, "exports": 1, "reports": 0 },
+    { "name": "a broken transport is retried and then reported", "refusal": null, "exports": 3, "reports": 1 }
   ]
 }

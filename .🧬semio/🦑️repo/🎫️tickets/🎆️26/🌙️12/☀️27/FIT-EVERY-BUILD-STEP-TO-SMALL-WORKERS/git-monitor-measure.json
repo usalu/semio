@@ -1,0 +1,190 @@
+{
+ "host": "semio-g1-server.fritz.box",
+ "at": "2026-12-29 09:37:38",
+ "rows": [
+  {
+   "command": [
+    "ls-files",
+    "-z"
+   ],
+   "monitor": "true",
+   "turn": 0,
+   "seconds": 13.32,
+   "exit": 0,
+   "load": 68.0
+  },
+  {
+   "command": [
+    "ls-files",
+    "-z"
+   ],
+   "monitor": "false",
+   "turn": 0,
+   "seconds": 11.78,
+   "exit": 0,
+   "load": 68.3
+  },
+  {
+   "command": [
+    "ls-files",
+    "-z",
+    "-c",
+    "-o",
+    "--exclude-standard"
+   ],
+   "monitor": "true",
+   "turn": 0,
+   "seconds": 61.22,
+   "exit": "ended after 60 s",
+   "load": 66.8
+  },
+  {
+   "command": [
+    "ls-files",
+    "-z",
+    "-c",
+    "-o",
+    "--exclude-standard"
+   ],
+   "monitor": "false",
+   "turn": 0,
+   "seconds": 60.9,
+   "exit": "ended after 60 s",
+   "load": 78.6
+  },
+  {
+   "command": [
+    "ls-files",
+    "--others",
+    "--ignored",
+    "--exclude-standard",
+    "--directory"
+   ],
+   "monitor": "true",
+   "turn": 0,
+   "seconds": 60.36,
+   "exit": "ended after 60 s",
+   "load": 79.4
+  },
+  {
+   "command": [
+    "ls-files",
+    "--others",
+    "--ignored",
+    "--exclude-standard",
+    "--directory"
+   ],
+   "monitor": "false",
+   "turn": 0,
+   "seconds": 60.48,
+   "exit": "ended after 60 s",
+   "load": 74.1
+  },
+  {
+   "command": [
+    "diff",
+    "--name-only",
+    "HEAD"
+   ],
+   "monitor": "true",
+   "turn": 0,
+   "seconds": 60.65,
+   "exit": "ended after 60 s",
+   "load": 69.4
+  },
+  {
+   "command": [
+    "diff",
+    "--name-only",
+    "HEAD"
+   ],
+   "monitor": "false",
+   "turn": 0,
+   "seconds": 35.49,
+   "exit": 0,
+   "load": 70.4
+  },
+  {
+   "command": [
+    "grep",
+    "-l",
+    "-F",
+    "-e",
+    "gitMonitorArgsV1",
+    "--",
+    "*.rs"
+   ],
+   "monitor": "true",
+   "turn": 0,
+   "seconds": 52.09,
+   "exit": 1,
+   "load": 72.9
+  },
+  {
+   "command": [
+    "grep",
+    "-l",
+    "-F",
+    "-e",
+    "gitMonitorArgsV1",
+    "--",
+    "*.rs"
+   ],
+   "monitor": "false",
+   "turn": 0,
+   "seconds": 46.72,
+   "exit": 1,
+   "load": 67.3
+  },
+  {
+   "command": [
+    "ls-files",
+    "-z"
+   ],
+   "monitor": "false",
+   "turn": 1,
+   "seconds": 6.21,
+   "exit": 0,
+   "load": 70.9
+  },
+  {
+   "command": [
+    "ls-files",
+    "-z"
+   ],
+   "monitor": "true",
+   "turn": 1,
+   "seconds": 60.27,
+   "exit": "ended after 60 s",
+   "load": 70.5
+  },
+  {
+   "command": [
+    "ls-files",
+    "-z",
+    "-c",
+    "-o",
+    "--exclude-standard"
+   ],
+   "monitor": "false",
+   "turn": 1,
+   "seconds": 60.94,
+   "exit": "ended after 60 s",
+   "load": 62.9
+  },
+  {
+   "command": [
+    "ls-files",
+    "-z",
+    "-c",
+    "-o",
+    "--exclude-standard"
+   ],
+   "monitor": "true",
+   "turn": 1,
+   "seconds": 9.89,
+   "exit": "ended after 9 s",
+   "load": 70.4
+  }
+ ]
+}

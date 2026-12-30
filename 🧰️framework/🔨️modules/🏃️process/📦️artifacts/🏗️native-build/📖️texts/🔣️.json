@@ -2314,6 +2314,10 @@
       "en": "{name}: linked component bytes lack an observed matching staged artifact",
       "de": "{name}: gelinkte Komponenten-Bytes haben kein beobachtetes passendes Stage-Artefakt"
     },
+    "component-pass.closure-units-of-the-checkout-name-no-source": {
+      "en": "{size} unit(s) of packages in the checkout name no source file, including {value}",
+      "de": "{size} Einheit(en) von Paketen im Checkout nennen keine Quelldatei, darunter {value}"
+    },
     "component-pass.linked-cargo-provenance-missing-unit-s-including": {
       "en": "{id}: linked Cargo provenance missing {size} unit(s), including {value}",
       "de": "{id}: Der gelinkten Cargo-Provenienz fehlen {size} Einheit(en), darunter {value}"

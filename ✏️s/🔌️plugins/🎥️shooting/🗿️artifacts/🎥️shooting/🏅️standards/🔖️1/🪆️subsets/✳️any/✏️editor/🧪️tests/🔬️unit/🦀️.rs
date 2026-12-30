@@ -11,7 +11,7 @@ use semio_plugin::WindowMeasure;
 use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::register_source_layers, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::delete_asset, editor::shooting::commands::asset::replace_asset, editor::shooting::commands::asset::replace_asset_request, editor::shooting::commands::camera::set_shot_view, editor::shooting::commands::camera::set_standard_view, editor::shooting::commands::camera::use_current_view, editor::shooting::commands::camera::view_through_shot, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
 use crate::{editor::shooting::commands::camera::load_saved_camera, editor::shooting::commands::camera::save_camera, editor::shooting::commands::camera::set_camera, editor::shooting::commands::camera::set_shot_camera};
 use crate::{editor::shooting::commands::export::export_active_shot, editor::shooting::commands::export::export_all_shots};
-use crate::{editor::shooting::commands::export::copy_active_shot, editor::shooting::commands::export::export_active_shot_pdf, editor::shooting::commands::export::export_all_shots_pdf};
+use crate::{editor::shooting::commands::export::copy_active_shot, editor::shooting::commands::export::export_active_shot_pdf, editor::shooting::commands::export::export_all_shots_pdf, editor::shooting::commands::export::export_active_shot_dxf, editor::shooting::commands::export::export_all_shots_dxf};
 use crate::{editor::shooting::commands::selection::duplicate_selection, editor::shooting::commands::selection::remove_selection, editor::shooting::commands::shot::drop_shots};
 use crate::{editor::shooting::commands::document::import_snapshot_json, editor::shooting::commands::document::reset_snapshot, editor::shooting::commands::document::save_download, editor::shooting::commands::document::set_active_example};
 use crate::{editor::shooting::commands::gumball::rotate_selection, editor::shooting::commands::gumball::scale_selection, editor::shooting::commands::gumball::translate_selection};
@@ -139,7 +139,7 @@ use semio_plugin::WindowMeasure;
 use crate::{editor::shooting::commands::asset::add_asset, editor::shooting::commands::asset::register_source_layers, editor::shooting::commands::asset::import_asset, editor::shooting::commands::asset::import_asset_request, editor::shooting::commands::asset::delete_asset, editor::shooting::commands::asset::replace_asset, editor::shooting::commands::asset::replace_asset_request, editor::shooting::commands::camera::set_shot_view, editor::shooting::commands::camera::set_standard_view, editor::shooting::commands::camera::use_current_view, editor::shooting::commands::camera::view_through_shot, editor::shooting::commands::asset::patch_assets, editor::shooting::commands::asset::set_active_asset};
 use crate::{editor::shooting::commands::camera::load_saved_camera, editor::shooting::commands::camera::save_camera, editor::shooting::commands::camera::set_camera, editor::shooting::commands::camera::set_shot_camera};
 use crate::{editor::shooting::commands::export::export_active_shot, editor::shooting::commands::export::export_all_shots};
-use crate::{editor::shooting::commands::export::copy_active_shot, editor::shooting::commands::export::export_active_shot_pdf, editor::shooting::commands::export::export_all_shots_pdf};
+use crate::{editor::shooting::commands::export::copy_active_shot, editor::shooting::commands::export::export_active_shot_pdf, editor::shooting::commands::export::export_all_shots_pdf, editor::shooting::commands::export::export_active_shot_dxf, editor::shooting::commands::export::export_all_shots_dxf};
 use crate::{editor::shooting::commands::selection::duplicate_selection, editor::shooting::commands::selection::remove_selection, editor::shooting::commands::shot::drop_shots};
 use crate::{editor::shooting::commands::document::import_snapshot_json, editor::shooting::commands::document::reset_snapshot, editor::shooting::commands::document::save_download, editor::shooting::commands::document::set_active_example};
 use crate::{editor::shooting::commands::gumball::rotate_selection, editor::shooting::commands::gumball::scale_selection, editor::shooting::commands::gumball::translate_selection};
@@ -227,6 +227,14 @@ use crate::{editor::shooting::commands::shot::add_shot, editor::shooting::comman
             }
         }
         Dispatched { result, lanes: settled.lanes }
+    }
+
+    /// 🚫️ Dispatches a command the app refuses and answers the fault the host would show.
+    pub async fn dispatch_refused(app: &mut ShootingApp, command: ShootingCommand) -> String {
+        let mut identity = artifact_app_laws::fixture_identity();
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx()).await.expect("dispatch");
+        let refusal = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut *app.0, SHOOTING_TEST_INSTANCE, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx()).await;
+        format!("{:?}", refusal.err().expect("the command is refused"))
     }
 
     /// 🧾️ Dispatches `command` as the host does and drives its retained publication home like [`dispatch`], answering
@@ -410,7 +418,7 @@ async fn retained_command_catalog_matches_the_serde_json_oracle() {
         file_import_ids: file_import_ids.clone(),
         host_only_ids: host_only_ids.clone(),
     };
-    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 58, bounded: 54, file_import: 3, resumable: 1, migrated: 57, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, file_import_ids, host_only_ids });
+    assert_eq!(oracle, ShootingRetainedCatalogSummary { routes: 60, bounded: 56, file_import: 3, resumable: 1, migrated: 59, fail_closed: 1, unique: true, route_ids: command_ids, bounded_ids, file_import_ids, host_only_ids });
     assert_eq!(subject, oracle);
 }
 
@@ -465,7 +473,7 @@ fn action_bridge_uses_the_declared_import_limit() {
 #[semio_framework_async_macros::async_test]
 async fn retained_publication_oracle_rejects_hostile_tool_and_lane_fixtures() {
     let fixture = fixture_text!("../../🧪️tests/🧫️fixtures/🧫️retained-command-limits/🔣️.json");
-    let expected = ["importSnapshotJson", "setActiveExample", "addAsset", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest", "exportActiveShotPdf", "exportAllShotsPdf", "copyActiveShot"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
+    let expected = ["importSnapshotJson", "setActiveExample", "addAsset", "resetSnapshot", "worldPointerDown", "worldPointerMove", "saveDownload", "importAssetRequest", "exportActiveShot", "exportAllShots", "replaceAssetRequest", "exportActiveShotPdf", "exportAllShotsPdf", "exportActiveShotDxf", "exportAllShotsDxf", "copyActiveShot"].iter().map(|id| (*id).to_string()).collect::<std::collections::BTreeSet<_>>();
     assert_eq!(SerdeJsonShootingRetainedCatalogOracle.summarize(fixture).host_only_ids, expected);
     let wrong_lane = fixture.replacen("\"HostOnly\"", "\"Artifact\"", 1);
     let wrong_tool = fixture.replacen("\"importAssetRequest\"", "\"forgedRequest\"", 1);
@@ -488,7 +496,7 @@ async fn command_ids_are_unique_across_every_row() {
     sorted.sort_unstable();
     sorted.dedup();
     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
-    assert_eq!(ids.len(), 57, "every ShootingCommand row must be covered by every_command()");
+    assert_eq!(ids.len(), 59, "every ShootingCommand row must be covered by every_command()");
 }
 
 /// ⚖️ LAW: text and binary are two projections of the same command, for every single row.
@@ -520,14 +528,14 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::SetActiveShotShape(set_active_shot_shape::SetActiveShotShape { value: "ellipse".into() }),
         ShootingCommand::PatchShots(patch_shots::PatchShots { shot_ids: vec!["s1".into(), "s2".into()], field: "label".into(), value: "Hero".into() }),
         ShootingCommand::PatchAssets(patch_assets::PatchAssets { asset_ids: vec!["a1".into()], field: "name".into(), value: "Renamed".into() }),
-        ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() }),
+        ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into(), sheet: None }),
         ShootingCommand::AddAsset(add_asset::AddAsset {}),
         ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: TRIANGLE_GLB.into(), name: Some("Imported".into()) }),
         ShootingCommand::ResetSnapshot(reset_snapshot::ResetSnapshot {}),
         ShootingCommand::TranslateSelection(translate_selection::TranslateSelection { asset_ids: vec!["a1".into(), "a2".into()], dx: 1.0, dy: -2.0, dz: 3.5 }),
         ShootingCommand::RotateSelection(rotate_selection::RotateSelection { asset_ids: vec!["a1".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 1.5 }),
         ShootingCommand::ScaleSelection(scale_selection::ScaleSelection { asset_ids: vec!["a1".into()], sx: 2.0, sy: 2.0, sz: 2.0 }),
-        ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 9.0, 9.0]) }),
+        ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 9.0, 9.0]), viewport: Vec::new(), resized: false }),
         ShootingCommand::LoadSavedCamera(load_saved_camera::LoadSavedCamera { id: "cam1".into() }),
         ShootingCommand::SetCenterModel(set_center_model::SetCenterModel { pressed: Some(true) }),
         ShootingCommand::SetShotSelection(set_shot_selection::SetShotSelection { shot_ids: vec!["s1".into()] }),
@@ -555,6 +563,8 @@ pub(crate) fn every_command() -> Vec<ShootingCommand> {
         ShootingCommand::ClearShotSection(clear_shot_section::ClearShotSection { shot_ids: vec!["s1".into()] }),
         ShootingCommand::ExportActiveShotPdf(export_active_shot_pdf::ExportActiveShotPdf {}),
         ShootingCommand::ExportAllShotsPdf(export_all_shots_pdf::ExportAllShotsPdf {}),
+        ShootingCommand::ExportActiveShotDxf(export_active_shot_dxf::ExportActiveShotDxf {}),
+        ShootingCommand::ExportAllShotsDxf(export_all_shots_dxf::ExportAllShotsDxf {}),
         ShootingCommand::CopyActiveShot(copy_active_shot::CopyActiveShot {}),
         ShootingCommand::RemoveSelection(remove_selection::RemoveSelection {}),
         ShootingCommand::DuplicateSelection(duplicate_selection::DuplicateSelection {}),
@@ -619,13 +629,14 @@ fn command_from_action_bridges_host_control_contracts() {
         ShootingPlayApp::command_from_action("patchShots", &mut Some((args(json!({ "field": "width", "shotIds": ["s1"], "value": 512 }))).clone()), &mut None).expect("inspector bridge"),
         ShootingCommand::PatchShots(patch_shots::PatchShots { shot_ids: vec!["s1".into()], field: "width".into(), value: "512".into() })
     );
-    assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut Some((args(json!({ "format": "svg", "shape": "ellipse" }))).clone()), &mut None).expect("catalogue bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "ellipse".into() }));
-    assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut None, &mut None).expect("defaults bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into() }));
+    assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut Some((args(json!({ "format": "svg", "shape": "ellipse" }))).clone()), &mut None).expect("catalogue bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "ellipse".into(), sheet: None }));
+    assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut None, &mut None).expect("defaults bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into(), sheet: None }));
+    assert_eq!(ShootingPlayApp::command_from_action("addShot", &mut Some((args(json!({ "sheet": "a4-landscape" }))).clone()), &mut None).expect("sheet bridge"), ShootingCommand::AddShot(add_shot::AddShot { format: "svg".into(), shape: "rectangle".into(), sheet: Some("a4-landscape".into()) }));
     assert_eq!(
         ShootingPlayApp::command_from_action("translateSelection", &mut Some((args(json!({ "mode": "object", "ids": ["a1"], "dx": 1, "dy": 0, "dz": -2.5 }))).clone()), &mut None).expect("gumball bridge"),
         ShootingCommand::TranslateSelection(translate_selection::TranslateSelection { asset_ids: vec!["a1".into()], dx: 1.0, dy: 0.0, dz: -2.5 })
     );
-    let ShootingCommand::SetCamera(set_camera::SetCamera { camera }) = ShootingPlayApp::command_from_action("setCamera", &mut Some((args(json!({ "windowId": "w1", "camera": { "position": [1, 2, 3], "target": [0, 0, 0], "zoom": 2 } }))).clone()), &mut None).expect("viewport bridge") else {
+    let ShootingCommand::SetCamera(set_camera::SetCamera { camera, .. }) = ShootingPlayApp::command_from_action("setCamera", &mut Some((args(json!({ "windowId": "w1", "camera": { "position": [1, 2, 3], "target": [0, 0, 0], "zoom": 2 } }))).clone()), &mut None).expect("viewport bridge") else {
         panic!("setCamera must bridge to SetCamera");
     };
     assert_eq!(camera.position, [1.0, 2.0, 3.0]);
@@ -742,6 +753,25 @@ async fn the_scene_menu_lists_the_standard_views() {
     }
     assert!(app.context_menu(&request("iconRender"), &context::view(semio_ui_locale::Locale::En)).await.is_empty());
 }
+#[test]
+fn only_hand_usable_verbs_are_offered_each_with_a_section_and_its_own_icon() {
+    let cases: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🧪️tests/🧫️fixtures/🧫️offered-verbs/🔣️.json")).expect("neutral offered verbs");
+    let definition = serde_json::to_value(create_shooting_app()).expect("independent manifest oracle");
+    let verbs: Vec<&serde_json::Value> = definition["actions"].as_array().expect("actions").iter().chain(definition["commands"].as_array().expect("commands")).collect();
+    let verb = |id: &str| verbs.iter().copied().find(|verb| verb["id"] == id);
+    let mut icons = std::collections::BTreeSet::new();
+    for (category, ids) in cases["offered"].as_object().expect("sections") {
+        for id in ids.as_array().expect("ids").iter().filter_map(|id| id.as_str()) {
+            let offered = verb(id).unwrap_or_else(|| panic!("{id} is declared"));
+            assert_eq!((offered["inPalette"].as_bool(), offered["category"].as_str()), (Some(true), Some(category.as_str())), "{id}");
+            assert!(icons.insert(offered["iconId"].as_str().expect("icon").to_owned()), "{id} shares its icon");
+        }
+    }
+    for id in cases["unoffered"].as_array().expect("unoffered").iter().filter_map(|id| id.as_str()) {
+        assert!(verb(id).is_none_or(|unoffered| unoffered["inPalette"] == false), "{id} is offered");
+    }
+}
+
 //#endregion 🔖️ManifestSanity
 
 //#region 🔖️Locale
@@ -776,7 +806,7 @@ async fn shooting_labels_resolve_native_german() {
 #[semio_framework_async_macros::async_test]
 async fn undo_redo_round_trip_through_the_wrapper() {
     let mut app = shooting_app().await;
-    artifact_app_laws::assert_undo_redo_round_trip(&mut *app.0, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into() }), |app| app.snapshot().expect("snapshot").shots.len(), 2, 3, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    artifact_app_laws::assert_undo_redo_round_trip(&mut *app.0, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into(), sheet: None }), |app| app.snapshot().expect("snapshot").shots.len(), 2, 3, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
 }
 
 /// 🎥️ `SetCamera` is config-only — dragging the viewport camera through several ticks must never
@@ -785,7 +815,7 @@ async fn undo_redo_round_trip_through_the_wrapper() {
 async fn camera_drag_never_creates_a_document_undo_step() {
     let mut app = shooting_app().await;
     for position in [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]] {
-        dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position) })).await;
+        dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false })).await;
     }
     async fn camera_position(app: &mut ShootingApp) -> Value {
         let scene = context::world_scene(app).await;
@@ -940,9 +970,9 @@ async fn new_shot_keeps_captured_camera_after_viewport_navigation() {
     let captured: [f64; 3] = serde_json::from_value(fixture["captured"].clone()).expect("captured position");
     let navigated: [f64; 3] = serde_json::from_value(fixture["navigated"].clone()).expect("navigated position");
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(captured) })).await;
-    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into() })).await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(navigated) })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(captured), viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into(), sheet: None })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(navigated), viewport: Vec::new(), resized: false })).await;
     let snapshot = app.snapshot().expect("snapshot");
     let shot = crate::active_shot(&snapshot).expect("new shot");
     let camera = semio_s_artifact_shooting_shooting_inferences::shooting_resolve_shot_camera(&snapshot, shot, &default_camera(navigated));
@@ -959,7 +989,7 @@ async fn retained_camera_and_selection_publish_presence_and_preserve_each_other(
     let mut app = shooting_app().await;
     let initial = app.snapshot().expect("initial document");
     dispatch(&mut app, ShootingCommand::SetShotSelection(set_shot_selection::SetShotSelection { shot_ids: selected.clone() })).await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position) })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false })).await;
     let local = app.stores.presence_store.local();
     assert_eq!(serde_json::json!({"selectedShotIds": local.selected_shot_ids, "cameraPosition": local.camera.position}), expected);
     dispatch(&mut app, ShootingCommand::SetShotSelection(set_shot_selection::SetShotSelection { shot_ids: Vec::new() })).await;
@@ -986,11 +1016,11 @@ async fn saved_camera_load_and_new_shot_publish_the_same_ephemeral_presence() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/👥️presence/🔣️.json")).expect("presence fixture");
     let position: [f64; 3] = serde_json::from_value(fixture["cameraPosition"].clone()).expect("camera oracle");
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position) })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera(position), viewport: Vec::new(), resized: false })).await;
     dispatch(&mut app, ShootingCommand::SaveCamera(save_camera::SaveCamera { label: "Presence Camera".into() })).await;
     let camera_id = app.snapshot().expect("saved camera document").saved_cameras.last().expect("saved camera").id.clone();
-    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 8.0, 7.0]) })).await;
-    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into() })).await;
+    dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: default_camera([9.0, 8.0, 7.0]), viewport: Vec::new(), resized: false })).await;
+    dispatch(&mut app, ShootingCommand::AddShot(add_shot::AddShot { format: "png".into(), shape: "rectangle".into(), sheet: None })).await;
     let selected = app.stores.presence_store.local().selected_shot_ids.clone();
     assert_eq!(selected.len(), 1);
     assert_eq!(selected[0], crate::active_shot(&app.snapshot().expect("new shot document")).expect("new active shot").id);

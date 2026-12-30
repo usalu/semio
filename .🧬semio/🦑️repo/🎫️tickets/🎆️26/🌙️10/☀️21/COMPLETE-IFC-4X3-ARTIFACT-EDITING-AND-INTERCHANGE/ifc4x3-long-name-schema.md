@@ -1,0 +1,19 @@
+# IFC4X3_ADD2 project and spatial LongName
+
+Read-only review of the complete pinned EXPRESS source and the ticket-authored UI fixture. No schema, source, browser or runtime was changed; no new validation was run.
+
+## Declarations and rule scope
+
+The pinned IFC4X3_ADD2.exp SHA-256 is f67c8762b13a099c28082061e6f16b9ef1284ceec34069792afc702725675860 (receipt 20261228T172440780Z-85729-lpny9m). IfcProject:8898–8907 inherits IfcContext:5285–5298, where LongName is one explicit nonderived OPTIONAL IfcLabel at 5291. IfcRoot:10173–10184 contributes four explicit attributes and IfcContext.ObjectType precedes LongName, so a simple IfcProject has LongName at zero-based argument 5.
+
+IfcSpatialElement:10602–10615 explicitly declares one nonderived OPTIONAL IfcLabel LongName at 10608. Its descendants inherit it after IfcRoot’s four attributes, IfcObject.ObjectType and IfcProduct.ObjectPlacement/Representation, so a simple spatial occurrence has it at zero-based argument 7. The family includes IfcSpatialStructureElement, IfcSpatialZone and IfcExternalSpatialStructureElement. IfcBuilding derives via IfcFacility, while IfcBuildingStorey and IfcSite derive from IfcSpatialStructureElement (6654–6662,4481–4486,4527–4530,10493–10500). This is the same family-level IFC4 spatial admission requested; require actual catalog subtype and declared field, not a string or slot guess.
+
+IfcLabel is STRING(255) at 172–173. A case-insensitive whole-file word search returns only eight declarations: IfcBuildingSystem:4535, IfcBuiltSystem:4618, IfcContext:5291, IfcDistributionSystem:5888, IfcSpaceType:10596, IfcSpatialElement:10608, IfcSpatialZoneType:10664 and IfcZone:12296. No direct LongName use in WHERE/global rules appeared. Clearing the optional field is intrinsically permitted under these direct EXPRESS declarations. IfcProject rules require Name and constrain contexts/decomposition; IfcSpatialStructureElement WR41 constrains decomposition; neither references LongName. This search does not prove external MVD or application-specific constraints, generic dynamic introspection, or full population conformance.
+
+IfcProjectLibrary also inherits IfcContext.LongName (8909–8911), but is not exact IfcProject. The system and type declarations listed above also sit outside the requested occurrence/project admission. Continue to refuse those until individually scoped. Unique means one applicable declaration, not global uniqueness of the text.
+
+## Authored fixture with project and spatial hierarchy
+
+Ticket ifc-wall-opening-authored.ifc is 1,874 bytes, SHA-256 8cb412ef254f709a8383558c32db17c78c50684cc97f7528f1e42e7a45ed4219 (receipt 20261228T172507484Z-86440-od9lx0). It declares IFC4X3_ADD2 and contains IfcProject #7, IfcSite #12, IfcBuilding #13 and IfcBuildingStorey #14, all with unset LongName. Aggregation relations #22–#24 connect project→site→building→storey; containment #25 associates wall #21. Rectangle extrusion #18 and wall representation #20 provide model geometry, so one loaded document can exercise project/spatial inspector selection alongside a visible wall. The existing official Firefox opening workflow uses this named fixture through ifc-wall-opening-edit-browser.json. Earlier opening reports describe independent WebIFC geometric verification of a hand-authored equivalent, but this source read is not a new independent validation or proof of complete population/MVD conformance. Before accepting changes, compare actual exact source/export bytes and independently verify identities/geometry with WebIFC.
+
+A concise neutral case should set and clear #7 slot 5 and #13 or #14 slot 7, interleave undo/redo and verify all other entity bytes and wall geometry are preserved. Add refusal for project library, spatial type, system and complex/ambiguous records, schema 255/256 boundary, invalid Unicode and stale selection. Those are planned checks, not results from this audit.

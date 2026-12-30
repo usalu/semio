@@ -1,0 +1,166 @@
+{
+ "root": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "other": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+ "cases": [
+  {
+   "name": "an app command that takes files by reference",
+   "app": {
+    "commands": [
+     {
+      "args": [
+       {
+        "id": "fileReferenceAbove",
+        "schema": {
+         "kind": "number",
+         "max": 750000
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "files": [
+    "a:3",
+    "b:65537"
+   ],
+   "lines": true,
+   "asked": [
+    "current-byte-references-v1"
+   ]
+  },
+  {
+   "name": "a mode command that takes files by reference",
+   "app": {
+    "modes": [
+     {
+      "commands": [
+       {
+        "args": [
+         {
+          "id": "fileReferenceAbove",
+          "schema": {
+           "kind": "number",
+           "max": 750000
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "files": [
+    "a:3"
+   ],
+   "lines": true,
+   "asked": [
+    "current-byte-references-v1"
+   ]
+  },
+  {
+   "name": "a document that names no file",
+   "app": {
+    "commands": [
+     {
+      "args": [
+       {
+        "id": "fileReferenceAbove",
+        "schema": {
+         "kind": "number",
+         "max": 750000
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "files": [],
+   "lines": false,
+   "asked": [
+    "current-byte-references-v1"
+   ]
+  },
+  {
+   "name": "an app that takes no file by reference is not asked",
+   "app": {
+    "commands": [
+     {
+      "args": [
+       {
+        "id": "name"
+       }
+      ]
+     }
+    ]
+   },
+   "files": [
+    "a:3"
+   ],
+   "lines": false,
+   "asked": []
+  }
+ ],
+ "catalogApps": [
+  {
+   "id": "puzzle3d",
+   "commands": [
+    {
+     "id": "importSnapshot",
+     "args": [
+      {
+       "id": "fileCatalog",
+       "schema": {
+        "kind": "string",
+        "options": [
+         {
+          "value": "manifest"
+         }
+        ]
+       }
+      },
+      {
+       "id": "fileCatalogAssets",
+       "schema": {
+        "kind": "string",
+        "options": []
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "puzzle5d",
+   "commands": [],
+   "modes": [
+    {
+     "commands": [
+      {
+       "id": "importSnapshot",
+       "args": [
+        {
+         "id": "fileCatalog",
+         "schema": {
+          "kind": "string",
+          "options": [
+           {
+            "value": "block5d.catalog.geometry.v2"
+           }
+          ]
+         }
+        },
+        {
+         "id": "fileCatalogAssets",
+         "schema": {
+          "kind": "string",
+          "options": []
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

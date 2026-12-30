@@ -1,5 +1,9 @@
 # IFC editor release verification
 
+## Current Pages checkpoint
+
+R161 is staged at 20:55 UTC. Chromium verified private IFC4 and IFC2X3 multiline text editing, native export, history and local draft replay. The packaged regression suite passed 107 tests. The managed component route and real multi-user gates remain open. See [the R161 release record](ifc-r161-private-text-release.md).
+
 ## Changes and evidence
 
 - The IFC 4.3 editor now creates a blank IFC4X3_ADD2 document with the mandatory STEP headers, using the native decoder for the template. The same template drives the Rust editor regression and the TypeScript STEP round trip. The blank document contains no model entities. The separate entity-tree regression now uses the authored wall demo to retain meaningful entity coverage. Its template timestamp is the Unix epoch, so replay is deterministic.
@@ -56,3 +60,19 @@ The Pages checkout is `/Users/ueli/Documents/ifc.semio-tech.com`. The current st
 - At 616 processed units, the first component from `fdbd7fa54d3b` reported an unresolved `semio_plugin_document_media` import in `semio-plugin-instance-typed-ops`. The current shared source already uses the direct `semio_plugin_instance_docs::ArchiveLoadIntent` reexport, verified in `20261227T043504277Z-32458-ebo9ef`. The second component depends on the same captured defective crate, so the owner stopped the failed launch after restoring independent cached units. It preserved 738 processed units, including 515 cache restorations, and released its leases.
 - The first fresh source-check attempt terminated with exit 143 before it recorded a cut or diagnostic. No process stop was issued by the coordinator. The workspace disk moved below the soft threshold, and the repository's managed `repo clean` completed successfully without removing workspace files, cache units or test runs. The build remains on the healthy compiler namespace and has its own recovery owner.
 - The current [proof-of-concept checkout](ifc-poc-milestone.md) has independently verified style, transparency, edit history and viewport selection. The full component-based application is still awaiting a successful release build and browser gate.
+
+R162 staged locally at 21:14 UTC, 28 December. The official IFC4X3 revolved beam Body rendered, could be fit and isolated in Chromium, and exported byte-identical native IFC. The separate Axis remains represented by a partial-preview diagnostic. Eight verified files, 6,446,178 bytes, manifest `933fdaf4b74a9ac1a94595abe6f24918d942d628699ea9bb39045289d571fca6`. See `ifc-r162-revolve-release.md`.
+
+R164 was staged and independently verified on 29 December at 11:11 UTC (eight files, 6,452,306 bytes, `5cb1a336156f5ebc7512d6f6689dafa6f37fdb40b79877413bff313746290b69`). It adds diagnostics navigation that remains available after accepted value-only edits, protects unapplied entity and FILE_NAME text on replacement, and preserves admitted IFCZIP member names. [R164 release and evidence](ifc-r164-release.md)
+
+R165 was staged and independently verified on 29 December at 11:23 UTC (eight files, 6,453,385 bytes, `99c910616fb193cb299084c451bf4a2c3ed081d28e091794cfc04208626f4698`). Full-turn IFC4.3 Body preview and draft-safe entity/mesh selection passed Chromium verification. [R165 release and evidence](ifc-r165-release.md)
+
+R166 was staged and independently verified on 29 December at 11:36 UTC (eight files, 6,457,328 bytes, `0331d9dc07abbe924a44e2ad93c79e910ff160e07b867df1e3eb3c86948ae550`). Field and IFC4.3 property navigation conserve unapplied input; metadata Undo and Redo refresh diagnostic links. [R166 release evidence](ifc-r166-release.md)
+
+R167 was staged and independently verified at 11:45 UTC (eight files, 6,458,870 bytes, `66113cebe3f564b474a718507a234b82d031e5b57f2b50575b9b526ce19713b0`). Earlier properties and spatial/slab routes conserve drafts, and cross-edition file replacement hands off shared property controls correctly. The earlier-edition packaged Workers and Chromium exercised the relevant paths. [R167 release evidence](ifc-r167-release.md)
+
+R168 was staged and independently verified on 29 December at 11:55 UTC (eight files, 6,459,213 bytes, `c10859a864e328c16d262f5d72ef3f056c2e8491b92e9e952ebbf1aced408ca1`). The replacement guard conserves unapplied inspector drafts, polygonal IFC4.3 type geometry renders, and its Chromium native export was byte-identical. [R168 release evidence](ifc-r168-release.md)
+
+R169 was staged and independently verified on 29 December at 12:04 UTC (eight files, 6,460,356 bytes, `505b6cde555215d4c5bb896d218ef1edfea00a3157668e17aeaa3a2f8d507be1`). The type camera fits its geometry and restores the placed camera. The large preview scheduler rejects obsolete publication and stale mesh picks. [R169 release evidence](ifc-r169-release.md)
+
+R170 was staged and independently verified on 29 December at 12:11 UTC (eight files, 6,460,764 bytes, `878c72ec8bda6ac503d7fd94b7bf4b03c2d20cc65cf7847289db38e06d5acaf2`). Browser unload protection now covers unapplied inspector drafts and detaches after reverting or discarding them. [R170 release evidence](ifc-r170-release.md)

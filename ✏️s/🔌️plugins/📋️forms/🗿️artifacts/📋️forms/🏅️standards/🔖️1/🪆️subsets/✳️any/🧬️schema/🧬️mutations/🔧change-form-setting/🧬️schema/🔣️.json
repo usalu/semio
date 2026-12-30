@@ -361,6 +361,34 @@
                     "group": "content",
                     "order": 20
                   }
+                },
+                "linkLabel": {
+                  "type": "string",
+                  "x-semio-ui": {
+                    "widget": "text",
+                    "role": "value",
+                    "label": {
+                      "en": "Link label",
+                      "de": "Linktext"
+                    },
+                    "group": "content",
+                    "order": 30
+                  }
+                },
+                "linkUrl": {
+                  "type": "string",
+                  "pattern": "^https://",
+                  "maxLength": 2048,
+                  "x-semio-ui": {
+                    "widget": "text",
+                    "role": "value",
+                    "label": {
+                      "en": "Link address (https)",
+                      "de": "Linkadresse (https)"
+                    },
+                    "group": "content",
+                    "order": 40
+                  }
                 }
               },
               "x-semio-ui": {
@@ -435,6 +463,34 @@
                         },
                         "group": "content",
                         "order": 20
+                      }
+                    },
+                    "linkLabel": {
+                      "type": "string",
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Link label",
+                          "de": "Linktext"
+                        },
+                        "group": "content",
+                        "order": 30
+                      }
+                    },
+                    "linkUrl": {
+                      "type": "string",
+                      "pattern": "^https://",
+                      "maxLength": 2048,
+                      "x-semio-ui": {
+                        "widget": "text",
+                        "role": "value",
+                        "label": {
+                          "en": "Link address (https)",
+                          "de": "Linkadresse (https)"
+                        },
+                        "group": "content",
+                        "order": 40
                       }
                     }
                   },
@@ -978,6 +1034,406 @@
         "label": {
           "en": "Response limit",
           "de": "Antwortlimit"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "setting",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeFormSetting"
+        },
+        "setting": {
+          "const": "opensAt",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Setting",
+              "de": "Einstellung"
+            },
+            "description": {
+              "en": "The form field this mutation sets.",
+              "de": "Das Formularfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Opens at (UTC)",
+              "de": "Öffnet am (UTC)"
+            },
+            "group": "content",
+            "order": 20
+          },
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "setting",
+            "value"
+          ],
+          "properties": {
+            "setting": {
+              "const": "opensAt",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              },
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Opens at (UTC)",
+          "de": "Öffnet am (UTC)"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "setting",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeFormSetting"
+        },
+        "setting": {
+          "const": "closesAt",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Setting",
+              "de": "Einstellung"
+            },
+            "description": {
+              "en": "The form field this mutation sets.",
+              "de": "Das Formularfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Closes at (UTC)",
+              "de": "Schließt am (UTC)"
+            },
+            "group": "content",
+            "order": 20
+          },
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "setting",
+            "value"
+          ],
+          "properties": {
+            "setting": {
+              "const": "closesAt",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              },
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Closes at (UTC)",
+          "de": "Schließt am (UTC)"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "setting",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeFormSetting"
+        },
+        "setting": {
+          "const": "shuffleQuestions",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Setting",
+              "de": "Einstellung"
+            },
+            "description": {
+              "en": "The form field this mutation sets.",
+              "de": "Das Formularfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Shuffle questions",
+              "de": "Fragen mischen"
+            },
+            "group": "content",
+            "order": 20
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "setting",
+            "value"
+          ],
+          "properties": {
+            "setting": {
+              "const": "shuffleQuestions",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Shuffle questions",
+          "de": "Fragen mischen"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutation",
+        "setting",
+        "value"
+      ],
+      "properties": {
+        "mutation": {
+          "const": "changeFormSetting"
+        },
+        "setting": {
+          "const": "shuffleOptions",
+          "x-semio-ui": {
+            "role": "discriminator",
+            "label": {
+              "en": "Setting",
+              "de": "Einstellung"
+            },
+            "description": {
+              "en": "The form field this mutation sets.",
+              "de": "Das Formularfeld, das diese Mutation setzt."
+            }
+          }
+        },
+        "value": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Shuffle choices",
+              "de": "Auswahlmöglichkeiten mischen"
+            },
+            "group": "content",
+            "order": 20
+          }
+        },
+        "expected": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "required": [
+            "setting",
+            "value"
+          ],
+          "properties": {
+            "setting": {
+              "const": "shuffleOptions",
+              "x-semio-ui": {
+                "role": "discriminator",
+                "label": {
+                  "en": "Field",
+                  "de": "Feld"
+                }
+              }
+            },
+            "value": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "x-semio-ui": {
+                "role": "value",
+                "label": {
+                  "en": "Value",
+                  "de": "Wert"
+                }
+              }
+            }
+          },
+          "x-semio-ui": {
+            "role": "value",
+            "label": {
+              "en": "Expected value",
+              "de": "Erwarteter Wert"
+            },
+            "description": {
+              "en": "The value an undo expects to still hold; another one refuses the change.",
+              "de": "Der Wert, den ein Zurücknehmen noch erwartet; ein anderer lehnt die Änderung ab."
+            },
+            "group": "record",
+            "order": 90
+          }
+        }
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Shuffle choices",
+          "de": "Auswahlmöglichkeiten mischen"
         }
       }
     },

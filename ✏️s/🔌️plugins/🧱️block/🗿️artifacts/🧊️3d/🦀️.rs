@@ -77,7 +77,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.block.block3d.grammar.5", "grammar", "3d.spr", &[("grammar", "3d.spr")], None),
         ("s.block.block3d.codec.document-1", "codec", "block.3d:block3d", &[("codec", "block.3d"), ("codec-extension", "8:block.3d:block3d")], None),
         ("s.block.block3d.localization.en", "localization", "3D Block", &[], Some(("en", "3D Block"))),
-        ("s.block.block3d.localization.de", "localization", "3D-Baustein", &[], Some(("de", "3D-Baustein"))),
+        ("s.block.block3d.localization.de", "localization", "3D-Block", &[], Some(("de", "3D-Block"))),
     ];
     let mut definition = ArtifactDefinition::new(ArtifactIdentity::parse("s.block.block3d")?);
     for (identity, kind, descriptor, claims, localization) in rows {

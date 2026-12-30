@@ -20,6 +20,7 @@ pub mod standards {
                 #[path = "."]
                 pub mod schema {
                     pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::response;
+                    pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::definition;
                     #[path = "."]
                     pub mod validation {
                         pub use semio_s_artifact_forms_forms_definition::standards::v1::subsets::any::schema::validation::*;

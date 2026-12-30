@@ -561,6 +561,7 @@ pub enum WorldFlatActionKind {
     EngagementPointerDown,
     EngagementPointerMove,
     EngagementPointerUp,
+    EngagementPointerCancel,
     Select,
     Hover,
     Camera,

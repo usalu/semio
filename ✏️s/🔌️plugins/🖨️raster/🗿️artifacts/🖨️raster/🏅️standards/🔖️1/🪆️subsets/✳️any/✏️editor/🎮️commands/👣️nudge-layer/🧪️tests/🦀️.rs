@@ -11,7 +11,7 @@ fn shared_nudge_rows_move_stay_or_are_refused() {
         let transform = &fixture["layer"]["transform"];
         let document = json!({ "schema": "raster.document", "id": "nudge", "canvas": fixture["canvas"], "guides": [], "layers": [{ "kind": "pixel", "id": "paint", "name": "Paint", "visible": true, "locked": row["locked"], "opacity": 1, "blendMode": "normal", "transform": transform, "mask": null, "width": 4, "height": 4, "imageKey": null }] });
         let snapshot: RasterSnapshot = semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("the document decodes");
-        let payload = NudgeLayer { dx: row["payload"]["dx"].as_f64().expect("dx"), dy: row["payload"]["dy"].as_f64().expect("dy") };
+        let payload = NudgeLayer { layer_id: "paint".into(), dx: row["payload"]["dx"].as_f64().expect("dx"), dy: row["payload"]["dy"].as_f64().expect("dy") };
         match (&row["expected"], move_layer(&payload, "paint", &snapshot)) {
             (Value::Null, Ok(None)) => {}
             (Value::String(code), Err(refused)) => assert_eq!(code, refused, "{}", row["name"]),
@@ -37,11 +37,20 @@ fn a_group_holding_a_locked_layer_is_not_nudged() {
     let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("the fixture parses");
     for row in fixture["groupCases"].as_array().expect("cases") {
         let snapshot = group_document(&fixture["canvas"], &fixture["layer"]["transform"], row);
-        match (&row["expected"], move_layer(&NudgeLayer { dx: 1.0, dy: 0.0 }, "paint", &snapshot)) {
+        match (&row["expected"], move_layer(&NudgeLayer { layer_id: "paint".into(), dx: 1.0, dy: 0.0 }, "paint", &snapshot)) {
             (Value::String(code), Err(refused)) => assert_eq!(code, refused, "{}", row["name"]),
             (expected @ Value::Object(_), Ok(Some(changed))) => assert_eq!((Some(changed.transform.x), Some(changed.transform.y)), (expected["x"].as_f64(), expected["y"].as_f64()), "{}", row["name"]),
             (_, other) => panic!("{}: {other:?}", row["name"]),
         }
         retire_raster_snapshot(snapshot);
+    }
+}
+
+#[test]
+fn nudge_requires_the_exact_selected_owner() {
+    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("the fixture parses");
+    for row in fixture["ownerCases"].as_array().expect("owner cases") {
+        let selected: Vec<String> = serde_json::from_value(row["selected"].clone()).expect("ids");
+        assert_eq!(crate::nudge_layer::selected_owner(row["target"].as_str().expect("target"), &selected).is_ok(), row["allowed"].as_bool().expect("allowed"));
     }
 }

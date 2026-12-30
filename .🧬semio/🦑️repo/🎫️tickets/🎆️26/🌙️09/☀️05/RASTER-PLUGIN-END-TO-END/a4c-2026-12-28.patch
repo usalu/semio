@@ -1,0 +1,298 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️import-rebase/🦀️.rs
+@@ -522,6 +522,36 @@
+         assert_eq!(rebase_layers(&app), before + 2, "overtaken at turn {at}: the session goes on");
+         if !overtaken {
+             assert!(at > 0, "no boundary was walked");
++            break;
++        }
++    }
++}
++
++/// 🕳️ A stroke given before its layer was deleted is never applied to anything else, however far it had come when the
++/// deletion published: the document is the one the deletion alone leaves.
++#[semio_framework_async_macros::async_test]
++async fn a_stroke_overtaken_by_the_deletion_of_its_layer_edits_nothing_else() {
++    use semio_plugin::PluginApp;
++    use semio_s_artifact_raster_raster_editor::commands::{add_layer::AddLayer, delete_layer::DeleteLayer};
++    let mut expected = None;
++    for turns in 0.. {
++        let mut identity = rebase_identity();
++        let mut app = context::app().await;
++        context::dispatch(&mut app, RasterCommand::AddLayer(AddLayer { kind: "pixel".into() })).await;
++        let snapshot = app.snapshot().expect("the document with the new layer");
++        let layer_id = semio_s_artifact_raster_raster_model::layer_node_id(snapshot.layers.last().expect("the added layer")).to_owned();
++        semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++        rebase_edit(&mut app, &mut identity, rebase_stroke(layer_id.clone())).await;
++        rebase_drive(&mut app, "local", &mut identity, turns).await;
++        let stroke_was_mounted = app.has_pending_typed_operations();
++        rebase_edit(&mut app, &mut identity, RasterCommand::DeleteLayer(DeleteLayer { layer_id })).await;
++        rebase_drive(&mut app, "local", &mut identity, 100_000).await;
++        assert!(!app.has_pending_typed_operations(), "deleted after {turns} turns: {}", app.0.typed_operation_diagnostic());
++        let snapshot = app.snapshot().expect("the document after the deletion");
++        let left = format!("{:?}", snapshot.layers);
++        semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(snapshot);
++        assert_eq!(&left, expected.get_or_insert_with(|| left.clone()), "deleted after {turns} turns");
++        if !stroke_was_mounted {
+             break;
+         }
+     }
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -132,6 +132,7 @@
+   { code: "interactive-job.task-resume-delivery", en: "The result of a background task could not be applied.", de: "Das Ergebnis einer Hintergrundaufgabe konnte nicht angewendet werden." },
+   { code: "interactive-job.admission-capacity", en: "Too many operations are running at once — try again in a moment.", de: "Es laufen zu viele Vorgänge gleichzeitig — gleich erneut versuchen." },
+   { code: "interactive-job.publication-stalled", en: "The result of an operation could not be shown in time — try again.", de: "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen." },
++  { code: "interactive-job.partially-applied", en: "Only part of this action was applied because the document changed — check the result.", de: "Weil sich das Dokument geändert hat, wurde diese Aktion nur teilweise angewendet — bitte das Ergebnis prüfen." },
+   { code: "interactive-job.stale", en: "The document changed while this action was being applied — try again.", de: "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen." },
+   { code: "interactive-job.media-output-limit", en: "The exported file is too large.", de: "Die exportierte Datei ist zu groß." },
+   { code: "artifact-envelope.ingress-saturated", en: "Too many documents are being processed at once — try again in a moment.", de: "Es werden zu viele Dokumente gleichzeitig verarbeitet — gleich erneut versuchen." },
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -492,7 +492,7 @@
+ /// 🏢️ Framework-owned EN/DE notices of the refusal codes any app raises under a framework namespace (`app.command.*`,
+ /// `mutation.*`, design §20.12) and of the host's guest admission (`plugin.channel-mismatch`, `{guest}`/`{host}`) — a shell tells them with the fault's own severity, before the app's own table. Fixture
+ /// `🧫️fixtures/🧫️framework-notices/🔣️.json`; TS twin `FRAMEWORK_FAULT_NOTICE_LABELS`.
+-pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 130] = [
++pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 131] = [
+     ("document.archive-full", "This document is full: saved, it could not be opened again. This change was not made; deleting layers, undo, saving and exporting still work.", "Dieses Dokument ist voll: gespeichert ließe es sich nicht mehr öffnen. Diese Änderung wurde nicht vorgenommen; Ebenen löschen, Rückgängig, Speichern und Exportieren gehen weiterhin."),
+     ("app.command.unsupported", "This action is not available here.", "Diese Aktion ist hier nicht verfügbar."),
+     ("app.command.invalid", "This action is not valid.", "Diese Aktion ist ungültig."),
+@@ -580,6 +580,7 @@
+     ("interactive-job.task-resume-delivery", "The result of a background task could not be applied.", "Das Ergebnis einer Hintergrundaufgabe konnte nicht angewendet werden."),
+     ("interactive-job.admission-capacity", "Too many operations are running at once — try again in a moment.", "Es laufen zu viele Vorgänge gleichzeitig — gleich erneut versuchen."),
+     ("interactive-job.publication-stalled", "The result of an operation could not be shown in time — try again.", "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen."),
++    ("interactive-job.partially-applied", "Only part of this action was applied because the document changed — check the result.", "Weil sich das Dokument geändert hat, wurde diese Aktion nur teilweise angewendet — bitte das Ergebnis prüfen."),
+     ("interactive-job.stale", "The document changed while this action was being applied — try again.", "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen."),
+     ("interactive-job.media-output-limit", "The exported file is too large.", "Die exportierte Datei ist zu groß."),
+     ("artifact-envelope.ingress-saturated", "Too many documents are being processed at once — try again in a moment.", "Es werden zu viele Dokumente gleichzeitig verarbeitet — gleich erneut versuchen."),
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -432,6 +432,11 @@
+       "de": "Das Ergebnis eines Vorgangs ließ sich nicht rechtzeitig anzeigen — erneut versuchen."
+     },
+     {
++      "code": "interactive-job.partially-applied",
++      "en": "Only part of this action was applied because the document changed — check the result.",
++      "de": "Weil sich das Dokument geändert hat, wurde diese Aktion nur teilweise angewendet — bitte das Ergebnis prüfen."
++    },
++    {
+       "code": "interactive-job.stale",
+       "en": "The document changed while this action was being applied — try again.",
+       "de": "Das Dokument hat sich beim Anwenden dieser Aktion geändert — erneut versuchen."
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts
+@@ -215,22 +215,3 @@
+   await new Promise(resolve=>setTimeout(resolve,0));
+   expect(notify.mock.calls).toEqual(changes?[]:[["import-failed",fixture.fileName,"error"]]);
+ });
+-
+-test("a long import says so, can be cancelled and withdraws its notice when it ends",async()=>{
+-  mocks.selection.mockResolvedValue([{name:fixture.fileName}]);mocks.read.mockResolvedValue([{name:fixture.fileName,contents:fixture.payload}]);
+-  mocks.response={output:{operationId:fixture.operationId,generation:fixture.generation}};
+-  let settle!:(value:unknown)=>void;const notify=vi.fn(),release=vi.fn(),hold=vi.fn(()=>release),abort=new AbortController(),onAction=vi.fn(async()=>({kind:"applied"}));
+-  const session={pluginId:fixture.pluginId,instanceId:fixture.instanceId,app:{id:"raster",controllerId:"raster",actions:[],windowKinds:[]},viewState:{windowId:fixture.windowId}};
+-  const handle={pluginId:fixture.pluginId,subscribeOperationCompletions:()=>()=>{},subscribeOperationTerminals:()=>()=>{}},effectOwner={inputSeq:3,source:null,plugin:handle,session};
+-  const core={holdTransientNotice:hold,sessionWorkRef:{current:createSessionWorkLedgerV1()},openDocumentSessionsRef:{current:new Map()},operationRevealDelay:1,onActionRef:{current:onAction},awaitOperationSettle:()=>new Promise(resolve=>{settle=resolve;}),documentTransferRef:{current:{trackDocumentTransfer:()=>({signal:abort.signal,cancel:()=>abort.abort(),progress:()=>{},finish:()=>{}}),notifyDocumentTransfer:notify}}};
+-  await applyRequestFileOpenEffect({loadedPlugins:[{handle}],isCurrentEffectOwner:()=>true,resolvedTargetViewState:()=>session.viewState,effect:{requestFileOpen:{accept:"image/png",readAs:"dataUrl",importAction:"importPngFile",multiple:false,maxFileBytes:1024}},baseSession:session,core,applyDeferredResponse:async()=>{},effectOwner,selectedFileOperations:{},uiTerminologyRef:{current:"native"},showTransientNoticeRef:{current:vi.fn()}} as never);
+-  await vi.waitFor(()=>expect(hold).toHaveBeenCalledOnce());
+-  const [text,code,action]=hold.mock.calls[0] as unknown as [string,string,{label:string;run():void}];
+-  expect([text,code,action.label]).toEqual([`Importing “${fixture.fileName}”…`,"shell.documentTransfer.importing","Cancel"]);
+-  expect(release).not.toHaveBeenCalled();
+-  action.run();
+-  await vi.waitFor(()=>expect(onAction).toHaveBeenCalledWith(expect.objectContaining({action:"cancelTypedOperation"}),undefined,false,undefined,effectOwner));
+-  settle({instanceId:fixture.instanceId,operation:BigInt(fixture.operationId),fault:{fault:{code:"operation.cancelled"}}});
+-  await vi.waitFor(()=>expect(release).toHaveBeenCalledOnce());
+-  expect(notify.mock.calls).toEqual([["import-cancelled",fixture.fileName,"info"]]);
+-});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🔣️.json
+@@ -2,7 +2,17 @@
+   "schema": "semio.os.shell-history-traversal/v1",
+   "code": "history.step-not-traversed",
+   "notTraversed": {
+-    "undo": { "en": "That change was not undone: the document changed meanwhile. Undo again.", "de": "Die Änderung wurde nicht rückgängig gemacht: Das Dokument hat sich inzwischen geändert. Mache sie erneut rückgängig." },
+-    "redo": { "en": "That change was not redone: the document changed meanwhile. Redo again.", "de": "Die Änderung wurde nicht wiederhergestellt: Das Dokument hat sich inzwischen geändert. Stelle sie erneut wieder her." }
++    "undo": {
++      "en": "That change was not undone: the document changed meanwhile. Undo again.",
++      "de": "Die Änderung wurde nicht rückgängig gemacht: Das Dokument hat sich inzwischen geändert. Mache sie erneut rückgängig."
++    },
++    "redo": {
++      "en": "That change was not redone: the document changed meanwhile. Redo again.",
++      "de": "Die Änderung wurde nicht wiederhergestellt: Das Dokument hat sich inzwischen geändert. Stelle sie erneut wieder her."
++    }
++  },
++  "overtaken": {
++    "en": "The document kept changing, so this action was not applied — do it again.",
++    "de": "Das Dokument hat sich laufend geändert, deshalb wurde diese Aktion nicht angewendet — bitte wiederholen."
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -132,7 +132,11 @@
+       }
+       return applied(result.commit ?? undefined);
+     } catch (actionError) {
+-      if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE && attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
++      if (actionError instanceof SemioFaultError && actionError.fault.code === STALE_FAULT_CODE) {
++        if (attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
++        if (inputActionNotifiesV1(inputOrigin, action.action)) core.showTransientNotice(localizedLabelTextV1(historyLabels.overtaken, core.uiLocaleRef.current), "warning", STALE_FAULT_CODE);
++        return refuse("not-applied", STALE_FAULT_CODE, true);
++      }
+       const authenticated = browserActorAuthenticatedRejectionV1(actionError);
+       const guestRefusal = authenticated === undefined ? null : guestRefusalFaultV1(authenticated);
+       if (guestRefusal !== null) {
+@@ -223,12 +227,21 @@
+     if (inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(localizedLabelTextV1(historyLabels.notTraversed[verb], uiLocale), "warning", historyLabels.code);
+     return refuse("not-applied", historyLabels.code, true);
+   };
++  const overtaken = (): InputOutcomeV1 => {
++    if (inputActionNotifiesV1(entry.provenance.origin, action.action)) core.showTransientNotice(localizedLabelTextV1(historyLabels.overtaken, uiLocale), "warning", STALE_FAULT_CODE);
++    return refuse("not-applied", STALE_FAULT_CODE, true);
++  };
++  let held: (() => void) | undefined;
+   try {
++    const origin = entry.provenance.origin, person = origin !== "guest" && origin !== "replay" && origin !== "tick";
++    const commits = action.action !== "canvasPointerMove" && action.action !== "setCamera" && lifecycle?.taskTitle === undefined && !/^(export|import)/.test(action.action);
++    if (commits) held = await plugin.commitHold?.(targetSession.instanceId, person);
++    else if (person) await plugin.commitTurn?.(targetSession.instanceId);
++    else await plugin.commitSettled?.(targetSession.instanceId);
+     for (let attempt = 0; ; attempt += 1) {
+       const lane = attempt === 0 ? undefined : await enterStaleLane(targetSession);
+       let task: ReturnType<typeof beginDispatchedOperationTaskV1> | undefined;
+       let taskAdmitted = false;
+-      let release: (() => void) | undefined;
+       let atWork: (() => void) | undefined;
+       try {
+       task = lifecycle?.taskTitle === undefined ? undefined : beginDispatchedOperationTaskV1({
+@@ -239,18 +252,14 @@
+       const rowsBefore = historyRows();
+       let response: Awaited<ReturnType<typeof plugin.handleAction>>;
+       if (entry.provenance.origin === "user" && action.action !== "canvasPointerMove" && action.action !== "setCamera") atWork = busySignV1.begin();
+-      const origin = entry.provenance.origin, person = origin !== "guest" && origin !== "replay" && origin !== "tick";
+-      const commits = action.action !== "canvasPointerMove" && action.action !== "setCamera" && lifecycle?.taskTitle === undefined && !/^(export|import)/.test(action.action);
+-      if (commits) release = await plugin.commitHold?.(targetSession.instanceId, person);
+-      else if (person) await plugin.commitTurn?.(targetSession.instanceId);
+-      else await plugin.commitSettled?.(targetSession.instanceId);
+       try {
+         response = await invokeProgramInputV1(plugin, targetSession.instanceId, action, () => encodeWindowActionInvocation({ ...targetSession, viewState: dispatchViewState }, action, dispatchExtraInstances, dispatchWindowId, expectedDocumentRevision), dispatchViewState, { order: causalOrderKeyV1(entry.provenance) });
+       } catch (invokeError) {
+         const verb = invokeError instanceof SemioFaultError ? staleHistoryVerbV1(action, invokeError.fault.code) : null;
+         if (verb !== null) return await settleStaleTraversal(verb, rowsBefore);
+-        if (invokeError instanceof SemioFaultError && invokeError.fault.code === STALE_FAULT_CODE && attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
+-        throw invokeError;
++        if (!(invokeError instanceof SemioFaultError) || invokeError.fault.code !== STALE_FAULT_CODE) throw invokeError;
++        if (attempt < OVERTAKEN_RETRY_LIMIT_V1) continue;
++        return overtaken();
+       }
+       const startedOperation = startedTypedOperationV1(response.output);
+       releaseSourceWork?.admit(startedOperation?.operation);
+@@ -276,7 +285,6 @@
+       const completion = await awaitOperationSettle(plugin, targetSession.instanceId, startedOperation?.operation);
+       task?.settle(completion);
+       atWork?.();
+-      release?.();
+       if (action.action === "canvasPointerUp" || response.historyPatch?.upserts?.length || completion?.historyPatch?.upserts?.length) plugin.committed?.(targetSession.instanceId);
+       if (startedOperation !== undefined && completion !== null) settleShellOperationCauseV1(targetSession.pluginId, targetSession.instanceId, startedOperation.operation, completion.fault !== undefined);
+       if (needsHistoryRefresh) refreshHistorySnapshot({ pluginId: targetSession.pluginId, instanceId: targetSession.instanceId });
+@@ -287,6 +295,8 @@
+         releaseSourceWork = holdSourceRevision(core, targetSession, plugin);
+         continue;
+       }
++      held?.();
++      if (completion?.fault?.fault.code === STALE_FAULT_CODE) return programInputResultV1(overtaken(), settledProgramOutputV1(response.output, startedOperation !== undefined, null));
+       if (completion?.fault !== undefined) gesture?.lost();
+       else if (response.historyPatch?.upserts?.length || completion?.historyPatch?.upserts?.length) gesture?.kept();
+       else gesture?.answered(() => entries() > enteredBefore);
+@@ -306,7 +316,6 @@
+       } finally {
+         if (!taskAdmitted) task?.end();
+         atWork?.();
+-        release?.();
+         lane?.();
+       }
+     }
+@@ -347,6 +356,7 @@
+     if (propagateFailure) throw actionError;
+     return outcome;
+   } finally {
++    held?.();
+     releaseClipboard?.();
+     releaseSourceWork?.finish();
+     releaseActionWork();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🧪️tests/🟦️.ts
+@@ -2,6 +2,8 @@
+ import { SemioFaultError } from "@semio-tech/framework";
+ import labels from "../🔣️.json" with { type: "json" };
+ import { dispatchProgramAction } from "../🟦️.ts";
++import { OVERTAKEN_RETRY_LIMIT_V1 } from "../../../../🏁️operation-settle/🟦️.ts";
++import { createCommitOrderV1 } from "../../../../../🔌️PluginRuntime/🤫️commit-order/🟦️.ts";
+ 
+ type Row = Readonly<{ applied?: boolean }>;
+ type Entries = Record<string, Row>;
+@@ -45,3 +47,52 @@
+     expect(await press("redo", locale, { "edit:1": { applied: false } }, { "edit:1": { applied: false } })).toEqual({ kind: "refused", runs: 1, notices: [labels.notTraversed.redo[locale]] });
+   }
+ });
++
++/** 🏁️ A program whose first `overtaken[name]` turns for an input find the document written by someone else, sharing one commit order. */
++function overtakenProgram(overtaken: Readonly<Record<string, number>>, locale: "en" | "de") {
++  const attempts: Record<string, number> = {}, applied: string[] = [], notices: string[] = [];
++  const order = createCommitOrderV1({ polls: () => 0, busy: () => false, changed: () => Promise.resolve(), turn: () => Promise.resolve() });
++  const plugin = {
++    commitHold: order.hold, commitTurn: order.turn, commitSettled: order.settled, committed: order.committed,
++    handleCommand: async (_instance: number, invocation: string) => {
++      const name = (JSON.parse(invocation) as { address: { commandId: string } }).address.commandId;
++      attempts[name] = (attempts[name] ?? 0) + 1;
++      await new Promise((resolve) => setTimeout(resolve, 0));
++      if (attempts[name]! <= overtaken[name]!) throw new SemioFaultError({ origin: "framework", code: "interactive-job.stale", severity: "error", message: "superseded", scope: {}, retryable: false });
++      applied.push(name);
++      return { output: {}, requestedEffects: [] };
++    },
++  };
++  const press = (name: string, inputSeq: number) => dispatchProgramAction({
++    sessionWorkRef: { current: { begin: () => () => {} } },
++    core: { localSourceOwnerRef: { current: null }, showTransientNotice: (text: string) => notices.push(text), activeWindowIdRef: { current: null }, uiLocaleRef: { current: locale } },
++    historyStore: { get: () => ({}) },
++    applyHistoryPatch: () => {}, applyLeftoverInteractionView: () => {}, refreshHistorySnapshot: async () => {}, observeLocalInteraction: () => {},
++    awaitOperationSettle: async () => null, isCurrentEffectOwner: () => false,
++    plugin,
++    targetSession: { pluginId: "p", instanceId: 1, app: { id: "a", commands: [], modes: [], windowKinds: [] }, viewState: {} },
++    action: { action: name, commandAddress: { commandId: name } },
++    entry: { provenance: { origin: "user", inputSeq } },
++    dispatchExtraInstances: [], dispatchViewState: {}, uiLocale: locale,
++    applied: () => ({ kind: "applied" }),
++    refuse: (reason: string) => ({ kind: "refused", reason }),
++  } as unknown as Parameters<typeof dispatchProgramAction>[0]);
++  return { press, attempts, applied, notices };
++}
++
++test("an input overtaken by a write in every turn is given up after a bounded number of runs and says so in the person's language", async () => {
++  for (const locale of ["en", "de"] as const) {
++    const program = overtakenProgram({ paint: Number.POSITIVE_INFINITY }, locale);
++    expect(await program.press("paint", 1)).toMatchObject({ kind: "refused" });
++    expect(program.attempts).toEqual({ paint: OVERTAKEN_RETRY_LIMIT_V1 + 1 });
++    expect(program.applied).toEqual([]);
++    expect(program.notices).toEqual([labels.overtaken[locale]]);
++  }
++});
++
++test("overtaken inputs are applied exactly once each and in the order they were given", async () => {
++  const program = overtakenProgram({ first: OVERTAKEN_RETRY_LIMIT_V1, second: 0, third: 2 }, "en");
++  await Promise.all([program.press("first", 1), program.press("second", 2), program.press("third", 3)]);
++  expect(program.applied).toEqual(["first", "second", "third"]);
++  expect(program.notices).toEqual([]);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -749,7 +749,8 @@
+     }
+     /// 🛑️ Cancels one mounted publication whose captured root a newer commit superseded, as a benign `interactive-job.stale` terminal fault.
+     fn cancel_stale_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, message: &'static str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+-        self.end_publication(mounted, cx, "interactive-job.stale", message)
++        let landed = mounted.published_artifact || mounted.published_config || mounted.published_window_config;
++        self.end_publication(mounted, cx, if landed { "interactive-job.partially-applied" } else { "interactive-job.stale" }, message)
+     }
+     /// 🧾️ Cancels one mounted publication under the terminal fault it is refused with.
+     fn end_publication(&mut self, mounted: &mut MountedTypedCommandFullOperation<A>, cx: &mut semio_framework_job::StepContext<'_>, code: &str, message: &str) -> Result<(), semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {

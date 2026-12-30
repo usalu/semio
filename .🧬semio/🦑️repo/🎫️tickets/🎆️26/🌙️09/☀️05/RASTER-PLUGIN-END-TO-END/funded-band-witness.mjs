@@ -1,0 +1,15 @@
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+const root = new URL(".", import.meta.url);
+const candidate = await readFile(new URL("funded-band-candidate.rs", root), "utf8");
+const derive = "#[derive(semio_framework_value::RetireOwned)]";
+if (candidate.split(derive).length !== 3) throw Error("candidate derive changed");
+const source = candidate.replaceAll(derive, "");
+let test = await readFile(new URL("funded-band-reuse-test.rs", root), "utf8");
+const moduleLine = '#[path="funded-band-candidate-extracted.rs"] mod candidate;';
+if (test.split(moduleLine).length !== 2) throw Error("witness module changed");
+test = test.replace(moduleLine, "mod candidate {\n" + source + "\n}");
+test = test.replace('include_str!("funded-band-reuse.tsv")', "include_str!(" + JSON.stringify(fileURLToPath(new URL("funded-band-reuse.tsv", root))) + ")");
+const out = new URL("🗑️generated/funded-band-reuse/", root);
+await mkdir(out, { recursive: true });
+await writeFile(new URL("witness.rs", out), test);

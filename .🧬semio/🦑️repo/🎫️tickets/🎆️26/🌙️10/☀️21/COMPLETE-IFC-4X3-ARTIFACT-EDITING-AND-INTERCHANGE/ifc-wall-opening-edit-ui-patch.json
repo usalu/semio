@@ -1,0 +1,66 @@
+[
+  [
+    "createIfc4x3WallDiff, insertIfc4x3WallOpeningSteps, insertIfc4x3WallSteps",
+    "createIfc4x3WallDiff, editIfc4x3WallOpeningSteps, inspectIfc4x3WallOpeningSteps, insertIfc4x3WallOpeningSteps, insertIfc4x3WallSteps"
+  ],
+  [
+    "    openingCreate: \"Create opening\",",
+    "    openingEdit: \"Edit opening\", openingEditApply: \"Apply opening edit\", openingEditHost: \"Host wall\",\n    openingEditUnsupported: \"This opening cannot be resized or moved safely.\", openingEditRetry: \"Reopen this panel to inspect the opening.\",\n    openingCreate: \"Create opening\","
+  ],
+  [
+    "    openingCreate: \"Öffnung erstellen\",",
+    "    openingEdit: \"Öffnung bearbeiten\", openingEditApply: \"Änderung der Öffnung übernehmen\", openingEditHost: \"Zugehörige Wand\",\n    openingEditUnsupported: \"Diese Öffnung kann nicht sicher verschoben oder in ihrer Größe geändert werden.\", openingEditRetry: \"Öffnen Sie diesen Bereich erneut, um die Öffnung zu prüfen.\",\n    openingCreate: \"Öffnung erstellen\","
+  ],
+  [
+    "let openingOwner: string | undefined;",
+    "const openingTitle = element(\"opening-title\");\nconst openingApply = element(\"opening-apply\");\nconst openingNote = element(\"opening-note\");\ntype OpeningInspection = NonNullable<ReturnType<typeof inspectIfc4x3WallOpeningSteps> extends Generator<unknown, infer Result, unknown> ? Result : never>;\nlet openingOwner: string | undefined;\nlet openingMode: \"create\" | \"edit\" | undefined;\nlet openingRevision: number | undefined;\nlet openingRead: OpeningInspection | null | undefined;"
+  ],
+  [
+    "  openingAuthoring.hidden = geometryGroup.hidden || selected?.typeName !== \"IFCWALL\";\n  const nextOpeningOwner = openingAuthoring.hidden ? undefined : entity.value;\n  if (nextOpeningOwner !== openingOwner) {\n    openingOwner = nextOpeningOwner;\n    openingForm.reset();\n    openingAuthoring.open = false;\n  }\n  openingFields.disabled = locked || opening || !openingOwner;",
+    "  const openingSelected = source?.edition === \"IFC4X3_ADD2\" && !model?.typePreview && selected?.typeName === \"IFCOPENINGELEMENT\";\n  const wallSelected = !geometryGroup.hidden && selected?.typeName === \"IFCWALL\";\n  const nextOpeningOwner = openingSelected || wallSelected ? entity.value : undefined;\n  const nextOpeningRevision = openingSelected ? source?.history?.revision ?? 0 : undefined;\n  openingMode = openingSelected ? \"edit\" : wallSelected ? \"create\" : undefined;\n  openingAuthoring.hidden = !openingMode;\n  if (nextOpeningOwner !== openingOwner || nextOpeningRevision !== openingRevision) {\n    openingOwner = nextOpeningOwner;\n    openingRevision = nextOpeningRevision;\n    openingRead = undefined;\n    openingForm.reset();\n    openingAuthoring.open = false;\n  }\n  openingForm.hidden = openingSelected && !openingRead;\n  openingFields.disabled = locked || opening || !openingOwner || openingForm.hidden;\n  openingNote.hidden = !openingSelected;\n  if (locale) {\n    const text = labels[locale];\n    openingTitle.textContent = openingSelected ? text.openingEdit : text.openingCreate;\n    openingApply.textContent = openingSelected ? text.openingEditApply : text.openingCreate;\n    const note = openingRead ? text.openingEditHost + \" #\" + openingRead.hostId\n      : openingRead === null ? text.openingEditUnsupported : operation?.kind === \"inspecting\" ? text.inspecting : text.openingEditRetry;\n    if (openingNote.textContent !== note) openingNote.textContent = note;\n  }"
+  ],
+  [
+    "  element(\"opening-title\").textContent = element(\"opening-apply\").textContent = text.openingCreate;\n",
+    ""
+  ],
+  [
+    "  openingOwner = undefined;\n  openingForm.reset();",
+    "  openingOwner = undefined;\n  openingRead = undefined;\n  openingRevision = undefined;\n  openingForm.reset();"
+  ],
+  [
+    "function stageEdit(current: Model, control: OperationControl, focus: { product?: string; property?: bigint } = {}) {",
+    "function stageEdit(current: Model, control: OperationControl, focus: { product?: string; property?: bigint; openingRelation?: bigint } = {}) {"
+  ],
+  [
+    "    const needsPreview = affected.length > 0 || moved.length > 0 || geometryChange || (structural && !metadataOnly);",
+    "    const needsPreview = focus.openingRelation !== undefined || affected.length > 0 || moved.length > 0 || geometryChange || (structural && !metadataOnly);"
+  ],
+  [
+    "    const openingWork = voids.length ? Math.max(current.openingWork ?? 0, 8_000_000) : current.openingWork;",
+    "    const openingWork = voids.length || focus.openingRelation !== undefined ? Math.max(current.openingWork ?? 0, 8_000_000) : current.openingWork;"
+  ],
+  [
+    "    for (const relation of voids) {",
+    "    if (focus.openingRelation !== undefined && (!preview || preview.view.findings.some(finding =>\n      finding.code.startsWith(\"geometry.opening-\") && finding.entityIds.some(id => id === focus.openingRelation || String(id) === focus.product)))) {\n      throw new Error(locale ? labels[locale].openingPreview : \"The wall opening could not be previewed\");\n    }\n    for (const relation of voids) {"
+  ],
+  [
+    "openingForm.onsubmit = event => {",
+    "openingTitle.onclick = event => {\n  if (operation && !openingAuthoring.open) event.preventDefault();\n};\n\nopeningAuthoring.ontoggle = () => {\n  const current = model;\n  const source = current?.source;\n  const owner = openingOwner;\n  const revision = openingRevision;\n  if (!openingAuthoring.open || openingMode !== \"edit\" || openingRead !== undefined || !owner || !current || source?.edition !== \"IFC4X3_ADD2\") return;\n  void operate(\"inspecting\", async control => {\n    const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;\n    const result = await runIfcIoSteps(inspectIfc4x3WallOpeningSteps(snapshot, { openingId: BigInt(owner) }), control, \"wall-opening-inspect\");\n    if (current !== model || owner !== openingOwner || revision !== openingRevision) return;\n    openingRead = result ?? null;\n    if (!result) return;\n    const { position: { x, y, z }, length, thickness, height } = result;\n    for (const [field, value] of [[openingX, x], [openingY, y], [openingZ, z], [openingLength, length], [openingThickness, thickness], [openingHeight, height]] as const) {\n      field.value = String(value);\n    }\n  });\n};\n\nopeningForm.onsubmit = event => {"
+  ],
+  [
+    "  const text = labels[locale];\n  const input = {\n    hostId: BigInt(openingOwner),\n    position: { x: openingX.valueAsNumber, y: openingY.valueAsNumber, z: openingZ.valueAsNumber },\n    length: openingLength.valueAsNumber, thickness: openingThickness.valueAsNumber, height: openingHeight.valueAsNumber,\n  };",
+    "  const text = labels[locale];\n  const selectedId = BigInt(openingOwner);\n  const target = openingMode === \"edit\" ? openingRead : undefined;\n  if (openingMode === \"edit\" && (!target || openingRevision !== (source.history?.revision ?? 0))) return;\n  const input = {\n    hostId: target?.hostId ?? selectedId,\n    position: { x: openingX.valueAsNumber, y: openingY.valueAsNumber, z: openingZ.valueAsNumber },\n    length: openingLength.valueAsNumber, thickness: openingThickness.valueAsNumber, height: openingHeight.valueAsNumber,\n  };\n  if (target && input.position.x === target.position.x && input.position.y === target.position.y && input.position.z === target.position.z &&\n    input.length === target.length && input.thickness === target.thickness && input.height === target.height) return;"
+  ],
+  [
+    "    const diff = await runIfcIoSteps(insertIfc4x3WallOpeningSteps(original, {\n      ...input, openingGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId(),\n    }), control, \"wall-opening\").catch(error => {",
+    "    const steps = target\n      ? editIfc4x3WallOpeningSteps(original, { ...input, openingId: selectedId })\n      : insertIfc4x3WallOpeningSteps(original, { ...input, openingGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId() });\n    const diff = await runIfcIoSteps(steps, control, \"wall-opening\").catch(error => {"
+  ],
+  [
+    "        [\"opening.unsupported-host\", text.openingUnsupported],",
+    "        [\"opening.unsupported-host\", target ? text.openingEditUnsupported : text.openingUnsupported],\n        [\"opening.unsupported-opening\", text.openingEditUnsupported],\n        [\"opening.shared\", text.openingEditUnsupported],"
+  ],
+  [
+    "    const history = source.history ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    const staged = stageEdit(current, control);\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, history.revision, options, staged.inspect);\n    staged.publish();\n    showEdit(current, history, edit);\n  });\n};\n\nduplicateWallForm.onsubmit",
+    "    if (target && !diff.entities?.modified?.length) return;\n    const history = source.history ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    const staged = stageEdit(current, control, target ? { product: String(target.hostId), openingRelation: target.relationId } : {});\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, history.revision, options, staged.inspect);\n    staged.publish();\n    if (target) {\n      openingRevision = history.revision;\n      openingRead = { ...target, ...input };\n      current.openingWork = Math.max(current.openingWork ?? 0, 8_000_000);\n    }\n    showEdit(current, history, edit);\n  });\n};\n\nduplicateWallForm.onsubmit"
+  ]
+]

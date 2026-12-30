@@ -1,0 +1,131 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -22,8 +22,6 @@
+ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { isOpenSecretRefusalV1, naturalFileMediaInputV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, readBlobBytesBoundedV1, requestFileSelectionV1, downloadMediaExportBlob, downloadMediaExportBytes, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+-import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
+-import { supersededForNewDocumentV1, supersedeGateV1, type SupersedeSaveV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
+ import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
+ import { buildSpacePanelState, parsePanelState, studioPanelFocusingSpawned } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { type PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
+@@ -166,12 +164,9 @@
+     return handle === undefined ? null : { target, handle };
+   };
+   /** 📤️ Export Document: the focused program's archive, written as one `.semio-archive` file. */
+-  const exportDocumentArchive = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>>, maximumBytes?: number): Promise<SupersedeSaveV1> => {
++  const exportDocumentArchive = async (retried?: NonNullable<ReturnType<typeof documentTransferTarget>>): Promise<void> => {
+     const owned = retried ?? documentTransferTarget();
+-    if (owned === null) {
+-      notifyDocumentTransfer("no-document", "", "info");
+-      return "failed";
+-    }
++    if (owned === null) return notifyDocumentTransfer("no-document", "", "info");
+     const file = documentArchiveFileNameV1(owned.target.app.id, new Date());
+     const task = trackDocumentTransfer(file, owned.target.pluginId, "documentExport");
+     const again: DocumentTransferDetailV1 = {
+@@ -190,10 +185,7 @@
+         if (!owned.handle.readAppDocumentArchive) throw new Error("document-backbone.archive-reader-unavailable");
+         archive = await owned.handle.readAppDocumentArchive(owned.target.instanceId, task.signal, task.progress);
+         const excess = archiveExcessV1(archive);
+-        if (excess !== null) {
+-          tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
+-          return "too-large";
+-        }
++        if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
+         bytes = encodeDocumentArchiveBytes(archive);
+       } else {
+         const { entry, current } = actor;
+@@ -203,40 +195,21 @@
+       }
+       task.signal.throwIfAborted();
+       const excess = encodedArchiveExcessV1(bytes);
+-      if (excess !== null) {
+-        tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
+-        return "too-large";
+-      }
++      if (excess !== null) return tellDocumentTooLargeV1("export", excess, file, uiLocaleRef, showTransientNoticeRef);
+       const references = await inspectPortableArchiveV1(owned.handle, owned.target.app, archive ?? decodeDocumentArchiveBytes(bytes), task);
+       const portable = await stageShellPortableArchiveV1(bytes, references, task);
+       task.signal.throwIfAborted();
+       if (actor !== null ? !actor.current() : !core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) || successorOf(owned.handle, owned.target)?.instanceId !== owned.target.instanceId) throw new Error("document-backbone.archive-owner-retired");
+-      if (maximumBytes !== undefined && bytes.byteLength > maximumBytes) return "too-large";
+       downloadMediaExportBlob(file, portable);
+       notifyDocumentTransfer("exported", file, "info");
+-      return "saved";
+     } catch (error) {
+-      if (task.signal.aborted) {
+-        notifyDocumentTransfer("export-cancelled", file, "info", again);
+-        return "failed";
+-      }
++      if (task.signal.aborted) return notifyDocumentTransfer("export-cancelled", file, "info", again);
+       console.error(`[os-shell] ${documentTransferNoticeCodeV1("export-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
+       notifyDocumentTransfer(error instanceof PortableArchiveReadbackErrorV1 ? "export-beyond-reader" : documentExportFailureNoticeV1(error), file, "error", again);
+-      return "failed";
+     } finally {
+       task.finish();
+     }
+   };
+-  supersedeGateV1(core.sessionRef).connect({
+-    document: async () => {
+-      const owned = staticSiteV1() ? documentTransferTarget() : null;
+-      if (owned === null) return null;
+-      const shown = programHistoryProjectionV1(core.historyStore.get(), programHistoryKeyV1(owned.target), EMPTY_SHELL_HISTORY_PROJECTION_V1).editCount;
+-      if (shown === 0 && (await owned.handle.readHistory(owned.target.instanceId)).editCount === 0) return null;
+-      return { name: spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id)?.label ?? null };
+-    },
+-    save: () => exportDocumentArchive(undefined, DOCUMENT_ARCHIVE_MAXIMUM_BYTES),
+-  });
+   /** 📥️ Import Document: a picked archive opens as a NEW document of the focused program, loaded with progress and
+    * cancellation from the Tasks window; the focused document stays untouched. */
+   const importDocumentArchive = async (): Promise<void> => {
+@@ -249,7 +222,7 @@
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-failed")} file selection`, error);
+       return notifyDocumentTransfer("import-failed", "", "error");
+     }
+-    if (picked !== undefined && (await supersedeGateV1(core.sessionRef).allow())) await importDocumentArchiveFile(picked);
++    if (picked !== undefined) await importDocumentArchiveFile(picked);
+   };
+   /** 📥️ Opens the given archive as a new document of the focused program. */
+   const importDocumentArchiveFile = async (picked: File, accepted?: () => void): Promise<boolean> => {
+@@ -763,7 +736,6 @@
+   } : null);
+   /** 📂️ Reopens the kept archive and exact selected surface under its persisted document identity. */
+   const openKeptFile = async (document: LocalDocument, signal: AbortSignal, show = true, onShown?: () => void): Promise<void> => {
+-    if (!(await supersedeGateV1(core.sessionRef).allow())) return;
+     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", document.name, "info");
+     const task = trackDocumentTransfer(document.name, document.surface?.pluginId ?? "open-file");
+     const cancel = (): void => task.cancel();
+@@ -898,7 +870,6 @@
+     const { handle, target } = owned;
+     const app = target.app;
+     if (!core.localDataDir) return notifyDocumentTransfer("documents-unavailable", "", "error");
+-    if (!(await supersededForNewDocumentV1(supersedeGateV1(core.sessionRef), () => core.sessionRef.current?.instanceId, hostSession.instanceId))) return;
+     const name = untitledDocumentName();
+     if (!beginDocumentTransferV1(transferInFlightRef)) return notifyDocumentTransfer("transfer-busy", name, "info");
+     const task = trackDocumentTransfer(name, "new-document");
+@@ -959,7 +930,6 @@
+     const flow: PickedFileFlowPortV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File> = {
+       select: async () => {
+         const picked = dropped ?? (await requestFileSelectionV1(bind?.extensions.join(",") ?? acceptedExtensions))[0];
+-        if (picked !== undefined && !(await supersedeGateV1(core.sessionRef).allow())) return undefined;
+         await settleProgramRetirements();
+         return picked;
+       },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
+@@ -704,7 +704,13 @@
+   async function replaceShownDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean): Promise<T> {
+     const bound = host, id = state.activeId, document = active, app = bound?.primaryApp() ?? null, schema = app?.io?.artifactSchema;
+     const receipt = document?.receipt;
+-    if (bound === null || id === null || document === null || document.role !== "editor" || receipt === undefined || app === null || !schema || bound.instance?.() !== document.instanceId || !document.handle.readAppDocumentArchive) return load();
++    if (bound === null || id === null || document === null || document.role !== "editor" || receipt === undefined || app === null || !schema || bound.instance?.() !== document.instanceId || !document.handle.readAppDocumentArchive) {
++      try {
++        return await load();
++      } finally {
++        openingStateV1.end();
++      }
++    }
+     const { handle, instanceId } = document, signal = new AbortController().signal;
+     const identity = async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;
+     const archive = async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal));

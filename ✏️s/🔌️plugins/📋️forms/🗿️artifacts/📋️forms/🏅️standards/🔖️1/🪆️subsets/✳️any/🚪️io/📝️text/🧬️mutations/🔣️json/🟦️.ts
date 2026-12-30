@@ -19,7 +19,7 @@ export function formsChangeStepConditionJson(value: ChangeStepCondition): unknow
   return { mutation: "changeStepCondition", id: value.id, newCondition: condition(value.newCondition), ...(value.expected == null ? {} : { expected: { value: condition(value.expected.value) } }) };
 }
 
-const settings: readonly string[] = ["description", "welcome", "thanks", "submitLabel", "showProgress", "review", "closed", "responseLimit", "showAnswers", "results", "theme"];
+const settings: readonly string[] = ["description", "welcome", "thanks", "submitLabel", "showProgress", "review", "closed", "responseLimit", "showAnswers", "opensAt", "closesAt", "shuffleQuestions", "shuffleOptions", "results", "theme"];
 
 function formSetting(setting: unknown, value: unknown): FormSetting {
   if (typeof setting !== "string" || !settings.includes(setting) || value === undefined) throw new Error("unknown form setting");

@@ -1,0 +1,7 @@
+{
+  "name": "semio-plugin-instance-typed-ops-child-turn",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

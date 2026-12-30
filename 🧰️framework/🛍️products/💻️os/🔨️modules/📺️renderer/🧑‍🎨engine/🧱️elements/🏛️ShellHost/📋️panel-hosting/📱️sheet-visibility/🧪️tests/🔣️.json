@@ -1,0 +1,10 @@
+{
+  "tabs": [{ "id": "inspection", "name": "Inspection" }, { "id": "artifact", "name": "Artifact" }],
+  "rows": ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"],
+  "starts": [
+    { "id": "the empty search box", "from": "search", "text": "", "presses": 1 },
+    { "id": "a search box with text", "from": "search", "text": "fir", "presses": 2 },
+    { "id": "a row button", "from": "row", "presses": 1 },
+    { "id": "a drawer tab", "from": "tab", "presses": 1 }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Removal of stage overlays / Entfernen der Stage-Overlays",
+ "$comment": "EN: `repo stage` keeps one overlay per stage folder below the overlay base of a checkout (`~/.l/<4 hex>/st-<lane>-<6 hex>`). Which of them go is decided by the collectors that exist: the bound `landOverlays` of the disk recovery writer `land-overlays` (the regular rule; whether a stage folder exists does not matter to it) and the disk emergency (`snapshotPruneStagesV1`), which stops as soon as enough space is free and takes the trash of this removal and of the pool, then overlays whose stage folder is gone, then those whose stage folder exists, each oldest first, never the three newest or a quiet one. Both remove a stage overlay only through one function: never with a held writer lock, a live session owning the lane or a volume mounted inside; under the writer lock the tree is compared; a file is untouched and not read only when the live file of the recorded checkout has its size and modification time and its change time is not after the last refresh (the `at` of the sync record, without one the time of the overlay marker); every other file is read and is safe only when proven equal to the live file, to the file its stage folder holds for that path or to a blob of the git object store, so a file laid in with its old time kept (`cp -p`, `rsync -t`, an unpacked archive) is saved; the reading of one overlay is bounded in files, bytes and time, the journal row says how many were compared, and a comparison that reaches a bound keeps the overlay, which is then not compared again for `compareRetryMilliseconds` unless its last refresh changed (remembered in `<base>.<overlay>.uncompared.json` in the rescue area; a lost or damaged memory costs one more comparison and never removes anything). What the metadata cannot show: a file written before the last refresh with exactly the size and modification time of the live file counts as untouched, as the sync itself counts it; only the edited, added and incomparable files (an older live version that was never committed cannot be told from an edit) are copied into the rescue area `stage-rescue` of the cache ledger, with what, from where, when, why, digests and the count per reason, and verified; links leading out and special files are recorded, never followed. The journal `removals.jsonl` in that area is written and flushed before an overlay is removed; if it cannot be written the overlay stays. Only trash goes without a prior record. Rescued data is never removed automatically. Pool overlays and `warm-<n>` slots are never touched by this function. The idle collector removes trash only, one entry at a time, while nothing waits at the capacity gate. All three paths hold one writer lock per base (`<rescue area>/<base>.clean.lock`), so no two clean the same base at once. DE: `repo stage` hält je Stage-Ordner ein Overlay unter der Overlay-Basis eines Checkouts (`~/.l/<4 Hex>/st-<Spur>-<6 Hex>`). Welche davon gehen, entscheiden die vorhandenen Sammler: die Grenze `landOverlays` des Schreibers `land-overlays` der Speicherwiederherstellung (die reguläre Regel; ob ein Stage-Ordner existiert, ist ihr gleich) und der Speichernotfall (`snapshotPruneStagesV1`), der aufhört, sobald genug Platz frei ist, und den Papierkorb dieser Entfernung und des Vorrats nimmt, dann Overlays ohne Stage-Ordner, dann solche mit, je das älteste zuerst, nie die drei neuesten oder ein ruhendes. Beide entfernen ein Stage-Overlay nur durch eine Funktion: nie bei gehaltener Schreibsperre, einer lebenden Sitzung, der die Spur gehört, oder einem darin eingehängten Datenträger; unter der Schreibsperre wird der Baum verglichen; unberührt und ungelesen ist eine Datei nur, wenn die Live-Datei des vermerkten Checkouts ihre Größe und Inhaltszeit hat und ihre Änderungszeit des Inodes nicht nach dem letzten Abgleich liegt (`at` des Abgleichsvermerks, ohne ihn die Zeit der Overlay-Marke); jede andere Datei wird gelesen und ist nur sicher, wenn sie nachweislich der Live-Datei, der Datei, die ihr Stage-Ordner für diesen Pfad hält, oder einem Blob des Git-Objektspeichers gleicht, sodass eine mit alter Zeit hineingelegte Datei (`cp -p`, `rsync -t`, ein entpacktes Archiv) gerettet wird; das Lesen je Overlay ist in Dateien, Bytes und Zeit begrenzt, die Protokollzeile nennt, wie viele verglichen wurden, und ein Vergleich, der eine Grenze erreicht, behält das Overlay, das dann `compareRetryMilliseconds` lang nicht wieder verglichen wird, außer sein letzter Abgleich hat sich geändert (gemerkt in `<Basis>.<Overlay>.uncompared.json` im Rettungsbereich; ein verlorener oder beschädigter Merker kostet einen weiteren Vergleich und entfernt nie etwas). Was die Metadaten nicht zeigen: eine vor dem letzten Abgleich geschriebene Datei mit genau Größe und Inhaltszeit der Live-Datei gilt als unberührt, wie der Abgleich selbst sie zählt; nur die bearbeiteten, hinzugefügten und unvergleichbaren Dateien (eine ältere, nie committete Live-Fassung lässt sich nicht von einer Bearbeitung unterscheiden) werden in den Rettungsbereich `stage-rescue` des Cache-Verzeichnisses kopiert, mit was, woher, wann, warum, Prüfsummen und Anzahl je Grund, und geprüft; hinausführende Links und Sonderdateien werden vermerkt, nie verfolgt. Das Protokoll `removals.jsonl` dort wird geschrieben und gespült, bevor ein Overlay entfernt wird; lässt es sich nicht schreiben, bleibt das Overlay. Nur der Papierkorb geht ohne vorherigen Vermerk. Gerettetes wird nie automatisch entfernt. Vorrats-Overlays und `warm-<n>`-Plätze fasst diese Funktion nie an. Der Leerlauf-Sammler entfernt nur Papierkorb, einen Eintrag nach dem anderen, solange nichts am Kapazitätstor wartet. Alle drei Wege halten je Basis eine Schreibsperre (`<Rettungsbereich>/<Basis>.clean.lock`), sodass nie zwei dieselbe Basis zugleich aufräumen.",
+ "definitions": {
+  "Policy": {
+   "description": "EN: quietMs 10 min: a stage between two commands is not taken away. slotTrash: what the pool of kept overlays and a landing slot set aside, deleted like own trash; `pool-<n>` and `warm-<n>` themselves never. trashWaiterFreshMs: the machine counts as busy while a request this fresh waits at the capacity gate, and the idle removal of trash stops. unknownPrefix: any other folder with it stays and is recorded. derived: what tests and tools write into an overlay and is no source. stageRoot and stageDepth: where stage folders lie below the home. rescueReserveBytes: free space a rescue leaves. DE: quietMs 10 min: eine Stage zwischen zwei Befehlen wird nicht weggenommen. slotTrash: was der Vorrat behaltener Overlays und ein Landungsplatz beiseitelegen, wird wie der eigene Papierkorb gelöscht; `pool-<n>` und `warm-<n>` selbst nie. trashWaiterFreshMs: die Maschine gilt als beschäftigt, solange ein so frischer Antrag am Kapazitätstor wartet, und das Löschen des Papierkorbs im Leerlauf endet. unknownPrefix: jeder andere Ordner damit bleibt und wird vermerkt. derived: was Tests und Werkzeuge in ein Overlay schreiben und keine Quelle ist. stageRoot und stageDepth: wo Stage-Ordner unter dem Home liegen. rescueReserveBytes: freier Platz, den eine Rettung übrig lässt. untouchedToleranceMs: EN: how far a change time may lie after the last refresh. DE: wie weit eine Änderungszeit nach dem letzten Abgleich liegen darf. equalTimeToleranceMs: EN: two modification times this close are the same, as the sync judges. DE: so nahe Inhaltszeiten sind gleich, wie der Abgleich urteilt. compareFilesMax, compareBytesMax, compareMillisecondsMax: EN: what reading one overlay may cost; beyond it the overlay stays. DE: was das Lesen eines Overlays kosten darf; darüber bleibt das Overlay. compareRetryMilliseconds: EN: how long such an overlay is not compared again. DE: wie lange ein solches Overlay nicht wieder verglichen wird.",
+   "const": {
+    "version": 1,
+    "quietMs": 600000,
+    "trashPrefix": ".gc-",
+    "trashCharacters": 6,
+    "derived": [
+     ".land-overlay",
+     ".repo-stage-native",
+     ".DS_Store",
+     ".cache",
+     ".🧬semio/🦑️repo/⚡️cache"
+    ],
+    "stageRoot": ".local/share/semio",
+    "stageDepth": 2,
+    "unknownPrefix": "trash-",
+    "rescueArea": "stage-rescue",
+    "rescueReserveBytes": 67108864,
+    "journal": "removals.jsonl",
+    "untouchedToleranceMs": 2000,
+    "equalTimeToleranceMs": 2,
+    "compareFilesMax": 20000,
+    "compareBytesMax": 1073741824,
+    "compareMillisecondsMax": 120000,
+    "compareRetryMilliseconds": 86400000,
+    "slotTrash": "^trash-(?:pool|warm)-[0-9]+-[0-9a-f]{6}(?:\\.real|\\.sync\\.json|\\.packages\\.json)?$",
+    "trashWaiterFreshMs": 30000
+   }
+  },
+  "Texts": {
+   "const": {
+    "en": {
+     "emergency-removed": "Removed stage overlay {name}",
+     "emergency-rescued": "Removed stage overlay {name}, rescued files in {folder}",
+     "emergency-refused": "Kept stage overlay {name} ({reason})",
+     "budget": "The rescue budget of stage overlays is full ({folder}): {name} is kept. Rescued files are never removed automatically; review and delete them by hand.",
+     "uncompared": "Kept stage overlay {name}: the comparison reached its bound after {compared} files, so nothing is proven.",
+     "deferred": "Stage overlay {name} is kept and not compared again until {until}.",
+     "journal": "The emergency record could not be written: {message}",
+     "why": "The stage overlay is removed; these files exist nowhere else."
+    },
+    "de": {
+     "emergency-removed": "Stage-Overlay {name} entfernt",
+     "emergency-rescued": "Stage-Overlay {name} entfernt, gerettete Dateien in {folder}",
+     "emergency-refused": "Stage-Overlay {name} behalten ({reason})",
+     "budget": "Das Rettungsbudget der Stage-Overlays ist voll ({folder}): {name} bleibt. Gerettete Dateien werden nie automatisch entfernt; bitte prüfen und von Hand löschen.",
+     "uncompared": "Stage-Overlay {name} behalten: der Vergleich erreichte nach {compared} Dateien seine Grenze, also ist nichts bewiesen.",
+     "deferred": "Stage-Overlay {name} bleibt und wird bis {until} nicht wieder verglichen.",
+     "journal": "Der Notfallvermerk konnte nicht geschrieben werden: {message}",
+     "why": "Das Stage-Overlay wird entfernt; diese Dateien gibt es sonst nirgends."
+    }
+   }
+  },
+  "Row": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "ageMs",
+    "lockHeld",
+    "ownerAlive",
+    "stageExists",
+    "mounted"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "ageMs": {
+     "type": "integer"
+    },
+    "lockHeld": {
+     "type": "boolean"
+    },
+    "ownerAlive": {
+     "type": "boolean"
+    },
+    "mounted": {
+     "type": "boolean"
+    },
+    "stageExists": {
+     "type": "boolean"
+    }
+   }
+  },
+  "Fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "names",
+    "entries",
+    "emergency",
+    "standing"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "names": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "entry",
+       "stage"
+      ],
+      "properties": {
+       "entry": {
+        "type": "string"
+       },
+       "stage": {
+        "type": "boolean"
+       },
+       "label": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "entry",
+       "kind"
+      ],
+      "properties": {
+       "entry": {
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "overlay",
+         "trash",
+         "unknown",
+         "ignored"
+        ]
+       }
+      }
+     }
+    },
+    "emergency": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "recent",
+       "stages",
+       "trash",
+       "order",
+       "kept"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "recent": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "stages": {
+        "type": "array",
+        "items": {
+         "$ref": "#/definitions/Row"
+        }
+       },
+       "trash": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "order": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "kept": {
+        "type": "object",
+        "additionalProperties": {
+         "enum": [
+          "lock",
+          "session",
+          "mount",
+          "quiet",
+          "recent"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "standing": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "id",
+       "size",
+       "mtimeMs",
+       "ctimeMs",
+       "standing"
+      ],
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "at": {
+        "type": "integer"
+       },
+       "size": {
+        "type": "integer"
+       },
+       "mtimeMs": {
+        "type": "integer"
+       },
+       "ctimeMs": {
+        "type": "integer"
+       },
+       "base": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "size",
+         "mtimeMs"
+        ],
+        "properties": {
+         "size": {
+          "type": "integer"
+         },
+         "mtimeMs": {
+          "type": "integer"
+         }
+        }
+       },
+       "standing": {
+        "enum": [
+         "untouched",
+         "compare",
+         "foreign"
+        ]
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

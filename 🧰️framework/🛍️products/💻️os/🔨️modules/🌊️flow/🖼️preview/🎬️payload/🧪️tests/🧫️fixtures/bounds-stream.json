@@ -1,0 +1,134 @@
+{
+  "rows": [
+    {
+      "id": "affine-line-text",
+      "layers": [
+        {
+          "transform": [
+            2,
+            1,
+            -1,
+            3,
+            7,
+            -4
+          ],
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                1,
+                2
+              ]
+            },
+            {
+              "kind": "line",
+              "to": [
+                4,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "transform": [
+            1,
+            0,
+            0,
+            1,
+            -9,
+            4
+          ],
+          "x": 2,
+          "y": 3
+        }
+      ]
+    },
+    {
+      "id": "curves",
+      "layers": [
+        {
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                0,
+                0
+              ]
+            },
+            {
+              "kind": "quad",
+              "ctrl": [
+                2,
+                4
+              ],
+              "to": [
+                4,
+                0
+              ]
+            },
+            {
+              "kind": "cubic",
+              "ctrl1": [
+                5,
+                -2
+              ],
+              "ctrl2": [
+                7,
+                2
+              ],
+              "to": [
+                8,
+                0
+              ]
+            },
+            {
+              "kind": "arc",
+              "to": [
+                10,
+                0
+              ],
+              "rx": 2,
+              "ry": 1,
+              "rotation": 30,
+              "largeArc": false,
+              "sweep": true
+            },
+            {
+              "kind": "close"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "layers": [
+        {
+          "segments": [
+            {
+              "kind": "move",
+              "to": [
+                5,
+                9
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bad-matrix",
+      "layers": [
+        {
+          "transform": [
+            1,
+            2
+          ],
+          "x": 2,
+          "y": 4,
+          "segments": []
+        }
+      ]
+    }
+  ]
+}

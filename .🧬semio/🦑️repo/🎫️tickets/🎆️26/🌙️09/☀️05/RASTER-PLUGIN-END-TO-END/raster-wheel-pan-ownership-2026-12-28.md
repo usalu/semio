@@ -1,0 +1,5 @@
+# Wheel and drag camera ownership
+
+The mounted Navigator previously used a shared held-camera flag to decide whether a scheduled wheel frame had pending work. A pan starting before that frame could publish its uncommitted position through the wheel scheduler, including when the wheel had already committed. The frame now holds the actual queued wheel camera. It publishes only that snapshot; a newer gesture's camera remains local until the gesture commits. Gesture settlement supersedes any queued camera, and teardown flushes only queued wheel work.
+
+Two neutral cases cover a single immediately committed wheel step and a second step coalesced before a held pan. The mounted regression observed an extra premature publication or an incorrect wheel camera in red run `20261228T144510663Z-15804-pwhvdx`. Both cases compare released camera coordinates against a Three vector and passed in the full 175-case mounted suites on live `20261228T144547925Z-16661-wrhhoz` and frozen `20261228T144547927Z-16660-dasvrj` sources. Browser timing of the successor remains to be verified.

@@ -1,0 +1,6 @@
+[
+  [
+    "    setStatus(\"preview\");\n    const { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings } = await prepareEntities(snapshot, control);\n    const prismStoreys = await preparePrismStoreys(snapshot, control);\n    const { view: placed, products } = await preparePlacedPreview(snapshot, hasTextureMaps, control);",
+    "    setStatus(\"preview\");\n    const previewControl: OperationControl = {\n      ...control, progress: event => control.progress?.({ ...event, phase: \"prototype-preview\" }),\n    };\n    const { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings } = await prepareEntities(snapshot, previewControl);\n    const prismStoreys = await preparePrismStoreys(snapshot, previewControl);\n    const { view: placed, products } = await preparePlacedPreview(snapshot, hasTextureMaps, previewControl);"
+  ]
+]

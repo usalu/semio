@@ -30,7 +30,7 @@ export interface MetricsSourcesV1{
  gate?():Readonly<{totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;compressedMegabytes:number|null;pressure:"normal"|"warn"|"critical";openFiles:number|null}>|null;
  volumes?():readonly Readonly<{freeBytes:number;totalBytes:number}>[]|null;
  queueDepth?():number|null;
- unitCounters?():Readonly<{localHit:number;remoteHit:number;miss:number;stored:number;skipped:number}>|null;
+ unitCounters?():Readonly<{localHit:number;remoteHit:number;miss:number;unanswered?:number;silent?:number;stored:number;skipped:number}>|null;
  cacheCounters?():Readonly<{localHit:number;localMiss:number;bytes?:number}>|null;
  remoteCache?():Readonly<{groups:Readonly<Record<string,Readonly<Record<string,number>>>>}>|null;
  remoteCacheRefusals?():Readonly<Record<string,number>>|null;
@@ -114,7 +114,7 @@ const COLLECTORS_V1:Readonly<Record<string,CollectorV1>>={
  queue(sources){return pick({"build.tasks.queued":number(sources.queueDepth?.())});},
  "unit-counters"(sources){
   const units=sources.unitCounters?.()??null;
-  return units===null?none():{"build.units.compiled":units.miss,"build.units.restored.local":units.localHit,"build.units.restored.fleet":units.remoteHit,"build.units.stored":units.stored,"build.units.skipped":units.skipped};
+  return units===null?none():{"build.units.compiled":units.miss+(units.unanswered??0)+(units.silent??0),"build.units.restored.local":units.localHit,"build.units.restored.fleet":units.remoteHit,"build.units.stored":units.stored,"build.units.skipped":units.skipped};
  },
  "local-cache"(sources){const cache=sources.cacheCounters?.()??null;return cache===null?{}:pick({"cache.local.hit":cache.localHit,"cache.local.miss":cache.localMiss,"cache.local.bytes":cache.bytes});},
  "remote-cache"(sources){

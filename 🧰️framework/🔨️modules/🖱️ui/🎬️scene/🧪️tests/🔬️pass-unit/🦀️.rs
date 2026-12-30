@@ -48,3 +48,21 @@ fn concrete_forest_frustum_culls_off_axis_boxes() {
     let max = [behind.x + 0.25, behind.y + 0.25, behind.z + 0.25];
     assert!(!aabb_intersects_frustum(&planes, min, max));
 }
+
+#[test]
+fn only_a_material_without_authored_appearance_takes_the_neutral_colour() {
+    let black = SceneAuthoredMaterial3d { base_color: [0.0, 0.0, 0.0, 1.0], emissive: [0.0; 3], metalness: 1.0, roughness: 1.0, alpha: SceneMaterialAlpha3d::Opaque, alpha_cutoff: 0.5, double_sided: true, preserve_vertex_color: false, base_color_texture: None, texture_sampler: Default::default(), metallic_roughness_texture: None, normal_texture: None, occlusion_texture: None, emissive_texture: None, additional_texture_samplers: Default::default(), normal_scale: [1.0; 2], occlusion_strength: 1.0 };
+    let neutral = [0.3, 0.35, 0.4, 1.0];
+    let shown = black.or_neutral(neutral);
+    assert_eq!((shown.base_color, shown.metalness, shown.double_sided), (neutral, 0.0, true));
+    assert_eq!(SceneAuthoredMaterial3d { base_color: [1.0; 4], ..black.clone() }.or_neutral(neutral).base_color, neutral);
+    for authored in [
+        SceneAuthoredMaterial3d { metalness: 0.0, ..black.clone() },
+        SceneAuthoredMaterial3d { roughness: 0.2, ..black.clone() },
+        SceneAuthoredMaterial3d { base_color: [0.8, 0.2, 0.1, 1.0], ..black.clone() },
+        SceneAuthoredMaterial3d { emissive: [0.0, 1.0, 0.0], ..black.clone() },
+        SceneAuthoredMaterial3d { preserve_vertex_color: true, ..black.clone() },
+    ] {
+        assert_eq!(authored.or_neutral(neutral), authored);
+    }
+}

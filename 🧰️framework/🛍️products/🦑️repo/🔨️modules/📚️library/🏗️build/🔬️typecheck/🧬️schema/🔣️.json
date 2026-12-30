@@ -137,12 +137,12 @@
     "Plan": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["version", "touched", "importers", "truncated", "project", "files"],
+      "required": ["version", "touched", "importers", "truncated", "project", "files", "unjudged"],
       "properties": {
         "version": {"const": 1},
         "touched": {"type": "array", "items": {"type": "string"}},
         "importers": {"type": "array", "items": {"type": "string"}},
-        "truncated": {"type": "boolean"},
+        "unjudged": {"type": "array", "items": {"type": "string"}}, "truncated": {"type": "boolean"},
         "project": {"type": "string"},
         "files": {"type": "array", "items": {"type": "string"}}
       }
@@ -167,6 +167,7 @@
       "additionalProperties": false,
       "required": ["version", "status", "seconds", "files", "importers", "truncated", "errors", "elsewhere", "drift", "diagnostics"],
       "properties": {
+        "unjudged": {"type": "array", "items": {"type": "string"}},
         "version": {"const": 1},
         "status": {"enum": ["passed", "failed"]},
         "seconds": {"type": "number", "minimum": 0},

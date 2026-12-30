@@ -1,0 +1,7 @@
+# Native Hub Marketplace staging progress
+
+The existing operation banner now carries the current package, localized stage, and byte progress while the native Hub group stages off the frame owner. Its aggregate package progress remains visible. The same text is used by the accessible progress bar. The worker wakes the shell only when the snapshot changes and rounds byte progress down to five-percent increments. Zero-length totals have no percentage. The progress snapshot belongs to the exact install operation and is cleared on cancellation or refusal.
+
+The portable JSON cases were red before the byte events were wired (repo run `20261227T163532386Z-39204-vtufss`). SQLite independently computes all eight expected percentages. The same JSON is consumed by a Rust unit test that also covers near-maximum byte counts. The fixture and source projection check passed in `20261228T010247624Z-8577-167qrt`. All five edited Rust files parsed in `20261228T010320367Z-9390-2pgcyg`; the scoped Git whitespace check passed in `20261228T010309060Z-9236-0x73zo`. The managed Cargo build is the native compilation gate.
+
+The published descriptor verifier separately accepted the base stdio pair and refused twelve extension pairs in `20261228T010141864Z-5929-0finko`. Exact managed publication retry `20261228T010401843Z-10705-ukhmow` exited 1 after the host rejected a sealed implementation digest. Repo's existing background installer reports memory-admission retry. The catalog and mounted Hub checks require a successful descriptor generation.

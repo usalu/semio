@@ -1,1 +1,2 @@
-{"$schema":"http://json-schema.org/draft-07/schema#","definitions":{"GeneratedDependencyCache":{"enum":[".vite",".vite-temp"]}}}
+{"$schema":"http://json-schema.org/draft-07/schema#","definitions":{
+    "Packages": {"type": "object", "additionalProperties": false, "required": ["version", "folders"], "properties": {"version": {"const": 1}, "folders": {"type": "array", "items": {"type": "string"}}}},"GeneratedDependencyCache":{"enum":[".vite",".vite-temp"]}}}

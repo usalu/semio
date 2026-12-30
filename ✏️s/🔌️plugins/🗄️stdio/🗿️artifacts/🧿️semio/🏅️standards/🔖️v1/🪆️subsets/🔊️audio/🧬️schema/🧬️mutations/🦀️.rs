@@ -53,7 +53,7 @@ pub enum SemioAudioMutation {
     RemoveTag(remove_tag::RemoveTag),
     SetTagValue(set_tag_value::SetTagValue),
 }
-dsl::original_pack_value_operation_receiving!(SemioAudioMutation);
+dsl::original_decoded_operation_receiving!(SemioAudioMutation);
 dsl::artifact_persisted_binary_operation!(SemioAudioMutation);
 
 /// 🏷️ The declared kebab-case mutation vocabulary of `s.stdio.semio.audio`, in enum declaration

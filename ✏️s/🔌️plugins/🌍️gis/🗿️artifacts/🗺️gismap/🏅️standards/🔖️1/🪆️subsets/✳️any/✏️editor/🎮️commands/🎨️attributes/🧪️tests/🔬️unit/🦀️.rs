@@ -4,7 +4,7 @@ use super::*;
 use serde_json::Value;
 
 fn fixture() -> Value {
-    serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("fixture")
+    serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("fixture")
 }
 
 fn document(fixture: &Value) -> GisMapSnapshot {
@@ -23,6 +23,15 @@ fn numbers(value: &Value) -> Vec<f64> {
 fn select(case: &Value) -> select_by_attribute::SelectByAttribute {
     let field = |key: &str| case[key].as_str().expect("field").to_string();
     select_by_attribute::SelectByAttribute { attribute: field("attribute"), operator: field("operator"), value: field("value") }
+}
+
+/// 🔤️ Names file like in a dictionary, whatever order they arrive in.
+#[test]
+fn names_sort_in_dictionary_order() {
+    let expected = texts(&fixture()["dictionary"]);
+    let mut names: Vec<Attribute> = expected.iter().rev().cloned().map(Attribute::Text).collect();
+    names.sort_by(Attribute::order);
+    assert_eq!(names.iter().map(Attribute::text).collect::<Vec<_>>(), expected);
 }
 
 #[test]
@@ -71,7 +80,7 @@ fn colouring_by_attribute_follows_the_neutral_cases() {
         }
         assert_eq!(colour_emit(&payload, &document, &selected).expect("emit").artifact_mutations.len(), expected.values().filter(|color| !color.is_null()).count());
     }
-    assert_eq!(reset_emit(&document, &[]).expect_err("refused").code.as_str(), "gis.map.attribute-selection-empty");
+    assert_eq!(reset_emit(&document, &[]).err().expect("refused").code.as_str(), "gis.map.attribute-selection-empty");
     assert!(reset_emit(&document, &["a".into()]).expect("emit").artifact_mutations.is_empty());
 }
 
@@ -90,4 +99,16 @@ fn the_table_sorts_filters_and_pages_like_the_neutral_cases() {
     assert_eq!(TableView::parse(&view.stored()), view);
     assert!(TableView::default().stored().is_empty());
     assert_eq!(view.changed("filter", "x").page, 0);
+}
+
+#[test]
+fn the_context_menu_offers_the_neutral_cases() {
+    let fixture = fixture();
+    let document = document(&fixture);
+    for case in fixture["quickColourings"].as_array().expect("quick colourings") {
+        let offered: Vec<Value> = quick_colourings(&document, &texts(&case["selected"])).into_iter().map(|(name, mode)| serde_json::json!([name, mode])).collect();
+        assert_eq!(Value::Array(offered), case["offered"], "{case}");
+    }
+    let offered: Vec<Value> = quick_selections(&document).into_iter().map(|(name, values)| serde_json::json!([name, values.iter().map(classify::Attribute::text).collect::<Vec<_>>()])).collect();
+    assert_eq!(Value::Array(offered), fixture["quickSelections"]);
 }

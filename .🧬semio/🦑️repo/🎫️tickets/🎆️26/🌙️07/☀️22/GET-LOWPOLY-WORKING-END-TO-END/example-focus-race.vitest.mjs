@@ -1,0 +1,1 @@
+export default { test: { environment:"jsdom", include:["/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️22/GET-LOWPOLY-WORKING-END-TO-END/example-focus-race.test.ts"], maxWorkers:1, fileParallelism:false } };

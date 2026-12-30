@@ -1,0 +1,9 @@
+# WGPU linked artifact audit
+
+`🎞️frame-worker/🔌️boot-and-plugins/🟦️.ts:22,124` and `🎞️frame-worker/🧯️close-and-fault/🟦️.ts:4,41` reference absent `🎞️frame-worker/🔗️linked-artifacts/🟦️.ts` for install and retirement. The repo claim query found no owner but warned that thousands of claim events remain unread. No matching implementation or alternate export exists.
+
+The established React source is `🧱️elements/🏛️ShellHost/🔗️linked-artifact-source/🟦️.ts`. It uses open-instance discovery and identity checks, snapshot media export, locally kept archive loading in a temporary instance, on-demand plugin activation, content-addressed blob verification and retirement. Its ports are assembled in `🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts:110`. The WGPU worker has plugin handles in `🎞️frame-worker/🧵️state/🟦️.ts` and a host I/O door for catalog and folder operations, but no equivalent source wiring or program-instance enumeration was found. The React source is not a drop-in import without those adapters.
+
+`🐚️plugin-bridge/🔗️linked-read/🟦️.ts` implements a tested per-instance server around the shared linked-read server and offers effects. The WGPU plugin handle has optional `linkedReads.admit`/`retire` calls (`🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts`), but the current module loader does not construct or pass an owner. Therefore creating an install/retire shim alone would not restore request completion. A complete repair needs instance ownership and lifetime wiring plus source ports, and must verify identity, cancellation, retirement, head and pinned reads. Existing tests are `🐚️plugin-bridge/🔗️linked-read/🧪️tests/🟦️.ts` and `🧱️elements/🔌️PluginRuntime/🧪️tests/linked-read/🟦️.ts`.
+
+No linked-artifact source or adapter was added. A partial server-wiring edit was removed after coordination. A bun test attempt was rejected before execution by the repository wrapper because the operand lacked `./`; no test result is claimed.

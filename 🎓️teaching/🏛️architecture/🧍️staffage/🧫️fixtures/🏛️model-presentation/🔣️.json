@@ -1,0 +1,10 @@
+{
+  "asset": "houses/twin-cantilever-house",
+  "scale": 200,
+  "finishes": { "concrete": { "colour": "#b9b7b0" }, "glass": { "colour": "#9fc3cc", "opacity": 0.35 }, "lawn": { "colour": "#7f9f5a" } },
+  "fronts": [
+    { "name": "glazing towards +Z, more at +X", "boxes": [[-5, 0, -4, 5, 3, 4, false], [-3, 0, 3.9, 3, 2.5, 4, true], [4.9, 0, -2, 5, 2.5, 1, true]], "azimuthDeg": 35 },
+    { "name": "glazing towards -X, more at -Z", "boxes": [[-5, 0, -4, 5, 3, 4, false], [-5, 0, -3, -4.9, 2.5, 3, true], [-2, 0, -4, 1, 2.5, -3.9, true]], "azimuthDeg": -125 },
+    { "name": "no glazing", "boxes": [[-5, 0, -4, 5, 3, 4, false]], "azimuthDeg": 35 }
+  ]
+}

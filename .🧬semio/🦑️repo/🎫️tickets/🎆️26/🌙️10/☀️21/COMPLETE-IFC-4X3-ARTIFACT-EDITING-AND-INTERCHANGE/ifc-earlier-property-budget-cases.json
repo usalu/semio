@@ -1,0 +1,12 @@
+[
+  {
+    "scenario": "rows",
+    "limit": 1,
+    "expected": "ifc.properties.limit"
+  },
+  {
+    "scenario": "text",
+    "limit": 10,
+    "expected": "ifc.properties.limit"
+  }
+]

@@ -1,4 +1,8 @@
 /** 🟠️ The close document phase of useShellUriAndDocuments. */
+import { cancelGuestArchiveProofV1 } from "../../🚑️guest-recovery/📦️archive-proof/🟦️.ts";
+import { localizedLabelTextV1 } from "../../📣️replay-refusal/🟦️.ts";
+import { NEW_DOCUMENT_COMMAND_V1 } from "../../🆕️new-document/🟦️.ts";
+import { supersedeGateV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { forgetLastPictureV1 } from "../../../🌐️World3dHost/🖼️last-picture/🟦️.ts";
 import { admitProgramRetirementV1, type ProgramRetirementRequestV1 } from "../../🚪️program-retirement/🟦️.ts";
 import { quiesceSessionWorkV1 } from "../../🔀️surface-switch/🟦️.ts";
@@ -13,7 +17,8 @@ import { type BackboneWorkerRequest, encodeBackboneWorkerRequest, type Persisten
 import { syncAttachDocumentIdV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { requestBackboneFilePath, requestBackboneFolderPath } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
-import { commitLocalFoldersConfigMutationV1, localFolderAutoPersistenceV1, localFolderIdentityReadableV1, localFolderProgramIdentityV1, localFolderReconnectOfferV1, localFolderSupersededBindingsV1, readLocalFolderBindingsV1, type LocalFolderIdentityV1 } from "../../📎️local-folders/🟦️.tsx";
+import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
+import { commitLocalFoldersConfigMutationV1, folderAutosaveRefusalV1, localFolderAutoPersistenceV1, localFolderIdentityReadableV1, localFolderProgramIdentityV1, localFolderReconnectOfferV1, localFolderSupersededBindingsV1, readLocalFolderBindingsV1, type LocalFolderIdentityV1 } from "../../📎️local-folders/🟦️.tsx";
 import { attachLocalFolder, detachLocalFolder, type LocalFolderBinding, type LocalFolderBindings } from "@semio-tech/framework/config/mutations";
 import { reduceBootstrapUiState, reduceExecutionTargetUiState, retainInferencePortOwnerAfterCloseV1 } from "../../🪪️host-bootstrap/🟦️.tsx";
 import { type SyncAttachTargetV1 } from "../../../🔄️ShellSync/🟦️.tsx";
@@ -68,6 +73,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
     }
     void retireDocumentAttachment(entry.plugin, entry.session.instanceId, entry.clientInstanceId).catch(error => undefined);
     localDocumentOwnerRegistry.retire({ pluginId: entry.session.pluginId, appId: entry.session.app.id, sessionInstanceId: entry.session.instanceId, runtimeKey, clientInstanceId: entry.clientInstanceId });
+    cancelGuestArchiveProofV1(entry);
     openDocumentSessionsRef.current.delete(runtimeKey);
     const dialog = liveDialogRef.current;
     if (dialog?.origin.document?.runtimeKey === runtimeKey && dialog.origin.document.clientInstanceId === entry?.clientInstanceId) closeOwnedDialog(dialog.openingId);
@@ -180,7 +186,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   /** 🚪️ A person's close of a document: acknowledged-saved closes at once; otherwise the shell waits (bounded, cancellable) for the store to acknowledge, and asks before discarding when it cannot. */
   const requestCloseDocument = useCallback(async (runtimeKey: string, afterClose?: () => void): Promise<"close" | "stay"> => {
     const entry = openDocumentSessionsRef.current.get(runtimeKey);
-    const name = entry?.documentId ?? runtimeKey;
+    const name = supersedeGateV1(core.sessionRef).documentName(localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, core.scope.i18n.language ?? ""));
     const abort = new AbortController();
     closeRequestRef.current?.abort();
     closeRequestRef.current = abort;
@@ -196,7 +202,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
       isCurrent,
       signal: abort.signal,
       flush: async (signal) => {
-        setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: () => abort.abort(), onDiscard: () => undefined });
+        setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: () => abort.abort(), onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
         return awaitSavedV1({ saved, signal, timeoutMs: DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 });
       },
       confirmDiscard: () => new Promise<boolean>((resolve) => {
@@ -206,7 +212,22 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
         abort.signal.addEventListener("abort", keep, { once: true });
         const state = saved();
         if (abort.signal.aborted) return keep();
-        setClosePrompt({ runtimeKey, name, phase: "confirm", failure: state.kind === "unsaved" ? state.failure : null, onKeep: () => finish(false), onDiscard: () => finish(true) });
+        const ask = (failure: Readonly<{ code: string }> | null): void => setClosePrompt({
+          runtimeKey, name, phase: "confirm", failure, onKeep: () => finish(false), onDiscard: () => finish(true),
+          onSaveFile: async () => entry !== undefined && (await core.documentTransferRef.current.exportDocumentArchive({ handle: entry.plugin, target: entry.session })) === "saved",
+          onRetry: () => {
+            setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: () => finish(false), onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
+            void entry?.persistence.published(false);
+            void awaitSavedV1({ saved, signal: abort.signal, timeoutMs: DOCUMENT_CLOSE_FLUSH_TIMEOUT_MS_V1 }).then(() => {
+              if (abort.signal.aborted) return;
+              const now = saved();
+              if (now.kind !== "saved") return ask(now.kind === "unsaved" ? now.failure : null);
+              abort.signal.removeEventListener("abort", keep);
+              resolve(true);
+            });
+          },
+        });
+        ask(state.kind === "unsaved" ? state.failure : null);
       }),
     });
     if (closeRequestRef.current !== abort) return "stay";
@@ -256,7 +277,7 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
           return () => { if (!already && !retired.has(owner)) ledger.unseal(owner.handle, pluginId, instanceId); };
         },
         persist: async owner => {
-          setClosePrompt({ runtimeKey: owner.session.pluginId + "#" + owner.session.instanceId, name: owner.name, phase: "saving", failure: null, onKeep: () => abort.abort(), onDiscard: () => undefined });
+          setClosePrompt({ runtimeKey: owner.session.pluginId + "#" + owner.session.instanceId, name: supersedeGateV1(core.sessionRef).documentName(owner.name), phase: "saving", failure: null, onKeep: () => abort.abort(), onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
           await (work?.persist ?? core.persistProgramDocumentRef.current)(owner, signal);
         },
         confirmDiscard: (owner, failure) => new Promise<boolean>(resolve => {
@@ -264,7 +285,16 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
           const keep = (): void => finish(false);
           if (signal.aborted || !current()) return keep();
           signal.addEventListener("abort", keep, { once: true });
-          setClosePrompt({ runtimeKey: owner.session.pluginId + "#" + owner.session.instanceId, name: owner.name, phase: "confirm", failure: { code: failure instanceof Error ? failure.message : "program-retirement.persistence-failed" }, onKeep: keep, onDiscard: () => { discardedOwners.add(owner); finish(true); } });
+          const runtimeKey = owner.session.pluginId + "#" + owner.session.instanceId, name = supersedeGateV1(core.sessionRef).documentName(owner.name);
+          const ask = (cause: unknown): void => setClosePrompt({
+            runtimeKey, name, phase: "confirm", failure: { code: cause instanceof Error ? cause.message : "program-retirement.persistence-failed" }, onKeep: keep, onDiscard: () => finish(true),
+            onSaveFile: async () => (await core.documentTransferRef.current.exportDocumentArchive({ handle: owner.handle, target: owner.session })) === "saved",
+            onRetry: () => {
+              setClosePrompt({ runtimeKey, name, phase: "saving", failure: null, onKeep: keep, onRetry: () => undefined, onSaveFile: async () => false, onDiscard: () => undefined });
+              void (work?.persist ?? core.persistProgramDocumentRef.current)(owner, signal).then(() => finish(true), (error: unknown) => { if (!signal.aborted) ask(error); });
+            },
+          });
+          ask(failure);
         }),
       });
       if (admission === null) { releaseReservations(); clear(); return null; }
@@ -407,6 +437,14 @@ export function useCloseDocumentState({ shellStateRef, openDocumentSessionsRef, 
   const autoAttachLocalFolder = useCallback(() => {
     if (core.hostMode || syncTargetProgram === null || syncProgramIdentity === null) return;
     if (owner === null || syncProgramKey === null) return;
+    const refusal = folderAutosaveRefusalV1(staticSiteV1(), browserLibrary, core.scope.i18n.language ?? "");
+    if (refusal !== null) {
+      if (autoPersistedRef.current.has(owner)) return;
+      autoPersistedRef.current.add(owner);
+      console.error("[os-shell] folder autosave refused: a static site without the browser document library");
+      showTransientNoticeRef.current(refusal, "error", "shell.static-site-unsaved");
+      return;
+    }
     const key = owner;
     if (autoPersistedRef.current.has(key)) return;
     const attached = new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId));

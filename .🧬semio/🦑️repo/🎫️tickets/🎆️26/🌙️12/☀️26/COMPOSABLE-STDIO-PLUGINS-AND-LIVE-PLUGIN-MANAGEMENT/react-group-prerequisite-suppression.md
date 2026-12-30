@@ -1,0 +1,9 @@
+# Explicit React group selection and source events
+
+React carries the user's explicit group selection separately from the dependency-expanded execution plan. A required plugin that was manually unloaded stays suppressed unless its own ID was selected. Sequential installs and atomic reloads apply the same live predicate to resident, planned and dynamically acquired prerequisites. Failed or cancelled operations retain suppression for unpublished owners.
+
+Individual unloads record manual suppression when the resident handle is removed, before the disposer runs. A source removal leaves the existing suppression set intact. Source installs and reloads carry an empty explicit selection, recheck suppression at the publication or retirement boundary, and leave the manual marker intact. Group cancellation keeps the existing behavior for members already retired.
+
+The direct install check failed before the fix when a source install published after suppression was recorded while acquisition was held. The direct retirement check failed before the fix when manual unload removed a resident without leaving a marker. Passing checks cover held source installation, suppression during reload retirement admission, source withdrawal with and without a preexisting marker, disposal failure after manual withdrawal, and group selection of a suppressed prerequisite. The test for selection uses the real fixture ID `dependency`, and includes a root-only refusal before authorizing that prerequisite. SQLite independently checks six portable selection cases. The exact Bun run for the dependency module passed all 14 cases (`20261227T055522012Z-61779-fsn77p`). The broader direct runner passed 45 authored React test bodies.
+
+The React hook harnesses import real callbacks and substitute controlled module providers and retirement leases. Mounted renderer verification still depends on the published descriptors and browser artifacts. See [verification runs](verification-runs.md).

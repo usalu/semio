@@ -1,0 +1,225 @@
+# l2n merge, a088d92bc89e8eee2: everything else
+# conflict 27, two-way 9, obsolete 0, clean 181, equivalent 5
+# class<TAB>path<TAB>note; base/result/merged/conflicts copies under ~/.l/l2n/<kind>/<path>
+conflict	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: grant-law-follows-1gib-on-l2n
+conflict	🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: stock-renewal-early-on-l2n, job-spend-printed-on-l2n
+conflict	🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🗃️page-set-and-reader-behavior/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+conflict	🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🧪️tests/🔬️unit/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+conflict	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/📦️packages/🦀️rust/Cargo.toml	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+conflict	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+conflict	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🖱️accessibility-and-pointer-dispatch/🦀️.rs	2 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-events-unit/⌨️widget-keyboard-laws/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/📜️script.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: terrain-overlay-from-live-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	1 overlapping hunk(s); base: reversed 1 named patch(es); patches: dag-duplicate-silhouette-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: document-recovery-page-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: static-blob-want-on-l2
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n, document-full-guard-on-l2n, pending-growth-and-link-4608-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🔣️.json	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: l2n-stroke-argument-press, l2n-press-no-gesture-fallback
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: skip-wasm-opt-on-l2, transpile-receipt-optimization-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🦀️.rs	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: operation-receiving-batched-on-l2n, operation-receiving-depth-fix-on-l2n, hydration-receiving-law-on-l2n
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts	3 overlapping hunk(s); base: reversed 4 named patch(es), equals bcf017ebf0b; patches: static-site-shell-on-l2, static-data-dir-on-l2, static-site-referenced-assets-on-l2n, site/release/patches/declared-engines
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📇️layout.json	3 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: site/release/patches/distribution-owners
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts	3 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: site/release/patches/declared-engines
+conflict	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: site/release/patches/distribution-owners
+conflict	🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts	1 overlapping hunk(s); base: unchanged 24 06:04 to 25 01:02; patches: folder-never-overwritten-on-l2n
+conflict	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs	1 overlapping hunk(s); base: reversed 1 named patch(es), equals bcf017ebf0b; patches: static-site-shell-on-l2
+two-way	Cargo.lock	changed around the fork and the named patches do not reverse; patches: crate-splits-on-l1
+two-way	Cargo.toml	changed around the fork and the named patches do not reverse; patches: crate-splits-on-l1
+two-way	📋️build-owners.json	changed around the fork and the named patches do not reverse; patches: crate-splits-on-l1, mounted-tests-split-on-l2n, surface-paint-transform-split
+two-way	🧰️framework/Cargo.lock	changed around the fork and the named patches do not reverse; patches: crate-splits-on-l1
+two-way	🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts	from l1 or merged by hand
+two-way	🧰️framework/🔨️modules/🧬️schema/📽️projection/📖️rows-t-z/🦀️.rs	from l1 or merged by hand
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🏔️terrain-overlay/🦀️.rs	changed around the fork and the named patches do not reverse; patches: terrain-overlay-from-live-on-l2n
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⌨️keyboard-and-palette/🦀️.rs	changed around the fork and the named patches do not reverse
+two-way	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs	from l1 or merged by hand
+clean	.cargo/config.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+clean	✏️s/Cargo.lock	merged with live's later edits; base: reversed 1 named patch(es), equals e44eaeaa8e4; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock	merged with live's later edits; base: reversed 1 named patch(es), equals bcf017ebf0b; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/🔮️oracles/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📷️png/🏅️standards/🔖️1.2/🪆️subsets/✳️any/🚪️io/🖼️unpack-and-ancillary/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️task-resume/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: worker-turn-budget
+clean	✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🧑‍💻dev/💡️services/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🧑‍💻dev/🧩️composition/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🌎️hub/Cargo.lock	merged with live's later edits; base: reversed 4 named patch(es); patches: crate-splits-on-l1, raster-members-on-l2, raster-io-formats-compile-on-l2, raster-io-formats-append-on-l2
+clean	📜️script.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: orchestrator-missing-on-l2
+clean	🔒️dependencies.json	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/Cargo.toml	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1, surface-paint-transform-split
+clean	🧰️framework/📦️packages/🦀️rust/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: command-maximum-pages-export-on-l2n
+clean	🧰️framework/🔨️modules/⏱️trace/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n, memory-follows-device-on-l2n-0507
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: memory-follows-device-on-l2n-0507
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/screens.test.ts	new file; patches: memory-follows-device-on-l2n-0507
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🖥️screens.json	new file; patches: memory-follows-device-on-l2n-0507
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n, memory-follows-device-on-l2n-0507
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n, memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n, memory-1gib-archive-128-on-l2n, memory-follows-device-on-l2n-0507
+clean	🧰️framework/🔨️modules/⏱️trace/🧮️memory/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/📦️original-slot/🏗️initialization/🧪️tests/every-field-born.test.ts	new file; patches: every-field-born-law-on-l2n
+clean	🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📜️wire/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/⚰️terminal-first-turn/terminal.test.ts	new file
+clean	🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/📥️command-ingress-pages/🗃️archive.test.ts	new file; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: site/release/link-grant-on-l2n, pending-growth-and-link-4608-on-l2n, link-grant-measured-4577-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🆔️ids/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: undo-follows-person-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🎮️mutation/♻️step-held/🦀️.rs	new file; patches: computed-once-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🎮️mutation/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: computed-once-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🎟️source-reader/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📨️envelope-and-rejection-behavior/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	merged with live's later edits; base: reversed 3 named patch(es); patches: undo-follows-person-on-l2n, computed-once-on-l2n, archive-command-ceiling-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: guest-port-operation-bound-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🛬️retained/🧪️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: guest-port-operation-bound-on-l2n, one-operation-limit-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: one-operation-limit-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧮️backbone/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: one-operation-limit-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🫥️payload-reference/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: one-operation-limit-on-l2n
+clean	🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-receiving-batched-on-l2n
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/📦️packages/🦀️rust/Cargo.toml	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧊️canvas-content/📦️packages/🦀️rust/Cargo.toml	new file; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧩️node-model/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🌲️tree-item-nodes/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🎞️media-transport-and-node-from-record/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🧾️record-routing-and-actions/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/♿️accessibility/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📣️dispatch-and-overlay-api/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧭️event-model-and-focus/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚡️events/🧮️control-commit-rules/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/📌️mounted_layout/🧱️job-state-and-admission/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🔘️controls/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🔘️controls/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🌲️retained-tree-node-painting/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🎨️node-painting-with-driver/🖼️media-and-slot-nodes/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🎨️node-painting-with-driver/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🔬️reference/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖌️paint/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🌲️field-section-and-tree-nodes/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🍱️table-cells-and-component-scene-nodes/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🎬️scene-actions-and-node-conversions/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/📜️declaration/🧩️ui-graph/🔍️inspector-helpers/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🎯️retained-hit-targets/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-ui-ui-node-wire-format/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-component-ui-value-round-trip/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🎭️scene-host-overlay-body-and-frame-laws/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-engine-unit/🔬️golden-tree-gaps-introspection-and-widget-measure-laws/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-mounted-layout-unit/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧪️tests/🔬️targets-wgpu-reconcile-unit/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/Cargo.toml	new file
+clean	🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: engine-image-identity-on-l2n
+clean	🧰️framework/🔨️modules/🖼️canvas/🧪️tests/🔬️renderer-opaque-scene-retirement/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: engine-image-identity-on-l2n
+clean	🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🫴️receiving/📥️owned/🧵️byte-vector/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: receiving-in-hydration-on-l2n
+clean	🧰️framework/🔨️modules/🛂️manifest/⌨️shortcuts/🔣️shell.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🔨️modules/🛠️tool-machine/🫧️scrub/🧪️tests/reserved-arguments.test.ts	new file; patches: scrub-reserved-arguments-law-on-l2n
+clean	🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: supply-refusal-figures-on-l2n
+clean	🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: lifetime-totals-u64
+clean	🧰️framework/🔨️modules/🧵️job/👷️worker/🏁️outcome-and-rejection/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: lifetime-totals-u64
+clean	🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/▶️drive/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: turn-throughput-on-l2n
+clean	🧰️framework/🔨️modules/🧵️job/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: lifetime-totals-u64
+clean	🧰️framework/🔨️modules/🧵️job/🧮️totals/🦀️.rs	new file; patches: lifetime-totals-u64
+clean	🧰️framework/🔨️modules/🧵️job/🧮️totals/🧪️tests/🦀️.rs	new file; patches: lifetime-totals-u64
+clean	🧰️framework/🔨️modules/🧵️job/🧮️totals/🧫️fixtures/🧮️totals.json	new file; patches: lifetime-totals-u64
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🧱️scene/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: terrain-counts-field-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🔬️probe-document/📥️receiving/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-receiving-batched-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🌿️vcs/🚪️io/💾️binary/🪪️entity-identity/🧪️testing/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🧪️tests/🏠️local-only/🟦️.test.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: one-operation-limit-laws-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs	merged with live's later edits; base: reversed 5 named patch(es); patches: actor-person-facade-on-l2n, computed-once-on-l2n, step-held-facade-on-l2n, document-full-guard-on-l2n, pending-growth-and-link-4608-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/🧪️tests/🧫️fixtures/🧭️reopen-route/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: document-full-guard-on-l2n, pending-growth-and-link-4608-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/📦️archive-decode/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: archive-command-ceiling-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/📦️large-archive/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔗️engine-attach/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪜️engine-attach-tests-2/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🎛️chips/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🧩️engine-surface-attach/🖌️paint-editor-and-composite/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🖌️wgpu-paint2d-engine/🚚️image-content-laws/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/⌨️keyboard-and-palette/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/⚓️dock/🧱️chrome-paint-and-navbar/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/⚓️dock-model-and-measures/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🧰️window-actions-and-commands/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/⚙️settings-and-dock-persistence/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/🧰️window-actions-and-commands/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/⚙️settings-and-dock-persistence/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧾️panel-records/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧱️chrome-paint-and-navbar/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧾️panel-records/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/⚙️settings-and-dock-persistence/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🕹️input/🧰️window-actions-and-commands/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🗨️view-overlays/🧭️navbar-footer-and-overlays/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⚙️settings-and-dock-persistence/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🖱️pointer-input/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: crate-splits-on-l1
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/⌨️native-keyboard-ring/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-panel-anchor-model/⚙️settings-keybindings-hug-and-mobile/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: keyboard-lines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/⌨️keyboard-only-journey/🦀️.rs	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-input/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/📦️packages/🦀️rust/Cargo.toml	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🔑️hash/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/📦️packages/🦀️rust/Cargo.toml	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖼️IconRenderHost/📐️projection/🧵️linework-edges/🦀️.rs	new file
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🖱️scene-interaction/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/♿️accessibility-dispatch-and-focus/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️targets/🧊️wgpu/🧩️retained-ui-engine/🦀️.rs	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: clock-shortcut-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🕰️clock-binding/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: clock-shortcut-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: jco-byte-lists-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🟦️.ts	new file; patches: jco-byte-lists-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧬️jco-module-rewrites/🧪️tests/🧵️byte-lists/🧫️fixtures/🟨️.js	new file; patches: jco-byte-lists-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: clock-shortcut-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/🫴️receiving/🧾️decoded/🦀️.rs	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: operation-receiving-batched-on-l2n
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🏭️build-owners/🟦️.ts	merged with live's later edits; base: reversed 2 named patch(es), equals bcf017ebf0b; patches: static-site-referenced-assets-on-l2n, site/release/patches/declared-engines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts	merged with live's later edits; base: unchanged 24 06:04 to 25 01:02; patches: site/release/patches/declared-engines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: site/release/patches/declared-engines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🧬️schema/🔣️.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: site/release/patches/declared-engines
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧪️cases.json	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: site/release/patches/distribution-owners
+clean	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🏗️profile-and-catalog-build/🟦️.ts	live unchanged since the l2n base; base: unchanged 24 06:04 to 25 01:02; patches: memory-1gib-archive-128-on-l2n
+equivalent	🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🐘️cumulative/🟦️.ts	
+equivalent	🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🔁️succession/🧪️tests/🟦️.ts	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs	l2n never changed it
+equivalent	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.test.ts	; base: unchanged 24 06:04 to 25 01:02
+equivalent	🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️transpile-receipt/🟦️.ts	; base: unchanged 24 06:04 to 25 01:02

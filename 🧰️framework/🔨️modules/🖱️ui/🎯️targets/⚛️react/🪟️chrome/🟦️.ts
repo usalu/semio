@@ -92,7 +92,7 @@ export {
 export { Navbar, SemioLogo, ShellBrandLogo, navbarFillItem, type NavbarItem, type NavbarProps } from "@semio-tech/ui/elements/Navbar";
 export { CatalogIcon as Icon, type IconName, type CatalogIconProps as IconProps } from "@semio-tech/ui/elements/Icons";
 export { DEFAULT_UI_DRIVER, type UiDriver } from "@semio-tech/ui/elements/UiDriver";
-export { UI_AVAILABLE_HEIGHT, UI_MOBILE_MAX_WIDTH_PX, UI_MOBILE_MEDIA_QUERY, UI_TABLET_MAX_WIDTH_PX, UI_TABLET_MEDIA_QUERY, elementsSurfaceDeviceForLayout, elementsSurfaceDeviceForMatches, type ElementsSurfaceDevice, type ElementsSurfaceLayout } from "@semio-tech/ui/device";
+export { UI_AVAILABLE_HEIGHT, UI_MOBILE_MAX_HEIGHT_PX, UI_MOBILE_MAX_WIDTH_PX, UI_MOBILE_MEDIA_QUERY, UI_TABLET_MAX_WIDTH_PX, UI_TABLET_MEDIA_QUERY, elementsSurfaceDeviceForLayout, elementsSurfaceDeviceForMatches, type ElementsSurfaceDevice, type ElementsSurfaceLayout } from "@semio-tech/ui/device";
 export {
   bootstrapElementsSurfaceChromeDocument,
   readStoredUiChromeAppearance,

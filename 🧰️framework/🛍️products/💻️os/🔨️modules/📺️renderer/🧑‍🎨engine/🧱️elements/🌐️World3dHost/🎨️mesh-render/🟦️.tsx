@@ -14,7 +14,8 @@ import { DEFAULT_LOD_GRID_FACTOR, DEFAULT_MANUAL_LOD, frameWorldProjectionPose, 
 // #endregion 🔌️Adapters
 import { runtimeDiagnosticsEnabled } from "../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
 import { fitCameraFromBounds, world3dBoundsRadius, type WorldInstanceRecord, type WorldLodRecord, type WorldMeshRecord, type WorldParsedCameraState, type WorldReferenceRecord } from "../🔭️scene-schema/🟦️.ts";
-import { WORLD_AUTO_FIT_PATIENCE_MS, type WorldAutoFitMemoryV1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
+import { worldShotFitLensV1, type WorldShotExtentV1 } from "../🔲️shot-frame/🟦️.ts";
+import { WORLD_AUTO_FIT_PATIENCE_MS, type WorldAutoFitMemoryV1, worldAutoFitAppliedV1, worldAutoFitBoundsV1, worldAutoFitAfterEmptyingV1, worldAutoFitDueV1, worldAutoFitWholeV1 } from "../⏳️fit-arrival/🟦️.ts";
 import { type MeshStyleColors, type MeshStyleKind, type MeshStylePalette } from "./🖌️mesh-style-palette/🟦️.ts";
 import { celebrateConicAngleRadians, createCelebratingConicMaterial } from "./🎊️instance-celebration/🟦️.ts";
 import type { WorldMeshAppearance } from "./🔺️mesh-geometry-and-appearance/🟦️.ts";
@@ -64,6 +65,7 @@ export function WorldAutoFit({
   meshes,
   userMoved,
   onFitted,
+  sheet,
 }: {
   readonly groupRef: React.RefObject<Group | null>;
   readonly fitKey: string;
@@ -75,6 +77,8 @@ export function WorldAutoFit({
   readonly meshes: readonly WorldMeshRecord[];
   readonly userMoved: boolean;
   readonly onFitted: (state: WorldCameraState) => void;
+  /** 🔲️ The sheet of the shot frame over the view: the fit fills that frame, not the whole viewport. */
+  readonly sheet?: WorldShotExtentV1;
 }): null {
   const { camera: sceneCamera, controls, invalidate, size } = useThree();
   const targetScratch = useMemo(() => new Vector3(), []);
@@ -82,6 +86,11 @@ export function WorldAutoFit({
     const wake = setTimeout(invalidate, WORLD_AUTO_FIT_PATIENCE_MS + 100);
     return () => clearTimeout(wake);
   }, [fitKey, instances, meshes, invalidate]);
+  const held = useRef(0);
+  useEffect(() => {
+    memory.current = worldAutoFitAfterEmptyingV1(memory.current, held.current, instances.length);
+    held.current = instances.length;
+  }, [instances, memory]);
   useFrame(() => {
     if (!sceneCamera) return;
     const group = groupRef.current;
@@ -107,8 +116,10 @@ export function WorldAutoFit({
     }
     if (radius <= 0) return;
     memory.current = worldAutoFitAppliedV1(memory.current, fitKey, due.phase);
-    const aspect = (sceneCamera as { aspect?: number }).aspect ?? 1;
-    const fitted = fitCameraFromBounds(center, radius, camera, padding, aspect, size);
+    const lens = sheet ? worldShotFitLensV1(camera.projection ?? "perspective", size, sheet) : null;
+    const aspect = lens?.aspect ?? (sceneCamera as { aspect?: number }).aspect ?? 1;
+    const framed = fitCameraFromBounds(center, radius, camera, padding, aspect, lens?.size ?? size);
+    const fitted = { ...framed, zoom: lens?.zoom ?? framed.zoom };
     const orbit = controls as { target: Vector3; update?: () => void } | null;
     const target = orbit?.target ?? targetScratch;
     target.set(fitted.target[0], fitted.target[1], fitted.target[2]);
@@ -289,7 +300,7 @@ export function PaintTexturedMesh({
   }, []);
   const heatmap = geometry.userData.world3dHeatmap === true;
   const vertexColors = geometry.hasAttribute("color") && !provisional;
-  const tint = worldSurfaceTintV1(styleKind, palette, heatmap);
+  const tint = worldSurfaceTintV1(styleKind, palette, heatmap, authored);
   const tinted = tint[3] > 0;
   const color = vertexColors ? "#ffffff" : provisional || styleKind === "disabled" ? style.meshColor : palette.neutral.meshColor;
   const emissive = provisional ? style.meshColor : "#000000";

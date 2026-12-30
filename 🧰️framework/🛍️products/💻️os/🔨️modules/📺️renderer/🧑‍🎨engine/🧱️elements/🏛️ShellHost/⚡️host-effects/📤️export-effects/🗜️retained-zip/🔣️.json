@@ -39,5 +39,12 @@
     1,
     2,
     255
-  ]
+  ],
+  "storedBudget": {
+    "largeGlbBytes": 1440388,
+    "archiveBytes": 3145728,
+    "browserRecordOverhead": 76,
+    "nativeRecordOverhead": 92,
+    "directoryEndBytes": 22
+  }
 }

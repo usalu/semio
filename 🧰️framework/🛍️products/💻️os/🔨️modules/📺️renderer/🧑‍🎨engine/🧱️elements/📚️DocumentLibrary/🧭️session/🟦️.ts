@@ -103,7 +103,56 @@ export function takeOpeningFaultV1(local: Pick<Storage, "getItem"> | undefined, 
 
 /** 🫀️ The bounds of a start: the shell binds the started program, the program answers its first message, the picture is
  * there; a page reloads itself at most once within `again`. */
-export const START_WATCH_V1 = { bound: 20_000, delivery: 30_000, answer: 8_000, picture: 15_000, again: 600_000, calm: 5_000, switchCalm: 1_000 } as const;
+export const START_WATCH_V1 = { bound: 20_000, delivery: 180_000, answer: 150_000, picture: 180_000, again: 600_000, calm: 5_000, switchCalm: 1_000 } as const;
+
+/** ⏳️ A drawing that stalled takes no input while nothing of it could be saved: the opening ends at once only where its document already stores changes, and otherwise when the answer
+ * and the picture arrive after all, which also takes the message away. */
+export function openingAfterStallV1(port: Readonly<{ changed: boolean; answered: Promise<unknown>; shown: Promise<unknown>; superseded(): boolean; end(): void; clear(): void }>): void {
+  if (port.changed) port.end();
+  void Promise.all([port.answered, port.shown]).then(() => {
+    if (port.superseded()) return;
+    port.end();
+    port.clear();
+  }, () => undefined);
+}
+
+/** 🌒️ A wait that runs only while the page is looked at: a page in a background tab draws nothing and is slowed down, so none of that time says anything about its program. */
+export function visibleWaitV1(milliseconds: number, page: Readonly<{ hidden(): boolean; subscribe(listener: () => void): () => void }>, step: (milliseconds: number) => Promise<void> = (span) => new Promise((resolve) => setTimeout(resolve, span))): Promise<void> {
+  const slice = 1_000;
+  return (async () => {
+    for (let seen = 0; seen < milliseconds; ) {
+      if (page.hidden()) {
+        await new Promise<void>((resolve) => { const stop = page.subscribe(() => { if (page.hidden()) return; stop(); resolve(); }); });
+        continue;
+      }
+      const span = Math.min(slice, milliseconds - seen);
+      await step(span);
+      if (!page.hidden()) seen += span;
+    }
+  })();
+}
+
+/** 🚪️ When an opening is over, whatever its windows can report: the program has the document open and the picture is there. A tab that only shows the document waits for no picture report at all,
+ * since nothing in it can be edited or lost, and no camera is asked of a window whose program does not report one. */
+export function openingOverV1(port: Readonly<{ answered: Promise<unknown>; shown: Promise<unknown>; viewer(): boolean; superseded(): boolean; end(): void }>): void {
+  void port.answered.then(() => (port.viewer() ? undefined : port.shown)).then(() => {
+    if (!port.superseded()) port.end();
+  }, () => undefined);
+}
+
+/** 🔭️ A tab that only shows a document follows the tab that edits it: once the stored drawing stopped changing for `quiet`, it is shown anew. Answers how to stop following. */
+export function followNewerV1(port: Readonly<{ id: string; subscribe(listener: (change: Readonly<{ id: string; revision: number | null }>) => void): () => void; show(): void; quiet: number; delay(run: () => void, milliseconds: number): () => void }>): () => void {
+  let cancel: (() => void) | undefined;
+  const stop = port.subscribe((change) => {
+    if (change.id !== port.id || change.revision === null) return;
+    cancel?.();
+    cancel = port.delay(port.show, port.quiet);
+  });
+  return () => {
+    cancel?.();
+    stop();
+  };
+}
 
 /** 🫀️ The two signs only a living program gives after a start: it completed the first state report delivered to it
  * (`answer`), and it presented the scene of its document to a canvas (`present`), an empty one included. */
@@ -125,8 +174,9 @@ export function createStartSignsV1(fault: OpeningFaultV1 | null = null, calm: nu
   return Object.freeze({ delivered, answered, presented, deliver: () => deliver(), answer: () => answer(), present: () => present(), report, confirmed, reported: () => reports.length > 0, calm, hasAnswered: () => proven, busy: fault?.busy === true });
 }
 /** 🩺️ Watches one opening, the start's included, for a sign of life. A program that stays silent while nothing was changed makes the page reload once;
- * a changed document, a second time, or a start the shell never binds gets the way out instead. */
-export async function watchStartV1(port: Readonly<{ bound: Promise<unknown>; delivered: Promise<unknown>; answered: Promise<unknown>; shown: Promise<unknown>; confirmed(): Promise<boolean>; camera(): boolean; changed(): boolean; superseded(): boolean; stored(): boolean | Promise<boolean>; wait(milliseconds: number): Promise<unknown>; now(): number; reloadedAt(): number | null; reload(at: number): void; stuck(): void; log(line: string): void }>): Promise<"alive" | "reloaded" | "stuck" | "superseded"> {
+ * a changed document, a second time, or a start the shell never binds gets the way out instead. A refused window is a sign of life: it says so itself,
+ * and it never holds the rest of the app or reloads the page. */
+export async function watchStartV1(port: Readonly<{ bound: Promise<unknown>; delivered: Promise<unknown>; answered: Promise<unknown>; shown: Promise<unknown>; refused: Promise<unknown>; confirmed(): Promise<boolean>; camera(): boolean; changed(): boolean; superseded(): boolean; stored(): boolean | Promise<boolean>; wait(milliseconds: number): Promise<unknown>; now(): number; reloadedAt(): number | null; reload(at: number): void; stuck(): void; log(line: string): void }>): Promise<"alive" | "reloaded" | "stuck" | "superseded"> {
   const within = (sign: Promise<unknown>, milliseconds: number) => Promise.race([sign.then(() => true, () => false), port.wait(milliseconds).then(() => false)]);
   const give = (why: string): "stuck" | "superseded" => {
     if (port.superseded()) return "superseded";
@@ -135,19 +185,29 @@ export async function watchStartV1(port: Readonly<{ bound: Promise<unknown>; del
     return "stuck";
   };
   if (!(await within(port.bound, START_WATCH_V1.bound))) return give("the shell never bound the started program");
-  const [answered, shown] = await Promise.all([
+  const judged = Promise.all([
     within(port.delivered, START_WATCH_V1.delivery).then((delivered) => delivered && within(port.answered, START_WATCH_V1.answer)),
     within(port.shown, START_WATCH_V1.picture),
   ]);
-  if (!port.camera()) return "alive";
+  const signs = await Promise.race([judged, port.refused.then(() => null)]);
+  if (signs === null) {
+    if (port.superseded()) return "superseded";
+    port.log("start.window-refused: the program lives, its refused window says why");
+    return "alive";
+  }
+  const [answered, shown] = signs;
+  if (!port.camera()) return port.superseded() ? "superseded" : "alive";
   if (answered && shown) {
     await port.wait(START_WATCH_V1.answer);
-    if (await within(port.confirmed().then((all) => (all ? true : Promise.reject())), START_WATCH_V1.answer)) return "alive";
+    if (await Promise.race([within(port.confirmed().then((all) => (all ? true : Promise.reject())), START_WATCH_V1.answer), port.refused.then(() => true)])) return port.superseded() ? "superseded" : "alive";
   }
   if (port.superseded()) return "superseded";
   const why = !answered ? "no answer" : !shown ? "no picture" : "a report was left unconfirmed";
   if (port.changed()) return give(`${why}, and the document was changed`);
-  if (!(await port.stored())) return give(`${why}, and the document is not stored`);
+  const stored = await port.stored();
+  if (port.superseded()) return "superseded";
+  if (port.changed()) return give(`${why}, and the document was changed`);
+  if (!stored) return give(`${why}, and the document is not stored`);
   const before = port.reloadedAt(), at = port.now();
   if (before !== null && at - before < START_WATCH_V1.again) return give(`${why}, again after a reload`);
   port.log(`start.reloaded: ${why}`);

@@ -3,7 +3,6 @@
 live="$PWD"; copy="$HOME/.rb/shooting"; mode="${1:-release}"
 ticket="$(cd "$(dirname "$0")" && pwd)"
 bun="$(ls -d "$HOME"/Library/Caches/semio/runtimes/bun/*/bun | head -1)"
-grep -q SEMIO_SITE_PACKED "$copy/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🔌️components/🟦️.ts" || python3 -I "$ticket/../../☀️06/REMODEL-PLUGIN-END-TO-END/🐍️site-build-pg.py" "$copy" || exit 3
 python3 -I "$ticket/site-unused.py" "$copy" || exit 3
 export LC_ALL=en_US.UTF-8 PATH="$(dirname "$bun"):$PATH" SEMIO_WORKSPACE_ROOT="$copy" BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 SEMIO_LANGUAGE=en SEMIO_BUILD_MODE="$mode"
 export SEMIO_UNIT_CACHE_REMOTE=off SEMIO_FLEET_FETCH=off SEMIO_OFFLOAD=never SEMIO_REPO_SELF_REINSTALL=off SEMIO_MACHINE_STATE_DIRECTORY="$live/.cache"

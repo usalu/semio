@@ -1,0 +1,7 @@
+# Passive camera load linkage
+
+The sole `passiveCameraLoadCancellationV1` reference was the input funnel. It captured a single current load for tick-origin `setCamera` view actions, but then deferred that action until the gate settled. Settling invalidates the captured load; an overlapping load also invalidates it. The resulting predicate was additionally passed to `dispatchProgramAction`, which did not accept or invoke it. A new named export would therefore create an unused cancellation policy rather than fix the actual link.
+
+The input funnel no longer imports the missing symbol or constructs and passes the unreachable predicate. The existing camera policy is preserved: the load gate defers camera reports and the normal operation path continues to report cancellation as a refusal. The guest admits declared view actions during loading, but the host gate intentionally defers them to avoid holding the actor lane while the load advances. The camera publisher drops its pending publication on a refused dispatch, so treating a cancelled action as applied would falsely retain its publication.
+
+The neutral fixture in `⏳️document-load-gate/🧪️tests/cases.json` and focused test verify that a camera waits and that overlap, settlement and replacement invalidate the captured load. The fixture is independently checked with Ajv. The focused Bun test passed (1 test, 10 assertions). The existing operation-fault test could not load because `🌐️World3dHost/🎨️mesh-render/🪟️scene-images/🟦️.ts` is independently missing; no World3d files were changed.

@@ -33,7 +33,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
             let mut produced: Option<Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>> = None;
             let received = owner.receive_nested::<Media, Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>, semio_os_kernel::io::control::NativeSnapshotFailure>(&mut produced, &mut |slot, result, _marker, _unwind, original| semio_os_kernel::io::control::native_snapshot_turn(|work| { work.performed(); (|| -> Result<Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure>, ValueError> {
                 let media = match ::semio_framework_async::poll::resolve_ready(self.export_media(port,cx)) {
-                    Ok(Some(media))=>media,
+                    Ok(Some(Ok(media)))=>media,
+                    Ok(Some(Err(refusal)))=>return Ok(Err(MediaArtifactError::Export(refusal).into())),
                     Ok(None)=>return Ok(Ok(None)),
                     Err(error)=>return Ok(Err(error.into())),
                 };
@@ -100,8 +101,8 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         Ok(self.as_dispatch().dispatch_import_media(port,media,&ActionMeta{expected_document_revision:None,actor,instance_id,view_state:None},cx).await?.map(|_|MediaConsumption::Applied))
     }
 
-    /// 📤️ Exports one declared media output of a port through the retained export owner.
-    pub async fn export_media(&mut self,port:&str,cx:&mut StepContext<'_>)->Result<Option<Media>,OriginalTurnFailure>{
+    /// 📤️ Exports one declared media output of a port through the retained export owner; the app's own refusal is a settled answer.
+    pub async fn export_media(&mut self,port:&str,cx:&mut StepContext<'_>)->Result<Option<Result<Media,MediaError>>,OriginalTurnFailure>{
         if self.media.receive_media_submission_refusal(cx)?||cx.should_yield(){return Ok(None)}
         if self.tools.app_registrations().any(|(verb,_)|verb.strip_prefix("export-media:")==Some(port)){
             let operation_id=if let Some(id)=self.media.current_media_export{if self.media.media_exports.get(id).is_none_or(|active|active.port!=port){return self.media.retain_media_submission_refusal(MediaError::Payload(port.to_string(),"current export belongs to a different original port".into()), cx)}id}else{let Some(instance)=self.tools.live_runtime_instance_id else{return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batch media requires its mounted instance").into())};if !self.media.receive_owned_media_export(&mut self.stores, &mut self.tools, &self.child_composition.child_content_root, port, None, instance, None, cx).await?{return Ok(None)}self.media.current_media_export.ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batch media publication lost its live operation"))?};
@@ -113,13 +114,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
                 self.media.snapshot_retirements.get(operation_id).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"batch media lost its original supplier"))?.validate(cx)?;
                 let grant=cx.retained_grant();self.media.close_media_submission_refusal(&mut self.stores,&mut self.tools, cx, grant)?;return Ok(None)
             }
-            return match self.media.receive_owned_media_poll(&mut self.stores, operation_id, cx).await?{None|Some(ArtifactMediaExportPoll::Running{..})=>Ok(None),Some(ArtifactMediaExportPoll::Complete(result))=>match result.into_batch_media(){Ok(media)=>Ok(Some(media)),Err(source)=>self.media.retain_media_submission_refusal(source, cx)},Some(ArtifactMediaExportPoll::Cancelled)=>self.media.retain_media_submission_refusal(MediaError::Payload(port.to_string(),"media export cancelled".into()), cx),Some(ArtifactMediaExportPoll::Failed(detail))=>self.media.retain_media_submission_refusal(MediaError::Payload(port.to_string(),detail), cx)};
+            return match self.media.receive_owned_media_poll(&mut self.stores, operation_id, cx).await?{None|Some(ArtifactMediaExportPoll::Running{..})=>Ok(None),Some(ArtifactMediaExportPoll::Complete(result))=>match result.into_batch_media(){Ok(media)=>Ok(Some(Ok(media))),Err(source)=>self.media.retain_media_submission_refusal(source, cx)},Some(ArtifactMediaExportPoll::Cancelled)=>self.media.retain_media_submission_refusal(MediaError::Payload(port.to_string(),"media export cancelled".into()), cx),Some(ArtifactMediaExportPoll::Failed(detail))=>self.media.retain_media_submission_refusal(MediaError::Payload(port.to_string(),detail), cx)};
         }
         self.as_render().refresh_cache().await?;
         let render_operation=self.tools.live_render_operation(&self.mounted_policy, &self.stores);let parent_document_id=self.stores.store.envelope().id.clone();
         let MembersCtx{app:_,history:command_history,child_composition,stores,tools,..}=self;
         let(_,snapshot,config,history)=command_history.cache.as_ref().expect("cache refreshed above");
         let doc=ArtifactView::with_render_context(snapshot.as_ref(),history.as_ref(),ChildContentView::clone(&child_composition.child_content_root),render_operation,&parent_document_id,None).await.with_instance(tools.instance_operation_owner.clone());let _cfg=ConfigView{snapshot:config.as_ref(),window:None};let transient=stores.transient_store.current_root();
-        match A::export_media_with_request_context(&tools.instance_operation_owner,port,&doc,&TransientView{snapshot:transient.as_ref(),window:None}).await{Ok(media)=>Ok(Some(media)),Err(source)=>self.media.retain_media_submission_refusal(source, cx)}
+        Ok(Some(A::export_media_with_request_context(&tools.instance_operation_owner,port,&doc,&TransientView{snapshot:transient.as_ref(),window:None}).await))
     }
 }

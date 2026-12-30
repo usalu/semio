@@ -1,5 +1,5 @@
 [
-  { "name": "single", "selection": { "componentTransform": { "instanceId": "a", "vertexIds": [7] } }, "ids": ["a"] },
-  { "name": "multiple", "selection": { "componentTransforms": [{ "instanceId": "a", "vertexIds": [7] }, { "instanceId": "b", "vertexIds": [8] }] }, "ids": ["a", "b"] },
-  { "name": "cleared", "selection": { "componentTransform": { "instanceId": "a", "vertexIds": [7] }, "componentTransforms": [] }, "ids": [] }
+  { "name": "single", "selection": { "componentTransform": { "instanceId": "a", "vertexIds": [2] } }, "ids": ["a"] },
+  { "name": "multiple", "selection": { "componentTransforms": [{ "instanceId": "a", "vertexIds": [2] }, { "instanceId": "b", "vertexIds": [3] }] }, "ids": ["a", "b"] },
+  { "name": "cleared", "selection": { "componentTransform": { "instanceId": "a", "vertexIds": [2] }, "componentTransforms": [] }, "ids": [] }
 ]

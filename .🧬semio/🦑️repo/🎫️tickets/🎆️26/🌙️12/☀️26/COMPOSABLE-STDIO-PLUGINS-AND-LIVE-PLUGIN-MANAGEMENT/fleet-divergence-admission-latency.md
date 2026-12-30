@@ -1,0 +1,9 @@
+# Fleet divergence admission latency
+
+The WGPU fleet action `20261227T062845614Z-34711-jl2tvq` failed its five-second divergence observation without a recent complete judgment. The gate remains fail-closed. It previously read every attestation and retirement sequentially per origin before discovering whether a full judgment was needed, and only then read current heads.
+
+The manifest-specific reader now reads every attestation first. If the unfiltered set of fresh, syncing peers has neither held drift nor a possible authority-head mismatch, retirement filtering cannot create one, so an empty result is safe. Otherwise all origin retirement records and all current heads are read concurrently, with each operation retaining its existing bounded-origin limit. The complete results go to the unchanged fleet judge, including checkpoint gap reads; no missing or failed evidence is treated as a completed judgment. The deadline, cached-judgment age, and worker eligibility rules are unchanged.
+
+Seven language-neutral manifest admission cases, independently checked against SQLite and the full report, cover matching, mismatching and unequal cursors, held drift, stale and sync-off peers, and a retired held peer. Actual-path tests cover pre-existing and in-flight cancellation and an unreadable store. Focused production-function tests assert that the complete origins, attestations, retirement records and heads reach the full judge, and that cancellation or retirement-read failure refuses before judgment. All ten selected test bodies passed through `repo`; scoped `repo limits` had no findings.
+
+A read-only call to the actual live divergence function took 2.266 seconds before and 0.697 seconds after on warm, changing store state; these are observations, not a controlled benchmark or proof of a deadline guarantee. No remote build, retry, daemon action, or policy relaxation was performed.

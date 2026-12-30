@@ -7,6 +7,7 @@ import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍�
 import { browserArgs } from "../🔬️raster-check-driver.ts";
 import fixture from "./device-smoke-fixture.json" with { type: "json" };
 import { waitForDocumentOpening } from "./raster-opening-gate.ts";
+import { verifyTouchRetouch } from "./touch-retouch-device.ts";
 
 const composite = '[data-surface-id$=":raster-composite"]';
 
@@ -19,6 +20,7 @@ export async function verifyRasterDevices(folder: string, signal?: AbortSignal):
     const stop = () => { void browser.close().catch(() => undefined); };
     signal?.addEventListener("abort", stop, { once: true });
     try {
+      assert.equal(fixture.cases.filter(device=>device.name===fixture.retouchDevice).length,1,"The touch retouch gate must run on exactly one configured viewport");
       for (const device of fixture.cases) {
         signal?.throwIfAborted();
         console.log("Checking " + device.name);
@@ -63,6 +65,7 @@ export async function verifyRasterDevices(folder: string, signal?: AbortSignal):
           });
           await page.touchscreen.tap(point.x, point.y);
           assert.equal(await page.evaluate(() => (window as any).__deviceTouch), true, "The editor must receive a real touch event");
+          if(device.name===fixture.retouchDevice)await verifyTouchRetouch(page,fixture.timeoutMs);
           const health = await page.evaluate("window.__h.faults()") as { stopped: boolean; log: string[] };
           assert.equal(health.stopped, false);
           assert.deepEqual(health.log, []);

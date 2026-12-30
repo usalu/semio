@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import Ajv2020 from 'ajv/dist/2020.js';
+const base = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/👁️viewer';
+const fixture = JSON.parse(readFileSync(`${base}/🧪️tests/🧫️fixtures/multi-column-chart.json`, 'utf8'));
+const schema = JSON.parse(readFileSync(`${base}/🎭️modes/👁️view/🪟️windows/🪟️main/multi-column-chart.schema.json`, 'utf8'));
+const valid = new Ajv2020().compile(schema);
+assert(valid(fixture.series));
+for (const value of [[[1]], [[1], [1, 2]], Array.from({length: 5}, () => [1]), [Array(17).fill(1), Array(17).fill(1)], [[1e101], [1]]]) assert(!valid(value));
+console.log('Ajv verified bounded equal-length column-series schema');

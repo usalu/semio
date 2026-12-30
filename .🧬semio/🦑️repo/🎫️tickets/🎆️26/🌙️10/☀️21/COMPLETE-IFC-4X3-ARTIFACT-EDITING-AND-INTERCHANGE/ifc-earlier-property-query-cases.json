@@ -1,0 +1,37 @@
+[
+  {
+    "variant": "private",
+    "editable": true,
+    "kind": "label"
+  },
+  {
+    "variant": "property-shared",
+    "editable": false,
+    "kind": "label"
+  },
+  {
+    "variant": "set-shared",
+    "editable": false,
+    "kind": "label"
+  },
+  {
+    "variant": "type-owned",
+    "editable": false,
+    "kind": "label"
+  },
+  {
+    "variant": "property-dependency",
+    "editable": false,
+    "kind": "label"
+  },
+  {
+    "variant": "relation-shared",
+    "editable": false,
+    "kind": "label"
+  },
+  {
+    "variant": "wrong-type",
+    "editable": false,
+    "kind": "scalar"
+  }
+]

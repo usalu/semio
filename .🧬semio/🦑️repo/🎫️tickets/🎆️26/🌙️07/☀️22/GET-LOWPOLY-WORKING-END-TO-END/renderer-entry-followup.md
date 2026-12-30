@@ -1,0 +1,5 @@
+# Renderer entry follow-up
+
+The graph caller passes the OS Dev modules root to playgroundReleaseSourceScopeV1. The renderer entry manifest originally contained basenames while the neutral fixture expected the renderer subdirectory. The focused fixture initially failed one of three cases. The coordinating worker corrected the shared manifest values to paths relative to OS Dev root, and the graph source composition continues to use that manifest without another prefix. The release-source declaration now accepts the actual rendererRoot parameter and reflects its optional metadata fields.
+
+Verification: repo tools exec --light bun -- test ./🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🧪️release-source.test.ts passed 3/3 after the manifest correction. A Bun.Transpiler scan of relative runtime imports from the React entry found 9 local files, no missing relative imports, and 12 distinct external specifiers; external linkage is being verified separately by the coordinating worker.

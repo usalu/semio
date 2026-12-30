@@ -357,12 +357,13 @@ test("MCP admits the other plugins when a component head cannot be read", async 
       if (!fixtures.find(row => row.pluginId === artifact.path)?.modelValid) throw Error("malformed fixture model");
       return { root: artifact.path };
     },
+    mcpModelCopyStoreV1: () => ({ take: async () => undefined }),
     encodeMcpComponentModelManifestV1: ({models}: { models: unknown[] }) => models,
     process: { stderr: { write: (line: string) => faults.push(line) } },
   })("workspace", {}, control, { SEMIO_PLUGIN_CATALOG: "generated-catalog" }, (env: Record<string, unknown>) => env[componentSchema.definitions.Protocol.const.environment]);
   const db = new Database(":memory:");
   try {
-    const expected = db.query("select json_extract(value, '$.pluginId') pluginId from json_each(?1) where json_extract(value, '$.head') = 'valid' and json_extract(value, '$.generationExists') and json_extract(value, '$.modelValid')").all(JSON.stringify(fixtures));
+    const expected = db.query<{ pluginId: string }, [string]>("select json_extract(value, '$.pluginId') pluginId from json_each(?1) where json_extract(value, '$.head') = 'valid' and json_extract(value, '$.generationExists') and json_extract(value, '$.modelValid')").all(JSON.stringify(fixtures));
     expect((result as { pluginId: string }[]).map(({pluginId}) => ({pluginId}))).toEqual(expected);
   } finally { db.close(); }
   expect(faults).toHaveLength(1);

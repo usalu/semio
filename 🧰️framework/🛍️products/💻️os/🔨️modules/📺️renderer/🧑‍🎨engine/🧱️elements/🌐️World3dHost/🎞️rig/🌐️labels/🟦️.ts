@@ -1,7 +1,9 @@
-/** 🌐️ The words of the playback bar in English and German.
+/** 🌐️ The words of the playback bar in English and German; a locale with neither reads both.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | rig}.
  */
+import { localizedTextsV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+
 export type RigLabels = {
   readonly bar: string;
   readonly clip: string;
@@ -25,15 +27,13 @@ const LABELS: Readonly<Record<"en" | "de", RigLabels>> = {
   de: { bar: "Animation und Kameras", clip: "Animationsclip", unnamedClip: "Animation", play: "Abspielen (Leertaste)", pause: "Anhalten (Leertaste)", stop: "Stoppen und zur Ruhepose zurückkehren", back: "Voriges Bild", forward: "Nächstes Bild", time: "Zeit", seconds: "Sekunden", speed: "Tempo", loop: "Wiederholen", camera: "Kamera", freeView: "Freie Ansicht", unnamedCamera: "Kamera" },
 };
 
-export const rigLanguage = (locale: string): "en" | "de" => (locale.toLowerCase().startsWith("de") ? "de" : "en");
-
 export function rigLabels(locale: string): RigLabels {
-  return LABELS[rigLanguage(locale)];
+  return localizedTextsV1<keyof RigLabels>(LABELS, locale);
 }
 
 /** 🔢️ A number to hundredths as the reader writes it. */
 export function rigNumberText(value: number, locale: string, fraction = 2): string {
-  return new Intl.NumberFormat(rigLanguage(locale), { minimumFractionDigits: fraction, maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(locale.replaceAll("_", "-") || undefined, { minimumFractionDigits: fraction, maximumFractionDigits: 2 }).format(value);
 }
 
 /** ⏱️ A time span as the reader writes numbers, to hundredths of a second. */

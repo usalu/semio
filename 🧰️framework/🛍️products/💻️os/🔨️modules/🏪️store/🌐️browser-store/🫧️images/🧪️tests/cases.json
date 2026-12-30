@@ -1,0 +1,32 @@
+[
+  {
+    "id": "the whole tree is held and announced once",
+    "damage": "none",
+    "expected": "kept"
+  },
+  {
+    "id": "a missing descendant blocks custody",
+    "damage": "missing",
+    "expected": "blob.missing"
+  },
+  {
+    "id": "a damaged descendant blocks custody",
+    "damage": "corrupt",
+    "expected": "blob.damaged"
+  },
+  {
+    "id": "an unreadable reference refuses the whole write",
+    "damage": "line",
+    "expected": "blob.references-unreadable"
+  },
+  {
+    "id": "eviction between validation and hold blocks the archive",
+    "damage": "hold",
+    "expected": "blob.missing"
+  },
+  {
+    "id": "cancellation blocks both custody and announcement",
+    "damage": "cancel",
+    "expected": "cancel"
+  }
+]

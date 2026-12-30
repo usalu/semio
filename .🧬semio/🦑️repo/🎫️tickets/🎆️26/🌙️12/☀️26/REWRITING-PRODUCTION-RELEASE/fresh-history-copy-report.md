@@ -1,0 +1,7 @@
+# Fresh-history copy operation
+
+The isolated `📚️DocumentLibrary/🆕️fresh-history/🟦️.ts` operation decodes and validates the guest `pk:` carrier and archive, creates a fresh instance, invokes the supplied archive-copy port, verifies the copied identity differs from the source, attaches it, and transfers ownership after publication. It holds a source lease for the whole operation, checks source ownership and cancellation at asynchronous boundaries, and closes and destroys unpublished resources on failure.
+
+The caller must provide a lease that prevents writes or detects source revision changes, and a publication port that checks the supplied current predicate at the durable commit point and rejects only before publication. Transfer and lease release must not throw. Publication is responsible for preserving byte-file roots and durable acknowledgement. These obligations cannot be inferred from the generic operation; no shell integration was made here.
+
+The language-neutral `cases.json` covers canonical and malformed carriers; the test compares valid decoding against jsdom `atob`. The focused Bun test passed all five cases, including successful ownership transfer, cancellation cleanup, reused-identity rejection, and stale-source rejection. Standard `repo test-file` and `repo typecheck` were cancelled after waiting behind host capacity. The tests use the real archive codec but mocked guest and publication ports; they do not prove the full running-plugin workflow.

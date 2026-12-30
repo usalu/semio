@@ -149,7 +149,7 @@ where
     pub fn drive_initializer(&mut self,cx:&mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Result<PluginLifecycleStep, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
         if self.state!=ActiveArtifactStoreReplacementState::Initializing{return Ok(PluginLifecycleStep::AwaitingInput{reason:"store initializer awaits its actual replacement stage"});}
         if grant.maximum_items==0||grant.maximum_depth==0{return Ok(PluginLifecycleStep::Progress(Default::default()));}
-        if !self.outcome_pending && !self.resume_pending && self.terminal_target.is_none() && self.session.as_ref().is_some_and(|session| session.poll() == semio_framework_job_worker::WorkerJobPoll::CheckedOut) {
+        if !self.outcome_pending && !self.resume_pending && self.terminal_target.is_none() && self.session.as_ref().is_some_and(|session| session.poll() == semio_framework_job_worker::WorkerJobPoll::CheckedOut && !session.refused_turn_pending()) {
             let demand = self.initializer_close_handoff_demand();
             if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) {
                 return Ok(PluginLifecycleStep::Progress(Default::default()));
@@ -162,8 +162,8 @@ where
                 session.take_checked_out_retained_step_receipt().expect("validated original initializer receipt remains owned");
             }
             let session = self.session.as_ref().expect("checked-out initializer retains its session");
-            let message = session.checked_out_failure().map_or(b"initializer-outcome-interrupted".as_slice(), |failure| failure.primary.message().as_bytes());
-            self.refusal.get_or_insert(ArtifactStoreReplacementRefusal::InitializerFailed(ArtifactStoreRefusalCode::from_page(message)));
+            let refusal = session.checked_out_failure().map_or(ArtifactStoreReplacementRefusal::InitializerInterrupted, |failure| ArtifactStoreReplacementRefusal::InitializerFailed(ArtifactStoreRefusalCode::from_page(failure.primary.message().as_bytes())));
+            self.refusal.get_or_insert(refusal);
             self.terminal_target = Some(ActiveArtifactStoreReplacementState::RetiringRejectedMembers);
             return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }));
         }
@@ -224,7 +224,7 @@ where
                         if !accepted {
                             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.initializer-failure-retirement"), "failed store initializer did not reach terminal-empty authority").into());
                         }
-                        self.refusal.get_or_insert(ArtifactStoreReplacementRefusal::InitializerFailed(initializer_code));
+                        self.refusal.get_or_insert(if self.turn_refused { ArtifactStoreReplacementRefusal::InitializerInterrupted } else { ArtifactStoreReplacementRefusal::InitializerFailed(initializer_code) });
                         self.terminal_target = Some(ActiveArtifactStoreReplacementState::RetiringRejectedMembers);
                     }
                     Some(StoreInitializerOutcome::Continuation(initializer_code)) => {
@@ -297,6 +297,7 @@ where
             && !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, self.initializer_step_demand) {
             return Ok(PluginLifecycleStep::Progress(Default::default()));
         }
+        if cx.fuel_remaining() < semio_framework_job::CALLBACK_TURN_FUEL_FLOOR { return Ok(PluginLifecycleStep::Progress(Default::default())); }
         let before = cx.retained_progress();
         let current = self.replacement_identity();
         let session = self.session.as_mut().ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-store.initializer-session-missing"), "store initializer lost its retained session before terminal recovery"))?;
@@ -332,7 +333,10 @@ where
                 Ok(PluginLifecycleStep::AwaitingInput { reason: "store initializer step runs on its worker" })
             }
             Ok(_) => Ok(PluginLifecycleStep::AwaitingInput { reason: "store initializer awaits its mounted wake" }),
-            Err(failure) => Err(failure.into()),
+            Err(failure) => {
+                self.turn_refused |= session.refused_turn_pending();
+                Err(failure.into())
+            }
         }
     }
 

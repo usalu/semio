@@ -1,0 +1,7 @@
+# Tooling promotion drift
+
+`repo capacity status --json` reported last attempt not promoted, reason `blocked`, at `native-entrypoint/📦️modules/🎫️generation/🟦️.ts:8:1`; retained digest `10ae2a09b62be9c4540b51d8695d22d49b7587544eb5590e680c91f051c7bda1`, with six drifted files including parent `📦️modules/🟦️.ts`. This is the last recorded attempt, not evidence a current promotion is or is not running.
+
+Line 8 imports `nativeRuntimeModelHeadsV1` and `withNativeRuntimeReplacementModelsV1`, both now exported by the live parent but absent in the six local snapshot parents examined. The type exports on that line exist in both. This difference is consistent with a cross-generation mismatch, but the status does not include the underlying error text, so the exact cause of the recorded block is unconfirmed. A read-only literal-relative import traversal from the current parent visited 3,067 files and found no path back to the generation module; aliases and computed imports were not checked.
+
+The repository sealed README documents `SEMIO_REPO_SEAL=promote bun repo` as an explicit promotion-only request, with nonzero exit if blocked. Under the explicit policy, a command that notices a drift quiet for two minutes requests a single-flight background group refresh, subject to capacity; a drifted snapshot older than four hours also triggers promotion unless the tree is known blocked. Current-required install commands promote synchronously. No promotion or process control was performed in this investigation.

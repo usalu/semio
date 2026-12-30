@@ -448,15 +448,25 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
  const standardLabel=(ask.lineage.length<2?"":ask.lineage[ask.lineage.length-1]!.slice(ask.lineage[ask.lineage.length-2]!.length+1)).replace(/\p{Cc}/gu,"").slice(0,120)||ask.operation;
  const installFlight=stripped[0]==="run"&&stripped[1]===HOST_INSTALL_TARGET_V1,base:HostRequestV1|undefined=sized&&Object.freeze({...sized,...scopeCapacity,...light?{light:true}:{},...installFlight?{install:true}:{},label:inspectionLabel??standardLabel});
  if(!base)return body({args,handle:undefined,limit:undefined,report:()=>undefined});
- let relief:(()=>Promise<void>)|undefined,bodyStarted=false,readSettled=false;
+ let relief:(()=>Promise<void>)|undefined,booking:import("./💽️disk/🎟️booking/🟦️.ts").DiskBookingV1|undefined,bodyStarted=false,readSettled=false,bodyEnded=false;
  if((buildCommandAdmissionV1(stripped)?.disk??true)){
   const disk=await import("./💽️disk/🟦️.ts");
-  const diskPorts={write:ports.write,signal:ports.control?.signal,expectedBytes:observed?inspection!.cargoInspectionExpectedBytesV1:disk.expectedDiskGrowthBytesV1(environment,requested.operation),heavy:!observed&&(await import("./🧹️disk-watermark/🟦️.ts")).heavyDiskAdmissionV1(requested.operation,requested.targets),...ports.disk};
+  const expectedBytes=observed?inspection!.cargoInspectionExpectedBytesV1:disk.expectedDiskGrowthBytesV1(environment,requested.operation),heavy=!observed&&(await import("./🧹️disk-watermark/🟦️.ts")).heavyDiskAdmissionV1(requested.operation,requested.targets);
+  if(heavy&&!light&&!immediate&&environment[diskRecovery.environmentChild]!=="1")booking=await disk.openBuildDiskBookingV1(environment,{operation:requested.operation,args:stripped,targets:requested.targets,capacityDirectory:ports.directory,expectedBytes,write:ports.write,signal:ports.control?.signal,...ports.disk});
+  const diskPorts={write:ports.write,signal:ports.control?.signal,expectedBytes,heavy,...ports.disk};
   const admitDisk=()=>disk.admitBuildDiskV1(environment,diskPorts);
+  try{
+  await booking?.wait();
   if(!observed||!inheritedInspection)relief=observed?await (await import("../⏱️profile/🟨️.mjs")).profilePhaseV1("cargo.metadata.disk",admitDisk,"isolated"):await admitDisk();
+  await booking?.judge();
+  }catch(error){booking?.release(false);throw error;}
   const inner=body;body=async granted=>{
-   bodyStarted=true;const result=await inner(granted);
-   readSettled=(diskPorts.expectedBytes??0)===0&&ports.settledRead?.()===true;
+   bodyStarted=true;booking?.start();
+   const before=Object.fromEntries(Object.keys(booking?.environment??{}).map(key=>[key,environment[key]]));
+   Object.assign(environment,booking?.environment);
+   let result:T;
+   try{result=await inner(granted);}finally{for(const [key,value] of Object.entries(before))if(value===undefined)delete environment[key];else environment[key]=value;}
+   bodyEnded=true;readSettled=(diskPorts.expectedBytes??0)===0&&ports.settledRead?.()===true;
    return result;
   };
  }
@@ -532,7 +542,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
    return fan===undefined?undefined:()=>{waiting?.dispose();return runWithFleet();};
   });
  }finally{waiting?.dispose();}
- }finally{if(bodyStarted&&!readSettled)await relief?.();}
+ }finally{booking?.release(bodyEnded&&Number((ports.exitCode??(()=>process.exitCode))()??0)===0);if(bodyStarted&&!readSettled)await relief?.();}
 }
 
 /** ⛓️ How many times one invocation is run again after the gate preempted it to break a memory hold-and-wait before the preemption is raised to the caller. */

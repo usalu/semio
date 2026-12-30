@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";
+import {Database} from "bun:sqlite";
+import {trustedBootstrapSelectionFindingsV1,trustedBootstrapValidateDocumentAuthorityV1} from "../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts";
+import cases from "./hub-module-only-preflight.json" with {type:"json"};
+const db=new Database(":memory:");const q=db.query("select (json_type(?1, '$.opensDocuments') in ('true','false') and (json_extract(?1,'$.opensDocuments')=0 or json_extract(?1,'$.linked') or json_extract(?1,'$.kind') or json_extract(?1,'$.hosted'))) as accepted");
+for(const c of cases){const row={pluginId:"x",componentPackageId:"semio:x",outputName:"x.wasm",linkedCodecRegistry:c.linked?"path":null,linkedCodecRegistryPresent:c.linked,opensDocuments:c.opensDocuments as boolean,descriptor:{manifest:{artifactKinds:c.kind?[{id:"kind",schema:"schema"}]:[],hostedArtifactKinds:[]}}};const findings=trustedBootstrapSelectionFindingsV1("local-x-open-v1",[row]);assert.equal(findings.length===0,c.accepted,c.name);assert.equal(Boolean((q.get(JSON.stringify(c)) as {accepted:number}).accepted),c.accepted,c.name)}
+assert.doesNotThrow(()=>trustedBootstrapValidateDocumentAuthorityV1("module",false,0,false));assert.throws(()=>trustedBootstrapValidateDocumentAuthorityV1("module",false,1,false));assert.throws(()=>trustedBootstrapValidateDocumentAuthorityV1("module",false,0,true));db.close();console.log("PASS module-only preflight and materialization authority against SQLite");

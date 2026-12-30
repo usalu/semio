@@ -1,0 +1,15 @@
+{
+  "tasks": [
+    "report-order-1.1",
+    "report-order-2.1",
+    "report-order-3.1"
+  ],
+  "unitMegabytes": 3072,
+  "roomMegabytes": 4096,
+  "answerMilliseconds": 30,
+  "expected": [
+    "report completed with 0 booked",
+    "report completed with 0 booked",
+    "report completed with 0 booked"
+  ]
+}

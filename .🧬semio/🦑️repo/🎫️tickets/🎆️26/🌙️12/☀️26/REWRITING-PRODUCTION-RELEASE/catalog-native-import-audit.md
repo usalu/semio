@@ -1,0 +1,13 @@
+# Live catalogue native check import
+
+The live `🌎️hub/🧪️tests/🔄️catalog-live/🟦️.ts:114` imports `./🧊️native/🟦️.ts` only for `--mounted-native` and calls the expected export `runNativeMountedCatalogCheck(this.invocation, segments.slice(1))`. That directory is absent from the live catalogue-test directory and from retained cut `sha256:2c5dc41432d8…`'s manifest. The same script's `--mounted-play` branch resolves its existing `🌐️play/🟦️.ts` and calls `proveMountedPluginGroupsV1(repoRoot, origin, index, signal, browser)` after the shared rotation, full mounted-selection publication and Hub generation checks. Play's implementation drives both React and WGPU against managed Play, and is not an implementation of the native entry or its invocation contract.
+
+A text search of the retained manifest's live-readable Hub files and native/catalog-named TypeScript, Rust and JSON files found no other definition or call of `runNativeMountedCatalogCheck`; the only `--mounted-native` occurrences found are this dispatch and usage text. This search does not cover every file in the repository or prove that no newly added unmanifested peer exists. No exact native peer or authoritative body was identified, so copying or aliasing the browser check would not establish the missing native behavior. No build, browser or source change was made.
+
+## Peer read receipts
+
+Read-only fleet mesh reads of the exact path on both `g1-m01` and `g1-m02` succeeded with zero refused files. Both returned 12,466 bytes and SHA-256 `ab0369041e5288a9aa363f7f567ad91e26dadd230cf32238fbf6b6a532eb6983`, with the expected `runNativeMountedCatalogCheck` export. The peer receipts are `20261228T034923812Z-6192-7ux16u` and `20261228T034929367Z-6498-ftrzwy`, respectively. The matching peers supersede the earlier statement that no exact peer had been identified; that earlier search was limited to this machine. Their agreement establishes matching returned content, not independent authorship or runtime correctness. No shared source was written.
+
+## Exact source restoration
+
+Re-read g1-m01 and created the previously absent live `🌎️hub/🧪️tests/🔄️catalog-live/🧊️native/🟦️.ts` with exclusive creation. The resulting 12,466-byte file has SHA-256 `ab0369041e5288a9aa363f7f567ad91e26dadd230cf32238fbf6b6a532eb6983`, matching both peers, and exports the async `runNativeMountedCatalogCheck` named by the existing dynamic import. All ten directly referenced relative TypeScript/JSON paths exist. This is a direct existence and export-name check, not a transitive type or runtime validation. A targeted repo typecheck was started and cancelled after more than 70 seconds without a result; no pass is claimed. No full test or build was run.

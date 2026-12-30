@@ -1,0 +1,5 @@
+# Support provenance fixture repair
+
+The three failures in `🗑️generated/raster-support-suite.log` were stale synthetic transpile receipts: the current strict receipt schema requires an explicit `optimization` statement, and the fixture had none. The invented valid release receipt now states `applied`; the unoptimised negative still supplies no optimized core and correctly expects the current `Invalid optimization coverage` refusal. Added a neutral missing-statement case, which was red before the fixture generated that invalid variant (`20261228T211159312Z-61627-6mjnvi`) and verifies the strict required-field refusal. No production evidence code changed. The full focused release test passed 9/9 with 63 assertions (`20261228T211213337Z-61939-x4dsnm`).
+
+The clipboard mock imports Vitest and requires DOM globals; Bun test’s `vi` compatibility did not support its stub. The existing actual Vitest runner with a ticket-local jsdom config passed three matched copies, one test each (`20261228T211134128Z-60999-8r9dek`). This is an isolated mock test, not a browser or OS clipboard proof. No downloads, build, Git mutation or publication ran.

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "variant",
+      "editable",
+      "kind"
+    ],
+    "properties": {
+      "variant": {
+        "enum": [
+          "private",
+          "property-shared",
+          "set-shared",
+          "type-owned",
+          "property-dependency",
+          "relation-shared",
+          "wrong-type"
+        ]
+      },
+      "editable": {
+        "type": "boolean"
+      },
+      "kind": {
+        "enum": [
+          "label",
+          "scalar",
+          "unset",
+          "unsupported"
+        ]
+      }
+    }
+  }
+}

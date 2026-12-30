@@ -266,7 +266,12 @@ fn create_puzzle3d_app_part_2(builder: semio_plugin::app::EditorBuilder) -> semi
             .action_audience("worldPointerDown", semio_plugin::CapabilityAudience::Input)
             .command_args("addObjectKind", vec![puzzle3d_object_kind_arg()])
             .command_args("exportSnapshot", vec![puzzle3d_export_format_arg()])
-            .command_args("importSnapshot", ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_artifact_puzzle_3d_commands_document::import_snapshot::CATALOG_ARCHIVE_BYTES as u32))
+            .command_args("importSnapshot", {
+                let mut args = ActionArgDef::file_drop(&[".json", ".zip", ".glb", ".gltf"], semio_s_artifact_puzzle_3d_commands_document::import_snapshot::CATALOG_ARCHIVE_BYTES as u32);
+                args.push(ActionArgDef::select("fileCatalog", LocalizedLabel::native("Catalog schema", "Katalogschema"), vec![ActionArgOption::new("manifest", LocalizedLabel::native("Manifest", "Manifest"))]).hidden());
+                args.push(ActionArgDef::text("fileCatalogAssets", LocalizedLabel::native("Catalog assets", "Katalogdateien")).hidden());
+                args
+            })
             .utility(semio_s_artifact_puzzle_3d_editor_transform::definition())
             .utility(utilities::brush::definition(puzzle3d_localized(|l| l.brush)))
             .utility(utilities::volume_brush::definition(puzzle3d_localized(|l| l.volume_brush)))

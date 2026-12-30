@@ -60,6 +60,19 @@ export class PluginUiIntakeRejectedError extends Error {
   }
 }
 
+const refusedPrograms = new Map<string, PromiseWithResolvers<void>>();
+const refusalOfProgram = (program: string): PromiseWithResolvers<void> => refusedPrograms.get(program) ?? refusedPrograms.set(program, Promise.withResolvers<void>()).get(program)!;
+
+/** 🪟️ Resolves once any window of `program` (`<plugin>:<instance>`) was refused, also when that happened before the call: the program published it, so it lives. */
+export function pluginUiRefusedV1(program: string): Promise<void> {
+  return refusalOfProgram(program).promise;
+}
+
+/** 📣️ Records that a window of `program` was refused. */
+export function announcePluginUiRefusedV1(program: string): void {
+  refusalOfProgram(program).resolve();
+}
+
 /** 🧾️ Builds the rejection of `surfaceId` from the intake's phase and failure text. */
 export function pluginUiIntakeRejectionV1(surfaceId: string, phase: string, failure: string | null): PluginUiIntakeRejectionV1 {
   const text = failure ?? "unknown";

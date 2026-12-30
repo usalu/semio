@@ -15,7 +15,7 @@ pub enum TiffBaselineMutation {
     SetPhotometricInterpretation(set_photometric_interpretation::SetPhotometricInterpretation),
     SetBitsPerSample(set_bits_per_sample::SetBitsPerSample),
 }
-dsl::original_pack_value_operation_receiving!(TiffBaselineMutation);
+dsl::original_decoded_operation_receiving!(TiffBaselineMutation);
 dsl::artifact_persisted_binary_operation!(TiffBaselineMutation);
 
 pub const KINDS: &[&str] = &["set-photometric-interpretation", "set-bits-per-sample"];

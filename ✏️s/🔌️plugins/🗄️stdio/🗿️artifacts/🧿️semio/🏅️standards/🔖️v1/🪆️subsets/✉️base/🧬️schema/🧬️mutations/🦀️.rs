@@ -115,7 +115,7 @@ pub enum SemioMutation {
     ApplyObject(apply_object::ApplyObject),
     ApplyKit(apply_kit::ApplyKit),
 }
-dsl::original_pack_value_operation_receiving!(SemioMutation);
+dsl::original_decoded_operation_receiving!(SemioMutation);
 dsl::artifact_persisted_binary_operation!(SemioMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioMutation` variant, in declaration order — the leaf kinds the

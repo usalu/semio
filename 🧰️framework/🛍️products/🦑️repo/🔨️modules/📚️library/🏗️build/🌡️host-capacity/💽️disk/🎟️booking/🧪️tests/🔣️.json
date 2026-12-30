@@ -1,0 +1,8 @@
+[
+  { "name": "a lone build is never held here", "freeGiB": 5, "hardGiB": 13, "needGiB": 24, "aheadGiB": 0, "holdsCapacity": false, "starts": true },
+  { "name": "room for both starts at once", "freeGiB": 60, "hardGiB": 13, "needGiB": 12, "aheadGiB": 12, "holdsCapacity": false, "starts": true },
+  { "name": "exactly enough starts", "freeGiB": 37, "hardGiB": 13, "needGiB": 12, "aheadGiB": 12, "holdsCapacity": false, "starts": true },
+  { "name": "one GiB short waits", "freeGiB": 36, "hardGiB": 13, "needGiB": 12, "aheadGiB": 12, "holdsCapacity": false, "starts": false },
+  { "name": "twenty-five free, four needed, twenty-four promised waits", "freeGiB": 25, "hardGiB": 13, "needGiB": 4, "aheadGiB": 24, "holdsCapacity": false, "starts": false },
+  { "name": "a build that holds memory never waits for others", "freeGiB": 25, "hardGiB": 13, "needGiB": 4, "aheadGiB": 24, "holdsCapacity": true, "starts": true }
+]

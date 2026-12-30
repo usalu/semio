@@ -1,0 +1,11 @@
+[
+  {"name":"static bundled catalogue","bundled":true,"explicit":false,"admitted":false,"hub":false,"storeRecords":false,"configured":false,"cachedStore":false,"hubScoped":false,"reload":true,"observe":false},
+  {"name":"static explicit catalogue","bundled":false,"explicit":true,"admitted":false,"hub":false,"storeRecords":false,"configured":false,"cachedStore":false,"hubScoped":false,"reload":true,"observe":false},
+  {"name":"admitted local descriptor","bundled":false,"explicit":false,"admitted":true,"hub":false,"storeRecords":false,"configured":false,"cachedStore":false,"hubScoped":false,"reload":true,"observe":false},
+  {"name":"configured Store after no successful discovery","bundled":true,"explicit":false,"admitted":false,"hub":false,"storeRecords":false,"configured":true,"cachedStore":false,"hubScoped":false,"reload":true,"observe":true},
+  {"name":"observed empty Store without declared capability","bundled":true,"explicit":false,"admitted":false,"hub":false,"storeRecords":false,"configured":false,"cachedStore":true,"hubScoped":false,"reload":true,"observe":true},
+  {"name":"Store with package owners only","bundled":false,"explicit":false,"admitted":false,"hub":false,"storeRecords":true,"configured":true,"cachedStore":true,"hubScoped":false,"reload":true,"observe":true},
+  {"name":"Hub-scoped with unavailable configured Store","bundled":true,"explicit":false,"admitted":false,"hub":true,"storeRecords":false,"configured":true,"cachedStore":false,"hubScoped":true,"reload":true,"observe":false},
+  {"name":"configured Store with no sources yet","bundled":false,"explicit":false,"admitted":false,"hub":false,"storeRecords":false,"configured":true,"cachedStore":false,"hubScoped":false,"reload":false,"observe":true},
+  {"name":"no sources","bundled":false,"explicit":false,"admitted":false,"hub":false,"storeRecords":false,"configured":false,"cachedStore":false,"hubScoped":false,"reload":false,"observe":false}
+]

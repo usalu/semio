@@ -730,7 +730,7 @@ function MountedTextEditor({ node, onAction, requestContextMenu, localDocumentWi
         </SharedBorderRow>
       ) : null}
       {explicitDraft ? (
-        <SharedBorderRow edges={["top"]} wrap className="max-h-[40%] shrink-0 justify-end overflow-y-auto overscroll-contain">
+        <SharedBorderRow edges={["top"]} wrap scrollable={{ frameClassName: "max-h-[40%] shrink-0" }} className="justify-end">
           {failure ? <SharedBorderRowCell id={statusId} role="alert" className="mr-auto break-words text-xs text-destructive">{failure}</SharedBorderRowCell> : null}
           {pending ? <SharedBorderRowCell role="status" className="mr-auto text-xs text-muted-foreground">{explicitDraft.applyingLabel}</SharedBorderRowCell> : null}
           <SharedBorderRow framed={false} wrap data-shared-border-cell="" className="max-w-full">

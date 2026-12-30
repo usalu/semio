@@ -1,0 +1,9 @@
+# Exact multipart import control
+
+Each multipart React picker uses the Task Manager's exact transfer ID with the file ordinal. It waits for the captured guest's reservation acknowledgement before it sends bytes and sends a cancellation only for the active run on interruption. The kernel strips the reserved field before the guest command sees the file. A single-chunk file uses the direct route. Remodel's separately declared guest abort remains in the workflow.
+
+A failed begin acknowledgement sends no payload. An uncertain final send remains unconfirmed unless the local receiver positively reports that it removed the active staging reservation. The signed actor response has no generic invocation output, so that path reports uncertainty for an ambiguous final send; its separately observed typed operation terminal still determines any admitted result.
+
+The actual React host-effect suite passed 46/46 in `20261227T161031172Z-93470-av6sgc`. New cases cover successful and uncertain partial acknowledgements, unconfirmed cleanup, retired owner, unknown begin, and positive versus false local cancellation evidence. Ajv validated the sent begin and cancel actions against the shared framework schema. Five cases first failed because the original action frames lacked run identity (`20261227T155344518Z-43094-k0zku2`).
+
+WGPU now captures the origin plugin and document instance before native and browser pickers, including the authored input picker and drop paths, and hands the exact owner to the dispatch funnel. Media-frame transfers likewise retain the requesting owner. The extracted actual owner router and guard matched an independent SQLite query in four cases involving identical controllers and changed foreground instances (`20261227T160527660Z-50308-swreic`). Current native crate compilation and real renderer checks remain outstanding. See the [runtime protocol evidence](file-import-run-implementation.md).

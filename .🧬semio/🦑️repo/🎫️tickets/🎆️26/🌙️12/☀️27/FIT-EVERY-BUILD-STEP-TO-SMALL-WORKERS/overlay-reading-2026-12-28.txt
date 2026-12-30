@@ -1,0 +1,41 @@
+journal /Users/ueli/.l/.r/removals.jsonl: none yet
+/Users/ueli/.l/3f08
+  st-agent-94cfa6 1.7 d 0 MiB KEEP young
+  st-agent-a90850 1.7 d 0 MiB KEEP young
+  st-agent-f1747c 1.7 d 0 MiB KEEP young
+  st-agent-df8a70 1.7 d 0 MiB KEEP young
+  st-agent-9fdebe 1.7 d 0 MiB KEEP young
+  st-agent-966ab5 1.7 d 0 MiB KEEP young
+  st-agent-6609d1 1.7 d 0 MiB KEEP young
+  st-agent-a246ec 1.8 d 0 MiB KEEP young
+  st-agent-8191c2 1.8 d 0 MiB KEEP young
+  st-agent-0930a1 1.8 d 0 MiB KEEP young
+  st-agent-29cbab 1.8 d 0 MiB KEEP young
+  st-agent-c5fa2e 1.8 d 0 MiB KEEP young
+  st-agent-672133 2.0 d 0 MiB KEEP young
+  st-agent-8d1e3c 2.0 d 0 MiB KEEP young
+  st-agent-2e7a19 2.0 d 0 MiB KEEP young
+  st-agent-a919d8 2.0 d 0 MiB KEEP young
+  st-agent-945415 2.0 d 0 MiB KEEP young
+  st-agent-a5db86 2.1 d 0 MiB KEEP young
+  st-agent-94e8e6 2.1 d 0 MiB KEEP young
+  st-agent-6c68bf 2.1 d 0 MiB KEEP young
+  st-agent-75e8be 2.2 d 0 MiB KEEP young
+  st-agent-6a875b 2.2 d 0 MiB KEEP young
+  st-agent-df5d29 2.2 d 0 MiB KEEP young
+  st-agent-362ec0 2.2 d 0 MiB KEEP young
+  st-agent-a44edd 2.2 d 0 MiB KEEP young
+  st-agent-2bdbd8 2.3 d 0 MiB KEEP young
+  st-agent-581476 2.3 d 0 MiB KEEP young
+  st-agent-0169b1 2.3 d 0 MiB KEEP young
+  st-agent-5c81bb 2.3 d 0 MiB KEEP young
+  st-agent-9532de 2.3 d 0 MiB KEEP young
+  st-agent-e8a51d 2.3 d 0 MiB KEEP young
+  st-agent-c2ddc9 2.3 d 0 MiB KEEP young
+  st-agent-4ea50b 2.4 d 0 MiB KEEP young
+  st-agent-3bfd56 2.4 d 0 MiB KEEP young
+  st-agent-cc32f9 2.5 d 0 MiB KEEP young
+  st-agent-0f43fc 2.6 d 0 MiB KEEP young
+  st-agent-17a5de 2.6 d 0 MiB KEEP young
+  st-agent-14aee6 2.6 d 0 MiB KEEP young
+total {"KEEP young":38}

@@ -1,0 +1,6 @@
+[
+  { "key": "Delete", "selectedPixels": false },
+  { "key": "Backspace", "selectedPixels": false },
+  { "key": "Delete", "selectedPixels": true },
+  { "key": "Backspace", "selectedPixels": true }
+]

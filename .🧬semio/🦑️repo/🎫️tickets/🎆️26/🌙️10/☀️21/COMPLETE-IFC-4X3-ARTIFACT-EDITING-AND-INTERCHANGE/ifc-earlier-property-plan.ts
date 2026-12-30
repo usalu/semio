@@ -1,0 +1,10 @@
+import {writeFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {resolve,sep} from "node:path";
+import {plan,updates} from "./ifc-earlier-property-portable.ts";
+const output=resolve(process.argv[2]??"");
+if(!output.startsWith(resolve(import.meta.dirname,"🗑️generated")+sep))throw Error("plan output must be in ticket generated directory");
+for(const [file,source] of updates)if(source.includes(import.meta.dirname))throw Error("absolute ticket import: "+file);
+const text=JSON.stringify({version:1,scope:"earlier-property-read-only",files:plan},null,2)+"\n";
+await writeFile(output,text,{flag:"wx"});
+console.log(JSON.stringify({output,sha256:createHash("sha256").update(text).digest("hex"),files:plan.length}));

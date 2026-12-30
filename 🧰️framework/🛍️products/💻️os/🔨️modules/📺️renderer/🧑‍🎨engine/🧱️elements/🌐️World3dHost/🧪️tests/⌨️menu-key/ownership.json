@@ -1,0 +1,8 @@
+{
+  "windows": ["model:1", "model:2"],
+  "selection": [{ "domain": "object", "ids": ["a"] }],
+  "bounds": [10, 20, 200, 80],
+  "point": { "x": 110, "y": 60 },
+  "cancel": ["refocus", "escape", "pointer", "window", "controller", "surface", "disabled"],
+  "replace": ["window", "controller", "surface", "disabled"]
+}

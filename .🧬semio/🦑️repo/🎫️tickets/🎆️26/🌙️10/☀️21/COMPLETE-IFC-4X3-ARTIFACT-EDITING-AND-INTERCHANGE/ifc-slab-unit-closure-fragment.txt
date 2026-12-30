@@ -1,0 +1,21 @@
+ function* resolveUnit():IfcIoSteps<number>{
+  if(invalidUnitRoster||snapshot.entities.length>DEFAULT_LENGTH_UNIT_LIMITS.entities)throw Error("slab-opening.unit");
+  const closure:IfcEntity[]=[],queued=new Set<bigint>(),pending:bigint[]=[];let cursor=0,steps=0;
+  const add=(id:bigint|undefined)=>{if(id!==undefined&&rows.has(id)&&!queued.has(id)){queued.add(id);pending.push(id);}};
+  add(projectId);
+  const assignmentId=reference(rows.get(projectId)!.args[8]);add(assignmentId);
+  const assignment=assignmentId===undefined?undefined:rows.get(assignmentId),units=assignment?.args[0];
+  if(units?.kind==="aggregate"){
+   if(units.value.length>DEFAULT_LENGTH_UNIT_LIMITS.references)throw Error("slab-opening.unit");
+   for(const value of units.value){add(reference(value));if(++steps%512===0)yield;}
+  }
+  while(cursor<pending.length){
+   const row=rows.get(pending[cursor++]!);if(row){closure.push(row);
+    if((row.name==="IFCCONVERSIONBASEDUNIT"||row.name==="IFCCONVERSIONBASEDUNITWITHOFFSET")&&row.args[1]?.kind==="enum"&&row.args[1].value==="LENGTHUNIT"){add(reference(row.args[0]));add(reference(row.args[3]));}
+    if(row.name==="IFCMEASUREWITHUNIT")add(reference(row.args[1]));
+   }
+   if(++steps%512===0)yield;
+  }
+  const graph=new Ifc4GeometryGraph({...snapshot,entities:closure}),work=new LengthUnitWork(projectId,0n);
+  try{let unit=work.advance(graph,0n,512);while(unit.status==="pending"){yield;unit=work.advance(graph,0n,512);}if(unit.status!=="resolved"||!Number.isFinite(unit.metresPerUnit)||unit.metresPerUnit<=0)throw Error("slab-opening.unit");return unit.metresPerUnit;}finally{while(!work.close(512))yield;}
+ }

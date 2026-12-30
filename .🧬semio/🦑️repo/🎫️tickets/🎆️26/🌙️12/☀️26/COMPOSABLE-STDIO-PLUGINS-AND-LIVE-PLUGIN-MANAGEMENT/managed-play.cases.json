@@ -1,0 +1,8 @@
+[
+  {"name":"React waits for Play readiness after the Hub address","renderer":"react","steps":["start:0","wait:3","wait:0:hub","logs:0:hub","status:0","logs:0","exercise","stop:0"],"success":true},
+  {"name":"WGPU rejects a ready record under a foreign name","renderer":"wgpu","steps":["start:0","wait:0:foreign","stop:0"],"success":false},
+  {"name":"WGPU shuts down after the browser check fails","renderer":"wgpu","steps":["start:0","wait:0","logs:0","exercise:fail","stop:0"],"success":false},
+  {"name":"React publishes a failed cleanup","renderer":"react","steps":["start:0","wait:0","logs:0","exercise","stop:1"],"success":false},
+  {"name":"WGPU captures failed launch before any browser activity","renderer":"wgpu","steps":["start:1","stop:2"],"success":false},
+  {"name":"Cancellation during launch acknowledgment still stops the owned supervisor","renderer":"wgpu","steps":["start:0:cancel","stop:0"],"success":false}
+]

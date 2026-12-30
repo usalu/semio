@@ -1,0 +1,5 @@
+[
+  {"assets":{"asset-A.wasm":"surface","asset-B.wasm":"editor"},"programs":{"surface engine":"surface","editor engine":"editor","graph engine":"graph"},"selected":["editor engine","surface engine"]},
+  {"assets":{"asset-A.wasm":"surface","asset-C.wasm":"unknown"},"programs":{"surface engine":"surface"},"error":"unknown"},
+  {"assets":{"asset-A.wasm":"same"},"programs":{"surface engine":"same","editor engine":"same"},"error":"ambiguous"}
+]

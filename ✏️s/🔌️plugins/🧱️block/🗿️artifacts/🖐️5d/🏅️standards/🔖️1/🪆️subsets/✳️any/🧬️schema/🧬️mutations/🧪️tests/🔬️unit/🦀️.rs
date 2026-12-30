@@ -3,7 +3,14 @@ use semio_s_artifact_block_5d_mutations::*;
 use semio_s_artifact_block_5d_io::text::snapshot::empty_block5d_snapshot;
 use semio_s_artifact_block_5d_model::{Block5dGripKind, Block5dGripTemplate};
 use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCompatibilityRule, BlockRepresentation};
+use protocol::ColdMutation;
 use protocol::MutationDiff;
+use semio_s_artifact_block_5d_mut_representations_2::add_representation_tag::add_representation_tag;
+use semio_s_artifact_block_5d_mut_representations_2::add_representation_tag::add_representation_tag_at;
+use semio_s_artifact_block_5d_mut_representations_2::change_representation_description::change_representation_description;
+use semio_s_artifact_block_5d_mut_representations_2::change_representation_lod::change_representation_lod;
+use semio_s_artifact_block_5d_mut_representations_2::remove_representation_tag::remove_representation_tag;
+use semio_s_artifact_block_5d_mut_representations_2::rename_representation::rename_representation;
 use protocol::SemanticMutation;
 use semio_os_kernel::os_spr::protocol_laws::{assert_mutation_diff_absorb_law, assert_mutation_inverse_law, assert_mutation_inverse_sum_law};
 
@@ -153,8 +160,8 @@ async fn change_meta_description_round_trips() {
 async fn every_mutation_kind_satisfies_the_inverse_law() {
     let base = seeded_snapshot();
 
-    assert_mutation_inverse_law(&base, &rename_part_kind("x".into())).await;
-    assert_mutation_inverse_law(&base, &change_part_kind_label("x".into())).await;
+    assert_mutation_inverse_law(&base, &rename_part_kind::<Block5dMutation>("x".into())).await;
+    assert_mutation_inverse_law(&base, &change_part_kind_label::<Block5dMutation>("x".into())).await;
     assert_mutation_inverse_law(&base, &change_part_kind_variant(Some("v2".into()))).await;
     assert_mutation_inverse_law(&base, &change_part_kind_description("d".into())).await;
     assert_mutation_inverse_law(&base, &change_part_kind_icon(Some("i".into()))).await;
@@ -200,8 +207,8 @@ async fn every_mutation_kind_satisfies_the_inverse_law() {
 async fn every_mutation_kind_satisfies_the_inverse_sum_law() {
     let base = seeded_snapshot();
 
-    assert_mutation_inverse_sum_law(&rename_part_kind("x".into()), &base).await;
-    assert_mutation_inverse_sum_law(&change_part_kind_label("x".into()), &base).await;
+    assert_mutation_inverse_sum_law(&rename_part_kind::<Block5dMutation>("x".into()), &base).await;
+    assert_mutation_inverse_sum_law(&change_part_kind_label::<Block5dMutation>("x".into()), &base).await;
     assert_mutation_inverse_sum_law(&change_part_kind_variant(Some("v2".into())), &base).await;
     assert_mutation_inverse_sum_law(&change_part_kind_description("d".into()), &base).await;
     assert_mutation_inverse_sum_law(&change_part_kind_icon(Some("i".into())), &base).await;
@@ -246,18 +253,18 @@ async fn every_mutation_kind_satisfies_the_inverse_sum_law() {
 #[semio_framework_async_macros::async_test]
 async fn change_part_kind_label_diff_absorb_law() {
     let base = empty_block5d_snapshot();
-    let d1 = change_part_kind_label("first".into()).diff(&base).into_parts().0;
+    let d1 = change_part_kind_label::<Block5dMutation>("first".into()).diff(&base).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = change_part_kind_label("second".into()).diff(&mid).into_parts().0;
+    let d2 = change_part_kind_label::<Block5dMutation>("second".into()).diff(&mid).into_parts().0;
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn move_grip_2d_diff_absorb_law() {
     let base = seeded_snapshot();
-    let d1 = move_grip_2d("g0".into(), 0.5, 0.3).diff(&base).into_parts().0;
+    let d1 = move_grip_2d::<Block5dMutation>("g0".into(), 0.5, 0.3).diff(&base).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = move_grip_2d("g0".into(), 1.1, 0.6).diff(&mid).into_parts().0;
+    let d2 = move_grip_2d::<Block5dMutation>("g0".into(), 1.1, 0.6).diff(&mid).into_parts().0;
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
@@ -323,7 +330,7 @@ use semio_s_artifact_block_5d_mut_meta::add_author::add_author_at;
 #[semio_framework_async_macros::async_test]
 async fn missing_target_is_error_per_verb_family() {
     let base = empty_block5d_snapshot();
-    assert_missing_target_is_error(&base, &delete_grip_kind("missing".into())).await;
+    assert_missing_target_is_error(&base, &delete_grip_kind::<Block5dMutation>("missing".into())).await;
     assert_missing_target_is_error(&base, &remove_author("missing".into())).await;
     assert_missing_target_is_error(&base, &change_grip_kind_color("missing".into(), "#fff".into())).await;
     assert_missing_target_is_error(&base, &move_grip_2d("missing".into(), 1.0, 1.0)).await;
@@ -334,7 +341,7 @@ async fn create_duplicate_id_is_fatal_and_never_applies() {
     let mut base = empty_block5d_snapshot();
     let grip_kind = Block5dGripKind { id: "gk0".into(), name: "gk0".into(), label: "GK0".into(), color: "#888".into(), default_rope_kind: "rope.standard".into() };
     base.grip_kinds.push(grip_kind.clone());
-    let outcome = create_grip_kind(grip_kind).diff(&base);
+    let outcome = create_grip_kind::<Block5dMutation>(grip_kind).diff(&base);
     assert_fatal_never_applies(&outcome).await;
     assert_eq!(outcome.worst_level(), Some(semio_framework_diagnostic::Severity::Fatal));
     assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.duplicate-id"));

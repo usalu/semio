@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {readdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
+import {drainV1} from "../../⏯️steps/🟦️.ts";
 
 /** 📇️ What the listing touches; tests count the directory reads. */
 export type ListingPortsV1=Readonly<{readdir?:(directory:string,options:{withFileTypes:true})=>import("node:fs").Dirent[];stamp?:(directory:string)=>number}>;
@@ -20,9 +21,15 @@ const load=(path:string|undefined,signature:string):Record<string,NodeV1>=>{
 /** 📇️ Lists the accepted files below `roots` and walks only what changed: a directory whose modification stamp equals the stored one is not read again (its stored names are used), so an unchanged tree costs one `stat` per directory instead of one read; a directory that changed, appeared or is not known is read, a directory that vanished is dropped. The index (`indexPath`, written atomically) is replaced when the rule differs, is corrupt or foreign. Cancellable and reporting progress.
  * @see ./🧪️tests/🟦️.test.ts the equality with a plain walk and the count of directory reads */
 export function listIndexedFilesV1(roots:readonly string[],rules:ListingRulesV1,indexPath?:string,ports:ListingPortsV1={},control:ListingControlV1={}):string[]{
+ return drainV1(listIndexedFileStepsV1(roots,rules,indexPath,ports,control));
+}
+
+/** 🚶️ {@link listIndexedFilesV1} as steps, one per directory, so a driver may let the event loop run between them. */
+export function* listIndexedFileStepsV1(roots:readonly string[],rules:ListingRulesV1,indexPath?:string,ports:ListingPortsV1={},control:ListingControlV1={}):Generator<void,string[]>{
  const signature=signatureOf(rules),known=load(indexPath,signature),next:Record<string,NodeV1>={},found:string[]=[],read=ports.readdir??readdirSync,stampOf=ports.stamp??(directory=>statSync(directory).mtimeMs);
  let visited=0,changed=false;
- const walk=(directory:string):void=>{
+ function* walk(directory:string):Generator<void,void>{
+  yield;
   control.signal?.throwIfAborted();
   let stamp:number;
   try{stamp=stampOf(directory);}catch{changed=true;return;}
@@ -34,9 +41,9 @@ export function listIndexedFilesV1(roots:readonly string[],rules:ListingRulesV1,
   }
   next[directory]=node;visited++;control.progress?.(visited);
   for(const name of node.files)found.push(join(directory,name));
-  for(const name of node.dirs)walk(join(directory,name));
- };
- for(const root of roots)walk(root);
+  for(const name of node.dirs)yield* walk(join(directory,name));
+ }
+ for(const root of roots)yield* walk(root);
  if(indexPath!==undefined&&(changed||Object.keys(known).length!==Object.keys(next).length)){
   const temporary=indexPath+"."+process.pid+".tmp";
   try{writeFileSync(temporary,JSON.stringify({version:1,signature,nodes:next} satisfies IndexV1));renameSync(temporary,indexPath);}catch{}

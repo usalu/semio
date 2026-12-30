@@ -1,3 +1,4 @@
+import {releasedWorktreeV1} from "../../🗜️compaction/✋️hold/🧪️tests/🧰️released.ts";
 import {afterAll,expect,mock,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import ts from "typescript";
@@ -564,7 +565,7 @@ test("compact --collect-blobs streams: one batch of doomed blobs per directory w
   if(op==="stat")statCalls++;
   if(op==="unlink"&&++unlinks===100){statsAtCancel=statCalls;controller.abort();}
  };
- await expect(compactV1(store,"a",14,controller.signal,()=>{},Date.now,{collectBlobs:true})).rejects.toMatchObject({name:"AbortError"});
+ await expect(compactV1(store,"a",14,controller.signal,()=>{},Date.now,{collectBlobs:true,worktree:releasedWorktreeV1()})).rejects.toMatchObject({name:"AbortError"});
  hook=undefined;
  expect(statsAtCancel).toBeGreaterThan(0);expect(statsAtCancel).toBeLessThanOrEqual(2048+100+8);
  const left=readdirSync(folder).length;
@@ -579,7 +580,7 @@ test("compact --collect-blobs reports progress with the removed count and spares
   appended=true;
   await appendEventsV1(store,"a",[{version:1,hlc:formatHlcV1({ms:Date.now()+5000,counter:0},"a"),operation:"put",path:"late.txt",sha256:late,bytes:1,executable:false,base:null}]);
  };
- const result=await compactV1(store,"a",14,undefined,event=>progress.push(event),Date.now,{collectBlobs:true});
+ const result=await compactV1(store,"a",14,undefined,event=>progress.push(event),Date.now,{collectBlobs:true,worktree:releasedWorktreeV1()});
  hook=undefined;
  expect(appended).toBe(true);expect(result.blobs).toBe(59);expect(readdirSync(folder)).toEqual([late]);
  const last=progress.filter(event=>event.stage==="compact").at(-1)!;
@@ -590,10 +591,10 @@ test("compact removes staging files older than six hours, also those of other or
  const {store}=await pair(),tmp=join(store,"v1","tmp"),hex="0123456789abcdef";
  mkdirSync(tmp,{recursive:true});
  for(const name of [`relay-${hex}`,`b-4242-${hex}`,`a-${hex}`,".nfs0001"])writeFileSync(join(tmp,name),"stale");
- const result=await compactV1(store,"a",14,undefined,()=>{},()=>Date.now()+7*3600*1000);
+ const result=await compactV1(store,"a",14,undefined,()=>{},()=>Date.now()+7*3600*1000,{worktree:releasedWorktreeV1()});
  expect(result.staging).toBe(3);expect(readdirSync(tmp)).toEqual([".nfs0001"]);
  writeFileSync(join(tmp,`relay-${hex}`),"fresh");
- expect((await compactV1(store,"a",14,undefined,()=>{},()=>Date.now()+5*3600*1000)).staging).toBe(0);
+ expect((await compactV1(store,"a",14,undefined,()=>{},()=>Date.now()+5*3600*1000,{worktree:releasedWorktreeV1()})).staging).toBe(0);
 },60000);
 
 /** ⏩ Replays an explicit hint while a separate large local preparation is waiting on its first source probe. */

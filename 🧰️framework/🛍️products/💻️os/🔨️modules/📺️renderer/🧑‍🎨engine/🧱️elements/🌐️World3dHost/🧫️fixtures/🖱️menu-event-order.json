@@ -1,0 +1,17 @@
+{
+  "secondaryPresses": [
+    { "name": "a marker in front of the part", "order": ["marker", "part"], "button": 2 },
+    { "name": "a marker behind the part", "order": ["part", "marker"], "button": 2 },
+    { "name": "a left press on a marker behind the part", "order": ["part", "marker"], "button": 0 }
+  ],
+  "longPresses": [
+    { "name": "a connection point", "domain": "vortex", "at": "marker" },
+    { "name": "empty space beside connection points", "domain": "vortex", "at": "empty" },
+    { "name": "a grip", "domain": "grip", "at": "marker" },
+    { "name": "empty space beside grips", "domain": "grip", "at": "empty" }
+  ],
+  "slab": { "positions": [-2, -2, 0, 2, -2, 0, 2, 2, 0, -2, 2, 0], "indices": [0, 1, 2, 0, 2, 3] },
+  "marker": [-1.2, -1.2, 0.5],
+  "other": [1.2, 1.2, 0.5],
+  "empty": [6, 6, 0]
+}

@@ -1,0 +1,165 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts
+@@ -13,12 +13,14 @@
+ export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
+ export type EditionChange = { id: bigint; value: string | null; field?: "description" | "objectType" | "tag" | "longName" } | { kind: "header"; field: "fileName"; value: string };
+ export type EditionRequest =
++  | { kind: "detect-ready" }
+   | { kind: "detect"; source: Blob }
+   | { kind: "open"; edition: EarlierIfcEdition; source: string | Blob; original: Blob; preview: boolean; replay: EditionEdit[] }
+   | { kind: "edit"; revision: string; edit: EditionEdit }
+   | { kind: "export"; revision: string }
+   | { kind: "spatial"; revision: string };
+ export type EditionMessage =
++  | { kind: "detect-ready" }
+   | { kind: "detected"; edition: IfcEdition }
+   | { kind: "detect-error"; reason: IfcEditionDetectReason; detail: string }
+   | { kind: "progress"; phase: string; completed: number; total: number }
+@@ -170,12 +172,12 @@
+   }
+ }
+ 
+-export interface IfcProbeControl {signal?:AbortSignal;progress?:(completed:number,total:number)=>void}
++export interface IfcProbeControl {signal?:AbortSignal;progress?:(completed:number,total:number)=>void;maxPrefix?:number}
+ 
+ /** 🧭 Probe source prefixes with the existing complete header parser. */
+ export async function probeIfcEdition<T>(source:Blob,detect:(text:string)=>T,control:IfcProbeControl={}):Promise<T>{
+  if(!Number.isSafeInteger(source.size)||source.size<0)throw new Error("ifc.edition.source-size");
+- const size=source.size;let end=Math.min(size,65536),last:unknown;
++ const size=source.size,limit=Math.min(size,control.maxPrefix??size);if(!Number.isSafeInteger(limit)||limit<0)throw new Error("ifc.edition.prefix-limit");let end=Math.min(limit,65536),last:unknown;
+  for(;;){
+   control.signal?.throwIfAborted();
+   const bytes=new Uint8Array(await source.slice(0,end).arrayBuffer());
+@@ -191,8 +193,9 @@
+    const offset=/ at (\d+)$/u.exec(failure.message);
+    if(end===size||offset && Number(offset[1])<text.length-16)throw failure;
+   }
++  if(end===limit&&limit<size)throw new IfcWorkerUnavailableError("IFC header exceeds local worker fallback limit");
+   await new Promise<void>(resolve=>setTimeout(resolve,0));control.signal?.throwIfAborted();
+-  const next=Math.min(size,Math.max(end+1,end*2));if(next===end)throw last;end=next;
++  const next=Math.min(limit,Math.max(end+1,end*2));if(next===end)throw last;end=next;
+  }
+ }
+ 
+@@ -200,28 +203,70 @@
+ export class IfcEditionDetectError extends Error {
+  constructor(readonly reason:IfcEditionDetectReason,detail:string){super(detail);this.name="IfcEditionDetectError";}
+ }
++class IfcWorkerStartupError extends Error {}
++/** 🚫 The IFC worker could not start and a supported bounded fallback was unavailable. */
++export class IfcWorkerUnavailableError extends Error {
++ readonly reason = "unavailable";
++ constructor(detail:string){super(detail);this.name="IfcWorkerUnavailableError";}
++}
++/** 🧭 Classify errors from the shared Part 21 edition reader. */
++export function ifcEditionFailureReason(failure:unknown):IfcEditionDetectReason {
++ const detail=failure instanceof Error?failure.message:String(failure);
++ return failure instanceof IfcUtf8Error?"encoding":detail==="part21: work limit"?"work-limit":detail==="Unsupported or ambiguous FILE_SCHEMA"?"unsupported":"malformed";
++}
+ /** 🧵 Probe the source Blob in the existing disposable worker. */
+ export async function detectIfcEditionAsync(source:Blob,control:IfcIoControl):Promise<IfcEdition>{
+  control.signal?.throwIfAborted();
++ try{return await detectIfcEditionWorker(source,control);}
++ catch(failure){
++  if(!(failure instanceof IfcWorkerStartupError))throw failure;
++  control.signal?.throwIfAborted();
++  let progressFailed=false,progressFailure:unknown;
++  try {
++   const edition=await probeIfcEdition(source,detectIfcEdition,{signal:control.signal,maxPrefix:16384,progress:(completed,total)=>{
++    try{control.progress?.({phase:"edition-detect",completed,total});}catch(error){progressFailed=true;progressFailure=error;throw error;}
++   }});
++   control.signal?.throwIfAborted();
++   if(edition!=="IFC4X3_ADD2")throw new IfcWorkerUnavailableError("IFC worker required for this edition");
++   return edition;
++  }catch(error){
++   if(control.signal?.aborted)throw control.signal.reason;
++   if(progressFailed&&error===progressFailure)throw error;
++   if(error instanceof IfcWorkerUnavailableError)throw error;
++   throw new IfcEditionDetectError(ifcEditionFailureReason(error),error instanceof Error?error.message:String(error));
++  }
++ }
++}
++async function detectIfcEditionWorker(source:Blob,control:IfcIoControl):Promise<IfcEdition>{
++ control.signal?.throwIfAborted();
+  const url=new URL("./edition-worker.js",import.meta.url);
+  if(typeof IFC_WORKER_VERSION==="string")url.searchParams.set("v",IFC_WORKER_VERSION);
+- const worker=new Worker(url,{type:"module"});
++ let worker:Worker;
++ try { worker=new Worker(url,{type:"module"}); }
++ catch(failure){throw new IfcWorkerStartupError(failure instanceof Error?failure.message:String(failure));}
+  return new Promise((resolve,reject)=>{
+-  let done=false;
++  let done=false,ready=false;
+   const dispose=()=>{control.signal?.removeEventListener("abort",cancel);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;worker.terminate();};
+   const fail=(failure:unknown)=>{if(done)return;done=true;dispose();reject(failure);};
+   const cancel=()=>fail(control.signal?.reason);
+   control.signal?.addEventListener("abort",cancel,{once:true});
+   worker.onmessage=({data}:MessageEvent<EditionMessage>)=>{
+    if(done)return;
++   if(!data || typeof data!=="object"){fail(new Error("Invalid IFC edition worker response"));return;}
++   if(!ready){
++    if(data.kind!=="detect-ready"){fail(new Error("Invalid IFC edition worker response"));return;}
++    ready=true;
++    try{control.signal?.throwIfAborted();worker.postMessage({kind:"detect",source} satisfies EditionRequest);}catch(failure){fail(failure);}
++    return;
++   }
+    if(data.kind==="progress"){try{control.progress?.(data);}catch(failure){fail(failure);}return;}
+    if(data.kind==="detect-error"){fail(new IfcEditionDetectError(data.reason,data.detail));return;}
+    if(data.kind==="error"){fail(new Error(data.message));return;}
+    if(data.kind!=="detected"){fail(new Error("Invalid IFC edition worker response"));return;}
+    done=true;dispose();resolve(data.edition);
+   };
+-  worker.onerror=event=>fail(new Error(event.message||"IFC edition worker failed"));
++  worker.onerror=event=>fail(ready?new Error(event.message||"IFC edition worker failed"):new IfcWorkerStartupError(event.message||"IFC edition worker failed to start"));
+   worker.onmessageerror=()=>fail(new Error("IFC edition worker could not transfer the source"));
+-  try{control.signal?.throwIfAborted();worker.postMessage({kind:"detect",source} satisfies EditionRequest);}catch(failure){fail(failure);}
++  try{control.signal?.throwIfAborted();worker.postMessage({kind:"detect-ready"} satisfies EditionRequest);}catch(failure){fail(failure);}
+  });
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
+@@ -11,7 +11,7 @@
+ import { writeIfcStepValue } from "../🚪️io/step-values.ts";
+ import type { IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
+ import type { SpatialIndex } from "./spatial-index.ts";
+-import { detectIfcEdition, probeIfcEdition } from "./edition.ts";
++import { detectIfcEdition, probeIfcEdition, ifcEditionFailureReason } from "./edition.ts";
+ import { IfcUtf8Error, readIfcUtf8 } from "../🚪️io/control.ts";
+ import type { EditionChange, EditionEdit, EditionEditState, EditionEntity, EditionMessage, EditionPreview, EditionRequest } from "./edition.ts";
+ 
+@@ -237,6 +237,7 @@
+   busy = true;
+   try {
+     latest = -Infinity;
++    if (data.kind === "detect-ready") { worker.postMessage({ kind: "detect-ready" }); return; }
+     if (data.kind === "detect") {
+       try {
+         let lastHeader = -Infinity;
+@@ -246,7 +247,7 @@
+         worker.postMessage({kind:"detected",edition});
+       } catch (failure) {
+         const detail=failure instanceof Error?failure.message:String(failure);
+-        const reason=failure instanceof IfcUtf8Error?"encoding":detail==="part21: work limit"?"work-limit":detail==="Unsupported or ambiguous FILE_SCHEMA"?"unsupported":"malformed";
++        const reason=ifcEditionFailureReason(failure);
+         worker.postMessage({kind:"detect-error",reason,detail});
+       }
+       return;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
+@@ -12,7 +12,7 @@
+ import { PreviewPickIndex } from "./pick-index.ts";
+ import { IfcZipError, ifcZipEnglish, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
+ import { hostContinuations } from "@semio-tech/framework-async/continuation";
+-import { createBlankIfc, detectIfcEditionAsync, IfcEditionDetectError, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
++import { createBlankIfc, detectIfcEditionAsync, IfcEditionDetectError, IfcWorkerUnavailableError, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
+ import { beamDimensionsDiff, inspectExtrusionDepth, validRectangularExtrusionPreview, type BeamSection, type ExtrusionDepth } from "./extrusion.ts";
+ import { inspectLocalPlacement, localPlacementMutation, placementCoordinates, type LocalPlacement } from "./local-placement.ts";
+ import { rotateIfc4x3LocalPlacement } from "./local-rotation.ts";
+@@ -1574,6 +1574,7 @@
+     if (operation?.controller === controller) {
+       if (signal.aborted) setStatus("cancelled");
+       else if (failure instanceof IfcUtf8Error) setStatus("encoding");
++      else if (failure instanceof IfcWorkerUnavailableError) setStatus("error", locale === "de" ? "Der IFC-Worker ist nicht verfügbar." : "The IFC worker is unavailable.");
+       else if (failure instanceof IfcEditionDetectError) setStatus(failure.reason === "work-limit" ? "editionLimit" : failure.reason === "unsupported" ? "editionUnsupported" : failure.reason === "encoding" ? "encoding" : "editionMalformed");
+       else if (failure instanceof IfcZipError) setStatus(kind === "saving" ? "archiveWrite" : "archive", locale === "de" ? ifcZipGerman[failure.reason] : ifcZipEnglish[failure.reason]);
+       else if (failure instanceof Error && (failure.message === "ifc.name.exchange-length" || failure.message === "ifc.name.invalid")) setStatus("error", locale === "de" ? "Der Name ist ungültig oder zu lang." : "Name is invalid or too long.");

@@ -33,7 +33,7 @@
   "required": ["messages", "retry", "responsive", "divergence"],
   "properties": {
     "responsive": {"type": "object", "additionalProperties": false, "required": ["stepMilliseconds", "wallFactor"], "properties": {"stepMilliseconds": {"type": "integer", "minimum": 1}, "wallFactor": {"type": "integer", "minimum": 1}}},
-    "divergence": {"type": "object", "additionalProperties": false, "required": ["milliseconds", "staleMilliseconds"], "properties": {"milliseconds": {"type": "integer", "minimum": 1}, "staleMilliseconds": {"type": "integer", "minimum": 0}}},
+    "divergence": {"type": "object", "additionalProperties": false, "required": ["milliseconds", "freshMilliseconds", "staleMilliseconds"], "properties": {"milliseconds": {"type": "integer", "minimum": 1}, "freshMilliseconds": {"type": "integer", "minimum": 0}, "staleMilliseconds": {"type": "integer", "minimum": 0}}},
     "retry": {"type": "object", "additionalProperties": false, "required": ["attempts", "pauseMilliseconds"], "properties": {"attempts": {"type": "integer", "minimum": 1}, "pauseMilliseconds": {"type": "integer", "minimum": 0}}},
     "messages": {
       "type": "object",
@@ -43,7 +43,7 @@
     }
   },
   "responsive": {"stepMilliseconds": 50, "wallFactor": 4},
-  "divergence": {"milliseconds": 7500, "staleMilliseconds": 120000},
+  "divergence": {"milliseconds": 7500, "freshMilliseconds": 20000, "staleMilliseconds": 120000},
   "retry": {"attempts": 3, "pauseMilliseconds": 400},
   "messages": {
     "en": {

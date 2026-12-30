@@ -1,0 +1,108 @@
+[
+  {
+    "key": "🧪️prototype/app.ts",
+    "sha": "d3a6993b94d4c271fb26c39ce039557afbcfb092adce779c9da0edd70988b56f",
+    "edits": [
+      [
+        "import { runIfcIoSteps } from \"../🚪️io/control.ts\";",
+        "import { IfcUtf8Error, readIfcUtf8, runIfcIoSteps } from \"../🚪️io/control.ts\";"
+      ],
+      [
+        "class InvalidIfcEncoding extends Error {}\n",
+        ""
+      ],
+      [
+        "failure instanceof InvalidIfcEncoding",
+        "failure instanceof IfcUtf8Error"
+      ],
+      [
+        "throw new InvalidIfcEncoding();",
+        "throw new IfcUtf8Error();",
+        2
+      ],
+      [
+        "    const text = input.text ?? await readIfcUtf8(original.stream(), original.size, control);\n",
+        ""
+      ],
+      [
+        "const outcome = await session.open(text, control);",
+        "const outcome = await session.open(control);"
+      ],
+      [
+        "    const initial = await parseIfc4x3Step(text, control);",
+        "    const text = input.text ?? await readIfcUtf8(original.stream(), original.size, control);\n    const initial = await parseIfc4x3Step(text, control);"
+      ]
+    ],
+    "drop": [
+      "async function readIfcUtf8(",
+      "async function productMeshes("
+    ]
+  },
+  {
+    "key": "🧪️prototype/edition.ts",
+    "sha": "4b5fa32633f33e2459ca7eec75b9906b5f4d7fa11ae82c2485705be3578b9343",
+    "edits": [
+      [
+        "import type { IfcIoControl } from \"../🚪️io/control.ts\";",
+        "import { IfcUtf8Error, type IfcIoControl } from \"../🚪️io/control.ts\";"
+      ],
+      [
+        "  async open(source: string, control: IfcIoControl): Promise<EditionPreview> {\n    const response = await this.#connect(source, true, control);",
+        "  async open(control: IfcIoControl): Promise<EditionPreview> {\n    const response = await this.#connect(true, control);"
+      ],
+      [
+        "await this.#connect(this.#original, false, control);",
+        "await this.#connect(false, control);"
+      ],
+      [
+        "#connect(source: string | Blob, preview:",
+        "#connect(preview:"
+      ],
+      [
+        "edition: this.#edition, source, original:",
+        "edition: this.#edition, source: this.#original, original:"
+      ],
+      [
+        "if (data.kind === \"error\") reject(new Error(data.message));",
+        "if (data.kind === \"error\") reject(data.encoding ? new IfcUtf8Error() : new Error(data.message));"
+      ],
+      [
+        "export class IfcProbeEncodingError extends Error {\n constructor(){super(\"Invalid IFC UTF-8\");this.name=\"IfcProbeEncodingError\";}\n}\n",
+        ""
+      ],
+      [
+        "new IfcProbeEncodingError()",
+        "new IfcUtf8Error()"
+      ]
+    ]
+  },
+  {
+    "key": "🧪️prototype/edition-worker.ts",
+    "sha": "4a9340d07f973651a5494042829b4065f98ac2202217c65d8940e5881e9f4ac1",
+    "edits": [
+      [
+        "import { detectIfcEdition, probeIfcEdition, IfcProbeEncodingError } from \"./edition.ts\";",
+        "import { detectIfcEdition, probeIfcEdition } from \"./edition.ts\";\nimport { IfcUtf8Error, readIfcUtf8 } from \"../🚪️io/control.ts\";"
+      ],
+      [
+        "const source = typeof request.source === \"string\" ? request.source : await request.source.text();",
+        "const source = typeof request.source === \"string\" ? request.source : await readIfcUtf8(request.source.stream(), request.source.size, { progress: event => progress(event.phase, event.completed, event.total) });"
+      ],
+      [
+        "failure instanceof IfcProbeEncodingError",
+        "failure instanceof IfcUtf8Error",
+        2
+      ]
+    ]
+  },
+  {
+    "key": "🚪️io/control.ts",
+    "sha": "9122137f12e8554ef33422ac3bd4f790cc5205c5d221698f27f33287d6634d1a",
+    "edits": [
+      [
+        "\n/** 🧵️ Shared evaluators",
+        "\n/** 🪶 Invalid source bytes must not be replaced while decoding an owned IFC exchange. */\nexport class IfcUtf8Error extends Error {\n  constructor() { super(\"Invalid IFC UTF-8\"); this.name = \"IfcUtf8Error\"; }\n}\n\n/** 🪜 Read strict UTF-8 with bounded decoding chunks and the caller's progress and cancellation. */\nexport async function readIfcUtf8(source: ReadableStream<Uint8Array>, total: number, control: IfcIoControl): Promise<string> {\n  const { signal } = control;\n  signal?.throwIfAborted();\n  const decoder = new TextDecoder(\"utf-8\", { fatal: true });\n  const reader = source.getReader();\n  const cancel = () => { void reader.cancel().catch(() => undefined); };\n  const decode = (bytes?: Uint8Array) => {\n    try { return decoder.decode(bytes, { stream: bytes !== undefined }); }\n    catch (failure) {\n      if (failure instanceof TypeError) throw new IfcUtf8Error();\n      throw failure;\n    }\n  };\n  const text: string[] = [];\n  const chunkSize = 256 * 1024;\n  let completed = 0;\n  let checkpoint = 0;\n  let ended = false;\n  signal?.addEventListener(\"abort\", cancel, { once: true });\n  try {\n    await ifcCheckpoint(control, \"read\", 0, total);\n    for (;;) {\n      const { done, value } = await reader.read();\n      signal?.throwIfAborted();\n      if (done) {\n        ended = true;\n        break;\n      }\n      for (let offset = 0; offset < value.byteLength; offset += chunkSize) {\n        const part = value.subarray(offset, offset + chunkSize);\n        text.push(decode(part));\n        completed += part.byteLength;\n        if (completed - checkpoint >= chunkSize) {\n          await ifcCheckpoint(control, \"read\", completed, total);\n          checkpoint = completed;\n        }\n      }\n    }\n    text.push(decode());\n    return text.join(\"\");\n  } finally {\n    signal?.removeEventListener(\"abort\", cancel);\n    if (!ended && !signal?.aborted) cancel();\n    reader.releaseLock();\n  }\n}\n\n/** 🧵️ Shared evaluators"
+      ]
+    ]
+  }
+]

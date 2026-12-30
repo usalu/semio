@@ -1,0 +1,34 @@
+{
+  "files": [
+    "c.rs",
+    "b.rs",
+    "a.rs",
+    "a.rs"
+  ],
+  "sources": {
+    "a.rs": "#[path = \"gone.rs\"] mod absent;",
+    "b.rs": "#[path = \"ok.rs\"] mod present;",
+    "ok.rs": "",
+    "c.rs": "#[path = \"other.rs\"] mod other;"
+  },
+  "expected": [
+    {
+      "file": "a.rs",
+      "item": "gone.rs",
+      "line": 1,
+      "detail": {
+        "module": "absent",
+        "target": "gone.rs"
+      }
+    },
+    {
+      "file": "c.rs",
+      "item": "other.rs",
+      "line": 1,
+      "detail": {
+        "module": "other",
+        "target": "other.rs"
+      }
+    }
+  ]
+}

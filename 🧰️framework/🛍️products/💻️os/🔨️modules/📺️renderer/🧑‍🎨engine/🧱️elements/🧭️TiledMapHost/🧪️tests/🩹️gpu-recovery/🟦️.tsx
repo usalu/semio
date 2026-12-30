@@ -146,7 +146,10 @@ it.each(fixture.cases)("retries the map after a $stage GPU failure", async ({ st
     await act(async () => { await vi.advanceTimersByTimeAsync(stage === "timeout" ? 1 : 100); });
     await act(async () => { await vi.advanceTimersByTimeAsync(100); });
     expect(view.getByRole("alert").textContent).toBe(unavailable);
-    expect(view.getByRole("alert").parentElement?.hasAttribute(overlay.frame)).toBe(true);
+    const scroll = view.getByRole("alert").parentElement!;
+    expect(scroll.getAttribute("data-shared-border-scroll")).toBe("vertical");
+    expect(scroll.parentElement?.hasAttribute(overlay.frame)).toBe(true);
+    expect(scroll.contains(view.getByRole("button", { name: retry }))).toBe(true);
     expect(view.getByRole("alert").getAttribute("data-map-renderer-failure")).toBe(failure);
     expect(first.free).toHaveBeenCalledTimes(stage === "loader" ? 0 : 1);
     const frames = first.renderFrame.mock.calls.length;

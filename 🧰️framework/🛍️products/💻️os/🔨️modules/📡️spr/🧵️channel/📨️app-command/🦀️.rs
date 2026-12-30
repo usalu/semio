@@ -203,6 +203,8 @@ pub enum AppCommand {
         seq: u64,
         archive: DocumentArchivePack,
     },
+    /// 🔎️ Loads a complete archive for disposable inspection.
+    InspectDocumentArchive { seq: u64, archive: DocumentArchivePack },
     /// 📥️ Imports a recursive archive into the target instance's new document identity.
     CopyDocumentArchive {
         seq: u64,

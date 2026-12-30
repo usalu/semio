@@ -1,0 +1,6 @@
+[
+  {"id":"untouched","fields":[null,null,null],"outcome":"unchanged"},
+  {"id":"partial","fields":["5.",null,null],"outcome":"unchanged"},
+  {"id":"changed","fields":["5","0.5","0.8"],"outcome":"verified"},
+  {"id":"overflow","fields":["1e308","1e308","1e308"],"outcome":"invalid"}
+]

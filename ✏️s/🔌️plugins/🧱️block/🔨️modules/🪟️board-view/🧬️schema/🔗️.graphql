@@ -1,0 +1,3 @@
+# 🎚️ Persisted local settings of one Block board window.
+type BlockBoardWindowConfig { view: BlockBoardView! }
+type BlockBoardView { x: Float! y: Float! zoom: Float! revision: Int! fitted: Boolean! }

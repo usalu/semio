@@ -1,0 +1,18 @@
+{
+ "graceMilliseconds": 60000,
+ "alive": [100],
+ "cases": [
+  {"name": "a running owner in the first folder keeps its image", "folders": {"s1": {"owner": {"pid": 100}, "ageMilliseconds": 900000}}, "image": "s1/img.dmg", "stranded": false},
+  {"name": "a running owner one folder deeper keeps its image although the session folder is old", "folders": {"s1": {"ageMilliseconds": 900000}, "s1/a1": {"owner": {"pid": 100}, "ageMilliseconds": 900000}}, "image": "s1/a1/img.dmg", "stranded": false},
+  {"name": "a running owner keeps the images anywhere below its folder", "folders": {"s1": {"ageMilliseconds": 900000}, "s1/a1": {"owner": {"pid": 100}, "ageMilliseconds": 900000}, "s1/a1/artifacts/law/m": {"ageMilliseconds": 900000}}, "image": "s1/a1/artifacts/law/img.dmg", "stranded": false},
+  {"name": "a dead owner in the first folder releases its image", "folders": {"s1": {"owner": {"pid": 200}, "ageMilliseconds": 0}}, "image": "s1/img.dmg", "stranded": true},
+  {"name": "a dead owner one folder deeper releases its image", "folders": {"s1": {"ageMilliseconds": 0}, "s1/a1": {"owner": {"pid": 200}, "ageMilliseconds": 0}}, "image": "s1/a1/artifacts/img.dmg", "stranded": true},
+  {"name": "the nearest owner counts", "folders": {"s1": {"owner": {"pid": 200}, "ageMilliseconds": 0}, "s1/a1": {"owner": {"pid": 100}, "ageMilliseconds": 0}}, "image": "s1/a1/img.dmg", "stranded": false},
+  {"name": "an owner file deeper than the layout places one is no owner", "folders": {"s1": {"ageMilliseconds": 900000}, "s1/a1": {"ageMilliseconds": 900000}, "s1/a1/x": {"owner": {"pid": 100}, "ageMilliseconds": 900000}}, "image": "s1/a1/x/img.dmg", "stranded": true},
+  {"name": "without an owner a young innermost folder keeps the image however old the session is", "folders": {"s1": {"ageMilliseconds": 900000}, "s1/a1": {"ageMilliseconds": 1000}}, "image": "s1/a1/img.dmg", "stranded": false},
+  {"name": "without an owner an old innermost folder releases the image", "folders": {"s1": {"ageMilliseconds": 0}, "s1/a1": {"ageMilliseconds": 120000}}, "image": "s1/a1/img.dmg", "stranded": true},
+  {"name": "an owner file that is no JSON counts as running", "folders": {"s1": {"ageMilliseconds": 900000}, "s1/a1": {"text": "{", "ageMilliseconds": 900000}}, "image": "s1/a1/img.dmg", "stranded": false},
+  {"name": "an owner file without a process counts as running", "folders": {"s1": {"text": "{\"version\":1}", "ageMilliseconds": 900000}}, "image": "s1/img.dmg", "stranded": false},
+  {"name": "of two sessions side by side the running one is kept", "folders": {"s1": {"ageMilliseconds": 900000}, "s1/a1": {"owner": {"pid": 100}, "ageMilliseconds": 900000}}, "image": "s1/a1/img.dmg", "stranded": false, "beside": {"folders": {"s2": {"ageMilliseconds": 900000}, "s2/b2": {"owner": {"pid": 200}, "ageMilliseconds": 900000}}, "image": "s2/b2/img.dmg"}}
+ ]
+}

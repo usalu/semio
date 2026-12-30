@@ -1,0 +1,198 @@
+{
+  "steps": [
+    {
+      "type": "send",
+      "epoch": "e1",
+      "token": "a",
+      "payload": [
+        1
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "type": "send",
+      "epoch": "e1",
+      "token": "b",
+      "payload": [
+        2
+      ],
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "type": "receipt",
+      "epoch": "e1",
+      "receipt": "r2",
+      "covered": [
+        "b"
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "type": "receipt",
+      "epoch": "e1",
+      "receipt": "r2",
+      "covered": [
+        "b"
+      ],
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "type": "receipt",
+      "epoch": "e1",
+      "receipt": "r1",
+      "covered": [
+        "a"
+      ],
+      "expected": []
+    },
+    {
+      "type": "send",
+      "epoch": "e1",
+      "token": "g1",
+      "group": "g",
+      "payload": [
+        3
+      ],
+      "expected": [
+        "g1"
+      ]
+    },
+    {
+      "type": "receipt",
+      "epoch": "e1",
+      "receipt": "early",
+      "covered": [
+        "g1"
+      ],
+      "expected": [
+        "g1"
+      ]
+    },
+    {
+      "type": "send",
+      "epoch": "e1",
+      "token": "g2",
+      "group": "g",
+      "payload": [
+        4
+      ],
+      "expected": [
+        "g1",
+        "g2"
+      ]
+    },
+    {
+      "type": "seal",
+      "epoch": "e1",
+      "group": "g",
+      "expected": [
+        "g1",
+        "g2"
+      ]
+    },
+    {
+      "type": "receipt",
+      "epoch": "e1",
+      "receipt": "r3",
+      "covered": [
+        "g1"
+      ],
+      "expected": [
+        "g1",
+        "g2"
+      ]
+    },
+    {
+      "type": "receipt",
+      "epoch": "e1",
+      "receipt": "r4",
+      "covered": [
+        "g1",
+        "g2"
+      ],
+      "expected": []
+    },
+    {
+      "type": "replace",
+      "epoch": "e2",
+      "expected": []
+    },
+    {
+      "type": "send",
+      "epoch": "e2",
+      "token": "b",
+      "payload": [
+        5
+      ],
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "type": "receipt",
+      "epoch": "e1",
+      "receipt": "r2",
+      "covered": [
+        "b"
+      ],
+      "expected": [
+        "b"
+      ]
+    },
+    {
+      "type": "replay",
+      "epoch": "e2",
+      "token": "b",
+      "payload": [
+        5
+      ],
+      "expected": [
+        "b"
+      ],
+      "applied": 1
+    },
+    {
+      "type": "replay",
+      "epoch": "e2",
+      "token": "b",
+      "payload": [
+        5
+      ],
+      "expected": [
+        "b"
+      ],
+      "applied": 1
+    },
+    {
+      "type": "replay",
+      "epoch": "e2",
+      "token": "b",
+      "payload": [
+        9
+      ],
+      "expected": [
+        "b"
+      ],
+      "refused": true,
+      "applied": 1
+    },
+    {
+      "type": "receipt",
+      "epoch": "e2",
+      "receipt": "r5",
+      "covered": [
+        "b"
+      ],
+      "expected": []
+    }
+  ]
+}

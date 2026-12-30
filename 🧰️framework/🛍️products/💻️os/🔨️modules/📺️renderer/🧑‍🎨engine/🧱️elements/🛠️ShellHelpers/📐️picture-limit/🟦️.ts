@@ -7,6 +7,7 @@
 import { readStatedPictureSizeV1 } from "./📄️header/🟦️.ts";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import type { AppDefinition } from "@semio-tech/framework";
+import { MAX_IMAGE_SIDE } from "../../../../../../../../🔨️modules/🔲️pixels/✍️editing/🟦️.ts";
 import { GUEST_MEMORY_GRANT_V1, guestMemoryGrantBytesV1, type GuestMemoryDeviceClassV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { pictureTypeV1, type PictureCodecV1 } from "../📷️picture-import/🟦️.ts";
 
@@ -33,12 +34,11 @@ export function pictureMaximumPixelsV1(app: AppDefinition | undefined, action: s
   return undefined;
 }
 
-/** 🔢️ The largest size of the same shape within `maximumPixels`, never above the given one: each side is scaled and cut off,
- * exactly as a program that fits a picture itself does (`fitted_extent`), so an offer names the size that arrives. */
+/** 🔢️ Fits the same shape within the pixel and shared image-side limits, without enlarging either side. */
 export function fittedPictureSizeV1(width: number, height: number, maximumPixels: number): Readonly<{ width: number; height: number }> {
   const budget = Math.max(1, Math.floor(maximumPixels));
-  if (width * height <= budget) return { width, height };
-  const scale = Math.sqrt(budget / (width * height));
+  if (width * height <= budget && Math.max(width, height) <= MAX_IMAGE_SIDE) return { width, height };
+  const scale = Math.min(1, Math.sqrt(budget / (width * height)), MAX_IMAGE_SIDE / Math.max(width, height));
   const fittedWidth = Math.max(1, Math.floor(width * scale));
   const fittedHeight = Math.max(1, Math.floor(height * scale));
   if (fittedWidth * fittedHeight <= budget) return { width: fittedWidth, height: fittedHeight };
@@ -49,7 +49,7 @@ export function fittedPictureSizeV1(width: number, height: number, maximumPixels
 
 export type OversizedPictureV1 = Readonly<{ file: File; width: number; height: number; fitted: Readonly<{ width: number; height: number }>; scaled: (signal: AbortSignal) => Promise<File | undefined> }>;
 
-/** ⚖️ Whether `file` is a picture above either limit, with the scaled copy a person may ask for. A file this page cannot
+/** ⚖️ Whether `file` is a picture above a pixel, side or byte limit, with the scaled copy a person may ask for. A file this page cannot
  * decode is left to the command. */
 export async function oversizedPictureV1(file: File, limits: Readonly<{ maximumPixels: number; maximumBytes: number }>, codec: PictureCodecV1, signal?: AbortSignal): Promise<OversizedPictureV1 | undefined> {
   if (signal?.aborted) return undefined;
@@ -60,7 +60,7 @@ export async function oversizedPictureV1(file: File, limits: Readonly<{ maximumP
   const supportsHeader = sourceType === "image/png" || sourceType === "image/jpeg" || sourceType === "image/webp";
   const header = supportsHeader ? await readStatedPictureSizeV1(file).catch(() => undefined) : undefined;
   const stated = header && header.width > 0 && header.height > 0 ? header : undefined;
-  if (signal?.aborted || (stated && stated.width * stated.height <= limits.maximumPixels && file.size <= limits.maximumBytes)) return undefined;
+  if (signal?.aborted || (stated && stated.width * stated.height <= limits.maximumPixels && Math.max(stated.width, stated.height) <= MAX_IMAGE_SIDE && file.size <= limits.maximumBytes)) return undefined;
   let extent: Readonly<{ width: number; height: number }> | undefined;
   try {
     extent = stated && await codec.inspectExtent?.(source, stated);
@@ -73,7 +73,7 @@ export async function oversizedPictureV1(file: File, limits: Readonly<{ maximumP
   } catch { return undefined; }
   if (signal?.aborted) return undefined;
   const { width, height } = extent;
-  if (width * height <= limits.maximumPixels && file.size <= limits.maximumBytes) return undefined;
+  if (width * height <= limits.maximumPixels && Math.max(width, height) <= MAX_IMAGE_SIDE && file.size <= limits.maximumBytes) return undefined;
   const mediaType = sourceType === ENCODED_AS_JPEG ? ENCODED_AS_JPEG : "image/png";
   const extension = mediaType === ENCODED_AS_JPEG ? /\.jpe?g$/iu : /\.png$/iu;
   const name = extension.test(file.name) ? file.name : `${file.name.replace(/\.[^.]*$/u, "")}.${mediaType === ENCODED_AS_JPEG ? "jpg" : "png"}`;
@@ -100,8 +100,8 @@ export async function oversizedPictureV1(file: File, limits: Readonly<{ maximumP
 }
 
 const WORDS = {
-  en: { told: "“{file}” is {width} × {height} pixels, {bytes}. This import takes at most {pixels} pixels and {limit}.", offer: "Import at {width} × {height}" },
-  de: { told: "„{file}“ hat {width} × {height} Pixel, {bytes}. Dieser Import nimmt höchstens {pixels} Pixel und {limit}.", offer: "Mit {width} × {height} importieren" },
+  en: { told: "“{file}” is {width} × {height} pixels, {bytes}. This import takes at most {pixels} pixels and {limit}.", sideTold: "“{file}” is {width} × {height} pixels, {bytes}. This import takes at most {side} pixels per side, {pixels} pixels in total and {limit}.", offer: "Import at {width} × {height}" },
+  de: { told: "„{file}“ hat {width} × {height} Pixel, {bytes}. Dieser Import nimmt höchstens {pixels} Pixel und {limit}.", sideTold: "„{file}“ hat {width} × {height} Pixel, {bytes}. Dieser Import nimmt höchstens {side} Pixel je Seite, insgesamt {pixels} Pixel und {limit}.", offer: "Mit {width} × {height} importieren" },
 } as const;
 
 /** 🗣️ The notice and the offer of one oversized picture, in the person's language. */
@@ -117,9 +117,9 @@ export function oversizedPictureWordsV1(picture: OversizedPictureV1, limits: Rea
     const expand = (pattern: string, values: Readonly<Record<string, string>>) =>
       pattern.replace(/\{([a-z]+)\}/gu, (token, key: string) => values[key] ?? token);
     return {
-      told: expand(WORDS[language].told, {
+      told: expand(Math.max(picture.width, picture.height) > MAX_IMAGE_SIDE ? WORDS[language].sideTold : WORDS[language].told, {
         file: picture.file.name, width: number.format(picture.width), height: number.format(picture.height),
-        bytes: bytes(picture.file.size), pixels: number.format(limits.maximumPixels), limit: bytes(limits.maximumBytes),
+        bytes: bytes(picture.file.size), side: number.format(MAX_IMAGE_SIDE), pixels: number.format(limits.maximumPixels), limit: bytes(limits.maximumBytes),
       }),
       offer: expand(WORDS[language].offer, { width: number.format(picture.fitted.width), height: number.format(picture.fitted.height) }),
     };

@@ -4,6 +4,8 @@
  * @see https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf
  */
 
+import { drawingColor, drawingNumber as finite, drawingPath, drawingSheet, type DrawingAttributes as Attributes, type DrawingElement as Element, type DrawingPoint } from "../📖️drawing/🟦️.ts";
+
 const POINTS_PER_MILLIMETRE = 72 / 25.4;
 const KAPPA = 0.5522847498;
 
@@ -16,74 +18,31 @@ export interface IconPdfPage {
   readonly alphas: readonly number[];
 }
 
-type Attributes = Readonly<Record<string, string>>;
-type Element = { readonly name: string; readonly attributes: Attributes; readonly children: Element[] };
-
-function parse(markup: string): Element {
-  const root: Element = { name: "", attributes: {}, children: [] };
-  const open = [root];
-  let end = 0;
-  for (const match of markup.matchAll(/<(\/?)([\w:-]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>/g)) {
-    if (match.index !== end) break;
-    end += match[0].length;
-    if (match[1]) {
-      if (open.pop()!.name !== match[2]) break;
-      continue;
-    }
-    const element: Element = { name: match[2]!, attributes: Object.fromEntries([...match[3]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((pair) => [pair[1]!, pair[2]!])), children: [] };
-    open.at(-1)!.children.push(element);
-    if (!match[4]) open.push(element);
-  }
-  if (end !== markup.length || open.length !== 1 || root.children.length !== 1 || root.children[0]!.name !== "svg") throw new Error("PDF export reads only the drawing's own SVG");
-  return root.children[0]!;
-}
-
 const number = (value: number): string => String(Math.round(value * 1e5) / 1e5 || 0);
 
-function finite(value: string | undefined): number {
-  const parsed = Number(value);
-  if (value === undefined || !Number.isFinite(parsed)) throw new Error(`PDF export: not a number: ${value}`);
-  return parsed;
-}
-
-const NAMED: Readonly<Record<string, string>> = { black: "#000000", white: "#ffffff", gray: "#808080", grey: "#808080", red: "#ff0000", green: "#008000", blue: "#0000ff" };
-
-function color(value: string): string {
-  const text = value.trim().toLowerCase();
-  const rgb = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/.exec(text);
-  const hex = /^#(?:([0-9a-f]{3})|([0-9a-f]{6}))$/.exec(NAMED[text] ?? text);
-  const digits = hex?.[1] ? [...hex[1]].map((digit) => digit + digit).join("") : hex?.[2];
-  const channels = rgb ? rgb.slice(1).map(Number) : digits ? [0, 2, 4].map((at) => Number.parseInt(digits.slice(at, at + 2), 16)) : undefined;
-  if (!channels) throw new Error(`PDF export: unsupported colour ${value}`);
-  return channels.map((channel) => number(channel / 255)).join(" ");
-}
+const rgb = (value: string): string => drawingColor(value).map((channel) => number(channel / 255)).join(" ");
 
 function pathOperators(data: string): string {
-  const tokens = data.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/g) ?? [];
-  let at = 0;
-  let current: readonly [number, number] = [0, 0];
+  let current: DrawingPoint = [0, 0];
   let start = current;
   let out = "";
-  const point = (): readonly [number, number] => [finite(tokens[at++]), finite(tokens[at++])];
-  const text = ([x, y]: readonly [number, number]) => `${number(x)} ${number(y)}`;
-  while (at < tokens.length) {
-    const command = tokens[at++]!;
-    if (command === "M") {
-      current = start = point();
+  const text = ([x, y]: DrawingPoint) => `${number(x)} ${number(y)}`;
+  for (const step of drawingPath(data)) {
+    if (step.command === "M") {
+      current = start = step.to;
       out += `${text(current)} m\n`;
-    } else if (command === "L") {
-      current = point();
+    } else if (step.command === "L") {
+      current = step.to;
       out += `${text(current)} l\n`;
-    } else if (command === "Q") {
-      const control = point();
-      const to = point();
-      const toward = (from: readonly [number, number]): readonly [number, number] => [from[0] + ((control[0] - from[0]) * 2) / 3, from[1] + ((control[1] - from[1]) * 2) / 3];
+    } else if (step.command === "Q") {
+      const { control, to } = step;
+      const toward = (from: DrawingPoint): DrawingPoint => [from[0] + ((control[0] - from[0]) * 2) / 3, from[1] + ((control[1] - from[1]) * 2) / 3];
       out += `${text(toward(current))} ${text(toward(to))} ${text(to)} c\n`;
       current = to;
-    } else if (command === "Z") {
+    } else {
       current = start;
       out += "h\n";
-    } else throw new Error(`PDF export: unsupported path command ${command}`);
+    }
   }
   return out;
 }
@@ -101,15 +60,8 @@ const INHERITED = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width"
 
 /** 📄️ One page from the markup of one drawing. */
 export function iconPdfPage(svgMarkup: string): IconPdfPage {
-  const svg = parse(svgMarkup);
-  const millimetres = (value: string | undefined) => {
-    if (!value?.endsWith("mm")) throw new Error("PDF export needs a sheet size in millimetres");
-    return finite(value.slice(0, -2)) * POINTS_PER_MILLIMETRE;
-  };
-  const width = millimetres(svg.attributes.width);
-  const height = millimetres(svg.attributes.height);
-  const view = (svg.attributes.viewBox ?? "").trim().split(/[\s,]+/).map(finite);
-  if (view.length !== 4 || view[2]! <= 0 || view[3]! <= 0) throw new Error("PDF export needs a viewBox");
+  const { root: svg, millimetres, view } = drawingSheet(svgMarkup);
+  const [width, height] = [millimetres[0] * POINTS_PER_MILLIMETRE, millimetres[1] * POINTS_PER_MILLIMETRE];
   const box = [view[0]!, view[1]!, view[0]! + view[2]!, view[1]! + view[3]!] as const;
   const clips = new Map<string, string>();
   const groups: string[] = [];
@@ -126,10 +78,10 @@ export function iconPdfPage(svgMarkup: string): IconPdfPage {
     let out = "q\n";
     const opacity = style["fill-opacity"] === undefined ? 1 : finite(style["fill-opacity"]);
     if (fill && opacity < 1) out += alpha(opacity);
-    if (fill) out += `${color(style.fill ?? "black")} rg\n`;
+    if (fill) out += `${rgb(style.fill ?? "black")} rg\n`;
     if (stroke) {
       const dashes = style["stroke-dasharray"]?.trim().split(/[\s,]+/).map((dash) => number(finite(dash))).join(" ") ?? "";
-      out += `${color(style.stroke!)} RG\n${number(finite(style["stroke-width"] ?? "1"))} w\n${CAPS[style["stroke-linecap"] ?? "butt"] ?? 0} J\n${JOINS[style["stroke-linejoin"] ?? "miter"] ?? 0} j\n[${dashes}] 0 d\n`;
+      out += `${rgb(style.stroke!)} RG\n${number(finite(style["stroke-width"] ?? "1"))} w\n${CAPS[style["stroke-linecap"] ?? "butt"] ?? 0} J\n${JOINS[style["stroke-linejoin"] ?? "miter"] ?? 0} j\n[${dashes}] 0 d\n`;
     }
     const even = style["fill-rule"] === "evenodd" ? "*" : "";
     return `${out}${path}${fill && stroke ? `B${even}` : fill ? `f${even}` : "S"}\nQ\n`;

@@ -1,5 +1,5 @@
 import {afterAll,expect,test} from "bun:test";
-import {declarePackedReaderV1} from "../../../🗜️packed/🎓️reader/🧪️tests/🧰️declared.ts";
+import {packedBytesV1,packStoredV1} from "../../../🗜️packed/🧪️tests/🧰️pack.ts";
 import {createHash} from "node:crypto";
 import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
@@ -7,12 +7,11 @@ import {join} from "node:path";
 import {spawn,spawnSync} from "node:child_process";
 import vectors from "./🔣️.json" with {type:"json"};
 import {casObjectPathV1} from "../../🟦️.ts";
-import {casPackedPathV1,packCasBytesSyncV1,readCasPackedSyncV1} from "../../../🗜️packed/🟦️.ts";
+import {casPackedPathV1,readCasPackedSyncV1} from "../../../🗜️packed/🟦️.ts";
 import {hasCasObjectSyncV1,putCasFileSyncV1,putCasObjectSyncV1,readCasObjectSyncV1,restoreCasObjectSyncV1} from "../🟦️.ts";
 
-declarePackedReaderV1(join(tmpdir(),"semio-declared-reader-"+process.pid));
 
-/** 🗜️ Contract: a file put into a store on another volume is kept packed when that pays, a file on the same volume stays a clone, and every synchronous reader sees the same content whichever form an object has; a damaged packed object is a miss, never wrong bytes.
+/** 🗜️ Contract: a file put into a store lies there plain, and every synchronous reader sees the same content whichever form an object has; a damaged packed object is a miss, never wrong bytes.
  * @see ../../../🗜️packed/🧪️tests/🐍️.py */
 const base=mkdtempSync(join(tmpdir(),"cas-sync-")),oracle=join(import.meta.dir,"../../../🗜️packed/🧪️tests/🐍️.py"),python=process.platform==="win32"?"python":"python3";
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
@@ -25,31 +24,32 @@ function content(kind:string,length:number):Buffer{
  return Buffer.concat(parts).subarray(0,length);
 }
 
-for(const [index,vector] of vectors.vectors.entries())test(`a file of the ${vector.name} is kept ${vector.form} and restored byte for byte`,()=>{
+for(const [index,vector] of vectors.vectors.entries())test(`a file of the ${vector.name} that is ${vector.form} is restored byte for byte`,()=>{
  const root=join(base,"v"+index),bytes=content(vector.kind,vector.length),hash=sha(bytes),source=join(base,"s"+index),target=join(base,"t"+index);writeFileSync(source,bytes);
- expect(putCasFileSyncV1(root,source,undefined,()=>vector.sharesVolume)).toEqual({hash,size:bytes.length});
+ expect(putCasFileSyncV1(root,source)).toEqual({hash,size:bytes.length});
  const raw=casObjectPathV1(root,hash),packed=vector.form==="packed";
+ expect([existsSync(raw),existsSync(casPackedPathV1(raw))]).toEqual([true,false]);if(packed)packStoredV1(raw);
  expect([existsSync(raw),existsSync(casPackedPathV1(raw))]).toEqual([!packed,packed]);
  expect(hasCasObjectSyncV1(root,hash)).toBe(true);
  expect(sha(readCasObjectSyncV1(root,hash)!)).toBe(hash);
  expect(restoreCasObjectSyncV1(root,hash,target)).toBe(true);
  expect(sha(readFileSync(target))).toBe(hash);
  if(packed){expect(JSON.parse(run("read",casPackedPathV1(raw)))).toEqual({sha256:hash,declared:bytes.length,length:bytes.length});expect(statSync(casPackedPathV1(raw)).size).toBeLessThan(bytes.length);}
- expect(putCasFileSyncV1(root,source,undefined,()=>true)).toEqual({hash,size:bytes.length});
+ expect(putCasFileSyncV1(root,source)).toEqual({hash,size:bytes.length});
  expect(putCasObjectSyncV1(root,bytes)).toBe(hash);
  expect([existsSync(raw),existsSync(casPackedPathV1(raw))]).toEqual([!packed,packed]);
 });
 
 test("an object another program packed is restored",()=>{
  const root=join(base,"foreign"),seed=join(base,"foreign-seed"),bytes=content("repeat",20000),hash=sha(bytes);writeFileSync(seed,bytes);
- putCasFileSyncV1(root,seed,undefined,()=>false);const packed=casPackedPathV1(casObjectPathV1(root,hash));
+ putCasFileSyncV1(root,seed);const packed=packStoredV1(casObjectPathV1(root,hash));
  rmSync(packed,{force:true});run("write",seed,packed);
  expect(sha(readCasObjectSyncV1(root,hash)!)).toBe(hash);
 });
 
 test("a damaged packed object is a miss and leaves",()=>{
  const root=join(base,"damaged"),source=join(base,"damaged-source"),target=join(base,"damaged-target"),bytes=content("repeat",50000),hash=sha(bytes);writeFileSync(source,bytes);
- putCasFileSyncV1(root,source,undefined,()=>false);const packed=casPackedPathV1(casObjectPathV1(root,hash));
+ putCasFileSyncV1(root,source);const packed=packStoredV1(casObjectPathV1(root,hash));
  chmodSync(packed,0o644);truncateSync(packed,20);
  expect(restoreCasObjectSyncV1(root,hash,target)).toBe(false);
  expect(existsSync(target)).toBe(false);
@@ -58,7 +58,7 @@ test("a damaged packed object is a miss and leaves",()=>{
 });
 
 test("no flipped bit, header or stream, ever yields other bytes",()=>{
- const bytes=Buffer.concat([content("repeat",40000),content("noise",20000)]),hash=sha(bytes),packed=packCasBytesSyncV1(bytes)!,path=join(base,"flipped.z");
+ const bytes=Buffer.concat([content("repeat",40000),content("noise",20000)]),hash=sha(bytes),packed=packedBytesV1(bytes),path=join(base,"flipped.z");
  for(let index=0;index<256;index++){
   const flipped=Buffer.from(packed),at=index<12?index:12+Math.floor((packed.length-12)*(index-12)/244);flipped[at]!^=1<<(index%8);writeFileSync(path,flipped);
   const read=readCasPackedSyncV1(path,hash);
@@ -70,10 +70,10 @@ test("no flipped bit, header or stream, ever yields other bytes",()=>{
 test("a store that refuses or fails a write throws, and leaves neither an object nor a temporary",()=>{
  const root=join(base,"refused"),source=join(base,"refused-source"),bytes=content("repeat",50000),hash=sha(bytes);writeFileSync(source,bytes);let relieved=0;
  const guard={admitSync(){throw Object.assign(Error("low space"),{code:"ENOSPC"});},account(){throw Error("nothing was stored");},relieve(){relieved++;}} as unknown as NonNullable<Parameters<typeof putCasFileSyncV1>[2]>;
- expect(()=>putCasFileSyncV1(root,source,guard,()=>false)).toThrow("low space");
+ expect(()=>putCasFileSyncV1(root,source,guard)).toThrow("low space");
  expect(hasCasObjectSyncV1(root,hash)).toBe(false);expect(readdirSync(join(root,"v1","t"))).toEqual([]);
  const blocked=join(base,"blocked"),failing={admitSync(){return undefined;},account(){},relieve(){relieved++;}} as unknown as typeof guard;mkdirSync(join(blocked,"v1"),{recursive:true});writeFileSync(join(blocked,"v1","o"),"a file where the objects belong");
- expect(()=>putCasFileSyncV1(blocked,source,failing,()=>false)).toThrow();
+ expect(()=>putCasFileSyncV1(blocked,source,failing)).toThrow();
  expect(relieved).toBeGreaterThan(0);expect(readdirSync(join(blocked,"v1","t"))).toEqual([]);
  expect(readFileSync(source).equals(bytes)).toBe(true);
 });

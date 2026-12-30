@@ -1,0 +1,9 @@
+# Release admission recheck
+
+At 13:34–13:35 UTC on 27 December, process census run `20261227T133446618Z-70911-6og37e` saw the 13-owner prototype snapshot publisher 12429 and nested workspace components process 12492, plus the independent stdio-office release publisher 1622/1630. The previously audited follower 55393 was deliberately replaced by PID 33931, which the coordinator separately confirmed live. Process existence is not proof of progress.
+
+The exact replacement launch log still says it is waiting for host capacity and no runtime is running for the request. It has no managed Run ID and its modification time remains 08:37:58 UTC. The older ordered follower logs are terminal failures bound to the historical failed receipt `20261227T043113749Z-28465-34mt7e`; they are not receipts for the current publisher. The generated plugin registry remains the three-byte empty array, modified at 03:29:31 UTC (run `20261227T133550590Z-78936-i7qcun`). Current preflight cannot establish release readiness from that registry.
+
+A current owned status sample reports pressure warn, enforced warden hold and about 3.5 GiB available. Scheduler still reports the same five root-owned Rust jobs as running; it does not prove compiler progress. No process, capacity grant or queue was modified. Earlier graph audit identified installed-vs-current planner drift, but no current admitted runtime or graph-source pin failure is visible. The exact source snapshot and eventual receipt must be verified after admission; no equivalent graph-free route has been demonstrated.
+
+Current materializer source has since gained explicit module-only authority validation and marks stdio-semio as not opening documents. The split codec publication still requires fresh descriptors, component and provider evidence. This read-only recheck found no new concrete terminal release failure after the source integration; it did not run a compiler or claim successful Hub publication.

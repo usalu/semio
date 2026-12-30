@@ -7,6 +7,7 @@
     "fov": 45
   },
   "opening": {"mountReports": 1, "requestedReports": 1, "origin": "tick"},
+  "shot": {"frame": {"width": 256, "height": 256, "shape": "rectangle"}, "viewport": [800, 600]},
   "delayedOpening": {
     "seed": [12, -12, 8],
     "fitted": [13, -9, 6],
@@ -21,14 +22,16 @@
         "id": "viewport-with-pose-action",
         "windowKinds": [{"id": "model", "actions": [{"id": "setCamera"}]}]
       },
-      "publications": 1
+      "publications": 1,
+      "openingReports": [{"resized": true}, {"origin": "tick"}]
     },
     {
       "app": {
         "id": "s.norm-eurocode.en1990@1/*#editor",
         "windowKinds": [{"id": "norm-en1990-viewport", "actions": [{"id": "viewportSetCamera"}]}]
       },
-      "publications": 0
+      "publications": 0,
+      "openingReports": []
     }
   ]
 }

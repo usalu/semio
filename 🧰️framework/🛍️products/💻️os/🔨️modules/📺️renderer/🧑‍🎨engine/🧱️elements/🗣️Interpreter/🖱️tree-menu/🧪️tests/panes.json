@@ -1,0 +1,8 @@
+{
+  "windows": ["left", "right"],
+  "scenes": [
+    { "kind": "table", "row": "part", "componentKind": "table" },
+    { "kind": "virtualFileSystem", "row": "folder", "componentKind": "virtual-file-system" }
+  ],
+  "retire": ["window", "surface", "controller", "disabled", "replacement"]
+}

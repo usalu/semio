@@ -4,12 +4,12 @@
  * `AGENTS.md` orders the devices desktop → mobile → tablet, and the settings surface has always exposed
  * all three (`ElementsSurfaceDevice`); until this module the AUTOMATIC detection was binary, so `tablet`
  * existed only as a manual override a user had to find. The policy lives here — not in the React target
- * and not in the wgpu dock — because both renderers must answer the same width with the same device or
+ * and not in the wgpu dock — because both renderers must answer the same viewport with the same device or
  * the two shells stop being byte-parity.
  *
  * Pure: no React, no DOM, no media-query object. The React target turns these into `matchMedia`
  * subscriptions; the wgpu target compares its own `screen_w`. Both go through
- * {@link elementsSurfaceDeviceForWidth}.
+ * {@link elementsSurfaceDeviceForViewport}.
  *
  * @see `🧰️framework/🔨️modules/🖱️ui/📱️device/🧪️tests/🔬️unit/🟦️.ts` — including the parity assertion that
  * reads the wgpu dock's own Rust constants off disk. */
@@ -17,7 +17,7 @@
 
 // #region 📱️Device
 /** 🖥️ Document-level device chrome a shell paints for — the automatic value comes from
- * {@link elementsSurfaceDeviceForWidth}, and a user may still pin one in settings. */
+ * {@link elementsSurfaceDeviceForViewport}, and a user may still pin one in settings. */
 export type ElementsSurfaceDevice = "desktop" | "tablet" | "mobile";
 
 /** 📞️ Widest viewport that is still a PHONE. One flat panel stack, no dock anchors, no tab drag.
@@ -25,31 +25,32 @@ export type ElementsSurfaceDevice = "desktop" | "tablet" | "mobile";
  * `📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🎯️targets/🧊️wgpu/🦀️.rs`. */
 export const UI_MOBILE_MAX_WIDTH_PX = 767;
 
+/** 📴️ Tallest viewport that is a PHONE however wide: a phone held sideways, too short to stack windows and their bars. */
+export const UI_MOBILE_MAX_HEIGHT_PX = 499;
+
 /** 📲️ Widest viewport that is still a TABLET: wide enough for the dock anchors a phone cannot carry,
  * too narrow for the desktop's simultaneous multi-panel layout. Byte-parity with
  * `dock::MODE_DOCK_TABLET_MAX_WIDTH_PX`. */
 export const UI_TABLET_MAX_WIDTH_PX = 1023;
 
-/** ❓️ Shared viewport breakpoint below which shells switch to the automatic mobile device. */
-export const UI_MOBILE_MEDIA_QUERY = `(max-width: ${UI_MOBILE_MAX_WIDTH_PX}px)`;
+/** ❓️ Shared media query of the viewports on which shells switch to the automatic mobile device. */
+export const UI_MOBILE_MEDIA_QUERY = `(max-width: ${UI_MOBILE_MAX_WIDTH_PX}px), (max-height: ${UI_MOBILE_MAX_HEIGHT_PX}px)`;
 
-/** ❔️ Shared viewport band that is a tablet: above the phone breakpoint, at or below the tablet one.
+/** ❔️ Shared viewport band that is a tablet: above both phone breakpoints, at or below the tablet width.
  * Deliberately a BAND, not `(max-width: …)` — a phone also matches `max-width: 1023px`, and a query
  * that both devices match cannot decide between them. */
-export const UI_TABLET_MEDIA_QUERY = `(min-width: ${UI_MOBILE_MAX_WIDTH_PX + 1}px) and (max-width: ${UI_TABLET_MAX_WIDTH_PX}px)`;
+export const UI_TABLET_MEDIA_QUERY = `(min-width: ${UI_MOBILE_MAX_WIDTH_PX + 1}px) and (max-width: ${UI_TABLET_MAX_WIDTH_PX}px) and (min-height: ${UI_MOBILE_MAX_HEIGHT_PX + 1}px)`;
 
 /**
- * 📏️ The device a viewport width IS. The ONE place the two thresholds are compared.
+ * 📏️ The device a viewport IS. The ONE place the thresholds are compared.
  *
- * Both bounds are inclusive maxima, matching the wgpu dock's `screen_w <= MAX_WIDTH_PX` and the CSS
- * `(max-width: Npx)` media feature — 767 is a phone, 768 is a tablet, 1023 is a tablet, 1024 is a
- * desktop. A non-finite width reads as desktop: the widest layout is the one that degrades most safely
- * when the measurement itself is missing (SSR, a pane measured before layout).
+ * All bounds are inclusive maxima, as the CSS `(max-width: Npx)` and `(max-height: Npx)` media features are — 767 wide or
+ * 499 high is a phone, 768 by 500 is a tablet, 1024 by 500 is a desktop. A non-finite measure reads as large: the widest
+ * layout is the one that degrades most safely when the measurement itself is missing (SSR, a pane measured before layout).
  */
-export const elementsSurfaceDeviceForWidth = (widthPx: number): ElementsSurfaceDevice => {
-  if (!Number.isFinite(widthPx)) return "desktop";
-  if (widthPx <= UI_MOBILE_MAX_WIDTH_PX) return "mobile";
-  if (widthPx <= UI_TABLET_MAX_WIDTH_PX) return "tablet";
+export const elementsSurfaceDeviceForViewport = ({ width, height }: { readonly width: number; readonly height: number }): ElementsSurfaceDevice => {
+  if ((Number.isFinite(width) && width <= UI_MOBILE_MAX_WIDTH_PX) || (Number.isFinite(height) && height <= UI_MOBILE_MAX_HEIGHT_PX)) return "mobile";
+  if (Number.isFinite(width) && width <= UI_TABLET_MAX_WIDTH_PX) return "tablet";
   return "desktop";
 };
 

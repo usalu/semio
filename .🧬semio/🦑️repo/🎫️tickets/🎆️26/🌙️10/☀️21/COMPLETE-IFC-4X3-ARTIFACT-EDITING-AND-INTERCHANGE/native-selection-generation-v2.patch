@@ -1,0 +1,193 @@
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/🔐️authority/🦀️.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/🔐️authority/🦀️.rs	
+@@ -7,8 +7,10 @@
+ #[derive(Default)]
+ #[doc(hidden)]
+ pub struct LocalInteractionTopologyAuthority {
+     ui_generation: u64,
++    selection_generation: u64,
++    selection_exhausted: bool,
+     closed: bool,
+ }
+ 
+ impl LocalInteractionTopologyAuthority {
+@@ -36,8 +38,22 @@
+         hash.update(&self.ui_generation.to_le_bytes());
+         Ok(hash.finalize())
+     }
+ 
++    /// 🛑️ Invalidates the private selection epoch before an overlay or selection transition.
++    #[doc(hidden)]
++    pub fn before_selection_mutation(&mut self) {
++        if self.closed || self.selection_exhausted { return; }
++        if let Some(next) = self.selection_generation.checked_add(1) { self.selection_generation = next; }
++        else { self.selection_exhausted = true; }
++    }
++
++    /// 🪪️ A caller must also bind the current interaction-store generation and mount lifetime.
++    #[doc(hidden)]
++    pub fn selection_epoch(&self) -> Option<u64> {
++        (!self.closed && !self.selection_exhausted).then_some(self.selection_generation)
++    }
++
+     /// 🔌️ Invalidates live publication before cache ownership moves into final retirement.
+     #[doc(hidden)]
+     pub fn close(&mut self) {
+         self.closed = true;
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/🔐️authority/🧪️tests/🔐️authority/🦀️.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🕹️interaction/🔐️authority/🧪️tests/🔐️authority/🦀️.rs	
+@@ -4,18 +4,18 @@
+ #[test]
+ fn local_interaction_topology_input_authority_matches_node_crypto_fixture() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../🔨️modules/📡️replication/📡️wire/🏠️local-interaction/🧪️tests/🧫️fixtures/🔐️topology-authority/🔣️.json")).unwrap();
+     for row in fixture["cases"].as_array().unwrap() {
+-        let authority = LocalInteractionTopologyAuthority { ui_generation: row["uiGeneration"].as_str().unwrap().parse().unwrap(), closed: false };
++        let authority = LocalInteractionTopologyAuthority { ui_generation: row["uiGeneration"].as_str().unwrap().parse().unwrap(), closed: false, ..Default::default() };
+         let actual = authority.revision([row["documentByte"].as_u64().unwrap() as u8; 32], [row["configByte"].as_u64().unwrap() as u8; 32]).unwrap();
+         let actual = actual.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+         assert_eq!(actual, row["expected"].as_str().unwrap());
+     }
+ }
+ 
+ #[test]
+ fn local_interaction_topology_overflow_rejects_before_cache_mutation() {
+-    let mut authority = LocalInteractionTopologyAuthority { ui_generation: u64::MAX, closed: false };
++    let mut authority = LocalInteractionTopologyAuthority { ui_generation: u64::MAX, closed: false, ..Default::default() };
+     let before = authority.revision([1; 32], [2; 32]).unwrap();
+     let mut cache = Some("unchanged");
+     if authority.before_cache_mutation().is_ok() {
+         cache = None;
+@@ -35,4 +35,16 @@
+     assert_eq!(authority.revision([1; 32], [2; 32]), Err("local-interaction.authority-closed"));
+     assert_eq!(authority.before_cache_mutation(), Err("local-interaction.authority-closed"));
+     assert_eq!(authority.ui_generation, 1);
+ }
++
++#[test]
++fn selection_epoch_closes_and_exhausts_without_wrapping() {
++    let mut authority=LocalInteractionTopologyAuthority::default();
++    assert_eq!(authority.selection_epoch(),Some(0));
++    authority.before_selection_mutation();assert_eq!(authority.selection_epoch(),Some(1));
++    authority.selection_generation=u64::MAX;authority.before_selection_mutation();
++    assert_eq!(authority.selection_epoch(),None);authority.before_selection_mutation();
++    assert_eq!(authority.selection_generation,u64::MAX);
++    let mut closed=LocalInteractionTopologyAuthority::default();closed.close();
++    assert_eq!(closed.selection_epoch(),None);closed.before_selection_mutation();assert_eq!(closed.selection_epoch(),None);
++}
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs	
+@@ -311,8 +311,9 @@
+     /// [`InteractionRevalidateOrigin::DocumentChange`] pass exists precisely to prune ids the document
+     /// no longer has, while a [`InteractionRevalidateOrigin::Pick`] pass carries ids a user or an app
+     /// just named and may never drop them silently — see [`interaction_selection_loss_v1`].
+     async fn revalidate_and_persist_interaction_state(&mut self, combined: protocol::InteractionState, origin: InteractionRevalidateOrigin, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<protocol::InteractionState, Fault> {
++        if origin == InteractionRevalidateOrigin::DocumentChange { self.interaction.local_interaction_authority.before_selection_mutation(); }
+         let mut outlines: Vec<protocol::InteractionOutline> = Vec::new();
+         let mut declared_ids: Vec<String> = Vec::new();
+         for def in self.tools.registry.interactions().await {
+             declared_ids.push(def.id.clone());
+@@ -449,8 +450,9 @@
+         state
+     }
+ 
+     async fn persist_interaction_writes(&mut self, writes: &[InteractionWrite], state: protocol::InteractionState, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>) -> Result<(), Fault> {
++        if !writes.is_empty() { self.interaction.local_interaction_authority.before_selection_mutation(); }
+         let mut state = self.without_selection_mirror(state).await;
+         for write in writes {
+             let def = self.tools.registry.interaction(&write.domain).await.cloned().ok_or_else(|| plugin_sdk_fault(format!("interaction write names undeclared domain {}", write.domain)))?;
+             let mode = state.active_mode.get(&write.domain).copied().unwrap_or_else(|| def.selection.modes.first().copied().unwrap_or(protocol::SelectionMode::Multiple));
+@@ -513,8 +515,9 @@
+         }
+         let state = self.interaction.interaction_selection_snapshot(&*self.stores);
+         let mut state = self.without_selection_mirror(state).await;
+         let verb = InteractionVerb::of_action(action).ok_or_else(|| plugin_sdk_fault(format!("{action} is not one of the six framework interaction verbs")))?;
++        if verb != InteractionVerb::Hover { self.interaction.local_interaction_authority.before_selection_mutation(); }
+         if host && matches!(verb, InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll) {
+             self.interaction.interaction_pruned_selection = None;
+         }
+         let mut retire_leftover_domains: Vec<String> = Vec::new();
+@@ -703,8 +706,11 @@
+             }
+         }
+         overlay_leftover_ids_into_vortex(&mut state);
+         let current_ids: Vec<String> = state.selection.values().flat_map(|selection| selection.ids.iter().cloned()).collect();
++        if verb == InteractionVerb::Hover && (self.interaction.interaction_leftover_selection.as_ref().map(|old| &old.selection) != Some(&state.selection) || self.interaction.interaction_leftover_ids != current_ids) {
++            self.interaction.local_interaction_authority.before_selection_mutation();
++        }
+         if !current_ids.is_empty() || verb != InteractionVerb::Hover {
+             self.interaction.interaction_leftover_ids = current_ids;
+         } else if !self.interaction.interaction_leftover_ids.is_empty() && retire_leftover_domains.is_empty() {
+             let granularity =
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/🖱️interaction-hover-and-select-laws/🦀️.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/🖱️interaction-hover-and-select-laws/🦀️.rs	
+@@ -102,8 +102,35 @@
+ 
+         }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
+     }
+ 
++    #[semio_framework_async_macros::async_test]
++    async fn selection_authority_rejects_away_and_back_with_identical_text() {
++        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
++        let mounted_grant=semio_framework_value::retained_clone::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:32_768,maximum_capacity_bytes:262_144,maximum_release_bytes:1_048_576,maximum_depth:4_096};
++        let mounted_policy=semio_plugin_mounted_owner::MountedOwnerPolicyV1{preparation:mounted_grant,maintenance:mounted_grant,close:mounted_grant};
++        let identity_started=std::time::Instant::now();
++        let mut identity_progress=|progress:semio_framework_value::native_encoding::NativeEncodeProgress|progress.owned_bytes<=1_048_576&&identity_started.elapsed()<std::time::Duration::from_secs(60);
++        let mut identity=semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576,&mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("original fixture identity");
++        let mut app=flat_interaction_app_under_test(mounted_policy,&mut identity).await;
++        let target=|id|interaction_target_args(json!({"domainId":"items","merge":"replace","method":"pick"}),id);
++        reserved_action(&mut app,INTERACTION_SELECT_ACTION_ID,Some(&target("item-1")),&mut identity,cx).await;
++        let first=app.interaction.try_interaction_selection_snapshot(&app.stores).expect("owned store read");
++        assert_eq!(first.selection.get("items").map(|selection|selection.ids.as_slice()),Some(["item-1".to_string()].as_slice()));
++        let stamp=app.interaction.local_interaction_authority.selection_epoch().expect("live epoch");
++        let store_generation=app.stores.interaction_store.generation_now();
++        reserved_action(&mut app,INTERACTION_SELECT_ACTION_ID,Some(&target("item-2")),&mut identity,cx).await;
++        let away=app.interaction.try_interaction_selection_snapshot(&app.stores).expect("owned store read");
++        assert_eq!(away.selection.get("items").map(|selection|selection.ids.as_slice()),Some(["item-2".to_string()].as_slice()));
++        assert_ne!(app.interaction.local_interaction_authority.selection_epoch(),Some(stamp));
++        reserved_action(&mut app,INTERACTION_SELECT_ACTION_ID,Some(&target("item-1")),&mut identity,cx).await;
++        let restored=app.interaction.try_interaction_selection_snapshot(&app.stores).expect("owned store read");
++        assert_eq!(first.selection.get("items").map(|selection|&selection.ids),restored.selection.get("items").map(|selection|&selection.ids));
++        assert!(app.interaction.local_interaction_authority.selection_epoch()!=Some(stamp)||app.stores.interaction_store.generation_now()!=store_generation);
++        close_reserved_app(&mut app,mounted_policy,cx);
++        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
++    }
++
+     /// 🧪 Empty-target `interactionSelect` with `replace` clears the domain (background deselect) even when an object is hovered.
+     #[semio_framework_async_macros::async_test]
+     async fn emitted_empty_replace_write_clears_selection_while_hover_remains() {
+         let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🖼️render/🦀️.rs	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🖼️render/🦀️.rs	
+@@ -32,15 +32,26 @@
+     /// `framework.panel.inspection` (ticket 26/09/02/PUZZLE-3D-END-TO-END, wave B6: 25 full refreshes
+     /// over 73 s kept the pre-pick body hash while the same turn's leftover `InteractionView` carried
+     /// the picked id).
+     pub fn interaction_selection_snapshot(&self, stores: &InstanceStores<A>) -> protocol::InteractionState {
+-        let mut state = match stores.interaction_store.snapshot() {
++        let state = match stores.interaction_store.snapshot() {
+             Ok(state) => state,
+             Err(error) => {
+                 semio_plugin_reactor_app::debug_runtime_line(format_args!("[TRACE] interaction-store snapshot unavailable, selection read as empty: {error}"));
+                 protocol::InteractionState::default()
+             }
+         };
++        self.selection_snapshot_with_overlay(state)
++    }
++
++    /// 🪪️ A failed persisted read cannot authorize a selected-node witness.
++    #[doc(hidden)]
++    pub fn try_interaction_selection_snapshot(&self, stores: &InstanceStores<A>) -> Option<protocol::InteractionState> {
++        let state = stores.interaction_store.snapshot().ok()?;
++        Some(self.selection_snapshot_with_overlay(state))
++    }
++
++    fn selection_snapshot_with_overlay(&self, mut state: protocol::InteractionState) -> protocol::InteractionState {
+         if let Some(overlay) = &self.interaction_leftover_selection {
+             for (domain, selection) in &overlay.selection {
+                 let empty = state.selection.get(domain).map(|current| current.ids.is_empty()).unwrap_or(true);
+                 if empty && !selection.ids.is_empty() {

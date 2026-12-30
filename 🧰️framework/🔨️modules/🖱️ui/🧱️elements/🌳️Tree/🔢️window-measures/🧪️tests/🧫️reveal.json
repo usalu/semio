@@ -1,0 +1,9 @@
+{
+  "view": { "top": 100, "bottom": 300 },
+  "cases": [
+    { "name": "a branch that already fits stays", "row": { "top": 120, "bottom": 134 }, "branch": { "top": 134, "bottom": 230 }, "scroll": 0 },
+    { "name": "a branch below the fold scrolls up by what is hidden", "row": { "top": 270, "bottom": 284 }, "branch": { "top": 284, "bottom": 376 }, "scroll": 76 },
+    { "name": "a branch taller than the pane stops at its header row", "row": { "top": 270, "bottom": 284 }, "branch": { "top": 284, "bottom": 700 }, "scroll": 170 },
+    { "name": "a branch above the fold scrolls down, keeping its header row", "row": { "top": 130, "bottom": 144 }, "branch": { "top": 40, "bottom": 130 }, "scroll": -60 }
+  ]
+}

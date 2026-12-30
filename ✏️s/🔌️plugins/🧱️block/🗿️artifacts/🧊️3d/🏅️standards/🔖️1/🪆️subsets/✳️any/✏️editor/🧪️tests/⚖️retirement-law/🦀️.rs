@@ -72,7 +72,7 @@ fn block3d_snapshot_retires_with_its_catalog_lease() {
     assert!(Arc::strong_count(&shared) == 1, "retiring a document releases exactly its catalog alias");
     assert!(sole_law.declared_releases > aliased_law.declared_releases, "only the last alias pays the catalog release");
     let bare = typed_input_retirement_law("block3d snapshot without a catalog owner", boot());
-    assert!(bare.declared_births < aliased_law.declared_births, "a catalog alias lease costs its own frame");
+    assert_eq!(bare.declared_births, aliased_law.declared_births, "a live catalog alias is released in place, without a frame of its own");
 }
 
 /// 📄️ A rename and a created representation author one forward row and one inverse row, apply, undo and redo through the editor's own document catalog.

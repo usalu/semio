@@ -248,13 +248,17 @@ struct Choice<'a> {
 }
 
 /// 🔎️ Caps the choices shown and retains the selected single choice while searching.
-fn choices<'a>(question: &'a FormQuestion, selected: &dyn Fn(&str) -> bool, filter: &str, read_only_offset: Option<usize>, range: std::ops::Range<usize>, size: usize) -> Vec<Choice<'a>> {
+fn choices<'a>(question: &'a FormQuestion, order: Option<u32>, selected: &dyn Fn(&str) -> bool, filter: &str, read_only_offset: Option<usize>, range: std::ops::Range<usize>, size: usize) -> Vec<Choice<'a>> {
     let all = question.options.as_deref().unwrap_or(&[]);
     let choice = |(index, option): (usize, &'a crate::FormQuestionOption)| Choice { index, value: &option.value, label: &option.label, src: option.src.as_deref() };
-    if all.len() <= size { return all.iter().enumerate().map(choice).collect(); }
-    if let Some(offset) = read_only_offset { return all.iter().enumerate().skip(offset).take(size).map(choice).collect(); }
+    let ordered: Vec<(usize, &'a crate::FormQuestionOption)> = match order {
+        Some(seed) => super::shuffle::order(seed, &question.id, all.len()).into_iter().map(|index| (index, &all[index])).collect(),
+        None => all.iter().enumerate().collect(),
+    };
+    if all.len() <= size { return ordered.into_iter().map(choice).collect(); }
+    if let Some(offset) = read_only_offset { return ordered.into_iter().skip(offset).take(size).map(choice).collect(); }
     let needle = filter.to_lowercase();
-    let mut shown: Vec<Choice<'a>> = all.iter().enumerate().filter(|(_, option)| needle.is_empty() || option.label.to_lowercase().contains(&needle)).skip(range.start).take(range.len()).map(choice).collect();
+    let mut shown: Vec<Choice<'a>> = ordered.into_iter().filter(|(_, option)| needle.is_empty() || option.label.to_lowercase().contains(&needle)).skip(range.start).take(range.len()).map(choice).collect();
     if question.kind == "single" {
         if let Some(option) = all.iter().enumerate().find(|(_, option)| selected(&option.value) && !shown.iter().any(|item| item.value == option.value)) { shown.insert(0, choice(option)); }
     }
@@ -304,7 +308,7 @@ pub(crate) fn option_key(id: &str, value: &str, reference: &str) -> String {
 }
 
 /// 🔘️ Single and multiple choice in their four appearances.
-fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>, order: Option<u32>) -> UiAssemblyResult<ui::BuiltNode> {
     let multi = question.kind == "multi";
     let id = format!("{}.{}", form.prefix, question.id);
     let items = answer.value.as_array().map(Vec::as_slice).unwrap_or(&[]);
@@ -319,7 +323,7 @@ fn choice_control(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>)
     } else { total };
     let size = if total > SHOWN_CHOICES { maximum.min(SHOWN_ROWS) } else { maximum };
     let (range, pager) = if total > maximum && form.bind.is_some() { window_sized(form, question, matching, answer.offset, false, size, size)? } else { (0..matching, None) };
-    let shown = choices(question, &selected, answer.filter, read_only_offset, range, maximum);
+    let shown = choices(question, order, &selected, answer.filter, read_only_offset, range, maximum);
     let appearance = question.appearance.as_deref().unwrap_or(if multi { "list" } else { "menu" });
     let other_label = say(form, "Other", "Sonstiges");
     let allow_other = question.allow_other == Some(true) && read_only_offset.is_none_or(|offset| offset + maximum >= question.options.as_ref().map_or(0, Vec::len));
@@ -706,6 +710,11 @@ pub fn skipped_text(german: bool) -> &'static str {
 }
 
 pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>) -> UiAssemblyResult<ui::BuiltNode> {
+    render_question_ordered(form, question, answer, None)
+}
+
+/// 🎲️ [`render_question`] with the choices in the order `shuffle` seeds; answers keep naming options by value and authored index.
+pub fn render_question_ordered(form: &Form<'_>, question: &FormQuestion, answer: &Answer<'_>, shuffle: Option<u32>) -> UiAssemblyResult<ui::BuiltNode> {
     let id = format!("{}.{}", form.prefix, question.id);
     if form.bind.is_some() && !matches!(question.kind.as_str(), "note" | "image" | "calculated") && (question.id.len() > TEXT_BYTES || ui::UiText::try_from_str(&question.id).is_none()) {
         let tag = question.id.bytes().fold(0xcbf29ce484222325u64, |hash, byte| (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3));
@@ -725,7 +734,7 @@ pub fn render_question(form: &Form<'_>, question: &FormQuestion, answer: &Answer
         "longText" | "text" | "number" | "date" | "color" | "email" | "url" | "phone" | "time" | "dateTime" => typed_input(form, question, answer)?,
         "file" => file_control(form, question, answer)?,
         "calculated" => text_node(&format!("{id}.value"), &calculated_text(answer.value, question.unit.as_deref()), false)?,
-        "single" | "multi" => choice_control(form, question, answer)?,
+        "single" | "multi" => choice_control(form, question, answer, shuffle)?,
         "boolean" => segmented(form, question, answer, vec![("true".into(), say(form, "Yes", "Ja").into()), ("false".into(), say(form, "No", "Nein").into())])?,
         "rating" => {
             let symbol = match question.appearance.as_deref() { Some("number") => "", Some("heart") => " ♥", _ => " ★" };

@@ -327,6 +327,26 @@ pub(crate) fn cancel_stale_canvas_authority(window_id: &str, host_id: &str, docu
     Ok(())
 }
 
+fn canvas_pick_drag(scene: &UiComponentSceneNode, inner: Rect, press: &CanvasGesture) -> Option<(semio_renderer_wgpu_scene_state::CanvasPickDrag, Option<ActionDescriptor>)> {
+    if press.pick_modified || !press.viewport.zoom.is_finite() || press.viewport.zoom <= 0.0 { return None; }
+    if canvas_active_utility(scene).is_some_and(|utility| utility != "transform" && !utility.starts_with("select")) { return None; }
+    let canvas = scene.canvas_2d.as_ref()?;
+    let meta = semio_renderer_wgpu_scene_state::canvas_meta_layers(canvas);
+    let action = meta.iter().find_map(|row| row.get("pickDrag").and_then(serde_json::Value::as_str)).filter(|action| !action.is_empty() && action.len() <= 128)?;
+    let camera = (f64::from(press.viewport.x), f64::from(press.viewport.y), f64::from(press.viewport.zoom));
+    let point = [f64::from(press.last_x), f64::from(press.last_y)];
+    let (domain, targets) = canvas_pick_select_at(canvas, camera, inner, point)?;
+    let parsed: serde_json::Value = serde_json::from_str(&targets).ok()?;
+    let target = parsed.as_array()?.first()?.get("id")?.as_str()?.to_owned();
+    let selected = canvas_context_target_at(canvas, camera, inner, point).selected;
+    let already_selected = selected.contains(&target);
+    let ids = if already_selected { selected } else { vec![target] };
+    if ids.len() > 1024 { return None; }
+    let (from_x, from_y) = press.viewport.screen_to_world(press.last_x, press.last_y, inner);
+    let select = (!already_selected).then(|| canvas_addressed_action(&scene.controller_id, &scene.surface_id, "interactionSelect", semio_framework::dsl_value!({ "domainId": domain, "targets": targets, "merge": "replace", "method": "pick" })));
+    Some((semio_renderer_wgpu_scene_state::CanvasPickDrag { action: action.to_owned(), ids, from_x, from_y, pointer_x: press.last_x, pointer_y: press.last_y }, select))
+}
+
 pub fn canvas_pointer_move_into(
     scene: &UiComponentSceneNode,
     inner: Rect,
@@ -355,7 +375,25 @@ pub fn canvas_pointer_move_into(
     }
     let mut pan = active.as_ref().is_some_and(|active| active.kind == CanvasGestureKind::Pan);
     if let Some(press) = active.as_ref().filter(|active| active.kind == CanvasGestureKind::Pick) {
+        if press.pick_drag.is_some() {
+            CANVAS_GESTURE.with(|cell| {
+                if let Some(drag) = cell.borrow_mut().get_mut(pointer_id).filter(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)).and_then(|active| active.pick_drag.as_mut()) {
+                    (drag.pointer_x, drag.pointer_y) = (x, y);
+                }
+            });
+            return Ok(true);
+        }
         if (x - press.last_x).hypot(y - press.last_y) < CANVAS_PICK_PAN_THRESHOLD_PX {
+            return Ok(true);
+        }
+        if let Some((mut drag, select)) = canvas_pick_drag(scene, inner, press) {
+            (drag.pointer_x, drag.pointer_y) = (x, y);
+            let set_drag = || CANVAS_GESTURE.with(|cell| {
+                if let Some(active) = cell.borrow_mut().get_mut(pointer_id).filter(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)) {
+                    active.pick_drag = Some(drag);
+                }
+            });
+            if let Some(select) = select { write_scene_action_batch(input, &[select], set_drag)?; } else { set_drag(); }
             return Ok(true);
         }
         CANVAS_GESTURE.with(|cell| {
@@ -475,6 +513,8 @@ fn canvas_second_contact(scene: &UiComponentSceneNode, inner: Rect, pointer_id: 
                 button: 0,
                 pen: false,
                 cancellation_requested: false,
+                pick_modified: false,
+                pick_drag: None,
             })
         });
     }
@@ -540,10 +580,27 @@ pub fn canvas_pointer_button_into(
                 button,
                 pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
                 cancellation_requested: false,
+                pick_modified: modifiers.shift || modifiers.ctrl || modifiers.meta,
+                pick_drag: None,
             });
             debug_assert!(admitted);
         });
         return Ok(true);
+    }
+    if !down {
+        if let Some(drag) = active.as_ref().and_then(|active| active.pick_drag.as_ref()) {
+            let (to_x, to_y) = viewport.screen_to_world(x, y, inner);
+            let (dx, dy) = (to_x - drag.from_x, to_y - drag.from_y);
+            let finish = || {
+                mutate_scene_state(&scene.host_id, |state| state.pointer_was_down = false);
+                CANVAS_GESTURE.with(|cell| { cell.borrow_mut().take(pointer_id); });
+            };
+            if dx.is_finite() && dy.is_finite() && (dx != 0.0 || dy != 0.0) {
+                let action = canvas_addressed_action(&scene.controller_id, &scene.surface_id, &drag.action, semio_framework::dsl_value!({ "ids": drag.ids.clone(), "dx": dx, "dy": dy }));
+                write_scene_action_batch(input, &[action], finish)?;
+            } else { finish(); }
+            return Ok(true);
+        }
     }
     if !down && active.as_ref().is_some_and(|active| active.kind == CanvasGestureKind::Pick) {
         if let Some((domain_id, targets)) = scene.canvas_2d.as_ref().and_then(|canvas| canvas_pick_select_at(canvas, canvas_camera(&scene.host_id), inner, [f64::from(x), f64::from(y)])) {
@@ -582,6 +639,8 @@ pub fn canvas_pointer_button_into(
                     button,
                     pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
                     cancellation_requested: false,
+                    pick_modified: false,
+                    pick_drag: None,
                 });
                 debug_assert!(admitted);
             } else if cell.borrow().get(pointer_id).is_some_and(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)) {
@@ -635,6 +694,8 @@ pub fn canvas_pointer_button_into(
                     button,
                     pen: semio_renderer_wgpu_scene_state::canvas_pen_pressure().is_some(),
                     cancellation_requested: false,
+                    pick_modified: false,
+                    pick_drag: None,
                 });
                 debug_assert!(admitted);
             } else if cell.borrow().get(pointer_id).is_some_and(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)) {

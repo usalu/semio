@@ -1,0 +1,34 @@
+{
+  "meta": { "role": "meta", "leftDragPans": false, "rightDragPans": true, "pickSelect": true, "localSelect": true, "localDrag": "rectangle", "pickDrag": "translateSelection", "nudge": { "step": 1, "large": 10 }, "pick": { "domainId": "handle", "granularity": "handle" } },
+  "gumballUtility": "transform",
+  "windowUtility": "select",
+  "selections": [[], ["handle:a"], ["handle:a", "handle:b", "handle:c"]],
+  "click": { "at": [200, 150], "selects": [] },
+  "camera": { "x": 0, "y": 0, "zoom": 2 },
+  "viewport": [400, 300],
+  "points": [
+    { "id": "handle:a", "centre": [-40, -30], "radius": 4 },
+    { "id": "handle:b", "centre": [40, -30], "radius": 4 },
+    { "id": "handle:c", "centre": [30, 40], "radius": 4 }
+  ],
+  "regions": [
+    { "name": "one", "from": [100, 60], "to": [150, 110], "modifiers": {}, "selects": ["handle:a"], "merge": "replace" },
+    { "name": "two", "from": [90, 60], "to": [310, 110], "modifiers": {}, "selects": ["handle:a", "handle:b"], "merge": "replace" },
+    { "name": "added", "from": [310, 280], "to": [220, 200], "modifiers": { "shift": true }, "selects": ["handle:c"], "merge": "additive" },
+    { "name": "empty", "from": [190, 140], "to": [210, 160], "modifiers": {}, "selects": [], "merge": "replace" }
+  ],
+  "touch": [
+    { "name": "one finger on empty canvas pans", "from": [100, 60], "to": [150, 110], "additive": false, "selects": null, "pans": true },
+    { "name": "one finger adds with a marquee once selections add up", "from": [90, 60], "to": [310, 110], "additive": true, "selects": ["handle:a", "handle:b"], "pans": false }
+  ],
+  "bursts": [
+    { "name": "steps", "selected": ["handle:a"], "keys": [["ArrowRight", false], ["ArrowRight", false], ["ArrowUp", false]], "delta": [2, -1] },
+    { "name": "large", "selected": ["handle:a", "handle:b"], "keys": [["ArrowDown", true], ["ArrowLeft", true]], "delta": [-10, 10] },
+    { "name": "back to the start", "selected": ["handle:a"], "keys": [["ArrowLeft", false], ["ArrowRight", false]], "delta": null },
+    { "name": "nothing selected", "selected": [], "keys": [["ArrowLeft", false]], "delta": null }
+  ],
+  "moves": [
+    { "name": "unselected", "selected": [], "from": [120, 90], "to": [150, 70], "selects": ["handle:a"], "action": "translateSelection", "ids": ["handle:a"], "delta": [15, -10] },
+    { "name": "selected", "selected": ["handle:a", "handle:b"], "from": [280, 90], "to": [280, 110], "selects": null, "action": "translateSelection", "ids": ["handle:a", "handle:b"], "delta": [0, 10] }
+  ]
+}

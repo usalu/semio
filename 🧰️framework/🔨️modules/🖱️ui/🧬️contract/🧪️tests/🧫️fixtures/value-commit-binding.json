@@ -1,0 +1,26 @@
+{
+  "authoring": [
+    { "name": "a blur draft delivers a change binding as commit", "commit": "blur", "authored": ["change"], "delivered": ["commit"] },
+    { "name": "a retained draft delivers a change binding as commit", "commit": "blurRetained", "authored": ["change", "submit"], "delivered": ["commit", "submit"] },
+    { "name": "a blur draft keeps an authored commit binding", "commit": "blur", "authored": ["commit"], "delivered": ["commit"] },
+    { "name": "a blur draft with its own commit binding keeps both", "commit": "blur", "authored": ["change", "commit"], "delivered": ["change", "commit"] },
+    { "name": "a field without a draft keeps change", "commit": null, "authored": ["change"], "delivered": ["change"] }
+  ],
+  "gestures": [
+    { "name": "Enter commits", "trigger": "commit", "gesture": "enter", "dispatched": ["Renamed"], "shown": "Renamed", "refused": false },
+    { "name": "leaving the field commits", "trigger": "commit", "gesture": "blur", "dispatched": ["Renamed"], "shown": "Renamed", "refused": false },
+    { "name": "Escape cancels", "trigger": "commit", "gesture": "escape", "dispatched": [], "shown": "Name", "refused": false },
+    { "name": "Enter on a field bound to another value trigger is refused in the open", "trigger": "change", "gesture": "enter", "dispatched": [], "shown": "Renamed", "refused": true },
+    { "name": "leaving a field bound to another value trigger is refused in the open", "trigger": "change", "gesture": "blur", "dispatched": [], "shown": "Renamed", "refused": true }
+  ],
+  "refusal": {
+    "draft": {
+      "en": "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value.",
+      "de": "Diese Änderung konnte nicht übernommen werden. Dein Entwurf bleibt erhalten. Verwirf ihn oder drücke Escape, um den aktuellen Wert zu verwenden."
+    },
+    "choice": {
+      "en": "This edit could not be applied. The value is unchanged.",
+      "de": "Diese Änderung konnte nicht übernommen werden. Der Wert ist unverändert."
+    }
+  }
+}

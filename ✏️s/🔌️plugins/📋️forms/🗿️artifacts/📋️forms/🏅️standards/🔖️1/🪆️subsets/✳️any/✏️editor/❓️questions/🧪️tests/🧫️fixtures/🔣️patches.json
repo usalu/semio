@@ -1202,6 +1202,42 @@
           }
         }
       }
+    },
+    {
+      "name": "pasted repeated lines are skipped",
+      "before": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "b",
+            "label": "B"
+          }
+        ],
+        "default": "b"
+      },
+      "field": "optionLines",
+      "value": "A\nC\n C \n\nA\nC",
+      "after": {
+        "id": "q",
+        "kind": "single",
+        "label": "Q",
+        "options": [
+          {
+            "value": "a",
+            "label": "A"
+          },
+          {
+            "value": "option1",
+            "label": "C"
+          }
+        ]
+      }
     }
   ]
 }

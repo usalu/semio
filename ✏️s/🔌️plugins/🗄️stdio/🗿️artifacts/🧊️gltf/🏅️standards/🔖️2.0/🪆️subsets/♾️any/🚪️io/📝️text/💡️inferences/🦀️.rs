@@ -162,7 +162,11 @@ pub fn write_canonical_json(value: &semio_framework_value::DslValue, output: &mu
         semio_framework_value::DslValue::Bool(value) => output.push_str(if *value { "true" } else { "false" }),
         semio_framework_value::DslValue::Number(value) => output.push_str(&canonical_number(value)?),
         semio_framework_value::DslValue::String(value) => output.push_str(&canonical_json_string(value)),
-        semio_framework_value::DslValue::Bytes(_) => output.push_str(&semio_framework_pack_json::to_string(&semio_framework_pack_json::from_dsl_value(value))),
+        semio_framework_value::DslValue::Bytes(bytes) => {
+            output.push('[');
+            output.push_str(&bytes.iter().map(u8::to_string).collect::<Vec<_>>().join(","));
+            output.push(']');
+        }
         semio_framework_value::DslValue::Array(values) => {
             output.push('[');
             for (index, value) in values.iter().enumerate() {

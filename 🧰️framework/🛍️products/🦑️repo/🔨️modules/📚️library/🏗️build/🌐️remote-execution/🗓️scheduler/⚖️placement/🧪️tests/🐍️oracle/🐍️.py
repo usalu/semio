@@ -1,5 +1,7 @@
 import json,sys
 
+UNDECLARED=2048
+
 def matches(required,offered):
     have={}
     for p in offered:
@@ -30,7 +32,8 @@ def headroom(w,entry,now,peak=0):
     if entry is None:
         return peak<=0
     r=entry["report"]
-    return r["pressure"]!="critical" and r["headroom"] and (peak<=0 or r["freeMegabytes"]-w.get("committedMegabytes",0)>=peak)
+    room=min(r["freeMegabytes"],r.get("need",{}).get("ledger",{}).get("roomMegabytes",r["freeMegabytes"]))-w.get("committedMegabytes",0)
+    return r["pressure"]!="critical" and r["headroom"] and room>=(peak if peak>0 else UNDECLARED)
 
 def score(w,entry):
     if entry is None:

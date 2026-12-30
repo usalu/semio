@@ -240,6 +240,8 @@ pub fn render(document: &FormsSnapshot, config: &FormsConfig, view: &semio_plugi
             if let Some(limit) = settings.response_limit {
                 children.push(line("limit", &if words.german { format!("Nimmt höchstens {limit} Antworten an.") } else { format!("Accepts at most {limit} responses.") })?);
             }
+            if let Some(opens) = &settings.opens_at { children.push(line("opens", &format!("{}: {opens} UTC", words.say("Opens", "Öffnet")))?); }
+            if let Some(closes) = &settings.closes_at { children.push(line("closes", &format!("{}: {closes} UTC", words.say("Closes", "Schließt")))?); }
         }
     }
     if count == 0 {
@@ -275,6 +277,7 @@ pub fn render(document: &FormsSnapshot, config: &FormsConfig, view: &semio_plugi
             children.push(line("thanks-note", words.say("Shown after submitting:", "Wird nach dem Absenden gezeigt:"))?);
             children.push(heading("thanks-title", &preview(definition, thanks.title.as_deref().filter(|title| !title.is_empty()).unwrap_or(words.say("Thank you", "Vielen Dank"))))?);
             children.extend(prose("thanks-text", &preview(definition, thanks.text.as_deref().unwrap_or(words.say("Your answers were recorded.", "Ihre Antworten wurden gespeichert."))))?);
+            if let Some(address) = &thanks.link_url { children.push(line("thanks-link", &format!("{}: {}", thanks.link_label.as_deref().filter(|label| !label.is_empty()).unwrap_or("Link"), address))?); }
         }
     }
     let back = if page > 0 { Some(Target { screen: current, page: Some(page - 1) }) } else { current.checked_sub(1).map(|screen| Target { screen, page: None }) };

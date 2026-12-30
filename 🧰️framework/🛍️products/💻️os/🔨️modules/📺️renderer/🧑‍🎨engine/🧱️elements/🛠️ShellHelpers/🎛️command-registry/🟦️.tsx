@@ -9,6 +9,7 @@ import sourceOffer from "../📇️source-offer/🔣️.json" with { type: "json
 import { presentValueRequestV1 } from "../../🏛️ShellHost/📸️present-values/🟦️.ts";
 import { PresentValuesNoticeV1, PresentValuesProbeV1, presentValuesTextV1 } from "../../🏛️ShellHost/📸️present-values/🪧️notice/🟦️.tsx";
 import type { UiTranslationKey } from "@semio-tech/ui-react";
+import { detectShellLocale } from "@semio-tech/ui/i18n";
 import {
   type ActionArgDef,
   type ActionDescriptor,
@@ -42,7 +43,6 @@ import {
   UI_TERMINOLOGY_NATIVE,
   type UiChromeLayout,
   type UiDriver,
-  type UiLocale,
   type UiTheme
 } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
@@ -461,10 +461,12 @@ export function dispatchOsCommand(
       dockLayoutStore.reset();
       dockUiStateStore.reset();
       return true;
-    case "os.setLocale":
+    case "os.setLocale": {
       if (locks.locale) return true;
-      if (typeof args?.locale === "string") commitUiPreference(setLocale(args.locale as UiLocale));
+      const language = typeof args?.locale === "string" ? detectShellLocale(args.locale) : undefined;
+      if (language !== undefined) commitUiPreference(setLocale(language));
       return true;
+    }
     case "os.setTerminology":
       if (locks.terminology) return true;
       if (typeof args?.terminology === "string") commitUiPreference(setTerminology(args.terminology));

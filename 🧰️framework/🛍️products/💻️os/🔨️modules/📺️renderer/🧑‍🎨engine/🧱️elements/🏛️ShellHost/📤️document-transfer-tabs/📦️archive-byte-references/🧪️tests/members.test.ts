@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { inspectPortableArchiveV1, readArchiveByteReferencesV1 } from "../🟦️.ts";
+import { archiveByteFileLinesV1, inspectPortableArchiveV1, readArchiveByteReferencesV1 } from "../🟦️.ts";
 import { encodeDocumentArchiveBytes, decodeDocumentArchiveBytes, equalDocumentArchives } from "@semio-tech/framework/wire-contracts";
 import { blake3 } from "@noble/hashes/blake3.js";
 import { BYTE_CONTENT_TREE } from "../../../../../../../🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
@@ -7,6 +7,7 @@ import { openPortableArchiveBlobV1, stagePortableArchiveBlobV1 } from "../../../
 import { writeByteFile, byteLink } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 
 import fixture from "./members.json";
+import declarations from "./🔣️archive-lines.json";
 import schema from "../📜️member-references-v2.schema.json";
 import Ajv from "ajv";
 
@@ -49,7 +50,7 @@ test("inspection loads the exact archive before querying and destroys the instan
     readDecodedState: async (_id: number, request: unknown) => { expect(request).toEqual({ part: "archive-byte-references-v2" }); calls.push("query"); return receipt(); },
     destroyApp: async () => { calls.push("destroy"); },
   } as never;
-  const app = { id: "block", commands: [{ args: [{ id: "fileReferenceAbove" }] }] } as never;
+  const app = { id: "block", commands: [{ args: [{ id: "fileReferenceAbove", schema: { max: 750_000 } }] }] } as never;
   expect(await inspectPortableArchiveV1(handle, app, archive, { signal: signal() })).toHaveLength(2);
   expect(calls).toEqual(["create", "load", "query", "destroy"]);
 });
@@ -99,10 +100,49 @@ test("refusal and cancellation never authorize member roots and destroy the read
     readDecodedState: async () => { calls.push("query"); throw new Error("unsupported"); },
     destroyApp: async () => { calls.push("destroy"); },
   } as never;
-  const app = { id: "block", commands: [{ args: [{ id: "fileReferenceAbove" }] }] } as never;
+  const app = { id: "block", commands: [{ args: [{ id: "fileReferenceAbove", schema: { max: 750_000 } }] }] } as never;
   await expect(inspectPortableArchiveV1(handle, app, archive, { signal: signal() })).rejects.toThrow();
   expect(calls).toEqual(["create", "load", "query", "destroy"]);
   const cancelled = new AbortController(); cancelled.abort(); calls.length = 0;
   await expect(inspectPortableArchiveV1(handle, app, archive, { signal: cancelled.signal })).rejects.toThrow();
   expect(calls).toEqual([]);
+});
+
+for (const app of declarations.catalogApps) test(`an imported catalog's byte tree survives a portable ${app.id} document round trip`, async () => {
+  const mesh = Uint8Array.from({ length: 1_440_388 }, (_, i) => (i + Math.floor(i / 65536)) % 251);
+  const staged = new Map<string, Uint8Array>();
+  const file = await writeByteFile(mesh.length, async (from, to) => mesh.subarray(from, to), async rows => {
+    for (const { hash, bytes } of rows) {
+      expect(hash).toEqual(Buffer.from(blake3(bytes)).toString("hex"));
+      staged.set(hash, bytes.slice());
+    }
+  });
+  const scene = { ...archive, members: [] };
+  const manifest = `${file.root}:${file.byteSize}b`;
+  const calls: string[] = [];
+  const handle = {
+    createApp: async () => { calls.push(app.id); return 42; },
+    loadAppDocumentArchive: async (id: number, loaded: unknown) => { expect(id).toBe(42); expect(loaded).toBe(scene); },
+    readDecodedState: async (id: number, request: unknown) => {
+      if (id === 7) {
+        expect(request).toEqual({ part: "current-byte-references-v1" });
+        return { version: 1, generation: "1", incarnation: "1", revision: "0".repeat(64), references: [manifest] };
+      }
+      expect(id).toBe(42);
+      expect(request).toEqual({ part: "archive-byte-references-v1" });
+      return { version: 1, references: [manifest] };
+    },
+    destroyApp: async () => { calls.push("closed"); },
+  } as never;
+  expect(await archiveByteFileLinesV1(handle, app as never, 7, scene, signal())).toEqual([manifest]);
+  const receipt = await inspectPortableArchiveV1(handle, app as never, scene, { signal: signal() });
+  expect(receipt).toEqual([file]);
+  expect(calls).toEqual([app.id, "closed"]);
+  const roots = [byteLink(receipt[0]!)!];
+  const portable = await stagePortableArchiveBlobV1(encodeDocumentArchiveBytes(scene), roots, BYTE_CONTENT_TREE, async ({ hash }) => staged.get(hash), { signal: signal() });
+  const opened = await openPortableArchiveBlobV1(portable, { signal: signal() });
+  const restored = new Map<string, Uint8Array>();
+  await opened.restore(roots, BYTE_CONTENT_TREE, { put: async (hash, data) => { restored.set(hash, data); }, get: async hash => restored.get(hash) }, signal());
+  expect([...restored.keys()].sort()).toEqual([...staged.keys()].sort());
+  for (const [hash, bytes] of restored) expect(Buffer.from(bytes).equals(Buffer.from(staged.get(hash)!))).toBe(true);
 });

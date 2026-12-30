@@ -1,0 +1,92 @@
+import { expect, it } from 'vitest';
+import fixture from './library-adapters.json';
+const base = `${process.cwd()}/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary`;
+const { documentActivityForRootV1 } = await import(`${base}/🧭️session/🪟️activity/🟦️.ts`);
+const { observeBrowserDocumentNameV1 } = await import(`${base}/📛️name/🟦️.ts`);
+const { createBrowserDocumentWritersV1 } = await import(`${base}/🗄️browser-documents/🟦️.ts`);
+const deferred = () => { let resolve!: (value: any) => void; const promise = new Promise<any>(done => { resolve = done; }); return { promise, resolve }; };
+it('isolates activity by shell root', () => {
+  const a = {}, b = {}, first = documentActivityForRootV1(a);
+  expect(documentActivityForRootV1(a)).toBe(first);
+  expect(documentActivityForRootV1(b)).not.toBe(first);
+  first.openingStateV1.begin();
+  expect(first.openingStateV1.active()).toBe(true);
+  expect(documentActivityForRootV1(b).openingStateV1.active()).toBe(false);
+  first.openingStateV1.end();
+});
+it('publishes the newest observed name only and stops', async () => {
+  const reads: ReturnType<typeof deferred>[] = [], names: (string | null)[] = [];
+  const events = new EventTarget();
+  const library = { list: () => { const read = deferred(); reads.push(read); return read.promise; }, subscribe: (next: () => void) => { events.addEventListener('change', next); return () => events.removeEventListener('change', next); } };
+  const stop = observeBrowserDocumentNameV1(library, 'id', (name: string | null) => names.push(name));
+  events.dispatchEvent(new Event('change')); reads[1]!.resolve([{ id: 'id', name: fixture.newestName }]); await Promise.resolve();
+  reads[0]!.resolve([{ id: 'id', name: fixture.oldName }]); await Promise.resolve();
+  expect(names).toEqual([fixture.newestName]);
+  events.dispatchEvent(new Event('change')); stop(); reads[2]!.resolve([{ id: 'id', name: fixture.lateName }]); await Promise.resolve();
+  expect(names).toEqual([fixture.newestName]);
+});
+it('holds one epoch until all attached owners release and fences stale epochs', async () => {
+  let epoch: number | undefined; const released: string[] = [];
+  const tab = { claim: async () => ({ role: 'editor', epoch: epoch ??= fixture.firstEpoch }), epoch: () => epoch, release: (id: string) => { released.push(id); epoch = undefined; } };
+  const writers = createBrowserDocumentWritersV1(async () => tab), a = { handle: {}, instanceId: 1 }, b = { handle: {}, instanceId: 2 };
+  let one: any, two: any;
+  await Promise.all([writers.open('doc', a, new AbortController().signal, async (value: any) => { one = value; return true; }), writers.open('doc', b, new AbortController().signal, async (value: any) => { two = value; return true; })]);
+  expect(writers.binding('doc', a)).toBe(one);
+  await writers.release(one); expect(released).toEqual([]);
+  await writers.release(two); expect(released).toEqual(['doc']);
+  await writers.release(two); expect(released).toEqual(['doc']);
+  let stale: any;
+  await writers.open('doc', a, new AbortController().signal, async (value: any) => { stale = value; return true; });
+  epoch = fixture.laterEpoch; await writers.release(stale); expect(released).toEqual(['doc']);
+});
+it('does not release an existing claim on refused attach, and releases a newly acquired one', async () => {
+  let epoch: number | undefined = 2; let releases = 0;
+  const tab = { claim: async () => ({ role: 'editor', epoch: epoch ??= 3 }), epoch: () => epoch, release: () => { releases++; epoch = undefined; } };
+  const writers = createBrowserDocumentWritersV1(async () => tab), owner = { handle: {}, instanceId: 1 };
+  expect(await writers.open('doc', owner, new AbortController().signal, async () => null)).toBeNull();
+  expect(releases).toBe(0);
+  epoch = undefined;
+  expect(await writers.open('doc', owner, new AbortController().signal, async () => null)).toBeNull();
+  expect(releases).toBe(1);
+});
+it('releases an acquired claim after cancellation before attachment', async () => {
+  let epoch: number | undefined; let released = 0; const gate = deferred(), signal = new AbortController();
+  const tab = { claim: async () => { await gate.promise; epoch = 4; return { role: 'editor', epoch }; }, epoch: () => epoch, release: () => { released++; epoch = undefined; } };
+  const writers = createBrowserDocumentWritersV1(async () => tab);
+  const promise = writers.open('doc', { handle: {}, instanceId: 1 }, signal.signal, async () => true);
+  await Promise.resolve(); signal.abort(); gate.resolve(undefined);
+  await expect(promise).rejects.toBeDefined(); expect(released).toBe(1);
+});
+it('keeps an old tab claim during a document switch while another attachment is pending or open', async () => {
+  let epoch: number | undefined = 5; const releases: string[] = [], attaching = deferred(); let saved: any;
+  const tab = { claim: async () => ({ role: 'editor', epoch: epoch! }), epoch: () => epoch, release: (id: string) => { releases.push(id); epoch = undefined; } };
+  const writers = createBrowserDocumentWritersV1(async () => tab);
+  const opening = writers.open('doc', { handle: {}, instanceId: 1 }, new AbortController().signal, async (value: any) => { saved = value; return attaching.promise; });
+  await Promise.resolve(); await Promise.resolve();
+  expect(writers.releaseIfUnused(tab, 'doc')).toBe(false);
+  attaching.resolve(true); await opening;
+  expect(writers.releaseIfUnused(tab, 'doc')).toBe(false);
+  expect(writers.releaseIfUnused(tab, 'doc', 4)).toBe(false);
+  expect(releases).toEqual([]);
+  await writers.release(saved);
+  expect(releases).toEqual(['doc']);
+});
+it('keeps the real browser-tab epoch across two writers during a switch', async () => {
+  const { createBrowserTabV1 } = await import(`${process.cwd()}/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🤝️handover/🟦️.ts`);
+  let sequence = 0;
+  const tab = createBrowserTabV1({ store: { claim: async () => ++sequence }, locks: undefined, tab: 'tab', channel: { postMessage() {}, addEventListener() {} }, hooks: { handOver: async () => true, handedOver() {}, lost() {} } });
+  const writers = createBrowserDocumentWritersV1(async () => tab), bindings: any[] = [];
+  for (const instanceId of [1, 2]) await writers.open('doc', { handle: {}, instanceId }, new AbortController().signal, async (value: any) => { bindings.push(value); return true; });
+  expect(bindings.map(value => value.epoch)).toEqual([1, 1]);
+  expect(writers.releaseIfUnused(tab, 'doc')).toBe(false);
+  await writers.release(bindings[0]); expect(tab.epoch('doc')).toBe(1);
+  await writers.release(bindings[1]); expect(tab.epoch('doc')).toBeUndefined();
+  expect(sequence).toBe(1);
+});
+it('releases a binding closed before its attachment promise settles', async () => {
+  let epoch: number | undefined; let released = 0;
+  const tab = { claim: async () => ({ role: 'editor', epoch: epoch ??= 9 }), epoch: () => epoch, release: () => { released++; epoch = undefined; } };
+  const writers = createBrowserDocumentWritersV1(async () => tab);
+  await writers.open('doc', { handle: {}, instanceId: 1 }, new AbortController().signal, async (value: any) => { await writers.release(value); return true; });
+  expect(released).toBe(1);
+});

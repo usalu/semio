@@ -186,13 +186,16 @@ async fn a_history_edit_of_a_scrubbed_value_replays_downstream_and_overwrites() 
     accepted(&mut app, "historyEditCommit", vec![("choice", DslValue::String("overwrite".into()))]).await;
     pump_time_travel(&mut app, |stage| stage.is_none()).await;
     assert_eq!((question(&app, &id).min, question(&app, &id).max), (Some(50.0), Some(75.0)), "the overwrite folds the edited value under the downstream minimum");
+    let edited = question(&app, &id);
+    let rows = edit_rows(&mut app).await;
+    app.close();
     let mut fresh = forms_app().await;
     let fresh_id = number_question(&mut fresh).await;
+    patch(&mut fresh, &fresh_id, "max", 80.0, Some(("q.max:4", false))).await;
     patch(&mut fresh, &fresh_id, "max", 75.0, Some(("q.max:4", true))).await;
     patch(&mut fresh, &fresh_id, "min", 50.0, None).await;
     let strip = |question: FormQuestion| FormQuestion { id: String::new(), ..question };
-    assert_eq!(strip(question(&app, &id)), strip(question(&fresh, &fresh_id)), "the edited log equals a fresh run of the edited presses");
-    let rows = edit_rows(&mut app).await;
+    assert_eq!(strip(edited), strip(question(&fresh, &fresh_id)), "the edited log equals a fresh run of the edited presses");
     let minimum = rows.iter().find(|row| row.mutations.iter().any(|mutation| mutation.label.resolve(semio_ui_locale::Terminology::Native, semio_ui_locale::Locale::En).starts_with("Change minimum"))).expect("the minimum's row survives the overwrite");
     assert_one_field_leaf(minimum, &id, "minimum", "Minimum");
 }

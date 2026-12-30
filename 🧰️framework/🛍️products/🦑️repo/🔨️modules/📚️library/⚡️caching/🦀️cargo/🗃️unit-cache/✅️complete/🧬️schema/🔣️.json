@@ -39,6 +39,31 @@
         "announcements": {"type": "array", "items": {"$ref": "#/definitions/Announcement"}}
       }
     },
+    "RelayPart": {
+      "oneOf": [
+        {"type": "string"},
+        {"type": "object", "additionalProperties": false, "required": ["hex"], "properties": {"hex": {"type": "string", "pattern": "^([0-9a-f]{2})+$"}}}
+      ]
+    },
+    "RelayVector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "announce", "input", "written", "paths"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "announce": {"type": "boolean"},
+        "input": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/RelayPart"}},
+        "cut": {"type": "string", "minLength": 1},
+        "written": {"type": "array", "items": {"$ref": "#/definitions/RelayPart"}},
+        "paths": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "RelayFixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vectors"],
+      "properties": {"vectors": {"type": "array", "items": {"$ref": "#/definitions/RelayVector"}}}
+    },
     "Announcement": {
       "type": "object",
       "additionalProperties": false,

@@ -12,10 +12,9 @@ function padding(value: string, extent: number) {
   return value.endsWith("%") ? size * extent / 100 : size;
 }
 
-/** 🎯 Reveal a focused descendant within this viewport without scrolling another editor. */
-export function revealScrollFocus(view: HTMLElement) {
-  const target = view.ownerDocument.activeElement;
-  if (!target || target === view || !view.contains(target) || target.closest("[data-scroll-band]")?.parentElement === view) return;
+/** 🔎️ Reveal one descendant, focused or merely current, within this viewport without scrolling another editor. */
+export function revealScrollTarget(view: HTMLElement, target: Element) {
+  if (target === view || !view.contains(target) || target.closest("[data-scroll-band]")?.parentElement === view) return;
   const { clientWidth, clientHeight } = view;
   if (!clientWidth || !clientHeight) return;
   const x = view.scrollWidth > clientWidth;
@@ -30,6 +29,12 @@ export function revealScrollFocus(view: HTMLElement) {
   const dy = y && /^(auto|scroll)$/.test(style.overflowY) ? displacement(item.top, item.bottom, top + padding(style.scrollPaddingTop, clientHeight), top + clientHeight - padding(style.scrollPaddingBottom, clientHeight)) : 0;
   if (dx) view.scrollLeft += dx;
   if (dy) view.scrollTop += dy;
+}
+
+/** 🎯 Reveal the focused descendant within this viewport. */
+export function revealScrollFocus(view: HTMLElement) {
+  const target = view.ownerDocument.activeElement;
+  if (target) revealScrollTarget(view, target);
 }
 
 /** 📐 Follow pane resizing only while a control inside the viewport has focus. */

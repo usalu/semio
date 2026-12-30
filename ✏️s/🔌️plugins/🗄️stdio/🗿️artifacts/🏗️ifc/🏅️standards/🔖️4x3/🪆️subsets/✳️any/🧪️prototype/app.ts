@@ -1,3 +1,4 @@
+import {createEarlierPropertyPanel,type EarlierPropertySwitch} from "./earlier-property-panel.ts";
 import { ifcCheckpoint, ifcNumber, ifcReal, parseIfc4x3Step, writeIfc4x3StepChunks, type IfcIoControl } from "../🚪️io/step.ts";
 import { IfcUtf8Error, readIfcUtf8, runIfcIoSteps } from "../🚪️io/control.ts";
 import { extractIfc4x3Triangles, type IfcExchangeDiagnostic, type IfcTriangleMesh } from "../🚪️io/geometry.ts";
@@ -6,13 +7,13 @@ import { IfcEditHistory, type IfcEditEvent } from "../🧬️schema/🧬️mutat
 import { ifc4x3Catalog, ifcAttributeDeclarations, ifcIsSubtype, type IfcTypeExpression } from "../🧬️schema/📚️catalog/🟦️.ts";
 import type { IfcSnapshot, IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
 import { checkIfcValueDomainSteps } from "../../../../../📚️catalog/⚖️domain/🟦️.ts";
-import type { SectionPlane } from "./section.ts";
+import { clipSectionTriangle, type SectionPlane } from "./section.ts";
 import { drawMeasurement, drawPreview, focusPreviewBounds, paintPreviewFaces, previewProjection, type Camera, type MeshBounds, type Point, type PreviewFace, type ViewTexture } from "./render.ts";
 import { prepareTextures, type PreviewTextures } from "./texture.ts";
 import { PreviewPickIndex } from "./pick-index.ts";
-import { IfcZipError, ifcZipEnglish, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
+import { IfcZipError, ifcZipEnglish, ifcZipMemberName, unwrapIfcFile, writeIfcZip, type IfcZipReason } from "./ifc-zip.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
-import { createBlankIfc, detectIfcEditionAsync, IfcEditionDetectError, IfcWorkerUnavailableError, EditionSession, isIfcEdition, type EditionChange, type EarlierIfcEdition } from "./edition.ts";
+import { createBlankIfc, detectIfcEditionAsync, IfcEditionDetectError, IfcWorkerUnavailableError, EditionSession, isIfcEdition, type EditionChange, type EditionEdit, type EarlierIfcEdition } from "./edition.ts";
 import { beamDimensionsDiff, inspectExtrusionDepth, validRectangularExtrusionPreview, type BeamSection, type ExtrusionDepth } from "./extrusion.ts";
 import { inspectLocalPlacement, localPlacementMutation, placementCoordinates, type LocalPlacement } from "./local-placement.ts";
 import { rotateIfc4x3LocalPlacement } from "./local-rotation.ts";
@@ -25,6 +26,10 @@ import { createIfc4x3WallDiff, editIfc4x3WallOpeningSteps, inspectIfc4x3MovableO
 import { createIfc4x3PropertyDiffSteps } from "../🧬️schema/🏗️authoring/property.ts";
 import { newIfcGlobalId } from "./global-id.ts";
 import { captureIfcDraft, ifcDraftStorageEncoding, type StoredIfcDraft } from "./draft-store.ts";
+import draftSchema from "./draft-store.schema.json";
+import { RecoveryRecorder, type RecoveryWriter } from "./recovery-recorder.ts";
+import { createRecoveryPanel } from "./recovery-panel.ts";
+import { RECOVERY_MAX_COMMANDS, appendRecovery, discardRecovery, listRecoveries, readRecovery, readRecoveryBatch } from "./recovery-journal.ts";
 import { appendDraft, listDocuments, listDrafts, readDraft, DraftConflict, type Metadata, type DocumentCursor } from "./draft-history.ts";
 import { commandsFromIfcHistory, readEditionDraftCommands, replayIfcDraft } from "./draft-replay.ts";
 import { connectViewportInput, initialCamera, viewportDirection } from "./viewport-input.ts";
@@ -118,10 +123,10 @@ const labels = {
     slabWidth: "Width (m)", slabThickness: "Slab thickness (m)", columnWidth: "Section width (m)", columnDepth: "Section depth (m)",
     wallX: "Storey X (m)", wallY: "Storey Y (m)",
     projectDefault: "Project", siteDefault: "Site", buildingDefault: "Building", storeyDefault: "Storey",
-    draftPreviousDocuments: "Previous documents", draftPreviousRevisions: "Newer revisions", draftReplaceAccept: "Replace open model", draftReplaceCancel: "Keep open model", draftBrowsing: "Loading local drafts", draftCopy: "Save as separate local copy", draftChooser: "Local draft history", draftDocuments: "Documents", draftRevisions: "Revisions", draftNextDocuments: "Next documents", draftNextRevisions: "Older revisions", draftOpen: "Open selected revision", draftClose: "Close", draftEmpty: "No local drafts", draftSelect: "Choose a document and revision", draftLoading: "Loading local drafts", draftConflict: "Draft changed in another tab. Your edits remain open; reopen history or save a separate copy.", draftReplace: "Replace the current open model? Unsaved edits will be lost.", draftOrigin: "Restored revision", draftPending: "Save to create a new revision",
+    draftPreviousDocuments: "Previous documents", draftPreviousRevisions: "Newer revisions", draftReplaceAccept: "Replace open model", draftReplaceCancel: "Keep open model", draftBrowsing: "Loading local drafts", draftCopy: "Save as separate local copy", draftChooser: "Local draft history", draftDocuments: "Documents", draftRevisions: "Revisions", draftNextDocuments: "Next documents", draftNextRevisions: "Older revisions", draftOpen: "Open selected revision", draftClose: "Close", draftEmpty: "No local drafts", draftSelect: "Choose a document and revision", draftLoading: "Loading local drafts", draftConflict: "Draft changed in another tab. Your edits remain open; reopen history or save a separate copy.", draftReplacementLimit: "Input is too large to safely replace the model; shorten or apply it first.", draftReplace: "Replace the current open model? Unsaved edits will be lost.", draftOrigin: "Restored revision", draftPending: "Save to create a new revision",
     draftSave: "Save local draft", draftResume: "Restore local draft", draftSaving: "Saving local draft",
     draftSaved: "Local draft saved", draftRestored: "Local draft restored", draftMissing: "No local draft saved",
-    findingTitle: "Diagnostics", findingWarning: "Warning", findingError: "Error",
+    findingInspect: "Inspect", propertyDirty: "Discard unapplied property input and switch properties?", propertyDraftLimit: "Input is too large to switch properties; shorten or apply it first.", fieldDirty: "Discard unapplied text and switch fields?", fieldDraftLimit: "Input is too large to switch fields; shorten or apply it first.", findingDirty: "Discard unapplied input and inspect another entity?", findingKeep: "Keep editing", findingDiscard: "Discard input", findingDraftLimit: "Input is too large to inspect another entity; shorten or apply it first.", findingStale: "The diagnostic is no longer current.", findingTitle: "Diagnostics", findingWarning: "Warning", findingError: "Error",
     findingPrevious: "Previous diagnostics", findingNext: "Next diagnostics",
     frame: "Drawing preview", frameStop: "Stop drawing",
     diagnostics: "diagnostics", error: "Could not complete the IFC operation", encoding: "The IFC file contains invalid UTF-8", editionMalformed: "The IFC header is malformed", editionLimit: "The IFC header exceeds the parsing limit", editionUnsupported: "The IFC schema is unsupported or ambiguous", editionDetect: "Reading IFC header", editionHeader: "Checking IFC header",
@@ -137,6 +142,7 @@ const labels = {
     emptyIsolation: "This selection has no visible geometry.",
     measure: "Measure distance", measureCenter: "Use viewport center", measureClear: "Clear measurement",
     measureFirst: "Choose the first point", measureSecond: "Choose the second point",
+    measureUnverified: "To measure distances, the editor needs verified project length units and a shared geometry context.",
     measureMiss: "No surface at this point", measureRange: "Distance exceeds the supported range",
     dropFile: "Drop IFC file", dropSingle: "Drop one IFC file",
     inspectProperties: "Inspect properties", inspectingProperties: "Reading IFC properties", inspectingMaterials: "Reading IFC material assignments",
@@ -236,10 +242,10 @@ const labels = {
     slabWidth: "Breite (m)", slabThickness: "Plattendicke (m)", columnWidth: "Querschnittsbreite (m)", columnDepth: "Querschnittstiefe (m)",
     wallX: "Geschoss-X (m)", wallY: "Geschoss-Y (m)",
     projectDefault: "Projekt", siteDefault: "Grundstück", buildingDefault: "Gebäude", storeyDefault: "Geschoss",
-    draftPreviousDocuments: "Vorherige Dokumente", draftPreviousRevisions: "Neuere Revisionen", draftReplaceAccept: "Geöffnetes Modell ersetzen", draftReplaceCancel: "Geöffnetes Modell behalten", draftBrowsing: "Lokale Entwürfe werden geladen", draftCopy: "Als separate lokale Kopie speichern", draftChooser: "Lokaler Entwurfsverlauf", draftDocuments: "Dokumente", draftRevisions: "Revisionen", draftNextDocuments: "Nächste Dokumente", draftNextRevisions: "Ältere Revisionen", draftOpen: "Gewählte Revision öffnen", draftClose: "Schließen", draftEmpty: "Keine lokalen Entwürfe", draftSelect: "Dokument und Revision auswählen", draftLoading: "Lokale Entwürfe werden geladen", draftConflict: "Der Entwurf wurde in einem anderen Tab geändert. Deine Änderungen bleiben geöffnet; öffne den Verlauf erneut oder speichere eine separate Kopie.", draftReplace: "Das geöffnete Modell ersetzen? Ungespeicherte Änderungen gehen verloren.", draftOrigin: "Wiederhergestellte Revision", draftPending: "Speichern erstellt eine neue Revision",
+    draftPreviousDocuments: "Vorherige Dokumente", draftPreviousRevisions: "Neuere Revisionen", draftReplaceAccept: "Geöffnetes Modell ersetzen", draftReplaceCancel: "Geöffnetes Modell behalten", draftBrowsing: "Lokale Entwürfe werden geladen", draftCopy: "Als separate lokale Kopie speichern", draftChooser: "Lokaler Entwurfsverlauf", draftDocuments: "Dokumente", draftRevisions: "Revisionen", draftNextDocuments: "Nächste Dokumente", draftNextRevisions: "Ältere Revisionen", draftOpen: "Gewählte Revision öffnen", draftClose: "Schließen", draftEmpty: "Keine lokalen Entwürfe", draftSelect: "Dokument und Revision auswählen", draftLoading: "Lokale Entwürfe werden geladen", draftConflict: "Der Entwurf wurde in einem anderen Tab geändert. Deine Änderungen bleiben geöffnet; öffne den Verlauf erneut oder speichere eine separate Kopie.", draftReplacementLimit: "Die Eingabe ist zu groß, um das Modell sicher zu ersetzen; kürzen oder übernehmen Sie sie zuerst.", draftReplace: "Das geöffnete Modell ersetzen? Ungespeicherte Änderungen gehen verloren.", draftOrigin: "Wiederhergestellte Revision", draftPending: "Speichern erstellt eine neue Revision",
     draftSave: "Entwurf lokal speichern", draftResume: "Lokalen Entwurf wiederherstellen", draftSaving: "Lokaler Entwurf wird gespeichert",
     draftSaved: "Lokaler Entwurf gespeichert", draftRestored: "Lokaler Entwurf wiederhergestellt", draftMissing: "Kein lokaler Entwurf gespeichert",
-    findingTitle: "Diagnosen", findingWarning: "Warnung", findingError: "Fehler",
+    findingInspect: "Untersuchen", propertyDirty: "Nicht übernommene Eigenschaftseingabe verwerfen und die Eigenschaft wechseln?", propertyDraftLimit: "Die Eingabe ist zu groß für den Eigenschaftswechsel; kürzen oder übernehmen Sie sie zuerst.", fieldDirty: "Nicht übernommenen Text verwerfen und das Feld wechseln?", fieldDraftLimit: "Die Eingabe ist zu groß für den Feldwechsel; kürzen oder übernehmen Sie sie zuerst.", findingDirty: "Nicht übernommene Eingaben verwerfen und ein anderes Element untersuchen?", findingKeep: "Weiter bearbeiten", findingDiscard: "Eingaben verwerfen", findingDraftLimit: "Die Eingabe ist zu groß, um ein anderes Element zu untersuchen; kürzen oder übernehmen Sie sie zuerst.", findingStale: "Die Diagnose ist nicht mehr aktuell.", findingTitle: "Diagnosen", findingWarning: "Warnung", findingError: "Fehler",
     findingPrevious: "Vorherige Diagnosen", findingNext: "Nächste Diagnosen",
     frame: "Vorschau wird gezeichnet", frameStop: "Zeichnen abbrechen",
     diagnostics: "Diagnosen", error: "IFC-Vorgang fehlgeschlagen", encoding: "Die IFC-Datei enthält ungültiges UTF-8", editionMalformed: "Der IFC-Header ist fehlerhaft", editionLimit: "Der IFC-Header überschreitet das Verarbeitungslimit", editionUnsupported: "Das IFC-Schema wird nicht unterstützt oder ist mehrdeutig", editionDetect: "IFC-Header wird gelesen", editionHeader: "IFC-Header wird geprüft",
@@ -255,6 +261,7 @@ const labels = {
     emptyIsolation: "Diese Auswahl enthält keine sichtbare Geometrie.",
     measure: "Abstand messen", measureCenter: "Ansichtsmitte verwenden", measureClear: "Messung löschen",
     measureFirst: "Ersten Punkt wählen", measureSecond: "Zweiten Punkt wählen",
+    measureUnverified: "Für Abstandsmessungen sind bestätigte Projektlängeneinheiten und ein gemeinsamer Geometriekontext erforderlich.",
     measureMiss: "Keine Oberfläche an diesem Punkt", measureRange: "Abstand außerhalb des unterstützten Bereichs",
     dropFile: "IFC-Datei ablegen", dropSingle: "Eine IFC-Datei ablegen",
     inspectProperties: "Eigenschaften prüfen", inspectingProperties: "IFC-Eigenschaften werden gelesen", inspectingMaterials: "IFC-Materialzuordnungen werden gelesen",
@@ -316,10 +323,10 @@ type ModelSource =
 type Preview = { meshes: IfcTriangleMesh[]; center: Point; radius: number; work: number; bounds: MeshBounds; meshBounds: ReadonlyMap<IfcTriangleMesh, MeshBounds>; productBounds: ReadonlyMap<string, MeshBounds>; findings: IfcExchangeDiagnostic[]; limited?: boolean; textures?: ReadonlyMap<IfcTriangleMesh, ViewTexture>; texture?: PreviewTextures };
 type ModelVisibility = { hidden: ReadonlySet<string>; view: Preview };
 type Model = {
-  source: ModelSource; placed: Preview; typePreview?: { id: string; view: Preview };
+  source: ModelSource; placed: Preview; typePreview?: { id: string; view: Preview; placedCamera: Camera };
   isolation?: { id: string; view: Preview; camera: Camera };
   visibility?: ModelVisibility;
-  entities: Map<string, EntitySlot>; entityOrder: string[]; hasTextureMaps: boolean; fileName?: IfcValue[]; prismStoreys?: readonly PrismStorey[];
+  entities: Map<string, EntitySlot>; entityOrder: string[]; entitiesByGlobalId: ReadonlyMap<string, string | string[]>; hasTextureMaps: boolean; fileName?: IfcValue[]; prismStoreys?: readonly PrismStorey[];
   openingHosts?: ReadonlyMap<string, string | null>;
   slabOpenings?: ReadonlyMap<string, readonly string[]>;
   productMeshes: Map<string, IfcTriangleMesh | null>; extrusionByProduct: Map<string, ExtrusionDepth | null>; extrusionByItem: Map<bigint, ExtrusionDepth>;
@@ -330,7 +337,7 @@ type Model = {
   original: Blob; filename: string; binding: DraftBinding;
 };
 type DraftBinding = { documentId: string; expectedHead: number | null; loadedRevision: number | null };
-type OpenInput = { text?: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding };
+type OpenInput = { text?: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding; recovery?: true };
 type DraftStatus = "draftSaved" | "draftRestored" | "draftMissing" | "draftConflict";
 const textFields = new Map<string, TextField>([["NAME", "name"], ["DESCRIPTION", "description"], ["OBJECTTYPE", "objectType"], ["TAG", "tag"], ["LONGNAME", "longName"]]);
 const entityPageSize = 256;
@@ -496,9 +503,6 @@ const draftClose = element<HTMLButtonElement>("draft-close");
 const draftChooserStatus = element("draft-chooser-status");
 const draftDocumentsPrevious = element<HTMLButtonElement>("draft-documents-previous");
 const draftRevisionsPrevious = element<HTMLButtonElement>("draft-revisions-previous");
-const draftReplaceConfirmation = element("draft-replace-confirmation");
-const draftReplaceAccept = element<HTMLButtonElement>("draft-replace-accept");
-const draftReplaceCancel = element<HTMLButtonElement>("draft-replace-cancel");
 const diagnostics = element<HTMLDetailsElement>("diagnostics");
 const refineOpenings = element<HTMLButtonElement>("refine-openings");
 const findingSummary = element("diagnostic-title");
@@ -534,6 +538,12 @@ const measureCenter = element<HTMLButtonElement>("measure-center");
 const measureClear = element<HTMLButtonElement>("measure-clear");
 const measureControls = element("measure-controls");
 const measureStatus = element("measure-status");
+const measureNotice = document.createElement("span");
+measureNotice.id = "measure-notice";
+measureNotice.hidden = true;
+measureNotice.style.flexBasis = "100%";
+measureNotice.setAttribute("role", "status");
+measure.after(measureNotice);
 const dropOverlay = element("drop-overlay");
 const materialButton = element<HTMLButtonElement>("inspect-materials");
 const materials = createMaterialPanel({
@@ -577,14 +587,138 @@ const camera = { ...initialCamera };
 
 let locale: Locale | undefined;
 let model: Model | undefined;
+let propertySelectionModel:Model|undefined,propertySelectionProduct="",propertySelectionToken:object={};
+const earlierProperties=createEarlierPropertyPanel(document,session=>{
+ if(!(session instanceof EditionSession))return undefined;
+ return {
+  readProperties:(product,requestId,control)=>session.readProperties(product,requestId,control),
+  checkPrivateLabel:(revision,tuple,requestId,control)=>session.checkPrivateLabel(revision,tuple,requestId,control),
+  checkPrivateScalar:(revision,tuple,requestId,type,control)=>session.checkPrivateScalar(revision,tuple,requestId,type,control),
+  editPropertyAtRevision:async(revision,edit,control)=>{
+   const current=model;
+   if(!current||current.source.edition==="IFC4X3_ADD2"||current.source.session!==session)throw Error("ifc.label.stale");
+   let entered=false,result:Extract<EditionChange,{kind:"property"}>|undefined,failure:unknown;
+   await operate("applying",async owned=>{
+    entered=true;const active=operation?.controller;
+    const cancel=()=>{if(operation?.controller===active)active?.abort(control.signal.reason);};
+    control.signal.addEventListener("abort",cancel,{once:true});if(control.signal.aborted)cancel();
+    try{const applied=await session.editPropertyAtRevision(revision,edit,owned);if(!("kind" in applied)||applied.kind!=="property")throw Error("ifc.label.stale");result=applied;showEditionEdit(current,applied,edit);}
+    catch(error){failure=error;throw error;}
+    finally{control.signal.removeEventListener("abort",cancel);}
+   });
+   if(!entered)throw Error("ifc.label.busy");
+   if(failure!==undefined)throw failure;
+   if(!result)throw Error("ifc.label.stale");
+   return result;
+  },
+  editPrivateScalarAtRevision:async(revision,edit,control)=>{
+   const current=model;
+   if(!current||current.source.edition==="IFC4X3_ADD2"||current.source.session!==session)throw Error("ifc.scalar.stale");
+   let entered=false,result:Extract<EditionChange,{kind:"property-scalar"}>|undefined,failure:unknown;
+   await operate("applying",async owned=>{
+    entered=true;const active=operation?.controller;
+    const cancel=()=>{if(operation?.controller===active)active?.abort(control.signal.reason);};
+    control.signal.addEventListener("abort",cancel,{once:true});if(control.signal.aborted)cancel();
+    try{const applied=await session.editPrivateScalarAtRevision(revision,edit,owned);if(!("kind" in applied)||applied.kind!=="property-scalar")throw Error("ifc.scalar.stale");result=applied;showEditionEdit(current,applied,edit);}
+    catch(error){failure=error;throw error;}
+    finally{control.signal.removeEventListener("abort",cancel);}
+   });
+   if(!entered)throw Error("ifc.scalar.busy");
+   if(failure!==undefined)throw failure;
+   if(!result)throw Error("ifc.scalar.stale");
+   return result;
+  }
+ };
+},()=>{},4096,true,requestEarlierPropertySwitch,refreshUnloadProtection);
+let recoveryCapture: {
+  model: Model;
+  sourceId: string;
+  seed: readonly unknown[];
+  sessionId?: string;
+  recorder?: RecoveryRecorder;
+} | undefined;
+const recoveryWriter: RecoveryWriter = { appendRecovery, readRecoveryBatch, discardRecovery };
+const recoveryPanel = createRecoveryPanel(draftResume, draftStatus, {
+  list: listRecoveries,
+  restore: (entry, origin) => requestReplacement(async control => {
+    try {
+      const draft = await readRecovery(entry.ref, entry.head, control.signal,
+        (completed, total) => control.progress?.({ phase: "draft-storage", completed, total }));
+      return { original: draft.source, filename: draft.filename, draft, recovery: true };
+    } catch (failure) {
+      control.signal.throwIfAborted();
+      const stale = failure instanceof Error && ["recovery.conflict", "recovery.retired", "recovery.stale-identity"].includes(failure.message);
+      recoveryPanel.showState(stale ? "restoreChanged" : "restoreFailed");
+      return undefined;
+    }
+  }, origin),
+  discard: (entry, signal) => discardRecovery(entry.ref, entry.head, signal),
+  retry: () => recoveryCapture?.recorder?.retry(),
+  activeSession: () => recoveryCapture?.sessionId,
+});
+
+function replaceRecoveryCapture(current: Model, seed: readonly unknown[]): void {
+  const prior = recoveryCapture;
+  recoveryCapture = { model: current, sourceId: prior?.model === current ? prior.sourceId : crypto.randomUUID(), seed };
+  recoveryPanel.showState();
+  void prior?.recorder?.retire().catch(() => undefined);
+}
+
+function rememberAcceptedCommand(current: Model, command: unknown): void {
+  const capture = recoveryCapture;
+  if (model !== current || capture?.model !== current) return;
+  if (!capture.recorder) {
+    const sessionId = crypto.randomUUID();
+    const ref = { sessionId, sourceId: capture.sourceId, generation: crypto.randomUUID() };
+    capture.sessionId = sessionId;
+    capture.recorder = new RecoveryRecorder({
+      writer: recoveryWriter, ref, maxCommands: Math.min(draftSchema.properties.commands.maxItems, RECOVERY_MAX_COMMANDS), maxBatch: 32,
+      seed: { version: 1, source: current.original, filename: current.filename, edition: current.source.edition, commands: capture.seed },
+      nextId: () => crypto.randomUUID(),
+      announce: state => { if (recoveryCapture === capture && model === current) recoveryPanel.showState(state); },
+    });
+  }
+  capture.recorder.record(command);
+}
+
 let acceptedEdits = false;
+let loadedTextField = "";
+let loadedDocumentName = "";
+let unloadProtection = false;
+let textDraftEpoch = 0;
+const hasPendingTextEdit = () => model !== undefined && (name.value !== loadedTextField || documentName.value !== loadedDocumentName);
 let editIdentity: object = {};
+function protectUnsavedEdits(event: BeforeUnloadEvent): void {
+  event.preventDefault();
+}
+let unloadReconcileQueued=false;
+function armUnloadProtection():void {if(!unloadProtection){unloadProtection=true;window.addEventListener("beforeunload",protectUnsavedEdits);}}
+function reconcileUnloadProtection():void {const current=model,active=acceptedEdits||hasPendingTextEdit()||!!current&&diagnosticDraftPending(current);if(active)armUnloadProtection();else if(unloadProtection){unloadProtection=false;window.removeEventListener("beforeunload",protectUnsavedEdits);}}
+function refreshUnloadProtection():void {if(unloadReconcileQueued)return;unloadReconcileQueued=true;queueMicrotask(()=>{unloadReconcileQueued=false;reconcileUnloadProtection();});}
+function updateAcceptedEdits(dirty: boolean): void {
+  acceptedEdits = dirty;
+  if(dirty)armUnloadProtection();
+  refreshUnloadProtection();
+}
+function textDraftChanged(): void {
+  textDraftEpoch++;
+  refreshUnloadProtection();
+}
+name.addEventListener("input", textDraftChanged);
+documentName.addEventListener("input", textDraftChanged);
+function showLoadedDocumentName(value: string): void {
+  documentName.value = value;
+  loadedDocumentName = documentName.value;
+  refreshUnloadProtection();
+}
 let operation: { kind: OperationKind; controller: AbortController } | undefined;
 let frame = 0;
 let wireframe = false;
-let pendingFrame: { view: Preview; queued: boolean; cancel: () => void } | undefined;
+type FrameInput={owner:Model;view:Preview;typeId:string|undefined;camera:Camera;width:number;height:number;pixelRatio:number;section:SectionPlane|undefined;wireframe:boolean};
+let pendingFrame: { input:FrameInput; protected:boolean; queued:boolean; cancel:()=>void } | undefined;
+let protectNextFrame=false;
 type RenderedFrame = {
-  view: Preview; faces: PreviewFace[]; width: number; height: number; pixelRatio: number; camera: Camera;
+  input:FrameInput; view: Preview; faces: PreviewFace[]; width: number; height: number; pixelRatio: number; camera: Camera;
   section?: SectionPlane; wireframe: boolean; projection: ReturnType<typeof previewProjection>; pickIndex?: PreviewPickIndex;
 };
 let rendered: RenderedFrame | undefined;
@@ -641,6 +775,64 @@ function modelStatus(): void {
   showDiagnostics(view);
 }
 
+const diagnosticOwners = new WeakMap<Preview, { model: Model; edit: object }>();
+function updateDiagnosticButtons():void {const current=model,stamp=findingView?diagnosticOwners.get(findingView):undefined;for(const button of findingRows.querySelectorAll<HTMLButtonElement>("button[data-diagnostic-id]")){const target=button.dataset.diagnosticId;button.disabled=entity.disabled||!current||!stamp||stamp.model!==current||stamp.edit!==editIdentity||!!current.isolation||!!current.typePreview||!target||!current.entities.has(target);}}
+function reauthorizeDiagnostic(current:Model,previous:object):void {const view=placedPreview(current),stamp=view&&diagnosticOwners.get(view);if(model===current&&view&&view===findingView&&stamp?.model===current&&stamp.edit===previous){diagnosticOwners.set(view,{model:current,edit:editIdentity});showDiagnostics(view);}}
+let committedEntity = "";
+const dirtySelectionForms = new Set<HTMLFormElement>();
+const selectionFormIds = new Set(["duplicate-wall-form","slab-cut-form","slab-remove-form","opening-form","opening-filling-form","filling-depth-form","material-create-form","create-property-form"]);
+let diagnosticDraftEpoch=0;
+const relevantFormIds=new Set([...selectionFormIds,"property-form","extrusion-form","placement-form","rotation-form"]);
+const formDraftVersions=new WeakMap<HTMLFormElement,number>();
+const markSelectionDraft = (event: Event) => {const target=event.target;if(!(target instanceof HTMLElement))return;const form=target.closest("form"),relevant=target===name||target===documentName||target===field||target===propertySelector||!!form&&relevantFormIds.has(form.id);if(form&&relevantFormIds.has(form.id))formDraftVersions.set(form,(formDraftVersions.get(form)??0)+1);if(form&&selectionFormIds.has(form.id))dirtySelectionForms.add(form);if(target===name||target===field||target===propertySelector||form&&relevantFormIds.has(form.id))diagnosticDraftEpoch++;if(relevant){if(model)armUnloadProtection();refreshUnloadProtection();}};
+document.addEventListener("input",markSelectionDraft,true);document.addEventListener("change",markSelectionDraft,true);document.addEventListener("reset",event=>{const form=event.target;if(!(form instanceof HTMLFormElement)||!relevantFormIds.has(form.id))return;const version=formDraftVersions.get(form)??0;diagnosticDraftEpoch++;if(model)armUnloadProtection();queueMicrotask(()=>{if(!event.defaultPrevented&&(formDraftVersions.get(form)??0)===version)dirtySelectionForms.delete(form);reconcileUnloadProtection();});},true);
+type DraftControl=HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement;
+type DiagnosticDraftSnapshot={controls:readonly {node:DraftControl;value:string;checked:boolean;bad:boolean}[];earlier:ReturnType<typeof earlierProperties.draftState>};
+const diagnosticDraftLimit=65536;
+function captureDiagnosticDraft():DiagnosticDraftSnapshot|undefined {const controls=new Set<DraftControl>([name,field,propertySelector,propertyValue,propertyNumber,propertyBoolean,extrusionDepth,beamSectionWidth,beamSectionHeight,...placementInput,rotationDegrees]);for(const id of relevantFormIds){const form=document.getElementById(id);if(!(form instanceof HTMLFormElement))continue;for(const item of form.elements)if(item instanceof HTMLInputElement||item instanceof HTMLTextAreaElement||item instanceof HTMLSelectElement)controls.add(item);}const earlier=earlierProperties.draftState();let size=typeof earlier[6]==="string"?earlier[6].length:0;if(size>diagnosticDraftLimit)return;const captured:DiagnosticDraftSnapshot["controls"][number][]=[];for(const node of controls){const value=node.value;size+=value.length;if(size>diagnosticDraftLimit)return;captured.push({node,value,checked:node instanceof HTMLInputElement&&node.checked,bad:node instanceof HTMLInputElement&&node.validity.badInput});}return{controls:captured,earlier};}
+function sameDiagnosticDraft(a:DiagnosticDraftSnapshot,b:DiagnosticDraftSnapshot):boolean{return a.controls.length===b.controls.length&&a.controls.every((row,index)=>{const next=b.controls[index];return !!next&&row.node.isConnected&&row.node===next.node&&row.value===next.value&&row.checked===next.checked&&row.bad===next.bad;})&&a.earlier.every((value,index)=>value===b.earlier[index]);}
+const diagnosticDialog=document.createElement("dialog"),diagnosticMessage=document.createElement("p"),diagnosticKeep=document.createElement("button"),diagnosticDiscard=document.createElement("button");
+diagnosticDialog.id="diagnostic-navigation-confirm";diagnosticMessage.id="diagnostic-navigation-message";diagnosticDialog.setAttribute("aria-labelledby",diagnosticMessage.id);diagnosticKeep.id="diagnostic-navigation-keep";diagnosticDiscard.id="diagnostic-navigation-discard";diagnosticKeep.type=diagnosticDiscard.type="button";diagnosticDialog.append(diagnosticMessage,diagnosticKeep,diagnosticDiscard);document.body.append(diagnosticDialog);
+type DiagnosticIntent={owner:Model;view:Preview;edit:object;selected:string;generation:number;draftEpoch:number;draft:DiagnosticDraftSnapshot;target:string;origin:HTMLButtonElement};
+let diagnosticIntent:DiagnosticIntent|undefined;
+function diagnosticDraftPending(current:Model):boolean {
+ const slot=current.entities.get(entity.value)?.fields.get(field.value as TextField),plain=(slot?.value??"").replace(/\r\n?/g,"\n");
+ if(name.value!==plain||dirtySelectionForms.size||earlierProperties.hasDraft())return true;
+ const property=current.source.edition==="IFC4X3_ADD2"?selectedProperty():undefined;
+ if(property){const input=property.kind==="text"?propertyValue:property.kind==="boolean"?propertyBoolean:propertyNumber;if((input instanceof HTMLInputElement&&input.validity.badInput)||input.value!==property.value)return true;}
+ const extrusion=current.extrusionByProduct.get(entity.value);if(extrusion&&!extrusionForm.hidden){if(extrusionDepth.validity.badInput||extrusionDepth.value!==String(extrusion.value))return true;if(extrusion.section&&(beamSectionWidth.validity.badInput||beamSectionHeight.validity.badInput||beamSectionWidth.value!==String(extrusion.section.width.value)||beamSectionHeight.value!==String(extrusion.section.height.value)))return true;}
+ const placement=current.placementByProduct.get(entity.value);if(placement&&!placementForm.hidden&&placementInput.some((input,index)=>input.validity.badInput||input.value!==String(placement.coordinates[index])))return true;
+ return !rotationForm.hidden&&(rotationDegrees.validity.badInput||rotationDegrees.value!=="");
+}
+function validDiagnosticIntent(intent:DiagnosticIntent):boolean {return intent.origin.isConnected&&model===intent.owner&&findingView===intent.view&&(intent.owner.typePreview?.view??placedPreview(intent.owner))===intent.view&&editIdentity===intent.edit&&entity.value===intent.selected&&pickGeneration===intent.generation&&diagnosticDraftEpoch===intent.draftEpoch&&(()=>{const draft=captureDiagnosticDraft();return !!draft&&sameDiagnosticDraft(intent.draft,draft);})()&&!entity.disabled&&!intent.owner.isolation&&!intent.owner.typePreview&&intent.owner.entities.has(intent.target)&&!replaceModel.open&&!draftChooser.open&&!recoveryPanel.isOpen();}
+function settleDiagnosticIntent(accept:boolean):void {const intent=diagnosticIntent;diagnosticIntent=undefined;if(diagnosticDialog.open)diagnosticDialog.close();if(!intent)return;if(accept&&validDiagnosticIntent(intent)){commitSelection(intent.target);entity.focus();}else if(intent.origin.isConnected)intent.origin.focus();}
+diagnosticKeep.onclick=()=>settleSelectionIntent(false);diagnosticDiscard.onclick=()=>settleSelectionIntent(true);diagnosticDialog.oncancel=event=>{event.preventDefault();settleSelectionIntent(false);};diagnosticDialog.onclose=()=>{if(diagnosticDialog.open)return;const intent=earlierIntent??propertyIntent??fieldIntent??ordinaryIntent??diagnosticIntent;earlierIntent=undefined;propertyIntent=undefined;fieldIntent=undefined;ordinaryIntent=undefined;diagnosticIntent=undefined;if(intent?.origin.isConnected)intent.origin.focus();};
+function navigateDiagnostic(owner:Model,view:Preview,edit:object,target:string,origin:HTMLButtonElement):void {
+ if(!locale||diagnosticDialog.open)return;const draft=captureDiagnosticDraft();if(!draft){setStatus("findingDraftLimit");return;}const intent={owner,view,edit,selected:entity.value,generation:pickGeneration,draftEpoch:diagnosticDraftEpoch,draft,target,origin};
+ if(!validDiagnosticIntent(intent)){setStatus("findingStale");return;}if(target===entity.value){entity.focus();return;}
+ if(!diagnosticDraftPending(owner)){diagnosticIntent=intent;settleDiagnosticIntent(true);return;}
+ const text=labels[locale];diagnosticMessage.textContent=text.findingDirty;diagnosticKeep.textContent=text.findingKeep;diagnosticDiscard.textContent=text.findingDiscard;diagnosticIntent=intent;diagnosticDialog.showModal();diagnosticKeep.focus();
+}
+type OrdinaryIntent={owner:Model;view:Preview|undefined;edit:object;selected:string;generation:number;draftEpoch:number;draft:DiagnosticDraftSnapshot;target:string;origin:HTMLElement;fresh:()=>boolean};
+let ordinaryIntent:OrdinaryIntent|undefined;
+function validOrdinaryIntent(i:OrdinaryIntent):boolean {const draft=captureDiagnosticDraft();return i.origin.isConnected&&model===i.owner&&(i.owner.typePreview?.view??placedPreview(i.owner))===i.view&&editIdentity===i.edit&&entity.value===i.selected&&committedEntity===i.selected&&pickGeneration===i.generation&&diagnosticDraftEpoch===i.draftEpoch&&!!draft&&sameDiagnosticDraft(i.draft,draft)&&!entity.disabled&&i.owner.entities.has(i.target)&&!replaceModel.open&&!draftChooser.open&&!recoveryPanel.isOpen()&&i.fresh();}
+function settleSelectionIntent(accept:boolean):void {if(earlierIntent){settleEarlierIntent(accept);return;}if(propertyIntent){settlePropertyIntent(accept);return;}if(fieldIntent){settleFieldIntent(accept);return;}if(!ordinaryIntent){settleDiagnosticIntent(accept);return;}const i=ordinaryIntent;ordinaryIntent=undefined;if(diagnosticDialog.open)diagnosticDialog.close();if(accept&&validOrdinaryIntent(i)){commitSelection(i.target);entity.focus();}else if(i.origin.isConnected)i.origin.focus();}
+function requestOrdinarySelection(target:string,origin:HTMLElement,fresh:()=>boolean):void {const owner=model;if(!locale||!owner||diagnosticDialog.open||target===committedEntity||!owner.entities.has(target))return;const draft=captureDiagnosticDraft();if(!draft){setStatus("findingDraftLimit");return;}const i:OrdinaryIntent={owner,view:owner.typePreview?.view??placedPreview(owner),edit:editIdentity,selected:committedEntity,generation:pickGeneration,draftEpoch:diagnosticDraftEpoch,draft,target,origin,fresh};if(!validOrdinaryIntent(i)){setStatus("findingStale");return;}ordinaryIntent=i;if(!diagnosticDraftPending(owner)){settleSelectionIntent(true);return;}const text=labels[locale];diagnosticMessage.textContent=text.findingDirty;diagnosticKeep.textContent=text.findingKeep;diagnosticDiscard.textContent=text.findingDiscard;diagnosticDialog.showModal();diagnosticKeep.focus();}
+type FieldIntent={owner:Model;view:Preview|undefined;edit:object;selected:string;generation:number;draftEpoch:number;draft:DiagnosticDraftSnapshot;previous:string;target:string;origin:HTMLSelectElement};
+let fieldIntent:FieldIntent|undefined,committedField="";
+function validFieldIntent(i:FieldIntent):boolean {const draft=captureDiagnosticDraft();return i.origin.isConnected&&model===i.owner&&(i.owner.typePreview?.view??placedPreview(i.owner))===i.view&&editIdentity===i.edit&&entity.value===i.selected&&committedEntity===i.selected&&pickGeneration===i.generation&&diagnosticDraftEpoch===i.draftEpoch&&!!draft&&sameDiagnosticDraft(i.draft,draft)&&field.value===i.previous&&committedField===i.previous&&!entity.disabled&&!field.disabled&&i.owner.entities.get(i.selected)?.fields.has(i.target as TextField)===true&&!replaceModel.open&&!draftChooser.open&&!recoveryPanel.isOpen();}
+function settleFieldIntent(accept:boolean):void {const i=fieldIntent;fieldIntent=undefined;if(diagnosticDialog.open)diagnosticDialog.close();if(!i)return;if(accept&&validFieldIntent(i)){field.value=i.target;readField();}if(i.origin.isConnected)i.origin.focus();}
+function requestField(target:string):void {const owner=model;if(!locale||!owner||diagnosticDialog.open||target===committedField||!owner.entities.get(committedEntity)?.fields.has(target as TextField))return;const draft=captureDiagnosticDraft();if(!draft){setStatus("fieldDraftLimit");return;}const i:FieldIntent={owner,view:owner.typePreview?.view??placedPreview(owner),edit:editIdentity,selected:committedEntity,generation:pickGeneration,draftEpoch:diagnosticDraftEpoch,draft,previous:committedField,target,origin:field};if(!validFieldIntent(i)){setStatus("findingStale");return;}fieldIntent=i;if(name.value===loadedTextField){settleFieldIntent(true);return;}const text=labels[locale];diagnosticMessage.textContent=text.fieldDirty;diagnosticKeep.textContent=text.findingKeep;diagnosticDiscard.textContent=text.findingDiscard;diagnosticDialog.showModal();diagnosticKeep.focus();}
+type PropertyIntent={owner:Model;view:Preview|undefined;edit:object;selected:string;generation:number;draftEpoch:number;draft:DiagnosticDraftSnapshot;previous:string;page:number;target:string|number;origin:HTMLElement};
+let propertyIntent:PropertyIntent|undefined,committedProperty="";
+function validPropertyIntent(i:PropertyIntent):boolean {const draft=captureDiagnosticDraft(),rows=i.owner.propertiesByProduct.get(i.selected)??[];return i.origin.isConnected&&model===i.owner&&(i.owner.typePreview?.view??placedPreview(i.owner))===i.view&&editIdentity===i.edit&&entity.value===i.selected&&committedEntity===i.selected&&pickGeneration===i.generation&&diagnosticDraftEpoch===i.draftEpoch&&!!draft&&sameDiagnosticDraft(i.draft,draft)&&propertySelector.value===i.previous&&committedProperty===i.previous&&propertyPage===i.page&&!entity.disabled&&!propertySelector.disabled&&i.owner.source.edition==="IFC4X3_ADD2"&&(typeof i.target==="number"?i.target>=0&&i.target*entityPageSize<rows.length:rows.some(row=>String(row.id)===i.target))&&!replaceModel.open&&!draftChooser.open&&!recoveryPanel.isOpen();}
+function settlePropertyIntent(accept:boolean):void {const i=propertyIntent;propertyIntent=undefined;if(diagnosticDialog.open)diagnosticDialog.close();if(!i)return;if(accept&&validPropertyIntent(i)){if(typeof i.target==="number"){propertyPage=i.target;showProperties();}else{propertySelector.value=i.target;readProperty();}}if(i.origin.isConnected)i.origin.focus();}
+function requestProperty(target:string|number,origin:HTMLElement):void {const owner=model;if(!locale||!owner||diagnosticDialog.open||typeof target==="string"&&target===committedProperty||typeof target==="number"&&target===propertyPage)return;const draft=captureDiagnosticDraft();if(!draft){setStatus("propertyDraftLimit");return;}const i:PropertyIntent={owner,view:owner.typePreview?.view??placedPreview(owner),edit:editIdentity,selected:committedEntity,generation:pickGeneration,draftEpoch:diagnosticDraftEpoch,draft,previous:committedProperty,page:propertyPage,target,origin};if(!validPropertyIntent(i)){setStatus("findingStale");return;}propertyIntent=i;const property=selectedProperty(),input=property?.kind==="text"?propertyValue:property?.kind==="boolean"?propertyBoolean:propertyNumber;if(!property||!(input instanceof HTMLInputElement&&input.validity.badInput)&&input.value===property.value){settlePropertyIntent(true);return;}const text=labels[locale];diagnosticMessage.textContent=text.propertyDirty;diagnosticKeep.textContent=text.findingKeep;diagnosticDiscard.textContent=text.findingDiscard;diagnosticDialog.showModal();diagnosticKeep.focus();}
+type EarlierIntent={owner:Model;view:Preview|undefined;edit:object;selected:string;generation:number;draftEpoch:number;draft:DiagnosticDraftSnapshot;origin:HTMLElement;fresh:()=>boolean;commit:()=>void};
+let earlierIntent:EarlierIntent|undefined;
+function validEarlierIntent(i:EarlierIntent):boolean {const draft=captureDiagnosticDraft();return i.origin.isConnected&&model===i.owner&&(i.owner.typePreview?.view??placedPreview(i.owner))===i.view&&editIdentity===i.edit&&entity.value===i.selected&&committedEntity===i.selected&&pickGeneration===i.generation&&diagnosticDraftEpoch===i.draftEpoch&&!!draft&&sameDiagnosticDraft(i.draft,draft)&&!entity.disabled&&i.owner.source.edition!=="IFC4X3_ADD2"&&!replaceModel.open&&!draftChooser.open&&!recoveryPanel.isOpen()&&i.fresh();}
+function settleEarlierIntent(accept:boolean):void {const i=earlierIntent;earlierIntent=undefined;if(diagnosticDialog.open)diagnosticDialog.close();if(!i)return;if(accept&&validEarlierIntent(i))i.commit();if(i.origin.isConnected)i.origin.focus();}
+function requestEarlierPropertySwitch(intent:EarlierPropertySwitch):void {const owner=model;if(!locale||!owner||diagnosticDialog.open)return;++pickGeneration;const draft=captureDiagnosticDraft();if(!draft){setStatus("propertyDraftLimit");return;}const i:EarlierIntent={owner,view:owner.typePreview?.view??placedPreview(owner),edit:editIdentity,selected:committedEntity,generation:pickGeneration,draftEpoch:diagnosticDraftEpoch,draft,...intent};if(!validEarlierIntent(i)){setStatus("findingStale");return;}earlierIntent=i;const text=labels[locale];diagnosticMessage.textContent=text.propertyDirty;diagnosticKeep.textContent=text.findingKeep;diagnosticDiscard.textContent=text.findingDiscard;diagnosticDialog.showModal();diagnosticKeep.focus();}
 function showDiagnostics(view = model?.typePreview?.view ?? placedPreview(model)): void {
   if (findingView !== view) {
     findingView = view;
@@ -652,14 +844,18 @@ function showDiagnostics(view = model?.typePreview?.view ?? placedPreview(model)
   if (!locale || !entries.length) return;
   const text = labels[locale];
   findingSummary.textContent = text.findingTitle + " (" + entries.length + ")";
+  if(view&&model&&!diagnosticOwners.has(view))diagnosticOwners.set(view,{model,edit:editIdentity});
   if (!diagnostics.open) return;
   const start = findingPage * findingsPerPage;
   const fragment = document.createDocumentFragment();
   for (const finding of entries.slice(start, start + findingsPerPage)) {
     const row = document.createElement("li"), description = document.createElement("span");
     const severity = finding.severity === "error" ? text.findingError : text.findingWarning;
-    const refs = finding.entityIds.map(id => "#" + id).join(", ");
-    row.textContent = severity + " · " + finding.code + (refs ? " · " + refs : "") + " ";
+    row.textContent = severity + " · " + finding.code;
+    if(finding.entityIds.length)row.append(" · ");
+    const owner=model,stamp=view?diagnosticOwners.get(view):undefined;
+    for(const [index,id] of finding.entityIds.entries()){if(index)row.append(", ");const target=String(id);if(owner&&view&&stamp&&stamp.model===owner&&owner.entities.has(target)){const button=document.createElement("button");button.type="button";button.dataset.diagnosticId=target;button.textContent=text.findingInspect+" #"+target;button.disabled=entity.disabled||!!owner.isolation||!!owner.typePreview||stamp.edit!==editIdentity;button.onclick=()=>navigateDiagnostic(owner,view,stamp.edit,target,button);row.append(button);}else row.append("#"+target);}
+    row.append(" ");
     description.lang = "en";
     description.textContent = finding.message;
     row.append(description);
@@ -673,8 +869,8 @@ function showDiagnostics(view = model?.typePreview?.view ?? placedPreview(model)
 }
 
 diagnostics.ontoggle = () => showDiagnostics();
-findingPrevious.onclick = () => { findingPage--; showDiagnostics(); };
-findingNext.onclick = () => { findingPage++; showDiagnostics(); };
+findingPrevious.onclick = () => { findingPage--; showDiagnostics(); (findingPrevious.disabled ? findingSummary : findingPrevious).focus(); };
+findingNext.onclick = () => { findingPage++; showDiagnostics(); (findingNext.disabled ? findingSummary : findingNext).focus(); };
 
 function measurementDistance(first: readonly number[], second: readonly number[], scale: number | undefined): number | undefined {
  if (scale === undefined || !Number.isFinite(scale) || scale <= 0) return undefined;
@@ -689,7 +885,16 @@ function measurementAvailable(): boolean {
 }
 
 function updateMeasurement(miss = false): void {
-  measure.disabled = !locale || !!operation || !measurementAvailable();
+  const available = measurementAvailable();
+  measure.disabled = !locale || !!operation || !available;
+  const notice = locale && model && model.source.edition !== "IFC4X3_ADD2" && !model.typePreview &&
+    !available && placedPreview(model)?.meshes.length ? labels[locale].measureUnverified : "";
+  if (measureNotice.textContent !== notice) {
+    measureNotice.textContent = notice;
+    measureNotice.hidden = !notice;
+    if (notice) measure.setAttribute("aria-describedby", measureNotice.id);
+    else measure.removeAttribute("aria-describedby");
+  }
   measure.setAttribute("aria-pressed", String(measuring));
   measureControls.hidden = !measuring;
   measureCenter.disabled = !measuring || !!operation;
@@ -718,6 +923,7 @@ function resetMeasurement(close = false): void {
 }
 
 function updateControls(): void {
+  refreshUnloadProtection();
   updateMeasurement();
   const opening = operation?.kind === "opening";
   const locked = !locale || (operation !== undefined && !opening);
@@ -733,6 +939,7 @@ function updateControls(): void {
   save.disabled = locked || opening || !model;
   saveZip.disabled = save.disabled;
   entity.disabled = locked || opening || !entity.options.length;
+  updateDiagnosticButtons();
   search.disabled = locked || opening || !model?.entities.size;
   searchPrevious.disabled = search.disabled || searchPending || entityPage === 0;
   searchNext.disabled = search.disabled || searchPending || (entityPage + 1) * entityPageSize >= matched.length;
@@ -753,6 +960,7 @@ function updateControls(): void {
   sectionAxis.disabled = sectionSide.disabled = sectionOffset.disabled = sectionEnabled.disabled || !sectionEnabled.checked;
   const hidden = model?.visibility?.hidden.has(entity.value) === true;
   focusSelection.disabled = locked || opening || !model || !selectionBounds(model, entity.value);
+  updateSectionFocusLabel();
   const canIsolate = (!hidden && model?.productMeshes.has(entity.value)) || model?.spatial?.childrenById.has(entity.value);
   isolate.disabled = locked || opening || !model || !!model.typePreview || (!model.isolation && !canIsolate);
   isolate.setAttribute("aria-pressed", String(!!model?.isolation));
@@ -889,6 +1097,7 @@ function updateControls(): void {
   wallCreate.disabled = wallAuthoring.hidden || prismKind.disabled || (hasStoreys && !prismStorey.value);
   draftSave.disabled = locked || opening || !model;
   draftResume.disabled = locked;
+  recoveryPanel.setLocked(locked || opening);
   draftCopy.disabled = locked || opening || !model;
   const properties = model?.propertiesByProduct.get(entity.value);
   const property = selectedProperty();
@@ -929,11 +1138,18 @@ function updateControls(): void {
       : property?.shared ? labels[locale].propertyShared : properties?.length === 0 ? labels[locale].propertyEmpty : "")
     : "";
   cancel.disabled = !operation;
+  const propertyProduct=selected?entity.value:"";
+  if(propertySelectionModel!==model||propertySelectionProduct!==propertyProduct){
+   propertySelectionModel=model;propertySelectionProduct=propertyProduct;propertySelectionToken={};
+  }
+  earlierProperties.update(model&&source&&source.edition!=="IFC4X3_ADD2"&&selected?
+   {model,session:source.session,selection:propertySelectionToken,product:selected.id}:undefined,locale,locked||opening);
 }
 
 function selectedProperty(): ScalarProperty | undefined {
-  if (!propertySelector.value) return undefined;
-  return model?.propertyById.get(BigInt(propertySelector.value));
+  if(model?.source.edition!=="IFC4X3_ADD2")return undefined;
+  const id = propertySelector.value;
+  return /^\d+$/u.test(id) ? model.propertyById.get(BigInt(id)) : undefined;
 }
 
 function reflectProperty(property: ScalarProperty | undefined): void {
@@ -944,6 +1160,8 @@ function reflectProperty(property: ScalarProperty | undefined): void {
 }
 
 function readProperty(): void {
+  if(model?.source.edition!=="IFC4X3_ADD2")return;
+  committedProperty=propertySelector.value;
   reflectProperty(selectedProperty());
   updateControls();
 }
@@ -955,6 +1173,7 @@ function propertyLabel(row: ScalarProperty): string {
 }
 
 function showProperties(prefer?: string): void {
+  if(model?.source.edition!=="IFC4X3_ADD2")return;
   const rows = model?.propertiesByProduct.get(entity.value) ?? [];
   const found = prefer === undefined ? -1 : rows.findIndex(row => String(row.id) === prefer);
   if (found >= 0) propertyPage = Math.floor(found / entityPageSize);
@@ -968,11 +1187,12 @@ function showProperties(prefer?: string): void {
   readProperty();
 }
 
-propertySelector.onchange = readProperty;
-propertyPrevious.onclick = () => { propertyPage--; showProperties(); };
-propertyNext.onclick = () => { propertyPage++; showProperties(); };
+propertySelector.onchange = () => {if(model?.source.edition!=="IFC4X3_ADD2")return;const target=propertySelector.value;propertySelector.value=committedProperty;++pickGeneration;requestProperty(target,propertySelector);};
+propertyPrevious.onclick = () => {if(model?.source.edition!=="IFC4X3_ADD2")return;++pickGeneration;requestProperty(propertyPage-1,propertyPrevious);};
+propertyNext.onclick = () => {if(model?.source.edition!=="IFC4X3_ADD2")return;++pickGeneration;requestProperty(propertyPage+1,propertyNext);};
 
 function readField(): void {
+  committedField=field.value;
   const key = field.value as TextField;
   const slot = model?.entities.get(entity.value)?.fields.get(key);
   if (locale) {
@@ -981,6 +1201,8 @@ function readField(): void {
   }
   name.rows = key === "description" ? 3 : 1;
   name.value = slot?.value ?? "";
+  loadedTextField = name.value;
+  refreshUnloadProtection();
   updateControls();
 }
 
@@ -1004,6 +1226,7 @@ globalIdCopy.onclick = async () => {
 
 function readEntity(resetField = false, preferredProperty?: string): void {
   if (!locale) return;
+  committedEntity = entity.value;
   if (entity.value !== propertyCreateOwner) {
     propertyCreateOwner = entity.value;
     deleteOccurrence.open = false;
@@ -1120,23 +1343,24 @@ spatialOpen.onclick = () => {
   });
 };
 spatialRows.onclick = event => {
-  if (!(event.target instanceof HTMLButtonElement)) return;
-  const { spatialOpen: open, spatialSelect: select } = event.target.dataset;
+  const button = event.target;
+  if (!(button instanceof HTMLButtonElement)) return;
+  const { spatialOpen: open, spatialSelect: select } = button.dataset;
   if (open !== undefined) visitSpatial(open);
   else if (select !== undefined) {
-    showEntityPage(select);
-    entity.dispatchEvent(new Event("change"));
+    const index = model?.spatial, parent = spatialParent, page = spatialPage;
+    requestNavigationSelection(select, button, () => !!index && model?.spatial === index &&
+      !spatialNavigation.hidden && spatialParent === parent && spatialPage === page && spatialRows.contains(button));
   }
 };
 spatialUp.onclick = () => visitSpatial(model?.spatial?.parentById.get(spatialParent) ?? "");
 spatialPrevious.onclick = () => { spatialPage--; showSpatialRows(); };
 spatialNext.onclick = () => { spatialPage++; showSpatialRows(); };
 
-function navigateSlabEntity(id: string): void {
-  if (!model || entity.disabled || !model.entities.has(id)) return;
-  showEntityPage(id);
-  entity.dispatchEvent(new Event("change"));
-  entity.focus();
+function requestNavigationSelection(target: string, origin: HTMLButtonElement, fresh: () => boolean): void {
+  if (diagnosticDialog.open || target === committedEntity || origin.disabled) return;
+  ++pickGeneration;
+  requestOrdinarySelection(target, origin, fresh);
 }
 function showSlabNavigation(): void {
   const current = model, selected = entity.value;
@@ -1166,12 +1390,16 @@ function showSlabNavigation(): void {
   slabNavigationNext.disabled = disabled || slabNavigationOffset + slabNavigationSize >= ids.length;
 }
 slabNavigationRows.onclick = event => {
-  if (event.target instanceof HTMLButtonElement && event.target.dataset.slabOpeningSelect) navigateSlabEntity(event.target.dataset.slabOpeningSelect);
+  const button = event.target;
+  if (!(button instanceof HTMLButtonElement) || !button.dataset.slabOpeningSelect) return;
+  const index = model?.slabOpenings, owner = slabNavigationOwner, offset = slabNavigationOffset;
+  requestNavigationSelection(button.dataset.slabOpeningSelect, button, () => !!index && model?.slabOpenings === index &&
+    !slabNavigation.hidden && slabNavigationOwner === owner && slabNavigationOffset === offset && slabNavigationRows.contains(button));
 };
 slabNavigationPrevious.onclick = () => { slabNavigationOffset = Math.max(0, slabNavigationOffset - slabNavigationSize); showSlabNavigation(); (slabNavigationPrevious.disabled ? slabNavigationTitle : slabNavigationPrevious).focus(); };
 slabNavigationNext.onclick = () => { slabNavigationOffset += slabNavigationSize; showSlabNavigation(); (slabNavigationNext.disabled ? slabNavigationTitle : slabNavigationNext).focus(); };
 
-function showEntityPage(selected = entity.value): void {
+function showEntityPage(selected = committedEntity || entity.value): void {
   if (!locale || !model) return;
   const start = entityPage * entityPageSize;
   const page = matched.slice(start, start + entityPageSize);
@@ -1204,18 +1432,8 @@ async function findEntities(): Promise<void> {
   if (!query) {
     matched = current.entityOrder;
   } else if (globalId) {
-    searchPending = true;
-    updateControls();
-    const results: string[] = [];
-    let completed = 0;
-    for (const id of current.entityOrder) {
-      if (current.entities.get(id)?.globalId === rawQuery) results.push(id);
-      if (++completed % 1024 !== 0) continue;
-      searchResult.textContent = labels[language].searching + " · " + completed + " / " + current.entityOrder.length;
-      await hostContinuations.yieldContinuation();
-      if (generation !== searchGeneration || current !== model) return;
-    }
-    matched = results;
+    const found = current.entitiesByGlobalId.get(rawQuery);
+    matched = typeof found === "string" ? [found] : found ?? [];
   } else if (/^#?[0-9]+$/u.test(query)) {
     const id = query.replace(/^#?0*(?=[0-9])/u, "");
     matched = current.entities.has(id) ? [id] : [];
@@ -1255,12 +1473,14 @@ searchPrevious.onclick = () => { entityPage--; showEntityPage(); };
 searchNext.onclick = () => { entityPage++; showEntityPage(); };
 
 language.onchange = () => {
+  if(replaceModel.open){language.value=locale??"";return;}
   const selected = language.value;
   if (selected !== "en" && selected !== "de") return;
   const draft = locale && model ? name.value : undefined;
   const beamDraft = locale && model?.extrusionByProduct.get(entity.value)?.section ? [extrusionDepth.value, beamSectionWidth.value, beamSectionHeight.value] as const : undefined;
   locale = selected;
   document.documentElement.lang = selected;
+  recoveryPanel.setLocale(selected);
   element("editor").hidden = false;
   const text = labels[selected];
   sample.textContent = text.sample;
@@ -1336,9 +1556,6 @@ language.onchange = () => {
   draftClose.textContent = text.draftClose;
   draftDocumentsPrevious.textContent = text.draftPreviousDocuments;
   draftRevisionsPrevious.textContent = text.draftPreviousRevisions;
-  element("draft-replace-message").textContent = text.draftReplace;
-  draftReplaceAccept.textContent = text.draftReplaceAccept;
-  draftReplaceCancel.textContent = text.draftReplaceCancel;
   replaceTitle.textContent = text.draftReplaceAccept;
   replaceMessage.textContent = text.draftReplace;
   replaceKeep.textContent = text.draftReplaceCancel;
@@ -1400,29 +1617,37 @@ language.onchange = () => {
   else modelStatus();
   readEntity();
   if (draft !== undefined) name.value = draft;
+  refreshUnloadProtection();
   if (beamDraft) [extrusionDepth.value, beamSectionWidth.value, beamSectionHeight.value] = beamDraft;
   if (model) void findEntities();
   scheduleDraw();
 };
 
+function frameInput():FrameInput|undefined {const owner=model;if(!owner)return;const view=owner.typePreview?.view??placedPreview(owner);if(!view)return;const box=canvas.getBoundingClientRect(),pixelRatio=Math.min(2,devicePixelRatio);return{owner,view,typeId:owner.typePreview?.id,camera:{...camera},width:Math.max(1,Math.round(box.width*pixelRatio)),height:Math.max(1,Math.round(box.height*pixelRatio)),pixelRatio,section:activeSection(owner),wireframe};}
+function sameFrameInput(a:FrameInput|undefined,b:FrameInput|undefined):boolean {return !!a&&!!b&&a.owner===b.owner&&a.view===b.view&&a.typeId===b.typeId&&a.width===b.width&&a.height===b.height&&a.pixelRatio===b.pixelRatio&&a.camera.yaw===b.camera.yaw&&a.camera.pitch===b.camera.pitch&&a.camera.zoom===b.camera.zoom&&a.camera.panX===b.camera.panX&&a.camera.panY===b.camera.panY&&a.wireframe===b.wireframe&&a.section?.axis===b.section?.axis&&a.section?.side===b.section?.side&&Object.is(a.section?.offset,b.section?.offset);}
 function scheduleDraw(): void {
-  const direction = viewportDirection(camera);
-  if (viewDirection.value !== direction) viewDirection.value = direction;
-  if (pendingFrame) {
-    if (pendingFrame.view === (model?.typePreview?.view ?? placedPreview(model))) {
-      pendingFrame.queued = true;
-      return;
-    }
-    cancelAnimationFrame(frame);
-    pendingFrame.cancel();
-    pendingFrame = undefined;
-    frame = 0;
+  const direction=viewportDirection(camera);
+  if(viewDirection.value!==direction)viewDirection.value=direction;
+  if(pendingFrame){
+    const next=frameInput(),same=sameFrameInput(pendingFrame.input,next);
+    if(same||pendingFrame.protected&&next?.owner===pendingFrame.input.owner&&next.view===pendingFrame.input.view){pendingFrame.queued=true;return;}
+    const sameView=next?.owner===pendingFrame.input.owner&&next.view===pendingFrame.input.view;
+    cancelAnimationFrame(frame);pendingFrame.cancel();pendingFrame=undefined;frame=0;protectNextFrame=!!sameView;showFrameProgress();
   }
-  if (!frame) frame = requestAnimationFrame(draw);
+  if(!frame)frame=requestAnimationFrame(draw);
+}
+
+function sectionFocusOffset(value: number, min: number, max: number): number {
+ if (![value, min, max].every(Number.isFinite) || !(min < max) || value === min || value === max) return value;
+ const roundedMin = Number(min.toPrecision(15)), roundedMax = Number(max.toPrecision(15));
+ if (roundedMin === roundedMax) return value;
+ if (value === roundedMin) return min;
+ if (value === roundedMax) return max;
+ return value;
 }
 
 function updateSectionStatus(): void {
-  const value = Number(sectionOffset.value);
+  const value = sectionFocusOffset(Number(sectionOffset.value), Number(sectionOffset.min), Number(sectionOffset.max));
   sectionStatus.textContent = locale && sectionEnabled.checked && Number.isFinite(value) ? new Intl.NumberFormat(locale, { maximumSignificantDigits: 8, useGrouping: false }).format(value) + " m" : "";
 }
 function setSectionRange(): void {
@@ -1441,15 +1666,15 @@ function invalidatePreviewFrame(): void {
   pickGeneration++; rendered = undefined;
   if (frame) cancelAnimationFrame(frame);
   frame = 0;
-  pendingFrame?.cancel(); pendingFrame = undefined;
+  pendingFrame?.cancel(); pendingFrame = undefined; protectNextFrame=false;
 }
 function scheduleSectionDraw(): void {
-  invalidatePreviewFrame();
+  pickGeneration++; rendered=undefined;
   resetMeasurement(); updateControls(); updateSectionStatus(); scheduleDraw();
 }
 wireframeToggle.onclick = () => {
   wireframe = !wireframe;
-  invalidatePreviewFrame();
+  pickGeneration++; rendered=undefined;
   updateControls();
   scheduleDraw();
 };
@@ -1465,26 +1690,17 @@ function showFrameProgress(value?: number): void {
 
 function draw(): void {
   frame = 0;
-  const current = model;
-  if (!current) return;
-  const typePreview = current.typePreview;
-  const view = typePreview?.view ?? placedPreview(current)!;
-  const box = canvas.getBoundingClientRect();
-  const pixelRatio = Math.min(2, devicePixelRatio);
-  const width = Math.max(1, Math.round(box.width * pixelRatio));
-  const height = Math.max(1, Math.round(box.height * pixelRatio));
-  if (canvas.width !== width) canvas.width = width;
-  if (canvas.height !== height) canvas.height = height;
+  const protectedFrame=protectNextFrame;protectNextFrame=false;
+  const input=frameInput();
+  if(!input)return;
+  const current=input.owner,typePreview=current.typePreview,view=input.view,pixelRatio=input.pixelRatio,width=input.width,height=input.height;
   const context = canvas.getContext("2d");
   if (!context) return;
-  const section = activeSection(current);
+  const section = input.section;
   const drawn = rendered;
-  const reusable = drawn?.view === view && drawn.width === width && drawn.height === height && drawn.pixelRatio === pixelRatio &&
-    drawn.camera.yaw === camera.yaw && drawn.camera.pitch === camera.pitch && drawn.camera.zoom === camera.zoom &&
-    drawn.camera.panX === camera.panX && drawn.camera.panY === camera.panY && drawn.wireframe === wireframe &&
-    drawn.section?.axis === section?.axis && drawn.section?.side === section?.side && drawn.section?.offset === section?.offset ? drawn : undefined;
+  const reusable = drawn && sameFrameInput(drawn.input,input) ? drawn : undefined;
   const pickIndex = reusable ? reusable.pickIndex : view.work > 16000 ? new PreviewPickIndex(width, height, pixelRatio) : undefined;
-  const settings = { view, camera: { ...camera }, width, height, pixelRatio, selected: entity.value, pickIndex, section, wireframe,
+  const settings = { view, camera: input.camera, width, height, pixelRatio, selected: entity.value, pickIndex, section, wireframe:input.wireframe,
     identify: (mesh: IfcTriangleMesh) => {
       const id = typePreview?.id ?? String(mesh.productId ?? mesh.entityId);
       return current.entities.has(id) ? id : undefined;
@@ -1501,9 +1717,10 @@ function draw(): void {
   };
   const publish = (faces: PreviewFace[]) => {
     if (measuring && view === placedPreview(model) && !model?.typePreview) drawMeasurement(context, settings, projection.project, measured);
-    rendered = { view, faces, width, height, pixelRatio, camera: settings.camera, section, wireframe: settings.wireframe, projection, pickIndex };
+    rendered = { input, view, faces, width, height, pixelRatio, camera: settings.camera, section, wireframe: settings.wireframe, projection, pickIndex };
   };
   if (!pickIndex) {
+    if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
     showFrameProgress();
     context.clearRect(0, 0, width, height);
     const steps = render(context, false);
@@ -1522,7 +1739,7 @@ function draw(): void {
   if (!target) return;
   const steps = render(target, true);
   let cancelContinuation: (() => void) | undefined;
-  const job = { view, queued: false, cancel: () => {
+  const job = { input, protected:protectedFrame, queued: false, cancel: () => {
     cancelContinuation?.();
     steps.return([]);
   } };
@@ -1533,24 +1750,27 @@ function draw(): void {
     else cancelContinuation = hostContinuations.schedule(advance, 0);
   };
   const advance = () => {
+    if (pendingFrame !== job) return;
     frame = 0;
     cancelContinuation = undefined;
-    if (pendingFrame !== job) return;
     const until = performance.now() + 6;
     let result: IteratorResult<number, PreviewFace[]>;
     try {
       result = steps.next();
       while (!result.done && performance.now() < until) result = steps.next();
-    } catch (error) { failed(error); return; }
+    } catch (error) { if(!sameFrameInput(input,frameInput())){pendingFrame=undefined;protectNextFrame=true;showFrameProgress(0);frame=requestAnimationFrame(draw);return;}failed(error); return; }
     if (!result.done) {
       showFrameProgress(result.value);
       schedulePreparation();
       return;
     }
     const faces = result.value;
+    if(!sameFrameInput(input,frameInput())){pendingFrame=undefined;protectNextFrame=true;showFrameProgress(0);frame=requestAnimationFrame(draw);return;}
     frame = requestAnimationFrame(() => {
-      frame = 0;
       if (pendingFrame !== job) return;
+      frame = 0;
+      if(!sameFrameInput(input,frameInput())){pendingFrame=undefined;protectNextFrame=true;showFrameProgress(0);frame=requestAnimationFrame(draw);return;}
+      if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
       context.clearRect(0, 0, width, height);
       context.drawImage(buffer, 0, 0);
       publish(faces);
@@ -1566,7 +1786,7 @@ frameStop.onclick = () => {
   cancelAnimationFrame(frame);
   frame = 0;
   pendingFrame?.cancel();
-  pendingFrame = undefined;
+  pendingFrame = undefined; protectNextFrame=false;
   showFrameProgress();
 };
 
@@ -1592,6 +1812,7 @@ async function operate(kind: OperationKind, task: (control: OperationControl) =>
       else if (failure instanceof IfcWorkerUnavailableError) setStatus("error", locale === "de" ? "Der IFC-Worker ist nicht verfügbar." : "The IFC worker is unavailable.");
       else if (failure instanceof IfcEditionDetectError) setStatus(failure.reason === "work-limit" ? "editionLimit" : failure.reason === "unsupported" ? "editionUnsupported" : failure.reason === "encoding" ? "encoding" : "editionMalformed");
       else if (failure instanceof IfcZipError) setStatus(kind === "saving" ? "archiveWrite" : "archive", locale === "de" ? ifcZipGerman[failure.reason] : ifcZipEnglish[failure.reason]);
+      else if (failure instanceof Error && ["ifc.scalar.input","ifc.scalar.range","ifc.scalar.type"].includes(failure.message)) setStatus("error", locale === "de" ? "Der Wert ist ungültig oder außerhalb des Bereichs." : "The value is invalid or outside the supported range.");
       else if (failure instanceof Error && (failure.message === "ifc.name.exchange-length" || failure.message === "ifc.name.invalid")) setStatus("error", locale === "de" ? "Der Name ist ungültig oder zu lang." : "Name is invalid or too long.");
       else if (failure instanceof Error && (failure.message === "ifc.long-name.exchange-length" || failure.message === "ifc.long-name.invalid")) setStatus("error", locale === "de" ? "Der Langname ist ungültig oder zu lang." : "Long name is invalid or too long.");
       else if (failure instanceof Error && (failure.message === "ifc.tag.exchange-length" || failure.message === "ifc.tag.invalid")) setStatus("error", locale === "de" ? "Das Kennzeichen ist ungültig oder zu lang." : "Tag is invalid or too long.");
@@ -1678,9 +1899,17 @@ async function frameModel(meshes: IfcTriangleMesh[], control: IfcIoControl): Pro
   return { center: [midpoint(0), midpoint(1), midpoint(2)], radius: Math.max(halfSpan(0), halfSpan(1), halfSpan(2), 5e-10), work, bounds: { min: low as Point, max: high as Point }, meshBounds, productBounds };
 }
 
-async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Promise<Pick<Model, "entities" | "entityOrder" | "hasTextureMaps" | "openingHosts" | "slabOpenings">> {
+function retainGlobalId(index: Map<string, string | string[]>, globalId: string | undefined, id: string): void {
+  if (!globalId) return;
+  const prior = index.get(globalId);
+  if (Array.isArray(prior)) prior.push(id);
+  else index.set(globalId, prior === undefined ? id : [prior, id]);
+}
+
+async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Promise<Pick<Model, "entities" | "entityOrder" | "entitiesByGlobalId" | "hasTextureMaps" | "openingHosts" | "slabOpenings">> {
   const entities = new Map<string, EntitySlot>();
   const entityOrder: string[] = [];
+  const entitiesByGlobalId = new Map<string, string | string[]>();
   let hasTextureMaps = false;
   const openingHosts = new Map<string, string | null>();
   for (let ordinal = 0; ordinal < snapshot.entities.length; ordinal++) {
@@ -1713,6 +1942,7 @@ async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Pr
     const typeProduct = ifcIsSubtype(item.name, "IFCTYPEPRODUCT");
     entities.set(id, { id: item.id, globalId, typeName: item.name, fields, typeProduct });
     entityOrder.push(id);
+    retainGlobalId(entitiesByGlobalId, globalId, id);
   }
   const slabOpenings = new Map<string, string[]>();
   let openingOrdinal = 0;
@@ -1722,7 +1952,7 @@ async function prepareEntities(snapshot: IfcSnapshot, control: IfcIoControl): Pr
     const group = slabOpenings.get(host) ?? [];
     group.push(opening); slabOpenings.set(host, group);
   }
-  return { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings };
+  return { entities, entityOrder, entitiesByGlobalId, hasTextureMaps, openingHosts, slabOpenings };
 }
 
 async function productMeshes(meshes: IfcTriangleMesh[], control: IfcIoControl): Promise<Model["productMeshes"]> {
@@ -1828,7 +2058,7 @@ replaceConfirm.type = "button";
 replaceConfirm.id = "replace-model-confirm";
 replaceModel.append(replaceTitle, replaceMessage, replaceKeep, replaceConfirm);
 document.body.append(replaceModel);
-let pendingReplacement: { current: Model; edit: object; read: (control: OperationControl) => Promise<OpenInput | undefined>; origin: HTMLElement } | undefined;
+let pendingReplacement: { current: Model; edit: object; textEpoch: number; draftEpoch:number; draft:DiagnosticDraftSnapshot; documentText:string; selected:string; view:Preview|undefined; generation:number; language:Locale; read: (control: OperationControl) => Promise<OpenInput | undefined>; origin: HTMLElement } | undefined;
 function keepReplacement(): void {
  const pending = pendingReplacement;
  pendingReplacement = undefined;
@@ -1844,23 +2074,34 @@ replaceConfirm.onclick = () => {
  const pending = pendingReplacement;
  pendingReplacement = undefined;
  replaceModel.close("replace");
- if (pending && model === pending.current && editIdentity === pending.edit && !draftChooser.open) void openSource(pending.read);
+ const draft=captureDiagnosticDraft();
+  if (pending && model === pending.current && editIdentity === pending.edit && textDraftEpoch === pending.textEpoch && diagnosticDraftEpoch===pending.draftEpoch && !!draft && sameDiagnosticDraft(pending.draft,draft) && documentName.value===pending.documentText && entity.value===pending.selected && (pending.current.typePreview?.view??placedPreview(pending.current))===pending.view && pickGeneration===pending.generation && locale===pending.language && !diagnosticDialog.open && !draftChooser.open && !recoveryPanel.isOpen() && (!operation||operation.kind==="opening"&&operation.controller.signal.aborted)) void openSource(pending.read);
+  else if(pending?.origin.isConnected)pending.origin.focus();
 };
 function requestReplacement(read: (control: OperationControl) => Promise<OpenInput | undefined>, origin: HTMLElement): void {
- if (!locale || draftChooser.open || replaceModel.open || (operation && operation.kind !== "opening")) return;
+ if (!locale || diagnosticDialog.open || draftChooser.open || recoveryPanel.isOpen() || replaceModel.open || (operation && operation.kind !== "opening")) return;
  if (operation?.kind === "opening") operation.controller.abort();
- if (!model || !acceptedEdits) { void openSource(read); return; }
- pendingReplacement = { current: model, edit: editIdentity, read, origin };
+ if (!model) { void openSource(read); return; }
+  if (!acceptedEdits && !hasPendingTextEdit() && !diagnosticDraftPending(model)) { void openSource(read); return; }
+  const draft=captureDiagnosticDraft(),documentText=documentName.value;
+  if(!draft||documentText.length>diagnosticDraftLimit){setStatus("draftReplacementLimit");return;}
+  pendingReplacement = { current: model, edit: editIdentity, textEpoch: textDraftEpoch, draftEpoch:diagnosticDraftEpoch,draft,documentText,selected:entity.value,view:model.typePreview?.view??placedPreview(model),generation:pickGeneration,language:locale,read,origin };
  replaceModel.returnValue = "";
  replaceModel.showModal();
  replaceKeep.focus();
 }
 
-function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" | "placementByProduct" | "placementByPoint" | "propertiesByProduct" | "propertyById">): void {
+function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" | "placementByProduct" | "placementByPoint" | "propertiesByProduct" | "propertyById">, recoverySeed: readonly unknown[]): void {
+  earlierProperties.update(undefined, locale, true);
   if (model && model.source.edition !== "IFC4X3_ADD2") model.source.session.close();
-  acceptedEdits = false;
+  propertySelector.replaceChildren();
+  committedProperty = "";
+  reflectProperty(undefined);
+  dirtySelectionForms.clear();
+  updateAcceptedEdits(false);
   editIdentity = {};
   model = { ...next, extrusionByProduct: new Map(), extrusionByItem: new Map(), placementByProduct: new Map(), placementByPoint: new Map(), propertiesByProduct: new Map(), propertyById: new Map() };
+  replaceRecoveryCapture(model, recoverySeed);
   spatialParent = "";
   spatialPage = 0;
   spatialRows.replaceChildren();
@@ -1874,7 +2115,7 @@ function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" 
   documentFilename.textContent = next.filename;
   documentFilename.hidden = false;
   const fileName = next.fileName?.[0];
-  documentName.value = fileName?.kind === "string" ? fileName.value : "";
+  showLoadedDocumentName(fileName?.kind === "string" ? fileName.value : "");
   wallForm.reset();
   showPrismStoreys(next.prismStoreys, "");
   prismDrafts.clear();
@@ -1916,6 +2157,14 @@ function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" 
   scheduleDraw();
 }
 
+function showOpenedDraft(input: OpenInput): void {
+  showDraft(input.draft && !input.recovery ? "draftRestored" : undefined);
+  if (input.recovery) {
+    updateAcceptedEdits(true);
+    recoveryPanel.showState("restored");
+  }
+}
+
 async function openSource(read: (control: OperationControl) => Promise<OpenInput | undefined>): Promise<void> {
   await operate("opening", async control => {
     const input = await read(control);
@@ -1941,6 +2190,7 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
         const outcome = await session.open(control);
         const entities = new Map<string, EntitySlot>();
         const entityOrder: string[] = [];
+        const entitiesByGlobalId = new Map<string, string | string[]>();
         for (const [index, row] of outcome.entities.entries()) {
           if (index % 1024 === 0) await ifcCheckpoint(control, "prototype-preview", index, outcome.entities.length);
           const key = String(row.id);
@@ -1950,6 +2200,7 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
           if (row.longNameEditable) fields.set("longName", { index: -1, editable: true, optional: true, value: row.longName });
           entities.set(key, { id: row.id, globalId: row.globalId, typeName: row.typeName, typeProduct: false, fields });
           entityOrder.push(key);
+          retainGlobalId(entitiesByGlobalId, row.globalId, key);
         }
         const framing = await frameModel(outcome.meshes, control);
         const products = await productMeshes(outcome.meshes, control);
@@ -1957,8 +2208,8 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
         const source = { edition, session, filename, metresPerUnit: outcome.metresPerUnit };
         const placed = { meshes: outcome.meshes, findings: outcome.findings, limited: outcome.limited, ...framing };
         const fileName: IfcValue[] | undefined = outcome.fileName === undefined ? undefined : [{ kind: "string", value: outcome.fileName }];
-        publishOpen({ source, placed, entities, entityOrder, hasTextureMaps: false, fileName, productMeshes: products, original, filename, binding });
-        showDraft(draft ? "draftRestored" : undefined);
+        publishOpen({ source, placed, entities, entityOrder, entitiesByGlobalId, hasTextureMaps: false, fileName, productMeshes: products, original, filename, binding }, draft?.commands ?? []);
+        showOpenedDraft(input);
       } catch (failure) {
         session.close();
         throw failure;
@@ -1974,12 +2225,12 @@ async function openSource(read: (control: OperationControl) => Promise<OpenInput
     const previewControl: OperationControl = {
       ...control, progress: event => control.progress?.({ ...event, phase: "prototype-preview" }),
     };
-    const { entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings } = await prepareEntities(snapshot, previewControl);
+    const { entities, entityOrder, entitiesByGlobalId, hasTextureMaps, openingHosts, slabOpenings } = await prepareEntities(snapshot, previewControl);
     const prismStoreys = await preparePrismStoreys(snapshot, previewControl);
     const { view: placed, products } = await preparePlacedPreview(snapshot, hasTextureMaps, previewControl);
     const source: ModelSource = history ? { edition, history } : { edition, snapshot };
-    publishOpen({ source, placed, entities, entityOrder, hasTextureMaps, openingHosts, slabOpenings, fileName: snapshot.header.fileName, productMeshes: products, prismStoreys, original, filename, binding });
-    showDraft(draft ? "draftRestored" : undefined);
+    publishOpen({ source, placed, entities, entityOrder, entitiesByGlobalId, hasTextureMaps, openingHosts, slabOpenings, fileName: snapshot.header.fileName, productMeshes: products, prismStoreys, original, filename, binding }, draft?.commands ?? []);
+    showOpenedDraft(input);
   });
 }
 
@@ -2006,7 +2257,7 @@ file.onchange = () => {
   file.value = "";
   if (selected) openFile(selected);
 };
-const acceptsFileDrop = () => !!locale && (!operation || operation.kind === "opening");
+const acceptsFileDrop = () => !!locale && !diagnosticDialog.open && (!operation || operation.kind === "opening");
 window.addEventListener("dragover", event => {
   const transfer = event.dataTransfer;
   if (!transfer?.types.includes("Files")) return;
@@ -2037,14 +2288,13 @@ let chooserBusy = false;
 let documentCursors: (DocumentCursor | null)[] = [null];
 let revisionCursors: (number | null)[] = [null];
 function chooserControls(): void {
-  const confirming = !draftReplaceConfirmation.hidden;
-  draftDocuments.disabled = chooserBusy || confirming;
-  draftDocumentsPrevious.disabled = chooserBusy || confirming || documentCursors.length === 1;
-  draftRevisionsPrevious.disabled = chooserBusy || confirming || revisionCursors.length === 1;
-  draftRevisions.disabled = chooserBusy || confirming || !selectedDocument;
-  draftDocumentsNext.disabled = chooserBusy || confirming || !documentNext;
-  draftRevisionsNext.disabled = chooserBusy || confirming || revisionPage.length < draftPageSize || revisionPage.at(-1)?.revision === 1;
-  draftOpen.disabled = chooserBusy || confirming || !selectedDocument || !draftRevisions.value;
+  draftDocuments.disabled = chooserBusy;
+  draftDocumentsPrevious.disabled = chooserBusy || documentCursors.length === 1;
+  draftRevisionsPrevious.disabled = chooserBusy || revisionCursors.length === 1;
+  draftRevisions.disabled = chooserBusy || !selectedDocument;
+  draftDocumentsNext.disabled = chooserBusy || !documentNext;
+  draftRevisionsNext.disabled = chooserBusy || revisionPage.length < draftPageSize || revisionPage.at(-1)?.revision === 1;
+  draftOpen.disabled = chooserBusy || !selectedDocument || !draftRevisions.value;
 }
 function draftOptions(select: HTMLSelectElement, rows: Metadata[]): void {
   select.replaceChildren();
@@ -2106,7 +2356,6 @@ function revisionsPage(cursors: (number | null)[]): void {
 draftResume.onclick = () => {
   if (!locale || replaceModel.open) return;
   draftChooser.showModal();
-  draftReplaceConfirmation.hidden = true;
   documentCursors = [null];
   revisionCursors = [null];
   documentsPage([null]);
@@ -2136,20 +2385,13 @@ function openSelectedDraft(): void {
 
   const binding: DraftBinding = { documentId: document.documentId, expectedHead: document.revision, loadedRevision: revision };
   draftChooser.close();
-  void openSource(async control => {
+  requestReplacement(async control => {
     const draft = await readDraft(binding.documentId, revision, captureIfcDraft, control.signal, ifcDraftStorageEncoding);
     if (!draft) throw new Error("Missing local draft revision");
     return { original: draft.source, filename: draft.filename, draft, binding };
-  });
+  },draftResume);
 }
-draftOpen.onclick = () => {
-  if (!model) { openSelectedDraft(); return; }
-  draftReplaceConfirmation.hidden = false;
-  chooserControls();
-  draftReplaceAccept.focus();
-};
-draftReplaceCancel.onclick = () => { draftReplaceConfirmation.hidden = true; chooserControls(); draftOpen.focus(); };
-draftReplaceAccept.onclick = openSelectedDraft;
+draftOpen.onclick = openSelectedDraft;
 function saveLocalDraft(copy: boolean): void {
   const current = model;
   if (!current) return;
@@ -2167,7 +2409,10 @@ function saveLocalDraft(copy: boolean): void {
         (completed, total) => control.progress?.({ phase: "draft-storage", completed, total }));
       if (model === current && current.binding === originalBinding) {
         current.binding = { documentId: saved.documentId, expectedHead: saved.revision, loadedRevision: saved.revision };
-        if (editIdentity === savedEdit) acceptedEdits = false;
+        if (editIdentity === savedEdit) {
+          updateAcceptedEdits(false);
+          replaceRecoveryCapture(current, commands);
+        }
         showDraft("draftSaved");
       }
     } catch (error) {
@@ -2178,7 +2423,9 @@ function saveLocalDraft(copy: boolean): void {
 }
 draftSave.onclick = () => saveLocalDraft(false);
 draftCopy.onclick = () => saveLocalDraft(true);
-entity.onchange = () => {
+function commitSelection(target:string):void {
+  showEntityPage(target);
+  dirtySelectionForms.clear();
   pickGeneration++;
   if (model?.isolation && model.isolation.id !== entity.value) {
     closeIsolation(model);
@@ -2186,13 +2433,14 @@ entity.onchange = () => {
     modelStatus();
   }
   if (model?.typePreview && model.typePreview.id !== entity.value) {
-    model.typePreview = undefined;
+    closeTypePreview(model);
     modelStatus();
   }
   readEntity();
   scheduleDraw();
-};
-field.onchange = readField;
+}
+entity.onchange = () => {const target=entity.value;if(entity.value!==committedEntity){entity.value=committedEntity;if(entity.value!==committedEntity)showEntityPage(committedEntity);}++pickGeneration;requestOrdinarySelection(target,entity,()=>true);};
+field.onchange = () => {const target=field.value;field.value=committedField;++pickGeneration;requestField(target);};
 cancel.onclick = () => operation?.controller.abort();
 
 const editControl = (control: OperationControl) => ({ signal: control.signal, onProgress: control.progress, yieldEvery: 256 });
@@ -2379,7 +2627,7 @@ function stageEdit(current: Model, control: OperationControl, focus: { product?:
   let staged: {
     preview?: { view: Preview; products: Model["productMeshes"] };
     visibility?: ModelVisibility;
-    structure?: Pick<Model, "entities" | "entityOrder" | "hasTextureMaps" | "prismStoreys" | "spatial" | "openingHosts" | "slabOpenings">;
+    structure?: Pick<Model, "entities" | "entityOrder" | "entitiesByGlobalId" | "hasTextureMaps" | "prismStoreys" | "spatial" | "openingHosts" | "slabOpenings">;
     preferred?: string;
     inspectedPlacement?: LocalPlacement | null;
     inspectedProperties?: ScalarProperty[];
@@ -2463,6 +2711,7 @@ function stageEdit(current: Model, control: OperationControl, focus: { product?:
     if (staged.structure) {
       current.entities = staged.structure.entities;
       current.entityOrder = staged.structure.entityOrder;
+      current.entitiesByGlobalId = staged.structure.entitiesByGlobalId;
       current.hasTextureMaps = staged.structure.hasTextureMaps;
       current.openingHosts = staged.structure.openingHosts;
       current.slabOpenings = staged.structure.slabOpenings;
@@ -2773,7 +3022,9 @@ function showSlabOpening(inspection: SlabOpeningInspection | null | undefined): 
     if (field === "host") {
       const button = document.createElement("button");
       button.type = "button"; button.textContent = text.slabHostGo + " " + String(value);
-      button.onclick = () => { if (model?.openingHosts?.get(String(inspection.opening)) === String(inspection.host)) navigateSlabEntity(String(inspection.host)); };
+      const opening = String(inspection.opening), host = String(inspection.host);
+      button.onclick = () => requestNavigationSelection(host, button, () => committedEntity === opening &&
+        model?.openingHosts?.get(opening) === host && !slabOpeningPreview.hidden && slabOpeningPreview.contains(button));
       detail.append(button);
     } else detail.textContent = String(value);
     detail.dataset.slabOpening = field;
@@ -3131,13 +3382,20 @@ deleteApply.onclick = async () => {
   if (committed) search.focus();
 };
 
+function closeTypePreview(current: Model): void {
+  if (!current.typePreview) return;
+  Object.assign(camera, current.typePreview.placedCamera);
+  current.typePreview = undefined;
+  invalidatePreviewFrame();
+}
+
 typePreviewButton.onclick = () => {
   const current = model;
   const id = entity.value;
   const slot = current?.entities.get(id);
   if (!current || current.source.edition !== "IFC4X3_ADD2" || !slot?.typeProduct) return;
   if (current.typePreview) {
-    current.typePreview = undefined;
+    closeTypePreview(current);
     updateControls();
     modelStatus();
     scheduleDraw();
@@ -3152,21 +3410,47 @@ typePreviewButton.onclick = () => {
     const framing = await frameModel(meshes, control);
     const texture = current.hasTextureMaps ? await prepareTextures(snapshot, meshes, control) : undefined;
     control.signal.throwIfAborted();
-    current.typePreview = { id, view: { meshes, ...framing, textures: texture?.textures, texture, findings: [...geometry.diagnostics, ...(texture?.findings ?? [])] } };
+    const view = { meshes, ...framing, textures: texture?.textures, texture, findings: [...geometry.diagnostics, ...(texture?.findings ?? [])] };
+    const { width, height } = canvas.getBoundingClientRect();
+    const fitted = view.bounds && focusPreviewBounds(view, initialCamera, view.bounds, width, height);
+    current.typePreview = { id, view, placedCamera: { ...camera } };
+    Object.assign(camera, fitted ?? initialCamera);
+    invalidatePreviewFrame();
     resetMeasurement(true);
     scheduleDraw();
   });
 };
 
+function diagnosticMetadataDiff(current: Model, diff: IfcDiff): boolean {
+  const changes = diff.entities;
+  if (diff.fileDescription || diff.fileSchema || changes?.added?.length || changes?.removed?.length) return false;
+  return (changes?.modified ?? []).every(({ id, diff: change }) => {
+    const { args } = change;
+    if (change.name !== undefined || change.complex !== undefined || !args?.modified?.length || args.added?.length || args.removed?.length) return false;
+    const entity = current.entities.get(String(id));
+    const property = current.propertyById.get(id);
+    return args.modified.every(({ index, value }) => {
+      if (entity && (value.kind === "string" || value.kind === "unset")) {
+        for (const slot of entity.fields.values()) if (slot.index === index) return true;
+      }
+      if (!property || property.index !== index) return false;
+      const scalar = property.quantity ? value : value.kind === "typedValue" && value.value.name === property.type && value.value.items.length === 1 ? value.value.items[0] : undefined;
+      return propertyScalar(property.kind, scalar) !== undefined;
+    });
+  });
+}
+
 function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent | undefined): void {
+  const previousEdit=editIdentity;
   if (event) {
-    if (model === current) { acceptedEdits = true; editIdentity = {}; }
+    if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }
     if (event.diff.entities) lastTextSearch = undefined;
     current.source = { edition: "IFC4X3_ADD2", history };
+    rememberAcceptedCommand(current, commandsFromIfcHistory([event])[0]!);
     if (event.diff.fileName) {
       current.fileName = event.diff.fileName;
       const fileName = current.fileName[0];
-      documentName.value = fileName?.kind === "string" ? fileName.value : "";
+      showLoadedDocumentName(fileName?.kind === "string" ? fileName.value : "");
     }
     const changedSetNames = new Set<bigint>();
     for (const { id, diff } of event.diff.entities?.modified ?? []) {
@@ -3214,17 +3498,23 @@ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent |
       }
     }
   }
+  if (event && diagnosticMetadataDiff(current, event.diff) && diagnosticMetadataDiff(current, event.inverse)) reauthorizeDiagnostic(current, previousEdit);
   if (!event || event.diff.entities?.modified?.some(change => String(change.id) === entity.value)) readField();
   else updateControls();
   if (event?.diff.entities?.modified?.some(change => current.spatial?.parentById.has(String(change.id)))) showSpatialRows();
   if (search.value && event?.diff.entities) void findEntities();
 }
 
-function showEditionEdit(current: Model, change: EditionChange): void {
-  if (model === current) { acceptedEdits = true; editIdentity = {}; }
+function showEditionEdit(current: Model, change: EditionChange, command: EditionEdit): void {
+  const previousEdit=editIdentity;
+  if(model===current&&!("kind" in change&&((change.kind==="property"&&command.kind==="setPrivateLabel")||(change.kind==="property-scalar"&&command.kind==="setPrivateScalar"))))earlierProperties.invalidate();
+  if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }
+  rememberAcceptedCommand(current, command);
+  reauthorizeDiagnostic(current, previousEdit);
+  if ("kind" in change && (change.kind==="property"||change.kind==="property-scalar")) { if(model===current)updateControls(); return; }
   if ("kind" in change) {
     current.fileName = [{ kind: "string", value: change.value }];
-    documentName.value = change.value;
+    showLoadedDocumentName(change.value);
     updateControls();
     return;
   }
@@ -3246,8 +3536,9 @@ function editField(value: { kind: "string"; value: string } | { kind: "unset" })
   if (source.edition !== "IFC4X3_ADD2") {
     if (!slot.editable) return;
     void operate("applying", async control => {
-      const change = await source.session.edit({ kind: key === "longName" ? "setLongName" : key === "tag" ? "setTag" : key === "objectType" ? "setObjectType" : key === "description" ? "setDescription" : "set", id: selected.id, value: value.kind === "string" ? value.value : null }, control);
-      showEditionEdit(current, change);
+      const command: EditionEdit = { kind: key === "longName" ? "setLongName" : key === "tag" ? "setTag" : key === "objectType" ? "setObjectType" : key === "description" ? "setDescription" : "set", id: selected.id, value: value.kind === "string" ? value.value : null };
+      const change = await source.session.edit(command, control);
+      showEditionEdit(current, change, command);
     });
     return;
   }
@@ -3282,8 +3573,9 @@ element<HTMLFormElement>("metadata-form").onsubmit = event => {
   const value = documentName.value;
   if (source.edition !== "IFC4X3_ADD2") {
     void operate("applying", async control => {
-      const change = await source.session.edit({ kind: "setFileName", value }, control);
-      showEditionEdit(current, change);
+      const command: EditionEdit = { kind: "setFileName", value };
+      const change = await source.session.edit(command, control);
+      showEditionEdit(current, change, command);
     });
     return;
   }
@@ -3303,8 +3595,9 @@ function replayEdit(kind: "undoing" | "redoing"): void {
   const source = current.source;
   if (source.edition !== "IFC4X3_ADD2") {
     void operate(kind, async control => {
-      const change = await source.session.edit({ kind: kind === "undoing" ? "undo" : "redo" }, control);
-      showEditionEdit(current, change);
+      const command: EditionEdit = { kind: kind === "undoing" ? "undo" : "redo" };
+      const change = await source.session.edit(command, control);
+      showEditionEdit(current, change, command);
     });
     return;
   }
@@ -3375,7 +3668,7 @@ function saveModel(compressed: boolean): void {
   void operate("saving", async control => {
     const filename = nativeFilename(current.filename);
     const file = await exportModel(current, control);
-    const output = compressed ? await writeIfcZip(file, filename, control) : file;
+    const output = compressed ? await writeIfcZip(file, ifcZipMemberName(current.filename, filename), control) : file;
     control.signal.throwIfAborted();
     download(output, compressed ? filename.replace(/\.ifc$/i, ".ifczip") : filename);
   });
@@ -3393,7 +3686,7 @@ function pickFace(clientX: number, clientY: number): void {
   const shown = rendered;
   const isMeasure = measuring;
   const valid = () => generation === pickGeneration && shown === rendered && shown?.view === placedPreview(model) && !model?.typePreview &&
-    shown?.width === canvas.width && shown?.height === canvas.height && (isMeasure ? !operation && measurementAvailable() : !entity.disabled);
+    shown?.width === canvas.width && shown?.height === canvas.height && sameFrameInput(shown?.input,frameInput()) && (isMeasure ? !operation && measurementAvailable() : !entity.disabled);
   if (!shown || !valid() || !canvas.clientWidth || !canvas.clientHeight) return;
   const box = canvas.getBoundingClientRect();
   const x = (clientX - box.left - canvas.clientLeft) * canvas.width / canvas.clientWidth;
@@ -3423,10 +3716,8 @@ function pickFace(clientX: number, clientY: number): void {
         measured = measured.length === 1 ? [measured[0]!, point] : [point];
         updateMeasurement();
         scheduleDraw();
-      } else if (target) {
-        if (entity.value !== target) showEntityPage(target);
-        readEntity();
-        scheduleDraw();
+      } else if (target && target !== committedEntity) {
+        requestOrdinarySelection(target,canvas,valid);
       }
       return;
     }
@@ -3455,21 +3746,94 @@ viewDirection.onchange = () => viewport.setDirection(viewDirection.value);
 
 function activeSection(current: Model): SectionPlane | undefined {
   if (current.source.edition === "IFC4X3_ADD2" && !current.typePreview && sectionEnabled.checked) {
-    return { axis: sectionAxis.value as SectionPlane["axis"], side: sectionSide.value as SectionPlane["side"], offset: Number(sectionOffset.value) };
+    return { axis: sectionAxis.value as SectionPlane["axis"], side: sectionSide.value as SectionPlane["side"], offset: sectionFocusOffset(Number(sectionOffset.value), Number(sectionOffset.min), Number(sectionOffset.max)) };
   }
 }
 
-function selectionBounds(current: Model, id: string): MeshBounds | undefined {
-  if (current.typePreview || current.visibility?.hidden.has(id)) return;
-  const bounds = placedPreview(current)?.productBounds.get(id);
-  const section = activeSection(current);
-  if (!bounds || !section) return bounds;
-  const axis = section.axis === "x" ? 0 : section.axis === "y" ? 1 : 2;
-  const min: Point = [...bounds.min], max: Point = [...bounds.max];
-  if (section.side === "positive") min[axis] = Math.max(min[axis], section.offset);
-  else max[axis] = Math.min(max[axis], section.offset);
-  if (min[axis] <= max[axis]) return { min, max };
+async function sectionSelectionBounds(meshes: readonly IfcTriangleMesh[], id: string, plane: SectionPlane, yieldControl: () => Promise<void>, signal?: AbortSignal, progress?: (work: number) => void): Promise<MeshBounds | undefined> {
+ let work = 0, bounds: MeshBounds | undefined;
+ const checkpoint = async () => { signal?.throwIfAborted(); progress?.(work); await yieldControl(); signal?.throwIfAborted(); };
+ signal?.throwIfAborted();
+ for (const mesh of meshes) {
+  if (++work % 256 === 0) await checkpoint();
+  if (String(mesh.productId ?? mesh.entityId) !== id) continue;
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+   const triangle = [mesh.positions[mesh.indices[i]!]!, mesh.positions[mesh.indices[i + 1]!]!, mesh.positions[mesh.indices[i + 2]!]!] as [Point, Point, Point];
+   for (const face of clipSectionTriangle(triangle, plane)) for (const vertex of face) {
+    const point = vertex.position;
+    if (!bounds) bounds = { min: [...point], max: [...point] };
+    else for (let axis = 0; axis < 3; axis++) {
+     bounds.min[axis] = Math.min(bounds.min[axis]!, point[axis]!);
+     bounds.max[axis] = Math.max(bounds.max[axis]!, point[axis]!);
+    }
+   }
+   if (++work % 256 === 0) await checkpoint();
+  }
+ }
+ signal?.throwIfAborted();
+ return bounds;
 }
+
+type SectionFocus = { model: Model; view: Preview; id: string; plane: SectionPlane; controller: AbortController; pending: boolean; cancelled: boolean; work: number; bounds?: MeshBounds };
+let sectionFocus: SectionFocus | undefined;
+const sectionFocusControl = document.createElement("button");
+sectionFocusControl.type = "button";
+sectionFocusControl.id = "section-focus-control";
+sectionFocusControl.hidden = true;
+focusSelection.insertAdjacentElement("afterend", sectionFocusControl);
+sectionFocusControl.onclick = () => {
+ const entry = sectionFocus;
+ if (!entry) return;
+ if (entry.pending) { entry.controller.abort(); entry.pending = false; entry.cancelled = true; updateControls(); }
+ else if (entry.cancelled) { cancelSectionFocus(); updateControls(); }
+};
+function cancelSectionFocus(): void {
+ const previous = sectionFocus;
+ sectionFocus = undefined;
+ previous?.controller.abort();
+}
+function updateSectionFocusLabel(): void {
+ const pending = sectionFocus?.pending === true;
+ focusSelection.setAttribute("aria-busy", String(pending));
+ sectionFocusControl.hidden = !pending && !sectionFocus?.cancelled;
+ if (locale) sectionFocusControl.textContent = pending ? (locale === "de" ? "Berechnung abbrechen" : "Cancel calculation") : (locale === "de" ? "Berechnung wiederholen" : "Retry calculation");
+ if (locale) focusSelection.textContent = labels[locale].focusSelection + (pending ? " · " + sectionFocus!.work : "");
+}
+function sameFocusPlane(a: SectionPlane | undefined, b: SectionPlane): boolean {
+ return !!a && a.axis === b.axis && a.side === b.side && a.offset === b.offset;
+}
+function selectionBounds(current: Model, id: string): MeshBounds | undefined {
+ const view = placedPreview(current);
+ if (current.typePreview || current.visibility?.hidden.has(id) || !view) { cancelSectionFocus(); return; }
+ const bounds = view.productBounds.get(id);
+ const plane = activeSection(current);
+ if (!bounds || !plane) { cancelSectionFocus(); return bounds; }
+ if (!Number.isFinite(plane.offset)) { cancelSectionFocus(); return; }
+ let entry = sectionFocus;
+ if (!entry || entry.model !== current || entry.view !== view || entry.id !== id || !sameFocusPlane(plane, entry.plane)) {
+  cancelSectionFocus();
+  const job: SectionFocus = { model: current, view, id, plane: {...plane}, controller: new AbortController(), pending: true, cancelled: false, work: 0 };
+  sectionFocus = job;
+  const finish = (result?: MeshBounds) => {
+   if (sectionFocus !== job) return;
+   if (model !== current || placedPreview(current) !== view || current.typePreview || current.visibility?.hidden.has(id) || entity.value !== id || !sameFocusPlane(activeSection(current), job.plane)) {
+    cancelSectionFocus(); updateControls(); return;
+   }
+   if (job.cancelled) return;
+   job.pending = false;
+   job.bounds = result;
+   const focused = document.activeElement === sectionFocusControl;
+   updateControls();
+   if (focused) (result ? focusSelection : canvas).focus();
+  };
+  void sectionSelectionBounds(view.meshes, id, job.plane, () => hostContinuations.yieldContinuation(), job.controller.signal, work => {
+   if (sectionFocus === job) { job.work = work; updateSectionFocusLabel(); }
+  }).then(finish, () => finish());
+  entry = job;
+ }
+ return entry.pending ? undefined : entry.bounds;
+}
+
 
 function closeIsolation(current: Model): void {
   const previous = current.isolation;
@@ -3524,9 +3888,8 @@ isolate.onclick = () => {
     }
     control.signal.throwIfAborted();
     current.isolation = { id, camera: { ...camera }, view: { ...visible, ...framing, meshes, textures } };
-    Object.assign(camera, initialCamera);
     resetMeasurement();
-    scheduleDraw();
+    viewport.fit();
   });
 };
 measure.onclick = () => {

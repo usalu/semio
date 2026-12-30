@@ -51,10 +51,7 @@ export class ReservationSnapshotReads {
  }
 
  /** 📦️ Reads the schema-owned archive only if both ends of the read name the same live revision. */
- async readArchive(current: () => boolean): Promise<DocumentArchivePack> { return (await this.readArchiveSnapshot(current)).archive; }
-
- /** 🪪️ Returns only the native revision verified around this exact archive read. */
- async readArchiveSnapshot(current: () => boolean): Promise<{ archive: DocumentArchivePack; revision: bigint }> {
+ async readArchiveSnapshot(current: () => boolean) {
   const documentId = this.hub.session.scope.documentId;
   const identity = async () => {
    if (!current()) throw Error("document-archive.owner-retired");
@@ -68,6 +65,10 @@ export class ReservationSnapshotReads {
   const after = await identity();
   if (!("DocumentArchive" in reply) || before.base_revision !== after.base_revision) throw Error("document-archive.source-changed");
   return { archive: reply.DocumentArchive.archive, revision: before.base_revision };
+ }
+
+ async readArchive(current: () => boolean): Promise<DocumentArchivePack> {
+  return (await this.readArchiveSnapshot(current)).archive;
  }
 
  /** 🌤️ Captures the live target at an actual revision and exports that frozen native source. */

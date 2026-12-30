@@ -44,12 +44,12 @@ fn ui_error(detail: &'static str) -> PluginAssemblyError {
 }
 
 /// ✍️ One inspector row: a labelled tree item carrying the field's own live input control, whose
-/// change dispatches the concrete `action_id` command of exactly that field.
+/// commit dispatches the concrete `action_id` command of exactly that field.
 fn field_row(field: &'static str, action_id: &'static str, label: LabelText, kind: ui::InputKind, value: String) -> UiAssemblyResult<BuiltNode> {
     let (action, _) = vcs_action(action_id, None)?;
     let control = ui::input(kind).value(UiText::try_from_string(value).map_err(|_| ui_error("vcs inspector value admission failed"))?).commit(UiText::try_from_str("blur").ok_or_else(|| ui_error("vcs inspector commit admission failed"))?);
     let control = control.try_id(format!("vcs-play-inspector.{field}.input")).map_err(|_| ui_error("vcs inspector input id admission failed"))?;
-    let control = control.try_on(Trigger::Change, action).map_err(|_| ui_error("vcs inspector input binding admission failed"))?;
+    let control = control.try_on(Trigger::Commit, action).map_err(|_| ui_error("vcs inspector input binding admission failed"))?;
     let control = control.try_build().map_err(|_| ui_error("vcs inspector input admission failed"))?;
     let row = semio_ui_contract::tree_item(ui_fixed_label(label)?).try_id(format!("vcs-play-inspector.{field}")).map_err(|_| ui_error("vcs inspector row id admission failed"))?;
     row.try_child(control).map_err(|_| ui_error("vcs inspector row child admission failed"))?.try_build().map_err(|_| ui_error("vcs inspector row admission failed"))

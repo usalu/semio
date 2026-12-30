@@ -99,6 +99,8 @@ export function tellDocumentFillingV1(percent: number, current: () => boolean, l
 }
 
 /** 🚦️ The status of an open document as the shell shows it: one too large to save stays unsaved, whatever the store reports next. */
-export function shownSyncStatusV1(status: ArtifactSyncStatus, tooLarge = false): ArtifactSyncStatus {
-  return tooLarge ? { ...status, persisted: false, writeFailure: { code: "document-too-large" } } : status;
+export function shownSyncStatusV1(status: ArtifactSyncStatus, tooLarge = false, owing = false, stalled = false): ArtifactSyncStatus {
+  if (!tooLarge && owing && stalled) return { ...status, persisted: false, writeFailure: status.writeFailure ?? { code: "write-not-confirmed" } };
+  if (tooLarge) return { ...status, persisted: false, writeFailure: { code: "document-too-large" } };
+  return owing ? { ...status, persisted: false, pendingMutations: Math.max(1, status.pendingMutations) } : status;
 }

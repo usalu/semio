@@ -1,0 +1,13 @@
+# Energy SVG preview export
+
+The ordinary Export model action now offers SVG. The reducer supplies the borrowed document snapshot and its model rows; the existing DownloadMediaExport effect carries UTF-8 bytes with image/svg+xml and a .svg filename. The action format label SVG is language-independent and the action description is English and German. The export kind is stdio.svg; SVG is not an import kind. The document name is limited to 128 characters.
+
+The image is a fixed x/z elevation of authored surface, fenestration and shading rings. It does not reflect the interactive camera, visibility, colors, derived window openings, or occlusion; projected faces may overlap. The SVG contains no document text or external references. A 256-square viewBox fits the geometry. The synchronous turn refuses more than 1,024 rings, 4,096 vertices, nonfinite or greater than one-million-metre coordinates, and output over 512 KiB. Its bounded synchronous work does not provide intermediate progress or cancellation.
+
+DocumentLibrary preview generation and saved-head identity still require an app-owned retained media factory with output credit, snapshot lease, retirement, cancellation and chunk transfer. Framework checkpoint selection currently admits only `semio.snapshot.pack`. The new SVG download uses the document export action.
+
+The neutral wall/roof fixture is consumed by a Rust test that parses the actual output with the independent quick-xml parser and exercises the oversized geometry refusal. A source-level red check confirmed the SVG branch was absent before the implementation. Targeted repo test-rust run 20261227T161456627Z-41601-ry8i1g is pending capacity in lane p10c80; no Rust compilation or test pass has been observed. Blocker g1-m15-637 records that gate. A new native release cut and end-to-end UI test remain necessary.
+
+The original IDF selection stays first in the format list. After downloading an SVG, the English and German notices tell users to keep the Energy model file for further editing. The neutral fixture now states both messages and asserts exactly the authored test polygons after unrelated geometry is removed. Run `20261227T162236102Z-94073-x4ly59` checked catalogue order, SVG registration and both notice strings in source. It did not execute the Rust exporter.
+
+The original native test request abandoned at 16:23 UTC after about 532 seconds in admission. Its process no longer existed and it left no compiler or test verdict. The same exact test was reissued under the coordinating session as `20261227T162415463Z-6359-q6q1uz`, using the updated source and fixture.

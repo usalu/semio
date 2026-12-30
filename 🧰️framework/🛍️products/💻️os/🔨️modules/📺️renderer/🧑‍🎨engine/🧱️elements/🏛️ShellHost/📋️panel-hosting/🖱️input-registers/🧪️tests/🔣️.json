@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"utility": null, "tool": "paintEraser", "opened": [], "read": {"utility": [null, false], "tool": ["paintEraser", false]}},
+    {"utility": null, "tool": "paintEraser", "opened": ["tool"], "read": {"utility": [null, false], "tool": ["paintEraser", true]}},
+    {"utility": "panCanvas", "tool": "paintBrush", "opened": ["utility"], "read": {"utility": ["panCanvas", true], "tool": ["paintBrush", false]}}
+  ]
+}

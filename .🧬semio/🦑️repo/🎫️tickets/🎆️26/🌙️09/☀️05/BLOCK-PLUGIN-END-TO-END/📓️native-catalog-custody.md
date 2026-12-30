@@ -1,0 +1,14 @@
+# Native portable catalog handoff and custody
+
+The native shell’s regular chooser, ordered chooser and drop dispatch now negotiate the catalog marker from the exact mounted command owner. They inspect a single portable ZIP on the I/O lane, stage only its validated members and send the unmodified manifest and canonical ordinal map through the usual chunked import actions. Small ordinary files still use the existing file reader. Both Puzzle guests consume the same manifest contract as the browser.
+
+## Evidence
+
+- The parser and staging test passed with both the actual browser writer and native ZIP layouts. An independent Python ZIP reader checked the browser candidate. The tests covered exact 1,440,388-byte GLB preservation, local headers and descriptors, CRC, invalid bindings, cancellation and staging failures. See [the native interchange verifier](NATIVE-PORTABLE-CATALOG.md).
+- The mounted picker code passed 15 isolated tests in `20261229T114827299Z-46790-g2g18r`. The test called the actual native catalog parser, picker conversion, byte store and shared chunk builder while substituting the OS chooser and application session. It preserved a 70 KiB manifest across multiple chunks, resolved the exact large mesh from its staged tree and exercised the ordinary data-URL route.
+- The folder actor now validates and secures byte trees before recording referenced edits or archives. The isolated test copied a real tree, rejected missing roots and pages, retried and reconstructed exact bytes after reopening the folder. The added full actor laws for archived and received references await native build admission. See [the folder evidence](📝️native-byte-folder.md).
+- Shared upload and fetch use typed byte-tree links. The isolated test compiled the actual transfer module and passed byte-tree and image upload/fetch round trips, mismatched extent refusal and corrupt-hash refusal before storage in run `20261229T115142236Z-60959-v9xusk`. The temporary withholding path remains until shared actor integration is verified. Opaque native bootstrap snapshots still need a reference receipt before crash-safe installation can be established.
+
+## Release state
+
+The local Pages checkout had receipt `44f51827c0fa402ede5baa99e4e4b5fbbfe20c8a4ff7be0e6afd4b970f2e3b1d` at this checkpoint. The latest Block Pages build and the Puzzle consumer builds are still in the managed capacity queue. The Block build recorded a source digest and has not produced a candidate receipt. The focused native Cargo request reached lane and capacity admission. A fleet test request was refused by the installed command syntax, so the isolated native verifiers used the local toolchain. Mounted application acceptance and Pages promotion remain outstanding. [Browser release checkpoint](📓️portable-catalog-picker-custody.md).

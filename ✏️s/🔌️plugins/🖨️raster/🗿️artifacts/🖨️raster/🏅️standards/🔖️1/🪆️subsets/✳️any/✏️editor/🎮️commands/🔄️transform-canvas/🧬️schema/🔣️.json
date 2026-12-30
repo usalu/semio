@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/raster/raster/command/transform-canvas/schema.json",
+  "title": "TransformCanvas",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["operation"],
+  "properties": {
+    "operation": { "enum": ["rotateClockwise", "rotateCounterclockwise", "rotate180", "flipHorizontal", "flipVertical"] }
+  }
+}

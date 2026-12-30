@@ -2,12 +2,14 @@ import { ellipsisLabelV1 } from "../../../🛠️ShellHelpers/➕️ellipsis-lab
 import type { WindowMenuActions } from "../menu-actions.ts";
 import { useShellScope } from "@semio-tech/ui-react";
 /** 🔸️ The search items phase of usePanelHosting. */
-import { useMemo } from "../../../⚛️react-port/🟦️.ts";
+import { useMemo, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { disabledWhileLoadingV1 } from "../../🔀️document-switch/⛔️loading/🟦️.ts";
+import { DOCUMENT_SWITCH_CONTRACT_V1 } from "../../🔀️document-switch/🟦️.ts";
 import { type AppDefinition, type LocalizedLabel, historyNotice, FOCUS_WINDOW_ACTION_ID, FOCUS_WINDOW_ARG_KIND, panelTabKindId } from "@semio-tech/framework";
 import { Icon } from "@semio-tech/ui-react";
 import { FRAMEWORK_CATEGORY_COMMAND_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import { appBreadcrumb, flattenPanelTabLeaves, resolveArtifactByAppId } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
-import { commandAddressKey, commandCategoryLabel, commandKeybindingChords, detectCommandPlatform } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+import { commandAddressKey, isOsCommandAddress, commandCategoryLabel, commandKeybindingChords, detectCommandPlatform } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
 import { actionDescriptionText, resolveAppLabel, resolveManifestLabel, resolvePanelTabLabel, ribbonParentLabel, shellLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { actionRequiresStagedForm } from "../../../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
 import { type UISearchItem } from "../../../🔎️ShellSearch/🟦️.tsx";
@@ -17,8 +19,9 @@ import { declaredLabelWordsV1 } from "../../../🛠️ShellHelpers/🛣️route-
 
 /** 🔹 Builds searchItems of usePanelHosting. */
 export function useSearchItems({ windowMenu, keysByActionId, session, appLabelsOverlay, uiTerminology, uiLocale, onAction, dispatch, resolvedCommands, mobile, onCommand, hostMode, panel, spacePrograms, loadedPlugins, spawnProgram, hostControllerId, activeWindowId, focusedApp, historyUndoBlock, historyRedoBlock }: { readonly windowMenu: WindowMenuActions; readonly focusedApp?: AppDefinition | null; readonly historyUndoBlock: string | null; readonly historyRedoBlock: string | null } & Pick<ReturnType<typeof useBrandState>, "session" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "onAction" | "dispatch" | "resolvedCommands" | "mobile" | "onCommand" | "hostMode" | "panel" | "spacePrograms" | "loadedPlugins" | "spawnProgram" | "hostControllerId" | "activeWindowId"> & { readonly keysByActionId: ReadonlyMap<string, string> }) {
-  const { documentLibraryMenuEntriesV1 } = documentsForShellV1(useShellScope().rootRef);
-  type ScopedItem = UISearchItem & { readonly ownerWindowId?: string };
+  const { documentLibraryMenuEntriesV1, openingStateV1 } = documentsForShellV1(useShellScope().rootRef);
+  const loading = useSyncExternalStore(openingStateV1.subscribe, openingStateV1.active, openingStateV1.active);
+  type ScopedItem = UISearchItem & { readonly ownerWindowId?: string; readonly commandId?: string };
   const commandSearchItems = useMemo(() => {
     if (!session) return [];
     const items: ScopedItem[] = [];
@@ -49,6 +52,7 @@ export function useSearchItems({ windowMenu, keysByActionId, session, appLabelsO
       const argCarrying = actionRequiresStagedForm(definition);
       items.push({
         id: `command.${commandAddressKey(address).replaceAll(":", ".")}`,
+        commandId: definition.id,
         words: declaredLabelWordsV1(definition.label),
         label: (() => { const resolved = resolveManifestLabel(definition.label as LocalizedLabel | string, uiTerminology, uiLocale); return argCarrying ? ellipsisLabelV1(resolved) : resolved; })(),
         description: [actionDescriptionText(definition, uiTerminology, uiLocale), commandKeybindingChords(definition, detectCommandPlatform(typeof navigator !== "undefined" ? `${navigator.platform} ${navigator.userAgent}` : "")).join(",")].filter((part) => part !== undefined && part !== "").join(" · ") || undefined,
@@ -137,6 +141,10 @@ export function useSearchItems({ windowMenu, keysByActionId, session, appLabelsO
       return notice === undefined ? item : { ...item, disabled: true, reason: notice[uiLocale] };
     });
   }, [keysByActionId, historyUndoBlock, historyRedoBlock, windowMenu, dispatch, spawnProgram, appLabelsOverlay, focusedApp, loadedPlugins, mobile, onAction, onCommand, panel, resolvedCommands, session, spacePrograms, hostMode, uiLocale, uiTerminology, hostControllerId]);
-  const searchItems = useMemo(() => commandSearchItems.filter(item => item.ownerWindowId === undefined || item.ownerWindowId === activeWindowId), [commandSearchItems, activeWindowId]);
+  const searchItems = useMemo(() => disabledWhileLoadingV1(commandSearchItems.filter(item => item.ownerWindowId === undefined || item.ownerWindowId === activeWindowId), loading, (item) => {
+    if (item.id.startsWith("window-action.") || item.id === "studio.undo" || item.id === "studio.redo") return true;
+    const command = item.commandId === undefined ? undefined : resolvedCommands.find(({ definition }) => definition.id === item.commandId);
+    return command !== undefined && !isOsCommandAddress(command.address) && !Object.hasOwn(DOCUMENT_SWITCH_CONTRACT_V1.keptChoices, command.definition.id);
+  }, uiLocale === "de" ? "de" : "en"), [commandSearchItems, activeWindowId, loading, resolvedCommands, uiLocale]);
   return { searchItems, commandSearchItems };
 }

@@ -1,0 +1,12 @@
+{
+  "command": "setActiveExample",
+  "argument": "example_id",
+  "options": ["demo", "emblem-study", "sunset"],
+  "cases": [
+    { "input": {}, "allowed": false },
+    { "input": { "example_id": null }, "allowed": false },
+    { "input": { "example_id": "" }, "allowed": false },
+    { "input": { "example_id": "unlisted" }, "allowed": false },
+    { "input": { "example_id": "demo" }, "allowed": true }
+  ]
+}

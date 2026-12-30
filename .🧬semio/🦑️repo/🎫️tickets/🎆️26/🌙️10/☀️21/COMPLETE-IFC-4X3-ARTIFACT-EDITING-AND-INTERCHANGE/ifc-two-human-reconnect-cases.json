@@ -1,0 +1,4082 @@
+[
+  {
+    "id": "valid",
+    "valid": true,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "same-context",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "same-actor",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "A",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "A",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "A",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "A",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "A",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "foreign-artifact",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-b",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "foreign-document",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-b",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "wrong-global-id",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0KKKKKKKKKKKKKKKKKKKKK",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "reordered",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "lost-intent",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "stale-advanced",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "peer-overwritten",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Unsent",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "unresponsive",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": false
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "no-convergence",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "foreign-mutated",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 8,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "geometry-changed",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "event-order",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        },
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "same-session",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-A",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-A",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-A",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-A",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-A",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "stale-revision",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "not-stale-base",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 21,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "stale-head-change",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 22,
+      "staleSubmittedName": "Unsent"
+    }
+  },
+  {
+    "id": "different-submission",
+    "valid": false,
+    "witness": {
+      "spaceId": "space-a",
+      "artifact": "artifact-a",
+      "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+      "authenticated": true,
+      "outageMs": 1000,
+      "staleRejected": true,
+      "events": [
+        {
+          "head": 21,
+          "actor": "B",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Peer"
+        },
+        {
+          "head": 22,
+          "actor": "A",
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "name": "Final"
+        }
+      ],
+      "rows": [
+        {
+          "stage": "initial",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 20,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "offline",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 20,
+            "name": "Original",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "caught-up",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "stale",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 21,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": "Unsent",
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 21,
+            "name": "Peer",
+            "pending": null,
+            "responsive": true
+          }
+        },
+        {
+          "stage": "after-reconnect",
+          "spaceId": "space-a",
+          "documentId": "artifact-a",
+          "head": 22,
+          "a": {
+            "actor": "A",
+            "session": "session-A",
+            "context": "context-A",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          },
+          "b": {
+            "actor": "B",
+            "session": "session-B",
+            "context": "context-B",
+            "artifact": "artifact-a",
+            "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+            "revision": 22,
+            "name": "Final",
+            "pending": null,
+            "responsive": true
+          }
+        }
+      ],
+      "exports": [
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "A",
+          "context": "context-A"
+        },
+        {
+          "artifact": "artifact-a",
+          "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+          "type": "IFCWALL",
+          "name": "Final",
+          "geometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "actor": "B",
+          "context": "context-B"
+        }
+      ],
+      "foreign": {
+        "artifact": "artifact-b",
+        "globalId": "0JJJJJJJJJJJJJJJJJJJJJ",
+        "beforeHead": 7,
+        "afterHead": 7,
+        "beforeName": "Other",
+        "afterName": "Other"
+      },
+      "baselineGeometryDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "targetType": "IFCWALL",
+      "staleBaseRevision": 20,
+      "staleHeadBefore": 21,
+      "staleHeadAfter": 21,
+      "staleSubmittedName": "Other"
+    }
+  }
+]

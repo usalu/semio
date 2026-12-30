@@ -1,38 +1,52 @@
-# 🎥️ Shooting: state of the published version (2026-12-25)
+# 🎥️ Shooting: state of the published version (2026-12-29, 10:20)
 
-Published to `~/Documents/3d-to-2d.semio-tech.com`, component of 09:13, bundled 10:09. The build procedure is in `site-release.md`. This report replaces older status claims in `drawing-editor-result.md` and `views-assets-export.md`.
+Published to `~/Documents/3d-to-2d.semio-tech.com` (component of 06:26, bundled 10:03, published 10:15). Committing and pushing that folder is up to its owner. The build procedure is in `site-release.md`, the findings behind this version in `production-pass-2026-12-28.md`.
 
-## Checked on the published folder in Chrome
+## Browser journeys
 
-`sh T/site-journey.sh` serves the folder as plain files and drives ten journeys. Journeys 1 to 9 passed in one run; journey 10 passed three times in a row after its test was corrected (see below).
+All 17 passed one after the other on one bundle, in Chromium on the graphics card of a Mac (`sh T/site-journey.sh <folder> <number>`).
 
 | Journey | Covers |
 | --- | --- |
-| 1 | cold load and warm reload |
-| 2 | example scene: 3D view and live drawing |
-| 3 | import GLB, glTF, OBJ, STL, PLY, 20 MB and a damaged file |
-| 4 | every change redraws |
-| 5 | export SVG, PNG, PDF, ZIP and copy |
-| 6 | undo, redo, delete, duplicate, reorder, several shots selected |
-| 7 | reload keeps document and 20 MB model |
+| 1, 2, 9 | cold load and warm reload, no notice at a start nobody touched, example with live drawing, browser without JSPI |
+| 3, 7 | import of GLB, glTF, OBJ, STL, PLY, 20 MB and a damaged file; reload keeps a 20 MB model |
+| 4, 5, 6 | every change redraws; SVG, PNG, PDF, ZIP and copy; undo, redo, delete, duplicate, reorder |
 | 8 | German and English, 390 px touch, keyboard, accessible names |
-| 9 | browser without JSPI |
-| 10 | select and transform in the 3D view |
+| 10, 13, 14 | select and transform, "use current view", exact 3D view after a reload |
+| 11 | editor to viewer and back |
+| 12 | eight reloads on a slowed processor |
+| 15 | paper sizes, dashed hidden lines, DXF, preview zoom |
+| 16 | every example, on a first and on a returning visit |
+| 17 | document library: new, listed with picture, reopened |
 
-Journey 10 changed because the expectation was wrong, not the app: a fitted shot centres its model, so a pure move leaves the drawing as it was (a move under a fixed camera must redraw); Escape works in layers; clicking an active tool puts it away.
+On the published folder itself 1, 5, 8, 16 and 17 passed. Journey 16 also passed 24 times in a row under load, because a rare failure had been found in it (`production-pass-2026-12-28.md`). `return-visit-probe.mjs` reopens the site at desktop, phone upright and phone sideways.
 
-## Other checks
+Checked by separate probes on the version of 07:20 (changed since: the line clean-up, reopening at another window size, the layout of short windows, the reports during opening): "Export Document", "Save as file", "Import Document…" and "Open file…" each give back the same drawing with its model in a fresh browser (`archive-probe.mjs`, download and upload path; the browser's own file dialogs were not driven). On the bundle before publishing: "Export Document" after switching the example on a returning visit (`export-document-probe.mjs`). First keys after the start: `input-ready.mjs`.
 
-| Check | Result |
+## Speed (graphics card, local server)
+
+Cold load 1.2 s, most changes 0.4 to 0.8 s, section cut 1.1 s, 20 MB import 4.0 s, second example 1.7 s. Without a graphics card the first drawing takes 9 to 14 s.
+
+## Native tests
+
+| Package | Result |
 | --- | --- |
-| Shooting TypeScript suite | 366 pass, 0 fail |
-| Renderer files of this ticket | 13 of 14 files pass; `operation-fault-settle` does not finish on the live tree (420 s) |
-| Shooting native Rust tests | RUST_RESULT |
+| Shooting editor | 114 of 114 passed (2026-12-29, 11:49, 138 s) |
+| Page presentation beside an open receiving, at the release stock of each host | passed |
+| Refused media export is reported and the instance answers afterwards (`semio-plugin-tests-11-2`) | 1 of 1 passed |
+| Shooting configuration | 2 of 2 passed (test program of 2026-12-28 22:37; no Rust source of the package changed since) |
+| Shooting inferences | 5 of 5 passed (test program of 2026-12-28 22:36; unchanged since) |
+| Shooting schema (document and viewer) | 9 of 9 passed (test program of 2026-12-28 22:38; unchanged since) |
+| Shooting `mut-any`, `mut-any-2` | no tests in the test program |
 
-## Known limits
+The editor run used the test program compiled at 10:35, in a copy of which the one number of the embedded fixture `🎟️caller.json` was set to the corrected value (`native-release-stock.md`). A regular build with the corrected fixture has still to repeat it.
 
-- The browser needs JSPI; others see a page that explains it.
-- Imported models stay in the browser they were imported in.
-- "Use current view" in a zoomed orthographic view exports the whole model.
-- After a reload an earlier orbit can differ slightly.
-- The wider renderer suite had about 300 failing files on the live tree. Tonight's `navigator.languages` bug explains at least three; the rest is not triaged.
+## Known gaps
+
+| Gap | State |
+| --- | --- |
+| Native Rust tests of the shooting editor | see "Native tests"; the Load-history and reopen tests of the framework have not run yet; work stopped at 12:50, see `handover-2026-12-29.md` |
+| "Download backup" in the recovery screens | changed, covered by unit tests only |
+| DXF | structure and entity count read; no CAD program opened it in this round |
+| Phone held sideways | the movable Search button covers a part of the drawing |
+| "Copy drawing" shares its icon with another command | fixed in the source, needs the next component build |

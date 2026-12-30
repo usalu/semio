@@ -1,0 +1,7 @@
+{
+  "cells": [
+    {"address":"A1","iso":"2025-03-04","numberFormat":"DD/MM/YYYY"},
+    {"address":"B1","iso":"2025-03-04T15:06:07","numberFormat":"DD/MM/YYYY HH:MM:SS"}
+  ],
+  "epochs": ["1900", "1904"]
+}

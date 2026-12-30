@@ -10,7 +10,26 @@ async fn renders_inspector_fields() {
     let json = render_body(&mut app, BLOCK2D_BODY_INSPECTOR).await;
     assert!(json.contains("\"type\":\"tree\""), "inspection body must be a tree like document");
     assert!(json.contains("Name"));
+    let mut controls = Vec::new();
+    bound_controls(&serde_json::from_str(&json).expect("inspector projection json"), &mut controls);
+    assert!(controls.iter().any(|(kind, _)| kind == "input") && controls.iter().any(|(kind, _)| kind == "select"), "the node kind has text fields and a shape choice: {controls:?}");
+    for (kind, trigger) in &controls {
+        let expected = match kind.as_str() {
+            "input" => "commit",
+            "select" => "change",
+            _ => "activate",
+        };
+        assert_eq!(trigger, expected, "a text field commits on blur, a choice on change, a button on activation: {controls:?}");
+    }
     assert!(!json.contains("\"type\":\"stack\""), "inspection body must not be a free-form stack");
+    assert!(json.contains("\"kind\":\"color\""), "the shape colour is picked, not typed: {json}");
+}
+
+/// 🎛️ `(control kind, trigger)` of every binding under `node`.
+fn bound_controls(node: &serde_json::Value, controls: &mut Vec<(String, String)>) {
+    let kind = node["component"]["type"].as_str().unwrap_or_default();
+    controls.extend(node["bindings"].as_array().into_iter().flatten().map(|binding| (kind.to_string(), binding["trigger"].as_str().unwrap_or_default().to_string())));
+    node["children"].as_array().into_iter().flatten().for_each(|child| bound_controls(child, controls));
 }
 
 //#region 🪟️WindowLaws
@@ -35,6 +54,7 @@ fn container_of(json: &str, key: &str) -> (u64, u64, Vec<String>) {
 /// 🚚️ Reads through the retiring PROJECTION, never `serde_json::to_string` on a `BuiltNode`: a built
 /// node's `BuiltChildren` only serialises through the retained page transport.
 fn project(document: &Block2dSnapshot, windows: &TreeWindows<'_>) -> String {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let labels = block2d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let node = render(document, labels, windows).expect("inspector renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection")

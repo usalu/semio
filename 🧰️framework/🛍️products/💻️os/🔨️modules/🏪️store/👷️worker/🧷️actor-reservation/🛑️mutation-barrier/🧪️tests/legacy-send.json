@@ -1,0 +1,8 @@
+{
+  "scope": {
+    "spaceId": "test-space",
+    "documentId": "legacy-document"
+  },
+  "client": "29e2ed17-f23f-43fc-90ea-98dfa2215eac",
+  "foreignClient": "97849b22-d324-427d-8976-49ca796d8379"
+}

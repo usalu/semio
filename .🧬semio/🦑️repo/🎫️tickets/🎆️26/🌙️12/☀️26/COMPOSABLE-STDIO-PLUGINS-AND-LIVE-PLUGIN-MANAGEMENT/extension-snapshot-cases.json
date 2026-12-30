@@ -1,0 +1,26 @@
+{
+  "epoch": "0123456789abcdef0123456789abcdef",
+  "records": [
+    {
+      "extensionId": "one",
+      "installedAt": 100,
+      "moduleUrl": "/extensions/packages/one/aaa/bridge.js",
+      "tags": [],
+      "dependencies": []
+    },
+    {
+      "extensionId": "two",
+      "installedAt": 100,
+      "moduleUrl": "/extensions/packages/two/bbb/bridge.js",
+      "tags": [],
+      "dependencies": []
+    },
+    {
+      "extensionId": "one",
+      "installedAt": 100,
+      "moduleUrl": "/extensions/packages/one/ccc/bridge.js",
+      "tags": [],
+      "dependencies": []
+    }
+  ]
+}

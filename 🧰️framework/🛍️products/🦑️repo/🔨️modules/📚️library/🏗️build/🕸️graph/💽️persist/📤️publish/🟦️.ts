@@ -77,7 +77,7 @@ export function workerRowsV1(rows:readonly {origin:string;liveness:string;tree?:
 /** 🏗️ The capacity rows of the fleet workers as `repo fleet status --json` reports them; an unreadable answer is no worker, so the fallback builder decides. */
 export function readFleetWorkersV1(root:string):BuilderWorkerV1[]{
  try{
-  const run=spawnSync("repo",["fleet","status","--json"],{cwd:root,encoding:"utf8",timeout:30_000,maxBuffer:64*1048576});
+  const run=spawnSync("repo",["fleet","status","--json"],{cwd:root,env:process.env,encoding:"utf8",timeout:30_000,maxBuffer:64*1048576});
   const text=run.stdout??"",value=JSON.parse(text.slice(text.indexOf("{"))) as {workers?:{rows?:Parameters<typeof workerRowsV1>[0]}};
   return workerRowsV1(value.workers?.rows??[]);
  }catch{return [];}

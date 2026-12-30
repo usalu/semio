@@ -1,0 +1,2 @@
+{"id": "g1-m21-671", "decision": "accepted", "note": "Main entry of its cause. Owner: fast-landings. The sealed host implementation digest disagrees"}
+{"id": "g1-m15-482", "decision": "resolve", "note": "The summary quotes the planning-snapshot notice that every run prints at its end, not the cause. Since the cause reader changed on 27 December 17:27 no run names it. Last seen 27 Dec 05:02. The real causes have their own entries: g1-m21-365 (file missing in the snapshot lane), g1-m11-949 (os error 2), g1-m21-671 (sealed host implementation digest)."}

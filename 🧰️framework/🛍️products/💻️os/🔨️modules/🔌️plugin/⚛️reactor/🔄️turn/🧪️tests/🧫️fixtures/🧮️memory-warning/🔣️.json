@@ -1,0 +1,53 @@
+{
+  "thresholdPercent": 60,
+  "cases": [
+    {
+      "name": "below",
+      "bytes": 599,
+      "witnessed": 0,
+      "grant": 1000,
+      "reported": false,
+      "expected": null
+    },
+    {
+      "name": "threshold",
+      "bytes": 600,
+      "witnessed": 599,
+      "grant": 1000,
+      "reported": false,
+      "expected": "guest linear memory at 600 B — 60% of the 1000 B budget (~0 MiB of ~0 MiB), at or above the 60% lifetime warning threshold"
+    },
+    {
+      "name": "already-reported",
+      "bytes": 800,
+      "witnessed": 600,
+      "grant": 1000,
+      "reported": true,
+      "expected": null
+    },
+    {
+      "name": "no-growth",
+      "bytes": 600,
+      "witnessed": 600,
+      "grant": 1000,
+      "reported": false,
+      "expected": null
+    },
+    {
+      "name": "late-lifetime",
+      "bytes": 647757824,
+      "witnessed": 640000000,
+      "grant": 1073741824,
+      "reported": false,
+      "expected": "guest linear memory at 647757824 B — 60% of the 1073741824 B budget (~617 MiB of ~1024 MiB), at or above the 60% lifetime warning threshold"
+    },
+    {
+      "name": "small-grant",
+      "bytes": 322122548,
+      "witnessed": 300000000,
+      "grant": 536870912,
+      "reported": false,
+      "expected": "guest linear memory at 322122548 B — 60% of the 536870912 B budget (~307 MiB of ~512 MiB), at or above the 60% lifetime warning threshold"
+    }
+  ]
+}

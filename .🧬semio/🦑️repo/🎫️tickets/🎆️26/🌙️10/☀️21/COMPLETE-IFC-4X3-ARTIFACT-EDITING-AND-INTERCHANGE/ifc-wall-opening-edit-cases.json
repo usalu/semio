@@ -1,0 +1,26 @@
+{
+  "hostId": 21,
+  "openingId": 33,
+  "relationId": 34,
+  "before": {
+    "position": {
+      "x": 0,
+      "y": 0,
+      "z": 1
+    },
+    "length": 1,
+    "thickness": 0.4,
+    "height": 1
+  },
+  "after": {
+    "position": {
+      "x": 1,
+      "y": 0,
+      "z": 1
+    },
+    "length": 1.5,
+    "thickness": 0.4,
+    "height": 1
+  },
+  "expectedHostVolume": 2.1
+}

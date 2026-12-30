@@ -1,0 +1,4 @@
+syntax = "proto3";
+package semio.s.block.block.board_window_config;
+message BlockBoardView { double x = 1; double y = 2; double zoom = 3; uint32 revision = 4; bool fitted = 5; }
+message BlockBoardWindowConfig { BlockBoardView view = 1; }

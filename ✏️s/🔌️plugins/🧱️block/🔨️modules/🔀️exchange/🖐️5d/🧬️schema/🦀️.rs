@@ -191,6 +191,7 @@ fn count_string(total: &mut usize, value: &str) -> Result<(), &'static str> {
 fn count_value(total: &mut usize, value: &Value) -> Result<(), &'static str> {
     match value {
         Value::Null => add(total, 4),
+        Value::Bool(value) => add(total, if *value { 4 } else { 5 }),
         Value::String(value) => count_string(total, value),
         Value::Array(values) => {
             add(total, 2)?;

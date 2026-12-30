@@ -1,0 +1,7 @@
+# Archive size admission
+
+Archive validation in the renderer previously encoded a full copy for each size check. When exporting an archive already in hand it decoded the byte views and encoded another throwaway copy. The wire module now shares its exact encoded length calculation with the encoder. Already encoded input checks its byte length and reads the member lengths from decoded views. The save path still emits one canonical archive.
+
+Three initial fixtures reproduced payload copying in 20261227T043627892Z-24077-ibkgo0. The expanded run 20261227T043903342Z-34657-rk62ue covers length-prefix boundaries, a 1 MiB no-copy check, UTF-8 metadata measured independently with iconv-lite, a two-byte member ordinal, and member size refusal. Existing archive admission and archive authority tests also ran. The neutral store corpus had been missing its Rust/TypeScript operation coverage and per-message operation counts. It now includes the 262,144-byte operation boundary and uses 512 operations for its two message-ceiling cases, each of which is comfortably below the operation ceiling before framing. Native execution of that Rust corpus is still pending.
+
+A local Bun measurement in 20261227T043903338Z-34659-2wfqdo ran 100 warm checks on a 4 MiB parent pack. Structured eligibility took 0.67 ms total, encoded eligibility took 0.37 ms, and the previous decode/encode round trip took 21.42 ms. This is a local microbenchmark of admission only. It excludes browser persistence, asset packaging, and download.

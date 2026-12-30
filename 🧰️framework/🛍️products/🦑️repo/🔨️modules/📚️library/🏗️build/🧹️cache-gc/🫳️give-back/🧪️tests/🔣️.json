@@ -6,6 +6,7 @@
   "minimumInsideFreeBytes": 1073741824,
   "maximumContainerBytes": 34359738368,
   "minimumHostFreeBytes": 10737418240,
+  "meagreReturnPercent": 5,
   "minimumSlackPercent": 20,
   "backOffHours": [
    1,
@@ -14,6 +15,14 @@
    168
   ]
  },
+ "kicks": [
+ {"name": "g1-m20 05:49 graph: 67.18 MiB of 350 MiB, about a fifth", "effective": true, "beforeBytes": 1127428915, "usedBytes": 760343429, "givenBytes": 70443335, "expected": "reset"},
+ {"name": "g1-m20 06:17 graph: 6.82 MiB of 300 MiB, about 2 percent", "effective": true, "beforeBytes": 1191853424, "usedBytes": 876850708, "givenBytes": 7151288, "expected": "meagre"},
+ {"name": "g1-m20 06:41 graph: nothing given though the test file came back", "effective": true, "beforeBytes": 1191853424, "usedBytes": 876840222, "givenBytes": 0, "expected": "meagre"},
+ {"name": "g1-m17 06:26 products: 181.73 MiB of 522 MiB, about a third", "effective": true, "beforeBytes": 3307124817, "usedBytes": 2759516487, "givenBytes": 190557716, "expected": "reset"},
+ {"name": "g1-m17 06:02 dependencies: the test file did not come back", "effective": false, "beforeBytes": 21367462297, "usedBytes": 18790481920, "givenBytes": 0, "expected": "ineffective"},
+ {"name": "hub 06:38 graph: 3.62 MiB of 953 MiB", "effective": true, "beforeBytes": 3962107330, "usedBytes": 2963527434, "givenBytes": 3795845, "expected": "meagre"}
+ ],
  "cases": [
   {
    "name": "no image is mounted",

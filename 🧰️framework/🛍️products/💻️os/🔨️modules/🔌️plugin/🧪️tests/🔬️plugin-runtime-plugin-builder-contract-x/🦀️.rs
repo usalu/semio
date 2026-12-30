@@ -189,6 +189,14 @@ impl ArtifactApp for SingleDocumentApp {
     type TransientMutation = PublicationTransientMutation;
     type Command = TestCommand;
 
+    /// 🗂️ One stored file per drawing, named by its count, so a byte-reference query tells documents apart.
+    fn snapshot_byte_references(snapshot: &Self::Snapshot, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        let count = u8::try_from(snapshot.count).ok()?;
+        admit(1).then_some(())?;
+        *output.first_mut()? = protocol::ByteReference { root: [count; 32], byte_size: u64::from(count) + 1 };
+        Some(1)
+    }
+
     fn reference_birth()->Option<fn()->Result<Self::Snapshot,semio_framework::Fault>>{Some(||{
         Ok(TestSnapshot { count: 0, label: "initial".into(), slot: Vec::new() })
     })}

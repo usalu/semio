@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Reference extents are charged against the complete 3 MiB ZIP32 output budget, including record framing. Inline member and encoded plan limits are separate.",
   "type": "object",
   "additionalProperties": false,
   "required": [

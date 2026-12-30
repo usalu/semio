@@ -1,0 +1,74 @@
+[
+  {
+    "id": "authored",
+    "situation": "uncut private rectangular horizontal slab on rotated elevated storey",
+    "accepted": true,
+    "expected": "one atomic edit changes profile X length, profile Y width and extrusion thickness; fixed local origin and unrelated IFC records"
+  },
+  {
+    "id": "unit-values",
+    "situation": "valid dimensions in supported metre and millimetre project units",
+    "accepted": true,
+    "expected": "native model unit values retained and world-space bounds scale correctly"
+  },
+  {
+    "id": "unchanged",
+    "situation": "requested dimensions equal existing dimensions",
+    "accepted": true,
+    "expected": "no event and no history change"
+  },
+  {
+    "id": "undo-redo",
+    "situation": "one accepted three-dimension edit followed by undo and redo",
+    "accepted": true,
+    "expected": "one undo restores exact original bytes and one redo restores exact changed bytes"
+  },
+  {
+    "id": "void-recess",
+    "situation": "genuine authored through-cut or recess",
+    "accepted": false,
+    "expected": "no slab dimension authority and no new mutation"
+  },
+  {
+    "id": "material-type-relation",
+    "situation": "slab has material, type, connected, duplicate containment or unsupported inbound relation",
+    "accepted": false,
+    "expected": "no slab dimension authority and no new mutation"
+  },
+  {
+    "id": "shared-geometry",
+    "situation": "shape, body, solid, rectangular profile or profile parameters are shared or ambiguous",
+    "accepted": false,
+    "expected": "no slab dimension authority and no new mutation"
+  },
+  {
+    "id": "unproven-axis",
+    "situation": "tilted slab extrusion, inclined or ambiguous placement or solid frame, orphan placement axis, or malformed dimensionality",
+    "accepted": false,
+    "expected": "no slab dimension authority and no misleading thickness label"
+  },
+  {
+    "id": "bad-dimensions",
+    "situation": "zero, negative, nonfinite or IFC-invalid length, width or thickness",
+    "accepted": false,
+    "expected": "no event and exact unchanged export"
+  },
+  {
+    "id": "collapsed-preview",
+    "situation": "finite edited dimensions cannot be represented by the extracted mesh",
+    "accepted": false,
+    "expected": "localized refusal with unchanged snapshot and history"
+  },
+  {
+    "id": "stale-cancel",
+    "situation": "selection, revision or document changes or cancellation occurs before publish",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "other-products",
+    "situation": "wall, beam, column or nonrectangular slab inspection",
+    "accepted": false,
+    "expected": "no new slab dimension authority; existing independent generic controls retain prior behavior"
+  }
+]

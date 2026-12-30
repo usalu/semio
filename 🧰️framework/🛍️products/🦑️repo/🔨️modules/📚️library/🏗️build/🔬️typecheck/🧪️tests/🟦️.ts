@@ -153,20 +153,27 @@ test("importers are found, indexed in the cache and re-read only when a file cha
  expect(typecheckImportersV1(directory,["lib/leaf/🟦️.ts"],cache,limits)).toEqual(["lib/other/🟦️.ts","lib/user/🟦️.ts"]);
 }));
 
-test("the plan groups files by project, drops the importers beyond the limit and honours --no-importers",scratch(directory=>{
+test("the plan groups files by project, checks every direct importer, fills up to the limit with further ones and names the rest, and honours --no-importers",scratch(directory=>{
  write(directory,"lib/leaf/🟦️.ts","export const leaf=1;");
- for(let index=0;index<3;index++)write(directory,`lib/u${index}/🟦️.ts`,"import {leaf} from \"../leaf/🟦️.ts\";");
- const limits=miniPolicy({limits:{...policy.limits,maximumImporters:2}}),touched={check:["lib/leaf/🟦️.ts"],pairs:[]},cache=join(directory,"cache");
- const plan=planTypecheckV1(directory,touched,{noImporters:false},cache,limits);
- expect(plan.truncated).toBe(true);
- expect(plan.found).toBe(3);
- expect(plan.files).toEqual(["lib/leaf/🟦️.ts"]);
+ for(let index=0;index<3;index++)write(directory,`lib/u${index}/🟦️.ts`,"import {leaf} from \"../leaf/🟦️.ts\";\nexport const u=leaf;");
+ for(let index=0;index<2;index++)write(directory,`lib/far${index}/🟦️.ts`,"import {u} from \"../u0/🟦️.ts\";");
+ const touched={check:["lib/leaf/🟦️.ts"],pairs:[]},cache=join(directory,"cache"),within=(maximumImporters:number)=>planTypecheckV1(directory,touched,{noImporters:false},cache,miniPolicy({limits:{...policy.limits,maximumImporters}}));
+ expect([within(2).importers,within(2).unjudged,within(2).truncated]).toEqual([["lib/u0/🟦️.ts","lib/u1/🟦️.ts","lib/u2/🟦️.ts"],["lib/far0/🟦️.ts","lib/far1/🟦️.ts"],true]);
+ expect([within(4).importers.length,within(4).unjudged]).toEqual([4,["lib/far1/🟦️.ts"]]);
  const roomy=planTypecheckV1(directory,touched,{noImporters:false},cache,miniPolicy());
- expect(roomy.files.length).toBe(4);
- expect(roomy.groups.get("mini")!.files.length).toBe(4);
+ expect([roomy.files.length,roomy.truncated,roomy.groups.get("mini")!.files.length]).toEqual([6,false,6]);
  expect(planTypecheckV1(directory,touched,{noImporters:true},cache,miniPolicy()).files).toEqual(["lib/leaf/🟦️.ts"]);
- expect(validateTypecheckDocumentV1("Plan",{version:1,touched:roomy.touched,importers:roomy.importers,truncated:roomy.truncated,project:roomy.project,files:roomy.files})).toEqual([]);
+ expect(validateTypecheckDocumentV1("Plan",{version:1,touched:roomy.touched,importers:roomy.importers,truncated:roomy.truncated,unjudged:roomy.unjudged,project:roomy.project,files:roomy.files})).toEqual([]);
 }));
+
+for(const direct of [400,401])test(`with ${direct} direct importers at the declared limit of 400 every one is checked and the further one is named, never dropped`,scratch(directory=>{
+ write(directory,"lib/leaf/🟦️.ts","export const leaf=1;");
+ for(let index=0;index<direct;index++)write(directory,`lib/u${String(index).padStart(3,"0")}/🟦️.ts`,"import {leaf} from \"../leaf/🟦️.ts\";\nexport const u=leaf;");
+ write(directory,"lib/far/🟦️.ts","import {u} from \"../u000/🟦️.ts\";");
+ const plan=planTypecheckV1(directory,{check:["lib/leaf/🟦️.ts"],pairs:[]},{noImporters:false},join(directory,"cache"),miniPolicy());
+ expect(policy.limits.maximumImporters).toBe(400);
+ expect([plan.direct,plan.importers.length,plan.unjudged]).toEqual([direct,direct,["lib/far/🟦️.ts"]]);
+}),60000);
 
 test("the configuration extends the project, writes its build state into the machine cache and names exactly the files",()=>{
  const project={id:"library",tsconfig:"a/tsconfig.json"},files=["x/🟦️.ts","y/🟦️.ts"];
@@ -786,7 +793,7 @@ test("native dry-run vectors match the original TypeScript import and project mo
  for(const row of nativePlan.cases){
   const options=typecheckArgumentsV1(row.args),limits=miniPolicy({limits:{...policy.limits,maximumImporters:row.maximumImporters}});
   const touched=resolveTypecheckPathsV1(directory,directory,options.paths,limits);
-  const {groups:_groups,found:_found,...result}=planTypecheckV1(directory,touched,options,join(directory,"cache"),limits);
+  const {groups:_groups,found:_found,direct:_direct,...result}=planTypecheckV1(directory,touched,options,join(directory,"cache"),limits);
   expect(validator("Plan")(row.expected)).toBe(true);
   expect(result).toEqual(row.expected as never);
  }

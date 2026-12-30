@@ -162,6 +162,11 @@ async function admitLocalAtomicPart(state: ArtifactState, part: Parameters<typeo
   const sealed = await localAtomicDocumentFrames(state, part, "outgoing");
   if (!sealed) return [];
   const edit = admitAtomicEdit(state, sealed.editId, sealed.envelopes, sealed.parts, sealed.bytes, sealed.messages);
+  const ids = sealed.envelopes.map(envelope => envelope.mutation_id);
+  if (ids.length > 0 && ids.length <= 32_768 && ids.every(id => id.length > 0 && id.length <= 512) && new Set(ids).size === ids.length) {
+    const digest = Array.from(sealed.parts[0]!.subarray(4, 36), byte => byte.toString(16).padStart(2, "0")).join("");
+    emitEvent(state, { kind: "documentEditGroup", digest, ids });
+  }
   setStatus(state, { pendingMutations: state.pendingMutations.length });
   for (const physical of sealed.frames) state.channel.postMessage({ kind: "documentBackbone", message: physical });
   return edit.rows;

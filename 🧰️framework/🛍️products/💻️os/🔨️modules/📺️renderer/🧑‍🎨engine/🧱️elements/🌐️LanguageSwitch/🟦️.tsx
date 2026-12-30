@@ -11,7 +11,7 @@ export function ShellLanguageSwitchV1({ locale, mobile, locked, onChange }: { re
   return (
     <div role="group" aria-label={LANGUAGE_CHOICES[locale].label} data-slot="language-switch" className="flex h-full shrink-0 items-center">
       {SHELL_LANGUAGES_V1.map((language) => (
-        <button key={language.locale} type="button" lang={language.locale} aria-label={language.name} title={language.name} aria-pressed={locale === language.locale} style={mobile ? { minInlineSize: "2.75rem" } : undefined} onClick={() => locale !== language.locale && onChange(language.locale)} className="h-full px-single text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 aria-pressed:font-semibold aria-pressed:text-foreground">
+        <button key={language.locale} type="button" lang={language.locale} aria-label={`${language.name} (${language.short})`} title={language.name} aria-pressed={locale === language.locale} style={mobile ? { minInlineSize: "2.75rem" } : undefined} onClick={() => locale !== language.locale && onChange(language.locale)} className={`h-full px-single text-xs text-muted-foreground focus-visible:outline focus-visible:outline-2 aria-pressed:font-semibold aria-pressed:text-foreground${locale === language.locale ? " max-[360px]:hidden" : ""}`}>
           {language.short}
         </button>
       ))}

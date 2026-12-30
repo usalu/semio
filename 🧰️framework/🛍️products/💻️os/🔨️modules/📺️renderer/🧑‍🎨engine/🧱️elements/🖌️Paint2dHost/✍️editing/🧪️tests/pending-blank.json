@@ -1,0 +1,22 @@
+{
+  "width": 4,
+  "height": 3,
+  "targets": [
+    "pixels",
+    "mask"
+  ],
+  "point": [
+    1,
+    1
+  ],
+  "budgets": [
+    {
+      "bytes": 47,
+      "admitted": false
+    },
+    {
+      "bytes": 48,
+      "admitted": true
+    }
+  ]
+}

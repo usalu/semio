@@ -20,6 +20,7 @@ function setup(load: (signal: AbortSignal, current: () => boolean) => Promise<bo
     operationDocumentLoads: { begin: () => ({ signal: abort.signal, progress() {}, markCancelling() {}, finish: (value: boolean) => { if (finished.length === 0) finished.push(value); } }) },
     openDocumentSessionsRef: { current: new Map() },
     documentLoadGateRef: { current: { markCancelling() {}, cancelling: () => false } },
+    sessionRef: { current: null },
     focusedExampleProgramRef: { current: null }, exampleBeforePickByProgramRef: { current: new Map() }, committedExamplesByProgramRef: { current: new Map() }, dispatch() {}, refreshUi: async (_session: unknown, scope: { kind: string }) => { refreshed.push(scope.kind); },
   };
   const run = () => applyLoadDocumentEffect({ loadedPlugins: [{ handle }], uiTerminologyRef: { current: "native" }, uiLocaleRef: { current: "en" }, historyStore: { update() {} }, loadDocumentPair: async (_handle: unknown, _id: unknown, _pack: unknown, _spr: unknown, ownerCurrent: () => boolean, options: { signal: AbortSignal }) => load(options.signal, ownerCurrent), isCurrentEffectOwner: () => current, refreshHistorySnapshot: async () => {}, baseSession, effect: { loadDocument: { pack: [1], spr: [2] }, operationOrigin: origin }, core, effectOwner: { plugin: handle, session: baseSession }, selectedFileOperations, operation: { instanceId: 7, operation: 9n, generation: 2n } } as never);

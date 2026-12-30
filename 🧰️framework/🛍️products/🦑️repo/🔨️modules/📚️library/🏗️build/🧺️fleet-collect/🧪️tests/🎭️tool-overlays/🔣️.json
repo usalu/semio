@@ -1,0 +1,13 @@
+{
+ "rule": "The class overlays of fleet collect leaves a stage overlay to the rule of land-overlays: it goes only when it is older than 72 hours and not among the 2 newest of its base, what only it holds is rescued first, and a locked base keeps all.",
+ "newest": 2,
+ "maximumAgeHours": 72,
+ "overlays": [
+  {"name": "st-law-000001", "ageHours": 1},
+  {"name": "st-law-000002", "ageHours": 2},
+  {"name": "st-law-000003", "ageHours": 7, "edit": "hand edit of seven hours ago"},
+  {"name": "st-law-000004", "ageHours": 71, "edit": "hand edit just inside the age limit"},
+  {"name": "st-law-000005", "ageHours": 100, "edit": "old hand edit"},
+  {"name": "st-law-000006", "ageHours": 200}
+ ]
+}

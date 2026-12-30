@@ -1,0 +1,9 @@
+CHECK (rebuilt base holds 300 l2n line(s) live lacks): 🌎️hub/Cargo.lock
+CHECK (rebuilt base holds 6 l2n line(s) live lacks): 🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+CHECK (rebuilt base holds 3 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+CHECK (rebuilt base holds 2 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+CHECK (rebuilt base holds 4 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
+CHECK (rebuilt base holds 3 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📥️handoff/🟦️.tsx
+CHECK (rebuilt base holds 1 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/⌨️settings-keybindings/🟦️.tsx
+CHECK (rebuilt base holds 1 l2n line(s) live lacks): 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🟦️.tsx
+part 1: 338 files to change; {'clean merge': 269, 'lockfile left to cargo': 2, 'resolved by owner': 69, 'nothing to do': 13, 'live wins': 79, 'already applied to live': 14}; 0 open, 0 stale

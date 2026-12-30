@@ -1,0 +1,18 @@
+{
+  "actorWorld": "actor",
+  "imports": [
+    "pure",
+    "host-async"
+  ],
+  "exports": [
+    "reactor",
+    "jobs",
+    "checkpoint",
+    "describe",
+    "codec"
+  ],
+  "availableWorld": "actor-import",
+  "availableExports": [
+    "actor-import-probe"
+  ]
+}

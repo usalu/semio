@@ -1,0 +1,1 @@
+{"$schema":"http://json-schema.org/draft-07/schema#","type":"array","minItems":4,"items":{"type":"object","required":["name","x","y","accepted"],"additionalProperties":false,"properties":{"name":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"accepted":{"type":"boolean"}}}}

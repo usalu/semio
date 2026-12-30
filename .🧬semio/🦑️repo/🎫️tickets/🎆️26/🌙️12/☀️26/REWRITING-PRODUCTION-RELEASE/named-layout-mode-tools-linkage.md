@@ -1,0 +1,5 @@
+# Named layout mode-tools linkage
+
+Release receipt 20261227T031624585Z-15566-ya3k5g identified the unresolved sibling import `./mode-tools.ts` in the React renderer apply-named-layout phase. No authored implementation or other reference to `activeToolForModeV1` existed when searched. The generated manifest defines `ToolRef` as a string, and the existing `resolveModeTools` resolves mode tool IDs against the app tool list. Both mode-change paths use the helper to retain a currently armed ID only when the destination mode declares it, clearing it otherwise.
+
+Added the missing pure helper, a language-neutral JSON fixture with eight retention and clearing cases, and a focused Bun test using Ajv JSON Schema validation as an independent membership oracle. The missing module produced the expected red result in run 20261227T031820457Z-45439-dwlroh. The focused test passed in run 20261227T031832586Z-48796-u51lta (1 test, 16 assertions). Command: `repo tools exec --light bun -- test ./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛠️mode-tools/🟦️.test.ts`. No broad release build was run.

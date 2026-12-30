@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "name": "a whole load runs once", "failures": [], "attempts": 1, "retries": [], "loads": true },
+    { "name": "one interrupted turn", "failures": ["retryable"], "attempts": 2, "retries": [1], "loads": true },
+    { "name": "two interrupted turns", "failures": ["retryable", "retryable"], "attempts": 3, "retries": [1, 2], "loads": true },
+    { "name": "a program that stays interrupted", "failures": ["retryable", "retryable", "retryable"], "attempts": 3, "retries": [1, 2], "loads": false },
+    { "name": "a damaged document", "failures": ["damaged"], "attempts": 1, "retries": [], "loads": false },
+    { "name": "a failure without a fault", "failures": ["unnamed"], "attempts": 1, "retries": [], "loads": false }
+  ]
+}

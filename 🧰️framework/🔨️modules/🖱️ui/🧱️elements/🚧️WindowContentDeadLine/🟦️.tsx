@@ -8,6 +8,7 @@
 import * as React from "react";
 import { readSizeVarPx, STYLING_COMPACT_ROOT_PX, uiSpacingPx } from "@semio-tech/ui-styling";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
+import { windowBottomChromeInsetPx } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 // #endregion 🔌️Adapters
 
 // #region 🚧️WindowContentDeadLine
@@ -135,6 +136,36 @@ export function useWindowContentDeadLineInset(scrollerRef: React.RefObject<HTMLE
     observe();
     return () => { resize.disconnect(); mutations.disconnect(); el.style.paddingBlockStart = previous; el.style.paddingBlockEnd = previousEnd; el.style.scrollPaddingBlockEnd = previousScrollEnd; };
   }, []);
+}
+
+/** 🛗️ Ends a surface control stack above the window's own bottom rows (Utilities and the docked pane chips), so a docked bar is
+ * never hidden beneath them. */
+export function useWindowBottomChromeInset(stackRef: React.RefObject<HTMLElement | null>, enabled: boolean): void {
+  reactHostPort.useLayoutEffect(() => {
+    const stack = stackRef.current;
+    const body = stack?.closest('[data-slot="window-body"]');
+    if (!enabled || !stack || !body) return;
+    let frame = 0;
+    const resize = new ResizeObserver(() => schedule());
+    const apply = () => {
+      const rows: DOMRect[] = [];
+      for (const chrome of body.querySelectorAll('[data-slot="utility-bar-overlay"], [data-window-frame-chip][data-dock="bottom"]')) {
+        if (stack.contains(chrome) || chrome.closest('[data-slot="window-body"]') !== body) continue;
+        resize.observe(chrome);
+        rows.push(chrome.getBoundingClientRect());
+      }
+      stack.style.paddingBottom = `${windowBottomChromeInsetPx(stack.getBoundingClientRect(), rows)}px`;
+    };
+    function schedule(): void {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(apply);
+    }
+    const mutations = new MutationObserver(schedule);
+    mutations.observe(body, { childList: true, subtree: true });
+    resize.observe(body);
+    apply();
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); mutations.disconnect(); stack.style.paddingBottom = ""; };
+  }, [enabled]);
 }
 
 // #endregion 🚧️WindowContentDeadLine

@@ -1,0 +1,5 @@
+# WGPU component selection ownership audit
+
+The selection owner calls `WorldComponentPreviewMesh::prepare_step`, `sample_step`, and `close_step` with a copied retained grant and checks the resulting debit only by `debug_assert!`. A failed debit is ignored in release. The mesh's `📐️normal-patches/🦀️.rs` `Pages<T>` directly reserves a vector and creates and frees directory/page boxes using only the grant, without the original allocation effect or its actual-allocation marker. Changing the assertions to `?` after those operations alone cannot restore authority or preserve a receipt after an already performed allocation.
+
+The proper correction must move each vector reservation, directory/page birth and page/directory/table release behind the original `RetainedAllocationEffect` with exact progress and preserved ownership on refusal, then propagate fallible results from `retire_step` and `step_world_component_selection` through the frame transaction and dynamic retirement callers. `Preparation::close_transport` also currently converts `SampleUpload::close_step` errors to `false` with `unwrap_or(false)`. No source changes were made to this owner in this audit.

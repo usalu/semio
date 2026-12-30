@@ -70,7 +70,7 @@ pub trait OriginalSnapshotPackProjection<P>: Send {
 /// 🏪️ Explicit OS application capabilities authored independently of snapshot encoding.
 pub trait ArtifactStoreSnapshot {
     /// 🗂️ Enumerates this exact typed snapshot's byte files; absence refuses archive closure.
-    fn archive_byte_references(&self, _output: &mut [semio_os_spr::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
+    fn archive_byte_references(&self, _output: &mut [protocol::ByteReference], _admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { None }
     fn paged_snapshot_birth_demand() -> Result<semio_framework_value::RetirementDemand, ValueError> where Self: Sized { Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner, "snapshot has no declared paged original receiver")) }
     /// 🎈️ Bytes of memory the decoded snapshot takes per byte of its Pack, at most.
     fn paged_snapshot_expansion() -> usize where Self: Sized { 4 }

@@ -1,0 +1,7 @@
+# Mounted Chromium provisioning
+
+The managed mounted gate now resolves or provisions full Chromium before building the retained Hub. The repository Playwright adapter resolves the pinned binary from the same cache used by the installer. Missing browsers use the registered installer with progress and the parent cancellation signal. An explicit browser path takes precedence and is checked before starting the Hub. `--mounted-all` preserves a browser preparation failure in the combined result and still verifies the full publication and protected native gate when the operation remains live.
+
+The sequencing gate failed before preparation was moved ahead of Hub acquisition (`20261228T031131702Z-76218-671b8c`) and passed afterward (`20261228T031222521Z-78086-rg3rgd`). The real explicit Chrome path, directory refusal and pre-abort were exercised (`20261228T031222586Z-78092-oeo1ph`). The registered Playwright installer dry run selected full pinned Chromium 1248 in the shared repo browser cache (`20261228T031222603Z-78088-v86s11`), and the actual Playwright library resolved its executable beneath the same cache (`20261228T031242556Z-78739-gbysq7`). No download was started while memory was constrained.
+
+The stdio publisher's fresh retry answered and verified its plan, then returned retry status 75. Its managed front door switched to the current implementation and resumed planning. At 03:12 UTC both the publisher and the Rust test were confirmed live. Actual descriptor publication and mounted verification remain pending.

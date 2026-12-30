@@ -1,0 +1,7 @@
+# Native transpiler producer
+
+The current native materializer resolves the selected build mode and platform through `nativeTranspileBinaryV1`. Its owner target is `@semio-tech/os-plugin-native-transpile-rs:build`, which runs the repository script and stages the captured Cargo executable via the products artifact destination. The selected mode controls the publication path; the release component requires a release-mode invocation. The separate `release-tool` target records a host-platform store receipt and is cacheable; the `build` target is not cacheable and declares no task outputs. No extra manual setup or binary copy is declared by the producer.
+
+At inspection, the canonical prototype and release executable paths were not visible in live, check, second, or bundle. Live's products mount directory was empty while `fixed.dmg` and its `image.json` existed, so that observation cannot establish what bytes are inside the unmounted image. No valid current-cut cached executable or receipt was established by this read-only audit. The producer's managed products-store acquisition is the supported route to mount and publish it; do not infer authenticity from a historical candidate or copy.
+
+The prior native-transpile audit reported an older prototype candidate but explicitly did not prove current source-cut provenance or tool custody. No build, image mount, file modification, or executable invocation was performed for this audit.

@@ -1,0 +1,7 @@
+# Host disk reclaim triage
+
+At 10:53 UTC the read-only capacity status reported 12.15 GiB free, hard mark 13.5 GiB and target 29.5 GiB, hard/enforce with a futile 0-byte pass cooling; seven runs were futile. A later published sample was 15,176,429,568 bytes (~14.13 GiB), above the 14,495,514,624-byte hard threshold, but level remained hard/cooling. Values fluctuate and hysteresis applies.
+
+The warden log shows repeated `repo cache gc --reclaim=21474836480 --area=scratch,nx-tmp,rust-tmp,test-sandbox`; the last removed 23 entries and measured 0 B. Policy has `workerBuildCaches:false`, and `disk-watermark/🟦️.ts:172–176` selects those four worker areas, explaining the scope. `repo cache status` reports mounted products 11.85 GiB and dependencies 18.49 GiB but area sizes are unmeasured. Budget overage is not proof of eligible entries or host blocks returned from fixed images.
+
+A future inspection candidate is `repo cache gc --dry-run --area=compile-cache-products --reclaim=1GiB`: the ledger defines source-derived Node/Bun compilation caches in products with quiet custody, not Cargo registries or compiler tools; help states held and recent units are protected. The area size, eligible entries and host-block return are unknown, and neither dry run nor collection was launched. `--within` cannot be combined with `--area`. Source-snapshot generation cleanup has custody checks but stale ledger data and release-proof retention preclude a specific safe candidate. No process, cache or artifact was changed.

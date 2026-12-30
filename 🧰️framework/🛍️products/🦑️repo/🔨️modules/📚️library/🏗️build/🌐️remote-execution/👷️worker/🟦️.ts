@@ -77,7 +77,7 @@ export type RemoteExecutionReserveV1=(task:Readonly<{megabytes:number;needClass?
 export type RemoteExecutionWorkerOptionsV1=Readonly<{
  scheduler:string;token?:string|undefined;cacheToken?:string|undefined;fetch?:typeof fetch|undefined;cacheFetch?:typeof fetch|undefined;actions?:RemoteExecutionActionPolicyV1;unconfinedForTests?:boolean;name?:string;concurrency:number;directory:string;sandbox:"auto"|RemoteExecutionSandboxV1;materialize:"clone"|"copy";maximumBlobBytes:number;inlineOutputBytes:number;
  properties?:readonly RemoteExecutionPropertyV1[];platform?:string;signal:AbortSignal;onEvent?:(event:RemoteExecutionWorkerEventV1)=>void;content?:RemoteExecutionContentV1;keepWork?:boolean;
- origin?:string;capacity?:Readonly<{cores:number;memoryMegabytes:number}>;network?:"deny"|"allow";tools?:RemoteExecutionToolsV1;commands?:RemoteExecutionToolsV1;checkoutTests?:RemoteExecutionCheckoutTestsV1;confinement?:"required"|"best-effort";admit?:(running:number,unit:RemoteExecutionUnitAskV1)=>Promise<RemoteExecutionAdmissionV1>;reserve?:RemoteExecutionReserveV1;observe?:(state:RemoteExecutionWorkerStateV1)=>void;onDemand?:(demand:RemoteExecutionDemandV1|undefined)=>void;admitRetryMilliseconds?:number;threads?:(ask:RemoteExecutionThreadsAskV1)=>Promise<number>;host?:()=>Promise<RemoteExecutionSupervisedHostV1>;
+ origin?:string;capacity?:Readonly<{cores:number;memoryMegabytes:number}>;network?:"deny"|"allow";tools?:RemoteExecutionToolsV1;commands?:RemoteExecutionToolsV1;checkoutTests?:RemoteExecutionCheckoutTestsV1;confinement?:"required"|"best-effort";admit?:(running:number,unit:RemoteExecutionUnitAskV1)=>Promise<RemoteExecutionAdmissionV1>;reserve?:RemoteExecutionReserveV1;observe?:(state:RemoteExecutionWorkerStateV1)=>void;onContent?:(endpoint:string)=>void;onDemand?:(demand:RemoteExecutionDemandV1|undefined)=>void;admitRetryMilliseconds?:number;threads?:(ask:RemoteExecutionThreadsAskV1)=>Promise<number>;host?:()=>Promise<RemoteExecutionSupervisedHostV1>;
 }>;
 
 /** 🛠️ The tools a worker owns by name: an action whose program is `@tool:<name>` runs the tool of that name, and its confined process may read the listed directories. The toolchain itself is never shipped, a worker that lacks the tool refuses the action with a precondition failure. */
@@ -725,6 +725,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
     registered=answer!;registeredProperties=JSON.stringify(sent);
     if(!options.content){
      const scheduler=new URL(options.scheduler),url=answer!.cache.relative?`${scheduler.protocol}//${scheduler.hostname.includes(":")?`[${scheduler.hostname}]`:scheduler.hostname}:${new URL(answer!.cache.url).port}`:answer!.cache.url;
+     options.onContent?.(url);
      content=httpRemoteExecutionContentV1({endpoint:url,token:options.cacheToken,retries:OFFLOAD_POLICY_V1.limits.contentRetries,retryAfterCapMilliseconds:OFFLOAD_POLICY_V1.limits.contentRetryAfterCapMilliseconds,retryWindowMilliseconds:OFFLOAD_POLICY_V1.limits.contentRetryWindowMilliseconds,...(options.cacheFetch===undefined?{}:{fetch:options.cacheFetch})});
     }
     say("registered",`${answer!.id} cache ${answer!.cache.url}`);return;
@@ -777,16 +778,18 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
   }
   return true;
  };
- const finishTask=async(task:RemoteExecutionTaskV1,controller:AbortController,reservation?:RemoteExecutionReservationV1):Promise<void>=>{
+ const executeTask=async(task:RemoteExecutionTaskV1,controller:AbortController,reservation?:RemoteExecutionReservationV1):Promise<RemoteExecutionTaskResultV1>=>{
   ensureWardenV1();
   say("started",`${task.id} ${task.action.hash.slice(0,12)}`);
   const limit=setTimeout(()=>{controller.abort();},(task.timeoutSeconds+policy.server.cancelGraceSeconds)*1000);
   let over:RemoteExecutionOverGrantSampleV1|undefined;
   const grant=reservation?.megabytes,unwatch=grant===undefined||options.host===undefined?undefined:superviseRemoteExecutionGrantV1({grantMegabytes:grant,usedMegabytes:()=>meter.usage().find(row=>row.task===task.id)?.megabytes,host:options.host,stop:sample=>{over=sample;say("refused",`${task.id} ${remoteExecutionOverGrantTextV1("en",sample)} / ${remoteExecutionOverGrantTextV1("de",sample)}`);controller.abort();}});
    const result=await executeRemoteExecutionActionV1({properties,instance:task.instance,action:task.action,timeoutSeconds:task.timeoutSeconds,content:content!,directory:options.directory,work:workDirectory,workerName:name,sandbox,network:network==="allowed",actions,materialize:options.materialize,inlineOutputBytes:options.inlineOutputBytes,signal:controller.signal,meter:{attach:pid=>{meter.attach(task.id,pid);},peak:()=>meter.finish(task.id)},...(options.threads?{threads:async()=>{const others=[...running.keys()].filter(id=>id!==task.id),count=await options.threads!({others:others.reduce((sum,id)=>sum+(grants.get(id)??1),0),peakMegabytes:task.peakMegabytes??0,held:heldUnits(others),...reservation===undefined?{}:{reservation:reservation.id}});grants.set(task.id,count);return count;}}:{}),...(options.keepWork?{keepWork:true}:{}),...(options.tools?{tools:options.tools}:{}),...(options.commands?{commands:options.commands}:{}),...(options.checkoutTests?{checkoutTests:options.checkoutTests}:{}),reservation,blobs:store}).finally(()=>{clearTimeout(limit);unwatch?.();meter.finish(task.id);});
-  const report:RemoteExecutionTaskResultV1=over!==undefined&&result.outcome!=="completed"?{version:1,outcome:"refused",status:{code:8,message:`${remoteExecutionOverGrantTextV1("en",over)} / ${remoteExecutionOverGrantTextV1("de",over)}`},actionResult:null,refusal:"memory",refusalMegabytes:{measured:Math.max(0,Math.round(over.availableMegabytes-over.floorMegabytes)),needed:Math.round(over.usedMegabytes)}}:{version:1,outcome:result.outcome,status:result.status,actionResult:result.actionResult?Buffer.from(result.actionResult).toString("base64"):null,...result.outcome==="refused"?{refusal:result.refusal??"warden-cancelled",...result.momentary===true?{momentary:true}:{}}:{}};
+  return over!==undefined&&result.outcome!=="completed"?{version:1,outcome:"refused",status:{code:8,message:`${remoteExecutionOverGrantTextV1("en",over)} / ${remoteExecutionOverGrantTextV1("de",over)}`},actionResult:null,refusal:"memory",refusalMegabytes:{measured:Math.max(0,Math.round(over.availableMegabytes-over.floorMegabytes)),needed:Math.round(over.usedMegabytes)}}:{version:1,outcome:result.outcome,status:result.status,actionResult:result.actionResult?Buffer.from(result.actionResult).toString("base64"):null,...result.outcome==="refused"?{refusal:result.refusal??"warden-cancelled",...result.momentary===true?{momentary:true}:{}}:{}};
+ };
+ const deliverReport=async(task:RemoteExecutionTaskV1,report:RemoteExecutionTaskResultV1):Promise<void>=>{
   if(!await send(task.id,report)&&report.outcome!=="failed")await send(task.id,{version:1,outcome:"failed",status:{code:14,message:`The scheduler rejected the report of the ${report.outcome} outcome`},actionResult:null});
-  say(result.outcome==="cancelled"?"cancelled":result.outcome==="refused"?"refused":"finished",`${task.id} ${result.outcome} ${result.status.code}`);
+  say(report.outcome==="cancelled"?"cancelled":report.outcome==="refused"?"refused":"finished",`${task.id} ${report.outcome} ${report.status.code}`);
   void maintenance.tick();
  };
  const unavailable=(error:unknown):Extract<RemoteExecutionAdmissionV1,{admit:false}>=>{
@@ -812,13 +815,14 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
    cancel(answer.cancel);
    if(answer.task){
      const task=answer.task,megabytes=task.peakMegabytes??0,active=await admit({stage:"task",megabytes,...task.needClass===undefined?{}:{needClass:task.needClass},held:heldUnits([...demands.keys()])});
+     let report:RemoteExecutionTaskResultV1={version:1,outcome:"failed",status:{code:14,message:"The reservation of the task ended before it ran"},actionResult:null};
      const run=async(reservation?:RemoteExecutionReservationV1):Promise<void>=>{
       const controller=new AbortController();
       if(options.signal.aborted)controller.abort();
       running.set(task.id,controller);demands.set(task.id,megabytes);resumable.set(task.id,{instance:task.instance,action:{hash:task.action.hash,size:task.action.size}});
-      try{publish();await finishTask(task,controller,reservation);}
-      catch(error){await send(task.id,{version:1,outcome:"failed",status:{code:14,message:String(error)},actionResult:null});}
-      finally{running.delete(task.id);demands.delete(task.id);grants.delete(task.id);resumable.delete(task.id);publish();wake?.();}
+      try{publish();report=await executeTask(task,controller,reservation);}
+      catch(error){report={version:1,outcome:"failed",status:{code:14,message:String(error)},actionResult:null};}
+      finally{demands.delete(task.id);grants.delete(task.id);}
      };
      const verdict=!active.admit?active:options.reserve===undefined?{admit:true as const,finished:run()}:await options.reserve({megabytes,...task.needClass===undefined?{}:{needClass:task.needClass},observedMegabytes:()=>meter.usage().find(row=>row.task===task.id)?.megabytes??0},run).catch(unavailable);
     if(!verdict.admit){
@@ -826,7 +830,7 @@ export async function runRemoteExecutionWorkerV1(options:RemoteExecutionWorkerOp
      await send(answer.task.id,{version:1,outcome:"refused",status:{code:8,message:`The machine has no headroom: ${verdict.reason}${verdict.why===undefined?"":` (${verdict.why})`}`},actionResult:null,refusal:verdict.reason,...verdict.megabytes===undefined?{}:{refusalMegabytes:verdict.megabytes}});
      continue;
     }
-     const finished=verdict.finished;
+     const finished=verdict.finished.catch(error=>{unavailable(error);}).then(()=>deliverReport(task,report)).finally(()=>{running.delete(task.id);resumable.delete(task.id);publish();wake?.();});
      pending.add(finished);
      void finished.catch(error=>{unavailable(error);}).finally(()=>{pending.delete(finished);});
    }

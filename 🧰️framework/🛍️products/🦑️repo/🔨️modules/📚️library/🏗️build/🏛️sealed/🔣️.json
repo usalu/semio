@@ -61,6 +61,7 @@
       ["run", "repo-mcp:install"],
       ["run", "repo:install"]
     ],
+    "stored": {"environment": "SEMIO_REPO_STORED_ROOT", "exit": 75, "notVerified": "[implementation:not-verified]", "removed": ["SEMIO_REPO_SEAL", "SEMIO_REPO_STORED_ROOT", "SEMIO_SEALED_", "SEMIO_READY_", "SEMIO_REPO_INSTALL_", "SEMIO_REPO_SELF_REINSTALL", "SEMIO_CACHE_BACKGROUND"], "job": {"SEMIO_REPO_SELF_REINSTALL": "off"}, "copies": {"inside": [".land-overlay"], "beside": [".remote-owned"], "besideBase": [".checkout"]}},
     "stage": {
       "environment": "SEMIO_READY_STAGE",
       "value": "1",
@@ -197,6 +198,10 @@
     "unpromoted": {
       "en": "[implementation] The live tree has {count} change(s) that are not promoted (first: {first}); running the sealed snapshot {digest} promoted at {promoted}. They reach no command until a landing or {variable}=promote promotes them.",
       "de": "[implementation] Der Arbeitsbaum hat {count} nicht beförderte Änderung(en) (zuerst: {first}); es läuft der versiegelte Schnappschuss {digest}, befördert um {promoted}. Sie erreichen keinen Befehl, bis eine Landung oder {variable}=promote sie befördert."
+    },
+    "storedRefused": {
+      "en": "[implementation:not-verified] A copy of the checkout runs only the stored tools of this machine and publishes none; they cannot serve this run: {what}. Nothing was verified: run it elsewhere.",
+      "de": "[implementation:not-verified] Eine Kopie des Checkouts läuft nur mit den gespeicherten Werkzeugen dieses Rechners und veröffentlicht keine; diesen Lauf können sie nicht bedienen: {what}. Nichts wurde geprüft: anderswo ausführen."
     },
     "refused": {
       "en": "[implementation] The sealed snapshot {digest} is {hours} hours old, the live tree has changed and cannot be promoted: {rows}. Fix the file(s) and run again; the live tree is information only and never runs.",

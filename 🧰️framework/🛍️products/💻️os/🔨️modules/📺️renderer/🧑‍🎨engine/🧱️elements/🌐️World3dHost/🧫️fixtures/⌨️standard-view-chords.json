@@ -1,0 +1,15 @@
+{
+  "events": [
+    { "name": "US Option+1", "key": "¡", "code": "Digit1", "chord": "alt+1" },
+    { "name": "US Option+2", "key": "™", "code": "Digit2", "chord": "alt+2" },
+    { "name": "US Option+3", "key": "£", "code": "Digit3", "chord": "alt+3" },
+    { "name": "US Option+0", "key": "º", "code": "Digit0", "chord": "alt+0" },
+    { "name": "Swiss German Option+1", "key": "±", "code": "Digit1", "chord": "alt+1" },
+    { "name": "Swiss German Option+2", "key": "“", "code": "Digit2", "chord": "alt+2" },
+    { "name": "Swiss German Option+3", "key": "#", "code": "Digit3", "chord": "alt+3" },
+    { "name": "German Option+0", "key": "≠", "code": "Digit0", "chord": "alt+0" },
+    { "name": "Windows Alt+1", "key": "1", "code": "Digit1", "chord": "alt+1" },
+    { "name": "French Option+1 types a dead or other glyph", "key": "«", "code": "Digit1", "chord": "alt+1" }
+  ],
+  "chords": ["alt+1", "alt+2", "alt+3", "alt+0"]
+}

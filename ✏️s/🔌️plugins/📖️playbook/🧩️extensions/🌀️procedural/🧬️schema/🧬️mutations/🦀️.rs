@@ -14,7 +14,7 @@ pub enum ModulePayloadMutation {
     #[dsl(key = "set-payload")]
     SetPayload(SetPayload),
 }
-dsl::original_pack_value_operation_receiving!(ModulePayloadMutation);
+dsl::original_decoded_operation_receiving!(ModulePayloadMutation);
 dsl::artifact_persisted_binary_operation!(ModulePayloadMutation);
 
 //#region 🔖️OpCodec

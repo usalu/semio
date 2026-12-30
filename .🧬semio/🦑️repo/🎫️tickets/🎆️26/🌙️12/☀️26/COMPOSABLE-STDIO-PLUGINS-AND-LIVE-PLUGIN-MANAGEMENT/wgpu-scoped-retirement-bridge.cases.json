@@ -1,0 +1,22 @@
+[
+  {
+    "committed": false,
+    "cancelled": true,
+    "state": "cancelled"
+  },
+  {
+    "committed": true,
+    "cancelled": true,
+    "state": "projected"
+  },
+  {
+    "committed": true,
+    "cancelled": false,
+    "state": "projected"
+  },
+  {
+    "committed": false,
+    "cancelled": false,
+    "state": "failed"
+  }
+]

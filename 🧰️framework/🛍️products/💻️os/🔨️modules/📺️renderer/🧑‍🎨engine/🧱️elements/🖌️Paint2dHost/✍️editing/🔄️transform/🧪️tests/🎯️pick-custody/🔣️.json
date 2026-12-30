@@ -1,0 +1,21 @@
+{
+  "initial": "a",
+  "picked": "b",
+  "newer": "c",
+  "dragFrom": [
+    50,
+    50
+  ],
+  "dragTo": [
+    60,
+    50
+  ],
+  "delta": [
+    10,
+    0
+  ],
+  "keyboardDelta": [
+    1,
+    0
+  ]
+}

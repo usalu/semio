@@ -1,0 +1,31 @@
+{
+ "texts": {
+  "base": "one one\ntwo two\nthree three\n",
+  "theirsTop": "added first\none one\ntwo two\nthree three\n",
+  "theirsMid": "one one\ntwo theirs\nthree three\n",
+  "ownEnd": "one one\ntwo two\nthree three\nmine mine\n",
+  "ownMid": "one one\ntwo mine\nthree three\n",
+  "ownHasTheirs": "added first\none one\ntwo two\nthree three\nmine mine\n",
+  "indented": "  added first  \none one\ntwo two\nthree three\nmine mine\n",
+  "short": "a}\none one\ntwo two\nthree three\n",
+  "binary": "one\u0000two\n"
+ },
+ "cases": [
+  {"name": "written on the current version", "base": "theirsTop", "prior": "theirsTop", "own": "ownEnd", "head": "ownEnd", "expect": {"kind": "none"}},
+  {"name": "the same content again", "base": "base", "prior": "theirsTop", "own": "theirsTop", "head": "theirsTop", "expect": {"kind": "none"}},
+  {"name": "the predecessor deleted the file", "base": "base", "prior": null, "own": "ownEnd", "head": "ownEnd", "expect": {"kind": "none"}},
+  {"name": "the put holds their lines", "base": "base", "prior": "theirsTop", "own": "ownHasTheirs", "head": "ownHasTheirs", "expect": {"kind": "merged", "dropped": 0, "merge": null}},
+  {"name": "lines compare trimmed", "base": "base", "prior": "theirsTop", "own": "indented", "head": "indented", "expect": {"kind": "merged", "dropped": 0, "merge": null}},
+  {"name": "lines shorter than four characters do not count", "base": "base", "prior": "short", "own": "ownEnd", "head": "ownEnd", "expect": {"kind": "merged", "dropped": 0, "merge": null}},
+  {"name": "lost, a merge would have kept both", "base": "base", "prior": "theirsTop", "own": "ownEnd", "head": "ownEnd", "expect": {"kind": "lost", "dropped": 1, "lines": ["added first"], "merge": "clean"}},
+  {"name": "lost, both changed the same line", "base": "base", "prior": "theirsMid", "own": "ownMid", "head": "ownMid", "expect": {"kind": "lost", "dropped": 1, "lines": ["two theirs"], "merge": "conflict"}},
+  {"name": "a later put brought the lines back", "base": "base", "prior": "theirsTop", "own": "ownEnd", "head": "ownHasTheirs", "expect": {"kind": "merged", "dropped": 1, "merge": "clean"}},
+  {"name": "a put without a base over existing content", "base": null, "prior": "theirsTop", "own": "base", "head": "base", "expect": {"kind": "lost", "dropped": 1, "lines": ["added first"], "merge": "conflict"}},
+  {"name": "the file is gone at the head", "base": "base", "prior": "theirsTop", "own": "ownEnd", "head": null, "expect": {"kind": "lost", "dropped": 1, "lines": ["added first"], "merge": "clean"}},
+  {"name": "the base blob is gone", "base": "base", "prior": "theirsTop", "own": "ownEnd", "head": "ownEnd", "gone": ["base"], "expect": {"kind": "unknown", "reason": "blob-missing"}},
+  {"name": "their blob is gone", "base": "base", "prior": "theirsTop", "own": "ownEnd", "head": "ownEnd", "gone": ["theirsTop"], "expect": {"kind": "unknown", "reason": "blob-missing"}},
+  {"name": "the base blob is gone but nothing is lacking", "base": "base", "prior": "theirsTop", "own": "ownHasTheirs", "head": "ownHasTheirs", "gone": ["base"], "expect": {"kind": "merged", "dropped": 0, "merge": null}},
+  {"name": "binary content", "base": "base", "prior": "binary", "own": "ownEnd", "head": "ownEnd", "expect": {"kind": "unknown", "reason": "binary"}},
+  {"name": "the journals no longer reach back to the base", "base": "base", "prior": "theirsTop", "own": "ownEnd", "head": "ownEnd", "journaled": false, "expect": {"kind": "unknown", "reason": "base-unjournaled"}}
+ ]
+}

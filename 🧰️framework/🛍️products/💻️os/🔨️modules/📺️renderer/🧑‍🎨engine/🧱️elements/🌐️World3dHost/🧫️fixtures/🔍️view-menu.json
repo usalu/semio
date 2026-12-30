@@ -1,0 +1,8 @@
+{
+  "rows": [["Fit view", "Shift+1"], ["Focus selection", "Shift+2"]],
+  "cases": [
+    { "name": "block 3d with a picked vortex", "ids": ["vortex:v1"], "focusEnabled": true },
+    { "name": "block 5d with a picked grip", "ids": ["grip:g1"], "focusEnabled": true },
+    { "name": "either editor with nothing picked", "ids": [], "focusEnabled": false }
+  ]
+}

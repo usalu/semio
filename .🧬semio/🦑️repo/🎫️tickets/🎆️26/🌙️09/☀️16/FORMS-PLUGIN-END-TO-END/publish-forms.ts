@@ -236,7 +236,9 @@ if (import.meta.main) {
   try {
     const generated = join(import.meta.dir, "🗑️generated");
     await mkdir(generated, { recursive: true });
-    work = await mkdtemp(join(generated, "p-"));
+    const scratch = join(root, ".cache/scratch");
+    await mkdir(scratch, { recursive: true });
+    work = await mkdtemp(join(scratch, "p-"));
     let candidate = distribution;
     if (buildRun) {
       const receipt = join(root, ".cache", "f", "runs", buildRun);

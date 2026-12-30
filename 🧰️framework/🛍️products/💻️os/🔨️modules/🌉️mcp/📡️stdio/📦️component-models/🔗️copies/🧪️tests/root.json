@@ -1,0 +1,8 @@
+[
+ {"platform": "darwin", "environment": {}, "home": "/Users/a", "root": "/Users/a/Library/Caches/semio/mcp-models"},
+ {"platform": "linux", "environment": {}, "home": "/home/a", "root": "/home/a/.cache/semio/mcp-models"},
+ {"platform": "linux", "environment": {"XDG_CACHE_HOME": "/data/c"}, "home": "/home/a", "root": "/data/c/semio/mcp-models"},
+ {"platform": "linux", "environment": {"XDG_CACHE_HOME": "relative"}, "home": "/home/a", "root": "/home/a/.cache/semio/mcp-models"},
+ {"platform": "win32", "environment": {"LOCALAPPDATA": "C:\\Users\\a\\AppData\\Local"}, "home": "C:\\Users\\a", "root": "C:\\Users\\a\\AppData\\Local\\semio\\mcp-models"},
+ {"platform": "win32", "environment": {}, "home": "C:\\Users\\a", "root": "C:\\Users\\a\\AppData\\Local\\semio\\mcp-models"}
+]

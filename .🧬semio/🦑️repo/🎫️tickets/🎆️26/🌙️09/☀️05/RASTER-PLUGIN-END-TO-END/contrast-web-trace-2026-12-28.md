@@ -1,0 +1,7 @@
+# Web contrast preview trace
+
+`Stepper/🟦️.tsx` parses a valid numeric change immediately, converts display units and calls `onChange(stored)`. `Interpreter/✍️input-views/🟦️.tsx` wires NumberStepper changes to `lane.offer`, and blur to `lane.commit`. The generic interpreter cannot calculate Raster adjustment pixels locally; it dispatches the plugin-defined change with a gesture id and commit flag. The guest supplies a transient scene, and `Paint2dHost/🟦️.tsx` compares `scene.documentSyncJson`, calls `syncDocumentJson` for changes, and requests `renderFrame`.
+
+The continuous lane sends the first live input immediately, serializes in-flight work, and replaces only queued live inputs. It retires and aborts an open gesture if its owner, record key or scope changes; scope includes document owner, surface and binding. A changing scope is a possible cancellation cause, not an observed fact.
+
+For the exact R7 packed proof, `assets/chunk-J2bBXaA4.js` contains `function yN(t,e)` with the exact dispatch arrow `o=>Nf(t,e,"change",o)?.then(()=>{})`, and the numeric view contains `onChange:i=>r.offer(i),onPointerUp:()=>r.commit()`. Canvas sync contains `if(K.current!==h.documentSyncJson)try{$e.syncDocumentJson(h.documentSyncJson),K.current=h.documentSyncJson}`. Runtime-only instrumentation of those sites, plus retired abort, can distinguish input delivery, cancellation, guest publication, and canvas sync. The separate browser diagnostic is coordinated by the page worker; no browser, production source, or bundle was changed for this audit.

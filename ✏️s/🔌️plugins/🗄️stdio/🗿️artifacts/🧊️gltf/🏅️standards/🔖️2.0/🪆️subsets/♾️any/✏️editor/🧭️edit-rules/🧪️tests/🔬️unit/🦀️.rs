@@ -29,7 +29,9 @@ fn planned(event: &SnapshotEditEvent) -> Option<&'static str> {
 #[test]
 fn a_plain_set_belongs_to_the_declarative_table() {
     assert_eq!(special(&event_set("/document/nodes/0/name", "tree")), None);
-    assert_eq!(planned(&event_set("/document/nodes/0/name", "tree")), Some("change-node-name"));
+    let mut named = base();
+    named.document.nodes[0].name = Some("root".into());
+    assert_eq!(RULES.plan(&named.to_value(), &event_set("/document/nodes/0/name", "tree")).unwrap().map(|plan| plan.kind), Some("change-node-name"));
 }
 
 #[test]

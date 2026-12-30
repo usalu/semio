@@ -1,0 +1,7 @@
+{"cases": [
+  {"name": "a read that outlasts gates longer than the maximum wait costs nothing after them", "gateMinutes": 20, "busyFrom": 0, "busyUntil": null, "waited": 0},
+  {"name": "the maximum wait counts from the gates, so only its rest is left", "gateMinutes": 5, "busyFrom": 0, "busyUntil": null, "waited": 10},
+  {"name": "a read that ends during the gates costs nothing", "gateMinutes": 10, "busyFrom": 0, "busyUntil": 8, "waited": 0},
+  {"name": "a read that starts during the gates is waited for in full", "gateMinutes": 5, "busyFrom": 3, "busyUntil": null, "waited": 15},
+  {"name": "a read that starts during a recheck is judged again before the lock", "gateMinutes": 5, "busyFrom": 7, "busyUntil": 12, "waited": 2, "drift": true}
+]}

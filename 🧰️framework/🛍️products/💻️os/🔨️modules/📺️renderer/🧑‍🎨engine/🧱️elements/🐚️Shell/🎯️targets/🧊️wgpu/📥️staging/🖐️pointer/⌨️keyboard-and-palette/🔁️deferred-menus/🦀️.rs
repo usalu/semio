@@ -52,6 +52,12 @@ pub trait PointerDeferred {
     async fn admit_pick(&mut self, owner: &(String, u32), controller_id: &str, sequence: &str) -> Result<(), String>;
     #[cfg(not(target_arch = "wasm32"))]
     async fn drain_guarded_file_opens(&mut self) -> usize;
+    #[cfg(not(target_arch = "wasm32"))]
+    fn submit_native_import_drop(
+        &mut self, path: std::path::PathBuf, owner: (String, u32), controller_id: String,
+        port: semio_framework::FileDropPort, args: Option<semio_framework::DslValue>,
+    );
+
     #[cfg(target_arch = "wasm32")]
     async fn drain_guarded_browser_picks(&mut self) -> usize;
 
@@ -408,10 +414,9 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             }
             if !self.settle.can_submit_shell_io() { self.opening.pending_guarded_file_opens.push((request, sequence)); continue; }
             count += 1;
+            let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &request.owner, &request.controller_id, &request.import_action);
             self.settle.submit_shell_io_future(async move {
-                let semio_renderer_wgpu_shell_doc_open::PendingFileOpen { owner, controller_id, accept, read_as, import_action, args, multiple, max_file_bytes, pick_guarded: _ } = request;
-                let FileOpenAnswer { opened, refusal } = semio_renderer_wgpu_shell_doc_open::request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
-                ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal })
+                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema).await)
             });
         }
         let drops = std::mem::take(&mut self.opening.pending_guarded_drops);
@@ -428,12 +433,24 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             if !self.settle.can_submit_shell_io() { self.opening.pending_guarded_drops.push((path, owner, controller_id, port, sequence)); continue; }
             count += 1;
             let args = Some(semio_renderer_wgpu_shell_doc_open::pick_sequence_args(None, &sequence));
-            self.settle.submit_shell_io(move || {
-                let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some(port.read_as), Some(port.maximum_bytes));
-                ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action: port.action, opened, args, multiple: false, refusal })
-            });
+            self.submit_native_import_drop(path, owner, controller_id, port, args);
         }
         count
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn submit_native_import_drop(
+        &mut self, path: std::path::PathBuf, owner: (String, u32), controller_id: String,
+        port: semio_framework::FileDropPort, args: Option<semio_framework::DslValue>,
+    ) {
+        let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &owner, &controller_id, &port.action);
+        let request = semio_renderer_wgpu_shell_doc_open::PendingFileOpen {
+            owner, controller_id, accept: String::new(), read_as: Some(port.read_as.into()), import_action: port.action,
+            pick_guarded: args.is_some(), args, multiple: false, max_file_bytes: Some(port.maximum_bytes),
+        };
+        self.settle.submit_shell_io_future(async move {
+            ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::read_native_action_import(vec![path], None, request, schema.as_deref()))
+        });
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -535,11 +552,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                     self.opening.pending_guarded_drops.push((path, owner, controller_id, port, sequence));
                     continue;
                 }
-                let args = None;
-                self.settle.submit_shell_io(move || {
-                    let FileOpenAnswer { opened, refusal } = read_file_open_answer(vec![path], None, Some(port.read_as), Some(port.maximum_bytes));
-                    ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action: port.action, opened, args, multiple: false, refusal })
-                });
+                self.submit_native_import_drop(path, owner, controller_id, port, None);
                 continue;
             }
             self.opening.dropped_sources.push_back(path);

@@ -476,7 +476,7 @@ export function toolJobAppOwnedRows(files: ReadonlyMap<string, string>): ToolJob
       const toolExpression = block.body.match(/const\s+TOOL_IDS\s*:\s*&'static\s*\[\s*&'static\s+str\s*\]\s*=\s*([^;]+);/s)?.[1]?.trim();
       const owner = editorOwner ? ownerFiles.get(`ArtifactEditor\0${editorOwner}`) : viewerOwner ? ownerFiles.get(`ArtifactViewer\0${viewerOwner}`) : directOwner ? ownerFiles.get(`ArtifactApp\0${directOwner}`) : undefined;
       const registered = new RegExp(`registry\\.register\\(\\s*(?:[A-Za-z_][A-Za-z0-9_]*::)*${factory}::new\\(`).test(production);
-      const concrete = new RegExp(`impl\\s+(?:semio_framework::)?ToolJobFactory\\s+for\\s+${factory}\\s*\\{`).test(source) && source.includes("fn create_job") && source.includes("fn execution_contract");
+      const concrete = new RegExp(`impl\\s+(?:semio_framework::)?ToolJobFactory\\s+for\\s+${factory}\\s*\\{`).test(source) && /fn\s+admit_job\s*\(|\b(?:retained_command|reserved_tool_job|typed_tool_job)_factory_admission!/.test(source) && source.includes("fn execution_contract");
       const builder = !!owner && /fn\s+build_tool_job\s*\([^)]*request/s.test(owner.body) && owner.body.includes("request");
       if (!owner || !ownerTypeName || !registered || !concrete || !builder || !toolExpression) continue;
       const localStrings = stringConstants.get(factoryFile) ?? new Map<string, string>();

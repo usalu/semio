@@ -1,0 +1,8 @@
+[
+  { "name": "the tool alone", "utility": [null, 0], "tool": ["brush", 1], "scene": "pencil", "expected": "brush" },
+  { "name": "the window's utility comes before the tool", "utility": ["eraser", 1], "tool": ["brush", 1], "scene": "pencil", "expected": "eraser" },
+  { "name": "a cleared utility leaves the tool", "utility": [null, 2], "tool": ["brush", 1], "scene": "pencil", "expected": "brush" },
+  { "name": "a cleared tool ends the published choice", "utility": [null, 0], "tool": [null, 2], "scene": "brush", "expected": "select" },
+  { "name": "nothing written keeps the published choice", "utility": [null, 0], "tool": [null, 0], "scene": "pencil", "expected": "pencil" },
+  { "name": "the tool of another surface does not count", "foreign": true, "utility": [null, 0], "tool": ["brush", 1], "scene": "pencil", "expected": "pencil" }
+]

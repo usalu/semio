@@ -1,0 +1,34 @@
+[
+  {
+    "name": "default undo",
+    "verb": "undo",
+    "overrides": {},
+    "platform": "Win32",
+    "expected": "Control+Z"
+  },
+  {
+    "name": "default redo apple",
+    "verb": "redo",
+    "overrides": {},
+    "platform": "MacIntel",
+    "expected": "Meta+Shift+Z Meta+Y"
+  },
+  {
+    "name": "override",
+    "verb": "undo",
+    "overrides": {
+      "undo": "alt+u"
+    },
+    "platform": "Win32",
+    "expected": "Alt+U"
+  },
+  {
+    "name": "unbound",
+    "verb": "undo",
+    "overrides": {
+      "undo": ""
+    },
+    "platform": "Win32",
+    "expected": null
+  }
+]

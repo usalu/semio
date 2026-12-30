@@ -263,7 +263,10 @@ pub(super) fn image_bytes(snapshot: &GltfSnapshot, image: usize) -> Result<(Imag
 
 /// 🏞️ The body `{ "image": { "mime", "base64" } }` of one image.
 pub fn image_body_json(snapshot: &GltfSnapshot, image: usize) -> Option<String> {
-    let (bytes, mime) = image_bytes(snapshot, image).ok()?;
+    let (mut bytes, mut mime) = image_bytes(snapshot, image).ok()?;
+    if mime == "image/ktx2" {
+        (bytes, mime) = (ImageBytes::Inline(super::preview::png(&bytes).ok()?.to_vec()), "image/png".to_string());
+    }
     let mime = semio_framework_pack_json::to_json_string(&mime);
     const HEAD: &str = r#"{"image":{"mime":"#;
     const BODY: &str = r#","base64":""#;

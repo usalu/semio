@@ -1,0 +1,4 @@
+[
+  { "name": "one emoji cannot authorize two owners", "owners": ["alpha", "beta"], "accepts": 1 },
+  { "name": "identical packages converge on one generation", "owners": ["alpha", "alpha"], "accepts": 2 }
+]

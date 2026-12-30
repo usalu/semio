@@ -1,0 +1,11 @@
+# R162 standalone IFC release
+
+The official IFC4X3 revolved beam fixture now shows its curved Body and can be selected, fitted and isolated. The separately authored trimmed Axis remains unsupported. Preview diagnostics continue to indicate partial fidelity. The admitted profile family and safe parameter bounds are recorded in ifc-revolve-r162-report.md. The ordinary Rust component remains outside this preview release.
+
+Two independently built asset sets matched at manifest SHA-256 933fdaf4b74a9ac1a94595abe6f24918d942d628699ea9bb39045289d571fca6 (8 files, 6,446,178 bytes; 20261228T211129092Z-60852-quo6f6). The scope-pinned three-file source plan was dry-run and applied (20261228T211358793Z-64606-vmsws1 and 20261228T211358869Z-64611-jmjane). Ordinary strict TypeScript passed (20261228T211404768Z-64694-mf61c7); ordinary packaged bytes matched the browser candidate (20261228T211420778Z-65122-mmhsjq). Geometry tests passed 8 cases with 41 assertions, including conversion degrees, malformed angles, tangency, reflected placement, cancellation and unchanged extrusion (20261228T211138055Z-61103-uu9xwy). The independent WebIFC volume was within 0.0005 m³ of the candidate and the coarse-chord envelope is recorded in ifc-r162-independent-review.md.
+
+Chromium imported the exact 6,223-byte buildingSMART fixture through the open-file control and reached Ready with one diagnostic. Selecting #70 IFCBEAM enabled Fit selection and Isolate selection. Export IFC produced exactly the same bytes as the source, SHA-256 1c9a7a8486b404bf3faa674b67a799828dd3ec0d3ca76021764c40b7c5acb50a (20261228T211319335Z-63686-uaoisg). Geometry unit tests additionally identify representation item #85 and the unsupported separate Axis. The owned browser test server was closed.
+
+The Pages checkout at /Users/ueli/Documents/ifc.semio-tech.com now contains the verified release (stage 20261228T211437680Z-65573-lr3vqp, independent checkout byte verification 20261228T211437911Z-65579-6puee5). This is local staging for the user's commit and push. The separate managed native browser-site attempt is under 20261228T211457318Z-65948-2e9c7p.
+
+Final live-source focused and neutral gate passed 9 tests and 76 assertions (20261228T211608829Z-67760-vyjwd8). Repository strict limits found zero offending rows for the three source files.

@@ -372,7 +372,7 @@ describe("🖍️ sub-element highlight tokens", () => {
   it("speaks the strings of the layer in English and German", () => {
     expect(world3dModellingStrings("en").noData).toBe("No data");
     expect(world3dModellingStrings("de-AT").noData).toBe("Keine Daten");
-    expect(world3dModellingStrings(undefined).noData).toBe("No data");
+    expect(world3dModellingStrings(undefined).noData).toBe("No data | Keine Daten");
   });
 });
 
@@ -498,7 +498,7 @@ describe("🧭️ the host mounts the modelling lanes", () => {
     expect(view.container.querySelector("[data-slot=world-scalar-legend]")).toBeNull();
     const rail = view.container.querySelector("[data-world-lower-overlay-rail]")!;
     const status = rail.querySelector("[data-slot=world-scalar-field-mismatch][role=status]");
-    expect(status?.textContent).toBe("The scalar field does not match the mesh");
+    expect(status?.textContent).toBe("The scalar field does not match the mesh | Das Skalarfeld passt nicht zum Netz");
     expect(rail.contains(view.getByRole("link", { name: attribution.label }))).toBe(true);
   });
 

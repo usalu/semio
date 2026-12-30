@@ -20,7 +20,9 @@
         "default",
         "src",
         "up",
-        "down"
+        "down",
+        "rowUp",
+        "rowDown"
       ]
     },
     "value": {

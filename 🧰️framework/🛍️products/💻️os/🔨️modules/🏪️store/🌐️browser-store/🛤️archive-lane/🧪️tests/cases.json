@@ -1,0 +1,106 @@
+[
+  {
+    "id": "held writer publishes a readable archive",
+    "events": [
+      "claim",
+      "write",
+      "read"
+    ],
+    "statuses": [
+      200,
+      200
+    ]
+  },
+  {
+    "id": "a second tab follows without taking the held writer",
+    "events": [
+      "claim",
+      "follow",
+      "write",
+      "read"
+    ],
+    "statuses": [
+      200,
+      200
+    ]
+  },
+  {
+    "id": "a stale writer cannot overwrite a successor",
+    "events": [
+      "claim",
+      "write",
+      "release",
+      "reclaim",
+      "stale",
+      "new",
+      "read"
+    ],
+    "statuses": [
+      200,
+      409,
+      200,
+      200
+    ]
+  },
+  {
+    "id": "a malformed archive cannot replace a complete saved head",
+    "events": [
+      "claim",
+      "write",
+      "bad",
+      "read"
+    ],
+    "statuses": [
+      200,
+      400,
+      200
+    ]
+  },
+  {
+    "id": "a refused transaction preserves its previous archive",
+    "events": [
+      "claim",
+      "write",
+      "quota",
+      "read"
+    ],
+    "statuses": [
+      200,
+      507,
+      200
+    ]
+  },
+  {
+    "id": "an archive version from a newer application stays held",
+    "events": [
+      "future",
+      "read"
+    ],
+    "statuses": [
+      409
+    ]
+  },
+  {
+    "id": "a read with no stored archive observes absence",
+    "events": [
+      "read"
+    ],
+    "statuses": [
+      204
+    ]
+  },
+  {
+    "id": "a duplicate save neither writes nor announces a different head",
+    "events": [
+      "claim",
+      "write",
+      "write",
+      "read"
+    ],
+    "statuses": [
+      200,
+      200,
+      200
+    ]
+  }
+]

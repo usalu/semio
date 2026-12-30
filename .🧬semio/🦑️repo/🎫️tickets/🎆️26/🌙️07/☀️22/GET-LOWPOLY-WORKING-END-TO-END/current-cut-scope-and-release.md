@@ -1,0 +1,9 @@
+# Current scope and release check
+
+The fleet readiness reader exited 2 with “The fleet store could not be read”; the status summary could not read worker and CAS sources. Host capacity reported −41 MB spare and 15 waiting, with the existing workspace:components grant using approximately 5.8 GB. The graph-independent test-file dry-run waited for admission; both of this investigation's dry-run callers were cancelled before execution. No new heavy build or browser was started.
+
+The genuine successful standalone release Cargo capture component-fixed-io.json exited 0 at 2026-12-26 17:45:54 UTC and has an owned provenance receipt. It predates the Lowpoly manifest's 2026-12-27 02:07 source cut and cannot attest the current tool changes. The later held-guest capture exited 130 and has no receipt. The release browser modules directory currently contains shard and vendor only, with no Lowpoly component receipt; the prototype component receipt is dated December 24. A current owner build remains necessary.
+
+Read-only interface check: EditorBuilder's surface passthrough declares tool_simple, ToolRef and UtilityRef both accept From<&str> and expose as_str, and ArtifactEditor declares the synchronous tool_measures signature used by Lowpoly. This checks source contract, not Rust compilation or behavioral execution. The focused Bun/Ajv scope check is recorded in lowpoly-tool-scopes.md.
+
+The successful capture and its adjacent provenance receipt remain in the ticket generated folder. Its output SHA-256 is 780e0c50d6fca4e441dbafc9661ea1a51d42202faf03d1f7e152950d17261f5a. The once-verified guest.wasm ticket copy and the exact compiler artifact path in the receipt are now absent; the earlier release-build report recorded this same absence and no direct matching local CAS object. A serialized receipt is not a live native compiler token and no supported standalone capture adoption route was found.

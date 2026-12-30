@@ -53,3 +53,15 @@ test("both owned operator entry points route a selected lane without broad colle
   await expect(manageV1(["gc","--root",root,"--lane=absent","--capacity","1"])).rejects.toThrow();
  }
 });
+
+test("holder evidence is checked without changing the plan",()=>{
+ const oracle=new Database(":memory:");
+ try{for(const row of corpus.holders){
+  const id="h"+row.id,owner=enterLaneV1(root,id);owner.release();const paths=lanePathsV1(root,id),marker=join(paths.live,"holder"),content="raw" in row?row.raw:JSON.stringify(row.marker);
+  writeFileSync(marker,content);
+  const valid="marker" in row&&Number.isSafeInteger(row.marker.pid)&&row.marker.pid>0&&Number.isSafeInteger(row.marker.startMs)&&row.marker.startMs!>0;
+  expect((oracle.query("select case when ?1 then 'eligible' else 'held' end as verdict").get(Number(valid)) as {verdict:string}).verdict).toBe(row.expected);
+  expect(selectedLaneV1(root,id,false,ports).status).toBe(row.expected);expect(readFileSync(marker,"utf8")).toBe(content);
+  expect(selectedLaneV1(root,id,true,ports).status).toBe(row.expected==="eligible"?"removed":"held");
+ }}finally{oracle.close();}
+});

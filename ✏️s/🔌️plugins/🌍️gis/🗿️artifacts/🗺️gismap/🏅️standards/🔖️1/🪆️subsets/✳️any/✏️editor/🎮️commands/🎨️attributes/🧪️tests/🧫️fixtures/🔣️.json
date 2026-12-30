@@ -1,0 +1,1505 @@
+{
+ "dictionary": ["Aarau", "Basel", "Öhningen", "Ölten", "Rapperswil", "Straßburg", "Strassen", "Uster", "Zug", "Zürich"],
+ "features": {
+  "positions": [
+   {
+    "id": "a",
+    "label": "Alpha",
+    "lon": 7,
+    "lat": 47,
+    "use": "school",
+    "floors": 2,
+    "listed": true,
+    "zip": "08000"
+   },
+   {
+    "id": "b",
+    "label": "beta",
+    "lon": 7.1,
+    "lat": 47.1,
+    "use": "Office",
+    "floors": 10,
+    "listed": false,
+    "zip": "8000"
+   },
+   {
+    "id": "c",
+    "lon": 7.2,
+    "lat": 47.2,
+    "use": "office",
+    "floors": "3.5",
+    "name": "Gamma"
+   },
+   {
+    "id": "d",
+    "label": "Delta",
+    "lon": 7.3,
+    "lat": 47.3,
+    "floors": 7,
+    "note": ""
+   }
+  ],
+  "routes": [
+   {
+    "id": "r",
+    "label": "Road",
+    "points": [
+     [
+      7,
+      47
+     ],
+     [
+      7.5,
+      47.5
+     ]
+    ],
+    "use": "path",
+    "floors": 4
+   }
+  ],
+  "regions": [
+   {
+    "id": "g",
+    "label": "Green",
+    "ring": [
+     [
+      8,
+      46
+     ],
+     [
+      8.1,
+      46
+     ],
+     [
+      8.1,
+      46.1
+     ]
+    ],
+    "use": "park"
+   }
+  ]
+ },
+ "matches": [
+  {
+   "attribute": "use",
+   "operator": "equals",
+   "value": "OFFICE",
+   "ids": [
+    "b",
+    "c"
+   ]
+  },
+  {
+   "attribute": "use",
+   "operator": "notEquals",
+   "value": "office",
+   "ids": [
+    "a",
+    "r",
+    "g"
+   ]
+  },
+  {
+   "attribute": "use",
+   "operator": "contains",
+   "value": "oo",
+   "ids": [
+    "a"
+   ]
+  },
+  {
+   "attribute": "floors",
+   "operator": "equals",
+   "value": "10.0",
+   "ids": [
+    "b"
+   ]
+  },
+  {
+   "attribute": "floors",
+   "operator": "less",
+   "value": "4",
+   "ids": [
+    "a",
+    "c"
+   ]
+  },
+  {
+   "attribute": "floors",
+   "operator": "greater",
+   "value": "4",
+   "ids": [
+    "b",
+    "d"
+   ]
+  },
+  {
+   "attribute": "floors",
+   "operator": "greater",
+   "value": "10",
+   "ids": []
+  },
+  {
+   "attribute": "listed",
+   "operator": "equals",
+   "value": "ja",
+   "ids": [
+    "a"
+   ]
+  },
+  {
+   "attribute": "zip",
+   "operator": "equals",
+   "value": "8000",
+   "ids": [
+    "b"
+   ]
+  },
+  {
+   "attribute": "listed",
+   "operator": "exists",
+   "value": "",
+   "ids": [
+    "a",
+    "b"
+   ]
+  },
+  {
+   "attribute": "id",
+   "operator": "equals",
+   "value": "g",
+   "ids": [
+    "g"
+   ]
+  }
+ ],
+ "refusals": [
+  {
+   "attribute": "missing",
+   "operator": "exists",
+   "value": "",
+   "code": "gis.map.attribute-unknown"
+  },
+  {
+   "attribute": "note",
+   "operator": "exists",
+   "value": "",
+   "code": "gis.map.attribute-unknown"
+  },
+  {
+   "attribute": "floors",
+   "operator": "less",
+   "value": "many",
+   "code": "gis.map.attribute-query-invalid"
+  },
+  {
+   "attribute": "use",
+   "operator": "contains",
+   "value": "",
+   "code": "gis.map.attribute-query-invalid"
+  },
+  {
+   "attribute": "use",
+   "operator": "like",
+   "value": "x",
+   "code": "gis.map.attribute-query-invalid"
+  }
+ ],
+ "classing": [
+  {
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "classes": 2,
+   "equalInterval": {
+    "thresholds": [
+     5.5
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     5.5
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "classes": 3,
+   "equalInterval": {
+    "thresholds": [
+     4,
+     7
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     4,
+     7
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     2,
+     2,
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "classes": 5,
+   "equalInterval": {
+    "thresholds": [
+     2.8,
+     4.6,
+     6.4,
+     8.2
+    ],
+    "classes": [
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     3,
+     3,
+     4,
+     4
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     2.8,
+     4.6,
+     6.3999999999999995,
+     8.2
+    ],
+    "classes": [
+     0,
+     0,
+     1,
+     1,
+     2,
+     2,
+     3,
+     3,
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "classes": 9,
+   "equalInterval": {
+    "thresholds": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "classes": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     8
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "classes": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     8
+    ]
+   }
+  },
+  {
+   "values": [
+    2,
+    10,
+    3.5,
+    7,
+    4
+   ],
+   "classes": 2,
+   "equalInterval": {
+    "thresholds": [
+     6
+    ],
+    "classes": [
+     0,
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     4
+    ],
+    "classes": [
+     0,
+     1,
+     0,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "values": [
+    2,
+    10,
+    3.5,
+    7,
+    4
+   ],
+   "classes": 3,
+   "equalInterval": {
+    "thresholds": [
+     4.666666666666667,
+     7.333333333333333
+    ],
+    "classes": [
+     0,
+     2,
+     0,
+     1,
+     0
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     3.6666666666666665,
+     6
+    ],
+    "classes": [
+     0,
+     2,
+     0,
+     2,
+     1
+    ]
+   }
+  },
+  {
+   "values": [
+    2,
+    10,
+    3.5,
+    7,
+    4
+   ],
+   "classes": 5,
+   "equalInterval": {
+    "thresholds": [
+     3.6,
+     5.2,
+     6.8,
+     8.4
+    ],
+    "classes": [
+     0,
+     4,
+     0,
+     3,
+     1
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     3.2,
+     3.8,
+     5.199999999999999,
+     7.6000000000000005
+    ],
+    "classes": [
+     0,
+     4,
+     1,
+     3,
+     2
+    ]
+   }
+  },
+  {
+   "values": [
+    2,
+    10,
+    3.5,
+    7,
+    4
+   ],
+   "classes": 9,
+   "equalInterval": {
+    "thresholds": [
+     2.888888888888889,
+     3.7777777777777777,
+     4.666666666666667,
+     5.555555555555555,
+     6.444444444444445,
+     7.333333333333333,
+     8.222222222222221,
+     9.11111111111111
+    ],
+    "classes": [
+     0,
+     8,
+     1,
+     5,
+     2
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     2.6666666666666665,
+     3.333333333333333,
+     3.6666666666666665,
+     3.888888888888889,
+     4.666666666666667,
+     6,
+     7.333333333333334,
+     8.666666666666666
+    ],
+    "classes": [
+     0,
+     8,
+     2,
+     6,
+     4
+    ]
+   }
+  },
+  {
+   "values": [
+    -12.5,
+    0,
+    0,
+    0,
+    3,
+    1000.25
+   ],
+   "classes": 2,
+   "equalInterval": {
+    "thresholds": [
+     493.875
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     0
+    ],
+    "classes": [
+     0,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "values": [
+    -12.5,
+    0,
+    0,
+    0,
+    3,
+    1000.25
+   ],
+   "classes": 3,
+   "equalInterval": {
+    "thresholds": [
+     325.0833333333333,
+     662.6666666666666
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     2
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     0,
+     0.9999999999999991
+    ],
+    "classes": [
+     0,
+     1,
+     1,
+     1,
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "values": [
+    -12.5,
+    0,
+    0,
+    0,
+    3,
+    1000.25
+   ],
+   "classes": 5,
+   "equalInterval": {
+    "thresholds": [
+     190.05,
+     392.6,
+     595.15,
+     797.7
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     4
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     0,
+     0,
+     0,
+     3
+    ],
+    "classes": [
+     0,
+     3,
+     3,
+     3,
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "values": [
+    -12.5,
+    0,
+    0,
+    0,
+    3,
+    1000.25
+   ],
+   "classes": 9,
+   "equalInterval": {
+    "thresholds": [
+     100.02777777777777,
+     212.55555555555554,
+     325.0833333333333,
+     437.6111111111111,
+     550.1388888888889,
+     662.6666666666666,
+     775.1944444444445,
+     887.7222222222222
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     8
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     -5.555555555555555,
+     0,
+     0,
+     0,
+     0,
+     0.9999999999999991,
+     2.6666666666666665,
+     446.2222222222224
+    ],
+    "classes": [
+     0,
+     5,
+     5,
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "values": [
+    5,
+    5,
+    5
+   ],
+   "classes": 2,
+   "equalInterval": {
+    "thresholds": [
+     5
+    ],
+    "classes": [
+     1,
+     1,
+     1
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     5
+    ],
+    "classes": [
+     1,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "values": [
+    5,
+    5,
+    5
+   ],
+   "classes": 3,
+   "equalInterval": {
+    "thresholds": [
+     5,
+     5
+    ],
+    "classes": [
+     2,
+     2,
+     2
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     5,
+     5
+    ],
+    "classes": [
+     2,
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "values": [
+    5,
+    5,
+    5
+   ],
+   "classes": 5,
+   "equalInterval": {
+    "thresholds": [
+     5,
+     5,
+     5,
+     5
+    ],
+    "classes": [
+     4,
+     4,
+     4
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     5,
+     5,
+     5,
+     5
+    ],
+    "classes": [
+     4,
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "values": [
+    5,
+    5,
+    5
+   ],
+   "classes": 9,
+   "equalInterval": {
+    "thresholds": [
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    "classes": [
+     8,
+     8,
+     8
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5,
+     5
+    ],
+    "classes": [
+     8,
+     8,
+     8
+    ]
+   }
+  },
+  {
+   "values": [
+    0.1,
+    0.2,
+    0.30000000000000004,
+    0.7
+   ],
+   "classes": 2,
+   "equalInterval": {
+    "thresholds": [
+     0.39999999999999997
+    ],
+    "classes": [
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     0.25
+    ],
+    "classes": [
+     0,
+     0,
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "values": [
+    0.1,
+    0.2,
+    0.30000000000000004,
+    0.7
+   ],
+   "classes": 3,
+   "equalInterval": {
+    "thresholds": [
+     0.3,
+     0.5
+    ],
+    "classes": [
+     0,
+     0,
+     1,
+     2
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     0.2,
+     0.30000000000000004
+    ],
+    "classes": [
+     0,
+     1,
+     2,
+     2
+    ]
+   }
+  },
+  {
+   "values": [
+    0.1,
+    0.2,
+    0.30000000000000004,
+    0.7
+   ],
+   "classes": 5,
+   "equalInterval": {
+    "thresholds": [
+     0.22000000000000003,
+     0.33999999999999997,
+     0.45999999999999996,
+     0.58
+    ],
+    "classes": [
+     0,
+     0,
+     1,
+     4
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     0.16000000000000003,
+     0.22000000000000003,
+     0.28,
+     0.4600000000000002
+    ],
+    "classes": [
+     0,
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "values": [
+    0.1,
+    0.2,
+    0.30000000000000004,
+    0.7
+   ],
+   "classes": 9,
+   "equalInterval": {
+    "thresholds": [
+     0.16666666666666666,
+     0.23333333333333334,
+     0.3,
+     0.36666666666666664,
+     0.43333333333333335,
+     0.4999999999999999,
+     0.5666666666666667,
+     0.6333333333333333
+    ],
+    "classes": [
+     0,
+     1,
+     3,
+     8
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     0.13333333333333333,
+     0.16666666666666669,
+     0.2,
+     0.23333333333333334,
+     0.2666666666666667,
+     0.30000000000000004,
+     0.4333333333333334,
+     0.5666666666666667
+    ],
+    "classes": [
+     0,
+     3,
+     6,
+     8
+    ]
+   }
+  },
+  {
+   "values": [
+    42
+   ],
+   "classes": 2,
+   "equalInterval": {
+    "thresholds": [
+     42
+    ],
+    "classes": [
+     1
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     42
+    ],
+    "classes": [
+     1
+    ]
+   }
+  },
+  {
+   "values": [
+    42
+   ],
+   "classes": 3,
+   "equalInterval": {
+    "thresholds": [
+     42,
+     42
+    ],
+    "classes": [
+     2
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     42,
+     42
+    ],
+    "classes": [
+     2
+    ]
+   }
+  },
+  {
+   "values": [
+    42
+   ],
+   "classes": 5,
+   "equalInterval": {
+    "thresholds": [
+     42,
+     42,
+     42,
+     42
+    ],
+    "classes": [
+     4
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     42,
+     42,
+     42,
+     42
+    ],
+    "classes": [
+     4
+    ]
+   }
+  },
+  {
+   "values": [
+    42
+   ],
+   "classes": 9,
+   "equalInterval": {
+    "thresholds": [
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42
+    ],
+    "classes": [
+     8
+    ]
+   },
+   "quantile": {
+    "thresholds": [
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42
+    ],
+    "classes": [
+     8
+    ]
+   }
+  }
+ ],
+ "ramps": [
+  {
+   "classes": 2,
+   "colors": [
+    "#440154",
+    "#fde725"
+   ]
+  },
+  {
+   "classes": 3,
+   "colors": [
+    "#440154",
+    "#26828e",
+    "#fde725"
+   ]
+  },
+  {
+   "classes": 4,
+   "colors": [
+    "#440154",
+    "#355e8c",
+    "#26a684",
+    "#fde725"
+   ]
+  },
+  {
+   "classes": 5,
+   "colors": [
+    "#440154",
+    "#3e4989",
+    "#26828e",
+    "#35b779",
+    "#fde725"
+   ]
+  },
+  {
+   "classes": 6,
+   "colors": [
+    "#440154",
+    "#423c82",
+    "#2f6d8e",
+    "#20988a",
+    "#4bc06c",
+    "#fde725"
+   ]
+  },
+  {
+   "classes": 7,
+   "colors": [
+    "#440154",
+    "#45337e",
+    "#355e8c",
+    "#26828e",
+    "#26a684",
+    "#5ac664",
+    "#fde725"
+   ]
+  },
+  {
+   "classes": 8,
+   "colors": [
+    "#440154",
+    "#472d7a",
+    "#3a528a",
+    "#2c738e",
+    "#22928b",
+    "#2fb07e",
+    "#65cb5e",
+    "#fde725"
+   ]
+  },
+  {
+   "classes": 9,
+   "colors": [
+    "#440154",
+    "#482878",
+    "#3e4989",
+    "#31688e",
+    "#26828e",
+    "#1f9e89",
+    "#35b779",
+    "#6dce59",
+    "#fde725"
+   ]
+  }
+ ],
+ "palette": [
+  "#e69f00",
+  "#56b4e9",
+  "#009e73",
+  "#f0e442",
+  "#0072b2",
+  "#d55e00",
+  "#cc79a7",
+  "#999999"
+ ],
+ "colourings": [
+  {
+   "attribute": "use",
+   "mode": "categories",
+   "classes": 0,
+   "selected": [],
+   "colors": {
+    "a": "#0072b2",
+    "b": "#e69f00",
+    "c": "#56b4e9",
+    "r": "#f0e442",
+    "g": "#009e73"
+   }
+  },
+  {
+   "attribute": "floors",
+   "mode": "quantile",
+   "classes": 3,
+   "selected": [],
+   "colors": {
+    "a": "#440154",
+    "b": "#fde725",
+    "c": "#440154",
+    "d": "#fde725",
+    "r": "#26828e"
+   }
+  },
+  {
+   "attribute": "floors",
+   "mode": "equalInterval",
+   "classes": 2,
+   "selected": [
+    "a",
+    "b"
+   ],
+   "colors": {
+    "a": "#440154",
+    "b": "#fde725"
+   }
+  }
+ ],
+ "table": [
+  {
+   "view": {},
+   "columns": [
+    "floors",
+    "use",
+    "listed",
+    "zip"
+   ],
+   "ids": [
+    "a",
+    "b",
+    "d",
+    "c",
+    "g",
+    "r"
+   ],
+   "matching": 6,
+   "page": 0
+  },
+  {
+   "view": {
+    "sort": "a:floors"
+   },
+   "columns": [
+    "floors",
+    "use",
+    "listed",
+    "zip"
+   ],
+   "ids": [
+    "a",
+    "c",
+    "r",
+    "d",
+    "b",
+    "g"
+   ],
+   "matching": 6,
+   "page": 0
+  },
+  {
+   "view": {
+    "sort": "a:floors",
+    "descending": true
+   },
+   "columns": [
+    "floors",
+    "use",
+    "listed",
+    "zip"
+   ],
+   "ids": [
+    "b",
+    "d",
+    "r",
+    "c",
+    "a",
+    "g"
+   ],
+   "matching": 6,
+   "page": 0
+  },
+  {
+   "view": {
+    "sort": "geometry"
+   },
+   "columns": [
+    "floors",
+    "use",
+    "listed",
+    "zip"
+   ],
+   "ids": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "g",
+    "r"
+   ],
+   "matching": 6,
+   "page": 0
+  },
+  {
+   "view": {
+    "filter": "off",
+    "page": 9
+   },
+   "columns": [
+    "floors",
+    "use",
+    "listed",
+    "zip"
+   ],
+   "ids": [
+    "b",
+    "c"
+   ],
+   "matching": 2,
+   "page": 0
+  },
+  {
+   "view": {
+    "filter": "nothing here"
+   },
+   "columns": [
+    "floors",
+    "use",
+    "listed",
+    "zip"
+   ],
+   "ids": [],
+   "matching": 0,
+   "page": 0
+  }
+ ],
+ "quickColourings": [
+  {
+   "selected": [],
+   "offered": [
+    [
+     "floors",
+     "quantile"
+    ],
+    [
+     "use",
+     "categories"
+    ],
+    [
+     "listed",
+     "categories"
+    ],
+    [
+     "zip",
+     "categories"
+    ]
+   ]
+  },
+  {
+   "selected": [
+    "a",
+    "b"
+   ],
+   "offered": [
+    [
+     "floors",
+     "quantile"
+    ],
+    [
+     "use",
+     "categories"
+    ],
+    [
+     "listed",
+     "categories"
+    ],
+    [
+     "zip",
+     "categories"
+    ]
+   ]
+  },
+  {
+   "selected": [
+    "b"
+   ],
+   "offered": [
+    [
+     "floors",
+     "quantile"
+    ],
+    [
+     "use",
+     "categories"
+    ],
+    [
+     "listed",
+     "categories"
+    ],
+    [
+     "zip",
+     "quantile"
+    ]
+   ]
+  }
+ ],
+ "quickSelections": [
+  [
+   "floors",
+   [
+    "2",
+    "3.5",
+    "4",
+    "7",
+    "10"
+   ]
+  ],
+  [
+   "use",
+   [
+    "Office",
+    "park",
+    "path",
+    "school"
+   ]
+  ],
+  [
+   "listed",
+   [
+    "false",
+    "true"
+   ]
+  ],
+  [
+   "zip",
+   [
+    "8000",
+    "08000"
+   ]
+  ]
+ ]
+}

@@ -1,16 +1,17 @@
 import type { AppDefinition } from "@semio-tech/framework";
+import { appDeclaresByteFilesV1 as archiveDeclaresByteFilesV1 } from "../../../🛠️ShellHelpers/🗂️byte-file-import/🟦️.ts";
+import { isByteReference, parseStoredReferenceLine, type ByteReference } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import type { DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import type { PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { decodeArchiveByteFileReferencesV1 } from "../🫧️byte-files/🟦️.ts";
+import { ENVELOPE_REFERENCES_MAXIMUM_BYTES, storedReferenceLine } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+import { decodeCurrentByteReferencesV1 } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
 
 type Control = Readonly<{ signal: AbortSignal; progress?: (completed: number, total: number | null) => void }>;
-type ArchiveApp = Pick<AppDefinition, "id" | "commands">;
+type ArchiveApp = Pick<AppDefinition, "id" | "commands"> & Partial<Pick<AppDefinition, "modes">>;
 type ArchiveHandle = Pick<PluginWasmHandle, "createApp" | "destroyApp" | "loadAppDocumentArchive" | "readDecodedState">;
 
-/** 🧾️ Detects the app declaration for external byte files. */
-export function archiveDeclaresByteFilesV1(app: ArchiveApp): boolean {
-  return (app.commands ?? []).some(command => (command.args ?? []).some(arg => arg.id === "fileReferenceAbove"));
-}
+export { archiveDeclaresByteFilesV1 };
 
 type MemberReceipt = { ordinal: number; reference: unknown; owner: unknown; references: unknown };
 
@@ -57,6 +58,71 @@ export async function readArchiveByteReferencesV1(handle: ArchiveHandle, instanc
   return archive.members.length ? decodeArchiveMemberByteReferencesV2(value, archive) : decodeArchiveByteFileReferencesV1(value);
 }
 
+/** 📌️ The byte files the current content of a running instance names, its history left aside. */
+export async function readCurrentByteReferencesV1(handle: Pick<ArchiveHandle, "readDecodedState">, instance: number, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const value = await handle.readDecodedState(instance, { part: "current-byte-references-v1" });
+  signal.throwIfAborted();
+  return [...decodeCurrentByteReferencesV1(value).roots.values()];
+}
+
+/** 🗂️ Every byte file known for a running document: what a write would name, as references. */
+export async function knownByteReferencesV1(handle: Pick<ArchiveHandle, "readDecodedState">, app: ArchiveApp, instance: number, archive: DocumentArchivePack, signal: AbortSignal): Promise<readonly ByteReference[]> {
+  const found = new Map<string, ByteReference>();
+  for (const line of await archiveByteFileLinesV1(handle, app, instance, archive, signal)) for (const reference of parseStoredReferenceLine(line) ?? []) if (isByteReference(reference)) found.set(reference.root, reference);
+  return [...found.values()].sort((a, b) => (a.root < b.root ? -1 : 1));
+}
+
+const REFERENCES_PER_LINE = Math.floor((ENVELOPE_REFERENCES_MAXIMUM_BYTES + 1) / 87);
+
+/** 📜️ Byte files as canonical reference lines, none longer than one may be. */
+export function byteReferenceLinesV1(references: Parameters<typeof storedReferenceLine>[0]): readonly string[] {
+  return Array.from({ length: Math.ceil(references.length / REFERENCES_PER_LINE) }, (_, at) => storedReferenceLine(references.slice(at * REFERENCES_PER_LINE, (at + 1) * REFERENCES_PER_LINE))!);
+}
+
+const everListedLines = new WeakMap<object, Map<number, Set<string>>>();
+const unlistedTold = new WeakMap<object, Set<number>>();
+const unlistedListeners = new Set<(sentence: Readonly<{ en: string; de: string }>) => void>();
+const UNLISTED_FILES_V1 = { en: "The list of this document's files cannot be read from its history. The document is saved with the files known so far and those of the shown state.", de: "Die Dateiliste dieses Dokuments lässt sich nicht aus seinem Verlauf lesen. Das Dokument wird mit den bisher bekannten Dateien und denen des gezeigten Stands gespeichert." } as const;
+
+/** 👂️ Hears, once for each running instance, that its files could not be listed from the history. */
+export function onByteFilesUnlistedV1(listener: (sentence: Readonly<{ en: string; de: string }>) => void): () => void {
+  unlistedListeners.add(listener);
+  return () => void unlistedListeners.delete(listener);
+}
+
+/** 🧵️ The reference lines of the byte files a running document uses now, for a write of its archive to name; the store keeps every file it was ever told of, so those of earlier states
+ * stay. A write never waits for this list and never fails for want of it: where the history cannot be read, which lasts for the document, the last list that could be read goes along
+ * with the files of the shown state. */
+export async function archiveByteFileLinesV1(handle: Pick<ArchiveHandle, "readDecodedState">, app: ArchiveApp, instance: number, archive: DocumentArchivePack, signal: AbortSignal): Promise<readonly string[]> {
+  if (!archiveDeclaresByteFilesV1(app)) return [];
+  const byInstance = everListedLines.get(handle) ?? new Map<number, Set<string>>();
+  everListedLines.set(handle, byInstance);
+  const known = byInstance.get(instance) ?? new Set<string>();
+  byInstance.set(instance, known);
+  try {
+    const lines = byteReferenceLinesV1(archive.members.length ? await readArchiveByteReferencesV1(handle as ArchiveHandle, instance, archive, signal) : await readCurrentByteReferencesV1(handle, instance, signal));
+    for (const line of lines) known.add(line);
+    return lines;
+  } catch (error) {
+    signal.throwIfAborted();
+    console.warn("[os-shell] the byte files could not be listed, the known ones go along", error);
+    try {
+      for (const line of byteReferenceLinesV1(await readCurrentByteReferencesV1(handle, instance, signal))) known.add(line);
+    } catch (unread) {
+      signal.throwIfAborted();
+      console.warn("[os-shell] the shown state's byte files could not be listed either, the known ones stand", unread);
+    }
+    const lines = [...known];
+    if (!unlistedTold.has(handle)) unlistedTold.set(handle, new Set());
+    if (!unlistedTold.get(handle)!.has(instance)) {
+      unlistedTold.get(handle)!.add(instance);
+      for (const listener of unlistedListeners) listener(UNLISTED_FILES_V1);
+    }
+    return lines;
+  }
+}
+
 /** 🪪️ The app's reader refused a disposable read-back of a proposed portable archive. */
 export class PortableArchiveReadbackErrorV1 extends Error {
   constructor(cause: unknown) {
@@ -64,7 +130,7 @@ export class PortableArchiveReadbackErrorV1 extends Error {
   }
 }
 
-async function inspectArchiveV1(handle: ArchiveHandle, app: ArchiveApp, archive: DocumentArchivePack, control: Control, byteFiles: boolean) {
+async function inspectArchiveV1(handle: ArchiveHandle, app: ArchiveApp, archive: DocumentArchivePack, control: Control, byteFiles: boolean, shownStateWillDo = false) {
   control.signal.throwIfAborted();
   if (!handle.loadAppDocumentArchive) throw new PortableArchiveReadbackErrorV1("archive reader unavailable");
   const instance = await handle.createApp(app.id);
@@ -77,7 +143,15 @@ async function inspectArchiveV1(handle: ArchiveHandle, app: ArchiveApp, archive:
       throw new PortableArchiveReadbackErrorV1(cause);
     }
     control.signal.throwIfAborted();
-    return byteFiles ? await readArchiveByteReferencesV1(handle, instance, archive, control.signal) : [];
+    if (!byteFiles) return [];
+    try {
+      return await readArchiveByteReferencesV1(handle, instance, archive, control.signal);
+    } catch (error) {
+      control.signal.throwIfAborted();
+      if (!shownStateWillDo) throw error;
+      console.warn("[os-shell] the history's byte files could not be listed, those of the shown state are taken", error);
+      return await readCurrentByteReferencesV1(handle, instance, control.signal);
+    }
   } finally {
     await handle.destroyApp(instance);
   }
@@ -86,7 +160,7 @@ async function inspectArchiveV1(handle: ArchiveHandle, app: ArchiveApp, archive:
 /** 🧺️ Resolves byte-file references when a kept archive is already being backed up. */
 export async function inspectArchiveByteReferencesV1(handle: ArchiveHandle, app: ArchiveApp, archive: DocumentArchivePack, control: Control) {
   control.signal.throwIfAborted();
-  return archiveDeclaresByteFilesV1(app) ? inspectArchiveV1(handle, app, archive, control, true) : [];
+  return archiveDeclaresByteFilesV1(app) ? inspectArchiveV1(handle, app, archive, control, true, true) : [];
 }
 
 /** 📤️ Confirms that the exact exported archive can reopen and gathers its file references in the same disposable app. */

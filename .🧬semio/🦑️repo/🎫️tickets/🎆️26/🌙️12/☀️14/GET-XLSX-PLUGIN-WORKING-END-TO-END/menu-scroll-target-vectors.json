@@ -1,0 +1,29 @@
+[
+  {
+    "name": "explicit parent menu row",
+    "target": "explicit",
+    "inside": true,
+    "start": 150,
+    "end": 170,
+    "initial": 0,
+    "expected": 70
+  },
+  {
+    "name": "active row above viewport",
+    "target": "active",
+    "inside": true,
+    "start": -35,
+    "end": -15,
+    "initial": 100,
+    "expected": 65
+  },
+  {
+    "name": "row in another viewport",
+    "target": "explicit",
+    "inside": false,
+    "start": 170,
+    "end": 190,
+    "initial": 20,
+    "expected": 20
+  }
+]

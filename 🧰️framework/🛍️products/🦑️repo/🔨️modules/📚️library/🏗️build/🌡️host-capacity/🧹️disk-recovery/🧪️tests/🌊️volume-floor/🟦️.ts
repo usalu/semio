@@ -1,4 +1,4 @@
-/** 🧪️ Contract: the volume floor frees the derivable classes no cache store accounts for (the compiled Wasmtime cache and the staging directories of the shared store), oldest first, before any content or store collector; their limits are the ones the plugin host applies at engine start, and the TypeScript selector judges the plugin host's own fixture. */
+/** 🧪️ Contract: the volume floor frees the derivable classes no cache store accounts for (the compiled Wasmtime cache and leaked staging directories; never a place in the shared store, see `../../🗃️replica-store/🧪️tests/🚫️never-by-itself`), oldest first, before any content or store collector; their limits are the ones the plugin host applies at engine start, and the TypeScript selector judges the plugin host's own fixture. */
 import {afterAll,expect,spyOn,test} from "bun:test";
 import {Database} from "bun:sqlite";
 import * as partition from "../../../../🗄️cas/🌡️partition/🟦️.ts";
@@ -9,7 +9,6 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import engineFixture from "../../../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔧️engine/🧹️cache-retirement/🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
 import engineConfiguration from "../../../../../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔧️engine/🧹️cache-retirement/⚙️configuration/🔣️.json" with {type:"json"};
-import {ownProcessIdentityV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {DISK_WRITERS_V1,relieveVolumeFloorV1,requireDiskWritersV1,type DiskFactsV1,type DiskWriterRowV1,type DiskWriterV1} from "../../🟦️.ts";
 import {DISK_BOUNDS_V1} from "../../🧺️bounds/🟦️.ts";
 import {retireCompiledCacheV1,selectCompiledCacheV1} from "../../🧺️bounds/📦️compiled-cache/🟦️.ts";
@@ -22,7 +21,7 @@ const aged=(path:string,bytes:number,idleMs:number,now:number):void=>{mkdirSync(
 test("the floor rows are derivable host classes that come before every content and store collector, and the registry stays closed",()=>{
  requireDiskWritersV1();
  const floor=DISK_WRITERS_V1.filter(row=>row.floor===true),ids=floor.map(row=>row.id);
- expect(ids).toEqual(expect.arrayContaining(["wasmtime-compiled-cache","fleet-store-staging","leaked-staging"]));
+ expect(ids).toEqual(expect.arrayContaining(["wasmtime-compiled-cache","leaked-staging"]));
  for(const row of floor){expect(row.class).toBe("derivable");expect(row.relief).toBe("host");}
  const firstContent=Math.min(...DISK_WRITERS_V1.filter(row=>row.class!=="derivable").map(row=>row.priority));
  for(const row of floor)expect(row.priority).toBeLessThan(firstContent);
@@ -57,24 +56,6 @@ test("the real compiled-cache writer retires the expired and the least recently 
  expect(await retireCompiledCacheV1(join(home,"absent"),{now,limit:10})).toEqual({files:0,bytes:0});expect(existsSync(join(home,"absent"))).toBe(false);
  const writers=realDiskWritersV1({workspace:home,home,tmp:home,uid:501,environment:{},now:()=>now,dryRun:false}),writer=writers.find(item=>item.row.id==="wasmtime-compiled-cache")!;
  expect(writer.root).toBe(cache);expect(await writer.measure()).toBeGreaterThan(0);
-});
-
-test("the real staging writer retires the dead and unowned staging directories of the shared store and never a live owner's, a young one or a loose file in use",async()=>{
- const workspace=fresh(),store=fresh(),now=Date.now(),tmp=join(store,"v1","tmp"),mine=ownProcessIdentityV1();
- mkdirSync(join(workspace,".cache","f"),{recursive:true});mkdirSync(tmp,{recursive:true});
- writeFileSync(join(workspace,".cache","f","machine.json"),JSON.stringify({originId:"g1-m01",groupId:"g1",storeRoot:store}));
- const make=(name:string,idleMs:number)=>{aged(join(tmp,name,"units.bin"),4096,idleMs,now);utimesSync(join(tmp,name),(now-idleMs)/1000,(now-idleMs)/1000);};
- const live=`g1-m01.cold-units.${mine.pid}.${mine.startMs}.0123456789abcdef`,dead=`g1-m01.cold-units.999999001.1700000000000.0123456789abcdef`,legacy="procedural3d-cold-units-am00uln3",young="draw-guest-fcc8.21L2Yt";
- make(live,40*hour);make(dead,2*hour);make(legacy,40*hour);make(young,hour/4);
- const writers=realDiskWritersV1({workspace,home:workspace,tmp:workspace,uid:501,environment:{},now:()=>now}),writer=writers.find(item=>item.row.id==="fleet-store-staging")!;
- expect(writer.root).toBe(tmp);expect(await writer.measure()).toBeGreaterThan(0);
- expect(await realDiskWritersV1({workspace,home:workspace,tmp:workspace,uid:501,environment:{},now:()=>now,dryRun:true}).find(item=>item.row.id==="fleet-store-staging")!.collect!({needBytes:0})).toBeGreaterThan(0);
- expect(existsSync(join(tmp,dead))).toBe(true);
- expect(await writer.collect!({needBytes:0})).toBeGreaterThan(0);
- expect(existsSync(join(tmp,dead))).toBe(false);expect(existsSync(join(tmp,legacy))).toBe(false);
- expect(existsSync(join(tmp,live))).toBe(true);expect(existsSync(join(tmp,young))).toBe(true);
- const bare=fresh();
- expect(await realDiskWritersV1({workspace:bare,home:bare,tmp:bare,uid:501,environment:{}}).find(item=>item.row.id==="fleet-store-staging")!.collect!({needBytes:0})).toBe(0);
 });
 
 class Volume{free:number;readonly total: number;

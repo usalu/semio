@@ -26,7 +26,7 @@ async fn export_active_shot_produces_one_icon_render_item() {
     match &result.requested_effects[0] {
         Effect::IconRenderExport { items } => {
             assert_eq!(items.len(), 1);
-            assert_eq!(items[0].filename, "Overview Svg.svg");
+            assert_eq!(items[0].filename, "Overview SVG.svg");
         }
         other => panic!("expected IconRenderExport, got {other:?}"),
     }

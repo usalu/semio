@@ -9,6 +9,9 @@ impl BorrowedDslRecord for BoundSource<'_>{const RECORD:semio_framework_dsl_reco
 const HASH_RUN_BYTES:usize=4096;
 const IDS:[u16;15]={let mut ids=[0;15];let mut index=0;while index<15{ids[index]=DurableBoundOneItemOutcomeV1::RECORD.fields[index].id;index+=1;}ids};
 impl FieldProjectionSource for BoundSource<'_>{
+    fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_dsl_record::native_encoding::FieldProjectionView<'a>>,semio_framework_value::ValueError>{if !semio_framework_dsl_record::native_encoding::pay_projection_work(<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_work_demand(self,path)?,effect)?{return Ok(None)}<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_view(self,path).map(Some)}
+    fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_dsl_record::native_encoding::TextReadView<'a>>,semio_framework_value::ValueError>{if !semio_framework_dsl_record::native_encoding::pay_projection_work(<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_key_work_demand(self,path,index)?,effect)?{return Ok(None)}<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_key_view(self,path,index).map(Some)}
+
     fn projection_identity(&self)->usize{self.wire as *const _ as usize}
     fn projection_work_demand(&self,path:&[usize])->Result<u64,ValueError>{
         use semio_framework_dsl_record::native_encoding::{add_projection_work_bound,leaf_projection_work_bound,projection_path_error};

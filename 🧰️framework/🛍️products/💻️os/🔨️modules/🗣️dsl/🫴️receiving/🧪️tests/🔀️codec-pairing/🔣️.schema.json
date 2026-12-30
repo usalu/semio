@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["accepted", "cases"],
+  "properties": {
+    "accepted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pack", "raw", "tagged-key", "tagged-field", "ordinal", "tagged", "decoded"],
+      "properties": {
+        "pack": { "$ref": "#/definitions/classes" },
+        "raw": { "$ref": "#/definitions/classes" },
+        "tagged-key": { "$ref": "#/definitions/classes" },
+        "tagged-field": { "$ref": "#/definitions/classes" },
+        "ordinal": { "$ref": "#/definitions/classes" },
+        "tagged": { "$ref": "#/definitions/classes" },
+        "decoded": { "$ref": "#/definitions/classes" }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "codec", "receiver", "class", "accepted"],
+        "properties": {
+          "name": { "type": "string" },
+          "codec": { "type": "string" },
+          "receiver": { "enum": ["pack", "raw", "tagged-key", "tagged-field", "ordinal", "tagged", "decoded"] },
+          "class": { "$ref": "#/definitions/class" },
+          "accepted": { "type": "boolean" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "class": { "enum": ["pack", "wire", "tagged-key", "tagged-field", "tagged-ordinal", "ordinal", "authored", "uninhabited"] },
+    "classes": { "type": "array", "items": { "$ref": "#/definitions/class" }, "uniqueItems": true }
+  }
+}

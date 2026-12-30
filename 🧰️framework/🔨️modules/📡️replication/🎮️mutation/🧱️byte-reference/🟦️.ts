@@ -26,7 +26,7 @@ export type ByteTreeLink = Readonly<{ hash: string } & ByteTreeKind>;
 
 const ADDRESS = /^[0-9a-f]{64}$/;
 const isByteSize = (size: number): boolean => Number.isSafeInteger(size) && size >= 1 && size <= BYTE_FILE_MAXIMUM_BYTES;
-const isByteReference = (reference: StoredReference): reference is ByteReference => "byteSize" in reference;
+export const isByteReference = (reference: StoredReference): reference is ByteReference => "byteSize" in reference;
 
 /** 🔎️ Whether `value` is a reference a document may hold. */
 export function isBlobReference(value: unknown): value is BlobReference {

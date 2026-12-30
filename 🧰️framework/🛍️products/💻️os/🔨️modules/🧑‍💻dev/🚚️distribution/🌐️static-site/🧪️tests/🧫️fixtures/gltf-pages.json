@@ -3,6 +3,18 @@
   "panes": [
     "stdio-gltf"
   ],
+  "packages": [
+    "react",
+    "react-dom",
+    "three",
+    "@react-three/fiber",
+    "@bytecodealliance/preview2-shim",
+    "@bytecodealliance/jco"
+  ],
+  "buildOptions": [
+    "site,",
+    "referencedAssets: true,"
+  ],
   "languages": [
     "en",
     "de"

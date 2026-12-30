@@ -1,0 +1,8 @@
+{
+  "queued": {
+    "hasWait": true
+  },
+  "unqueued": {
+    "hasWait": false
+  }
+}

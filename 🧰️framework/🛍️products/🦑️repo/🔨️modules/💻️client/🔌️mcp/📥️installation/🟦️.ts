@@ -19,7 +19,7 @@ import generationSchema from "./🧬️schema/🧬️generation.json" with { typ
 
 const generationPolicy = generationSchema.$defs.Protocol.const;
 const installationPolicy = installationSchema.$defs.Protocol.const;
-import {automaticInstallRefusedV1,publicationHoldTextV1,publicationRefusedV1} from "../../../📚️library/🏗️build/✋️holds/📤️publication/🟦️.ts";
+import {installRefusedV1,INSTALL_BY_HAND_WORD_V1,publicationHoldTextV1,publicationRefusedV1} from "../../../📚️library/🏗️build/✋️holds/📤️publication/🟦️.ts";
 import {readyFitBackgroundInstallV1} from "../../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧲️fit/🟦️.ts";
 
 /** 📍️Selects the real native executable's user installation without a shell alias or wrapper. */
@@ -59,9 +59,9 @@ export class InstallScript extends BundleScript {
  incomingControl?:ResourceLeaseControl;
  expectedRelease?:ExpectedNativeRepoReleaseV1;
  async run(segments:string[]):Promise<void>{
-  if(segments.length)throw Error("Expected install without arguments");
+  if(segments.some(word=>word!==INSTALL_BY_HAND_WORD_V1)||segments.length>1)throw Error(`Expected install without arguments, or with ${INSTALL_BY_HAND_WORD_V1} / install ohne Argumente erwartet, oder mit ${INSTALL_BY_HAND_WORD_V1}`);
   const {fleetFetchContextV1:heldContextV1}=await import("../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟦️.ts");
-  if(automaticInstallRefusedV1(this.repoRoot,heldContextV1(process.env,this.repoRoot).storeRoot!==undefined,line=>console.log(line),process.env))return;
+  if(installRefusedV1(this.repoRoot,heldContextV1(process.env,this.repoRoot).storeRoot!==undefined,segments,line=>console.log(line),process.env))return;
   const control=this.incomingControl??createIssuedResourceControlV1(this.invocation,"repo:install",0);
   requireIssuedResourceControlInvocationV1(control,this.invocation);
   const check=()=>{checkScriptInvocation(this.invocation);checkResourceLeaseControl(control);};

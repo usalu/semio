@@ -1,0 +1,34 @@
+[
+  [
+    "import { inspectIfc4x3RectangularSlabCutTarget, insertIfc4x3RectangularSlabCut } from \"./slab-cut.ts\";",
+    "import { inspectIfc4x3RectangularSlabCutTarget, insertIfc4x3RectangularSlabCut, removeIfc4x3RectangularSlabCut } from \"./slab-cut.ts\";"
+  ],
+  [
+    "    slabOpeningInspect: \"Inspect slab opening\", slabOpeningUnsupported: \"This slab opening has unsupported or ambiguous geometry.\",",
+    "    slabRemoveConfirm: \"I want to remove this slab opening.\", slabRemoveApply: \"Remove slab opening\",\n    slabRemoveUnavailable: \"This opening cannot be removed without affecting other IFC data.\",\n    slabOpeningInspect: \"Inspect slab opening\", slabOpeningUnsupported: \"This slab opening has unsupported or ambiguous geometry.\","
+  ],
+  [
+    "    slabOpeningInspect: \"Deckenöffnung prüfen\", slabOpeningUnsupported: \"Die Geometrie dieser Deckenöffnung wird nicht unterstützt oder ist nicht eindeutig.\",",
+    "    slabRemoveConfirm: \"Ich möchte diese Deckenöffnung entfernen.\", slabRemoveApply: \"Deckenöffnung entfernen\",\n    slabRemoveUnavailable: \"Diese Öffnung kann nicht entfernt werden, ohne andere IFC-Daten zu verändern.\",\n    slabOpeningInspect: \"Deckenöffnung prüfen\", slabOpeningUnsupported: \"Die Geometrie dieser Deckenöffnung wird nicht unterstützt oder ist nicht eindeutig.\","
+  ],
+  [
+    "const slabOpeningPreview = element(\"slab-opening-preview\");",
+    "const slabOpeningPreview = element(\"slab-opening-preview\");\nconst slabRemoveForm = element<HTMLFormElement>(\"slab-remove-form\");\nconst slabRemoveConfirm = element<HTMLInputElement>(\"slab-remove-confirm\");\nconst slabRemoveButton = element<HTMLButtonElement>(\"slab-remove-apply\");"
+  ],
+  [
+    "    slabOpeningRead = undefined;\n    openingForm.reset();",
+    "    slabOpeningRead = undefined;\n    slabRemoveForm.reset();\n    openingForm.reset();"
+  ],
+  [
+    "  showSlabOpening(slabOpeningSelected ? slabOpeningRead : undefined);",
+    "  showSlabOpening(slabOpeningSelected ? slabOpeningRead : undefined);\n  slabRemoveForm.hidden = !slabOpeningSelected || slabOpeningRead?.shape !== \"rectangle\" ||\n    slabOpeningRead.predefinedType !== \"OPENING\" || slabOpeningRead.placementKind !== \"host-relative\";\n  slabRemoveConfirm.disabled = locked || opening || slabRemoveForm.hidden;\n  slabRemoveButton.disabled = slabRemoveConfirm.disabled || !slabRemoveConfirm.checked;\n  if (locale) { element(\"slab-remove-confirm-label\").textContent = labels[locale].slabRemoveConfirm; slabRemoveButton.textContent = labels[locale].slabRemoveApply; }"
+  ],
+  [
+    "openingTitle.onclick = event => {",
+    "slabRemoveConfirm.onchange = () => { slabRemoveButton.disabled = slabRemoveConfirm.disabled || !slabRemoveConfirm.checked; };\nslabRemoveForm.onsubmit = event => {\n  event.preventDefault();\n  const current = model, source = current?.source, owner = openingOwner, revision = openingRevision;\n  const inspected = slabOpeningRead, host = owner && current?.openingHosts?.get(owner);\n  if (!current || source?.edition !== \"IFC4X3_ADD2\" || !owner || !host || !inspected || slabRemoveForm.hidden || !slabRemoveConfirm.checked || slabRemoveButton.disabled || entity.value !== owner || String(inspected.opening) !== owner || String(inspected.host) !== host) return;\n  const retainedHistory = source.history, expected = retainedHistory?.revision ?? 0;\n  if (revision !== expected) return;\n  void operate(\"applying\", async control => {\n    const options = editControl(control);\n    const original = retainedHistory ? await retainedHistory.readSnapshot(options) : source.snapshot;\n    const diff = await removeIfc4x3RectangularSlabCut(original, { hostId: BigInt(host), openingId: BigInt(owner) }, control).catch(failure => {\n      if (!control.signal.aborted && failure instanceof Error && failure.message.startsWith(\"slab-cut.\")) throw new Error(\"slab-removal.unsupported\", { cause: failure });\n      throw failure;\n    });\n    const history = retainedHistory ?? await IfcEditHistory.create(original, \"persistedLocal\", options);\n    if (model !== current || current.source !== source || source.history !== retainedHistory || entity.value !== owner || openingOwner !== owner || openingRevision !== expected || current.openingHosts?.get(owner) !== host || history.revision !== expected) throw new Error(\"slab-cut.stale\");\n    const staged = stageEdit(current, control, { product: host });\n    const edit = await history.executeAsync({ mutation: \"applyDiff\", diff }, expected, options, staged.inspect);\n    staged.publish();\n    showEdit(current, history, edit);\n  });\n};\n\nopeningTitle.onclick = event => {"
+  ],
+  [
+    "      else if (failure instanceof Error && failure.message === \"slab-cut.stale\") setStatus(\"slabCutStale\");",
+    "      else if (failure instanceof Error && failure.message === \"slab-cut.stale\") setStatus(\"slabCutStale\");\n      else if (failure instanceof Error && failure.message.startsWith(\"slab-removal.\")) setStatus(\"slabRemoveUnavailable\");"
+  ]
+]

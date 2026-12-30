@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Find and go-to browser journey fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sheet", "file", "cells", "text", "formulaCache", "goTo", "cancelledDraft", "locales"],
+  "properties": {
+    "sheet": {"type": "string", "minLength": 1},
+    "file": {"type": "string", "minLength": 1},
+    "cells": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["ref", "value"], "properties": {"ref": {"type": "string", "pattern": "^[A-Z]+[1-9][0-9]*$"}, "value": {"type": "string"}, "formula": {"type": "string"}}}},
+    "text": {"$ref": "#/$defs/match"},
+    "formulaCache": {"$ref": "#/$defs/match"},
+    "goTo": {"type": "string", "pattern": "^[A-Z]+[1-9][0-9]*$"},
+    "cancelledDraft": {"type": "string", "minLength": 1},
+    "locales": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"$ref": "#/$defs/labels"}, "de": {"$ref": "#/$defs/labels"}}}
+  },
+  "$defs": {
+    "match": {"type": "object", "additionalProperties": false, "required": ["query", "cell"], "properties": {"query": {"type": "string", "minLength": 1}, "cell": {"type": "string", "pattern": "^[A-Z]+[1-9][0-9]*$"}}},
+    "labels": {"type": "object", "additionalProperties": false, "required": ["find", "goTo"], "properties": {"find": {"type": "string"}, "goTo": {"type": "string"}}}
+  }
+}

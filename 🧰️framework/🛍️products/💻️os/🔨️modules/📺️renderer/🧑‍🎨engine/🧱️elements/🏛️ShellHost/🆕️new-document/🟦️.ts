@@ -29,6 +29,13 @@ export function emptyDocumentArchiveV1(effects: readonly unknown[] | undefined, 
   return null;
 }
 
+/** 🔀️ Where New goes. With the browser library and an app that has examples, New is the switch to the empty one: the shown program carries it out, so its own archive, child members included, becomes the new entry,
+ * and the switch's order holds (the previous document stored, the new one shown, stored, attached; on a failure the previous one stays). `null` where New takes its own way. */
+export async function newDocumentBySwitchV1(ports: Readonly<{ library: boolean; examples: number; switchToEmpty(): Promise<Readonly<{ kind: string }>> }>): Promise<boolean | null> {
+  if (!ports.library || ports.examples === 0) return null;
+  return (await ports.switchToEmpty()).kind === "applied";
+}
+
 /** 🌱️ Creates, empties and keeps the new document; an instance that does not end up shown is retired again. */
 export async function createNewDocumentV1(port: Readonly<{
   signal: AbortSignal;

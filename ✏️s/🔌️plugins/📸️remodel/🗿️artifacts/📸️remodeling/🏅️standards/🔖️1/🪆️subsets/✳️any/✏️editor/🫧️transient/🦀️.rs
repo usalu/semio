@@ -139,7 +139,7 @@ semio_plugin::transient_root! {
     fields: { stream_id: Option<String>, frame_index: u32, playing_window: Option<String>, playback: u32, align_tool: Option<String>, align_points: Vec<f64>, align_unit: Option<String>, point_colours: String, frame_picture: String, match_pair: u32, match_number: u32, face_mesh: String, faces: String, face_stroke: Vec<f64> },
 }
 
-semio_os_kernel::original_pack_value_operation_receiving!(RemodelingTransientMutation);
+semio_os_kernel::original_decoded_operation_receiving!(RemodelingTransientMutation);
 
 impl semio_framework_pack_json::ArtifactCanonicalJsonTree for RemodelingTransientMutation {
     fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {

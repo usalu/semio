@@ -124,24 +124,23 @@ describe("guest recovery", () => {
 
   it("keeps an edit until the journal wrote it", () => {
     const edits = new GuestUnwrittenEditsV1();
-    edits.sent(Uint8Array.of(1));
-    edits.status(0);
+    edits.sent(Uint8Array.of(1), ["first"]);
+    edits.written(["unrelated"]);
     expect(edits.messages()).toEqual([Uint8Array.of(1)]);
-    edits.status(1);
-    edits.sent(Uint8Array.of(2));
-    edits.status(0);
+    edits.sent(Uint8Array.of(2), ["second"]);
+    edits.written(["first"]);
     expect(edits.messages()).toEqual([Uint8Array.of(2)]);
   });
 
-  it("gives a successor the unwritten edits once, and again to the next successor until they are written", () => {
+  it("gives a successor unwritten edits once and retains them until exact archive coverage", async () => {
     const replays = new GuestEditReplaysV1(), received: Uint8Array[] = [];
     replays.keep("house", [Uint8Array.of(7)]);
-    replays.written("house");
+    await replays.confirm("house", async () => [0], () => true);
     replays.deliver("house", (edit) => received.push(edit));
     replays.deliver("house", (edit) => received.push(edit));
     expect(received).toEqual([Uint8Array.of(7)]);
     expect(replays.edits("house")).toEqual([Uint8Array.of(7)]);
-    replays.written("house");
+    await replays.confirm("house", async () => [0], () => true);
     expect(replays.edits("house")).toEqual([]);
   });
 

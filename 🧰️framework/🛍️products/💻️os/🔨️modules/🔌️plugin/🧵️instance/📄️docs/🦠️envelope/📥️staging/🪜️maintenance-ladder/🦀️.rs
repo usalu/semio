@@ -642,7 +642,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
                     cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..empty })?;
                     cx.consume_fuel(1);
                 }
-                let ingress = match member.take_ingress(handle, stores.store.local_actor_id().clone(), copy_parent) {
+                let ingress = match if active.intent == ArchiveLoadIntent::Inspect { member.take_inspection_ingress(handle, stores.store.local_actor_id().clone()) } else { member.take_ingress(handle, stores.store.local_actor_id().clone(), copy_parent) } {
                     Ok(ingress) => ingress,
                     Err((fault, ingress)) => {
                         if !ingress.terminal_is_empty() {

@@ -53,7 +53,7 @@ pub enum CsvMutation {
     RemoveRecord(remove_record::RemoveRecord),
     SetField(set_field::SetField),
 }
-dsl::original_pack_value_operation_receiving!(CsvMutation);
+dsl::original_decoded_operation_receiving!(CsvMutation);
 dsl::artifact_persisted_binary_operation!(CsvMutation);
 
 /// 🧾️ Kebab-case spelling of every `CsvMutation` variant, in declaration order — the exhaustive

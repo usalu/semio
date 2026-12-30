@@ -1,0 +1,51 @@
+{
+  "wall": {
+    "length": 4,
+    "thickness": 0.2,
+    "height": 3
+  },
+  "openings": [
+    {
+      "name": "door",
+      "position": [
+        -1.1,
+        0,
+        0
+      ],
+      "size": [
+        1,
+        0.4,
+        2.1
+      ]
+    },
+    {
+      "name": "window",
+      "position": [
+        1,
+        0,
+        1.5
+      ],
+      "size": [
+        0.5,
+        0.4,
+        0.5
+      ]
+    }
+  ],
+  "unit": "metre",
+  "expectedVolume": 1.93,
+  "refused": [
+    "overlap",
+    "touch",
+    "wrong-profile",
+    "rotated",
+    "wrong-context",
+    "duplicate-relation",
+    "shared-opening",
+    "bad-placement",
+    "non-through",
+    "outside-host",
+    "malformed-relation",
+    "preexisting-overlap"
+  ]
+}

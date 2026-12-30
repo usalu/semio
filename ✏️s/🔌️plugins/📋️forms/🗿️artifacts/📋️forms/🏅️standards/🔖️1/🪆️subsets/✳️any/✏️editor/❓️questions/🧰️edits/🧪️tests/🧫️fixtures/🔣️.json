@@ -945,16 +945,16 @@
       ]
     },
     {
-      "name": "repeated lines get distinct values",
-      "text": "Fig\r\nFig",
+      "name": "repeated lines are one choice",
+      "text": "Fig\r\nFig\nPear\n Fig\nPear",
       "expected": [
         {
           "value": "option2",
           "label": "Fig"
         },
         {
-          "value": "option3",
-          "label": "Fig"
+          "value": "option1",
+          "label": "Pear"
         }
       ]
     },

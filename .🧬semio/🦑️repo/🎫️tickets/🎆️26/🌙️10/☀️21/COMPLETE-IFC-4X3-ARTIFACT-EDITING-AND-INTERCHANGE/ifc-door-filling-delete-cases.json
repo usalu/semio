@@ -1,0 +1,21 @@
+{
+  "source": "ifc-wall-opening-authored.ifc",
+  "host": "21",
+  "storey": "14",
+  "containment": "25",
+  "opening": "33",
+  "voidRelation": "34",
+  "door": "35",
+  "fillRelation": "36",
+  "doorRecord": "#35=IFCDOOR('0LLLLLLLLLLLLLLLLLLLLL',$,'Door',$,$,#28,#32,$,1.,1.,.DOOR.,.NOTDEFINED.,$);",
+  "fillRecord": "#36=IFCRELFILLSELEMENT('0MMMMMMMMMMMMMMMMMMMMM',$,$,$,#33,#35);",
+  "retained": [
+    "14",
+    "21",
+    "25",
+    "28",
+    "32",
+    "33",
+    "34"
+  ]
+}

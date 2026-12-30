@@ -1,0 +1,8 @@
+[
+  {"name":"old boundary","count":128,"owners":1,"width":0,"validTags":true,"inTransport":true},
+  {"name":"descriptor-valid room above the old boundary","count":129,"owners":1,"width":0,"validTags":true,"inTransport":true},
+  {"name":"canonical maximum length and count","count":256,"owners":1,"width":256,"validTags":true,"inTransport":true},
+  {"name":"per-owner count overflow","count":257,"owners":1,"width":0,"validTags":false,"inTransport":true},
+  {"name":"duplicate tags","count":2,"owners":1,"width":0,"duplicate":true,"validTags":false,"inTransport":true},
+  {"name":"combined transport overflow is distinct from valid owners","count":256,"owners":2,"width":256,"validTags":true,"inTransport":false}
+]

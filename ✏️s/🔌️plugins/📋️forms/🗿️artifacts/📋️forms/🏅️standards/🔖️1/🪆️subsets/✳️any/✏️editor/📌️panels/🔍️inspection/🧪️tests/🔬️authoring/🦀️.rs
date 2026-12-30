@@ -54,7 +54,7 @@ fn assert_bound_commands(value: &serde_json::Value) -> usize {
 #[test]
 fn choice_and_vector_rows_are_titled_by_their_labels() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️row-titles.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️row-titles.json")).unwrap();
     let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let labels = crate::editor::forms::terminology::forms_play_labels(&view);
     let question: crate::FormQuestion = semio_framework_pack_json::from_json_str(r#"{"id":"q","label":"Q","kind":"single"}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
@@ -86,7 +86,7 @@ fn numeric_default_control_keeps_authored_integer_text() {
 #[test]
 fn oversized_choice_text_is_safe_in_the_inspector() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️choice-bounds.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️choice-bounds.json")).unwrap();
     let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let labels = crate::editor::forms::terminology::forms_play_labels(&view);
     for case in fixture["cases"].as_array().unwrap() {
@@ -118,7 +118,7 @@ fn oversized_choice_text_is_safe_in_the_inspector() {
 #[test]
 fn oversized_choice_image_can_be_replaced_or_removed() {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️image-source.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️image-source.json")).unwrap();
     let question: crate::FormQuestion = serde_json::from_value(fixture["question"].clone()).unwrap();
     let source = fixture["unit"].as_str().unwrap().repeat(fixture["repeat"].as_u64().unwrap() as usize);
     assert!(source.len() > semio_ui_contract::UI_TEXT_MAX_BYTES);

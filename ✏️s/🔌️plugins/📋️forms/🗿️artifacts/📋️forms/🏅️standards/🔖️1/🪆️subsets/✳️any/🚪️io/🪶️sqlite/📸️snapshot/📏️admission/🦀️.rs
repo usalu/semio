@@ -43,8 +43,8 @@ impl Forecast<'_,'_>{
  fn definition(&mut self,definition:&crate::schema::definition::FormsDefinition)->Result<(),ValueError>{
   self.optional(&definition.description)?;
   if let Some(page)=&definition.welcome{self.add(1,8)?;for text in[&page.title,&page.text,&page.button]{self.optional(text)?;}}
-  if let Some(page)=&definition.thanks{self.add(1,8)?;for text in[&page.title,&page.text]{self.optional(text)?;}}
-  if let Some(settings)=&definition.settings{self.add(1,8+8*[settings.show_progress.is_some(),settings.review.is_some(),settings.closed.is_some(),settings.response_limit.is_some(),settings.show_answers.is_some()].into_iter().map(usize::from).sum::<usize>())?;self.optional(&settings.submit_label)?;}
+  if let Some(page)=&definition.thanks{self.add(1,8)?;for text in[&page.title,&page.text,&page.link_label,&page.link_url]{self.optional(text)?;}}
+  if let Some(settings)=&definition.settings{self.add(1,8+8*[settings.show_progress.is_some(),settings.review.is_some(),settings.closed.is_some(),settings.response_limit.is_some(),settings.show_answers.is_some(),settings.shuffle_questions.is_some(),settings.shuffle_options.is_some()].into_iter().map(usize::from).sum::<usize>())?;for text in[&settings.submit_label,&settings.opens_at,&settings.closes_at]{self.optional(text)?;}}
   if let Some(theme)=&definition.theme{self.add(1,8)?;for text in[&theme.accent,&theme.scheme,&theme.font,&theme.corners]{self.optional(text)?;}for picture in[&theme.cover,&theme.logo].into_iter().flatten(){self.text(&picture.src)?;self.text(&picture.alt)?;}}
   if let Some(ranges)=&definition.results{self.add(1,8)?;for range in ranges{self.add(1,40)?;self.text(&range.text)?;}}
   Ok(())
@@ -64,7 +64,7 @@ pub fn forecast(snapshot:&FormsSnapshot,control:&mut SqliteSnapshotControl<'_>,p
  }
  if snapshot.schema!="forms.form"{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms marker differs"))}
  f.definition(&snapshot.definition)?;
- for step in&snapshot.definition.steps{if step.id.is_empty(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms step identity differs"))}f.add(1,24)?;f.count(|c|&mut c.steps,1)?;f.text(&step.id)?;f.text(&step.title)?;f.optional(&step.description)?;if let Some(value)=&step.condition{f.add(0,8)?;f.condition(value)?;}
+ for step in&snapshot.definition.steps{if step.id.is_empty(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms step identity differs"))}f.add(1,24)?;f.count(|c|&mut c.steps,1)?;f.text(&step.id)?;f.text(&step.title)?;f.optional(&step.description)?;
   for q in&step.blocks{
    let option_count=q.options.as_ref().map_or(0,Vec::len).saturating_add(q.rows.as_ref().map_or(0,Vec::len));let field_count=q.fields.as_ref().map_or(0,Vec::len);f.control.check_rows(f.counts.rows.checked_add(1).and_then(|n|n.checked_add(option_count)).and_then(|n|n.checked_add(field_count)).ok_or_else(||ValueError::new(ValueRefusalKind::WorkLimit,"Forms question row count overflow"))?)?;
    if q.id.is_empty()||f.whitespace(&q.kind)?{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms question identity differs"))}if[q.min,q.max,q.step].into_iter().flatten().any(|n|!n.is_finite())||q.min.zip(q.max).is_some_and(|(a,b)|a>b)||q.step.is_some_and(|n|n<=0.0){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms finite range invariant differs"))}
@@ -75,6 +75,7 @@ pub fn forecast(snapshot:&FormsSnapshot,control:&mut SqliteSnapshotControl<'_>,p
    for field in q.fields.iter().flatten(){if field.key.is_empty()||field.value.is_some_and(|n|!n.is_finite()){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms vector invariant differs"))}f.add(1,24+usize::from(field.value.is_some())*22)?;f.count(|c|&mut c.fields,1)?;f.text(&field.key)?;f.optional(&field.label)?;}
    if let Some(value)=&q.default{f.value(&value)?;}if let Some(value)=&q.params{if !matches!(value,DslValue::Object(_)){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms params must own an object"))}f.value(&value)?;}if let Some(value)=&q.condition{f.condition(value)?;}if let Some(value)=&q.expression{f.add(0,8)?;f.condition(value)?;}if let Some(score)=&q.score{f.add(0,16)?;f.value(&score.correct)?;}
   }
+  if let Some(value)=&step.condition{f.add(0,8)?;f.condition(value)?;}
  }
  for response in&snapshot.responses{if response.id.is_empty()||response.definition_version.is_empty()||response.submitted_at>9_007_199_254_740_991{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms response invariant differs"))}f.add(1,40)?;f.count(|c|&mut c.responses,1)?;f.text(&response.id)?;f.text(&response.definition_version)?;
   for answer in&response.answers{if answer.question_id.is_empty(){return Err(ValueError::new(ValueRefusalKind::InvalidValue,"Forms answer identity differs"))}f.add(1,32)?;f.count(|c|&mut c.answers,1)?;f.text(&answer.question_id)?;f.text(&answer.label)?;f.text(&answer.kind)?;f.value(&answer.value)?;}

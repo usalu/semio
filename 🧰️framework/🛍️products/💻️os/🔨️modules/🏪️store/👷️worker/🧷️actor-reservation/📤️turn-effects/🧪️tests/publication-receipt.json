@@ -1,0 +1,25 @@
+{
+  "owner": {
+    "scope": {
+      "spaceId": "s",
+      "documentId": "d"
+    },
+    "clientInstanceId": "29e2ed17-f23f-43fc-90ea-98dfa2215eac",
+    "verifiedSurfaceId": "surface",
+    "appChannelVersion": 28,
+    "activationGeneration": "2",
+    "instanceId": 0,
+    "surfaceRevision": 3,
+    "actionSequence": 4
+  },
+  "statuses": [
+    "applied",
+    "unavailable"
+  ],
+  "foreignClient": "97849b22-d324-427d-8976-49ca796d8379",
+  "expiry": {
+    "before": 29999,
+    "deadline": 30000,
+    "nextSequence": 5
+  }
+}

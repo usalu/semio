@@ -1,0 +1,20 @@
+[
+  {
+    "edition": "IFC4",
+    "id": "3061",
+    "foreign": "30",
+    "before": "#3061= IFCPROJECT('37E0t9DhPDuPXM8sgxexaw',#3054,'Grasshopper Project',$,$,$,$,(#1),#3062);",
+    "after": "#3061= IFCPROJECT('37E0t9DhPDuPXM8sgxexaw',#3054,'Grasshopper Project',$,$,'S\\X2\\00FC\\X0\\d ''Projekt''',$,(#1),#3062);",
+    "value": "Süd 'Projekt'",
+    "records": 52
+  },
+  {
+    "edition": "IFC2X3",
+    "id": "13",
+    "foreign": "44",
+    "before": "#13=IFCPROJECT('2Ndyd$OSX7s9A04nc4lyye',#1,'ifc silly sample scene - project','Demystifying IFC with a playful scene using diverse building elements and compositions.',$,$,$,(#11),#14);",
+    "after": "#13=IFCPROJECT('2Ndyd$OSX7s9A04nc4lyye',#1,'ifc silly sample scene - project','Demystifying IFC with a playful scene using diverse building elements and compositions.',$,'S\\X2\\00FC\\X0\\d ''Projekt''',$,(#11),#14);",
+    "value": "Süd 'Projekt'",
+    "records": 2046
+  }
+]

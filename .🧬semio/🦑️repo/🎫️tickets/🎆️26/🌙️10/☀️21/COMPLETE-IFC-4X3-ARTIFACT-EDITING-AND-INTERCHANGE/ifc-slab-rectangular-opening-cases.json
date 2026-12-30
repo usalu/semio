@@ -1,0 +1,7 @@
+[
+ {"name":"centered through cut","x":0,"y":0,"length":1,"width":1,"accepted":true,"volume":2.2},
+ {"name":"interior offset","x":1,"y":0.5,"length":1,"width":1,"accepted":true,"volume":2.2},
+ {"name":"boundary contact","x":1.5,"y":0,"length":1,"width":1,"accepted":false},
+ {"name":"outside","x":0,"y":1.2,"length":1,"width":1,"accepted":false},
+ {"name":"zero width","x":0,"y":0,"length":1,"width":0,"accepted":false}
+]

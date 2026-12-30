@@ -1,0 +1,44 @@
+[
+  {
+    "upload": false,
+    "reject": false,
+    "obsolete": false,
+    "events": [
+      "send"
+    ]
+  },
+  {
+    "upload": true,
+    "reject": false,
+    "obsolete": false,
+    "events": [
+      "PUT /space/space-one",
+      "send"
+    ]
+  },
+  {
+    "upload": true,
+    "reject": true,
+    "obsolete": false,
+    "events": [
+      "PUT /space/space-one",
+      "payload refused"
+    ]
+  },
+  {
+    "upload": true,
+    "reject": true,
+    "obsolete": true,
+    "events": [
+      "PUT /space/space-one"
+    ]
+  },
+  {
+    "upload": true,
+    "reject": false,
+    "obsolete": true,
+    "events": [
+      "PUT /space/space-one"
+    ]
+  }
+]

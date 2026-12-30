@@ -406,7 +406,8 @@ describe("TutorialRecorder LocalizedLabel synthesis", () => {
     });
     for (const row of labelResolutionFixture.cases) {
       expect(resolveManifestLabel(row.data ?? matrix, row.terminology, row.locale), row.id).toBe(row.expected);
-      const expected = row.data ?? oracle.getResource(row.locale, row.terminology, "label") ?? "";
+      const spoken = (language: string): string | undefined => oracle.getResource(language, row.terminology, "label");
+      const expected = row.data ?? spoken(new Intl.Locale(row.locale).language) ?? ["en", "de"].flatMap((language) => spoken(language) ?? []).join(" | ");
       expect(expected, row.id).toBe(row.expected);
     }
     for (const malformed of [null, 7, [], {}, { native: { en: "English" }, reuse: { en: "English" } }, { native: { en: 7, de: false }, reuse: { en: "Part", de: "Bauteil" } }]) {

@@ -1,0 +1,316 @@
+{
+  "field": "ObjectType",
+  "scenarios": [
+    {
+      "id": "IFC4-wall-text",
+      "edition": "IFC4",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "text",
+        "value": "Load bearing"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "IFC4-wall-unset",
+      "edition": "IFC4",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "unset"
+      },
+      "expect": "reject-uncertified-unset"
+    },
+    {
+      "id": "IFC4-space",
+      "edition": "IFC4",
+      "entity": "IFCSPACE",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "text",
+        "value": "Meeting room"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "IFC4-absent-relation",
+      "edition": "IFC4",
+      "entity": "IFCRELAGGREGATES",
+      "declaration": "absent",
+      "ifcObject": false,
+      "input": {
+        "kind": "text",
+        "value": "x"
+      },
+      "expect": "reject-scope"
+    },
+    {
+      "id": "IFC4-invalid-unicode",
+      "edition": "IFC4",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "malformed",
+        "value": "unpaired-high-surrogate"
+      },
+      "expect": "reject-unicode"
+    },
+    {
+      "id": "IFC2X3-wall-text",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "text",
+        "value": "Load bearing"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "IFC2X3-wall-unset",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "unset"
+      },
+      "expect": "reject-uncertified-unset"
+    },
+    {
+      "id": "IFC2X3-space",
+      "edition": "IFC2X3",
+      "entity": "IFCSPACE",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "text",
+        "value": "Meeting room"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "IFC2X3-absent-relation",
+      "edition": "IFC2X3",
+      "entity": "IFCRELAGGREGATES",
+      "declaration": "absent",
+      "ifcObject": false,
+      "input": {
+        "kind": "text",
+        "value": "x"
+      },
+      "expect": "reject-scope"
+    },
+    {
+      "id": "IFC2X3-invalid-unicode",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "malformed",
+        "value": "unpaired-high-surrogate"
+      },
+      "expect": "reject-unicode"
+    },
+    {
+      "id": "ifc4-project-context",
+      "edition": "IFC4",
+      "entity": "IFCPROJECT",
+      "declaration": "ifc-context-ifclabel",
+      "ifcObject": false,
+      "input": {
+        "kind": "text",
+        "value": "Campus"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "ifc2x3-project-object",
+      "edition": "IFC2X3",
+      "entity": "IFCPROJECT",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "text",
+        "value": "Campus"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "ifc4-label-255",
+      "edition": "IFC4",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "repeat",
+        "value": "x",
+        "count": 255
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "ifc4-label-256",
+      "edition": "IFC4",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "repeat",
+        "value": "x",
+        "count": 256
+      },
+      "expect": "reject-domain"
+    },
+    {
+      "id": "ifc2x3-label-256",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "repeat",
+        "value": "x",
+        "count": 256
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "ifc2x3-exchange-32767",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "repeat",
+        "value": "x",
+        "count": 32767
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "ifc2x3-exchange-32768",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "repeat",
+        "value": "x",
+        "count": 32768
+      },
+      "expect": "reject-exchange"
+    },
+    {
+      "id": "ifc4-userdefined-proxy-unset",
+      "edition": "IFC4",
+      "entity": "IFCBUILDINGELEMENTPROXY",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "unset"
+      },
+      "expect": "reject-userdefined-unset"
+    },
+    {
+      "id": "ifc2x3-userdefined-slab-unset",
+      "edition": "IFC2X3",
+      "entity": "IFCSLAB",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "unset"
+      },
+      "expect": "reject-userdefined-unset"
+    },
+    {
+      "id": "ifc2x3-quotes-at-exchange",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "repeat",
+        "value": "'",
+        "count": 16383,
+        "suffix": "x"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "ifc2x3-quotes-over-exchange",
+      "edition": "IFC2X3",
+      "entity": "IFCWALL",
+      "declaration": "ifc-object-ifclabel",
+      "ifcObject": true,
+      "input": {
+        "kind": "repeat",
+        "value": "'",
+        "count": 16384,
+        "suffix": ""
+      },
+      "expect": "reject-exchange"
+    }
+  ],
+  "fixtures": [
+    {
+      "edition": "IFC4",
+      "fixture": "\u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\uddc4\ufe0fstdio/\ud83d\uddff\ufe0fartifacts/\ud83c\udfd7\ufe0fifc/\ud83c\udfc5\ufe0fstandards/4\ufe0f\u20e34/\ud83e\ude86\ufe0fsubsets/\u2733\ufe0fany/\ud83e\uddea\ufe0ftests/\ud83e\uddeb\ufe0ffixtures/\ud83c\udfdb\ufe0fofficial/polygonal-face-tessellation.ifc",
+      "entityId": "30",
+      "beforeLine": "#30= IFCBUILDINGELEMENTPROXY('1csV6umSb0px7vDxobGEN_',#3054,'NOTDEFINED',$,$,#32,#29,$,.NOTDEFINED.);",
+      "afterLine": "#30= IFCBUILDINGELEMENTPROXY('1csV6umSb0px7vDxobGEN_',#3054,'NOTDEFINED',$,'Load bearing',#32,#29,$,.NOTDEFINED.);",
+      "expectedObjectType": "Load bearing"
+    },
+    {
+      "edition": "IFC2X3",
+      "fixture": "\u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\uddc4\ufe0fstdio/\ud83d\uddff\ufe0fartifacts/\ud83c\udfd7\ufe0fifc/\ud83c\udfc5\ufe0fstandards/\ud83d\udd16\ufe0f2x3/\ud83e\ude86\ufe0fsubsets/\ud83e\uddf1\ufe0fbase/\ud83e\uddea\ufe0ftests/\ud83e\uddeb\ufe0ffixtures/\ud83d\udcd0\ufe0fgeometry/placed-extrusion.ifc",
+      "entityId": "17",
+      "beforeLine": "#17=IFCWALL('0abcdefghijklmnopqrstu',$,'Placed Wall',$,$,#16,#12,$);",
+      "afterLine": "#17=IFCWALL('0abcdefghijklmnopqrstu',$,'Placed Wall',$,'Load bearing',#16,#12,$);",
+      "expectedObjectType": "Load bearing"
+    },
+    {
+      "edition": "IFC4",
+      "fixture": "\u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\uddc4\ufe0fstdio/\ud83d\uddff\ufe0fartifacts/\ud83c\udfd7\ufe0fifc/\ud83c\udfc5\ufe0fstandards/4\ufe0f\u20e34/\ud83e\ude86\ufe0fsubsets/\u2733\ufe0fany/\ud83e\uddea\ufe0ftests/\ud83e\uddeb\ufe0ffixtures/\ud83c\udfdb\ufe0fofficial/polygonal-face-tessellation.ifc",
+      "entityId": "3061",
+      "beforeLine": "#3061= IFCPROJECT('37E0t9DhPDuPXM8sgxexaw',#3054,'Grasshopper Project',$,$,$,$,(#1),#3062);",
+      "afterLine": "#3061= IFCPROJECT('37E0t9DhPDuPXM8sgxexaw',#3054,'Grasshopper Project',$,'Campus',$,$,(#1),#3062);",
+      "expectedObjectType": "Campus"
+    },
+    {
+      "edition": "IFC2X3",
+      "fixture": "\u270f\ufe0fs/\ud83d\udd0c\ufe0fplugins/\ud83d\uddc4\ufe0fstdio/\ud83d\uddff\ufe0fartifacts/\ud83c\udfd7\ufe0fifc/\ud83c\udfc5\ufe0fstandards/\ud83d\udd16\ufe0f2x3/\ud83e\ude86\ufe0fsubsets/\ud83e\uddf1\ufe0fbase/\ud83e\uddea\ufe0ftests/\ud83e\uddeb\ufe0ffixtures/\ud83d\udcd0\ufe0fgeometry/official-architecture.ifc",
+      "entityId": "13",
+      "beforeLine": "#13=IFCPROJECT('2Ndyd$OSX7s9A04nc4lyye',#1,'ifc silly sample scene - project','Demystifying IFC with a playful scene using diverse building elements and compositions.',$,$,$,(#11),#14);",
+      "afterLine": "#13=IFCPROJECT('2Ndyd$OSX7s9A04nc4lyye',#1,'ifc silly sample scene - project','Demystifying IFC with a playful scene using diverse building elements and compositions.','Campus',$,$,(#11),#14);",
+      "expectedObjectType": "Campus"
+    }
+  ],
+  "history": {
+    "commands": [
+      "set-name",
+      "set-description",
+      "set-object-type"
+    ],
+    "expectedSelectedEntity": true,
+    "eventCount": 3,
+    "undoStates": [
+      "name+description",
+      "name",
+      "original"
+    ],
+    "redoStates": [
+      "name",
+      "name+description",
+      "name+description+objectType"
+    ],
+    "draftReplay": "exact-ordered-commands-then-explicit-selection"
+  }
+}

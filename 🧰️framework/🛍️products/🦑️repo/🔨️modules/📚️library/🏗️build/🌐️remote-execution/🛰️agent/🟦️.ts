@@ -7,6 +7,7 @@ import {HOST_WARDEN_POLICY_V1} from "../../../../../../../🔨️modules/🏃️
 import {hostFloorMegabytesV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecutionNeedInputV1,remoteExecutionNeedMomentaryV1,remoteExecutionNeedRefusalV1,remoteExecutionNeedReportV1,remoteExecutionNeedSmallestV1,remoteExecutionNeedTextV1,type RemoteExecutionLedgerRoomV1,type RemoteExecutionNeedClassV1,type RemoteExecutionNeedVerdictV1} from "../🌡️load/🧮️need/🟦️.ts";
 import {remoteExecutionReservedSlotsV1,remoteExecutionPressureGateV1,admitRemoteExecutionActionV1,evaluateRemoteExecutionAdmissionV1,buildRemoteExecutionLoadReportV1,REMOTE_EXECUTION_ADMISSION_POLICY_V1,remoteExecutionActionMegabytesV1,remoteExecutionLoadSaturatedV1,readRemoteExecutionCountersV1,readRemoteExecutionHostViewV1,readRemoteExecutionToolchainV1,remoteExecutionOriginV1,remoteExecutionPlatformIdentityV1,runRemoteExecutionReporterV1,type RemoteExecutionAdmissionV1,type RemoteExecutionHostViewV1,type RemoteExecutionLoadReportV1,type RemoteExecutionReporterEventV1,type RemoteExecutionWorkerStateV1} from "../🌡️load/🟦️.ts";
+import {remoteExecutionCacheHoldRefusalV1,remoteExecutionCacheHoldWhyV1,type RemoteExecutionCacheHoldV1} from "./🚧️cache-hold/🟦️.ts";
 import {createRemoteExecutionLeaseV1,remoteExecutionLeaseRoomV1,remoteExecutionLeaseLearnedV1} from "./🎟️lease/🟦️.ts";
 import {remoteExecutionWorkerWhyOfErrorV1,remoteExecutionWorkerWhyOfMessageV1,remoteExecutionWorkerWhyV1,type RemoteExecutionWorkerWhyV1} from "../🌡️load/🔎️why/🟦️.ts";
 import {createRemoteExecutionHeadroomSettlerV1} from "../🌡️load/🫧️hysteresis/🟦️.ts";
@@ -22,9 +23,9 @@ import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️asyn
 export const REMOTE_EXECUTION_COLLECT_INTERVAL_MILLISECONDS_V1=60000;
 
 /** ⚙️ A build agent: the worker and the load reporter of one machine, one process. */
-export type RemoteExecutionAgentOptionsV1=Readonly<Omit<RemoteExecutionWorkerOptionsV1,"admit"|"reserve"|"observe"|"origin"|"capacity"|"properties"|"platform">&{
+export type RemoteExecutionAgentOptionsV1=Readonly<Omit<RemoteExecutionWorkerOptionsV1,"admit"|"reserve"|"observe"|"onContent"|"origin"|"capacity"|"properties"|"platform">&{
  root:string;code?:string;environment?:Readonly<Record<string,string|undefined>>;origin?:string;extraProperties?:readonly RemoteExecutionPropertyV1[];loadIntervalSeconds:number;worker?:boolean;drain?:AbortSignal;onRunning?:(running:number)=>void;onDemand?:(demand:RemoteExecutionDemandV1|undefined)=>void;why?:RemoteExecutionWorkerWhyV1;retryWorkerSeconds?:number;disk?:RemoteExecutionWorkerDiskV1;collect?:()=>Promise<void>;freeBytes?:()=>number|undefined;hostFreeBytes?:()=>number|undefined;
- view?:()=>Promise<RemoteExecutionHostViewV1>;ready?:()=>boolean;policy?:HostCapacityPolicyV1;now?:()=>number;onReport?:(event:RemoteExecutionReporterEventV1)=>void;
+ view?:()=>Promise<RemoteExecutionHostViewV1>;ready?:()=>boolean;held?:(cacheEndpoint:string)=>RemoteExecutionCacheHoldV1|undefined;policy?:HostCapacityPolicyV1;now?:()=>number;onReport?:(event:RemoteExecutionReporterEventV1)=>void;
 }>;
 
 /** 🚰️ Calls `done` once `drain` has fired and `busy()` reports no work in flight, checking every `pollMilliseconds`; without a drain signal nothing is ever called. Returns the function that stops watching. */
@@ -38,7 +39,7 @@ export function drainWhenIdleV1(drain:AbortSignal|undefined,busy:()=>number,done
  return stop;
 }
 
-/** 🛰️ Runs the build agent of this machine until its signal aborts: it reads the toolchain identity once, offers it (and the operating system and architecture) as worker properties, admits every remote action through the host capacity decision of this machine, and reports its load to the scheduler every `loadIntervalSeconds` as long as it runs, whether or not the worker could join. With `disk` the free space of the work directory and of the checkout (the host volume) is part of every admission: the worker runs as many actions at once as the space allows (none below the reserve) and says `disk-full` with the numbers while it is refusing for that reason, so a machine that runs short of disk neither leaves the scheduler nor needs a restart to serve again: the next admission, two seconds later, sees the space. A confinement the policy requires but the host lacks stops the worker (and the agent) with an error. With `ready` a machine lends only while it answers true (the toolchain behind its offer is installed): otherwise every admission refuses with `not-ready` and every report says `no-toolchain` without headroom, so the scheduler places nothing there. */
+/** 🛰️ Runs the build agent of this machine until its signal aborts: it reads the toolchain identity once, offers it (and the operating system and architecture) as worker properties, admits every remote action through the host capacity decision of this machine, and reports its load to the scheduler every `loadIntervalSeconds` as long as it runs, whether or not the worker could join. With `disk` the free space of the work directory and of the checkout (the host volume) is part of every admission: the worker runs as many actions at once as the space allows (none below the reserve) and says `disk-full` with the numbers while it is refusing for that reason, so a machine that runs short of disk neither leaves the scheduler nor needs a restart to serve again: the next admission, two seconds later, sees the space. While `held` names a hold for the cache endpoint the worker reads and writes (the machine holds itself back from that cache) every admission refuses with `not-ready` and every report says since when and until when, so the worker draws no job it could only fail; asking `held` must not use up the probe of the hold. A confinement the policy requires but the host lacks stops the worker (and the agent) with an error. With `ready` a machine lends only while it answers true (the toolchain behind its offer is installed): otherwise every admission refuses with `not-ready` and every report says `no-toolchain` without headroom, so the scheduler places nothing there. */
 export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOptionsV1):Promise<void>{
  const environment=given.environment??process.env,now=given.now??Date.now,origin=given.origin??remoteExecutionOriginV1(given.root,environment),options:RemoteExecutionAgentOptionsV1={...given,concurrency:Math.max(1,given.concurrency-remoteExecutionReservedSlotsV1(origin))};
  const policy=options.policy??BUILD_HOST_CAPACITY_POLICY_V1,simulated=options.view!==undefined||Boolean(environment.SEMIO_REMOTE_EXECUTION_HOST_VIEW);
@@ -54,7 +55,8 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
   cached={at:now(),view:fresh};fresh.catch(()=>{if(cached?.view===fresh)cached=undefined;});
   return fresh;
  };
- let draining=false,collectedAt=-Infinity;
+ let draining=false,collectedAt=-Infinity,cacheEndpoint:string|undefined;
+ const held=():RemoteExecutionCacheHoldV1|undefined=>cacheEndpoint===undefined?undefined:options.held?.(cacheEndpoint);
  const collect=options.collect??(async()=>{await retireRemoteExecutionWorkV1(join(options.directory,"work"),{ownerlessSeconds:readRemoteExecutionPolicyV1().worker.ownerlessWorkSeconds});});
  const wardenState=()=>{try{return readHostWardenStateV1(capacityDirectory);}catch{return null;}};
  const learnedNeeds=()=>Object.fromEntries((Object.keys(REMOTE_EXECUTION_NEED_POLICY_V1.classes) as RemoteExecutionNeedClassV1[]).flatMap(klass=>{const learned=remoteExecutionLeaseLearnedV1(capacityDirectory,policy,klass,now());return learned===undefined?[]:[[klass,learned]];}));
@@ -64,6 +66,8 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  const admit=async(running:number,unit:RemoteExecutionUnitAskV1):Promise<RemoteExecutionAdmissionV1>=>{
   if(draining)return {admit:false,reason:"draining"};
   if(options.ready!==undefined&&!options.ready())return {admit:false,reason:"not-ready"};
+  const hold=held();
+  if(hold!==undefined)return remoteExecutionCacheHoldRefusalV1(hold);
   const measure=()=>options.disk===undefined?undefined:remoteExecutionDiskSlotsV1({freeBytes:(options.freeBytes??(()=>remoteExecutionFreeBytesV1(options.directory)))(),hostFreeBytes:(options.hostFreeBytes??(()=>remoteExecutionFreeBytesV1(options.root)))(),concurrency:options.concurrency,disk:options.disk});
   let space=measure();
   if(space!==undefined&&space.volume==="work"&&space.slots<options.concurrency&&now()-collectedAt>=REMOTE_EXECUTION_COLLECT_INTERVAL_MILLISECONDS_V1){
@@ -91,9 +95,10 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  };
  const settle=createRemoteExecutionHeadroomSettlerV1(now);
  const report=async():Promise<RemoteExecutionLoadReportV1>=>{
-  const current=await view(),ledger=remoteExecutionLeaseRoomV1(current,policy,now(),process.pid),admits=!draining&&(options.ready===undefined||options.ready())&&diskWhy===undefined&&!remoteExecutionLoadSaturatedV1(current.host)&&ledger.roomMegabytes>0;
+  const current=await view(),ledger=remoteExecutionLeaseRoomV1(current,policy,now(),process.pid),hold=held(),admits=!draining&&hold===undefined&&(options.ready===undefined||options.ready())&&diskWhy===undefined&&!remoteExecutionLoadSaturatedV1(current.host)&&ledger.roomMegabytes>0;
   const built=buildRemoteExecutionLoadReportV1({origin,identity,view:current,worker:why!==undefined&&state.state==="absent"?{...state,why}:state,counters:readRemoteExecutionCountersV1(options.root),...options.code===undefined?{}:{code:options.code},nowMs:now(),reservationOwner:process.pid,policy,need:needReport(current,admits,ledger),settle});
   if(options.ready!==undefined&&!options.ready())return workerEnabled?{...built,headroom:false,worker:{...built.worker,...built.worker.state==="idle"||built.worker.state==="busy"?{state:"refusing" as const}:{},why:remoteExecutionWorkerWhyV1("no-toolchain","the compiler of the offer is gone or has no target")}}:{...built,headroom:false};
+  if(hold!==undefined)return workerEnabled?{...built,headroom:false,worker:{...built.worker,...built.worker.state==="idle"||built.worker.state==="busy"?{state:"refusing" as const}:{},...built.worker.state==="absent"?{}:{why:remoteExecutionCacheHoldWhyV1(hold)}}}:{...built,headroom:false};
   return diskWhy!==undefined&&state.state==="refusing"?{...built,headroom:false,worker:{...built.worker,state:"refusing",why:diskWhy}}:built;
  };
  const controller=new AbortController(),abort=():void=>{controller.abort();};
@@ -113,7 +118,7 @@ export async function runRemoteExecutionAgentV1(given:RemoteExecutionAgentOption
  };
  const runWorker=async():Promise<void>=>{
   for(;;){
-   try{await runRemoteExecutionWorkerV1({threads,host,...options,origin,properties,signal:controller.signal,admit,reserve,observe:remember,onEvent,...capacity?{capacity}:{}});return;}
+   try{await runRemoteExecutionWorkerV1({threads,host,...options,origin,properties,signal:controller.signal,admit,reserve,observe:remember,onContent:endpoint=>{cacheEndpoint=endpoint;},onEvent,...capacity?{capacity}:{}});return;}
    catch(error){
     if(options.retryWorkerSeconds===undefined||controller.signal.aborted){controller.abort();throw error;}
     why=remoteExecutionWorkerWhyOfErrorV1(error);state={...state,state:"absent",running:0};

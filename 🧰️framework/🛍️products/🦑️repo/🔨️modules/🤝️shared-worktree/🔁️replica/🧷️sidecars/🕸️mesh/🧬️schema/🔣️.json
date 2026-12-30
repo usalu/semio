@@ -679,7 +679,6 @@
       "lost": {"directory": ".cache/f/lost", "days": 2},
       "lostProof": {"description": "EN: What the emergency cleanup needs before it removes a round of `lost`: the manifest name and size bound of the layout of `🗃️lost-layout`, and where the store publishes content (`machine` names the store root, a digest is published when it is a blob below `blobs` of `root` or a 64-hex token of a segment (`segmentPattern`, read in `chunkBytes`) of an origin below `origins`); at most `maximumCandidates` rounds are examined and the whole check stops after `milliseconds`, the rounds it did not prove stay. DE: Was die Notfall-Rückgewinnung braucht, bevor sie eine Runde von `lost` entfernt: der Manifestname und die Größengrenze, und wo der Store Inhalt veröffentlicht (nur als `sha256` eines `put`-Ereignisses im Journal, nie wegen eines Blobs); höchstens `maximumCandidates` Runden werden geprüft, nach `milliseconds` endet die ganze Prüfung, nicht bewiesene Runden bleiben.", "machine": ".cache/f/machine.json", "manifest": ".lost.json", "maximumManifestBytes": 16384, "root": "v1", "origins": "v1/origins", "segments": "segments", "segmentPattern": "^[0-9]{12}\\.jsonl$", "chunkBytes": 1048576, "milliseconds": 4000, "maximumCandidates": 2000},
       "runs": {"directory": ".cache/f/runs", "days": 1},
-      "setup": {"name": "semio-{origin}-setup", "origin": "^[a-z0-9][a-z0-9-]{0,39}$", "days": 3, "keep": [".git"]},
       "critical": {
        "maximumBytes": 4294967296,
        "volumeBasisPoints": 200,
@@ -2532,22 +2531,6 @@
      "en": "Reclaim would remove {removed} idle entries ({size}) of the Rust compiler partition folder {name} and keep {kept} (held by a process, leased or written within {minutes} min){left}.",
      "de": "Rückgewinnung würde {removed} ruhende Einträge ({size}) des Ordners {name} der Rust-Compiler-Partition entfernen und {kept} behalten (von einem Prozess gehalten, verleast oder vor weniger als {minutes} min beschrieben){left}."
     },
-    "mesh.emergency-setup-removed": {
-     "en": "Emergency reclaim: removed the provisioning leftover {name} ({size}): this machine joined the fleet as {origin} and nothing in the folder was used for {days} days.",
-     "de": "Notfall-Rückgewinnung: Provisionierungs-Überrest {name} ({size}) entfernt: diese Maschine ist als {origin} der Flotte beigetreten und nichts im Ordner wurde {days} Tage genutzt."
-    },
-    "mesh.emergency-setup-would": {
-     "en": "Emergency reclaim would remove the provisioning leftover {name} ({size}): this machine joined the fleet as {origin} and nothing in the folder was used for {days} days.",
-     "de": "Notfall-Rückgewinnung würde den Provisionierungs-Überrest {name} ({size}) entfernen: diese Maschine ist als {origin} der Flotte beigetreten und nichts im Ordner wurde {days} Tage genutzt."
-    },
-    "mesh.emergency-setup-young": {
-     "en": "Emergency reclaim kept the provisioning folder {name} ({size}): written {age} min ago, less than the {limit} min it must be idle.",
-     "de": "Notfall-Rückgewinnung behielt den Provisionierungs-Ordner {name} ({size}): vor {age} min beschrieben, weniger als die {limit} min Ruhe."
-    },
-    "mesh.emergency-setup-checkout": {
-     "en": "Emergency reclaim kept the provisioning folder {name} ({size}): it holds a git checkout, which may carry work that exists nowhere else.",
-     "de": "Notfall-Rückgewinnung behielt den Provisionierungs-Ordner {name} ({size}): er enthält einen Git-Checkout, der Arbeit enthalten kann, die es sonst nirgends gibt."
-    },
     "mesh.emergency-lost-unpublished": {
      "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: no `put` event of the journal of the store carries their content, so it was never published (e.g. {samples}).",
      "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: kein `put`-Ereignis im Journal des Stores trägt ihren Inhalt, er wurde also nie veröffentlicht (z. B. {samples})."
@@ -3078,7 +3061,7 @@
       "required": ["id", "kind", "bytes", "freedBytes", "state", "notice"],
       "properties": {
        "id": {"type": "string"},
-       "kind": {"enum": ["partition", "retained", "tree", "snapshots", "cache", "lost", "runs", "setup", "overlay-volume", "rust-contents"]},
+       "kind": {"enum": ["partition", "retained", "tree", "snapshots", "cache", "lost", "runs", "overlay-volume", "rust-contents"]},
        "bytes": {"type": "integer", "minimum": 0},
        "freedBytes": {"type": "integer", "minimum": 0},
        "state": {"enum": ["removed", "thinned", "retained-mounted", "would-remove", "kept", "failed", "timed-out", "not-needed", "absent"]},

@@ -1,0 +1,13 @@
+{
+  "sheet": "FreezeData",
+  "file": "FreezeData.xlsx",
+  "rowCount": 140,
+  "header": "Frozen header",
+  "rowPrefix": "row-",
+  "scrollTop": 1050,
+  "minimumScrolledRow": 20,
+  "locales": {
+    "en": {"menu": "View", "freeze": "Freeze top row", "unfreeze": "Unfreeze panes"},
+    "de": {"menu": "Ansicht", "freeze": "Oberste Zeile fixieren", "unfreeze": "Fixierung aufheben"}
+  }
+}

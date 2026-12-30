@@ -38,7 +38,7 @@ fn snapshot_value(value: &GltfSnapshot, control: &mut NativeEncodeControl<'_>) -
     let FieldValue::Record(record) = build(4, control, |record, control| {
         put(record, 0, emit(&value.schema, control)?, control)?;
         put(record, 1, emit(&value.document, control)?, control)?;
-        put(record, 2, list(&value.buffers, control, |bytes, control| build(1, control, |record, control| put(record, 0, emit(bytes, control)?, control)))?, control)?;
+        put(record, 2, list(&value.buffers, control, |bytes, control| build(1, control, |record, control| put(record, 0, FieldValue::Bytes64(semio_framework_dsl_record::RecordBytes::copy_encoded(bytes, control)?), control)))?, control)?;
         put(record, 3, emit(&value.source_form, control)?, control)
     })?
     else {

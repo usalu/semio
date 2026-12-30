@@ -1,0 +1,10 @@
+[
+  {"hub":"http://127.0.0.1:8787","localOnly":false,"prepared":false,"expected":"http://127.0.0.1:8787"},
+  {"hub":"http://127.0.0.1:8787/","localOnly":false,"prepared":false,"expected":"http://127.0.0.1:8787"},
+  {"hub":"http://127.0.0.1:8787","localOnly":true,"prepared":false,"expected":null},
+  {"hub":"http://127.0.0.1:8787","localOnly":false,"prepared":true,"expected":null},
+  {"hub":null,"localOnly":false,"prepared":false,"expected":null},
+  {"hub":"http://hub.example:8787","localOnly":false,"prepared":false,"expected":null},
+  {"hub":"https://hub.example","localOnly":false,"prepared":false,"expected":"https://hub.example"},
+  {"hub":"http://127.0.0.1:8787/path","localOnly":false,"prepared":false,"expected":null}
+]

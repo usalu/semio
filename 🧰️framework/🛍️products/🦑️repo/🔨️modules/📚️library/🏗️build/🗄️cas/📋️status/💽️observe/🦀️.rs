@@ -110,7 +110,8 @@ fn output(request: &Request, root: &Path, now: u64) -> Result<String, ()> {
     let partition = partition(&absolute, role)?;
     let census = receipt(&absolute.join("v1").join("census.json"), 8 * 1024 * 1024)?;
     let hint = receipt(&absolute.join("v1").join("usage.json"), 4096)?;
-    render::output(request, root.to_str().ok_or(())?, partition.as_ref(), &census, &hint, now).ok_or(())
+    let slice = receipt(&absolute.join("v1").join("slice.json"), 16 * 1024)?;
+    render::output(request, root.to_str().ok_or(())?, partition.as_ref(), &census, &hint, &slice["blocked"], now).ok_or(())
 }
 
 pub(super) fn run(request: &Request, cancelled: &dyn Fn() -> bool) -> Outcome {

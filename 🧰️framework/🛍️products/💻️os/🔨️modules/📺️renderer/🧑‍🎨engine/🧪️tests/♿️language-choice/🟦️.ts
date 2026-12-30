@@ -11,6 +11,12 @@ import { browserFaultBannerTextV1 } from "../../🎯️targets/🧊️wgpu/🌐�
 import { FakeWorker, transport } from "../📨️browser-frame-transport/🧰️transport-test-support/🟦️.ts";
 import { videoRenderExportTextV1 } from "../../🧱️elements/🎥️VideoRenderHost/🟦️.ts";
 import { historyAnnouncementV1 } from "../../🧱️elements/📢️announce/🟦️.ts";
+import { resolveManifestLabel } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🗺️manifest.ts";
+import { faultSentenceV1 } from "../../🧱️elements/🛠️ShellHelpers/🗯️fault-sentences/🟦️.ts";
+import { gpuUnavailableTextV1 } from "../../🧱️elements/🛠️ShellHelpers/🏷️labels/🎮️gpu-unavailable/🟦️.ts";
+import { windowFaultTextV1 } from "../../🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts";
+import { iconExportProgressText, iconExportText } from "../../🧱️elements/🖼️IconRenderHost/📤️export/🟦️.ts";
+import regional from "./🧫️fixtures/🔣️regional-locales.json";
 
 const elements = resolve(__dirname, "../../🧱️elements");
 const targets = resolve(__dirname, "../../🎯️targets");
@@ -79,6 +85,33 @@ describe("no default language", () => {
       expect(text("en-GB")).toBe(text("en"));
       expect(text("de")).not.toBe(text("en"));
       for (const locale of ["fr", ""]) expect(text(locale)).toBe(`${text("en")} | ${text("de")}`);
+    });
+  }
+});
+
+describe("regional locales", () => {
+  const label = { native: { en: "Shapes", de: "Formen" }, reuse: { en: "Shapes", de: "Formen" } };
+  const notice = { en: "Refused", de: "Abgelehnt" };
+  const fault = { code: "x", origin: undefined, message: "diagnostic", notice };
+  const resolvers: readonly (readonly [string, (locale: string) => string])[] = [
+    ["manifest label", (locale) => resolveManifestLabel(label, "native", locale)],
+    ["fault sentence", (locale) => faultSentenceV1("internal", locale)],
+    ["graphics fault", (locale) => gpuUnavailableTextV1(locale).title],
+    ["window fault", (locale) => windowFaultTextV1(fault, fault.message, locale)],
+  ];
+
+  for (const { locale, language } of regional) {
+    it(`${locale} reads ${language ?? "no single language"}`, () => {
+      if (language === null) {
+        expect(["en", "de"]).not.toContain(new Intl.Locale(locale).language);
+        for (const both of [resolveManifestLabel(label, "native", locale), faultSentenceV1("internal", locale), gpuUnavailableTextV1(locale).title]) expect(both).toMatch(/.+ [|/] .+/u);
+        expect(() => iconExportText("done", locale)).toThrow();
+        return;
+      }
+      expect(new Intl.Locale(locale).language).toBe(language);
+      for (const [name, text] of resolvers) expect(text(locale), name).toBe(text(language));
+      expect(iconExportText("done", locale)).toBe(iconExportText("done", language));
+      expect(iconExportProgressText(1, 2, locale)).toBe(iconExportProgressText(1, 2, language));
     });
   }
 });

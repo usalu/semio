@@ -1,0 +1,7 @@
+# Portable weather owner mutation investigation
+
+The active original Energy snapshot owns only a sealed weather link, not an EPW source. The select-imported-weather mutation is not mounted by the active weather mutation domain; its inverse and diff access an imported_weather field absent from the reference snapshot. Its compressed numeric columns are not a lossless lexical EPW source. It cannot satisfy this task by being mounted unchanged.
+
+A correct atomic addition must carry the link and sealed paged UTF-8 source together through the active original snapshot, genesis, owned receiver, native diff and its paid inverse/projection, plus JSON/SQLite and Pack. The Pack projection currently rejects native text with multiple chunks; the newly added paged Pack adapter must be selected by the field path before type erasure. Binding and unbinding the link must maintain the same association, including inverses, and link-only commands cannot leave a previous source attached to a different pin. The ordinary task mutation lane flattens publication and is not an acceptable transfer.
+
+No production files were changed and no feature test was run. A repo tools read attempt (run 20261228T024746159Z-99353-nfb3t9) waited on host recovery and was cancelled with exit 130; this is not a test result. The host capacity report showed insufficient memory while the direct release and other jobs were active. Blocker g1-m15-655 records the design seam. The implementation and neutral fixture/oracle remain outstanding.

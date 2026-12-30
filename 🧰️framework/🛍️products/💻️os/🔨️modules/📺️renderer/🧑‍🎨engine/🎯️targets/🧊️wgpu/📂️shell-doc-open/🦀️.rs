@@ -219,8 +219,21 @@ impl PickSchedule {
 mod tests;
 
 #[cfg(not(target_arch = "wasm32"))]
+#[path = "📜️native-archive-roots.rs"]
+mod native_archive_roots;
+
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "📥️native-byte-staging.rs"]
 pub mod native_byte_staging;
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📥️native-portable-catalog.rs"]
+mod native_portable_catalog;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📥️native-catalog-picker.rs"]
+mod native_catalog_picker;
+#[cfg(not(target_arch = "wasm32"))]
+pub use native_catalog_picker::{native_catalog_schema_for, read_native_action_import, request_native_action_import};
 
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "📤️native-stored-download.rs"]

@@ -1,0 +1,7 @@
+# Firefox picture extent probe
+
+Ticket-only `site/firefox-picture-extent-probe.ts` bundles the live `browserPictureCodec.inspectExtent` and `oversizedPictureV1` through `site/firefox-extent-entry.ts`, serves Sharp-generated inputs locally, and drives the installed stock Firefox via BiDi. Unused localized-label and memory-grant imports are stubbed for the test bundle; neither tested function is replaced. Sharp independently decodes and auto-orients each input to establish dimensions.
+
+Run `20261228T175001167Z-29659-30xsxg` passed all 54 combinations: PNG/JPEG/WebP; 60×40, 40×60, 32×32, 1000×999, 1200×2 and 2×1200; EXIF 1, 2 and 6. Every returned direct extent when available and every oversized offer matched Sharp; all intercepted bitmaps were closed. The run log records each actual createImageBitmap options object and returned dimensions. For the near-square 1000×999 EXIF 6 PNG and JPEG, inspectExtent returned undefined without a bitmap and the offer used one full `from-image` bitmap at 999×1000. Their extreme aspect ratios also used the full fallback. WebP used one 1×1 `imageOrientation:none` bitmap and returned 999×1000 for that near-square rotated case.
+
+The probe verifies returned bitmap extents and ownership, not the browser decoder internal peak allocation or a packed Raster import. It closed Firefox, its BiDi session and server, removed its profile, and left no matching Firefox probe process (`20261228T175017825Z-30332-o2dyc9`). No production helpers, browser bundle or package build were changed.

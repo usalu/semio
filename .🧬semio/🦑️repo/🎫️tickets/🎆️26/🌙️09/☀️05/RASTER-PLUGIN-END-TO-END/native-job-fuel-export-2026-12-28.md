@@ -1,0 +1,7 @@
+# Descriptor emitter job-fuel export
+
+After the Pack repair compiled, the registered native release attempt emitted 603 compiler artifacts and stopped with Rust E0425. The Store replay caller uses `semio_framework_job::CALLBACK_TURN_FUEL_FLOOR`. The held source snapshot `d1aac377c54985c33f611b0f0f132224c3e2d6daa8a8993a7af15a3694238c72` had the constant in its clock owner and context step, but omitted it from the public context facade. The native job root already reexports that facade.
+
+The live facade already exports the constant. Snapshot and live bytes differed in that facade, and the registered release command was restarted to take the shared checkout's correction rather than editing over it. Diagnostic and source comparisons `20261228T193616926Z-84514-tqtamt` and `20261228T193635466Z-85029-tvxaen`. The new offline build is writing `🗑️generated/native-site-after-job-export.log`. No successor is staged to Pages.
+
+The running retry admitted managed snapshot `59093e07f2075ba3a2703e95f88ae705a411c6cc9972a532dc352fabd39d2de6` at `/Users/ueli/.l/raster/o/3f08/c/59093e07f207`. The admitted Job context facade contains the export, and the admitted Pack replay and Raster layer-target sources match their live repaired versions byte-for-byte. The Hub lock remains the exact verified native lock SHA-256 `0432c00b33b4ee2dabadfd4ebe258a392e49086b4acdae8940a4e6a969d4ce89`. Source witness `20261228T194715228Z-7560-07732m`. The descriptor emitter, complete browser release and checkout publication still require the active command's terminal evidence.

@@ -9,6 +9,7 @@ async fn renders_inspector_fields() {
     let mut app = new_app().await;
     let json = render_body(&mut app, BLOCK3D_BODY_INSPECTOR).await;
     assert!(json.contains("\"type\":\"tree\""), "inspection body must be a tree like document");
+    assert!(json.contains("\"trigger\":\"commit\""), "a blur-committed field must bind the commit trigger: {json}");
     assert!(json.contains("Name"));
     assert!(json.contains("Vortices"));
     assert!(!json.contains("\"type\":\"stack\""), "inspection body must not be a free-form stack");
@@ -36,8 +37,9 @@ fn container_of(json: &str, key: &str) -> (u64, u64, Vec<String>) {
 /// 🚚️ Reads through the retiring PROJECTION, never `serde_json::to_string` on a `BuiltNode`: a built
 /// node's `BuiltChildren` only serialises through the retained page transport.
 fn project(document: &Block3dSnapshot, windows: &TreeWindows<'_>) -> String {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let labels = block3d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
-    let node = render(document, None, labels, windows).expect("inspector renders");
+    let node = render(document, None, &[], labels, windows).expect("inspector renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection")
 }
 
@@ -100,3 +102,13 @@ async fn the_inspector_tree_binds_no_interaction_domain_and_its_rows_keep_their_
     assert!(fields.iter().all(|field| !field["children"].as_array().cloned().unwrap_or_default().is_empty()), "every field nests its own control: {json}");
 }
 //#endregion 🪟️WindowLaws
+
+/// 🎨️ An authored kind colour of any spelling shows as its `#rrggbb` swatch.
+#[test]
+fn a_kind_colour_shows_as_its_swatch() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🎨️kind-colors.json")).expect("kind colour fixture");
+    for case in law["cases"].as_array().expect("cases") {
+        assert_eq!(swatch(case["authored"].as_str().expect("authored")), case["hex"].as_str().expect("hex"));
+    }
+    assert_eq!(swatch("no colour"), "#888888");
+}

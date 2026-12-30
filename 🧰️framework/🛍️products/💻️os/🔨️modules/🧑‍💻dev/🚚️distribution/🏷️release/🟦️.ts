@@ -10,18 +10,22 @@ import { dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { createGzip } from "node:zlib";
 import sites from "../🪪️site/🔣️.json" with { type: "json" };
+import { notFoundAppPageV1 } from "../🧭️recovery/🟦️.ts";
 import { sitePromotionReceiptTextV1, SITE_MANIFEST } from "../../🌐️site/📤️publication/🟦️.ts";
 
 export type ReleaseFile = { readonly path: string; readonly bytes: number; readonly sha256: string; readonly content?: { readonly bytes: number; readonly sha256: string }; readonly start?: true };
 export type ReleaseKind = "preview" | "release";
 export type ReleaseLanguageV1 = "en" | "de";
-export type ReleaseSiteV1 = { readonly name: string; readonly host: string; readonly components: readonly string[]; readonly text: Readonly<Record<ReleaseLanguageV1, Readonly<Record<"title" | "summary" | "description" | "loading" | "starting" | "unsaved" | "preview", string>>>>; readonly social?: Readonly<{ image: string; width: number; height: number }>; readonly readme?: Readonly<Record<ReleaseLanguageV1, string>>; readonly notFound?: Readonly<Record<ReleaseLanguageV1, Readonly<Record<"title" | "message" | "home", string>>>> };
+export type ReleaseSiteV1 = { readonly name: string; readonly host: string; readonly components: readonly string[]; readonly text: Readonly<Record<ReleaseLanguageV1, Readonly<Record<"title" | "summary" | "description" | "loading" | "starting" | "unsaved" | "preview", string>>>>; readonly social?: Readonly<{ image: string; width: number; height: number; source: string }>; readonly icons?: readonly Readonly<{ size: number; source: string }>[]; readonly readme?: Readonly<Record<ReleaseLanguageV1, string>>; };
 export type Release = { readonly schema: "semio.release/v1"; readonly kind: ReleaseKind; readonly version: string; readonly entry: string; readonly files: readonly ReleaseFile[] };
 export type ReleaseProgress = { readonly done: number; readonly total: number; readonly path: string };
-export type ReleaseOptions = { readonly source: string; readonly output: string; readonly licences?: readonly { readonly title: string; readonly file: string }[]; readonly signal?: AbortSignal; readonly progress?: (progress: ReleaseProgress) => void; readonly limit?: number; readonly start?: readonly string[]; readonly kind?: ReleaseKind; readonly site: ReleaseSiteV1 };
+export type ReleaseOptions = { readonly source: string; readonly output: string; readonly licences?: readonly { readonly title: string; readonly file: string }[]; readonly signal?: AbortSignal; readonly progress?: (progress: ReleaseProgress) => void; readonly limit?: number; readonly workspace?: string; readonly start?: readonly string[]; readonly kind?: ReleaseKind; readonly site: ReleaseSiteV1 };
 
 const CORE = /\.core\d*\.wasm$/u;
 const MODULE = import.meta.dirname;
+const DEVELOPMENT = /(?:\.map|\.d\.ts)$|(?:^|\/)(?:🧾️sources\.json|🧾️transpile\.json|\.semio-artifact\.json|\.DS_Store)$/u;
+const iconName = (size: number): string => `icon-${size}.png`;
+const WEBMANIFEST = "manifest.webmanifest";
 const escaped = (text: string): string => text.replace(/[&<>"]/gu, one => `&#${one.charCodeAt(0)};`);
 const digest = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
@@ -81,19 +85,20 @@ export function releaseSiteV1(variant: string): ReleaseSiteV1 {
   return site;
 }
 
-/** 🧭️ The page for an address that does not exist: every language at once, a way home, no script. */
-export function releaseNotFoundPageV1(site: ReleaseSiteV1): string {
-  const sections = Object.entries(site.notFound!).map(([language, text]) => `<section lang="${language}"><h1>${escaped(text.title)}</h1><p>${escaped(text.message)}</p><p><a href="/">${escaped(text.home)}</a></p></section>`);
-  const title = Object.values(site.notFound!).map(text => text.title).join(" / ");
-  return `<!doctype html>\n<html>\n  <head>\n    <meta charset="utf-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1" />\n    <meta name="robots" content="noindex" />\n    <title>${escaped(title)} · ${escaped(site.name)}</title>\n    <style>:root{color-scheme:light dark}body{font:1rem system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem}h1{font-size:1.25rem}</style>\n  </head>\n  <body>\n    <main>${sections.join("")}</main>\n  </body>\n</html>\n`;
-}
-
 /** 📣️ The tags a link preview reads: address, title, summary and picture of the site. */
 function preview(site: ReleaseSiteV1): string {
-  if (!site.social) return "";
+  const manifest = site.icons?.length ? `\n    <link rel="manifest" href="/${WEBMANIFEST}" />` : "";
+  if (!site.social) return manifest;
   const origin = `https://${site.host}/`, summary = Object.values(site.text).map(text => text.summary).join(" / ");
   const rows: readonly (readonly [string, string])[] = [["og:type", "website"], ["og:url", origin], ["og:title", site.name], ["og:description", summary], ["og:image", origin + site.social.image], ["og:image:width", String(site.social.width)], ["og:image:height", String(site.social.height)]];
-  return `\n    <link rel="canonical" href="${origin}" />` + rows.map(([property, content]) => `\n    <meta property="${property}" content="${escaped(content)}" />`).join("") + `\n    <meta name="twitter:card" content="summary_large_image" />`;
+  return manifest + `\n    <link rel="canonical" href="${origin}" />` + rows.map(([property, content]) => `\n    <meta property="${property}" content="${escaped(content)}" />`).join("") + `\n    <meta name="twitter:card" content="summary_large_image" />`;
+}
+
+/** 📱️ The installable-application manifest of a site that declares icons. */
+export function releaseWebManifestV1(site: ReleaseSiteV1): string {
+  const description = Object.values(site.text).map(text => text.summary).join(" / ");
+  const icons = site.icons!.map(({ size }) => ({ src: iconName(size), sizes: `${size}x${size}`, type: "image/png" }));
+  return `${JSON.stringify({ name: site.name, short_name: site.name, description, start_url: "./", scope: "./", display: "standalone", background_color: "#001117", theme_color: "#001117", icons }, null, 2)}\n`;
 }
 
 /** 📖️ The README of the repository a site is published from. */
@@ -120,9 +125,8 @@ export async function stageReleaseV1(options: ReleaseOptions): Promise<Release> 
   await mkdir(output, { recursive: true });
   if ((await readdir(output)).length) throw new Error("The release folder must be empty: " + output);
   const generated = new Set([SITE_MANIFEST, "semio-release.json", "semio-offline.js", ".nojekyll"]);
-  const files = (await list(source)).filter(path => !path.endsWith(".map") && !generated.has(path));
+  const files = (await list(source)).filter(path => !DEVELOPMENT.test(path) && path !== "404.html" && !generated.has(path));
   if (!files.includes("index.html")) throw new Error("The distribution has no index.html");
-  if (!files.includes("404.html") && options.site.notFound) files.push("404.html");
   const renamed = await compressCores(source, output, files, options);
   const fill = (await readFile(join(MODULE, "../🪣️fill/🟨️.js"), "utf8")).replace(/^export /mu, "");
   const support = (await readFile(join(MODULE, "../🚀️boot/🩺️support/🟨️.js"), "utf8")).replace(/^export /gmu, "");
@@ -135,18 +139,23 @@ export async function stageReleaseV1(options: ReleaseOptions): Promise<Release> 
     if (renamed.has(path)) continue;
     const target = join(output, path);
     await mkdir(dirname(target), { recursive: true });
-    if (path === "404.html" && options.site.notFound) {
-      await writeFile(target, releaseNotFoundPageV1(options.site));
-    } else if (path === "index.html" || path === "404.html") {
+    if (path === "index.html") {
       const page = releasePageV1(await readFile(join(source, path), "utf8"), boot, options.site);
-      if (path === "index.html") entry = page.entry;
+      entry = page.entry;
       await writeFile(target, page.html);
     } else {
       try { await stat(target); } catch { await copyFile(join(source, path), target); }
     }
   }
   if (!files.includes(entry)) throw new Error("The entry module is not part of the distribution: " + entry);
-  if (!files.includes("404.html")) await copyFile(join(output, "index.html"), join(output, "404.html"));
+  await writeFile(join(output, "404.html"), notFoundAppPageV1(await readFile(join(output, "index.html"), "utf8")));
+  const workspace = options.workspace ?? resolve(MODULE, "../../../../../../..");
+  const { social, icons } = options.site;
+  for (const image of [...(social ? [{ name: social.image, source: social.source }] : []), ...(icons ?? []).map(icon => ({ name: iconName(icon.size), source: icon.source }))]) {
+    if (files.includes(image.name)) throw new Error("The distribution already holds the site image " + image.name);
+    await copyFile(join(workspace, image.source), join(output, image.name));
+  }
+  if (icons?.length) await writeFile(join(output, WEBMANIFEST), releaseWebManifestV1(options.site), { flag: "wx" });
   if (!files.includes(PACKED_SITE_POLICY_V1.manifestFile)) await writeFile(join(output, PACKED_SITE_POLICY_V1.manifestFile), packedSiteManifestTextV1([]), { flag: "wx", signal: options.signal });
   await writeFile(join(output, boot), bootText);
   if (options.site.readme) await writeFile(join(output, "README.md"), releaseReadmeV1(options.site));

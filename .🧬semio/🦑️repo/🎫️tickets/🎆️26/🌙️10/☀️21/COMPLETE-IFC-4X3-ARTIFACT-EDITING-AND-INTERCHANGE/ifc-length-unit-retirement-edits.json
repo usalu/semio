@@ -1,0 +1,42 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/📏️units/🟦️.ts",
+    "from": "d376ab89c1df0bcb760988922350944e3725dfea28f98e796e65a4397093221f",
+    "pairs": [
+      [
+        " private cursor=0;",
+        " private indexKeys?: Iterator<bigint>;\n private visitedKeys?: Iterator<bigint>;\n private assignedKeys?: Iterator<bigint>;\n private cursor=0;"
+      ],
+      [
+        "  for(let spent=0;spent<maximumWork&&(this.index.size||this.visited.size||this.assignedUnits.size);spent++){if(control(this.work)===\"yield\")return false;this.work++;if(this.index.size)this.index.delete(this.index.keys().next().value!);else if(this.visited.size)this.visited.delete(this.visited.values().next().value!);else this.assignedUnits.delete(this.assignedUnits.values().next().value!);}\n  if(this.index.size||this.visited.size||this.assignedUnits.size)return false;this.closed=true;this.sourceIdentity=undefined;this.sourceLength=undefined;this.result={status:\"cancelled\"};return true;",
+        "  for(let spent=0;spent<maximumWork&&(this.index.size||this.visited.size||this.assignedUnits.size);spent++){\n   if(control(this.work)===\"yield\")return false;\n   this.work++;\n   if(this.index.size)this.index.delete((this.indexKeys??=this.index.keys()).next().value!);\n   else if(this.visited.size)this.visited.delete((this.visitedKeys??=this.visited.values()).next().value!);\n   else this.assignedUnits.delete((this.assignedKeys??=this.assignedUnits.values()).next().value!);\n  }\n  if(this.index.size||this.visited.size||this.assignedUnits.size)return false;\n  this.indexKeys=this.visitedKeys=this.assignedKeys=undefined;\n  this.closed=true;this.sourceIdentity=undefined;this.sourceLength=undefined;this.result={status:\"cancelled\"};return true;"
+      ]
+    ]
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "from": "f4691c7c7de72977f3741b7fdbc1e4dd49217bf9eddd3fb5971da6ce8b0d37a3",
+    "pairs": [
+      [
+        "import { LengthUnitWork",
+        "import { hostContinuations } from \"@semio-tech/framework-async/continuation\";\nimport { LengthUnitWork"
+      ],
+      [
+        " let work = 0, project: bigint | undefined, unit: LengthUnitWork | undefined;\n const checkpoint = () => { signal?.throwIfAborted(); if (++work % 256 === 0) { progress(work); return new Promise<void>(resolve => setTimeout(resolve, 0)); } };",
+        " const slice = 256;\n let work = 0, project: bigint | undefined, unit: LengthUnitWork | undefined;\n const checkpoint = () => {\n  signal?.throwIfAborted();\n  if (++work % slice === 0) {\n   progress(work);\n   return hostContinuations.yieldContinuation();\n  }\n };"
+      ],
+      [
+        "   const result = unit.advance(graph, 0n, 256);",
+        "   const result = unit.advance(graph, 0n, slice);"
+      ],
+      [
+        "   progress(work += 256);\n   await new Promise<void>(resolve => setTimeout(resolve, 0));",
+        "   progress(work += slice);\n   await hostContinuations.yieldContinuation();"
+      ],
+      [
+        "  if (unit) while (!unit.close(256)) await new Promise<void>(resolve => setTimeout(resolve, 0));\n  while (index.size) { for (let i = 0; i < 256 && index.size; i++) index.delete(index.keys().next().value!); if (index.size) await new Promise<void>(resolve => setTimeout(resolve, 0)); }",
+        "  if (unit) while (!unit.close(slice)) await hostContinuations.yieldContinuation();\n  let retired = 0;\n  for (const id of index.keys()) {\n   index.delete(id);\n   if (++retired % slice === 0 && index.size) await hostContinuations.yieldContinuation();\n  }"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+[
+  { "instances": 0, "closing": 0, "invocations": 0, "protected": false },
+  { "instances": 1, "closing": 0, "invocations": 0, "protected": true },
+  { "instances": 0, "closing": 1, "invocations": 0, "protected": true },
+  { "instances": 0, "closing": 0, "invocations": 1, "protected": true },
+  { "instances": 0, "closing": 0, "invocations": 0, "protected": false }
+]

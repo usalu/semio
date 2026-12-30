@@ -1,0 +1,7 @@
+# R144 IFC project Long name
+
+The standalone editor permits setting and clearing the Long name of an exact IFC4 or IFC2X3 IfcProject occurrence. The [pinned schema review](./ifc-project-long-name-schema.md) establishes the optional nonderived attribute in slot 5. The existing spatial Long name scope remains available. The preview and edit owner share the same type eligibility rule, and unrelated occurrences retain their existing fields.
+
+The IFC4 project #3061 opened in English and the IFC2X3 project #13 in German. Set, clear, Undo and Redo produced five browser downloads. WebIFC 0.0.81 independently compared all 52 IFC4 and 2,046 IFC2X3 records in those downloads and two worker exports (`20261228T172119663Z-80000-kedzpf`). Only the exact project STEP attribute changed. The original source was restored byte for byte after clear or Undo.
+
+R143 refused project editing in the schema-first baseline (`20261228T171658495Z-72720-u4etom`). The ordinary R144 source passed 57 project assertions, including stale revision and draft replay (`20261228T172158620Z-81328-k8hhuh`), 38 existing spatial assertions in the shadow (`20261228T171956746Z-77476-my530t`) and ordinary strict TypeScript (`20261228T172158627Z-81331-d5rhd7`). The normal build matched the browser candidate (`20261228T172205550Z-81514-k3agj0`). Pages staging and independent installed check matched eight assets, 6,352,741 bytes and manifest `2d7edd6219af9c08aaf994f0d40cd76cf84086e2b66aca9d06c3da3761115eaa` (`20261228T172211651Z-81710-3f89yi`, `20261228T172212167Z-81718-qvq5ko`).

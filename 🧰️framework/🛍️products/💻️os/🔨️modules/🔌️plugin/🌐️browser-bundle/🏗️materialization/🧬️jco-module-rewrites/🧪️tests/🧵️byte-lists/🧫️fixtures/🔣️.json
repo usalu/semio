@@ -1,0 +1,16 @@
+{
+  "memoryBytes": 1024,
+  "lists": [
+    { "id": "empty", "length": 0, "seed": 0, "step": 1 },
+    { "id": "one", "length": 1, "seed": 255, "step": 1 },
+    { "id": "pixel", "length": 4, "seed": 128, "step": 127 },
+    { "id": "all-values", "length": 256, "seed": 0, "step": 1 },
+    { "id": "odd", "length": 257, "seed": 3, "step": 7 }
+  ],
+  "pointers": [64, 65, 767],
+  "coercions": [-1, 256, 511, 1.9, null],
+  "outOfBounds": [
+    { "pointer": 1024, "length": 1 },
+    { "pointer": 1020, "length": 8 }
+  ]
+}

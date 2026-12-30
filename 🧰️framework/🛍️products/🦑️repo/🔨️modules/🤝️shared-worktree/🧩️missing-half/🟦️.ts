@@ -63,10 +63,47 @@ function manifestReferencesV1(text:string):string[]{
  return[...paths,...members].map(path=>`${path}/Cargo.toml`);
 }
 
-function rustReferencesV1(text:string):string[]{
- const code=text.replace(/\/\*[\s\S]*?\*\//gu,"").replace(/^\s*\/\/.*$/gmu,""),included=[...code.matchAll(/\binclude(?:_str|_bytes)?!\(\s*"([^"]+)"/gu)].map(match=>match[1]!);
- if(/\bmod\s+\w+\s*\{/u.test(code))return included;
- return[...included,...[...code.matchAll(/#\[path\s*=\s*"([^"]+)"\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;/gu)].map(match=>match[1]!)];
+const RUST_LITERAL=/[bc]?r(#*)"([\s\S]*?)"\1|[bc]?"((?:[^\\"]+|\\[\s\S])*)"|b?'(?:\\(?:u\{[0-9a-fA-F_]*\}|x[0-9a-fA-F]{2}|[^ux])|[^\\'\r\n])'/uy;
+const RUST_WORD=/[\p{L}\p{M}\p{N}_]+/uy;
+const RUST_ESCAPE=/\\(?:\r?\n\s*|u\{([0-9a-fA-F][0-9a-fA-F_]*)\}|x([0-9a-fA-F]{2})|([\s\S]))/gu;
+const RUST_ESCAPED:Readonly<Record<string,string>>={n:"\n",r:"\r",t:"\t","0":"\0"};
+const unescapedRustV1=(body:string):string=>body.replace(RUST_ESCAPE,(whole,point:string|undefined,byte:string|undefined,single:string|undefined)=>{
+ const code=point!==undefined?Number.parseInt(point.replaceAll("_",""),16):byte!==undefined?Number.parseInt(byte,16):undefined;
+ if(code!==undefined)return code>0x10ffff?whole:String.fromCodePoint(code);
+ return single===undefined?"":RUST_ESCAPED[single]??single;
+});
+
+/** 🔤️ Rust source as the compiler reads its tokens: every comment a space, every string literal `"n"` with its value at `strings[n]`, every character literal blank, so that no text inside them reads as code. */
+export function rustCodeV1(text:string):{code:string;strings:string[]}{
+ const strings:string[]=[];
+ let code="",at=0;
+ const sticky=(pattern:RegExp):RegExpExecArray|null=>{pattern.lastIndex=at;return pattern.exec(text);};
+ while(at<text.length){
+  if(text.startsWith("//",at)){const end=text.indexOf("\n",at);at=end<0?text.length:end;code+=" ";continue;}
+  if(text.startsWith("/*",at)){
+   let depth=1;at+=2;
+   while(depth>0&&at<text.length){
+    if(text.startsWith("*/",at)){depth--;at+=2;}else if(text.startsWith("/*",at)){depth++;at+=2;}else at++;
+   }
+   code+=" ";continue;
+  }
+  const literal=sticky(RUST_LITERAL);
+  if(literal){
+   const value=literal[2]??(literal[3]===undefined?undefined:unescapedRustV1(literal[3]));
+   code+=value===undefined?" ":`"${strings.push(value)-1}"`;at+=literal[0].length;continue;
+  }
+  const taken=sticky(RUST_WORD)?.[0]??text[at]!;
+  code+=taken;at+=taken.length;
+ }
+ return{code,strings};
+}
+
+/** 🦀️ The files a Rust source takes in by name: `include!`, `include_str!`, `include_bytes!` of a literal and `#[path]` modules; none of the latter in a source with an inline module, whose folder they would depend on. */
+export function rustReferencesV1(text:string):string[]{
+ const{code,strings}=rustCodeV1(text),named=(pattern:RegExp)=>[...code.matchAll(pattern)].map(match=>strings[Number(match[1])]!);
+ const included=named(/\binclude(?:_str|_bytes)?\s*!\s*[([{]\s*"(\d+)"\s*,?\s*[)\]}]/gu);
+ if(/\bmod\s+(?:r#)?[\p{L}\p{N}_]+\s*\{/u.test(code))return included;
+ return[...included,...named(/#\s*\[\s*path\s*=\s*"(\d+)"\s*\]\s*(?:#\s*\[[^\]]*\]\s*)*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+(?:r#)?[\p{L}\p{N}_]+\s*;/gu)];
 }
 
 function manifestV1(text:string|undefined):Record<string,any>|undefined{
@@ -102,6 +139,38 @@ function askedFeaturesV1(importer:string,view:TreeViewV1):{path:string;names:str
   for(const feature of names)(asked.get(path)??asked.set(path,new Set()).get(path)!).add(feature);
  }
  return[...asked].map(([path,names])=>({path,names:[...names].sort()}));
+}
+
+function targetsV1(text:string):string[]{
+ const manifest=manifestV1(text);
+ return manifest===undefined?[]:[manifest.lib,...manifest.bin??[],...manifest.test??[]].flatMap((row:any)=>typeof row?.path==="string"?[row.path as string]:[]);
+}
+
+/** 🦀️ Where the plain `mod name;` of a Rust source may be: beside a crate root or `mod.rs`, else in the folder of its own name. */
+function modulesV1(importer:string,text:string):string[]{
+ const{code}=rustCodeV1(text),base=/(?:^|\/)(?:lib|main|mod|🦀️)\.rs$/u.test(importer)?"":`${importer.slice(importer.lastIndexOf("/")+1,-3)}/`;
+ return[...code.matchAll(/(?<!\]\s*(?:pub(?:\([^)]*\))?\s+)?)\bmod\s+(\w+)\s*;/gu)].flatMap(match=>[`${base}${match[1]}.rs`,`${base}${match[1]}/mod.rs`]);
+}
+
+/** 🎯️ The targets cargo builds of a package without the manifest naming them; they count where they are there. */
+export function defaultTargetsV1(path:string,text:string):readonly string[]{
+ if(!path.endsWith("Cargo.toml")||manifestV1(text)?.package===undefined)return [];
+ return["src/lib.rs","src/main.rs"].flatMap(target=>resolveReferenceV1(path,target)??[]);
+}
+
+/** 🔗️ The files a source names in this tree, present or not: relative imports, `include!` and `#[path]`, the `mod` files that are there, manifest paths, members and targets. */
+export function referencesV1(importer:string,text:string,view:TreeViewV1,facts:SourceFactsV1):string[]{
+ const found=new Set<string>(),add=(reference:string,present=false):void=>{const path=resolveReferenceV1(importer,reference);if(path!==undefined&&(!present||view.text(path)!==undefined))found.add(path);};
+ if(SCRIPT.test(importer))for(const{specifier}of facts.imports(importer,text)){
+  const base=specifier.startsWith(".")?resolveReferenceV1(importer,specifier):undefined;
+  if(base!==undefined)found.add(scriptTargetV1(base,view)??base);
+ }else if(importer.endsWith(".rs")){for(const reference of rustReferencesV1(text))add(reference);for(const reference of modulesV1(importer,text))add(reference,true);}
+ else if(importer.endsWith("Cargo.toml")){
+  for(const reference of[...manifestReferencesV1(text),...targetsV1(text)])add(reference);
+  for(const{path}of askedFeaturesV1(importer,{text:path=>path===importer?text:view.text(path)}))found.add(path);
+  for(const target of defaultTargetsV1(importer,text))if(view.text(target)!==undefined)found.add(target);
+ }
+ return[...found];
 }
 
 /** 🩻️ Everything the changed sources name that the tree does not have. */

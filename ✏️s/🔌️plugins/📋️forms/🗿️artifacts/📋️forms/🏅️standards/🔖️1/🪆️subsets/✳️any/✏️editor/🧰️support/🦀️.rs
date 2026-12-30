@@ -116,6 +116,8 @@ const FAULT_NOTICES: &[(&str, &str, &str)] = &[
     ("forms.patch.invalid-condition", "This condition is not valid.", "Diese Bedingung ist ungültig."),
     ("forms.patch.invalid-target", "The questions to change are not valid.", "Die zu ändernden Fragen sind ungültig."),
     ("forms.form.invalid-value", "This value is not valid for the setting.", "Dieser Wert passt nicht zur Einstellung."),
+    ("forms.form.schedule-order", "The form must open before it closes.", "Das Formular muss öffnen, bevor es schließt."),
+    ("forms.form.link", "The link needs an https address.", "Der Link braucht eine https-Adresse."),
     ("forms.form.unknown-field", "The form has no such setting.", "Das Formular hat keine solche Einstellung."),
     ("forms.window.context-required", "This view change needs an open window.", "Diese Ansichtsänderung braucht ein offenes Fenster."),
 ];

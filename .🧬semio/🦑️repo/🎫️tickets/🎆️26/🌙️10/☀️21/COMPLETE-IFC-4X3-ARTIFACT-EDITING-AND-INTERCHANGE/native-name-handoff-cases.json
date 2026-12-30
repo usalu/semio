@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {"id":"zero-grant","turns":["deny","deny","grant","take"],"phase":10,"transfers":1,"published":1,"retired":0},
+    {"id":"cancel-before-grant","turns":["deny","cancel","grant","take"],"phase":9,"transfers":1,"published":0,"retired":1},
+    {"id":"cancel-after-grant","turns":["grant","cancel","take"],"phase":10,"transfers":1,"published":0,"retired":1},
+    {"id":"once-only","turns":["grant","grant","take","take"],"phase":10,"transfers":1,"published":1,"retired":0}
+  ]
+}

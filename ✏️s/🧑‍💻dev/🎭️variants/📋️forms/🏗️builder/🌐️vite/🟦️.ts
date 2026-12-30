@@ -4,10 +4,12 @@ import { specificOsDevBuildInventoryV1 } from "../../../../🧩️catalog/📦�
 import { createFrameworkOsDevConfig } from "../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
 import {stdioFormatClaimsVitePluginV1} from "../../../../../🔌️plugins/🗄️stdio/📇️registry/🧬️contract/🧭️format-claims/🌐️vite/🟦️.ts";
 import contribution from "../../🧬️schema/🔣️.json" with { type: "json" };
+import site from "../../🌐️site/🔣️.json" with { type: "json" };
 
 const workspace = fileURLToPath(new URL("../../../../../..", import.meta.url));
 const config = createFrameworkOsDevConfig({
   inventory: specificOsDevBuildInventoryV1(),
+  site,
   brands: [],
   browserSessionFactories: [],
   browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/"),

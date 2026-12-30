@@ -10,6 +10,7 @@ async fn renders_inspector_fields() {
     let json = render_body(&mut app, BLOCK5D_BODY_INSPECTOR).await;
     assert!(json.contains("\"type\":\"tree\""), "inspection body must be a tree like document");
     assert!(json.contains("Name"));
+    assert!(json.contains("\"trigger\":\"commit\""), "a blur-committed field must bind the commit trigger: {json}");
     assert!(!json.contains("\"type\":\"stack\""), "inspection body must not be a free-form stack");
 }
 
@@ -35,6 +36,7 @@ fn container_of(json: &str, key: &str) -> (u64, u64, Vec<String>) {
 /// 🚚️ Reads through the retiring PROJECTION, never `serde_json::to_string` on a `BuiltNode`: a built
 /// node's `BuiltChildren` only serialises through the retained page transport.
 fn project(document: &Block5dSnapshot, windows: &TreeWindows<'_>) -> String {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let labels = block5d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let node = render(document, labels, windows).expect("inspector renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("inspector projection")

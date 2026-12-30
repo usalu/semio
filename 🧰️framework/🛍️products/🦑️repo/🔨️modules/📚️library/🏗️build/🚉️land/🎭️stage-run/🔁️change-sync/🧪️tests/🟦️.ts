@@ -85,7 +85,7 @@ test("only complete cursor manifests can authorize journal replay",scratch(async
   writeFileSync(join(directory,"m.json"),JSON.stringify(value));
   const result=await plan(directory,journal());
   if(row.valid)expect(result.mode).toBe("journal");
-  else expect(result).toMatchObject({mode:"full",reason:"manifest"});
+  else expect(result).toMatchObject({mode:"full",reason:typeof value.version==="number"&&value.version!==1?"record-version":"record-unreadable"});
  }
 }));
 
@@ -105,9 +105,10 @@ test("the plan: journal rows when the journal vouches (the paths the stage wrote
  const none=await plan(directory,null);
  expect(none).toMatchObject({mode:"full",reason:"disabled"});expect((none as {cursor?:unknown}).cursor).toBeUndefined();
  writeFileSync(join(directory,"m.json"),"{torn");
- expect(await plan(directory,journal())).toMatchObject({mode:"full",reason:"manifest"});
+ expect(await plan(directory,journal())).toMatchObject({mode:"full",reason:"record-unreadable"});
  writeStageSyncManifestV1(join(directory,"m.json"),undefined);
  expect(existsSync(join(directory,"m.json"))).toBe(false);
+ expect(await plan(directory,journal())).toMatchObject({mode:"full",reason:"record-missing"});
 }));
 
 test("a path below a walked root is not linked even when the journal excludes it; other excluded paths stay linked",scratch(async directory=>{

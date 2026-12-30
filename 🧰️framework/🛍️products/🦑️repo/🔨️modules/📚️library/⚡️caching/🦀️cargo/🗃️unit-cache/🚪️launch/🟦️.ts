@@ -52,9 +52,18 @@ export function sealedUnitCacheV1(cacheRoot:string,runtime:string=unitCacheRunti
 /** 🚫️ A release never runs silently without the unit cache: an unmade wrapper costs every later build the units of this one, so it ends the build. */
 export function requireReleaseUnitCacheV1(environment:Readonly<Record<string,string|undefined>>,refusal:string):void{if(environment.SEMIO_BUILD_MODE==="release")throw Error(refusal);}
 
-/** 📜️ The executable compiler wrapper of a process that names it in its environment (`SEMIO_UNIT_CACHE_WRAPPER`, the one `RUSTC_WRAPPER` convention of {@link unitCacheEnvironmentV1}), or `undefined` after a bilingual notice when no wrapper could be made (the unit cache is then off for that process, never half-working). `RUSTC` is never the wrapper. */
-export function unitCacheWrapperV1(cacheRoot:string,report:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):string|undefined{
- try{return ensureUnitCacheShimV1(cacheRoot,unitCacheRuntimeV1(),undefined,undefined,undefined,undefined,unitCacheModeV1(process.env));}catch(error){const refusal=unitCacheWrapperRefusalV1(String((error as Error)?.message??error).split("\n")[0]!);requireReleaseUnitCacheV1(process.env,refusal);report(refusal);return undefined;}
+/** 🔗️ Binds the sealed wrapper and its cache mode to the same compiler child. */
+export function unitCacheWrapperEnvironmentV1(cacheRoot:string,environment:Readonly<Record<string,string|undefined>>):Record<string,string>{
+ const mode=unitCacheModeV1(process.env)==="local"?"local":unitCacheModeV1(environment);
+ const selected:Record<string,string>=mode==="local"?{SEMIO_UNIT_CACHE_REMOTE:"off"}:{};
+ try{
+  return {...selected,SEMIO_UNIT_CACHE_WRAPPER:ensureUnitCacheShimV1(cacheRoot,unitCacheRuntimeV1(environment),undefined,undefined,undefined,undefined,mode)};
+ }catch(error){
+  const refusal=unitCacheWrapperRefusalV1(String((error as Error)?.message??error).split("\n")[0]!);
+  requireReleaseUnitCacheV1(environment,refusal);
+  process.stderr.write(refusal+"\n");
+  return selected;
+ }
 }
 
 /** 🪞️ Where the executable stand-in for the compiler wrapper lives: Cargo runs it as `<wrapper> <rustc> <arguments>`. Its name carries the digest of the code it runs (`rustc-wrapper-<digest>`; on Windows a native executable `….exe`, see {@link ensureUnitCacheShimV1}, because Cargo passes arguments with quotes (`--cfg feature="std"`) and Rust refuses to hand those to a batch file), so sessions of different tooling never share a stand-in. */

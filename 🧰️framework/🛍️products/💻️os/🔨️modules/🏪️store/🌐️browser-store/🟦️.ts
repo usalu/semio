@@ -31,8 +31,8 @@ export function browserStoreRefusalV1(error:unknown):BrowserStoreRefusalV1{
 export type BrowserHeadV1=Readonly<{revision:number;sha256:string;bytes:number;savedAt:number}>;
 export type BrowserSavedHeadV1=BrowserHeadV1&Readonly<{id:string;generation:number}>;
 export type BrowserDocumentV1=Readonly<{bytes:Uint8Array;revision:number;savedAt:number;recovered:boolean}>;
-export type BrowserEventV1=Readonly<{kind:"created"|"renamed"|"deleted"|"restored"|"purged";id:string;at:number;name?:string;schema?:string}>;
-export type BrowserEntryV1=Readonly<{id:string;name:string;schema:string;createdAt:number;changedAt:number;deleted:boolean}>;
+export type BrowserEventV1=Readonly<{kind:"created"|"renamed"|"deleted"|"restored"|"purged";id:string;at:number;name?:string;schema?:string;origin?:string}>;
+export type BrowserEntryV1=Readonly<{id:string;name:string;schema:string;createdAt:number;changedAt:number;deleted:boolean;origin?:string}>;
 export type BrowserWriteV1=Readonly<{ok:true;revision:number}|{ok:false;reason:BrowserStoreRefusalV1}>;
 
 const digest=async(bytes:Uint8Array):Promise<string>=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes as Uint8Array<ArrayBuffer>))].map(byte=>byte.toString(16).padStart(2,"0")).join("");
@@ -42,9 +42,9 @@ const label=(name:string):string=>{const trimmed=name.trim();if(trimmed.length>s
 
 /** 📚️ The read model of the library: what the event log says about each document. */
 export function projectBrowserLibraryV1(entry:BrowserEntryV1|undefined,event:BrowserEventV1):BrowserEntryV1|undefined{
- if(event.kind==="created")return entry??{id:event.id,name:event.name!,schema:event.schema??"",createdAt:event.at,changedAt:event.at,deleted:false};
+ if(event.kind==="created")return entry??{id:event.id,name:event.name!,schema:event.schema??"",createdAt:event.at,changedAt:event.at,deleted:false,...(event.origin?{origin:event.origin}:{})};
  if(entry===undefined||event.kind==="purged")return undefined;
- if(event.kind==="renamed")return {...entry,name:event.name!,changedAt:event.at};
+ if(event.kind==="renamed"){const {origin:_example,...named}=entry;return {...named,name:event.name!,changedAt:event.at};}
  return {...entry,deleted:event.kind==="deleted",changedAt:event.at};
 }
 
@@ -56,7 +56,7 @@ export type BrowserStoreV1=Readonly<{
  write(id:string,bytes:Uint8Array,expected:number|null,about?:Readonly<{schema?:string;references?:readonly string[];epoch?:number}>):Promise<BrowserWriteV1>;
  claim(id:string):Promise<number>;
  references(id:string):Promise<readonly string[]>;
- create(id:string,name:string,schema?:string):Promise<void>;
+ create(id:string,name:string,schema?:string,origin?:string):Promise<void>;
  rename(id:string,name:string):Promise<void>;
  remove(id:string):Promise<void>;
  restore(id:string):Promise<void>;
@@ -105,14 +105,14 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
   transaction.put("meta",["sequence"],sequence);transaction.put("events",[sequence],event);
   if(entry===undefined)transaction.delete("catalogue",[event.id]);else transaction.put("catalogue",[event.id],entry);
  };
- const command=async(id:string,kind:BrowserEventV1["kind"],name?:string,schema?:string):Promise<void>=>{
+ const command=async(id:string,kind:BrowserEventV1["kind"],name?:string,schema?:string,origin?:string):Promise<void>=>{
   await mutate(async transaction=>{
    const known=await transaction.get("catalogue",[identity(id)]) as BrowserEntryV1|undefined;
    if((kind==="created")===(known!==undefined))throw new TypeError(`browser store: ${kind} refused for ${id}`);
-   await append(transaction,{kind,id,at:now(),...name===undefined?{}:{name:label(name)},...schema===undefined?{}:{schema}});
+   await append(transaction,{kind,id,at:now(),...name===undefined?{}:{name:label(name)},...schema===undefined?{}:{schema},...origin===undefined?{}:{origin}});
    if(kind!=="purged")return;
    for(const row of await transaction.list("checkpoints",[id]))transaction.delete("checkpoints",row.key);
-   transaction.delete("meta",["proven",id]);
+   transaction.delete("meta",["proven",id]);transaction.delete("meta",["damaged",id]);
    transaction.delete("meta",[thumbnailGeneration,id]);
    const generation=(await transaction.get("meta",["head-generation",id]) as number|undefined)??0;
    transaction.put("meta",["head-generation",id],generation+1);
@@ -181,6 +181,7 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
    for(const row of [...found.rows].sort((a,b)=>(b.key[1] as number)-(a.key[1] as number))){
     const held=row.value as Readonly<{sha256:string;savedAt:number;bytes:Uint8Array}>,revision=row.key[1] as number;
     if(revision>found.head.revision||await digest(held.bytes)!==held.sha256)continue;
+    if(revision!==found.head.revision){const damaged=found.head.revision;await mutate(async transaction=>{transaction.put("meta",["damaged",id],damaged);}).catch(()=>{});}
     return {bytes:held.bytes,revision:found.head.revision,savedAt:held.savedAt,recovered:revision!==found.head.revision};
    }
    throw new BrowserStoreErrorV1("failed");
@@ -194,6 +195,7 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
      const head=await transaction.get("heads",[identity(id)]) as BrowserHeadV1|undefined;
      if(about.epoch!==undefined&&await transaction.get("meta",["epoch",id])!==about.epoch)throw new BrowserStoreErrorV1("follower");
      if((head?.revision??null)!==expected)throw new BrowserStoreErrorV1("conflict");
+     if(about.references?.length)transaction.put("references",[id],[...new Set([...await transaction.get("references",[id]) as string[]|undefined??[],...about.references])].sort());
      if(head?.sha256===sha256)return head.revision;
      const next=(head?.revision??0)+1,savedAt=now();
      transaction.put("checkpoints",[id,next],{sha256,savedAt,bytes:held});
@@ -203,8 +205,7 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
      const entry=await transaction.get("catalogue",[id]) as BrowserEntryV1|undefined;
      if(entry===undefined)await append(transaction,{kind:"created",id,at:savedAt,name:"",schema:about.schema??""});
      else transaction.put("catalogue",[id],{...entry,changedAt:savedAt});
-     if(about.references?.length)transaction.put("references",[id],[...new Set([...await transaction.get("references",[id]) as string[]|undefined??[],...about.references])].sort());
-     if(next>BROWSER_STORE_POLICY_V1.kept&&(await marked(transaction,id))?.revision!==next-BROWSER_STORE_POLICY_V1.kept)transaction.delete("checkpoints",[id,next-BROWSER_STORE_POLICY_V1.kept]);
+     if(next>BROWSER_STORE_POLICY_V1.kept&&(await marked(transaction,id))?.revision!==next-BROWSER_STORE_POLICY_V1.kept&&await transaction.get("meta",["damaged",id])!==next-BROWSER_STORE_POLICY_V1.kept)transaction.delete("checkpoints",[id,next-BROWSER_STORE_POLICY_V1.kept]);
      return next;
     });
     announce(id,revision);
@@ -215,8 +216,11 @@ export async function createBrowserStoreV1(records:RecordStoreV1,options:Readonl
    }
   })()),
   references:async id=>(await query(transaction=>transaction.get("references",[identity(id)])) as string[]|undefined)??[],
-  claim:id=>mutate(async transaction=>{const epoch=((await transaction.get("meta",["epoch",identity(id)]) as number|undefined)??0)+1;transaction.put("meta",["epoch",id],epoch);return epoch;}),
-  create:(id,name,schema="")=>command(id,"created",name,schema),
+  claim:id=>mutate(async transaction=>{
+   const epoch=Math.max((await transaction.get("meta",["epoch",identity(id)]) as number|undefined)??0,(await transaction.get("meta",["epoch-sequence"]) as number|undefined)??0)+1;
+   transaction.put("meta",["epoch-sequence"],epoch);transaction.put("meta",["epoch",id],epoch);return epoch;
+  }),
+  create:(id,name,schema="",origin)=>command(id,"created",name,schema,origin),
   rename:(id,name)=>command(id,"renamed",name),
   remove:id=>command(id,"deleted"),
   restore:id=>command(id,"restored"),

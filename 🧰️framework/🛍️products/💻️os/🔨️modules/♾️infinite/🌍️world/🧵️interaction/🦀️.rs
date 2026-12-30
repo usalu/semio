@@ -239,7 +239,7 @@ fn component_preview_motion<'a>(gesture: &WorldGumballGesture, gumball_state: &'
     let selected = &gesture.selected[..usize::from(gesture.selected_len)];
     if selected.is_empty() || !selected.iter().all(|entry| entry.as_ref().is_some_and(|entry| {
         entry.text(gumball_state, interaction_state, scene_state, gesture.mode).is_some()
-            && interaction_state.interaction_objects.resolve(entry.object).is_some_and(|object| object.id == target.instance_id)
+            && interaction_state.interaction_objects.resolve(entry.object).is_some_and(|object| object.id.as_str() == target.instance_id)
     })) {
         return None;
     }

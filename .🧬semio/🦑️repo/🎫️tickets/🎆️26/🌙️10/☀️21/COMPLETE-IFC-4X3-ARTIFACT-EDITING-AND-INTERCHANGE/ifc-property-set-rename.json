@@ -1,0 +1,12 @@
+{
+  "product": 16,
+  "set": 20,
+  "relation": 21,
+  "before": "ViewportMeasurements",
+  "after": "RenamedMeasurements",
+  "properties": [
+    17,
+    18,
+    19
+  ]
+}

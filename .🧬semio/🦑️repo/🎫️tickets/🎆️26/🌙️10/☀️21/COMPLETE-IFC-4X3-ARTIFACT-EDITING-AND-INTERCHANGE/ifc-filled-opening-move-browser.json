@@ -1,0 +1,16 @@
+{
+  "fixture": "ifc-wall-opening-authored.ifc",
+  "host": "21",
+  "opening": "33",
+  "voidRelation": "34",
+  "point": "26",
+  "name": "Moved glazing",
+  "position": {
+    "x": 1,
+    "y": 0,
+    "z": 1
+  },
+  "thickness": 0.03,
+  "expectedWallVolume": 2.2,
+  "expectedPanelVolume": 0.03
+}

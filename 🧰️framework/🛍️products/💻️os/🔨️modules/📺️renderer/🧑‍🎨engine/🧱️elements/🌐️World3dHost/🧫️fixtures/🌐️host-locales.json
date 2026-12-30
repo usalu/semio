@@ -1,0 +1,11 @@
+{
+  "locales": [
+    { "locale": "en", "reads": ["en"] },
+    { "locale": "en-GB", "reads": ["en"] },
+    { "locale": "de", "reads": ["de"] },
+    { "locale": "de-CH", "reads": ["de"] },
+    { "locale": "de_AT", "reads": ["de"] },
+    { "locale": "fr-CH", "reads": ["en", "de"] },
+    { "locale": "", "reads": ["en", "de"] }
+  ]
+}

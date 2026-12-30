@@ -48,7 +48,7 @@ pub fn editor_clipboard_emit<E:ArtifactEditor>(tool:&str,args:Option<&DslValue>,
   tool=>{
    let fragment=if tool=="cut"{E::cut_fragment(document,config,&view)}else{E::copy_fragment(document,config,&view)}.map_err(copy_refusal)?;
    let mut emit=Emit::effect(Effect::ClipboardWrite{fragment});
-   if tool=="cut"{let cut=E::cut_emit(document,config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations;emit.child_preparations=cut.child_preparations;emit.ui_scope=cut.ui_scope}
+   if tool=="cut"{let cut=E::cut_emit(document,config,&view);emit.artifact_mutations=cut.artifact_mutations;emit.config_mutations=cut.config_mutations;emit.child_preparations=cut.child_preparations;emit.ui_scope=cut.ui_scope;emit.interaction_writes=cut.interaction_writes}
    Ok(emit)
   },
  }

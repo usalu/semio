@@ -24,6 +24,9 @@ const validateFile = (reference: string, size: number, roots: Set<string>): void
   roots.add(parsed.root);
 };
 
+/** 🏷️ Whether bytes begin as a portable document archive does. */
+export const isPortableDocumentArchiveV1 = (bytes: Uint8Array): boolean => MAGIC.every((byte, index) => bytes[index] === byte);
+
 /** 📦️ Frames a nested archive and file Blobs without copying their payloads. */
 export function encodePortableDocumentArchiveParts(archive: Uint8Array, files: readonly PortableDocumentFile[]): { parts: BlobPart[]; byteLength: number } {
   if (!archive.length || archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES || files.length > PORTABLE_DOCUMENT_MAXIMUM_FILES) invalid();

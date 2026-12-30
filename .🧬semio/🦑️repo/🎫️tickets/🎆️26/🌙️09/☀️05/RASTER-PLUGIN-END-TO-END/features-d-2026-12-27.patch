@@ -1,0 +1,508 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -163,6 +163,7 @@
+         gradient_dither_on: native_en "On", native_de "Ein", reuse_en "On", reuse_de "Ein";
+         gradient_dither_off: native_en "Off", native_de "Aus", reuse_en "Off", reuse_de "Aus";
+         wand_contiguous: native_en "Contiguous", native_de "Zusammenhängend", reuse_en "Contiguous", reuse_de "Zusammenhängend";
++        wand_sample_all: native_en "Sample all layers", native_de "Alle Ebenen aufnehmen", reuse_en "Sample all layers", reuse_de "Alle Ebenen aufnehmen";
+         gradient_stops: native_en "Color stops", native_de "Farbstopps", reuse_en "Color stops", reuse_de "Farbstopps";
+         gradient_stop: native_en "Stop", native_de "Stopp", reuse_en "Stop", reuse_de "Stopp";
+         gradient_stop_position: native_en "Position (%)", native_de "Position (%)", reuse_en "Position (%)", reuse_de "Position (%)";
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
+@@ -33,10 +33,12 @@
+     pub text_edit: String,
+     #[state(config)]
+     pub magic_contiguous: bool,
++    #[state(config)]
++    pub sample_all_layers: bool,
+ }
+ 
+ impl Default for RasterPaintTools {
+-    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), magic_contiguous: true } }
++    fn default() -> Self { Self { gradient_shape: "linear".into(), gradient_dither: false, gradient_stops: String::new(), tonal_range: "midtones".into(), shape_kind: "rectangle".into(), shape_sides: 3, text_edit: String::new(), magic_contiguous: true, sample_all_layers: false } }
+ }
+ 
+ semio_s_artifact_raster_raster_model::raster_native_default!(RasterPaintTools);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🧬️schema/🔣️.json
+@@ -1 +1 @@
+-{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"magicContiguous":{"type":"boolean"}}}
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Set Paint Tools","type":"object","additionalProperties":false,"required":["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous","sampleAllLayers"],"properties":{"gradientShape":{"enum":["linear","radial"]},"gradientDither":{"type":"boolean"},"gradientStops":{"type":"string","pattern":"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"},"tonalRange":{"enum":["shadows","midtones","highlights","all"]},"shapeKind":{"enum":["rectangle","roundedRectangle","ellipse","line","polygon"]},"shapeSides":{"type":"integer","minimum":3,"maximum":64},"textEdit":{"type":"string","pattern":"^$|^(new|layer):"},"magicContiguous":{"type":"boolean"},"sampleAllLayers":{"type":"boolean"}}}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🟦️.ts
+@@ -18,7 +18,7 @@
+   for(const row of filters.invalid){const value={...config("#2878dc",1),filterKind:row.filter,filterParams:row.params};expect(validate(value)).toBe(false);expect(()=>parseRasterConfig(value)).toThrow();}
+ });
+ const paintTarget=(value:string):"mask"|"pixels"=>{if(value==="mask"||value==="pixels")return value;throw new Error(`Unknown paint target ${JSON.stringify(value)}`);};
+-const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",magicContiguous:true}});
++const config=(brushColor:string,brushHardness:number)=>({brushSize:24,brushOpacity:1,brushColor,secondaryColor:"#ffffff",recentColors:"#2878dc",brushHardness,paintTarget:"pixels" as const,maskValue:255,fillTolerance:24,selectionRadius:4,filterKind:"invert" as const,filterParams:{},imageGrid:{x:0,y:0,width:512,height:512,bilinear:false},viewAids:{rulers:true,grid:false,gridSpacing:32,guides:true,snapping:true},sizeOptions:{baseWidth:0,baseHeight:0,canvasWidth:0,canvasHeight:0,imageWidth:0,imageHeight:0,anchor:"center",filter:"bicubic",constrain:true,pivot:"center",constrainTransform:false},paintTools:{gradientShape:"linear" as const,gradientDither:false,gradientStops:"",tonalRange:"midtones" as const,shapeKind:"rectangle" as const,shapeSides:3,textEdit:"",magicContiguous:true,sampleAllLayers:false}});
+ for(const row of fixture.cases) test(`brush style ${row.color} at hardness ${row.hardness}`,async()=>{
+   const value=config(row.color,row.hardness);
+   expect(validate(value)).toBe(true);
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
+@@ -648,7 +648,7 @@
+     "RasterPaintTools": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "magicContiguous"],
++      "required": ["gradientShape", "gradientDither", "gradientStops", "tonalRange", "shapeKind", "shapeSides", "textEdit", "magicContiguous", "sampleAllLayers"],
+       "properties": {
+         "gradientShape": { "type": "string", "enum": ["linear", "radial"] },
+         "gradientDither": { "type": "boolean" },
+@@ -657,7 +657,8 @@
+         "shapeKind": { "type": "string", "enum": ["rectangle", "roundedRectangle", "ellipse", "line", "polygon"] },
+         "shapeSides": { "type": "integer", "minimum": 3, "maximum": 64 },
+         "textEdit": { "type": "string", "pattern": "^$|^(new|layer):" },
+-        "magicContiguous": { "type": "boolean" }
++        "magicContiguous": { "type": "boolean" },
++        "sampleAllLayers": { "type": "boolean" }
+       }
+     },
+     "RasterSizeOptions": {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
+@@ -27,6 +27,7 @@
+   shapeSides: Int! @state(class: CONFIG)
+   textEdit: String! @state(class: CONFIG)
+   magicContiguous: Boolean! @state(class: CONFIG)
++  sampleAllLayers: Boolean! @state(class: CONFIG)
+ }
+ 
+ type RasterSizeOptions {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
+@@ -161,10 +161,10 @@
+ }
+ 
+ /** 🖌️ Gradient shape, dithering and custom stops, and the tonal range of dodge and burn. */
+-export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;magicContiguous:boolean}
++export interface RasterPaintTools {gradientShape:"linear"|"radial";gradientDither:boolean;gradientStops:string;tonalRange:"shadows"|"midtones"|"highlights"|"all";shapeKind:"rectangle"|"roundedRectangle"|"ellipse"|"line"|"polygon";shapeSides:number;textEdit:string;magicContiguous:boolean;sampleAllLayers:boolean}
+ 
+ /** 🧮️ Validates the gradient and retouch settings. */
+ export function parseRasterPaintTools(value:unknown,at="$"):RasterPaintTools {
+-  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous"]);
+-  return {gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`)};
++  const row=rasterRasterConfigGuardClosed(rasterRasterConfigGuardObject(value,at),at,["gradientShape","gradientDither","gradientStops","tonalRange","shapeKind","shapeSides","textEdit","magicContiguous","sampleAllLayers"]);
++  return {gradientShape:rasterRasterConfigGuardMember(row.gradientShape,`${at}.gradientShape`,["linear","radial"]),gradientDither:rasterRasterConfigGuardBoolean(row.gradientDither,`${at}.gradientDither`),gradientStops:rasterRasterConfigGuardString(row.gradientStops,`${at}.gradientStops`,{pattern:"^$|^(\\d{1,5}:#[0-9a-fA-F]{8})( \\d{1,5}:#[0-9a-fA-F]{8}){1,15}$"}),tonalRange:rasterRasterConfigGuardMember(row.tonalRange,`${at}.tonalRange`,["shadows","midtones","highlights","all"]),shapeKind:rasterRasterConfigGuardMember(row.shapeKind,`${at}.shapeKind`,["rectangle","roundedRectangle","ellipse","line","polygon"]),shapeSides:rasterRasterConfigGuardInteger(row.shapeSides,`${at}.shapeSides`,{minimum:3,maximum:64}),textEdit:rasterRasterConfigGuardString(row.textEdit,`${at}.textEdit`,{pattern:"^$|^(new|layer):"}),magicContiguous:rasterRasterConfigGuardBoolean(row.magicContiguous,`${at}.magicContiguous`),sampleAllLayers:rasterRasterConfigGuardBoolean(row.sampleAllLayers,`${at}.sampleAllLayers`)};
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
+@@ -45,6 +45,7 @@
+   string text_edit = 6;
+   uint32 shape_sides = 7;
+   bool magic_contiguous = 8;
++  bool sample_all_layers = 9;
+ }
+ 
+ message RasterSizeOptions {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🧪️tests/🧫️fixtures/tool-options.json
+@@ -43,6 +43,7 @@
+     [
+       "setFillTolerance",
+       "setPaintTool",
++      "setPaintTool",
+       "setSelectionRadius",
+       "setPaintTarget",
+       "setMaskValue"
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
+@@ -8,9 +8,9 @@
+ pub fn measures(tool: &str, config: &RasterConfig, labels: &RasterPlayLabels) -> Vec<WindowMeasure> {
+     match tool {
+         "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), target::measure(config, labels)],
+-        "paintBucket" => vec![fill::measure(config, labels, true), target::measure(config, labels)],
+-        "paintMagicEraser" => vec![fill::measure(config, labels, false), target::measure(config, labels)],
+-        "selectWand" => vec![fill::measure(config, labels, false), selection::measure(config, labels), target::measure(config, labels)],
++        "paintBucket" => vec![fill::measure(config, labels, true, false), target::measure(config, labels)],
++        "paintMagicEraser" => vec![fill::measure(config, labels, false, false), target::measure(config, labels)],
++        "selectWand" => vec![fill::measure(config, labels, false, true), selection::measure(config, labels), target::measure(config, labels)],
+         "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
+         "sampleColor" => vec![target::measure(config, labels)],
+         "paintPencil" => vec![paint_tools::pencil(config, labels), target::measure(config, labels)],
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs
+@@ -8,15 +8,14 @@
+ use semio_plugin::WindowMeasure;
+ 
+ //#region 🔖️Measure
+-/// 🔗️ Whether the magic wand and the magic eraser take only the region connected to the clicked pixel.
+-fn contiguous(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
++/// 🔘️ One on/off setting of the wand and the magic eraser.
++fn switch(id: &str, name: &str, label: &str, pressed: bool) -> WindowMeasure {
+     let mut on_change = raster_measure_action("setPaintTool");
+-    on_change.args = Some(semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String("magicContiguous".into()))]));
+-    let label = labels.wand_contiguous.as_str().to_string();
+-    WindowMeasure::Toggle { id: "raster-wand-contiguous".into(), icon_id: "magnet".into(), label: Some(label.clone()), pressed: config.paint_tools.magic_contiguous, text: Some(label), on_change }
++    on_change.args = Some(semio_framework_value::DslValue::Object(vec![("name".into(), semio_framework_value::DslValue::String(name.into()))]));
++    WindowMeasure::Toggle { id: id.into(), icon_id: "magnet".into(), label: Some(label.to_string()), pressed, text: Some(label.to_string()), on_change }
+ }
+ 
+-pub fn measure(config: &RasterConfig, labels: &RasterPlayLabels, bucket: bool) -> WindowMeasure {
++pub fn measure(config: &RasterConfig, labels: &RasterPlayLabels, bucket: bool, wand: bool) -> WindowMeasure {
+     let mut children = vec![
+         WindowMeasure::Slider {
+             id: "raster-paintBucket-tolerance".into(),
+@@ -35,7 +34,10 @@
+     if bucket {
+         children.push(super::brush::foreground_measure(config, labels, "raster-paintBucket-color"));
+     } else {
+-        children.push(contiguous(config, labels));
++        children.push(switch("raster-wand-contiguous", "magicContiguous", labels.wand_contiguous.as_str(), config.paint_tools.magic_contiguous));
++        if wand {
++            children.push(switch("raster-wand-sample-all", "sampleAllLayers", labels.wand_sample_all.as_str(), config.paint_tools.sample_all_layers));
++        }
+     }
+     WindowMeasure::Group {
+         id: "raster-tool-options-fill".into(),
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🦀️.rs
+@@ -9,6 +9,8 @@
+ use semio_framework_pixels::editing::{PixelSelectionJob,PixelFloodSelectionJob,SelectionShape,SelectionMerge,SelectionCombineJob};
+ use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::RasterSelectionSpan;
+ use semio_s_artifact_raster_raster_host_pixel_pipeline::RasterPixelSourceWork;
++use semio_s_artifact_raster_raster_io::RasterCompositeWork;
++use semio_s_artifact_raster_raster_model::{RasterLayerNode,RasterTransform};
+ use semio_framework_value::{OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,RetainedCloneProgress,RetainedCloneStep,ValueError,ValueRefusalKind};
+ use semio_framework_job::{StepContext,OriginalTurnFailure};
+ use semio_framework_pixels::RasterImage;
+@@ -22,7 +24,7 @@
+ use coverage::SelectionSpanWriter;
+ 
+ #[derive(semio_framework_value::RetireOwned)]
+-struct SelectionGarbage {request:Option<SelectPixels>,publication:Vec<RasterConfigMutation>,points:Vec<[f64;2]>,shape_points:Vec<[f64;2]>,coverage:Vec<u8>,mask:Vec<u8>,flood_mask:Vec<u8>,intersections:Vec<f64>,seen:Vec<bool>,queue:Vec<u32>,source:Option<ArcLease<RasterImage>>,pending_flood_image:Option<RasterImage>,pending_flood_source:Option<ArcLease<RasterImage>>,matched:Vec<u8>,plane:Vec<u16>,ring:Vec<u32>}
++struct SelectionGarbage {request:Option<SelectPixels>,publication:Vec<RasterConfigMutation>,points:Vec<[f64;2]>,shape_points:Vec<[f64;2]>,coverage:Vec<u8>,mask:Vec<u8>,flood_mask:Vec<u8>,intersections:Vec<f64>,seen:Vec<bool>,queue:Vec<u32>,source:Option<ArcLease<RasterImage>>,pending_flood_image:Option<RasterImage>,pending_flood_source:Option<ArcLease<RasterImage>>,matched:Vec<u8>,plane:Vec<u16>,ring:Vec<u32>,canvas:Vec<u8>,sampled:Vec<u8>}
+ 
+ #[derive(Clone,Debug,Default,PartialEq,semio_framework_value::ToValue,semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
+ #[value(rename_all="camelCase")]
+@@ -110,6 +112,24 @@
+ 
+ pub fn handle(_payload:&SelectPixels,_doc:&ArtifactView<'_,RasterSnapshot>,_cfg:&ConfigView<'_,RasterConfig>)->Result<Emit<RasterMutation,RasterConfigMutation>,Fault>{Err(Fault::from("raster-select-pixels-requires-retained-work"))}
+ 
++/// 🧭️ The canvas-space affine `[a, b, c, d, x, y]` of the layer `id` through its groups, with its frame.
++fn layer_placement(layers:&[RasterLayerNode],id:&str,parent:[f64;6])->Option<([f64;6],[f64;2])>{
++    let composed=|child:&RasterTransform|{let [a,b,c,d,x,y]=parent;let [e,f,g,h,i,j]=child.as_affine();[a*e+c*f,b*e+d*f,a*g+c*h,b*g+d*h,a*i+c*j+x,b*i+d*j+y]};
++    layers.iter().find_map(|layer|match layer{
++        RasterLayerNode::Pixel{id:own,transform,width,height,..} if own==id=>Some((composed(transform),[f64::from(width.unwrap_or(512)),f64::from(height.unwrap_or(512))])),
++        RasterLayerNode::Group{transform,children,..}=>layer_placement(children,id,composed(transform)),
++        _=>None,
++    })
++}
++
++/// 📍️ The byte offset of the canvas pixel under the centre of image pixel `at`; `None` off the canvas.
++fn canvas_pixel(matrix:[f64;6],frame:[f64;2],extent:[u32;2],at:[u32;2],canvas:&semio_s_artifact_raster_raster_model::RasterCanvas)->Option<usize>{
++    let local:[f64;2]=std::array::from_fn(|axis|(f64::from(at[axis])+0.5)*frame[axis]/f64::from(extent[axis].max(1))-frame[axis]/2.0);
++    let [a,b,c,d,x,y]=matrix;
++    let (column,row)=((a*local[0]+c*local[1]+x-canvas.x).floor(),(b*local[0]+d*local[1]+y-canvas.y).floor());
++    (column>=0.0&&row>=0.0&&column<f64::from(canvas.width)&&row<f64::from(canvas.height)).then(||(row as usize*canvas.width as usize+column as usize)*4)
++}
++
+ /// 🎯️ The session coverage this request refines or combines with.
+ fn previous_selection<'a>(config:&'a RasterConfig,request:&SelectPixels)->Option<&'a RasterPixelSelection>{
+     config.pixel_selection.as_ref().filter(|selection|selection.layer_id==request.layer_id&&selection.target==request.target&&selection.width==request.width&&selection.height==request.height)
+@@ -134,6 +154,12 @@
+     path_state:u8,
+     points:Vec<[f64;2]>,
+     source:Option<RasterPixelSourceWork>,
++    sample_all:bool,
++    composite:ManuallyDrop<Option<RasterCompositeWork>>,
++    composited:bool,
++    canvas:Vec<u8>,
++    sampled:Vec<u8>,
++    placement:Option<([f64;6],[f64;2])>,
+     shape:Option<PixelSelectionJob>,
+     flood:Option<PixelFloodSelectionJob>,
+     matched:Vec<u8>,
+@@ -164,8 +190,8 @@
+ impl SelectPixelsWork {
+     fn count(&self)->usize{self.request.as_ref().map_or(0,|request|request.width as usize*request.height as usize)}
+     fn point_capacity(&self)->usize{self.request.as_ref().map_or(0,|request|match request.method.as_str(){"lasso"=>4096,"rectangle"|"ellipse"=>2,"wand"|"colorRange"=>1,_=>0})}
+-    fn capacity(&self)->usize{self.points.capacity()*size_of::<[f64;2]>()+self.coverage.capacity()+self.shape.as_ref().map_or(0,PixelSelectionJob::storage_capacity_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::storage_capacity_bytes)+self.matched.capacity()+self.refinement.as_ref().map_or(0,RasterRefinementJob::storage_capacity_bytes)}
+-    fn initialized(&self)->usize{self.points.len()*size_of::<[f64;2]>()+self.coverage.len()+self.shape.as_ref().map_or(0,PixelSelectionJob::initialized_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::initialized_bytes)+self.matched.len()+self.refinement.as_ref().map_or(0,RasterRefinementJob::initialized_bytes)}
++    fn capacity(&self)->usize{self.points.capacity()*size_of::<[f64;2]>()+self.coverage.capacity()+self.shape.as_ref().map_or(0,PixelSelectionJob::storage_capacity_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::storage_capacity_bytes)+self.matched.capacity()+self.canvas.capacity()+self.sampled.capacity()+self.refinement.as_ref().map_or(0,RasterRefinementJob::storage_capacity_bytes)}
++    fn initialized(&self)->usize{self.points.len()*size_of::<[f64;2]>()+self.coverage.len()+self.shape.as_ref().map_or(0,PixelSelectionJob::initialized_bytes)+self.flood.as_ref().map_or(0,PixelFloodSelectionJob::initialized_bytes)+self.matched.len()+self.canvas.len()+self.sampled.len()+self.refinement.as_ref().map_or(0,RasterRefinementJob::initialized_bytes)}
+     fn path_step(&mut self,maximum_work:usize,continue_work:&mut dyn FnMut()->bool)->Result<bool,OriginalTurnFailure>{
+         let capacity=self.point_capacity();let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;let path=request.path.as_bytes();
+         self.cpu_units=0;
+@@ -195,6 +221,7 @@
+     }
+     fn initialize_raster(&mut self,config:&RasterConfig)->Result<(),OriginalTurnFailure>{
+         self.vertices=self.points.len();
++        self.sample_all=config.paint_tools.sample_all_layers&&self.request.as_ref().is_some_and(|request|request.method=="wand"&&request.target=="pixels");
+         if let Some(request)=self.request.as_mut().filter(|request|request.method=="wand"&&!config.paint_tools.magic_contiguous){request.method="colorRange".into();}
+         let tolerance=config.fill_tolerance.min(255) as u8;
+         let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;
+@@ -207,7 +234,7 @@
+             if self.points.first().is_some_and(|point|point[0]<0.0||point[1]<0.0||point[0]>=f64::from(request.width)||point[1]>=f64::from(request.height)){return Err(refused("raster-selection-seed-invalid"));}
+             if self.points.len()>1{return Err(refused("raster-selection-path-invalid"));}
+             let count=self.count();self.matched.try_reserve_exact(count).map_err(|_|refused("raster-selection-reservation-failed"))?;
+-            self.stage=if self.request.as_ref().is_some_and(|request|request.expected_image_key.is_none()){3}else{2};return Ok(());
++            self.stage=if self.sample_all{13}else if self.request.as_ref().is_some_and(|request|request.expected_image_key.is_none()){3}else{2};return Ok(());
+         }
+         if request.method == "invert" {
+             if !self.points.is_empty(){return Err(refused("raster-selection-path-invalid"));}
+@@ -223,7 +250,7 @@
+         let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;
+         if let Some(shape)=shape{self.shape=Some(PixelSelectionJob::begin(request.width,request.height,shape).map_err(|_|refused("raster-selection-shape-invalid"))?);self.stage=3;return Ok(());}
+         if first[0]<0.0||first[1]<0.0||first[0]>=f64::from(request.width)||first[1]>=f64::from(request.height){return Err(refused("raster-selection-seed-invalid"));}
+-        if request.expected_image_key.is_none(){self.flood=Some(PixelFloodSelectionJob::uniform(request.width,request.height,if request.target=="mask"{[255;4]}else{[0;4]},first[0].floor() as u32,first[1].floor() as u32,tolerance).map_err(|_|refused("raster-selection-flood-invalid"))?);self.flood.as_mut().unwrap().reserve_queue().map_err(|_|refused("raster-selection-reservation-failed"))?;self.stage=3;}else{self.stage=2;}
++        if self.sample_all{self.stage=13;}else if request.expected_image_key.is_none(){self.flood=Some(PixelFloodSelectionJob::uniform(request.width,request.height,if request.target=="mask"{[255;4]}else{[0;4]},first[0].floor() as u32,first[1].floor() as u32,tolerance).map_err(|_|refused("raster-selection-flood-invalid"))?);self.flood.as_mut().unwrap().reserve_queue().map_err(|_|refused("raster-selection-reservation-failed"))?;self.stage=3;}else{self.stage=2;}
+         Ok(())
+     }
+     fn validate_work_roots(&self,snapshot:&RasterSnapshot,config:&RasterConfig)->Result<(),OriginalTurnFailure>{
+@@ -324,6 +351,22 @@
+                 self.stage = 7;
+             }
+             10=>self.initialize_raster(config)?,
++            14=>{
++                let (matrix,frame)=self.placement.ok_or_else(||refused("raster-selection-target-invalid"))?;
++                let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;let count=self.count();
++                if self.sampled.capacity()==0{self.sampled.try_reserve_exact(count*4).map_err(|_|refused("raster-selection-reservation-failed"))?;}
++                let start=self.sampled.len()/4;let end=count.min(start+maximum_work.min(grant.maximum_copy_bytes.min(32768)/4));
++                for index in start..end{
++                    let at=[(index%request.width as usize) as u32,(index/request.width as usize) as u32];
++                    let pixel=canvas_pixel(matrix,frame,[request.width,request.height],at,&snapshot.canvas).and_then(|offset|self.canvas.get(offset..offset+4));
++                    self.sampled.extend_from_slice(pixel.unwrap_or(&[0;4]));
++                }
++                self.cpu_units=end-start;self.pixel_writes=Some(self.cpu_units*4);
++                if end==count{
++                    *self.pending_flood_image=Some(RasterImage {width:request.width,height:request.height,pixels:std::mem::take(&mut self.sampled)});
++                    self.stage=if request.method=="colorRange"{3}else{9};
++                }
++            }
+             12=>{
+                 if let Some(job)=self.refinement.as_mut(){
+                     let progress=job.advance(&mut self.coverage,maximum_work.min(grant.maximum_copy_bytes.min(32768)/2),continue_work).map_err(refused)?;
+@@ -340,6 +383,37 @@
+             _=>return Ok((true,receipt)),
+         }Ok((self.stage==8,receipt))
+     }
++    /// 🖼️ Composites the visible canvas with the tiled compositor, one granted turn at a time, then releases its owner.
++    fn advance_composite(&mut self,snapshot:&RasterSnapshot,config:&RasterConfig,cx:&mut StepContext<'_>)->Result<(),OriginalTurnFailure>{
++        self.validate_work_roots(snapshot,config)?;
++        if self.composite.is_none(){
++            if self.composited{
++                let request=self.request.as_ref().ok_or_else(||refused("raster-selection-request-missing"))?;
++                self.placement=Some(layer_placement(&snapshot.layers,&request.layer_id,RasterTransform::default().as_affine()).ok_or_else(||refused("raster-selection-target-invalid"))?);
++                self.stage=14;
++            }else{*self.composite=Some(RasterCompositeWork::new(snapshot)?);}
++            cx.consume_fuel(1);return Ok(());
++        }
++        let composite=self.composite.as_mut().ok_or_else(||refused("raster-selection-composite-missing"))?;
++        if !self.composited&&composite.output_ready(){
++            let turn=composite.take_result(cx.retained_grant());
++            if let Some((result,progress))=turn.result?{
++                cx.consume_retained(progress)?;self.canvas=result.image.pixels;self.composited=true;composite.cancel();
++            }
++            cx.consume_fuel(1);return Ok(());
++        }
++        let grant=cx.retained_grant();
++        if self.composited{
++            if let Some((poll,work))=cx.with_original_effect(grant,|_,effect|composite.close_step(32768,effect))?{
++                let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work}};
++                semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result:turn.result,work})?;
++            }
++            if composite.terminal_is_empty(){self.composite.take();}
++        }else if let Some((turn,work))=cx.with_original_effect(grant,|_,effect|composite.advance(snapshot,32768,effect))?{
++            semio_framework_job::receive_original_retained_work(cx,RetainedWorkOutcome{result:turn.result,work})?;
++        }
++        Ok(())
++    }
+     fn flood_source_demand(&self)->Result<RetirementDemand,ValueError>{
+         if self.pending_flood_source.is_some(){
+             return Ok(RetirementDemand{copy_bytes:size_of::<Option<PixelFloodSelectionJob>>()+size_of::<Option<ArcLease<RasterImage>>>(),capacity_bytes:self.count()*6,depth:1,..Default::default()});
+@@ -401,6 +475,7 @@
+         Ok(Some(RasterPixelSelection {layer_id:std::mem::take(&mut request.layer_id),target:std::mem::take(&mut request.target),width:request.width,height:request.height,spans}))
+     }
+     fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{
++        if let Some(composite)=self.composite.as_ref(){return if composite.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<RasterCompositeWork>>(),depth:1,..Default::default()})}else{composite.close_demands(body)};}
+         if let Some(source)=&self.source{return if source.terminal_is_empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<RasterPixelSourceWork>>(),depth:1,..Default::default()})}else{source.close_demands(body)};}
+         if let Some(writer)=&self.writer{return if writer.empty(){Ok(RetirementDemand{copy_bytes:size_of::<Option<SelectionSpanWriter>>(),depth:1,..Default::default()})}else{writer.close_demands(body)};}
+         if let Some(active)=self.retirement.as_ref(){return store::os_store::snapshot_read::artifact_retirement_box_demands(active,body);}
+@@ -411,15 +486,17 @@
+         let (mask,intersections,extra_points)=self.shape.take().map(|job|{let storage=job.into_storage();(storage.mask,storage.intersections,storage.points)}).unwrap_or_default();
+         let (flood_mask,seen,queue,source)=self.flood.take().map(|job|{let storage=job.into_storage();(storage.mask,storage.seen,storage.queue,storage.source.map(ArcLease::new))}).unwrap_or_default();
+         let (plane,ring)=self.refinement.take().map(|job|(job.plane,job.ring)).unwrap_or_default();
+-        self.garbage.replace(SelectionGarbage {request:self.request.take(),publication:std::mem::take(&mut self.publication),points:std::mem::take(&mut self.points),shape_points:extra_points,coverage:std::mem::take(&mut self.coverage),mask,flood_mask,intersections,seen,queue,source,pending_flood_image:self.pending_flood_image.take(),pending_flood_source:self.pending_flood_source.take(),matched:std::mem::take(&mut self.matched),plane,ring});
++        if let Some(composite)=self.composite.as_mut(){composite.cancel();}
++        self.garbage.replace(SelectionGarbage {request:self.request.take(),publication:std::mem::take(&mut self.publication),points:std::mem::take(&mut self.points),shape_points:extra_points,coverage:std::mem::take(&mut self.coverage),mask,flood_mask,intersections,seen,queue,source,pending_flood_image:self.pending_flood_image.take(),pending_flood_source:self.pending_flood_source.take(),matched:std::mem::take(&mut self.matched),plane,ring,canvas:std::mem::take(&mut self.canvas),sampled:std::mem::take(&mut self.sampled)});
+     }
+     fn close_one(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{let grant=effect.grant();
+         self.begin_closing();
++        if let Some(composite)=self.composite.as_mut(){if !composite.terminal_is_empty(){return composite.close_step(body,effect)}let bytes=size_of::<Option<RasterCompositeWork>>();if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(Default::default())))}self.composite.take();return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})));}
+         if let Some(owner)=self.source.as_mut(){if !owner.terminal_is_empty(){let turn=owner.close_step(effect);return RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work})}let bytes=size_of::<Option<RasterPixelSourceWork>>();if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(Default::default())))}self.source=None;return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})));}
+         if let Some(owner)=self.writer.as_mut(){if !owner.empty(){return owner.close_step(body,effect)}let bytes=size_of::<Option<SelectionSpanWriter>>();if grant.maximum_items==0||grant.maximum_copy_bytes<bytes||grant.maximum_depth==0{return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(Default::default())))}self.writer=None;return semio_framework_value::RetirementPollExit::settle(effect,Ok(RetainedCloneStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()})));}
+         if self.retirement.is_some(){store::os_store::snapshot_read::artifact_retirement_box_close_step(&mut self.retirement,body,effect)}else{let turn=store::os_store::snapshot_read::artifact_retirement_admit_owned(&mut self.garbage,&mut self.retirement,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map_err(Into::into),work:turn.work})}
+     }
+-    fn empty(&self)->bool{self.closing&&self.request.is_none()&&self.source.is_none()&&self.writer.is_none()&&self.shape.is_none()&&self.flood.is_none()&&self.refinement.is_none()&&self.pending_flood_image.is_none()&&self.pending_flood_source.is_none()&&self.garbage.is_none()&&self.retirement.is_none()}
++    fn empty(&self)->bool{self.closing&&self.request.is_none()&&self.composite.is_none()&&self.source.is_none()&&self.writer.is_none()&&self.shape.is_none()&&self.flood.is_none()&&self.refinement.is_none()&&self.pending_flood_image.is_none()&&self.pending_flood_source.is_none()&&self.garbage.is_none()&&self.retirement.is_none()}
+ }
+ 
+ #[cfg(not(feature = "command-whitebox-tests"))]
+@@ -434,9 +511,16 @@
+     fn work_demands(&self,input:&ArtifactCommandInputs<'_,A>,maximum_copy_bytes:usize)->Result<RetirementDemand,ValueError>{
+         if self.stage==8{return Ok(RetirementDemand{copy_bytes:size_of::<Vec<RasterConfigMutation>>()+size_of::<RasterConfigMutation>(),capacity_bytes:if self.publication.capacity()==0{size_of::<RasterConfigMutation>()}else{0},depth:4,..Default::default()});}
+         if self.stage==9{return self.flood_source_demand();}
++        if self.stage==13{
++            return match self.composite.as_ref(){
++                Some(composite) if self.composited=>composite.close_demands(32768),
++                Some(composite) if !composite.output_ready()=>composite.demands(32768),
++                _=>Ok(RetirementDemand{copy_bytes:32768,depth:4,..Default::default()}),
++            };
++        }
+         if self.stage==7{return self.writer.as_ref().ok_or_else(||value_refused("selection writer missing"))?.demands(maximum_copy_bytes);}
+         if matches!(self.stage,2|11){if let Some(source)=&self.source{return if self.stage==11{source.geometry_demands(maximum_copy_bytes)}else{source.demands(maximum_copy_bytes)};}let request=self.request.as_ref().ok_or_else(||value_refused("selection request missing"))?;return RasterPixelSourceWork::begin_demands(input.snapshot,&request.layer_id,&request.target);}
+-        let capacity=match self.stage{1 if self.points.capacity()==0=>self.point_capacity()*size_of::<[f64;2]>(),4 if self.coverage.capacity()==0=>self.count(),5=>32768,10=>self.count()*6+self.points.len()*size_of::<f64>(),12 if self.refinement.is_none()=>{let request=self.request.as_ref().ok_or_else(||value_refused("selection request missing"))?;let kind=RasterRefinement::from_method(&request.method).ok_or_else(||value_refused("raster-selection-method-invalid"))?;RasterRefinementJob::capacity_bytes(request.width,request.height,self.bounds.ok_or_else(||value_refused("raster-selection-empty"))?,kind,input.config.selection_radius).map_err(value_refused)?},_=>0};
++        let capacity=match self.stage{1 if self.points.capacity()==0=>self.point_capacity()*size_of::<[f64;2]>(),4 if self.coverage.capacity()==0=>self.count(),5=>32768,10=>self.count()*6+self.points.len()*size_of::<f64>(),14 if self.sampled.capacity()==0=>self.count()*4,12 if self.refinement.is_none()=>{let request=self.request.as_ref().ok_or_else(||value_refused("selection request missing"))?;let kind=RasterRefinement::from_method(&request.method).ok_or_else(||value_refused("raster-selection-method-invalid"))?;RasterRefinementJob::capacity_bytes(request.width,request.height,self.bounds.ok_or_else(||value_refused("raster-selection-empty"))?,kind,input.config.selection_radius).map_err(value_refused)?},_=>0};
+         let copy=32768;
+         let depth=if self.stage==4{input.config.pixel_selection.as_ref().filter(|selection|self.previous_span<selection.spans.len()).map_or(Ok(4),|selection|selection.spans.rank_observation_demand(self.previous_span).map(|demand|demand.depth.max(4)))?}else{4};
+         Ok(RetirementDemand {copy_bytes:copy,capacity_bytes:capacity,release_bytes:if self.stage==5{32768}else{0},depth})
+@@ -459,6 +543,7 @@
+             cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<RasterConfigMutation>()+size_of::<Vec<RasterConfigMutation>>(),..Default::default()})?;
+             return Ok(ArtifactCommandWorkStep::Complete(Emit::config(std::mem::take(&mut self.publication))));
+         }
++        if self.stage==13{self.advance_composite(input.snapshot,input.config,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-composite",preview:b""})}
+         if self.stage==9{self.advance_flood_source(input.snapshot,input.config,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-source",preview:b""})}
+         if self.stage==7{self.advance_spans(input.snapshot,input.config,cx)?;return Ok(ArtifactCommandWorkStep::Progress{stage:"selection-spans",preview:b""})}
+         let before=self.capacity();let initialized=self.initialized();let source_step=matches!(self.stage,2|11);
+@@ -466,7 +551,7 @@
+         let advanced=self.advance_controlled(input.snapshot,input.config,cx.retained_grant(),maximum_work,&mut||!cx.should_yield()&&!cx.is_cancelled());cx.consume_fuel(self.cpu_units as u64);
+         let (done,receipt)=advanced?;cx.consume_retained(receipt)?;
+         if !source_step{cx.consume_retained(RetainedCloneProgress {copied_items:1,copied_bytes:self.pixel_writes.unwrap_or_else(||self.initialized().saturating_sub(initialized)+self.temporary_bytes),retained_capacity_bytes:self.capacity().saturating_sub(before)+self.temporary_bytes,released_bytes:self.temporary_bytes})?;}
+-        if !done{return Ok(ArtifactCommandWorkStep::Progress {stage:if self.stage==12{"selection-refine"}else{["selection-target","selection-path","selection-source","selection-raster","selection-restore","selection-combine","selection-reserve","selection-spans"][self.stage.min(7) as usize]},preview:b""});}
++        if !done{return Ok(ArtifactCommandWorkStep::Progress {stage:if self.stage==14{"selection-sample"}else if self.stage==12{"selection-refine"}else{["selection-target","selection-path","selection-source","selection-raster","selection-restore","selection-combine","selection-reserve","selection-spans"][self.stage.min(7) as usize]},preview:b""});}
+         Ok(ArtifactCommandWorkStep::Progress{stage:"selection-publication",preview:b""})
+     }
+     fn begin_close(&mut self){self.begin_closing();}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/sample-all-layers.json
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎯️select-pixels/🧪️tests/sample-all-layers.json
+@@ -0,0 +1,54 @@
++{
++  "width": 4,
++  "height": 1,
++  "under": [
++    200,
++    0,
++    0,
++    255,
++    200,
++    0,
++    0,
++    255,
++    0,
++    0,
++    200,
++    255,
++    200,
++    0,
++    0,
++    255
++  ],
++  "cases": [
++    {
++      "sampleAll": true,
++      "contiguous": true,
++      "coverage": [
++        255,
++        255,
++        0,
++        0
++      ]
++    },
++    {
++      "sampleAll": true,
++      "contiguous": false,
++      "coverage": [
++        255,
++        255,
++        0,
++        255
++      ]
++    },
++    {
++      "sampleAll": false,
++      "contiguous": true,
++      "coverage": [
++        255,
++        255,
++        255,
++        255
++      ]
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🖌️ `setPaintTool` — one setting of the gradient, retouch and shape tools: `gradientShape`, `gradientDither`, `tonalRange`,
+-//! `shapeSides`, `magicContiguous` or an edit of the gradient's colour stops (`stopAt.N` and `stopAlpha.N` in percent, `stopColor.N`, `addStop`, `removeStop`,
++//! `shapeSides`, `magicContiguous`, `sampleAllLayers` or an edit of the gradient's colour stops (`stopAt.N` and `stopAlpha.N` in percent, `stopColor.N`, `addStop`, `removeStop`,
+ //! `resetStops`). Session state only.
+ 
+ use crate::config::{gradient_stops_text, resolved_gradient_stops, RasterConfig, RasterConfigMutation, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM};
+@@ -64,6 +64,7 @@
+             _ => None,
+         })?,
+         "magicContiguous" => tools.magic_contiguous = payload.value.as_bool()?,
++        "sampleAllLayers" => tools.sample_all_layers = payload.value.as_bool()?,
+         "tonalRange" => tools.tonal_range = payload.value.as_str()?.to_string(),
+         "shapeSides" => tools.shape_sides = payload.value.as_f64().filter(|sides| sides.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(sides))? as u32,
+         _ => tools.gradient_stops = edit_stops(payload, config)?,
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🧪️tests/🦀️.rs
+@@ -25,4 +25,5 @@
+     assert!(config.paint_tools.magic_contiguous);
+     assert!(!set(semio_framework_value::DslValue::Bool(false)).expect("a switch").magic_contiguous);
+     assert!(set(semio_framework_value::DslValue::String("no".into())).is_none());
++    assert!(super::stage(&super::SetPaintTool { name: "sampleAllLayers".into(), value: semio_framework_value::DslValue::Bool(true) }, &config).expect("a switch").sample_all_layers);
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/🥣️companion/🎯️select-pixels/🦀️.rs
+@@ -11,6 +11,7 @@
+ fn config(width:u32,height:u32)->RasterConfig{RasterConfig {pixel_selection:Some(RasterPixelSelection {layer_id:"p".into(),target:"pixels".into(),width,height,spans:spans(vec![RasterSelectionSpan {start:0,length:width*height,coverage:128}])}),..Default::default()}}
+ fn request(method:&str,mode:&str,path:&str,width:u32,height:u32)->SelectPixels{SelectPixels {layer_id:"p".into(),target:"pixels".into(),expected_image_key:None,width,height,method:method.into(),mode:mode.into(),path:path.into()}}
+ fn advance(caller:&mut OriginalWorkFixture,work:&mut SelectPixelsWork,base:&RasterSnapshot,config:&RasterConfig)->Result<bool,OriginalTurnFailure>{
++    if work.stage==13{return caller.work_turn(wallet(),1024,|cx|work.advance_composite(base,config,cx)).map(|()|false);}
+     if work.stage==9{return caller.work_turn(wallet(),1024,|cx|work.advance_flood_source(base,config,cx)).map(|()|false);}
+     if work.stage==7{return caller.work_turn(wallet(),1024,|cx|work.advance_spans(base,config,cx));}
+     work.advance_controlled(base,config,wallet(),1024,&mut||true).map(|(done,_)|done)
+@@ -338,6 +339,37 @@
+         if case["method"]=="opaque"{assert_eq!(expected,oracle.pixels().map(|pixel|pixel[3]).collect::<Vec<_>>());}
+         if case["name"]=="global wand"{assert_eq!(expected,oracle.pixels().map(|pixel|if pixel==oracle.get_pixel(0,0){255}else{0}).collect::<Vec<_>>());}
+         retire(result);retire(config);
++    }
++    semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
++}
++
++#[test]
++fn the_wand_samples_the_composited_layers_and_closes_after_a_cancel_at_every_stage(){
++    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🎯️select-pixels/🧪️tests/sample-all-layers.json")).unwrap();
++    let width=fixture["width"].as_u64().unwrap() as u32;let height=fixture["height"].as_u64().unwrap() as u32;
++    let under:Vec<u8>=serde_json::from_value(fixture["under"].clone()).unwrap();
++    let mut base=document(width,height);
++    base.canvas=semio_s_artifact_raster_raster_model::RasterCanvas{x:-f64::from(width)/2.0,y:-f64::from(height)/2.0,width,height};
++    let art=semio_s_artifact_raster_raster_model::semio_image_from_rgba8(width,height,under);
++    assert!(base.assets.insert("art".into(),semio_s_artifact_raster_raster_model::mint_raster_image_child("art",&art)).is_ok());
++    let mut below=semio_s_artifact_raster_raster_model::create_pixel_layer("Under",width,height);
++    if let RasterLayerNode::Pixel{image_key,..}=&mut below{*image_key=Some("art".into());}
++    base.layers.insert(0,below);
++    for case in fixture["cases"].as_array().unwrap(){
++        let mut config=RasterConfig{fill_tolerance:0,..Default::default()};
++        config.paint_tools.sample_all_layers=case["sampleAll"].as_bool().unwrap();config.paint_tools.magic_contiguous=case["contiguous"].as_bool().unwrap();
++        let mut work=SelectPixelsWork{request:Some(request("wand","replace","[[0,0]]",width,height)),..Default::default()};
++        let result=finish(&mut work,&base,&config);
++        assert_eq!(coverage(&result),serde_json::from_value::<Vec<u8>>(case["coverage"].clone()).unwrap(),"{case}");
++        retire(result);
++        for turns in 0..4096{
++            let mut work=SelectPixelsWork{request:Some(request("wand","replace","[[0,0]]",width,height)),..Default::default()};
++            let mut caller=OriginalWorkFixture::new();
++            let done=(0..turns).any(|_|advance(&mut caller,&mut work,&base,&config).unwrap());
++            close(&mut work);caller.finish();
++            if done{break;}
++        }
++        retire(config);
+     }
+     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(base);
+ }

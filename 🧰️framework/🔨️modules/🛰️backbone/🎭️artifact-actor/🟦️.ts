@@ -84,6 +84,8 @@ export type ArtifactEvent =
   /** 🫙️ The bound folder holds no archive of this document: once per open, from the bootstrap folder read alone, never
    * after an archive was read or written — mirrors Rust `ArtifactEvent::DocumentArchiveAbsent`. */
   | { readonly kind: "documentArchiveAbsent" }
+  | { readonly kind: "documentEditsStored"; readonly ids: readonly string[] }
+  | { readonly kind: "documentEditGroup"; readonly digest: string; readonly ids: readonly string[] }
   | ({ readonly kind: "status" } & ArtifactSyncStatus)
   | { readonly kind: "presence"; readonly peers: readonly ArtifactPresencePeer[] }
   /** 🎨️ The hub's one-time session color assignment (`ServerFrame::Session`) — mirrors Rust
@@ -178,6 +180,14 @@ export function parseArtifactEvent(event: Record<string, unknown>): ArtifactEven
     if (Object.keys(event).sort().join(",") !== "archive,kind" || !(event.archive instanceof Uint8Array) || event.archive.length === 0 || event.archive.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("backbone worker response: invalid document archive");
     decodeDocumentArchiveBytes(event.archive);
     return event.kind === "documentArchiveHeld" ? { kind: "documentArchiveHeld", archive: event.archive } : { kind: "documentArchiveReplaced", archive: event.archive };
+  }
+  if (event.kind === "documentEditGroup") {
+    if (Object.keys(event).sort().join(",") !== "digest,ids,kind" || typeof event.digest !== "string" || !/^[a-f0-9]{64}$/u.test(event.digest) || !Array.isArray(event.ids) || event.ids.length < 1 || event.ids.length > 32768 || event.ids.some(id => typeof id !== "string" || id.length < 1 || id.length > 512) || new Set(event.ids).size !== event.ids.length) throw new Error("backbone worker response: invalid atomic edit group");
+    return { kind: "documentEditGroup", digest: event.digest, ids: event.ids as string[] };
+  }
+  if (event.kind === "documentEditsStored") {
+    if (Object.keys(event).sort().join(",") !== "ids,kind" || !Array.isArray(event.ids) || event.ids.length < 1 || event.ids.length > 4096 || event.ids.some(id => typeof id !== "string" || id.length < 1 || id.length > 512) || new Set(event.ids).size !== event.ids.length) throw new Error("backbone worker response: invalid durable edit receipt");
+    return { kind: "documentEditsStored", ids: event.ids as string[] };
   }
   if (event.kind === "documentArchiveAbsent") {
     if (Object.keys(event).join(",") !== "kind") throw new Error("backbone worker response: invalid document archive absence");

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "separate-copy-and-phase-grants",
+      "token": {
+        "action": "editSelectedName",
+        "generation": "1",
+        "revision": "abababababababababababababababababababababababababababababababab",
+        "window": "ifc-inspector-1"
+      },
+      "schedule": [
+        "copy",
+        "none",
+        "advance"
+      ],
+      "copies": 6
+    },
+    {
+      "id": "utf8-token-exact",
+      "token": {
+        "action": "editSelectedName",
+        "generation": "42",
+        "revision": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "window": "fenster-ä-🚪"
+      },
+      "schedule": [
+        "none",
+        "copy",
+        "none",
+        "none",
+        "advance"
+      ],
+      "copies": 6
+    },
+    {
+      "id": "combined-grants",
+      "token": {
+        "action": "editSelectedName",
+        "generation": "17",
+        "revision": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+        "window": "inspector"
+      },
+      "schedule": [
+        "both"
+      ],
+      "copies": 6
+    }
+  ]
+}

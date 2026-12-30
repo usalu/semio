@@ -633,6 +633,16 @@ where
     /// 🔎️ Advances one visible transition lookup without materializing the history.
     pub fn advance_transition_key_search(&self,search:&mut RetainedTransitionKeySearch<'_>,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<ArtifactHistoryKey>,RetainedCloneProgress)> { self.log.advance_transition_key_search(search,self.cursor.generation,grant,fuel) }
 
+    /// 📐️ Quotes a bounded committed edit candidate search.
+    pub fn committed_edit_search_demands()->semio_framework_value::RetirementDemand { StoreLog::<P,Mutation>::committed_edit_search_demands() }
+    /// 🎟️ Binds the search to this Store and its current generation.
+    pub fn begin_committed_edit_search<'a>(&self,incoming:&'a semio_os_spr::MutationEnvelope,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<RetainedCommittedEditSearch<'a>>,RetainedCloneProgress)> { self.log.begin_committed_edit_search(incoming,self.cursor.generation,grant,fuel) }
+    /// 🔎️ Advances one visible committed edit identity lookup.
+    pub fn advance_committed_edit_search(&self,search:&mut RetainedCommittedEditSearch<'_>,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(ArtifactHistoryKey,usize)>,RetainedCloneProgress)> { self.log.advance_committed_edit_search(search,self.cursor.generation,grant,fuel) }
+
+    /// 🗝️ Issues an original read key for the unchanged completed candidate.
+    pub fn committed_edit_read_key(&self,search:&RetainedCommittedEditSearch<'_>,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(semio_os_vcs::ArtifactHistoryReadKey,usize)>,RetainedCloneProgress)> { self.log.committed_edit_read_key(search,self.cursor.generation,grant,fuel) }
+
     /// 📐️ Quotes borrowing this Store’s causal identity frontier.
     pub fn causal_identity_observation_demands()->semio_framework_value::RetirementDemand { StoreLog::<P,Mutation>::causal_identity_observation_demands() }
     /// 🧭️ Observes one retained member identity against this exact Store’s causal DAG.

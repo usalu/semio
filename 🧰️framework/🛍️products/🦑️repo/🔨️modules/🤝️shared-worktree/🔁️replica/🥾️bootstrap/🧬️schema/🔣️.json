@@ -13,6 +13,7 @@
     "pressureGraceMilliseconds": {"type": "integer", "minimum": 1, "default": 600000}
    }
   },
+  "PackSize": {"description": "EN: the size of the last reachable pack of a worktree (`.cache/f/bootstrap-pack.json`): the room asked for before the next one is packed. DE: die Größe des letzten erreichbaren Pakets eines Arbeitsbaums: der Platz, nach dem vor dem nächsten Packen gefragt wird.", "type": "object", "additionalProperties": false, "required": ["version", "bytes", "wallMs"], "properties": {"version": {"const": 1}, "bytes": {"type": "integer", "minimum": 1}, "wallMs": {"type": "number"}}},
   "BootstrapRecord": {
    "description": ".cache/f/bootstrap.json of the group server: the archive the manifest names, its bytes, the superseded archive bytes still held inside the grace, the bytes the latest build retired and the last refusal for lack of space (null once a build succeeded).",
    "type": "object",

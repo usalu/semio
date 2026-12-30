@@ -1,0 +1,16 @@
+{
+  "authored": { "x": 7, "y": 9, "zoom": 2 },
+  "framingRevision": 41,
+  "shown": [
+    { "name": "a window that kept nothing fits the drawing", "kept": { "x": 0, "y": 0, "zoom": 0, "revision": 0, "fitted": false }, "camera": { "x": 7, "y": 9, "zoom": 2 }, "framing": true },
+    { "name": "a view the person set is where the drawing opens", "kept": { "x": -12.5, "y": 30, "zoom": 3.5, "revision": 41, "fitted": false }, "camera": { "x": -12.5, "y": 30, "zoom": 3.5 }, "framing": false },
+    { "name": "zoom to fit resets the view to fitting", "kept": { "x": 4, "y": 5, "zoom": 6, "revision": 41, "fitted": true }, "camera": { "x": 4, "y": 5, "zoom": 6 }, "framing": true },
+    { "name": "another drawing is fitted", "kept": { "x": -12.5, "y": 30, "zoom": 3.5, "revision": 40, "fitted": false }, "camera": { "x": 7, "y": 9, "zoom": 2 }, "framing": true }
+  ],
+  "published": [
+    { "name": "a pan is kept for the drawing shown", "window": "board", "args": { "camera": { "x": 1, "y": 2, "zoom": 3 } }, "kept": { "x": 1, "y": 2, "zoom": 3, "revision": 41, "fitted": false } },
+    { "name": "a fit is kept as a fit", "window": "board", "args": { "camera": { "x": 1, "y": 2, "zoom": 3 }, "fitted": true }, "kept": { "x": 1, "y": 2, "zoom": 3, "revision": 41, "fitted": true } },
+    { "name": "a camera without a zoom is not kept", "window": "board", "args": { "camera": { "x": 1, "y": 2, "zoom": 0 } }, "kept": null },
+    { "name": "another window keeps nothing here", "window": "other", "args": { "camera": { "x": 1, "y": 2, "zoom": 3 } }, "kept": null }
+  ]
+}

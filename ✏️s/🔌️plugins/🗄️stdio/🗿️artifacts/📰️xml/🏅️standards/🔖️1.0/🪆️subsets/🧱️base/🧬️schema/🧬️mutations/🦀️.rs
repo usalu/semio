@@ -24,7 +24,7 @@ pub enum XmlMutation {
     SetAttribute(SetAttributeMutation),
     SetText(SetTextMutation),
 }
-dsl::original_pack_value_operation_receiving!(XmlMutation);
+dsl::original_decoded_operation_receiving!(XmlMutation);
 dsl::artifact_persisted_binary_operation!(XmlMutation);
 
 

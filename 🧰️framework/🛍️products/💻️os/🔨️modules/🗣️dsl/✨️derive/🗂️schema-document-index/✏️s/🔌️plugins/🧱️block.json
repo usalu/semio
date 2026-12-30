@@ -11,6 +11,7 @@
     "https://json.schemas.assets.semio-tech.com/app/block/3d/world-window/transient/schema.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌐️world/🫧️transient/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/app/block/5d/config/schema.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/app/block/5d/presence/schema.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+    "https://json.schemas.assets.semio-tech.com/s/block/block/board-window-config.json": "✏️s/🔌️plugins/🧱️block/🔨️modules/🪟️board-view/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/block/block2d/artifact.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/block/block2d/diff.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",
     "https://json.schemas.assets.semio-tech.com/s/block/block2d/inference.json": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json",

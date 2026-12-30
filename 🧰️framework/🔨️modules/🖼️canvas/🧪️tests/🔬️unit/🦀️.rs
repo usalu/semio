@@ -52,3 +52,22 @@ fn label_extent_matches_append_label_box() {
     assert!(h >= 16.0);
     assert_eq!(text::label_extent("  ", 12.0), (0.0, 0.0));
 }
+
+#[test]
+fn a_code_line_keeps_its_indentation_for_ink_and_caret() {
+    install_repository_assets();
+    let px = 14.0;
+    let space = text::label_advance(" ", px);
+    assert!(space > 0.0);
+    let flat = text::label_byte_world_x("\"a\"", 0, 10.0, px);
+    let indented = text::label_byte_world_x("    \"a\"", 4, 10.0, px);
+    assert!((indented - flat - 4.0 * space).abs() < space * 0.25, "flat {flat} indented {indented}");
+    assert!((text::label_byte_world_x("    \"a\"", 2, 10.0, px) - 10.0 - 2.0 * space).abs() < 1e-9);
+    let inked = |line: &str| {
+        let mut scene = Scene::new();
+        text::append_label_tspans(&mut scene, line, &[(0, line.len(), theme::default_icon_fg())], Point::new(10.0, 40.0), px, theme::default_icon_bg());
+        scene.path_count()
+    };
+    assert_eq!(inked("    \"a\""), inked("\"a\""));
+    assert_eq!(inked("    "), 0);
+}

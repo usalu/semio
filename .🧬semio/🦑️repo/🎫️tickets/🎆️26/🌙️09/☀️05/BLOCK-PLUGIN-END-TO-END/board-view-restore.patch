@@ -1,0 +1,194 @@
+--- a/✏️s/🔌️plugins/🧱️block/🔨️modules/🪟️board-view/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🔨️modules/🪟️board-view/🦀️.rs
+@@ -61,6 +61,18 @@
+     }
+ }
+ 
++impl store::os_store::codec_registry::native_snapshot::OriginalArtifactPackReceiving for BlockBoardWindowConfig {
++    type Receiving = store::os_store::codec_registry::native_snapshot::OriginalSnapshotRecordReceiving<Self>;
++
++    fn original_pack_birth_demand() -> semio_framework_value::RetirementDemand {
++        semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Self::Receiving>(), depth: 1, ..Default::default() }
++    }
++
++    fn admit_original_pack(source: &[u8], limits: protocol::PackLimits, native: &semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self::Receiving, semio_framework_value::RetainedCloneProgress)>, semio_framework_value::ValueError> {
++        Self::Receiving::admit(source, <Self as pack::snapshot::ArtifactDsl>::envelope_id(), limits, native, grant)
++    }
++}
++
+ semio_os_kernel::config_record! {
+     record: BlockBoardWindowConfig,
+     diff: BlockBoardWindowConfigDiff,
+@@ -102,6 +114,18 @@
+     type Edit = semio_plugin::app::WindowConfigApplyEdit<BlockBoardWindowConfig, BlockBoardWindowConfigMutation>;
+     const MAXIMUM_PREPARATION_DEPTH: usize = 64;
+ 
++    fn native_pair_demands() -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
++        Ok(semio_plugin::window_config_native_pair_demands::<Self::State>())
++    }
++
++    fn admit_native_pair(pack: &[u8], spr: &[u8], pack_limits: protocol::PackLimits, history_limits: store::os_store::codec_registry::native_snapshot::OriginalArtifactHistoryReadLimits, native: &mut semio_framework_value::NativeDecodeControl<'_>, grant: semio_framework_value::RetainedCloneGrant, output: &mut Option<Box<dyn semio_plugin::WindowConfigNativePairReceiving<Self::State>>>) -> Result<semio_framework_value::RetainedCloneProgress, store::os_store::codec_registry::native_snapshot::OriginalArtifactPairFailure> {
++        semio_plugin::admit_window_config_native_pair::<Self::State>(pack, spr, pack_limits, history_limits, native, grant, output)
++    }
++
++    fn native_operation_wire() -> store::os_store::ArtifactOperationWire<Self::Mutation> {
++        store::os_store::ArtifactOperationWire::canonical().with_original_pack_value_receiving()
++    }
++
+     fn build_retained_edit() -> std::sync::Arc<Self::Edit> {
+         std::sync::Arc::new(semio_plugin::app::WindowConfigApplyEdit::new())
+     }
+@@ -151,8 +175,7 @@
+ /// 💾️ The window-config writes that keep `published` for the drawing with framing revision `revision`; none without a board window or a
+ /// usable camera, and the store drops a write that changes nothing.
+ pub fn keep(view: Option<&ViewModel>, published: BlockBoardView, revision: u32) -> Vec<WindowConfigMutation> {
+-    let usable = published.x.is_finite() && published.y.is_finite() && published.zoom.is_finite() && published.zoom > 0.0;
+-    board_window(view).filter(|_| usable).map(|id| WindowConfigMutation::of::<BlockBoardWindowConfigOwner>(id, BlockBoardWindowConfigMutation::SetView(BlockBoardView { revision, ..published }))).into_iter().collect()
++    board_window(view).filter(|_| published.usable()).map(|id| WindowConfigMutation::of::<BlockBoardWindowConfigOwner>(id, BlockBoardWindowConfigMutation::SetView(BlockBoardView { revision, ..published }))).into_iter().collect()
+ }
+ 
+ /// 🖼️ Shows `kept` on a framed scene and asks the canvas to report the views the person sets. A view kept for this drawing is the
+@@ -163,7 +186,7 @@
+         let separator = if head.ends_with('[') { "" } else { "," };
+         scene.layers_json = format!("{head}{separator}{{\"id\":\"block-kept-view\",\"role\":\"meta\",\"keepsView\":{revision}}}]");
+     }
+-    if kept.zoom > 0.0 && kept.revision == revision {
++    if kept.usable() && kept.revision == revision {
+         scene.camera_x = kept.x;
+         scene.camera_y = kept.y;
+         scene.zoom = kept.zoom;
+--- a/✏️s/🔌️plugins/🧱️block/🔨️modules/🪟️board-view/🧬️schema/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🔨️modules/🪟️board-view/🧬️schema/🦀️.rs
+@@ -12,8 +12,15 @@
+     pub fitted: bool,
+ }
+ 
++impl BlockBoardView {
++    /// 🩺️ Whether this is a camera a canvas can stand at: finite, with a positive zoom.
++    pub fn usable(&self) -> bool {
++        self.x.is_finite() && self.y.is_finite() && self.zoom.is_finite() && self.zoom > 0.0
++    }
++}
++
+ /// 🎚️ What one board window keeps.
+-#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, Default, PartialEq, semio_os_kernel::DslArtifact, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
++#[derive(semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, Clone, Debug, Default, PartialEq, semio_os_kernel::DslArtifact, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[value(rename_all = "camelCase", default)]
+ #[dsl(layout = "lines")]
+ #[artifact(id = "s.block.block.boardwindow.config", extension = "blockboardwindowcfg")]
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -185,6 +185,55 @@
+     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Block2dPlayApp>>(crate::unit_tests::context::block2d_app_manifest_for_tests).await;
+     assert!(Block2dPlayApp::command_from_action("noSuchAction", &mut None, &mut None).is_err());
+ }
++/// 🎥️ The shell's own restore path: the bytes one board window saved enter a fresh instance through
++/// `advance_window_config_load`; damaged bytes and another vocabulary's bytes are ignored.
++#[semio_framework_async_macros::async_test]
++async fn a_saved_board_view_is_restored_into_its_window_only() {
++    use semio_plugin::plugin_app_close_prelude::semio_plugin_window_config::WindowConfigPackSource;
++    let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
++    view.window_instances = ["board-a", "board-b"].map(|id| semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: board::BLOCK2D_WINDOW_BOARD.into() }).into();
++    let (first, second) = (view.for_window_instance("board-a").expect("first board"), view.for_window_instance("board-b").expect("second board"));
++    async fn render(app: &mut Block2dAppFixture, view: &semio_plugin::ViewModel) -> String {
++        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, board::BLOCK2D_BODY_BOARD, view, app.1.cx()).await.expect("render board")
++    }
++    fn restore(app: &mut Block2dAppFixture, window_kind_id: &str, envelope_pack: Vec<u8>) -> bool {
++        let mut entry = protocol::WindowConfigPackEntry { window_id: "board-a".into(), window_kind_id: window_kind_id.into(), envelope_pack };
++        let mut load = Default::default();
++        for _ in 0..1_000_000 {
++            match app.0.advance_window_config_load(&mut load, &mut entry, app.1.cx()) {
++                Ok(true) => return true,
++                Ok(false) => {}
++                Err(_) => return false,
++            }
++        }
++        panic!("the window config load never ended")
++    }
++    let mut source = new_app().await;
++    let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(first.clone())), ..semio_plugin::artifact_app_laws::meta("local") };
++    let command = Block2dCommand::SetCamera(set_camera::SetCamera { view: crate::board_view::BlockBoardView { x: -12.5, y: 30.0, zoom: 3.5, revision: 0, fitted: false } });
++    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut source.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("keep the view");
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut source.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("publish the view");
++    let kept = render(&mut source, &first).await;
++    let saved = source.window_config_packs().await.expect("window packs").into_iter().find(|pack| pack.window_id == "board-a").expect("the board window saved its view");
++    let bytes = match saved.source {
++        WindowConfigPackSource::Pair(files) => semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await,
++        WindowConfigPackSource::Framed(bytes) => bytes,
++    };
++    let mut reopened = new_app().await;
++    let (fitted, other) = (render(&mut reopened, &first).await, render(&mut reopened, &second).await);
++    assert_ne!(kept, fitted, "the kept view is what the source window shows");
++    let document = source.document_pack().await.expect("document");
++    let foreign = semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&document.pack, &document.spr).await;
++    let mut flipped = bytes.clone();
++    flipped[0] ^= 0xff;
++    for (window_kind_id, damaged) in [(board::BLOCK2D_WINDOW_BOARD, bytes[..bytes.len() / 2].to_vec()), (board::BLOCK2D_WINDOW_BOARD, flipped), (board::BLOCK2D_WINDOW_BOARD, Vec::new()), (board::BLOCK2D_WINDOW_BOARD, foreign), ("block-other-window", bytes.clone())] {
++        assert!(!restore(&mut reopened, window_kind_id, damaged), "a damaged or foreign setting is refused");
++        assert_eq!(render(&mut reopened, &first).await, fitted, "a refused setting changes nothing");
++    }
++    assert!(restore(&mut reopened, board::BLOCK2D_WINDOW_BOARD, bytes), "the saved setting is admitted");
++    assert_eq!(render(&mut reopened, &first).await, kept);
++    assert_eq!(render(&mut reopened, &second).await, other, "another window keeps its own view");
++}
+ //#endregion 🔖️CommandSurface
+ 
+ //#region 🔖️Manifest
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -163,6 +163,55 @@
+     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Block5dPlayApp>>(crate::unit_tests::context::block5d_app_manifest_for_tests).await;
+     assert!(<Block5dPlayApp as ArtifactEditor>::command_from_action("noSuchAction", &mut None, &mut None).is_err());
+ }
++/// 🎥️ The shell's own restore path: the bytes one board window saved enter a fresh instance through
++/// `advance_window_config_load`; damaged bytes and another vocabulary's bytes are ignored.
++#[semio_framework_async_macros::async_test]
++async fn a_saved_board_view_is_restored_into_its_window_only() {
++    use semio_plugin::plugin_app_close_prelude::semio_plugin_window_config::WindowConfigPackSource;
++    let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
++    view.window_instances = ["board-a", "board-b"].map(|id| semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: board::BLOCK5D_WINDOW_BOARD.into() }).into();
++    let (first, second) = (view.for_window_instance("board-a").expect("first board"), view.for_window_instance("board-b").expect("second board"));
++    async fn render(app: &mut Block5dAppFixture, view: &semio_plugin::ViewModel) -> String {
++        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, board::BLOCK5D_BODY_BOARD, view, app.1.cx()).await.expect("render board")
++    }
++    fn restore(app: &mut Block5dAppFixture, window_kind_id: &str, envelope_pack: Vec<u8>) -> bool {
++        let mut entry = protocol::WindowConfigPackEntry { window_id: "board-a".into(), window_kind_id: window_kind_id.into(), envelope_pack };
++        let mut load = Default::default();
++        for _ in 0..1_000_000 {
++            match app.0.advance_window_config_load(&mut load, &mut entry, app.1.cx()) {
++                Ok(true) => return true,
++                Ok(false) => {}
++                Err(_) => return false,
++            }
++        }
++        panic!("the window config load never ended")
++    }
++    let mut source = new_app().await;
++    let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(first.clone())), ..semio_plugin::artifact_app_laws::meta("local") };
++    let command = Block5dCommand::SetCamera(set_camera::SetCamera { camera: None, board: Some(crate::board_view::BlockBoardView { x: -12.5, y: 30.0, zoom: 3.5, revision: 0, fitted: false }) });
++    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut source.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("keep the view");
++    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut source.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("publish the view");
++    let kept = render(&mut source, &first).await;
++    let saved = source.window_config_packs().await.expect("window packs").into_iter().find(|pack| pack.window_id == "board-a").expect("the board window saved its view");
++    let bytes = match saved.source {
++        WindowConfigPackSource::Pair(files) => semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await,
++        WindowConfigPackSource::Framed(bytes) => bytes,
++    };
++    let mut reopened = new_app().await;
++    let (fitted, other) = (render(&mut reopened, &first).await, render(&mut reopened, &second).await);
++    assert_ne!(kept, fitted, "the kept view is what the source window shows");
++    let document = source.document_pack().await.expect("document");
++    let foreign = semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&document.pack, &document.spr).await;
++    let mut flipped = bytes.clone();
++    flipped[0] ^= 0xff;
++    for (window_kind_id, damaged) in [(board::BLOCK5D_WINDOW_BOARD, bytes[..bytes.len() / 2].to_vec()), (board::BLOCK5D_WINDOW_BOARD, flipped), (board::BLOCK5D_WINDOW_BOARD, Vec::new()), (board::BLOCK5D_WINDOW_BOARD, foreign), ("block-other-window", bytes.clone())] {
++        assert!(!restore(&mut reopened, window_kind_id, damaged), "a damaged or foreign setting is refused");
++        assert_eq!(render(&mut reopened, &first).await, fitted, "a refused setting changes nothing");
++    }
++    assert!(restore(&mut reopened, board::BLOCK5D_WINDOW_BOARD, bytes), "the saved setting is admitted");
++    assert_eq!(render(&mut reopened, &first).await, kept);
++    assert_eq!(render(&mut reopened, &second).await, other, "another window keeps its own view");
++}
+ //#endregion 🔖️CommandSurface
+ 
+ //#region 🔖️Manifest

@@ -282,6 +282,15 @@
       "fillStyle": "shaded"
     },
     {
+      "preset": "dashedHidden",
+      "sets": {
+        "fill": false,
+        "visibleLines": true,
+        "hiddenLines": true
+      },
+      "fillStyle": "shaded"
+    },
+    {
       "preset": "hiddenLine",
       "sets": {
         "fill": true,
@@ -321,5 +330,43 @@
     "width": 1200,
     "height": 900,
     "autoFit": true
-  }
+  },
+  "sheetSizes": {
+    "resolutions": [
+      {"width": 794, "height": 1123, "resolution": 96, "next": 300, "nextWidth": 2480, "nextHeight": 3508},
+      {"width": 2480, "height": 3508, "resolution": 300, "next": 96, "nextWidth": 794, "nextHeight": 1123},
+      {"width": 1200, "height": 900, "resolution": 96, "next": 192, "nextWidth": 2400, "nextHeight": 1800}
+    ],
+    "choose": [
+      {"sheet": "a0-portrait", "resolution": 96, "width": 3179, "height": 4494},
+      {"sheet": "a1-portrait", "resolution": 96, "width": 2245, "height": 3179},
+      {"sheet": "a2-landscape", "resolution": 96, "width": 2245, "height": 1587},
+      {"sheet": "a3-portrait", "resolution": 96, "width": 1123, "height": 1587},
+      {"sheet": "a4-portrait", "resolution": 96, "width": 794, "height": 1123},
+      {"sheet": "a4-landscape", "resolution": 96, "width": 1123, "height": 794},
+      {"sheet": "a4-portrait", "resolution": 300, "width": 2480, "height": 3508},
+      {"sheet": "letter-portrait", "resolution": 96, "width": 816, "height": 1056},
+      {"sheet": "tabloid-landscape", "resolution": 96, "width": 1632, "height": 1056}
+    ],
+    "match": [
+      {"width": 794, "height": 1123, "resolution": 96, "sheet": "a4-portrait"},
+      {"width": 795, "height": 1122, "resolution": 96, "sheet": "a4-portrait"},
+      {"width": 796, "height": 1123, "resolution": 96, "sheet": "custom"},
+      {"width": 1123, "height": 794, "resolution": 96, "sheet": "a4-landscape"},
+      {"width": 2480, "height": 3508, "resolution": 300, "sheet": "a4-portrait"},
+      {"width": 816, "height": 1056, "resolution": 96, "sheet": "letter-portrait"},
+      {"width": 1200, "height": 900, "resolution": 96, "sheet": "custom"},
+      {"width": 256, "height": 256, "resolution": 96, "sheet": "custom"}
+    ],
+    "refused": [
+      {"sheet": "a0-portrait", "resolution": 1200},
+      {"sheet": "a9-portrait", "resolution": 96}
+    ]
+  },
+  "shownNumbers": [
+    {"value": 1.4999999999999996, "shown": "1.5"},
+    {"value": -11.603183065380842, "shown": "-11.603"},
+    {"value": -1e-07, "shown": "0"},
+    {"value": 420, "shown": "420"}
+  ]
 }

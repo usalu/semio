@@ -34,7 +34,7 @@ test("concurrent shared compiles overlap, headroom recovery and maintenance are 
  await withCompilerSharedHeadroomV1(image,lease,control,4096,request,async()=>{waited=polls;return 1;},async()=>{},freed);
  expect(waited,"a short image queues until headroom appears instead of failing").toBeGreaterThanOrEqual(4);
  await expect(withCompilerSharedHeadroomV1(image,lease,control,4096,{version:1,wait:false},async()=>1,async()=>{},async()=>0)).rejects.toThrow("Insufficient physical compiler initial headroom");
- await expect(withCompilerSharedHeadroomV1({...image,maximumPhysicalBytes:1024},lease,control,4096,request,async()=>1,async()=>{},async()=>0)).rejects.toThrow("Insufficient physical compiler initial headroom");
+ await expect(withCompilerSharedHeadroomV1({...image,maximumPhysicalBytes:1024},lease,control,4096,request,async()=>1,async()=>{},async()=>0)).rejects.toThrow("can never be free on this compiler image of 1024 B");
  const short=scriptCompilerAdmissionControlV1(original,"rust:shared-writer",900);
  await expect(withCompilerSharedHeadroomV1(image,lease,short,4096,request,async()=>1,async()=>{},async()=>0)).rejects.toThrow("deadline exhausted");
 }));

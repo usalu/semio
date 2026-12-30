@@ -32,7 +32,7 @@
       "minimum": 0,
       "maximum": 1,
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "slider",
         "label": {
           "en": "Metallic",
           "de": "Metallisch"
@@ -46,7 +46,7 @@
       "minimum": 0,
       "maximum": 1,
       "x-semio-ui": {
-        "widget": "number",
+        "widget": "slider",
         "label": {
           "en": "Roughness",
           "de": "Rauheit"

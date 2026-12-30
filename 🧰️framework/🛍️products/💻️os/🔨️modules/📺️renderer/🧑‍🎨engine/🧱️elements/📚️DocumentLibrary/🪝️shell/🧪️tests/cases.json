@@ -1,0 +1,35 @@
+[
+  {
+    "locale": "en",
+    "persisted": true,
+    "pending": 0,
+    "following": false,
+    "message": "Saved in this browser",
+    "actions": []
+  },
+  {
+    "locale": "de-CH",
+    "persisted": true,
+    "pending": 1,
+    "following": false,
+    "message": "Wird gespeichert …",
+    "actions": []
+  },
+  {
+    "locale": "en",
+    "persisted": false,
+    "pending": 1,
+    "following": false,
+    "failure": "browser-quota",
+    "message": "Not saved: the browser storage is full. Save the drawing to a file.",
+    "actions": ["Save as file"]
+  },
+  {
+    "locale": "de-CH",
+    "persisted": true,
+    "pending": 0,
+    "following": true,
+    "message": "Diese Zeichnung ist in einem anderen Tab zum Bearbeiten offen. Dieser Tab zeigt sie nur an.",
+    "actions": ["Hier bearbeiten (vom anderen Tab übernehmen)"]
+  }
+]

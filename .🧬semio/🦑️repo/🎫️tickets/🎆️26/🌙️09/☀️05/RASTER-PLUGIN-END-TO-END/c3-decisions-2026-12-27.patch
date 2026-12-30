@@ -1,0 +1,596 @@
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🖌️paint-tools/🦀️.rs	2026-12-27 18:09:00
+@@ -92,9 +92,24 @@
+     }
+ }
+ 
++/// 🖊️ The session's brush dynamics; without a text of its own the pen sets what the pressure settings say.
++pub fn brush_dynamics(tools: &RasterPaintTools) -> Option<Dynamics> {
++    let mut dynamics = Dynamics::parse(&tools.brush_dynamics)?;
++    if tools.brush_dynamics.is_empty() {
++        dynamics.flags = u32::from(tools.pressure_size) | u32::from(tools.pressure_opacity) << 1;
++    }
++    Some(dynamics)
++}
++
++/// 🎛️ `tools` painting with `dynamics`: its pressure settings follow the pen flags, and a plain round brush keeps no text.
++pub fn with_brush_dynamics(tools: &RasterPaintTools, dynamics: Dynamics) -> RasterPaintTools {
++    let brush_dynamics = if dynamics.flags & !3 == 0 && (Dynamics { flags: 0, ..dynamics }) == Dynamics::default() { String::new() } else { dynamics.text() };
++    RasterPaintTools { pressure_size: dynamics.flags & 1 != 0, pressure_opacity: dynamics.flags & 2 != 0, brush_dynamics, ..tools.clone() }
++}
++
+ /// 🖌️ The session brush as a preset named `name`.
+ pub fn current_brush(config: &RasterConfig, name: &str) -> BrushPreset {
+-    BrushPreset::new(name, config.brush_size, config.brush_hardness, config.brush_opacity, &config.paint_tools.brush_dynamics)
++    BrushPreset::new(name, config.brush_size, config.brush_hardness, config.brush_opacity, &brush_dynamics(&config.paint_tools).unwrap_or_default().text())
+ }
+ 
+ /// 🧰️ The config edits that make `preset` the session brush.
+@@ -109,9 +124,9 @@
+     if preset.opacity != config.brush_opacity {
+         edits.push(RasterConfigMutation::SetBrushOpacity(SetBrushOpacityEdit { value: preset.opacity }));
+     }
+-    let dynamics = if Dynamics::parse(&preset.dynamics) == Some(Dynamics::default()) { String::new() } else { preset.dynamics.clone() };
+-    if dynamics != config.paint_tools.brush_dynamics {
+-        edits.push(RasterConfigMutation::SetPaintTools(RasterPaintTools { brush_dynamics: dynamics, ..config.paint_tools.clone() }));
++    let tools = with_brush_dynamics(&config.paint_tools, Dynamics::parse(&preset.dynamics).unwrap_or_default());
++    if tools != config.paint_tools {
++        edits.push(RasterConfigMutation::SetPaintTools(tools));
+     }
+     edits
+ }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs	2026-12-27 18:09:00
+@@ -1057,7 +1057,7 @@
+ //#region 🪢️TaxonomyMounts
+ #[path = "🖌️paint-tools/🦀️.rs"]
+ mod paint_tools;
+-pub use paint_tools::{brush_preset_edits, current_brush, all_brush_presets, automatic_preset_name, brush_presets_text, delete_brush_preset, gradient_stops_text, parse_brush_presets, parse_gradient_stops, resolved_gradient_stops, save_brush_preset, stepped_brush_preset, BrushPreset, RasterPaintTools, RASTER_BRUSH_PRESET_MAXIMUM, RASTER_BRUSH_PRESET_NAME_MAXIMUM, RASTER_BUILT_IN_PRESETS, RASTER_GRADIENT_STOPS_MAXIMUM, RASTER_STROKE_OPTION_WIDTH_MAXIMUM, Dynamics, Symmetry, TipShape};
++pub use paint_tools::{brush_dynamics, brush_preset_edits, current_brush, with_brush_dynamics, all_brush_presets, automatic_preset_name, brush_presets_text, delete_brush_preset, gradient_stops_text, parse_brush_presets, parse_gradient_stops, resolved_gradient_stops, save_brush_preset, stepped_brush_preset, BrushPreset, RasterPaintTools, RASTER_BRUSH_PRESET_MAXIMUM, RASTER_BRUSH_PRESET_NAME_MAXIMUM, RASTER_BUILT_IN_PRESETS, RASTER_GRADIENT_STOPS_MAXIMUM, RASTER_STROKE_OPTION_WIDTH_MAXIMUM, Dynamics, Symmetry, TipShape};
+ #[path = "🧬️schema/🦀️.rs"]
+ pub mod schema;
+ //#endregion 🪢️TaxonomyMounts
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🌈️paint-tools/🦀️.rs	2026-12-27 18:09:00
+@@ -39,26 +39,6 @@
+     children
+ }
+ 
+-/// 🖊️ The brush presets and what the pen's pressure sets.
+-pub fn presets(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
+-    let current = crate::config::current_brush(config, "");
+-    let all = crate::config::all_brush_presets(&config.paint_tools.brush_presets);
+-    let built_in = [labels.preset_fine.as_str(), labels.preset_soft.as_str(), labels.preset_hard.as_str(), labels.preset_airbrush.as_str()];
+-    let selected = all.iter().find(|preset| preset.sets_the_same(&current)).map_or_else(String::new, |preset| preset.name.clone());
+-    let mut items: Vec<(&str, &str)> = all.iter().enumerate().map(|(index, preset)| (preset.name.as_str(), built_in.get(index).copied().unwrap_or(preset.name.as_str()))).collect();
+-    if selected.is_empty() {
+-        items.insert(0, ("", labels.preset_custom.as_str()));
+-    }
+-    let toggle = |name: &str, icon: &str, label: &str, pressed: bool| WindowMeasure::Toggle { id: format!("raster-brush-{name}"), icon_id: icon.into(), label: Some(label.to_owned()), pressed, text: Some(label.to_owned()), on_change: set_tool(name) };
+-    let mut children = vec![select("raster-brush-preset".into(), labels.preset.as_str(), selected.clone(), &items, set_tool("choosePreset")), toggle("savePreset", "plus", labels.preset_save.as_str(), false)];
+-    if all.iter().skip(crate::config::RASTER_BUILT_IN_PRESETS.len()).any(|preset| preset.name == selected) {
+-        children.push(toggle("deletePreset", "minus", labels.preset_delete.as_str(), false));
+-    }
+-    children.push(toggle("pressureSize", "pencil", labels.pressure_size.as_str(), config.paint_tools.pressure_size));
+-    children.push(toggle("pressureOpacity", "pencil", labels.pressure_opacity.as_str(), config.paint_tools.pressure_opacity));
+-    group("raster-tool-options-presets", labels.preset.as_str(), children)
+-}
+-
+ /// ✏️ Size, opacity and colour of the pencil.
+ pub fn pencil(config: &RasterConfig, labels: &RasterPlayLabels) -> WindowMeasure {
+     let mut children = brush(config, labels, false, labels.opacity.as_str());
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🖌️brush/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🖌️brush/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🖌️brush/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🖌️brush/🦀️.rs	2026-12-27 18:09:00
+@@ -5,7 +5,7 @@
+ use crate::raster_measure_action;
+ use semio_plugin::WindowMeasure;
+ use crate::terminology::RasterPlayLabels;
+-use crate::config::{all_brush_presets, BrushPreset, Dynamics, Symmetry};
++use crate::config::{all_brush_presets, BrushPreset, Dynamics, Symmetry, brush_dynamics, current_brush};
+ use semio_plugin::MeasureSelectItem;
+ use semio_framework_value::DslValue;
+ 
+@@ -105,9 +105,9 @@
+ 
+ /// 🖌️ Presets, tip, spacing, flow, scatter, stabiliser, pen pressure and tilt, and symmetry of the stroke tools.
+ pub fn tip_measure(config: &RasterConfig, labels: &RasterPlayLabels, id: &str) -> WindowMeasure {
+-    let dynamics = Dynamics::parse(&config.paint_tools.brush_dynamics).unwrap_or_default();
++    let dynamics = brush_dynamics(&config.paint_tools).unwrap_or_default();
+     let presets = all_brush_presets(&config.paint_tools.brush_presets);
+-    let current = BrushPreset::new("", config.brush_size, config.brush_hardness, config.brush_opacity, &config.paint_tools.brush_dynamics);
++    let current = current_brush(config, "");
+     let preset = presets.iter().find(|preset| preset.sets_the_same(&current)).map_or(String::new(), |preset| preset.name.clone());
+     let preset_items: Vec<(&str, &str)> = std::iter::once(("", labels.brush_preset_custom.as_str())).chain(presets.iter().map(|preset| (preset.name.as_str(), preset_label(preset, labels)))).collect();
+     let symmetry = match dynamics.symmetry {
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs	2026-12-27 18:09:00
+@@ -7,13 +7,13 @@
+ /// 🎚️ Projects the app's paint settings into each applicable tool's picker.
+ pub fn measures(tool: &str, config: &RasterConfig, labels: &RasterPlayLabels) -> Vec<WindowMeasure> {
+     match tool {
+-        "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), paint_tools::presets(config, labels), target::measure(config, labels)],
++        "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), target::measure(config, labels)],
+         "paintBucket" => vec![fill::measure(config, labels, true, false), target::measure(config, labels)],
+         "paintMagicEraser" => vec![fill::measure(config, labels, false, false), paint_tools::magic_eraser(config, labels), target::measure(config, labels)],
+         "selectWand" => vec![fill::measure(config, labels, false, true), selection::measure(config, labels), target::measure(config, labels)],
+         "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
+         "sampleColor" => vec![paint_tools::eyedropper(config, labels), target::measure(config, labels)],
+-        "paintPencil" => vec![paint_tools::pencil(config, labels), paint_tools::presets(config, labels), target::measure(config, labels)],
++        "paintPencil" => vec![paint_tools::pencil(config, labels), target::measure(config, labels)],
+         "paintGradient" => vec![paint_tools::gradient(config, labels), target::measure(config, labels)],
+         "retouchClone" | "retouchHeal" | "retouchSmudge" | "retouchDodge" | "retouchBurn" => vec![paint_tools::retouch(tool, config, labels), target::measure(config, labels)],
+         "addShape" => vec![shape::measure(config, labels)],
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/📇️contracts/🦀️.rs	2026-12-27 18:09:00
+@@ -55,8 +55,6 @@
+     "extendLayersAbove",
+     "extendLayersBelow",
+     "increaseBrushHardness",
+-    "nextBrushPreset",
+-    "previousBrushPreset",
+     "decreaseBrushHardness",
+     "resetColors",
+     "zoomIn",
+@@ -152,8 +150,6 @@
+     ArtifactToolPublicationContract { tool_id: "extendLayersAbove", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+     ArtifactToolPublicationContract { tool_id: "extendLayersBelow", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+     ArtifactToolPublicationContract { tool_id: "increaseBrushHardness", lanes: &[ArtifactToolPublicationLane::Config] },
+-    ArtifactToolPublicationContract { tool_id: "nextBrushPreset", lanes: &[ArtifactToolPublicationLane::Config] },
+-    ArtifactToolPublicationContract { tool_id: "previousBrushPreset", lanes: &[ArtifactToolPublicationLane::Config] },
+     ArtifactToolPublicationContract { tool_id: "decreaseBrushHardness", lanes: &[ArtifactToolPublicationLane::Config] },
+     ArtifactToolPublicationContract { tool_id: "resetColors", lanes: &[ArtifactToolPublicationLane::Config] },
+     ArtifactToolPublicationContract { tool_id: "zoomIn", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+@@ -183,6 +179,4 @@
+     ("zoomOut", ["Zoom Out", "Verkleinern"], ["Shrinks the view by one step.", "Verkleinert die Ansicht um eine Stufe."], "view", "mod+-"),
+     ("zoomToActualSize", ["Actual Size", "Originalgröße"], ["Shows one image pixel per screen pixel.", "Zeigt ein Bildpixel je Bildschirmpixel."], "view", "shift+0"),
+     ("zoomToFit", ["Fit to Window", "In Fenster einpassen"], ["Shows the whole canvas in the window.", "Zeigt die ganze Arbeitsfläche im Fenster."], "view", "mod+0,shift+1"),
+-    ("nextBrushPreset", ["Next Brush Preset", "Nächste Pinselvorgabe"], ["Sets the brush to the next saved or built-in preset.", "Stellt den Pinsel auf die nächste gespeicherte oder mitgelieferte Vorgabe."], "painting", "n"),
+-    ("previousBrushPreset", ["Previous Brush Preset", "Vorherige Pinselvorgabe"], ["Sets the brush to the previous saved or built-in preset.", "Stellt den Pinsel auf die vorherige gespeicherte oder mitgelieferte Vorgabe."], "painting", "shift+n"),
+ ];
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🖊️brush-presets/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🖊️brush-presets/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🖊️brush-presets/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🖊️brush-presets/🦀️.rs	1970-01-01 01:00:00
+@@ -1,36 +0,0 @@
+-//! 🖊️ One keyboard step to the next or previous brush preset.
+-
+-use crate::config::{all_brush_presets, brush_preset_edits, current_brush, stepped_brush_preset, RasterConfig, RasterConfigMutation};
+-use semio_s_artifact_raster_raster_mutations::RasterMutation;
+-use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+-use semio_framework_value_derive::{FromValue, ToValue};
+-
+-fn step(config: &RasterConfig, forward: bool) -> Emit<RasterMutation, RasterConfigMutation> {
+-    let presets = all_brush_presets(&config.paint_tools.brush_presets);
+-    stepped_brush_preset(&presets, &current_brush(config, ""), forward).map_or_else(Emit::default, |preset| Emit::config(brush_preset_edits(preset, config)))
+-}
+-
+-pub mod next_brush_preset {
+-    use super::*;
+-
+-    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+-    #[dsl(keyword = "next-brush-preset")]
+-    pub struct NextBrushPreset {}
+-
+-    pub fn handle(_: &NextBrushPreset, _doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
+-        Ok(step(cfg.snapshot, true))
+-    }
+-}
+-
+-pub mod previous_brush_preset {
+-    use super::*;
+-
+-    #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+-    #[dsl(keyword = "previous-brush-preset")]
+-    pub struct PreviousBrushPreset {}
+-
+-    pub fn handle(_: &PreviousBrushPreset, _doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
+-        Ok(step(cfg.snapshot, false))
+-    }
+-}
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔭️view/🦀️.rs	2026-12-27 18:09:00
+@@ -26,9 +26,6 @@
+     #[path = "🖌️hardness/🦀️.rs"]
+     pub mod hardness;
+     pub use hardness::{decrease_brush_hardness, increase_brush_hardness};
+-    #[path = "🖊️brush-presets/🦀️.rs"]
+-    pub mod brush_presets;
+-    pub use brush_presets::{next_brush_preset, previous_brush_preset};
+     #[path = "♻️reset-colors/🦀️.rs"]
+     pub mod reset_colors;
+     #[path = "../🎨️set-brush-color/🦀️.rs"]
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs	2026-12-27 18:09:00
+@@ -6,7 +6,7 @@
+ //! base64 of its 32 × 32 ink), and the presets
+ //! `brushPreset`, `brushPresetStep` (`next` or `previous`), `saveBrushPreset`, `deleteBrushPreset`. Session state only.
+ 
+-use crate::config::{Dynamics, Symmetry, TipShape, all_brush_presets, automatic_preset_name, brush_preset_edits, current_brush, delete_brush_preset, gradient_stops_text, resolved_gradient_stops, save_brush_preset, stepped_brush_preset, RasterConfig, RasterConfigMutation, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM};
++use crate::config::{Dynamics, Symmetry, TipShape, all_brush_presets, automatic_preset_name, brush_dynamics, brush_preset_edits, current_brush, with_brush_dynamics, delete_brush_preset, gradient_stops_text, resolved_gradient_stops, save_brush_preset, stepped_brush_preset, RasterConfig, RasterConfigMutation, RasterPaintTools, RASTER_GRADIENT_STOPS_MAXIMUM};
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+@@ -71,15 +71,15 @@
+     value.as_f64().or_else(|| value.as_str()?.trim().parse().ok()).filter(|number| number.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(number)).map(|number| number as u32)
+ }
+ 
+-/// 🎛️ The brush dynamics text after one brush setting, empty when they are the default again.
+-fn edit_dynamics(payload: &SetPaintTool, text: &str) -> Option<String> {
+-    let mut dynamics = Dynamics::parse(text)?;
++/// 🎛️ The settings after one brush setting of the tip, the pen or the symmetry.
++fn edit_dynamics(payload: &SetPaintTool, tools: &RasterPaintTools) -> Option<RasterPaintTools> {
++    let mut dynamics = brush_dynamics(tools)?;
+     let number = |low: f64, high: f64| payload.value.as_f64().filter(|value| value.is_finite()).map(|value| value.clamp(low, high).round());
+     let thousandths = |low: f64, high: f64| number(low / 10.0, high / 10.0).map(|percent| (percent * 10.0) as u32);
+     let mut flag = |bit: u32| switch(&payload.value).map(|on| dynamics.flags = if on { dynamics.flags | bit } else { dynamics.flags & !bit });
+     if payload.name == "brushBitmap" {
+-        let plain = Dynamics { shape: TipShape::Round, ..Dynamics::parse(text)? }.text();
+-        return Dynamics::parse(&format!("custom:{}:{}", plain.split_once(':')?.1, payload.value.as_str()?)).map(|picture| picture.text());
++        let plain = Dynamics { shape: TipShape::Round, ..dynamics }.text();
++        return Dynamics::parse(&format!("custom:{}:{}", plain.split_once(':')?.1, payload.value.as_str()?)).map(|picture| with_brush_dynamics(tools, picture));
+     }
+     match payload.name.as_str() {
+         "brushPressureSize" => flag(1)?,
+@@ -111,7 +111,7 @@
+         }
+         _ => return None,
+     }
+-    Some(if dynamics == Dynamics::default() { String::new() } else { dynamics.text() })
++    Some(with_brush_dynamics(tools, dynamics))
+ }
+ 
+ /// 🧮️ The settings after `payload`, `None` when it names no setting or carries an unusable value.
+@@ -129,26 +129,24 @@
+             };
+             return stage(&SetPaintTool { name: name.into(), value: DslValue::String(String::new()) }, config);
+         }
+-        "saveBrushPreset" | "savePreset" => {
++        "saveBrushPreset" => {
+             let mut brush = current_brush(config, payload.value.as_str().unwrap_or("").trim());
+             if brush.name.is_empty() {
+                 brush.name = automatic_preset_name(&brush);
+             }
+             tools.brush_presets = save_brush_preset(&tools.brush_presets, &brush)?;
+         }
+-        "deleteBrushPreset" | "deletePreset" => {
++        "deleteBrushPreset" => {
+             let named = payload.value.as_str().unwrap_or("");
+             let brush = current_brush(config, "");
+             let name = if named.is_empty() { all_brush_presets(&tools.brush_presets).into_iter().rev().find(|preset| preset.sets_the_same(&brush))?.name } else { named.to_string() };
+             tools.brush_presets = delete_brush_preset(&tools.brush_presets, &name)?;
+         }
+-        name if name.starts_with("brush") => tools.brush_dynamics = edit_dynamics(payload, &tools.brush_dynamics)?,
++        name if name.starts_with("brush") => tools = edit_dynamics(payload, &tools)?,
+         "sampleAllLayers" => tools.sample_all_layers = payload.value.as_bool()?,
+         "eyedropperSampleAll" => tools.eyedropper_sample_all = payload.value.as_bool()?,
+         "eyedropperSampleSize" => tools.eyedropper_sample_size = payload.value.as_f64().or_else(|| payload.value.as_str()?.parse().ok()).filter(|size| [1.0, 3.0, 5.0].contains(size))? as u32,
+         "tonalRange" => tools.tonal_range = payload.value.as_str()?.to_string(),
+-        "pressureSize" => tools.pressure_size = payload.value.as_bool()?,
+-        "pressureOpacity" => tools.pressure_opacity = payload.value.as_bool()?,
+         "shapeSides" => tools.shape_sides = payload.value.as_f64().filter(|sides| sides.fract() == 0.0 && (0.0..=f64::from(u32::MAX)).contains(sides))? as u32,
+         "strokeWidth" => tools.stroke_width = whole(&payload.value)?,
+         "strokePosition" => tools.stroke_position = payload.value.as_str()?.to_string(),
+@@ -158,29 +156,29 @@
+     tools.valid().then_some(tools)
+ }
+ 
+-/// 🖼️ The dynamics text with the pixel selection's picture as the tip; `None` without a selection over an image.
+-fn tip_from_selection(document: &RasterSnapshot, config: &RasterConfig) -> Option<String> {
++/// 🖼️ The settings with the pixel selection's picture as the tip; `None` without a selection over an image.
++fn tip_from_selection(document: &RasterSnapshot, config: &RasterConfig) -> Option<RasterPaintTools> {
+     let selection = config.pixel_selection.as_ref()?;
+     let shape = semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::tip_from_selection(document, &selection.layer_id, &selection.target, &selection.spans)?;
+-    Some(Dynamics { shape, ..Dynamics::parse(&config.paint_tools.brush_dynamics)? }.text())
++    Some(with_brush_dynamics(&config.paint_tools, Dynamics { shape, ..brush_dynamics(&config.paint_tools)? }))
+ }
+ 
+ pub fn handle(payload: &SetPaintTool, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
+     let refused = || crate::commands::paint_refusal::raster_fault("raster.paint-tool.invalid");
+     if payload.name == "brushTipFromSelection" || payload.name == "brushPresetAction" && payload.value.as_str() == Some("tip") {
+-        let brush_dynamics = tip_from_selection(doc.snapshot, cfg.snapshot).ok_or_else(refused)?;
+-        return Ok(Emit::config(vec![RasterConfigMutation::SetPaintTools(RasterPaintTools { brush_dynamics, ..cfg.snapshot.paint_tools.clone() })]));
++        let tools = tip_from_selection(doc.snapshot, cfg.snapshot).ok_or_else(refused)?;
++        return Ok(Emit::config(vec![RasterConfigMutation::SetPaintTools(tools)]));
+     }
+-    if matches!(payload.name.as_str(), "brushPresetStep" | "nextPreset" | "previousPreset") {
++    if payload.name == "brushPresetStep" {
+         let presets = all_brush_presets(&cfg.snapshot.paint_tools.brush_presets);
+-        let forward = match if payload.name == "brushPresetStep" { payload.value.as_str() } else { Some(payload.name.as_str()) } {
+-            Some("next" | "nextPreset") => true,
+-            Some("previous" | "previousPreset") => false,
++        let forward = match payload.value.as_str() {
++            Some("next") => true,
++            Some("previous") => false,
+             _ => return Err(refused()),
+         };
+         return Ok(stepped_brush_preset(&presets, &current_brush(cfg.snapshot, ""), forward).map_or_else(Emit::default, |preset| Emit::config(brush_preset_edits(preset, cfg.snapshot))));
+     }
+-    if matches!(payload.name.as_str(), "brushPreset" | "choosePreset") {
++    if payload.name == "brushPreset" {
+         let presets = all_brush_presets(&cfg.snapshot.paint_tools.brush_presets);
+         let Some(preset) = presets.iter().find(|preset| payload.value.as_str() == Some(preset.name.as_str())) else { return Err(crate::commands::paint_refusal::raster_fault("raster.paint-tool.invalid")) };
+         return Ok(Emit::config(brush_preset_edits(preset, cfg.snapshot)));
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-27 18:09:00
+@@ -43,7 +43,7 @@
+     pub mod work_app;
+     #[path="🖼️pixel-edit/🦀️.rs"]
+     pub mod pixel_edit;
+-    pub use semio_s_artifact_raster_raster_editor_view::commands::{decrease_brush_hardness, increase_brush_hardness, next_brush_preset, previous_brush_preset, reset_colors, set_brush_color, set_brush_opacity, set_composite_viewport, set_fill_tolerance, set_image_grid, set_mask_value, set_selection_merge, set_selection_radius, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
++    pub use semio_s_artifact_raster_raster_editor_view::commands::{decrease_brush_hardness, increase_brush_hardness, reset_colors, set_brush_color, set_brush_opacity, set_composite_viewport, set_fill_tolerance, set_image_grid, set_mask_value, set_selection_merge, set_selection_radius, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
+     pub use semio_s_artifact_raster_raster_editor_view_aids::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
+     pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_canvas, transform_layer, transform_selection};
+     pub use semio_s_artifact_raster_raster_editor_stroke::{stroke_selection, stroke_shape};
+@@ -135,8 +135,6 @@
+         "magicErase" as "magic-erase" => magic_erase::MagicErase,
+         "retouchStroke" as "retouch-stroke" => retouch_stroke::RetouchStroke,
+         "increaseBrushHardness" as "increase-brush-hardness" => increase_brush_hardness::IncreaseBrushHardness,
+-        "nextBrushPreset" as "next-brush-preset" => next_brush_preset::NextBrushPreset,
+-        "previousBrushPreset" as "previous-brush-preset" => previous_brush_preset::PreviousBrushPreset,
+         "decreaseBrushHardness" as "decrease-brush-hardness" => decrease_brush_hardness::DecreaseBrushHardness,
+         "resetColors" as "reset-colors" => reset_colors::ResetColors,
+         "zoomIn" as "zoom-in" => zoom_in::ZoomIn,
+@@ -185,7 +183,7 @@
+ use crate::commands::{set_brush_opacity, set_brush_size, set_brush_color, set_brush_hardness};
+ use crate::commands::camera::{set_camera, set_camera_zoom};
+ use crate::commands::set_composite_viewport;
+-use crate::commands::{decrease_brush_hardness, increase_brush_hardness, next_brush_preset, previous_brush_preset, reset_colors, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
++use crate::commands::{decrease_brush_hardness, increase_brush_hardness, reset_colors, zoom_in, zoom_out, zoom_to_actual_size, zoom_to_fit};
+ use crate::commands::{delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color};
+ use crate::commands::layer_style::{clear_layer_style, copy_layer_style, edit_layer_style, paste_layer_style, toggle_drop_shadow, toggle_outline};
+ use crate::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔁️action-bridge/🦀️.rs	2026-12-27 18:09:00
+@@ -260,8 +260,6 @@
+         "clearLayerStyle" => RasterCommand::ClearLayerStyle(decode(action, fold(args, &[("ids", "layer_ids")]))?),
+         "setSecondaryColor" => RasterCommand::SetSecondaryColor(decode(action, plain())?),
+         "increaseBrushHardness" => RasterCommand::IncreaseBrushHardness(decode(action, plain())?),
+-        "nextBrushPreset" => RasterCommand::NextBrushPreset(decode(action, plain())?),
+-        "previousBrushPreset" => RasterCommand::PreviousBrushPreset(decode(action, plain())?),
+         "decreaseBrushHardness" => RasterCommand::DecreaseBrushHardness(decode(action, plain())?),
+         "resetColors" => RasterCommand::ResetColors(decode(action, plain())?),
+         "zoomIn" => RasterCommand::ZoomIn(decode(action, plain())?),
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🧪️tests/shortcuts.json	2026-12-27 18:09:00
+@@ -30,9 +30,7 @@
+     { "keys": "mod+=", "action": "zoomIn", "en": "Zoom In", "de": "Vergrößern" },
+     { "keys": "mod+-", "action": "zoomOut", "en": "Zoom Out", "de": "Verkleinern" },
+     { "keys": "shift+0", "action": "zoomToActualSize", "en": "Actual Size", "de": "Originalgröße" },
+-    { "keys": "mod+0,shift+1", "action": "zoomToFit", "en": "Fit to Window", "de": "In Fenster einpassen" },
+-    { "keys": "n", "action": "nextBrushPreset", "en": "Next Brush Preset", "de": "Nächste Pinselvorgabe" },
+-    { "keys": "shift+n", "action": "previousBrushPreset", "en": "Previous Brush Preset", "de": "Vorherige Pinselvorgabe" }
++    { "keys": "mod+0,shift+1", "action": "zoomToFit", "en": "Fit to Window", "de": "In Fenster einpassen" }
+   ],
+   "framework": [
+     { "keys": "mod+c", "action": "copy" },
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-27 18:09:00
+@@ -59,7 +59,7 @@
+         contract: ToolExecutionContract::bounded_first_step(65_536, 4_096, 1, 262_144, 7_500),
+         tools: [
+             "addLayer", "dropLayerKind", "setLayerVisible", "toggleLayerVisible", "deleteLayer", "duplicateLayer", "patchLayer", "patchLayers", "moveLayer",
+-            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "nextBrushPreset", "previousBrushPreset", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterParameter", "paintGradient", "magicErase", "retouchStroke", "setPaintTool", "setImageGrid", "setSelectionMerge", "setSelectionRadius", "recenterComposite", "importPng", "importCube", "deleteSelection", "duplicateSelection", "selectAllPixels", "deselectPixels", "invertPixelSelection", "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor", "increaseBrushHardness", "decreaseBrushHardness", "resetColors", "zoomIn", "zoomOut", "zoomToActualSize", "zoomToFit",
++            "setBrushSize", "setBrushOpacity", "setCompositeViewport", "setCamera", "setCameraZoom", "setActiveExample", "setBrushColor", "setBrushHardness", "setPaintTarget", "setMaskValue", "setFillTolerance", "setFilterKind", "setFilterParameter", "paintGradient", "magicErase", "retouchStroke", "setPaintTool", "setImageGrid", "setSelectionMerge", "setSelectionRadius", "recenterComposite", "importPng", "importCube", "deleteSelection", "duplicateSelection", "selectAllPixels", "deselectPixels", "invertPixelSelection", "increaseBrushSize", "decreaseBrushSize", "swapColors", "setSecondaryColor", "increaseBrushHardness", "decreaseBrushHardness", "resetColors", "zoomIn", "zoomOut", "zoomToActualSize", "zoomToFit",
+             "groupLayers", "ungroupLayers", "raiseLayers", "lowerLayers", "layersToTop", "layersToBottom", "selectLayerAbove", "selectLayerBelow", "extendLayersAbove", "extendLayersBelow",
+             "setViewAid", "addGuide", "moveGuide", "removeGuide", "clearGuides", "setSizeOption", "setShapeKind", "beginTextEdit", "cancelTextEdit",
+             "editLayerStyle", "toggleDropShadow", "toggleOutline", "pasteLayerStyle", "clearLayerStyle", "copyLayerStyle", "selectOpaquePixels"
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-27 18:09:00
+@@ -189,16 +189,6 @@
+         mixed: native_en "Mixed", native_de "Gemischt", reuse_en "Mixed", reuse_de "Gemischt";
+         schema_prefix: native_en "Schema", native_de "Schema", reuse_en "Schema", reuse_de "Schema";
+         brush_prefix: native_en "Brush", native_de "Pinsel", reuse_en "Brush", reuse_de "Pinsel";
+-        preset: native_en "Brush preset", native_de "Pinselvorgabe", reuse_en "Brush preset", reuse_de "Pinselvorgabe";
+-        preset_custom: native_en "Own settings", native_de "Eigene Einstellung", reuse_en "Own settings", reuse_de "Eigene Einstellung";
+-        preset_save: native_en "Save preset", native_de "Vorgabe speichern", reuse_en "Save preset", reuse_de "Vorgabe speichern";
+-        preset_delete: native_en "Delete preset", native_de "Vorgabe löschen", reuse_en "Delete preset", reuse_de "Vorgabe löschen";
+-        preset_fine: native_en "Fine", native_de "Fein", reuse_en "Fine", reuse_de "Fein";
+-        preset_soft: native_en "Soft", native_de "Weich", reuse_en "Soft", reuse_de "Weich";
+-        preset_hard: native_en "Hard", native_de "Hart", reuse_en "Hard", reuse_de "Hart";
+-        preset_airbrush: native_en "Airbrush", native_de "Sprühpistole", reuse_en "Airbrush", reuse_de "Sprühpistole";
+-        pressure_size: native_en "Pressure sets size", native_de "Druck steuert Größe", reuse_en "Pressure sets size", reuse_de "Druck steuert Größe";
+-        pressure_opacity: native_en "Pressure sets opacity", native_de "Druck steuert Deckkraft", reuse_en "Pressure sets opacity", reuse_de "Druck steuert Deckkraft";
+         eraser: native_en "Eraser", native_de "Radiergummi", reuse_en "Eraser", reuse_de "Radiergummi";
+         brush_size: native_en "Size", native_de "Größe", reuse_en "Size", reuse_de "Größe";
+         zoom: native_en "Zoom", native_de "Zoom", reuse_en "Zoom", reuse_de "Zoom";
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️wire-and-action-bridge-laws/🦀️.rs	2026-12-27 18:09:00
+@@ -135,8 +135,6 @@
+         RasterCommand::StrokeSelection(semio_s_artifact_raster_raster_editor::commands::stroke_selection::StrokeSelection { layer_id: "l1".into() }),
+         RasterCommand::StrokeShape(semio_s_artifact_raster_raster_editor::commands::stroke_shape::StrokeShape { layer_id: "l1".into() }),
+         RasterCommand::SelectOpaquePixels(semio_s_artifact_raster_raster_editor::commands::select_opaque_pixels::SelectOpaquePixels {}),
+-        RasterCommand::NextBrushPreset(semio_s_artifact_raster_raster_editor::commands::next_brush_preset::NextBrushPreset {}),
+-        RasterCommand::PreviousBrushPreset(semio_s_artifact_raster_raster_editor::commands::previous_brush_preset::PreviousBrushPreset {}),
+     ]
+ }
+ 
+@@ -146,9 +144,9 @@
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape, ToolJobFactory};
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+     use std::collections::BTreeSet;
+-    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 75);
+-    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 111);
+-    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 75);
++    assert_eq!(RASTER_RETAINED_TOOL_IDS.len(), 73);
++    assert_eq!(<RasterPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 109);
++    assert_eq!(RasterRetainedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 73);
+     assert_eq!(raster_retained_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(raster_retained_contract().cancellation, ToolCancellationPolicy::PerOperation);
+ 
+@@ -238,7 +236,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn command_wire_keywords_are_unique_across_every_row() {
+     let commands = every_command();
+-    assert_eq!(commands.len(), 111, "every RasterCommand row must be covered by every_command()");
++    assert_eq!(commands.len(), 109, "every RasterCommand row must be covered by every_command()");
+     let mut keywords: Vec<String> = commands.iter().map(|command| protocol::OpText::print_op(command).split(' ').next().unwrap_or_default().to_string()).collect();
+     keywords.sort();
+     keywords.dedup();
+@@ -361,8 +359,6 @@
+                 RasterCommand::StrokeSelection(_) => "stroke-selection",
+                 RasterCommand::StrokeShape(_) => "stroke-shape",
+                 RasterCommand::SelectOpaquePixels(_) => "select-opaque-pixels",
+-                RasterCommand::NextBrushPreset(_) => "next-brush-preset",
+-                RasterCommand::PreviousBrushPreset(_) => "previous-brush-preset",
+             };
+             (keyword, command)
+         })
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-27 18:09:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📢️fault-notices/🔣️.json	2026-12-27 18:09:00
+@@ -116,8 +116,6 @@
+     "raster-wand-contiguous",
+     "raster-wand-sample-all",
+     "raster-magic-contiguous",
+-    "raster-brush-preset",
+-    "raster-tool-options-presets",
+     "raster-gradient-color",
+     "raster-gradient-dither",
+     "raster-gradient-opacity",
+diff -ruN base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts
+--- base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts	2026-12-27 18:09:00
++++ new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts	2026-12-27 18:09:00
+@@ -21,15 +21,16 @@
+ 
+ /** 📱️ The device class of these signals; the screen, never the window, so a narrow desktop window is no phone and a phone held sideways stays one. */
+ export function guestMemoryDeviceClassV1(signals: GuestMemoryDeviceSignalsV1): GuestMemoryDeviceClassV1 {
+-  const { phoneShortSideMaximumPx, memoryCeilingGiB } = schema.const.device;
+-  const { platform = "", maxTouchPoints = 0, coarsePointer = false, screenWidth = Number.NaN, screenHeight = Number.NaN, memoryGiB = Number.POSITIVE_INFINITY } = signals;
+-  const tablet = platform.startsWith("iPad") || (platform === "MacIntel" && maxTouchPoints > 1);
+-  const form = /^(iPhone|iPod)/u.test(platform) ? "mobile" : tablet ? "tablet" : !coarsePointer ? "desktop" : Math.min(screenWidth, screenHeight) > phoneShortSideMaximumPx ? "tablet" : "mobile";
+-  if (memoryGiB <= memoryCeilingGiB.mobile) return "mobile";
+-  return memoryGiB <= memoryCeilingGiB.tablet && form === "desktop" ? "tablet" : form;
++  const { phoneShortSideMaximumPx, compactMemoryMaximumGiB } = schema.const.device;
++  const { platform = "", maxTouchPoints = 0, coarsePointer, screenWidth = Number.NaN, screenHeight = Number.NaN, memoryGiB = Number.POSITIVE_INFINITY } = signals;
++  if (/^(iPhone|iPod)/u.test(platform)) return "mobile";
++  if (platform.startsWith("iPad") || (platform === "MacIntel" && maxTouchPoints > 1)) return "tablet";
++  if (coarsePointer) return Math.min(screenWidth, screenHeight) > phoneShortSideMaximumPx ? "tablet" : "mobile";
++  if (platform === "" && coarsePointer === undefined) return "unknown";
++  return memoryGiB <= compactMemoryMaximumGiB ? "compact" : "desktop";
+ }
+ 
+-/** 🔎️ The signals a window offers; a host without one offers none and counts as a desktop. */
++/** 🔎️ The signals a window offers; a host without one offers none and is unknown. */
+ export function readGuestMemoryDeviceSignalsV1(view: GuestMemoryDeviceViewV1): GuestMemoryDeviceSignalsV1 {
+   return {
+     platform: view.navigator?.platform,
+diff -ruN base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts
+--- base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts	2026-12-27 18:09:00
++++ new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧪️tests/grant.test.ts	2026-12-27 18:09:00
+@@ -45,8 +45,11 @@
+ 
+ test("the grant travels to the guest as an exact unsigned integer, never as a float", () => {
+   const hex = (value: unknown) => Buffer.from(encodePackValue(value)).toString("hex");
+-  expect(hex(guestMemoryQuotasV1(wire.grantedBytes))).toBe(wire.quotasHex);
+-  expect(hex({ memoryBytes: wire.grantedBytes })).toBe(wire.floatHex);
++  for (const { device, grantedBytes, quotasHex, floatHex } of wire) {
++    expect(GUEST_MEMORY_GRANT_V1.deviceCeilingBytes[device as GuestMemoryDeviceClassV1]).toBe(grantedBytes);
++    expect(hex(guestMemoryQuotasV1(grantedBytes))).toBe(quotasHex);
++    expect(hex({ memoryBytes: grantedBytes })).toBe(floatHex);
++  }
+   expect(guestMemoryQuotasV1(null)).toEqual({});
+ });
+ 
+diff -ruN base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/📱️devices.json new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/📱️devices.json
+--- base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/📱️devices.json	2026-12-27 18:09:00
++++ new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/📱️devices.json	2026-12-27 18:09:00
+@@ -2,7 +2,7 @@
+   {"name": "a desktop computer", "signals": {"platform": "Win32", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 2560, "screenHeight": 1440, "memoryGiB": 8}, "device": "desktop"},
+   {"name": "a Mac", "signals": {"platform": "MacIntel", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 1512, "screenHeight": 982}, "device": "desktop"},
+   {"name": "a touch laptop with a mouse pointer", "signals": {"platform": "Win32", "maxTouchPoints": 10, "coarsePointer": false, "screenWidth": 1366, "screenHeight": 768, "memoryGiB": 8}, "device": "desktop"},
+-  {"name": "a small laptop with 4 GiB", "signals": {"platform": "Linux x86_64", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 1366, "screenHeight": 768, "memoryGiB": 4}, "device": "tablet"},
++  {"name": "a small laptop with 4 GiB", "signals": {"platform": "Linux x86_64", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 1366, "screenHeight": 768, "memoryGiB": 4}, "device": "compact"},
+   {"name": "a desktop monitor turned upright", "signals": {"platform": "Win32", "maxTouchPoints": 0, "coarsePointer": false, "screenWidth": 900, "screenHeight": 1600, "memoryGiB": 8}, "device": "desktop"},
+   {"name": "an iPhone", "signals": {"platform": "iPhone", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 390, "screenHeight": 844}, "device": "mobile"},
+   {"name": "an iPhone held sideways", "signals": {"platform": "iPhone", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 932, "screenHeight": 430}, "device": "mobile"},
+@@ -11,7 +11,7 @@
+   {"name": "an iPad in desktop mode with a trackpad", "signals": {"platform": "MacIntel", "maxTouchPoints": 5, "coarsePointer": false, "screenWidth": 1194, "screenHeight": 834}, "device": "tablet"},
+   {"name": "an Android phone held sideways", "signals": {"platform": "Linux armv8l", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 915, "screenHeight": 412, "memoryGiB": 8}, "device": "mobile"},
+   {"name": "an Android tablet", "signals": {"platform": "Linux armv8l", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 1280, "screenHeight": 800, "memoryGiB": 8}, "device": "tablet"},
+-  {"name": "an Android tablet with 2 GiB", "signals": {"platform": "Linux armv7l", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 1280, "screenHeight": 800, "memoryGiB": 2}, "device": "mobile"},
++  {"name": "an Android tablet with 2 GiB", "signals": {"platform": "Linux armv7l", "maxTouchPoints": 5, "coarsePointer": true, "screenWidth": 1280, "screenHeight": 800, "memoryGiB": 2}, "device": "tablet"},
+   {"name": "a touch screen of unknown size", "signals": {"coarsePointer": true}, "device": "mobile"},
+-  {"name": "a host with no window", "signals": {}, "device": "desktop"}
++  {"name": "a host with no window", "signals": {}, "device": "unknown"}
+ ]
+diff -ruN base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🔣️.json new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🔣️.json
+--- base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🔣️.json	2026-12-27 18:09:00
++++ new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🔣️.json	2026-12-27 18:09:00
+@@ -2,7 +2,9 @@
+   { "device": "desktop", "wantedBytes": null, "minimumBytes": null, "grantedBytes": 1073741824 },
+   { "device": "desktop", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 2147483648 },
+   { "device": "desktop", "wantedBytes": 4294967296, "minimumBytes": null, "grantedBytes": 2147483648 },
+-  { "device": "tablet", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 1073741824 },
++  { "device": "tablet", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 536870912 },
++  { "device": "compact", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 1073741824 },
++  { "device": "unknown", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 1073741824 },
+   { "device": "mobile", "wantedBytes": 2147483648, "minimumBytes": 536870912, "grantedBytes": 536870912 },
+   { "device": "mobile", "wantedBytes": 268435456, "minimumBytes": null, "grantedBytes": 268435456 },
+   { "device": "desktop", "wantedBytes": 600000000, "minimumBytes": null, "grantedBytes": 599982080 },
+diff -ruN base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🪢️wire.json new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🪢️wire.json
+--- base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🪢️wire.json	2026-12-27 18:09:00
++++ new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🪢️wire.json	2026-12-27 18:09:00
+@@ -1 +1,6 @@
+-{ "grantedBytes": 2147483648, "quotasHex": "000101111001070b6d656d6f72794279746573048080808008", "floatHex": "000101111001070b6d656d6f7279427974657305000000000000e041" }
++[
++  {"device": "desktop", "grantedBytes": 2147483648, "quotasHex": "000101111001070b6d656d6f72794279746573048080808008", "floatHex": "000101111001070b6d656d6f7279427974657305000000000000e041"},
++  {"device": "compact", "grantedBytes": 1073741824, "quotasHex": "000101111001070b6d656d6f72794279746573048080808004", "floatHex": "000101111001070b6d656d6f7279427974657305000000000000d041"},
++  {"device": "mobile", "grantedBytes": 536870912, "quotasHex": "000101111001070b6d656d6f72794279746573048080808002", "floatHex": "000101111001070b6d656d6f7279427974657305000000000000c041"},
++  {"device": "unknown", "grantedBytes": 1073741824, "quotasHex": "000101111001070b6d656d6f72794279746573048080808004", "floatHex": "000101111001070b6d656d6f7279427974657305000000000000d041"}
++]
+diff -ruN base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json
+--- base/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json	2026-12-27 18:09:00
++++ new/🧰️framework/🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧬️schema/🔣️.json	2026-12-27 18:09:00
+@@ -2,11 +2,11 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://json.schemas.assets.semio-tech.com/framework/guest-memory/grant/schema.json",
+   "title": "GuestMemoryGrant",
+-  "description": "How much linear memory one plugin guest may grow to on one device: what the plugin declares it wants (`defaultBytes` when it declares nothing), capped by the device class; a grant below what the plugin declares as its minimum is refused. The host writes the grant as the `maximum` of the component's core memory when it loads the module (above or below the linked value) and hands it to the guest as the `memoryBytes` quota of `instance-open`. A grant is a ceiling on growth; nothing is committed in advance. The device class is read once per page: an iPhone is a phone and an iPad a tablet (also in its desktop mode, a Mac platform with several touch points); otherwise a coarse primary pointer is a phone when the shorter side of the screen is at most `phoneShortSideMaximumPx` (or unknown) and a tablet above it, and a fine pointer is a desktop. A reported `navigator.deviceMemory` within `memoryCeilingGiB` lowers the class to that one.",
++  "description": "How much linear memory one plugin guest may grow to on one device: what the plugin declares it wants (`defaultBytes` when it declares nothing), capped by the device class; a grant below what the plugin declares as its minimum is refused. The host writes the grant as the `maximum` of the component's core memory when it loads the module (above or below the linked value) and hands it to the guest as the `memoryBytes` quota of `instance-open`. A grant is a ceiling on growth; nothing is committed in advance. The device class is read once per page and fixes the ceiling: a phone (an iPhone, or a coarse primary pointer on a screen whose shorter side is at most `phoneShortSideMaximumPx` or unknown) and a tablet (an iPad, also in its desktop mode, a Mac platform with several touch points; or a coarse pointer on a larger screen) get 512 MiB; a computer with a fine pointer is a desktop with 2 GiB, or compact with 1 GiB when it reports at most `compactMemoryMaximumGiB` of `navigator.deviceMemory`; a host that offers neither a platform nor a pointer is unknown and gets 1 GiB.",
+   "const": {
+     "pageBytes": 65536,
+     "defaultBytes": 1073741824,
+-    "deviceCeilingBytes": { "desktop": 2147483648, "tablet": 1073741824, "mobile": 536870912 },
+-    "device": { "phoneShortSideMaximumPx": 743, "memoryCeilingGiB": { "mobile": 2, "tablet": 4 } }
++    "deviceCeilingBytes": { "desktop": 2147483648, "compact": 1073741824, "tablet": 536870912, "mobile": 536870912, "unknown": 1073741824 },
++    "device": { "phoneShortSideMaximumPx": 743, "compactMemoryMaximumGiB": 4 }
+   }
+ }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🧪️tests/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🧪️tests/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🧪️tests/🦀️.rs	2026-12-27 18:09:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🧬️wit-bridge/🧪️tests/🦀️.rs	2026-12-27 18:09:00
+@@ -43,11 +43,13 @@
+     use semio_framework::kernel::QuotaSchema;
+ 
+     let wire: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🧫️fixtures/🪢️wire.json")).unwrap();
+-    let decode = |field: &str| {
+-        let hex = wire[field].as_str().unwrap();
+-        let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect();
+-        <QuotaSchema as semio_framework_value::FromValue>::from_value(crate::store::pack_rt::decode_wire_value(&bytes).unwrap())
+-    };
+-    assert_eq!(decode("quotasHex").unwrap(), QuotaSchema { memory_bytes: wire["grantedBytes"].as_u64(), ..QuotaSchema::default() });
+-    assert!(decode("floatHex").is_err());
++    for row in wire.as_array().unwrap() {
++        let decode = |field: &str| {
++            let hex = row[field].as_str().unwrap();
++            let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect();
++            <QuotaSchema as semio_framework_value::FromValue>::from_value(crate::store::pack_rt::decode_wire_value(&bytes).unwrap())
++        };
++        assert_eq!(decode("quotasHex").unwrap(), QuotaSchema { memory_bytes: row["grantedBytes"].as_u64(), ..QuotaSchema::default() }, "{}", row["device"]);
++        assert!(decode("floatHex").is_err(), "{}", row["device"]);
++    }
+ }

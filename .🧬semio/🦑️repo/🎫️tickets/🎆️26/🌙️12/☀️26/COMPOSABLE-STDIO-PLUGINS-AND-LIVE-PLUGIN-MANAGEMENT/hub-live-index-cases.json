@@ -1,0 +1,829 @@
+[
+  {
+    "name": "full initial stdio partition",
+    "liveGeneration": 0,
+    "selection": [
+      "gis",
+      "stdio",
+      "stdio-binary",
+      "stdio-image",
+      "stdio-media",
+      "stdio-mesh",
+      "stdio-pdf",
+      "stdio-text"
+    ],
+    "ids": [
+      "gis",
+      "stdio",
+      "stdio-binary",
+      "stdio-image",
+      "stdio-media",
+      "stdio-mesh",
+      "stdio-pdf",
+      "stdio-text"
+    ],
+    "tags": {
+      "gis": [
+        "3d-artifacts"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-binary": [
+        "stdio"
+      ],
+      "stdio-image": [
+        "stdio"
+      ],
+      "stdio-media": [
+        "stdio"
+      ],
+      "stdio-mesh": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-pdf": [
+        "stdio"
+      ],
+      "stdio-text": [
+        "stdio"
+      ]
+    },
+    "pins": {
+      "stdio-binary": "=1.0.0",
+      "stdio-image": "=1.0.0",
+      "stdio-media": "=1.0.0",
+      "stdio-mesh": "=1.0.0",
+      "stdio-pdf": "=1.0.0",
+      "stdio-text": "=1.0.0"
+    },
+    "accept": true
+  },
+  {
+    "name": "full replacement stdio partition",
+    "liveGeneration": 1,
+    "selection": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-bim",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "ids": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-bim",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "tags": {
+      "cad": [
+        "3d-artifacts"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-bim": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-cad": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-documents": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-video": [
+        "stdio",
+        "video"
+      ]
+    },
+    "pins": {
+      "stdio-bim": "=1.0.0",
+      "stdio-cad": "=1.0.0",
+      "stdio-documents": "=1.0.0",
+      "stdio-office": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-video": "=1.0.0"
+    },
+    "accept": true
+  },
+  {
+    "name": "initial text family",
+    "ids": [
+      "gis",
+      "stdio",
+      "stdio-text"
+    ],
+    "tags": {
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-text": [
+        "stdio"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ]
+    },
+    "pins": {
+      "stdio-text": "=1.0.0"
+    },
+    "accept": true,
+    "selection": [
+      "gis",
+      "stdio",
+      "stdio-text"
+    ]
+  },
+  {
+    "name": "new office family and spreadsheet tag",
+    "ids": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ],
+    "tags": {
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-text": [
+        "stdio"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=1.0.0",
+      "stdio-text": "=1.0.0"
+    },
+    "accept": true,
+    "selection": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ]
+  },
+  {
+    "name": "stale roster",
+    "ids": [
+      "gis",
+      "stdio",
+      "stdio-text"
+    ],
+    "tags": {
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-text": [
+        "stdio"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ]
+    },
+    "pins": {
+      "stdio-text": "=1.0.0"
+    },
+    "accept": false,
+    "selection": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ]
+  },
+  {
+    "name": "lost spreadsheet tag",
+    "ids": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ],
+    "tags": {
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio"
+      ],
+      "stdio-text": [
+        "stdio"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=1.0.0",
+      "stdio-text": "=1.0.0"
+    },
+    "accept": false,
+    "selection": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ]
+  },
+  {
+    "name": "stale base pin",
+    "ids": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ],
+    "tags": {
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-text": [
+        "stdio"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=2.0.0",
+      "stdio-text": "=1.0.0"
+    },
+    "accept": false,
+    "selection": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ]
+  },
+  {
+    "name": "a different package for the new family",
+    "ids": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ],
+    "tags": {
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-text": [
+        "stdio"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=1.0.0",
+      "stdio-text": "=1.0.0"
+    },
+    "foreignPackage": true,
+    "accept": false,
+    "selection": [
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-text"
+    ]
+  },
+  {
+    "name": "retire text and add office, video, Semio and CAD",
+    "selection": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "ids": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "tags": {
+      "cad": [
+        "3d-artifacts"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-video": [
+        "stdio",
+        "video"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-video": "=1.0.0"
+    },
+    "accept": true
+  },
+  {
+    "name": "retired text still advertised",
+    "selection": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "ids": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-text",
+      "stdio-video"
+    ],
+    "tags": {
+      "cad": [
+        "3d-artifacts"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-video": [
+        "stdio",
+        "video"
+      ],
+      "stdio-text": [
+        "stdio"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-video": "=1.0.0",
+      "stdio-text": "=1.0.0"
+    },
+    "accept": false
+  },
+  {
+    "name": "new video is missing its group",
+    "selection": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "ids": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "tags": {
+      "cad": [
+        "3d-artifacts"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-video": [
+        "stdio"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-video": "=1.0.0"
+    },
+    "accept": false
+  },
+  {
+    "name": "foreign group membership on retained GIS",
+    "selection": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "ids": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "tags": {
+      "cad": [
+        "3d-artifacts"
+      ],
+      "gis": [
+        "3d-artifacts",
+        "video"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-video": [
+        "stdio",
+        "video"
+      ]
+    },
+    "pins": {
+      "stdio-office": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-video": "=1.0.0"
+    },
+    "accept": false
+  },
+  {
+    "name": "foreign spreadsheet tag on GIS",
+    "selection": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-bim",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "ids": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-bim",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "tags": {
+      "cad": [
+        "3d-artifacts"
+      ],
+      "gis": [
+        "3d-artifacts",
+        "spreadsheets"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-bim": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-cad": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-documents": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-video": [
+        "stdio",
+        "video"
+      ]
+    },
+    "pins": {
+      "stdio-bim": "=1.0.0",
+      "stdio-cad": "=1.0.0",
+      "stdio-documents": "=1.0.0",
+      "stdio-office": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-video": "=1.0.0"
+    },
+    "accept": false
+  },
+  {
+    "name": "foreign stdio tag on CAD",
+    "selection": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-bim",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "ids": [
+      "cad",
+      "gis",
+      "stdio",
+      "stdio-bim",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-office",
+      "stdio-semio",
+      "stdio-video"
+    ],
+    "tags": {
+      "cad": [
+        "3d-artifacts",
+        "stdio"
+      ],
+      "gis": [
+        "3d-artifacts"
+      ],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-bim": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-cad": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-documents": [
+        "stdio"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-video": [
+        "stdio",
+        "video"
+      ]
+    },
+    "pins": {
+      "stdio-bim": "=1.0.0",
+      "stdio-cad": "=1.0.0",
+      "stdio-documents": "=1.0.0",
+      "stdio-office": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-video": "=1.0.0"
+    },
+    "accept": false
+  },
+  {
+    "name": "full mounted authored owners and closure",
+    "selection": [
+      "animate",
+      "bim",
+      "block",
+      "cad",
+      "demonstrator",
+      "fem",
+      "flow",
+      "gis",
+      "lowpoly",
+      "procedural",
+      "process",
+      "puzzle",
+      "remodel",
+      "sourcing",
+      "stdio",
+      "stdio-bim",
+      "stdio-binary",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-image",
+      "stdio-media",
+      "stdio-mesh",
+      "stdio-office",
+      "stdio-pdf",
+      "stdio-semio",
+      "stdio-text",
+      "stdio-video",
+      "wfc"
+    ],
+    "ids": [
+      "animate",
+      "bim",
+      "block",
+      "cad",
+      "demonstrator",
+      "fem",
+      "flow",
+      "gis",
+      "lowpoly",
+      "procedural",
+      "process",
+      "puzzle",
+      "remodel",
+      "sourcing",
+      "stdio",
+      "stdio-bim",
+      "stdio-binary",
+      "stdio-cad",
+      "stdio-documents",
+      "stdio-image",
+      "stdio-media",
+      "stdio-mesh",
+      "stdio-office",
+      "stdio-pdf",
+      "stdio-semio",
+      "stdio-text",
+      "stdio-video",
+      "wfc"
+    ],
+    "tags": {
+      "animate": [
+        "video"
+      ],
+      "bim": [
+        "3d-artifacts"
+      ],
+      "block": [
+        "3d-artifacts"
+      ],
+      "cad": [
+        "3d-artifacts"
+      ],
+      "demonstrator": [
+        "3d-artifacts"
+      ],
+      "fem": [
+        "3d-artifacts"
+      ],
+      "flow": [],
+      "gis": [
+        "3d-artifacts"
+      ],
+      "lowpoly": [
+        "3d-artifacts"
+      ],
+      "procedural": [
+        "3d-artifacts"
+      ],
+      "process": [
+        "3d-artifacts"
+      ],
+      "puzzle": [
+        "3d-artifacts"
+      ],
+      "remodel": [
+        "3d-artifacts"
+      ],
+      "sourcing": [],
+      "stdio": [
+        "stdio"
+      ],
+      "stdio-bim": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-binary": [
+        "stdio"
+      ],
+      "stdio-cad": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-documents": [
+        "stdio"
+      ],
+      "stdio-image": [
+        "stdio"
+      ],
+      "stdio-media": [
+        "stdio"
+      ],
+      "stdio-mesh": [
+        "stdio",
+        "3d-artifacts"
+      ],
+      "stdio-office": [
+        "stdio",
+        "spreadsheets"
+      ],
+      "stdio-pdf": [
+        "stdio"
+      ],
+      "stdio-semio": [
+        "stdio",
+        "semio-artifacts"
+      ],
+      "stdio-text": [
+        "stdio"
+      ],
+      "stdio-video": [
+        "stdio",
+        "video"
+      ],
+      "wfc": [
+        "3d-artifacts"
+      ]
+    },
+    "pins": {
+      "stdio-bim": "=1.0.0",
+      "stdio-binary": "=1.0.0",
+      "stdio-cad": "=1.0.0",
+      "stdio-documents": "=1.0.0",
+      "stdio-image": "=1.0.0",
+      "stdio-media": "=1.0.0",
+      "stdio-mesh": "=1.0.0",
+      "stdio-office": "=1.0.0",
+      "stdio-pdf": "=1.0.0",
+      "stdio-semio": "=1.0.0",
+      "stdio-text": "=1.0.0",
+      "stdio-video": "=1.0.0"
+    },
+    "accept": true
+  }
+]

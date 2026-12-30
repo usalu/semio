@@ -1,0 +1,32 @@
+[
+  {
+    "name": "all authored formats",
+    "change": "none",
+    "valid": true
+  },
+  {
+    "name": "an editor is missing",
+    "change": "missing-editor",
+    "valid": false
+  },
+  {
+    "name": "a viewer is missing",
+    "change": "missing-viewer",
+    "valid": false
+  },
+  {
+    "name": "two owners ship the same editor",
+    "change": "duplicate-app",
+    "valid": false
+  },
+  {
+    "name": "two owners split one artifact kind",
+    "change": "shared-kind",
+    "valid": false
+  },
+  {
+    "name": "an owner silently drops an activation",
+    "change": "missing-activation",
+    "valid": false
+  }
+]

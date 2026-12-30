@@ -1,0 +1,18 @@
+[
+  {
+    "marker": "configured",
+    "configured": true
+  },
+  {
+    "marker": "static",
+    "configured": false
+  },
+  {
+    "marker": "missing",
+    "error": true
+  },
+  {
+    "marker": "invalid",
+    "error": true
+  }
+]

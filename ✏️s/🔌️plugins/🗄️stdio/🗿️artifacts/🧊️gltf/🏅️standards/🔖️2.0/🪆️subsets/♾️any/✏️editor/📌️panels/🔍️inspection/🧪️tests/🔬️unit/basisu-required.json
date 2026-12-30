@@ -30,15 +30,11 @@
           "KHR_texture_basisu"
         ]
       },
-      "finding": "unsupported-required-extension",
+      "finding": "unreadable-image",
       "severity": "error",
       "selectedCore": null,
-      "noticesEn": [
-        "Error: The required extension KHR_texture_basisu is not supported; the content is kept unchanged but may show incompletely."
-      ],
-      "noticesDe": [
-        "Fehler: Die erforderliche Erweiterung KHR_texture_basisu wird nicht unterstützt; der Inhalt bleibt unverändert, wird aber womöglich unvollständig angezeigt."
-      ]
+      "noticesEn": [],
+      "noticesDe": []
     },
     {
       "name": "optional-core-fallback",
@@ -68,11 +64,34 @@
           "KHR_texture_basisu"
         ]
       },
-      "finding": "unsupported-extension",
-      "severity": "info",
+      "finding": "unreadable-image",
+      "severity": "error",
       "selectedCore": 1,
       "noticesEn": [],
       "noticesDe": []
+    },
+    {
+      "name": "required-unsupported",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "extensionsUsed": [
+          "KHR_materials_pbrSpecularGlossiness"
+        ],
+        "extensionsRequired": [
+          "KHR_materials_pbrSpecularGlossiness"
+        ]
+      },
+      "finding": "unsupported-required-extension",
+      "severity": "error",
+      "selectedCore": null,
+      "noticesEn": [
+        "Error: The required extension KHR_materials_pbrSpecularGlossiness is not supported; the content is kept unchanged but may show incompletely."
+      ],
+      "noticesDe": [
+        "Fehler: Die erforderliche Erweiterung KHR_materials_pbrSpecularGlossiness wird nicht unterstützt; der Inhalt bleibt unverändert, wird aber womöglich unvollständig angezeigt."
+      ]
     }
   ]
 }

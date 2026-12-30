@@ -1,0 +1,36 @@
+{
+  "width": 64,
+  "height": 64,
+  "cases": [
+    {
+      "modifier": "altKey",
+      "shift": false,
+      "mode": "subtract"
+    },
+    {
+      "modifier": "ctrlKey",
+      "shift": false,
+      "mode": "subtract"
+    },
+    {
+      "modifier": "metaKey",
+      "shift": false,
+      "mode": "subtract"
+    },
+    {
+      "modifier": "altKey",
+      "shift": true,
+      "mode": "intersect"
+    },
+    {
+      "modifier": "ctrlKey",
+      "shift": true,
+      "mode": "intersect"
+    },
+    {
+      "modifier": "metaKey",
+      "shift": true,
+      "mode": "intersect"
+    }
+  ]
+}

@@ -1,7 +1,10 @@
-import {existsSync,lstatSync,readdirSync,rmSync,statSync,writeFileSync,type Dirent} from "node:fs";
-import {basename,join} from "node:path";
+import {randomBytes} from "node:crypto";
+import {existsSync,lstatSync,mkdirSync,readdirSync,renameSync,rmSync,statSync,writeFileSync,type Dirent} from "node:fs";
+import {basename,dirname,join} from "node:path";
+import {cloneTreeV1} from "../../🎭️stage-run/🐑️clone/🟦️.ts";
+import type {ChangeRowV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
 import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageBreatheV1,stageKeepSyncManifestV1,stagePlanSyncV1,stageSyncPaceV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncJournalV1,type StageSyncManifestV1} from "../../🎭️stage-run/🔁️change-sync/🟦️.ts";
-import {landBuildOverlayV1,landOverlayMarkerV1,landUpdateTreeV1,type LandOverlayPortsV1} from "../🟦️.ts";
+import {landBuildOverlayV1,landCloneTreeV1,landOverlayMarkerV1,landUpdateTreeV1,type LandOverlayPortsV1} from "../🟦️.ts";
 import {refuseLandV1,type LandTextKeyV1} from "../../📖️texts/🟦️.ts";
 import type {LandChangesetV1,LandPolicyV1} from "../../🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -11,7 +14,7 @@ export const LAND_REFRESH_POLICY_V1=Object.freeze({...schema.definitions.Policy.
 /** 🔌️ The seams of a refresh: the change journal (`null`: none, the overlay is walked), the clock, the texts and the cancellation. */
 export type LandRefreshPortsV1=Readonly<{journal:StageSyncJournalV1|null;now:()=>number;render:(code:string,detail?:string)=>string;text:(key:LandTextKeyV1,values?:Record<string,string|number>)=>string;notice:(line:string)=>void;signal?:AbortSignal}>;
 /** 🔄️ One prepared refresh: the `update` and `synced` ports of the overlay build and the `finish` that records the sync. */
-export type LandRefreshV1=Readonly<{update:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;synced:(name:string)=>void;finish:(seconds:number)=>void}>;
+export type LandRefreshV1=Readonly<{update:(source:string,target:string,signal?:AbortSignal)=>Promise<void>;synced:(name:string)=>void;finish:(seconds:number)=>void;changed:()=>readonly ChangeRowV1[]|undefined;anew?:string}>;
 
 const never=():boolean=>false;
 const pending=(overlay:string):string=>overlay+STAGE_SYNC_POLICY_V1.manifestSuffix;
@@ -59,7 +62,7 @@ async function landRecoverRecordV1(overlay:string,held:StageSyncManifestV1&Reado
   dirty=step.value;
  }catch(error){
   if(ports.signal?.aborted)throw error;
-  writeStageSyncManifestV1(manifest,undefined);return undefined;
+  writeStageSyncManifestV1(manifest,undefined,"listing-failed");return undefined;
  }
  ports.notice(ports.text("progress.refresh.recovered",{count:dirty.length,seconds:Math.round((ports.now()-begin)/100)/10}));
  return landCloseRecordV1(manifest,held,dirty,ports)<0?undefined:readStageSyncManifestV1(manifest);
@@ -71,13 +74,13 @@ export async function landPrepareRefreshV1(input:Readonly<{root:string;overlay:s
  let held=recorded?.open===true?undefined:recorded;
  if(recorded?.open===true){
   if(input.warm&&recorded.gated!==undefined)held=await landRecoverRecordV1(overlay,{...recorded,gated:recorded.gated},ports);
-  else{writeStageSyncManifestV1(manifest,undefined);ports.notice(ports.text("progress.refresh.unfinished"));}
+  else{writeStageSyncManifestV1(manifest,undefined,"record-open");ports.notice(ports.text("progress.refresh.unfinished"));}
  }
- const plan=await stagePlanSyncV1({manifest,journal:ports.journal,warm:input.warm,resync:false,names:[],walked:[],now:ports.now,render:ports.render,...ports.signal?{signal:ports.signal}:{}});
+ const plan=await stagePlanSyncV1({manifest,journal:ports.journal,warm:input.warm,resync:false,names:[],walked:[],now:ports.now,render:ports.render,...!input.warm&&existsSync(overlay)?{cold:"marker-missing"}:{},...ports.signal?{signal:ports.signal}:{}});
  const current=new Set<string>(),scanned=new Set<string>(),handled=new Set<string>(),previous=new Set(held?.excluded??[]),kept=stageKeepSyncManifestV1(held,plan,input.staged);
  let roots:readonly string[]|undefined;
  const retain=():void=>{if(kept!==undefined&&roots!==undefined)writeStageSyncManifestV1(manifest,{...kept,roots,excluded:[...new Set([...previous,...current])].sort()});};
- writeStageSyncManifestV1(manifest,kept);
+ writeStageSyncManifestV1(manifest,kept,plan.mode==="full"?"record-open":undefined);
  if(!quiet)ports.notice(plan.mode==="journal"?ports.text("progress.refresh.journal",{rows:plan.rows.length}):ports.text("progress.refresh.full",{reason:plan.reason}));
  const scan=(name:string,signal?:AbortSignal):readonly string[]=>{
   if(ports.journal===null||scanned.has(name))return [];
@@ -110,10 +113,11 @@ export async function landPrepareRefreshV1(input:Readonly<{root:string;overlay:s
  };
  const synced=(name:string):void=>{scan(name);handled.add(name);};
  const finish=(seconds:number):void=>{
-  writeStageSyncManifestV1(manifest,plan.cursor===undefined?undefined:{version:1,epoch:plan.cursor.epoch,seq:plan.cursor.seq,at:ports.now(),roots:[...handled].sort(),staged:input.staged,excluded:[...current].sort(),open:true});
+  writeStageSyncManifestV1(manifest,plan.cursor===undefined?undefined:{version:1,epoch:plan.cursor.epoch,seq:plan.cursor.seq,at:ports.now(),roots:[...handled].sort(),staged:input.staged,excluded:[...current].sort(),open:true},"no-cursor");
   if(!quiet)ports.notice(ports.text("progress.refresh.done",{seconds}));
  };
- return Object.freeze({update,synced,finish});
+ const changed=():readonly ChangeRowV1[]|undefined=>plan.mode!=="journal"||held===undefined?undefined:[...plan.rows,...(held.dirty??[]).map(path=>["m",0,path] as const),...input.staged.map(path=>["m",0,path] as const),...[...current].map(path=>["a",1,path] as const)];
+ return Object.freeze({update,synced,finish,changed,...input.warm&&!quiet&&plan.mode==="full"&&plan.cursor!==undefined?{anew:plan.reason}:{}});
 }
 
 /** 🧹️ Lists what changed in the folders `tops` of the overlay since `since` (milliseconds): every file, link and folder whose change time is not before it, by reading each folder once and the status of each entry, never the live tree; a gate that wrote, replaced, deleted or touched a path is named, whatever it ran. Sorted, relative to the checkout. */
@@ -151,24 +155,44 @@ export function landRecordGateWritesV1(overlay:string,since:number,ports:Pick<La
  try{return landCloseRecordV1(manifest,held,landGateWritesV1(overlay,held.roots,since,cancelled,ports.signal),ports);}
  catch{
   if(ports.signal?.aborted)return 0;
-  writeStageSyncManifestV1(manifest,undefined);
+  writeStageSyncManifestV1(manifest,undefined,"listing-failed");
   return -1;
  }
 }
 
 /** 📒️ Closes an open manifest with the written paths `dirty`; more than `maximumDirtyPaths` removes it and answers -1. */
 export function landCloseRecordV1(manifest:string,held:StageSyncManifestV1,dirty:readonly string[],ports:Pick<LandRefreshPortsV1,"text"|"notice">):number{
- if(dirty.length>LAND_REFRESH_POLICY_V1.maximumDirtyPaths){writeStageSyncManifestV1(manifest,undefined);ports.notice(ports.text("progress.refresh.gate-cold",{count:dirty.length}));return -1;}
+ if(dirty.length>LAND_REFRESH_POLICY_V1.maximumDirtyPaths){writeStageSyncManifestV1(manifest,undefined,"gate-writes");ports.notice(ports.text("progress.refresh.gate-cold",{count:dirty.length}));return -1;}
  const {open:_,gated:__,...closed}=held;
  writeStageSyncManifestV1(manifest,{...closed,dirty});
  if(dirty.length>0)ports.notice(ports.text("progress.refresh.gate-writes",{count:dirty.length}));
  return dirty.length;
 }
 
-/** 🏗️ Builds the scratch overlay of a landing with the refresh: a retained overlay is brought up to date from the change journal (or walked), a build without retention or with its own `update` port is the plain build. */
+/** 🐑️ Copies a folder by one directory clone, else file by file. */
+const landCloneAnewV1=async(source:string,target:string,signal?:AbortSignal):Promise<void>=>{
+ mkdirSync(dirname(target),{recursive:true});
+ if(!cloneTreeV1(source,target))await landCloneTreeV1(source,target,signal);
+};
+
+/** 🗄️ Renames every top folder of a warm overlay that the live checkout holds into one `trash-<overlay>-<6 hex>` folder beside it, so it is cloned anew; nothing is deleted. Returns that folder when anything moved. */
+export function landSetRootsAsideV1(root:string,overlay:string):string|undefined{
+ const aside=join(dirname(overlay),"trash-"+basename(overlay)+"-"+randomBytes(3).toString("hex"));
+ let moved=false;
+ for(const entry of readdirSync(overlay,{withFileTypes:true})){
+  if(!entry.isDirectory()||entry.name==="node_modules"||lstatSync(join(root,entry.name),{throwIfNoEntry:false})?.isDirectory()!==true)continue;
+  mkdirSync(aside,{recursive:true});renameSync(join(overlay,entry.name),join(aside,entry.name));moved=true;
+ }
+ return moved?aside:undefined;
+}
+
+/** 🏗️ Builds the scratch overlay of a landing with the refresh: a retained overlay is brought up to date from the change journal; where it would have to be walked and the host can clone folders, its top folders are set aside and cloned anew (same content as a walk, the cursor taken before), a build without retention or with its own `update` port is the plain build. */
 export async function landRefreshedBuildV1(root:string,overlay:string,changeset:LandChangesetV1,ports:LandOverlayPortsV1,limits:LandPolicyV1,refresh:LandRefreshPortsV1):Promise<void>{
  if(!limits.overlay.retain||ports.update!==undefined){await landBuildOverlayV1(root,overlay,changeset,ports,limits);return;}
  const begin=refresh.now(),prepared=await landPrepareRefreshV1({root,overlay,staged:changeset.entries.map(entry=>entry.path),warm:existsSync(join(overlay,landOverlayMarkerV1))},refresh);
- await landBuildOverlayV1(root,overlay,changeset,{...ports,update:prepared.update,synced:prepared.synced},limits);
+ const clone=ports.clone??(process.platform==="darwin"?landCloneAnewV1:undefined);
+ if(clone!==undefined&&prepared.anew!==undefined){const aside=landSetRootsAsideV1(root,overlay);if(aside!==undefined)refresh.notice(refresh.text("progress.refresh.anew",{reason:prepared.anew,directory:aside}));}
+ const update=clone===undefined?prepared.update:async(source:string,target:string,signal?:AbortSignal):Promise<void>=>gone(target)&&lstatSync(source).isDirectory()?clone(source,target,signal):prepared.update(source,target,signal);
+ await landBuildOverlayV1(root,overlay,changeset,{...ports,...clone===undefined?{}:{clone},update,synced:prepared.synced,changed:prepared.changed,loose:(count,link,name)=>refresh.notice(refresh.text("overlay.member-loose",{count,link,name}))},limits);
  prepared.finish(Math.round((refresh.now()-begin)/100)/10);
 }

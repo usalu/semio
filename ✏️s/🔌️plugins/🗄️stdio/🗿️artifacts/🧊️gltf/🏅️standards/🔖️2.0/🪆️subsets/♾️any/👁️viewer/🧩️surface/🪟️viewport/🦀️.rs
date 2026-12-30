@@ -1,11 +1,12 @@
 //! 🪟️ The 3D viewport: the assembled scene as a world-3d surface whose geometry and images travel out of line, cached by content so edits resend none of them.
 
 use super::config::GltfViewConfig;
-use super::{cache, camera, entity_index, gizmo, text, view::hidden_of, DOMAIN, GRANULARITY};
+use super::{cache, camera, entity_index, gizmo, text, view::concealed_of, DOMAIN, GRANULARITY};
 use semio_plugin::{world3d_scene, world3d_selection_json, BuiltNode, PluginAssemblyError, SceneContent, UiAssemblyResult, ViewModel, WindowResourceRequests, WorldSunConfig};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::{self, GltfAssembly};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfDocument, GltfSnapshot};
 use semio_ui_contract::SurfaceKind;
+use semio_ui_locale::Locale;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
@@ -45,6 +46,12 @@ fn framed(instance: u32, document_id: &str, epoch: u64, current: Option<Bounds>)
     Some(bounds)
 }
 
+/// 📂️ The bounds the current view was opened with.
+fn opened_frame(config: &GltfViewConfig) -> Option<Bounds> {
+    let [epoch, x0, y0, z0, x1, y1, z1] = *<&[f64; 7]>::try_from(config.frame.as_slice()).ok()?;
+    (epoch == config.frame_epoch).then_some(([x0, y0, z0], [x1, y1, z1]))
+}
+
 /// 🔭️ The fit record: the host frames these bounds once per revision with its own aspect ratio.
 pub fn fit_json(stamp: u64, bounds: Bounds) -> String {
     use semio_framework_value::{DslValue, ToValue};
@@ -76,6 +83,40 @@ pub fn selection_json(ids: &[String], hovered: Option<&str>, utility: Option<&st
     members.push(("gumballActive".to_string(), DslValue::Bool(true)));
     members.push(("gumballTarget".to_string(), anchor.to_value()));
     semio_framework_pack_json::to_json_string(&DslValue::Object(members))
+}
+
+/// 🈳️ The hint of a view that draws nothing: what is missing and, in an editor, how to start.
+pub fn empty_state(assembly: &GltfAssembly, hidden: &BTreeSet<usize>, editable: bool, locale: Locale) -> Option<semio_framework_value::DslValue> {
+    use semio_framework_value::DslValue;
+    if assembly.instances.iter().any(|instance| !hidden.contains(&instance.node)) {
+        return None;
+    }
+    let everything_hidden = !assembly.instances.is_empty();
+    let message = if everything_hidden { text(locale, "Everything is hidden.", "Alles ist ausgeblendet.") } else { text(locale, "Nothing to show yet.", "Noch nichts zu sehen.") };
+    let start = |action: &str, label: &str, args: Option<(&str, &str)>| {
+        let string = |value: &str| DslValue::String(value.to_string());
+        let mut members = vec![("action".to_string(), string(action)), ("label".to_string(), string(label))];
+        if let Some((name, value)) = args {
+            members.push(("args".to_string(), DslValue::object([(name.to_string(), string(value))])));
+        }
+        DslValue::Object(members)
+    };
+    let actions = match (editable, everything_hidden) {
+        (false, _) => Vec::new(),
+        (true, true) => vec![start("gltfShowAll", text(locale, "Show all", "Alles einblenden"), None)],
+        (true, false) => vec![
+            start("gltfAddShape", text(locale, "Add box", "Quader hinzufügen"), Some(("shape", "box"))),
+            start("gltfOpenFiles", text(locale, "Open files", "Dateien öffnen"), Some(("mode", "open"))),
+            start("loadExample", text(locale, "Load example", "Beispiel laden"), None),
+        ],
+    };
+    Some(DslValue::object([("message".to_string(), DslValue::String(message.to_string())), ("actions".to_string(), DslValue::Array(actions))]))
+}
+
+/// 🫙️ The selection lane with `empty` as its `emptyState`.
+pub fn with_empty_state(selection: String, empty: Option<semio_framework_value::DslValue>) -> String {
+    let (Some(empty), Some(open)) = (empty, selection.strip_suffix('}')) else { return selection };
+    format!("{open},\"emptyState\":{}}}", semio_framework_pack_json::to_json_string(&empty))
 }
 
 /// 🗃️ Registers the body named `key` into `content`, building it only when no earlier render already did.
@@ -165,16 +206,12 @@ pub fn bounds(assembly: &GltfAssembly) -> ([f64; 3], [f64; 3]) {
     assembly.bounds.unwrap_or(([-1.0; 3], [1.0; 3]))
 }
 
-/// 🖼️ The window body: the scene, or a hint when nothing is open. `utility` arms the gizmo of the editor; the viewer passes none.
+/// 🖼️ The window body: the scene, which shows its grid when nothing is open. `utility` arms the gizmo of the editor; the viewer passes none.
 #[expect(clippy::too_many_arguments, reason = "one render: the document, its view and the window it is drawn in")]
-pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, document_id: Option<&str>, config: &GltfViewConfig, selected: &[String], hovered: Option<&str>, utility: Option<&str>, view: &ViewModel, surface_id: &str, body_key: &str) -> UiAssemblyResult<BuiltNode> {
+pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, document_id: Option<&str>, config: &GltfViewConfig, selected: &[String], hovered: Option<&str>, utility: Option<&str>, editable: bool, view: &ViewModel, surface_id: &str, body_key: &str) -> UiAssemblyResult<BuiltNode> {
     let locale = view.locale;
-    if snapshot.document.nodes.is_empty() && snapshot.document.meshes.is_empty() {
-        let hint = text(locale, "Nothing to show yet. Open a file or choose an example.", "Noch nichts zu sehen. Öffnen Sie eine Datei oder wählen Sie ein Beispiel.");
-        return semio_plugin::built_text_node(semio_ui_locale::Label::data(hint.to_string())).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "gltf empty viewport hint"));
-    }
     let assembly = cache::assembly(snapshot, revision);
-    let hidden = concealed(&snapshot.document, &hidden_of(config, document_id.unwrap_or_default(), snapshot.document.nodes.len()));
+    let hidden = concealed_of(config, &snapshot.document, document_id.unwrap_or_default());
     let lanes = cache::lanes(revision, &hidden, || {
         let mut content = SceneContent::default();
         let (meshes, instances) = scene_lanes(snapshot, &assembly, &hidden, &mut content)?;
@@ -182,12 +219,14 @@ pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, docume
     })?;
     let ids: Vec<String> = selected.iter().filter(|id| entity_index(id, "node").is_some()).cloned().collect();
     let epoch = config.frame_epoch as u64;
-    let frame = document_id.and_then(|id| framed(revision.map_or(0, |revision| revision.0), id, epoch, assembly.bounds)).or(assembly.bounds);
-    let own = config.camera.len() == 7;
+    let frame = opened_frame(config).or_else(|| document_id.and_then(|id| framed(revision.map_or(0, |revision| revision.0), id, epoch, assembly.bounds))).or(assembly.bounds);
+    let own = config.camera.len() >= 7;
     let eye = if own { config.camera.clone() } else { camera::framing(frame.unwrap_or_else(|| bounds(&assembly)), camera::preset_direction("")) };
-    let selection = selection_json(&ids, hovered, utility, gizmo::anchor(&snapshot.document, &ids, &hidden));
-    let mut scene = world3d_scene(camera::camera_json(&eye), lanes.meshes.clone(), lanes.instances.clone(), selection, &WorldSunConfig::default());
-    scene.fit_json = document_id.and_then(|id| frame.filter(|_| !own).map(|bounds| fit_json(document_stamp(id, epoch), bounds)));
+    let selection = with_empty_state(selection_json(&ids, hovered, utility, gizmo::anchor(&snapshot.document, &ids, &hidden)), empty_state(&assembly, &hidden, editable, locale));
+    let mut scene = world3d_scene(camera::camera_json(&eye, &config.projection), lanes.meshes.clone(), lanes.instances.clone(), selection, &WorldSunConfig::default());
+    let unscaled = own && config.projection == "orthographic" && !config.camera.get(7).is_some_and(|zoom| *zoom > 0.0);
+    let fitted = if unscaled { Some(camera::framed_bounds(&config.camera)) } else { frame.filter(|_| !own) };
+    scene.fit_json = document_id.and_then(|id| fitted.map(|bounds| fit_json(document_stamp(id, epoch), bounds)));
     scene.environment_json = Some(environment_json(config));
     scene.rig_json = Some(lanes.rig.clone());
     scene.domain_id = Some(DOMAIN.into());

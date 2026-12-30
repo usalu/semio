@@ -1,0 +1,122 @@
+[
+  {
+    "startup": "constructor",
+    "source": "IFC4X3_ADD2",
+    "expected": "IFC4X3_ADD2",
+    "reads": 1
+  },
+  {
+    "startup": "missing",
+    "source": "IFC4X3_ADD2",
+    "expected": "IFC4X3_ADD2",
+    "reads": 1
+  },
+  {
+    "startup": "error",
+    "source": "IFC4X3_ADD2",
+    "expected": "IFC4X3_ADD2",
+    "reads": 1
+  },
+  {
+    "startup": "error",
+    "source": "IFC4",
+    "expected": "unavailable",
+    "reads": 1
+  },
+  {
+    "startup": "error",
+    "source": "IFC2X3",
+    "expected": "unavailable",
+    "reads": 1
+  },
+  {
+    "startup": "constructor",
+    "source": "long",
+    "expected": "unavailable",
+    "reads": 1
+  },
+  {
+    "startup": "constructor",
+    "source": "largeBody",
+    "expected": "IFC4X3_ADD2",
+    "reads": 1
+  },
+  {
+    "startup": "error",
+    "source": "malformed",
+    "expected": "malformed",
+    "reads": 1
+  },
+  {
+    "startup": "constructor",
+    "source": "unsupported",
+    "expected": "unsupported",
+    "reads": 1
+  },
+  {
+    "startup": "ready",
+    "source": "IFC4X3_ADD2",
+    "expected": "IFC4X3_ADD2",
+    "reads": 0
+  },
+  {
+    "startup": "post-ready-error",
+    "source": "IFC4X3_ADD2",
+    "expected": "worker-error",
+    "reads": 0
+  },
+  {
+    "startup": "messageerror",
+    "source": "IFC4X3_ADD2",
+    "expected": "transport-error",
+    "reads": 0
+  },
+  {
+    "startup": "post-throws",
+    "source": "IFC4X3_ADD2",
+    "expected": "clone-error",
+    "reads": 0
+  },
+  {
+    "startup": "unexpected-message",
+    "source": "IFC4X3_ADD2",
+    "expected": "protocol-error",
+    "reads": 0
+  },
+  {
+    "startup": "cancel-not-ready",
+    "source": "IFC4X3_ADD2",
+    "expected": "cancel",
+    "reads": 0
+  },
+  {
+    "startup": "cancel-fallback",
+    "source": "IFC4X3_ADD2",
+    "expected": "cancel",
+    "reads": 1
+  },
+  {
+    "startup": "cancel-before-start",
+    "source": "IFC4X3_ADD2",
+    "expected": "cancel",
+    "reads": 0
+  },
+  {
+    "startup": "progress-throws",
+    "source": "IFC4X3_ADD2",
+    "expected": "caller-error",
+    "reads": 0
+  },
+  {
+    "startup": "constructor",
+    "source": "badUtf8",
+    "expected": "encoding",
+    "reads": 1
+  },
+  {
+    "startup": "constructor",
+    "source": "splitUtf8",
+    "expected": "IFC4X3_ADD2",
+    "reads": 1
+  }
+]

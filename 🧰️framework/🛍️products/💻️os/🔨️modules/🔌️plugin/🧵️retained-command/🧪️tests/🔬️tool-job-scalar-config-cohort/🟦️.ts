@@ -13,6 +13,8 @@ export function toolJobScalarConfigCohortSelfTests(): { routes: number; migrated
   enablePatches();
   
   
+  const contract = readFileSync(join(WORKSPACE_ROOT, "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📬️publication/🦀️.rs"), "utf8");
+  if (!contract.includes("fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll;")) throw new Error("scalar Config expects a close_step the Store preparation contract no longer declares");
   const files = new Map<string, string>(fixture.sources.map((file: string) => [file, toolJobOwnerSourceText(WORKSPACE_ROOT, file)]));
   const evidence = toolJobOwnerSourceEvidence(files);
   if (evidence.failures.length || evidence.scanThenMonolith.length) throw new Error(`scalar Config source evidence: ${JSON.stringify(evidence.failures)}`);
@@ -53,7 +55,7 @@ export function toolJobScalarConfigCohortSelfTests(): { routes: number; migrated
       `_config_text_bytes(request.base.get()) > ${owner.prefix}_CONFIG_TEXT_MAXIMUM_BYTES`,
       `!grant.permits_one() || grant.maximum_copy_bytes < ${owner.prefix}_CONFIG_PUBLICATION_MAXIMUM_BYTES || self.cancelled || self.owners.is_closing()`,
       "if self.checkpoint.cursor != 0", "authority.next_edit(mutation.clone(), vec![inverse])", "match authority.prepare_one_item(edit, std::sync::Arc::new(next))",
-      "*self.owners.refused = Some((edit, post))", "self.owners.begin_close()", "self.owners.close_step(grant.retained_grant())", "self.owners.terminal_is_empty()",
+      "*self.owners.refused = Some((edit, post))", "self.owners.begin_close()", "fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll", "self.owners.close_step(effect)", "self.owners.terminal_is_empty()",
     ];
     const ownerPreparationExact = (candidate: string) => ownerPreparationWitnesses.every((witness) => candidate.includes(witness));
     if (!ownerPreparationExact(source)) throw new Error(`scalar Config owner preparation contract ${owner.id}`);

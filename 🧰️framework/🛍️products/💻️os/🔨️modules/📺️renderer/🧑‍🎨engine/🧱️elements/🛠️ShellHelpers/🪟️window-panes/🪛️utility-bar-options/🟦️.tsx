@@ -99,7 +99,7 @@ export function utilityBarNode(utilities: readonly UtilityNode[] | undefined, wi
   if (!categories.length && !utilityOptions) return undefined;
   const grouped: UtilityNode[] = [];
   for (const category of categories) {
-    const children = category.kind === "collection" && category.id === category.category ? category.children : [category];
+    const children = category.kind === "collection" ? category.children : [category];
     for (const child of children) {
       if (child.kind === "collection" && (child.id === "group:Select" || child.id === "group:selection") && !child.disabled) grouped.push(...child.children);
       else grouped.push(child);

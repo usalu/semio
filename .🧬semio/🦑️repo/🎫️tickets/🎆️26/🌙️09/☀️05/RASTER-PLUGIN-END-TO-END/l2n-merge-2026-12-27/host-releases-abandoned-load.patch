@@ -1,0 +1,117 @@
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
+@@ -2,7 +2,7 @@
+ 
+ import { decodePackValue } from "../../🎁️packs/🟦️.ts";
+ import type { AppFrameValue, DocumentArchiveLoadStatus, DocumentArchivePack } from "../../🪢️wire-contracts/🟦️.ts";
+-import { DOCUMENT_ARCHIVE_UNMERGEABLE_CODES, DocumentArchiveFaultError, type DocumentArchiveLoadAnswer, DocumentArchiveLoadHost, documentArchiveLoadReplyV1, type DocumentArchiveMergeV1, nextArchivePollTurnV1, archiveStallWatchV1, ARCHIVE_STALL_PATIENCE_MS_V1 } from "../🗃️archive-load-host/🟦️.ts";
++import { DOCUMENT_ARCHIVE_UNMERGEABLE_CODES, DocumentArchiveFaultError, type DocumentArchiveLoadAnswer, DocumentArchiveLoadHost, documentArchiveLoadReplyV1, type DocumentArchiveMergeV1, nextArchivePollTurnV1, archiveStallWatchV1, ARCHIVE_STALL_PATIENCE_MS_V1, DocumentArchiveStalledError } from "../🗃️archive-load-host/🟦️.ts";
+ import type { DocumentPackCache } from "../📦️document-pack-cache/🟦️.ts";
+ import { channelLabel, throwOnFault } from "../🧯️reply-faults/🟦️.ts";
+ import { decodeFaultFromWire, faultDisplayMessage } from "../📋️report-decoders/🟦️.ts";
+@@ -98,7 +98,10 @@
+         throw new DocumentArchiveFaultError(`${label}: ${faultDisplayMessage(step.outcome.fault, decodePackValue)}`, decodeFaultFromWire(step.outcome.fault, decodePackValue));
+       }
+       const seq = step.seq;
+-      const replyFrames = await watch.bound(this.ledger.send(step.command));
++      const replyFrames = await watch.bound(this.ledger.send(step.command)).catch((failure: unknown) => {
++        if (failure instanceof DocumentArchiveStalledError) void this.release(host).catch(() => {});
++        throw failure;
++      });
+       const frame = documentArchiveLoadReplyV1(replyFrames, seq);
+       const answer: DocumentArchiveLoadAnswer = frame ? host.answer(seq, frame) : { kind: "unanswered" };
+       if (answer.kind === "refused") throw new DocumentArchiveFaultError(`${label}: ${faultDisplayMessage(answer.fault, decodePackValue)}`, decodeFaultFromWire(answer.fault, decodePackValue));
+@@ -111,15 +114,29 @@
+       try {
+         watch.observe(answer.status);
+       } catch (stalled) {
+-        host.requestCancel();
+-        const cancel = host.step(() => this.ledger.nextSeq());
+-        if (cancel.kind !== "finished") void this.ledger.send(cancel.command).catch(() => {});
++        void this.release(host).catch(() => {});
+         throw stalled;
+       }
+       if (answer.status ? answer.status.state === "pending" || answer.status.state === "running" : frame !== undefined && "Error" in frame) await nextArchivePollTurnV1(advanced);
+     }
+   }
+ 
++  /** 🧹️ Drives a given-up operation on to its acknowledged end, so that the program releases its load slot: cancel, poll to the
++   * terminal status, acknowledge. Nobody waits for it, and it ends when the program refuses, stays silent or stands still. */
++  private async release(host: DocumentArchiveLoadHost): Promise<void> {
++    host.requestCancel();
++    const watch = archiveStallWatchV1(ARCHIVE_STALL_PATIENCE_MS_V1);
++    for (;;) {
++      const step = host.step(() => this.ledger.nextSeq());
++      if (step.kind === "finished") return;
++      const frame = documentArchiveLoadReplyV1(await watch.bound(this.ledger.send(step.command)), step.seq);
++      const answer: DocumentArchiveLoadAnswer = frame ? host.answer(step.seq, frame) : { kind: "unanswered" };
++      if (answer.kind !== "status") return;
++      watch.observe(answer.status);
++      await nextArchivePollTurnV1(false);
++    }
++  }
++
+   /** 📥️ Reads one generation-fenced root envelope and its complete recursive owned-member closure. `signal` cancels at once:
+    * the read rejects with its reason without waiting for the guest, whose late reply is dropped and never cached; a cancel
+    * before admission sends nothing. `progress` hears the read start with an open total and end with the archive's bytes — the
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🧫️fixtures/release-after-stall.json
+@@ -0,0 +1,16 @@
++{
++  "replies": {
++    "advanceMs": 8000,
++    "completed": 1,
++    "total": 9
++  },
++  "commands": [
++    "LoadDocumentArchive",
++    "PollDocumentArchiveLoad",
++    "PollDocumentArchiveLoad",
++    "PollDocumentArchiveLoad",
++    "CancelDocumentArchiveLoad",
++    "PollDocumentArchiveLoad",
++    "AcknowledgeDocumentArchiveLoad"
++  ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🧪️tests/🧹️release/🟦️.ts
+@@ -0,0 +1,38 @@
++import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
++import type { AppCommandValue, AppFrameValue } from "../../../../🪢️wire-contracts/🟦️.ts";
++import { ArchiveTransfer } from "../../../🧳️archive-transfer/🟦️.ts";
++import { DocumentArchiveStalledError } from "../../🟦️.ts";
++import corpus from "../../🧫️fixtures/release-after-stall.json";
++
++afterEach(() => void setSystemTime());
++
++describe("a load the host gives up on", () => {
++  it("is cancelled, polled to its end and acknowledged, so the program releases its slot", async () => {
++    let seq = 0;
++    let at = Date.parse("2026-01-01T00:00:00Z");
++    let cancelled = false;
++    let operation = 0;
++    const sent: string[] = [];
++    let acknowledged = (): void => {};
++    const released = new Promise<void>((resolve) => (acknowledged = resolve));
++    setSystemTime(at);
++    const ledger = {
++      nextSeq: () => ++seq,
++      send: (command: AppCommandValue): Promise<readonly AppFrameValue[]> => {
++        const [name, body] = Object.entries(command)[0] as [string, { seq: number }];
++        sent.push(name);
++        if (name === "LoadDocumentArchive") operation = body.seq;
++        if (name === "CancelDocumentArchiveLoad") cancelled = true;
++        if (name === "AcknowledgeDocumentArchiveLoad") acknowledged();
++        if (name !== "PollDocumentArchiveLoad") return Promise.resolve([{ Done: { in_reply_to: body.seq } }]);
++        if (!cancelled) setSystemTime((at += corpus.replies.advanceMs));
++        const status = { operation, state: cancelled ? "cancelled" : "running", completed: corpus.replies.completed, total: corpus.replies.total, ahead: 0, fault: [] } as const;
++        return Promise.resolve([{ DocumentArchiveLoad: { in_reply_to: body.seq, status } }]);
++      },
++    };
++    const transfer = new ArchiveTransfer(ledger as never, {} as never, "law");
++    await expect(transfer.load({ parent_pack: [], parent_spr: [], members: [] } as never)).rejects.toBeInstanceOf(DocumentArchiveStalledError);
++    await released;
++    expect(sent).toEqual(corpus.commands);
++  });
++});

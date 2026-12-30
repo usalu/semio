@@ -25,6 +25,10 @@ pub struct FormsThanks {
     pub title: Option<String>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub link_label: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub link_url: Option<String>,
 }
 
 /// ⚙️ How the form is answered.
@@ -44,6 +48,62 @@ pub struct FormsSettings {
     pub response_limit: Option<u32>,
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub show_answers: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub opens_at: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub closes_at: Option<String>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub shuffle_questions: Option<bool>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub shuffle_options: Option<bool>,
+}
+
+/// 🕛️ The instant `YYYY-MM-DDTHH:MM` names, in epoch milliseconds; a schedule is read as UTC, so every respondent shares it.
+pub fn schedule_instant(value: &str) -> Option<i64> {
+    if !is_temporal("dateTime", value) { return None; }
+    let part = |from: usize, to: usize| value[from..to].parse::<i64>().unwrap_or(0);
+    let (year, month, day) = (part(0, 4), part(5, 7), part(8, 10));
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let of_era = year - era * 400;
+    let of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let days = era * 146_097 + of_era * 365 + of_era / 4 - of_era / 100 + of_year - 719_468;
+    Some(((days * 24 + part(11, 13)) * 60 + part(14, 16)) * 60_000)
+}
+
+/// 📅️ Whether the form takes answers at one instant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FormsSchedule {
+    Open,
+    Upcoming,
+    Ended,
+}
+
+/// ⏳️ The form opens at `opensAt` and takes no more answers from `closesAt` on.
+pub fn schedule(settings: Option<&FormsSettings>, now_millis: u64) -> FormsSchedule {
+    let now = i64::try_from(now_millis).unwrap_or(i64::MAX);
+    let instant = |value: Option<&String>| value.and_then(|value| schedule_instant(value));
+    if instant(settings.and_then(|settings| settings.opens_at.as_ref())).is_some_and(|opens| now < opens) { return FormsSchedule::Upcoming; }
+    if instant(settings.and_then(|settings| settings.closes_at.as_ref())).is_some_and(|closes| now >= closes) { return FormsSchedule::Ended; }
+    FormsSchedule::Open
+}
+
+/// 🚧️ Why the answering settings are refused.
+pub fn settings_refusal(settings: &FormsSettings) -> Option<&'static str> {
+    let times = [settings.opens_at.as_deref(), settings.closes_at.as_deref()];
+    if times.iter().flatten().any(|value| schedule_instant(value).is_none()) { return Some("opening or closing time is not YYYY-MM-DDTHH:MM"); }
+    if times[0].zip(times[1]).is_some_and(|(opens, closes)| schedule_instant(opens) >= schedule_instant(closes)) { return Some("the form would close before it opens"); }
+    None
+}
+
+/// 🔒️ Whether a thank-you link leads to an `https` address.
+pub fn is_thanks_link(address: &str) -> bool {
+    address.starts_with("https://") && semio_ui_contract::is_external_link(address)
+}
+
+/// 🚫️ Why the thank-you page is refused.
+pub fn thanks_refusal(thanks: &FormsThanks) -> Option<&'static str> {
+    thanks.link_url.as_deref().is_some_and(|address| !is_thanks_link(address)).then_some("the thank-you link is not an https address")
 }
 
 /// 🏆️ The text shown when a quiz total lies within `min..=max`.
@@ -124,6 +184,7 @@ impl FormsDefinition {
     /// 🩹️ Identities stay unique across the whole form; field constraints are checked on the pages `changed` names.
     pub fn validate_changed(&self, changed: impl Fn(&str) -> bool) -> Result<(), String> {
         if let Some(reason) = self.theme.as_ref().and_then(theme_refusal) { return Err(reason.into()); }
+        if let Some(reason) = self.settings.as_ref().and_then(settings_refusal).or_else(|| self.thanks.as_ref().and_then(thanks_refusal)) { return Err(reason.into()); }
         let mut steps = std::collections::HashSet::new();
         let mut questions = std::collections::HashSet::new();
         if self.results.iter().flatten().any(|range| range.min > range.max) { return Err("invalid result range".into()); }

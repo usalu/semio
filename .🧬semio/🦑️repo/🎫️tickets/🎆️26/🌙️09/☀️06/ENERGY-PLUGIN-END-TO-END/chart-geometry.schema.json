@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "scatter",
+    "pie",
+    "doughnut"
+  ],
+  "properties": {
+    "scatter": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "positions"
+      ],
+      "properties": {
+        "x": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "y": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "positions": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "pie": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "doughnut": {
+      "type": "object",
+      "required": [
+        "values",
+        "hole"
+      ],
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "hole": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        }
+      }
+    }
+  }
+}

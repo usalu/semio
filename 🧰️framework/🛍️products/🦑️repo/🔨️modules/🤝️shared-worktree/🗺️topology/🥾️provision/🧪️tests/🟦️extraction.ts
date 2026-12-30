@@ -85,6 +85,7 @@ function shellFacts(file:string,groups:readonly string[]):{out:string;err:string
  const script=`set -euo pipefail
 fail(){ printf 'FAIL %s\\n' "$*"; exit 3; }
 WORKER_HOME=/home/probe
+systemctl(){ :; }
 ${region("🔎️Json")}
 for GROUP_ID in ${groups.join(" ")}; do
  for PLATFORM in ${PLATFORMS.join(" ")}; do

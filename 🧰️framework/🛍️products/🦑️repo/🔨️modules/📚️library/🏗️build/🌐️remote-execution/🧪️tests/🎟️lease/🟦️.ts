@@ -1,5 +1,5 @@
 import {afterEach,expect,test} from "bun:test";
-import {mkdtempSync,rmSync} from "node:fs";
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
@@ -11,6 +11,7 @@ import {decideRemoteExecutionNeedV1,REMOTE_EXECUTION_NEED_POLICY_V1,remoteExecut
 import {admitRemoteExecutionActionV1,buildRemoteExecutionLoadReportV1,type RemoteExecutionHostViewV1} from "../../🌡️load/🟦️.ts";
 import protocol from "../../../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};
 import fixture from "./🔣️.json";
+import ledgerSchema from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧬️schema/ledger.json" with {type:"json"};
 
 const policy=BUILD_HOST_CAPACITY_POLICY_V1,scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -146,4 +147,26 @@ test("a machine whose ledger has more room than any lent job may ask for publish
  const need=remoteExecutionNeedReportV1({admits:true,floorMegabytes:3276,host,warden:null,nowMs:0,staleMilliseconds:1,learned:{},ledger});
  const report=buildRemoteExecutionLoadReportV1({origin:"g1-m13",identity:{key:"macos-arm64-none",os:"macos",arch:"arm64",toolchain:null,target:null},view,worker:{state:"idle",concurrency:4,running:0,sandbox:"isolated-root",confinement:"none",network:"unenforced"},counters:{unit:{localHit:0,remoteHit:0,miss:0,stored:0},offload:{out:0,refused:0,fellBack:0}},nowMs:Date.now(),need});
  expect(report.need).toMatchObject({ledger});
+});
+
+test("a ledger that another process writes for a moment never costs the job, one that stays taken refuses it after the declared pauses, and a waiting local request refuses it at once",async()=>{
+ const host=hostOf(12000),task={megabytes:512,observedMegabytes:()=>0},pauses=REMOTE_EXECUTION_NEED_POLICY_V1.ledger.busyRetryMilliseconds,whole=pauses.reduce((sum,row)=>sum+row,0);
+ const taken=(path:string)=>{const lock=join(path,ledgerSchema.const.writerDirectory);mkdirSync(lock,{recursive:true});writeFileSync(join(lock,ledgerSchema.const.writerOwnerFile),`${process.pid}:${Date.now()}:held`);return()=>rmSync(lock,{recursive:true,force:true});};
+ const brief=directory(),free=taken(brief);setTimeout(free,pauses[0]!+pauses[1]!/2);
+ let ran=0;
+ const admitted=await lease(brief,host)(task,async()=>{ran++;});
+ expect(admitted.admit).toBe(true);
+ if(admitted.admit)await admitted.finished;
+ expect(ran).toBe(1);
+ const long=directory(),release=taken(long);let started=performance.now();
+ expect(await lease(long,host)(task,async()=>{ran++;})).toEqual({admit:false,reason:"queue-order"});
+ expect(performance.now()-started).toBeGreaterThanOrEqual(whole-5);
+ release();
+ const queued=directory(),held=taken(queued),waiter={request:{id:"local",operation:"cargo",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:9000,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:Date.now()-5000,pid:process.pid,startMs:0};
+ const view=async()=>({host:{...hostOf(9000),atMs:Date.now()},grants:[],waiters:[waiter]}) as unknown as RemoteExecutionHostViewV1;
+ started=performance.now();
+ expect(await createRemoteExecutionLeaseV1({directory:queued,policy,environment:{SEMIO_HOST_CAPACITY_DIRECTORY:queued},simulated:true,view,now:Date.now,control})(task,async()=>{ran++;})).toMatchObject({admit:false,reason:"queue-order"});
+ expect(performance.now()-started).toBeLessThan(whole);
+ held();
+ expect(ran).toBe(1);
 });

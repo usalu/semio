@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "name": "a CAD export without a material: pure black and nothing else", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1] } }, "unauthored": true },
+    { "name": "a primitive without any material", "material": null, "unauthored": true },
+    { "name": "a material with only a name", "material": { "name": "Default" }, "unauthored": true },
+    { "name": "a double sided black default", "material": { "doubleSided": true, "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1] } }, "unauthored": true },
+    { "name": "authored black paint", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1], "metallicFactor": 0 } }, "unauthored": false },
+    { "name": "authored glossy black metal", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1], "roughnessFactor": 0.2 } }, "unauthored": false },
+    { "name": "a colour without a metalness", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0.8, 0.2, 0.1, 1] } }, "unauthored": false },
+    { "name": "translucent black", "material": { "alphaMode": "BLEND", "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 0.4] } }, "unauthored": false },
+    { "name": "a black surface that glows", "material": { "emissiveFactor": [0, 1, 0], "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1] } }, "unauthored": false },
+    { "name": "white with vertex colours", "material": null, "vertexColors": true, "unauthored": false }
+  ]
+}

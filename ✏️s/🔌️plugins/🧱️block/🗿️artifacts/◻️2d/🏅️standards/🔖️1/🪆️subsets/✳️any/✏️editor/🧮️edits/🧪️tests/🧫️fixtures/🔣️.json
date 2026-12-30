@@ -1,0 +1,138 @@
+{
+  "freeAngle": [
+    {
+      "occupied": [],
+      "angle": -1.5707963267948966
+    },
+    {
+      "occupied": [
+        0.0
+      ],
+      "angle": 3.141592653589793
+    },
+    {
+      "occupied": [
+        0.0,
+        1.5707963267948966
+      ],
+      "angle": -2.356194490192345
+    },
+    {
+      "occupied": [
+        -1.5707963267948966,
+        1.5707963267948966
+      ],
+      "angle": 0.0
+    }
+  ],
+  "nudge": [
+    {
+      "name": "one step outwards stays off the rim",
+      "handle": {
+        "angle": 0.0,
+        "radius": 0.36
+      },
+      "offset": [
+        1.0,
+        0.0
+      ],
+      "expected": {
+        "angle": 0.0,
+        "radius": 0.37
+      }
+    }
+  ],
+  "translate": [
+    {
+      "name": "along the rim",
+      "handle": {
+        "angle": 0.0,
+        "radius": 0.36
+      },
+      "offset": [
+        -36.0,
+        36.0
+      ],
+      "expected": {
+        "angle": 1.5707963267948966,
+        "radius": 0.36
+      }
+    },
+    {
+      "name": "inwards past the snap band",
+      "handle": {
+        "angle": 0.0,
+        "radius": 0.36
+      },
+      "offset": [
+        -10.0,
+        0.0
+      ],
+      "expected": {
+        "angle": 0.0,
+        "radius": 0.26
+      }
+    },
+    {
+      "name": "just outside snaps back",
+      "handle": {
+        "angle": 0.0,
+        "radius": 0.36
+      },
+      "offset": [
+        4.0,
+        0.0
+      ],
+      "expected": {
+        "angle": 0.0,
+        "radius": 0.36
+      }
+    }
+  ],
+  "rotate": [
+    {
+      "name": "a quarter turn keeps the rim",
+      "handle": {
+        "angle": 0.0,
+        "radius": 0.36
+      },
+      "delta": 1.5707963267948966,
+      "expected": {
+        "angle": 1.5707963267948966,
+        "radius": 0.36
+      }
+    }
+  ],
+  "color": [
+    {
+      "text": "hsl(206 52% 48%)",
+      "rgb": [
+        0.23039999999999994,
+        0.51328,
+        0.7296
+      ]
+    },
+    {
+      "text": "hsl(290 52% 48%)",
+      "rgb": [
+        0.6463999999999999,
+        0.23039999999999994,
+        0.7296
+      ]
+    },
+    {
+      "text": "hsl(55, 52%, 48%)",
+      "rgb": [
+        0.7296,
+        0.6880000000000001,
+        0.23039999999999994
+      ]
+    }
+  ],
+  "forest": {
+    "handles": 11,
+    "radius": 0.36,
+    "start": -1.5707963267948966,
+    "step": 0.5711986642890533
+  }
+}

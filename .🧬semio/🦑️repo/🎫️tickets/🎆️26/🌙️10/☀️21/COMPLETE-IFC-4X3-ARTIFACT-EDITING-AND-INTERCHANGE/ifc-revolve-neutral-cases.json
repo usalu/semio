@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/📚️examples/🎬️demo/🏗️.ifc",
+  "sha256": "4b8830fe56611e804a5469dfe099a6d4a0f40f421d733cfaae8b0311b1c430d0",
+  "product": "16",
+  "solid": "13",
+  "profile": {
+    "width": 1,
+    "depth": 2,
+    "axisOffset": -2,
+    "angle": "1.5707963267948966"
+  },
+  "placement": {
+    "translation": [
+      10,
+      20,
+      3
+    ],
+    "z": [
+      0,
+      0,
+      1
+    ],
+    "x": [
+      0,
+      1,
+      0
+    ]
+  },
+  "expected": {
+    "min": [
+      9,
+      18,
+      0.5
+    ],
+    "max": [
+      11,
+      20.5,
+      3
+    ],
+    "volume": "2*pi"
+  },
+  "cases": [
+    {
+      "id": "rotated-quarter",
+      "expected": "accept"
+    },
+    {
+      "id": "zero-axis",
+      "expected": "refuse"
+    },
+    {
+      "id": "axis-out-of-plane",
+      "expected": "refuse"
+    },
+    {
+      "id": "axis-crosses-profile",
+      "expected": "refuse"
+    },
+    {
+      "id": "zero-angle",
+      "expected": "refuse"
+    },
+    {
+      "id": "full-turn",
+      "expected": "accept"
+    },
+    {
+      "id": "over-turn",
+      "expected": "refuse"
+    },
+    {
+      "id": "missing-axis",
+      "expected": "refuse"
+    }
+  ]
+}

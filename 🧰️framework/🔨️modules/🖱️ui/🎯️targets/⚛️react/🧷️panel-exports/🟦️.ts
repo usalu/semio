@@ -7,7 +7,7 @@ import { type FlowInline, type FlowBlock, type Flow, FlowProvider, useFlow } fro
 import { WINDOW_CHROME_BODY_PLANE_STYLE, WINDOW_CHROME_CHIP_ROW_STYLE, WINDOW_FRAME_BORDER_KINDS, WindowChrome, WindowChromeFrameBorder, isWindowChromeIntroducedTarget, measureWindowFrameMetrics, resolveWindowFrameBorderKind, useWindowFrameGeometry, windowCapFrameClass, windowChromeTitleChipClass, windowControlsCapClass, windowFrameBorderPaint, type WindowChromeControlAction, type WindowChromeProps, type WindowFrameBorderKind } from "@semio-tech/ui/elements/WindowChrome";
 import { CardGrid, CardGridCell, CardStack, useCardInterlock, type CardGridCellProps, type CardGridProps, type CardStackProps } from "@semio-tech/ui/elements/CardStack";
 import { OverviewCard, OverviewCardAction, OverviewCardOpenChip, overviewCardChipClass, type OverviewCardActionProps, type OverviewCardBaseProps, type OverviewCardButtonProps, type OverviewCardProps, type OverviewCardSectionProps } from "@semio-tech/ui/elements/OverviewCard";
-import { windowChromeScrollClearanceVar, windowContentDeadLineVar, windowContentDeadLineScrollClass, readWindowChromeScrollClearancePx, measureWindowChromeScrollClearancePx, isWindowContentDeadLineHost, readWindowContentDeadLinePx, readScrollerContentOverflows, useWindowContentDeadLineInset } from "@semio-tech/ui/elements/WindowContentDeadLine";
+import { windowChromeScrollClearanceVar, windowContentDeadLineVar, windowContentDeadLineScrollClass, readWindowChromeScrollClearancePx, measureWindowChromeScrollClearancePx, isWindowContentDeadLineHost, readWindowContentDeadLinePx, readScrollerContentOverflows, useWindowContentDeadLineInset, useWindowBottomChromeInset } from "@semio-tech/ui/elements/WindowContentDeadLine";
 import type { ElementProps } from "@semio-tech/ui/modules/element-identity";
 import type { UiState, UiStatus, UiElementState, ElementFillKind } from "@semio-tech/ui-styling";
 import { ELEMENT_ID_PATTERN, isElementId, elementIdSegment, childElementId, assertElementId, elementIdSelector, useFirstDraggableElementAlias } from "@semio-tech/ui/elements/ElementId";
@@ -129,6 +129,7 @@ export {
   readWindowContentDeadLinePx,
   readScrollerContentOverflows,
   useWindowContentDeadLineInset,
+  useWindowBottomChromeInset,
 };
 export type { ElementProps };
 

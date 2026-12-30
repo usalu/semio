@@ -1,0 +1,5 @@
+# DSL model test dependency in the GIS release
+
+Held `1518eb069181` and live DSL record model add `semio-framework-value-testing-admission` only as a path dev-dependency; held `2124db71c60f` lacks it. The canonical package workspace is `🧰️framework`. Its lock and the root and hub locks contain the DSL model row but omit this new test-only edge (`20261228T185415199Z-35299-nyj5fo`). This is a real lock consistency concern for work that resolves the DSL model as a workspace test member.
+
+The repository Cargo manifest closure skips dev-dependencies when `tests=false`. The previous prepared GIS hub workspace has 13 selected members and does not list the DSL model as a member (`20261228T185527614Z-39050-r56316`). That supports treating the addition as test-only for ordinary GIS compilation, not a confirmed release blocker. The fresh held GIS prepared workspace did not yet exist during this review; exact Cargo locked resolution for that new prepared workspace was not tested. No source, lock or held tree was changed and no Cargo command was run.

@@ -270,7 +270,7 @@ pub fn default_question_for_kind(kind: &str, id: String) -> FormQuestion {
             question.step = Some(1.0);
             question
         }
-        "boolean" => shell("Boolean"),
+        "boolean" => shell("Yes or No"),
         "single" | "multi" => {
             let mut question = shell(if kind == "single" { "Single Select" } else { "Multi Select" });
             question.options = choices(&["Option A", "Option B"]);
@@ -327,9 +327,20 @@ pub fn default_question_for_kind(kind: &str, id: String) -> FormQuestion {
     }
 }
 
+/// ↕️ Swaps the choice holding a value with its neighbour; the ends stay put.
+fn shift_choice(choices: &mut [crate::FormQuestionOption], value: &str, up: bool) {
+    let Some(index) = choices.iter().position(|choice| choice.value == value) else { return };
+    let to = if up { index.checked_sub(1) } else { Some(index + 1).filter(|to| *to < choices.len()) };
+    if let Some(to) = to { choices.swap(index, to); }
+}
+
 /// 🔘️ Edits a choice and its selected defaults as one atomic document change.
 pub fn patch_choice(question: &FormQuestion, option_value: &str, field: &str, value: &Value) -> Result<FormQuestion, String> {
     let mut next = question.clone();
+    if matches!(field, "rowUp" | "rowDown") {
+        if let Some(rows) = next.rows.as_mut() { shift_choice(rows, option_value, field == "rowUp"); }
+        return Ok(next);
+    }
     let Some(options) = next.options.as_mut() else { return Ok(next); };
     let Some(index) = options.iter().position(|option| option.value == option_value) else { return Ok(next); };
     let replacement = match field {
@@ -347,8 +358,7 @@ pub fn patch_choice(question: &FormQuestion, option_value: &str, field: &str, va
             return Ok(next);
         }
         "up" | "down" => {
-            let to = if field == "up" { index.checked_sub(1) } else { Some(index + 1).filter(|to| *to < options.len()) };
-            if let Some(to) = to { options.swap(index, to); }
+            shift_choice(options, option_value, field == "up");
             return Ok(next);
         }
         "default" => {

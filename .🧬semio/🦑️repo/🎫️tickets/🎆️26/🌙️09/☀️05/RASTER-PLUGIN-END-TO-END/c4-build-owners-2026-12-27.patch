@@ -1,0 +1,17 @@
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -8888,6 +8888,14 @@
+       "root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🧿️semio/📦️packages/🦀️rust",
+       "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🧿️semio/📦️packages/🦀️rust/📋️project.json",
+       "packages": []
++    },
++    {
++      "name": "@semio-tech/stdio-psd-rs",
++      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/📦️packages/🦀️rust",
++      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd/📦️packages/🦀️rust/📋️project.json",
++      "packages": [
++        "@semio-tech/stdio-psd-rs"
++      ]
+     },
+     {
+       "name": "@semio-tech/stdio-semio-rs",

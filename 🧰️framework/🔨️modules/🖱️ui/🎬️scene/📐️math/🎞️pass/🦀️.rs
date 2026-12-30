@@ -116,6 +116,18 @@ pub struct SceneAuthoredMaterial3d {
     pub occlusion_strength:f32,
 }
 
+impl SceneAuthoredMaterial3d {
+    /// 🩶️ This material, or a matte non-metal of `color` when it carries no authored appearance: glTF's defaults (fully metallic, fully rough, opaque, untextured) with the default white or with pure black, which CAD tools such as Rhino export for "no material".
+    ///
+    /// <https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#default-material>
+    pub fn or_neutral(&self, color: [f32; 4]) -> Self {
+        let [red, green, blue, alpha] = self.base_color;
+        let textures = [&self.base_color_texture, &self.metallic_roughness_texture, &self.normal_texture, &self.occlusion_texture, &self.emissive_texture];
+        let unauthored = !self.preserve_vertex_color && self.alpha == SceneMaterialAlpha3d::Opaque && self.metalness == 1.0 && self.roughness == 1.0 && alpha == 1.0 && red == green && green == blue && (red == 0.0 || red == 1.0) && self.emissive == [0.0; 3] && textures.iter().all(|texture| texture.is_none());
+        if unauthored { Self { base_color: color, metalness: 0.0, ..self.clone() } } else { self.clone() }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct SceneMaterialDraw3d {
     pub mesh_key: String,

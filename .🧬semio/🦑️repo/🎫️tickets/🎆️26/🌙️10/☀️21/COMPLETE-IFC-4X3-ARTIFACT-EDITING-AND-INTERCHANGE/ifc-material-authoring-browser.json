@@ -1,0 +1,17 @@
+{
+  "name": "Architectural concrete",
+  "selected": "16",
+  "material": "17",
+  "relation": "18",
+  "secondWall": "20",
+  "existingMaterial": "21",
+  "existingNewRelation": "23",
+  "existingScene": [
+    "#17=IFCCARTESIANPOINT((4.1,0.,0.));",
+    "#18=IFCAXIS2PLACEMENT3D(#17,#2,#3);",
+    "#19=IFCLOCALPLACEMENT($,#18);",
+    "#20=IFCWALL('0CCCCCCCCCCCCCCCCCCCCC',$,'Adjacent Wall',$,$,#19,#15,$,.NOTDEFINED.);",
+    "#21=IFCMATERIAL('Architectural concrete',$,$);",
+    "#22=IFCRELASSOCIATESMATERIAL('0DDDDDDDDDDDDDDDDDDDDD',$,$,$,(#16),#21);"
+  ]
+}

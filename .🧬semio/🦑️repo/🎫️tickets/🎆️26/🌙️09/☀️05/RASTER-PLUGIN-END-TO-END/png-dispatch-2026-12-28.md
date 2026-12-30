@@ -1,0 +1,5 @@
+# PNG export dispatch
+
+The trusted release-gate selector matched any enabled button whose ID contained `.exportPng-`. The actual form contains both `...exportPng-reset` and `...exportPng-execute`; Reset came first in the observed DOM. A focused reload diagnostic on `poc-aj7CpZ` logged the trusted click on Reset, then no operation or download. It was stopped after this observation. This demonstrates that the diagnostic run did not dispatch PNG export; it does not establish whether other historical failures share the same cause.
+
+The gate now requires the `-execute` suffix as well as an enabled PNG ID. The neutral DOM fixture rejects Reset, a native disabled Execute and an aria-disabled Execute. The old selector failed the fixture; the new one and the existing harness tests passed in live and the bundle (bundle run 20261228T024353603Z-91448-rcrk85: five tests, 25 assertions). `site/png-dispatch-diagnostic.ts` retains the old selector deliberately as a reproducer and lets intercepted anchor downloads also proceed normally; it is not the release gate. The updated browser gate still requires end-to-end rerun.

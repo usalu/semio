@@ -521,7 +521,7 @@ export class DeclarativeActionRuntime {
   ): Promise<ActionResult> {
     const vars: Record<string, unknown> = {};
     const env: ExprEnv = {
-      context: ((params.__context ?? {}) as Record<string, unknown>) ?? {},
+      context: (params.__context ?? {}) as Record<string, unknown>,
       event: params.__event as Record<string, unknown> | undefined,
       params,
       vars,

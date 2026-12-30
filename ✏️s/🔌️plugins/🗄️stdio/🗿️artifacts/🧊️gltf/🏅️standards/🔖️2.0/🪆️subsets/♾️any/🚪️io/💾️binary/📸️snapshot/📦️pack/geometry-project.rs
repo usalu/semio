@@ -20,7 +20,7 @@ impl FieldProjectionSource for Source<'_> {
             2 => match tail {
                 [] => Ok(V::List(self.0.buffers.len())),
                 [i] if *i < self.0.buffers.len() => Ok(V::Record(&[0])),
-                [i, 0, rest @ ..] => DslField::projection_view(self.0.buffers.get(*i).ok_or_else(projection_path_error)?, rest),
+                [i, 0] => Ok(V::Bytes(self.0.buffers.get(*i).ok_or_else(projection_path_error)?)),
                 _ => Err(projection_path_error()),
             },
             3 => DslField::projection_view(&self.0.source_form, tail),

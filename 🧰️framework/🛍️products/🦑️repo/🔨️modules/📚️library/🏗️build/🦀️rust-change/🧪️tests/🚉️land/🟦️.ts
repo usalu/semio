@@ -1,9 +1,13 @@
 import {expect,test} from "bun:test";
+import {landEmptySuiteTablesV1} from "../../../🚉️land/🧪️tests/🗂️suite-tables/🟦️.ts";
 import {spawnSync} from "node:child_process";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
-import {landRunGatesV1} from "../../../🚉️land/🔬️gates/🟦️.ts";
+import {landRunGatesV1,landTouchedCratesV1} from "../../../🚉️land/🔬️gates/🟦️.ts";
+import {landRunV1} from "../../../🚉️land/🧭️flow/🟦️.ts";
+import {landArgumentsV1,landCheckoutV1,readLandPolicyV1,type LandPolicyV1} from "../../../🚉️land/🟦️.ts";
+import {rustGateV1} from "../../🚦️gate/🟦️.ts";
 import fixture from "./🔣️.json" with {type:"json"};
 import {runBrokenCliV1} from "../../../💥️broken/⌨️command/🟦️.ts";
 
@@ -37,6 +41,7 @@ test("a Rust input of any workspace puts its owning crates under the Rust gate a
  for(const [index,row] of fixture.cases.entries()){
   const root=join(directory,"live"+index),overlay=join(directory,"overlay"+index);
   for(const [path,text] of Object.entries(fixture.files)){write(root,path,text);write(overlay,path,text);}
+  landEmptySuiteTablesV1(root);landEmptySuiteTablesV1(overlay);
   for(const entry of row.entries)if(entry.op==="delete")rmSync(join(overlay,entry.path),{force:true});
   const bytes=new Map(row.entries.filter(entry=>entry.op==="write").map(entry=>[entry.path,new TextEncoder().encode((entry as {text?:string}).text??"//x\n")] as const));
   for(const [path,body] of bytes)write(overlay,path,new TextDecoder().decode(body));
@@ -44,8 +49,51 @@ test("a Rust input of any workspace puts its owning crates under the Rust gate a
   let seen:readonly string[]|undefined;
   const rows=await landRunGatesV1({root,overlay,cacheDirectory:join(directory,"cache"+index),changeset:changeset as never,language:"en",bench:false},{rust:async request=>{seen=request.crates;return {passed:true,lines:[]};},notice:()=>{}});
   const status=rows.find(item=>item.id==="rust")!.status;
+  if((row as {stoppedBy?:string}).stoppedBy!==undefined){
+   expect(row.crates,row.name).toEqual(oracle[row.name]);
+   continue;
+  }
   expect([...seen??[]],row.name).toEqual(oracle[row.name]);
   expect(row.crates,row.name).toEqual(oracle[row.name]);
   if(row.crates.length>0)expect(status,row.name).toBe("passed");else expect(status,row.name).not.toBe("passed");
  }
 }));
+
+const stopped=fixture.cases.filter(row=>(row as {stoppedBy?:string}).stoppedBy!==undefined);
+const pathOf=(row:(typeof stopped)[number]):string=>row.entries.find(entry=>entry.op==="delete")!.path;
+const tree=(directory:string,row:(typeof stopped)[number])=>{
+ const root=join(directory,"live"),overlay=join(directory,"overlay");
+ for(const [path,text] of Object.entries(fixture.files)){write(root,path,text);write(overlay,path,text);}
+ rmSync(join(overlay,pathOf(row)));
+ return {root,overlay,oracle:(JSON.parse(spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json")],{encoding:"utf8"}).stdout) as Record<string,string[]>)[row.name]!};
+};
+
+test("a landing that deletes a file which stays mounted ends refused at the limits gate, names the file and never runs the Rust gate",scratch(async directory=>{
+ for(const [index,row] of stopped.entries()){
+  const folder=join(directory,String(index)),{root}=tree(folder,row),stage=join(folder,"stage"),path=pathOf(row),policy=readLandPolicyV1();
+  mkdirSync(join(root,"locks"),{recursive:true});write(root,"landings.md","# landings\n");
+  const limits={...policy,areas:[{prefix:"✏️s",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,retain:false,roots:["✏️s"],rustRoots:[],rootFiles:["Cargo.toml","Cargo.lock"].filter(name=>existsSync(join(root,name))),links:[...landEmptySuiteTablesV1(root)]}} as unknown as LandPolicyV1;
+  landCheckoutV1(root,stage,[path],{lane:"T1",title:"Deleted but mounted"},root,limits);
+  const document=JSON.parse(readFileSync(join(stage,"stage.json"),"utf8"));
+  writeFileSync(join(stage,"stage.json"),JSON.stringify({...document,deletes:[path]}));rmSync(join(stage,"tree",path));
+  let ran=false;
+  const green=async()=>({passed:true,lines:[] as string[]});
+  const result=await landRunV1(root,{mode:"land",directory:stage,options:{...landArgumentsV1(["x"]),lane:"T1",wave:"Wave T"},language:"en",environment:{}},{cacheDirectory:join(folder,"cache"),running:async()=>[],healthy:async()=>{},bench:green,typecheck:green,tests:green,rust:async()=>{ran=true;return {passed:true,lines:[]};},notice:()=>{}},limits);
+  const gate=result.gates.find(found=>found.id===(row as {stoppedBy?:string}).stoppedBy)!;
+  expect([result.status,gate.status,ran],row.name).toEqual(["failed","failed",false]);
+  expect(gate.detail.join("\n"),row.name).toContain(path);
+  expect(result.gates.find(found=>found.id==="rust")!.status,row.name).toBe("skipped");
+  expect(existsSync(join(root,path)),row.name).toBe(true);
+ }
+}),60000);
+
+test("the Rust gate itself recognises a deleted mounted module and checks its crate",scratch(async directory=>{
+ for(const [index,row] of stopped.entries()){
+  const {root,overlay,oracle}=tree(join(directory,String(index)),row),path=pathOf(row),ran:string[]=[];
+  const changeset={stage:{version:1 as const,id:"s",lane:"H351",title:"t",bases:{},deletes:[path]},entries:[{path,op:"delete" as const,base:null,after:null,area:"other"}],bytes:new Map<string,Uint8Array>()} as never;
+  expect([...landTouchedCratesV1(overlay,changeset,readLandPolicyV1(),root)],row.name).toEqual(oracle);
+  const result=await rustGateV1({root,overlay,changeset,language:"en"},{fleet:async()=>({kind:"unavailable",reason:"busy",detail:"no idle worker"}),local:async request=>{ran.push(...request.group.crates);return {exitCode:0,output:request.group.crates.map(crate=>JSON.stringify({reason:"compiler-artifact",package_id:"path+file:///x/"+crate+"#0.1.0"})).join("\n")+"\n"};},known:async()=>new Map(),environment:{}});
+  expect([result.verdict.touched,result.passed],row.name).toEqual([oracle,true]);
+  expect(ran,row.name).toEqual(expect.arrayContaining(oracle));
+ }
+}),60000);

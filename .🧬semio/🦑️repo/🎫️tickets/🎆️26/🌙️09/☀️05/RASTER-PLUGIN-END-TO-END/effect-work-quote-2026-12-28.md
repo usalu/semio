@@ -1,0 +1,9 @@
+# Effect scope planning allocations
+
+The TypeScript raster stack and rectangle compositor construct a `CompositeJob` for each filtered scope. Planning previously constructed a complete `EffectFilterJob` just to read its work total, allocating three Float32 arrays and a full output buffer synchronously for each scope; actual filtering allocated them again. The scope now calculates the same work with a shared quote without pixel-buffer allocation. The quote and actual pass generation share the same pass-count rule, and retain the prior deviation check. Filter buffers still allocate when filtering actually begins. This evidence does not establish that the currently staged native Raster build calls this TypeScript implementation.
+
+The language-neutral `effect-plan.json` covers no blur, direct blur, box blur and shadow. The mounted test counts Float32 allocations during planning, finishes each job under bounded grants, checks progress, and compares the unfiltered pixel to Sharp. Before the fix run `20261228T143507233Z-99727-hvz7j4` failed all four rows with three allocations instead of zero. After the fix run `20261228T143612154Z-2147-aj1wwz` passed 87 cases and 6,872 assertions across the new regression and existing effect, compositing and raster-stack suites. Existing effects compare against Sharp/libvips and librsvg; existing compositing and stack tests exercise retirement, cancellation and tile parity. No browser, package build, staged bundle or Pages changes were made.
+
+Files: `🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/✨️effect/🟦️.ts`, `🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🟦️.ts`, and `🧰️framework/🔨️modules/🔲️pixels/🧩️compositing/🧪️tests/effect-plan.{json,test.ts}`.
+
+The exact frozen source and new allocation fixture passed all four focused cases in `20261228T143712912Z-4125-eqje0x`. Current browser renderer search finds RasterStackJob in test oracles. No reduction in native production-rendering memory is asserted.

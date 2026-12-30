@@ -29,10 +29,10 @@ export function measureCasPartitionV1(path:string,ports:CasMeasurePortsV1=CAS_ME
 /** 📏️ The share of a partition in use, counting `incomingBytes` still to be written. */
 export const casPartitionUsedFractionV1=(partition:Pick<CasPartitionV1,"totalBytes"|"freeBytes">,incomingBytes:number=0):number=>(partition.totalBytes-partition.freeBytes+incomingBytes)/partition.totalBytes;
 
-/** 🧮️ The bytes the store has to free so that its partition falls to the low used share: 0 unless the partition is above its high used share, and 0 for a host bound volume, where a deletion inside gives the host nothing back. */
-export function casPartitionNeedBytesV1(partition:Pick<CasPartitionV1,"totalBytes"|"freeBytes"|"hostBound">|undefined,policy:Pick<CasPolicyV1,"partition">):number{
+/** 🧮️ The bytes the store has to free so that its partition falls to the low used share, with `incomingBytes` still to be written counted as used: 0 unless the partition is then above its high used share, and 0 for a host bound volume, where a deletion inside gives the host nothing back. */
+export function casPartitionNeedBytesV1(partition:Pick<CasPartitionV1,"totalBytes"|"freeBytes"|"hostBound">|undefined,policy:Pick<CasPolicyV1,"partition">,incomingBytes:number=0):number{
  if(partition===undefined||partition.hostBound===true)return 0;
- const used=partition.totalBytes-partition.freeBytes,{highUsedFraction,lowUsedFraction}=policy.partition;
+ const used=partition.totalBytes-partition.freeBytes+incomingBytes,{highUsedFraction,lowUsedFraction}=policy.partition;
  return used>partition.totalBytes*highUsedFraction?Math.ceil(used-partition.totalBytes*lowUsedFraction):0;
 }
 
@@ -125,16 +125,35 @@ export function casReserveBytesV1(policy:Pick<CasPolicyV1,"sizing">,partition:Pi
  return Math.min(Math.floor(partition.totalBytes/2),Math.max(Math.floor(partition.totalBytes*role.reservePercent/100),casReserveFloorBytesV1(policy,role,partition.totalBytes),machineHostFloorV1(machinePolicy,partition.totalBytes)));
 }
 
+/** 🪣️ The free room the store's limit leaves on a partition beyond what the reserve protects: the role's `keepFreeBytes` (none for a role without one), bounded like the reserve floor by `reserveFloorMaxPercent` of the partition, so a small disk with the role does not starve. @see ../🧬️schema/🔣️.json */
+export const casKeepFreeBytesV1=(policy:Pick<CasPolicyV1,"sizing">,partition:Pick<CasPartitionV1,"totalBytes"|"role">):number=>{
+ const role=policy.sizing.roles.find(entry=>entry.id===(partition.role??policy.sizing.defaultRole))??policy.sizing.roles.find(entry=>entry.id===policy.sizing.defaultRole)!;
+ return Math.min(role.keepFreeBytes??0,Math.floor(partition.totalBytes*policy.sizing.reserveFloorMaxPercent/100));
+};
+
 /** 🛟️ Where the partition stands against its reserve: the reserve, the free bytes and the distance to it (negative below the reserve). */
 export type CasReserveStateV1=Readonly<{reserveBytes:number;freeBytes:number;distanceBytes:number}>;
 /** 🛟️ The state of a measured partition against the reserve of its role. */
 export const casReserveStateV1=(policy:Pick<CasPolicyV1,"sizing">,partition:Pick<CasPartitionV1,"totalBytes"|"freeBytes"|"role">):CasReserveStateV1=>{const reserveBytes=casReserveBytesV1(policy,partition);return Object.freeze({reserveBytes,freeBytes:partition.freeBytes,distanceBytes:partition.freeBytes-reserveBytes});};
 
-/** 🧯️ The cap in force: the smaller of the proportional cap (`casProportionalCapBytesV1`) and what keeps the free room at the role's hard reserve, `store bytes + free - reserve` (aligned down, never below `minimumCapBytes`): the store never grows into the reserve. The cap falls below the store only when the free room is below the reserve itself, and then the collector frees down to the low watermark of that cap (the hysteresis), releasing unreferenced objects first and then held entries, least recently used first: a held unit entry is a recomputable cache entry, never a reason to stay above the cap. Other consumers of the volume therefore never shrink the cap while the reserve holds; the cap never rises above what the reserve allows, and the watermarks (high 90 %, low 75 %) keep the store a share below it. Without a known store size or free room only the proportional cap applies. @see ../🧬️schema/🔣️.json */
-export function casEffectiveCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:Pick<CasPartitionV1,"totalBytes"|"role">&Partial<Pick<CasPartitionV1,"freeBytes"|"hostTotalBytes"|"hostBound">>,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
+/** 🧯️ The cap in force: the smaller of the proportional cap (`casProportionalCapBytesV1`) and what keeps the free room at the role's hard reserve or, when larger, at what it keeps free (`casKeepFreeBytesV1`), `store bytes + free - max(reserve, kept free)` (aligned down, never below `minimumCapBytes`): the store never grows into the reserve. The cap falls below the store only when the free room is below the reserve itself, and then the collector frees down to the low watermark of that cap (the hysteresis), releasing unreferenced objects first and then held entries, least recently used first: a held unit entry is a recomputable cache entry, never a reason to stay above the cap. Other consumers of the volume therefore never shrink the cap while the reserve holds; the cap never rises above what the reserve allows, and the watermarks (high 90 %, low 75 %) keep the store a share below it. Without a known store size or free room only the proportional cap applies. @see ../🧬️schema/🔣️.json */
+export function casEffectiveCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:CasCapPartitionV1,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
+ return casRoomCapV1(policy,partition,storeBytes,Math.max(casReserveBytesV1(policy,partition),casKeepFreeBytesV1(policy,partition)),budget,factor);
+}
+
+/** 🚧️ The bytes above which a write is refused: the cap that leaves the hard reserve alone, without the room the role keeps free; equal to `casEffectiveCapBytesV1` for a role that keeps none. */
+export function casRefusalCapBytesV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:CasCapPartitionV1,storeBytes?:number,budget:CasBudgetV1=CAS_BUDGET_V1,factor:number=CAS_RESERVE_FACTOR_V1):number{
+ return casRoomCapV1(policy,partition,storeBytes,casReserveBytesV1(policy,partition),budget,factor);
+}
+
+/** 📦️ What a cap is computed from. */
+type CasCapPartitionV1=Pick<CasPartitionV1,"totalBytes"|"role">&Partial<Pick<CasPartitionV1,"freeBytes"|"hostTotalBytes"|"hostBound">>;
+
+/** 🧮️ The proportional cap bounded by what leaves `untouched` bytes of the partition free. */
+function casRoomCapV1(policy:Pick<CasPolicyV1,"capBytes"|"minimumCapBytes"|"sizing"|"partition">,partition:CasCapPartitionV1,storeBytes:number|undefined,untouched:number,budget:CasBudgetV1,factor:number):number{
  const proportional=casProportionalCapBytesV1(policy,partition,storeBytes,budget,factor);
  if(storeBytes===undefined||partition.freeBytes===undefined)return proportional;
- const hard=storeBytes+partition.freeBytes-casReserveBytesV1(policy,partition),step=machinePolicy.alignBytes;
+ const hard=storeBytes+partition.freeBytes-untouched,step=machinePolicy.alignBytes;
  const capped=Math.min(proportional,Math.max(policy.minimumCapBytes,Math.floor(hard/step)*step));
  return partition.hostBound===true?Math.max(capped,Math.min(storeBytes,casBudgetCapBytesV1(policy,partition))):capped;
 }

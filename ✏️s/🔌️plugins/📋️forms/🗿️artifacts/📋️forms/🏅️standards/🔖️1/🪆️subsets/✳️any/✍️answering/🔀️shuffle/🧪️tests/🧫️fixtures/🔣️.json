@@ -1,0 +1,396 @@
+{
+  "orders": [
+    {
+      "seed": 1,
+      "key": "colour",
+      "count": 5,
+      "expect": [
+        3,
+        4,
+        2,
+        0,
+        1
+      ]
+    },
+    {
+      "seed": 1,
+      "key": "size",
+      "count": 5,
+      "expect": [
+        0,
+        2,
+        3,
+        1,
+        4
+      ]
+    },
+    {
+      "seed": 2,
+      "key": "colour",
+      "count": 5,
+      "expect": [
+        1,
+        4,
+        3,
+        2,
+        0
+      ]
+    },
+    {
+      "seed": 4294967295,
+      "key": "q",
+      "count": 9,
+      "expect": [
+        5,
+        1,
+        0,
+        6,
+        3,
+        2,
+        7,
+        8,
+        4
+      ]
+    },
+    {
+      "seed": 7,
+      "key": "a-long-question-id-with-tail",
+      "count": 12,
+      "expect": [
+        10,
+        7,
+        2,
+        3,
+        8,
+        9,
+        4,
+        6,
+        0,
+        1,
+        11,
+        5
+      ]
+    },
+    {
+      "seed": 1,
+      "key": "x",
+      "count": 1,
+      "expect": [
+        0
+      ]
+    },
+    {
+      "seed": 1,
+      "key": "x",
+      "count": 0,
+      "expect": []
+    }
+  ],
+  "instants": [
+    {
+      "value": "1970-01-01T00:00",
+      "millis": 0
+    },
+    {
+      "value": "1969-12-31T23:59",
+      "millis": -60000
+    },
+    {
+      "value": "2000-02-29T12:30",
+      "millis": 951827400000
+    },
+    {
+      "value": "2024-03-01T00:00",
+      "millis": 1709251200000
+    },
+    {
+      "value": "2030-12-31T23:59",
+      "millis": 1924991940000
+    },
+    {
+      "value": "2100-03-01T06:07",
+      "millis": 4107564420000
+    }
+  ],
+  "invalidInstants": [
+    "",
+    "2030-01-01",
+    "2030-13-01T00:00",
+    "2030-02-30T00:00",
+    "2030-01-01T24:00",
+    "2030-01-01T00:00Z",
+    "2030-01-01 00:00"
+  ],
+  "schedules": [
+    {
+      "name": "no schedule",
+      "settings": {},
+      "now": "2030-01-01T00:00",
+      "expect": "open"
+    },
+    {
+      "name": "before opening",
+      "settings": {
+        "opensAt": "2030-01-01T09:00"
+      },
+      "now": "2030-01-01T08:59",
+      "expect": "upcoming"
+    },
+    {
+      "name": "at opening",
+      "settings": {
+        "opensAt": "2030-01-01T09:00"
+      },
+      "now": "2030-01-01T09:00",
+      "expect": "open"
+    },
+    {
+      "name": "before closing",
+      "settings": {
+        "closesAt": "2030-01-02T09:00"
+      },
+      "now": "2030-01-02T08:59",
+      "expect": "open"
+    },
+    {
+      "name": "at closing",
+      "settings": {
+        "closesAt": "2030-01-02T09:00"
+      },
+      "now": "2030-01-02T09:00",
+      "expect": "ended"
+    },
+    {
+      "name": "inside both",
+      "settings": {
+        "opensAt": "2030-01-01T09:00",
+        "closesAt": "2030-01-02T09:00"
+      },
+      "now": "2030-01-01T12:00",
+      "expect": "open"
+    }
+  ],
+  "refusedSchedules": [
+    {
+      "opensAt": "2030-01-01T09:00",
+      "closesAt": "2030-01-01T09:00"
+    },
+    {
+      "opensAt": "2030-01-02T09:00",
+      "closesAt": "2030-01-01T09:00"
+    },
+    {
+      "opensAt": "tomorrow"
+    }
+  ],
+  "notices": [
+    {
+      "upcoming": true,
+      "time": "2030-01-02T09:05",
+      "en": "This form opens on 2030-01-02 at 09:05 UTC.",
+      "de": "Dieses Formular öffnet am 02.01.2030 um 09:05 Uhr UTC."
+    },
+    {
+      "upcoming": false,
+      "time": "2030-01-02T09:05",
+      "en": "This form closed on 2030-01-02 at 09:05 UTC.",
+      "de": "Dieses Formular ist seit dem 02.01.2030 um 09:05 Uhr UTC geschlossen."
+    }
+  ],
+  "links": [
+    {
+      "address": "https://example.org/thanks?a=1",
+      "accepted": true
+    },
+    {
+      "address": "https://example.org",
+      "accepted": true
+    },
+    {
+      "address": "http://example.org",
+      "accepted": false
+    },
+    {
+      "address": "HTTPS://example.org",
+      "accepted": false
+    },
+    {
+      "address": "https://user@example.org",
+      "accepted": false
+    },
+    {
+      "address": "https://exa mple.org",
+      "accepted": false
+    },
+    {
+      "address": "javascript:alert(1)",
+      "accepted": false
+    },
+    {
+      "address": "",
+      "accepted": false
+    }
+  ],
+  "pages": [
+    {
+      "seed": 1,
+      "key": "s1",
+      "questions": [
+        {
+          "id": "a",
+          "kind": "text",
+          "label": "A"
+        },
+        {
+          "id": "n",
+          "kind": "note",
+          "label": "N"
+        },
+        {
+          "id": "b",
+          "kind": "text",
+          "label": "B"
+        },
+        {
+          "id": "c",
+          "kind": "single",
+          "label": "C"
+        },
+        {
+          "id": "p",
+          "kind": "text",
+          "label": "{{a}}"
+        },
+        {
+          "id": "d",
+          "kind": "number",
+          "label": "D"
+        },
+        {
+          "id": "e",
+          "kind": "date",
+          "label": "E"
+        }
+      ],
+      "fixed": [
+        "a",
+        "n",
+        "p"
+      ]
+    },
+    {
+      "seed": 3,
+      "key": "s2",
+      "questions": [
+        {
+          "id": "a",
+          "kind": "text",
+          "label": "A"
+        },
+        {
+          "id": "b",
+          "kind": "text",
+          "label": "B"
+        },
+        {
+          "id": "c",
+          "kind": "text",
+          "label": "C"
+        },
+        {
+          "id": "d",
+          "kind": "text",
+          "label": "D"
+        },
+        {
+          "id": "e",
+          "kind": "text",
+          "label": "E",
+          "condition": {
+            "kind": "eq",
+            "left": {
+              "kind": "var",
+              "name": "b"
+            },
+            "right": {
+              "kind": "const",
+              "value": "yes"
+            }
+          }
+        },
+        {
+          "id": "f",
+          "kind": "text",
+          "label": "F"
+        },
+        {
+          "id": "g",
+          "kind": "text",
+          "label": "G"
+        }
+      ],
+      "fixed": [
+        "b",
+        "e"
+      ]
+    },
+    {
+      "seed": 3,
+      "key": "s2",
+      "hidden": [
+        "e"
+      ],
+      "questions": [
+        {
+          "id": "a",
+          "kind": "text",
+          "label": "A"
+        },
+        {
+          "id": "b",
+          "kind": "text",
+          "label": "B"
+        },
+        {
+          "id": "c",
+          "kind": "text",
+          "label": "C"
+        },
+        {
+          "id": "d",
+          "kind": "text",
+          "label": "D"
+        },
+        {
+          "id": "e",
+          "kind": "text",
+          "label": "E",
+          "condition": {
+            "kind": "eq",
+            "left": {
+              "kind": "var",
+              "name": "b"
+            },
+            "right": {
+              "kind": "const",
+              "value": "yes"
+            }
+          }
+        },
+        {
+          "id": "f",
+          "kind": "text",
+          "label": "F"
+        },
+        {
+          "id": "g",
+          "kind": "text",
+          "label": "G"
+        }
+      ],
+      "fixed": [
+        "b"
+      ]
+    }
+  ]
+}

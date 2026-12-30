@@ -1,0 +1,56 @@
+{
+  "owner": "artwork",
+  "cases": [
+    {
+      "id": "approved",
+      "events": [
+        "acquire",
+        "approve",
+        "replace",
+        "release"
+      ]
+    },
+    {
+      "id": "null-owner",
+      "events": [
+        "acquire",
+        "approve",
+        "replace",
+        "release"
+      ]
+    },
+    {
+      "id": "refused",
+      "events": [
+        "acquire",
+        "approve",
+        "release"
+      ]
+    },
+    {
+      "id": "stale",
+      "events": [
+        "acquire",
+        "approve",
+        "release"
+      ]
+    },
+    {
+      "id": "aborted",
+      "events": [
+        "acquire",
+        "approve",
+        "release"
+      ]
+    },
+    {
+      "id": "throw",
+      "events": [
+        "acquire",
+        "approve",
+        "replace",
+        "release"
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import { parseComponentSourcesV1 } from "../../../🔌️plugin/🖨️describe/
 import { readArtifactBytesV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
 import { withExistingCheckoutSnapshotV1 } from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { requireHeldMcpCheckoutV1, type HeldMcpCheckoutV1 } from "../🏗️staging/mcp-checkout.ts";
+import { mcpModelCopyStoreV1, type McpModelCopiesV1, type McpModelCopySourceV1 } from "./🔗️copies/🟦️.ts";
 import schema from "./🔣️.json" with { type: "json" };
 
 const policy = schema.definitions.Protocol.const, layoutPolicy = modelSchema.definitions.Layout.const;
@@ -37,7 +38,7 @@ export function encodeMcpComponentModelManifestV1(value: unknown): string {
   return encoded;
 }
 
-/** 📦️ Retains and verifies the selected catalog's installed component models for the native child. */
+/** 📦️ Verifies the selected catalog's installed component models and serves the native child from shared copies, so the product image is free while `body` runs; without room for the copies the image stays retained around `body`. */
 export async function withMcpComponentEnvironmentV1<T>(workspace: string, invocation: ScriptInvocation, phase: ResourceLeaseControl, environment: NodeJS.ProcessEnv, body: (environment: NodeJS.ProcessEnv, control: ResourceLeaseControl) => Promise<T>, checkout?: HeldMcpCheckoutV1, observeHead?: (head: string) => void): Promise<T> {
   requireIssuedResourceControlInvocationV1(phase, invocation);
   const held = checkout === undefined ? undefined : requireHeldMcpCheckoutV1(checkout, invocation, phase);
@@ -63,8 +64,10 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
     observeHead?.(repositoryCachePartitionDirectoryV1(workspace, "products"));
     return body(childEnvironment, phase);
   }
-  let storeOpened = false;
-  return withRepositoryCacheStoreV1(workspace, "products", invocation, phase, async (store, control) => {
+  let storeOpened = false, copies: McpModelCopiesV1 | undefined;
+  type Admitted = Readonly<{ value: T }> | "released";
+  try {
+  const admitted = await withRepositoryCacheStoreV1<Admitted>(workspace, "products", invocation, phase, async (store, control) => {
     storeOpened = true;
     const available: { intent: ReturnType<typeof readComponentModelIntentV1>; request: Awaited<ReturnType<typeof resolveComponentModelRequestV1>> }[] = [];
     for (const row of catalog.plugins) {
@@ -82,11 +85,11 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
         }
       }
     }
-    if (!available.length) return body(childEnvironment, control);
+    if (!available.length) return "released";
     return withRepositoryArtifactGroupV1({ workspace, invocation, storage: store.storage, control: store.control, phaseControl: control, requests: available.map(row => row.request) }, group =>
       withRepositoryArtifactGroupTaskV1(group, invocation, async retained => {
         const byPath = new Map(retained.artifacts.map(artifact => [artifact.path, artifact]));
-        const models: ModelLocation[] = [];
+        const models: ModelLocation[] = [], sources: McpModelCopySourceV1[] = [];
         for (const { intent, request } of available) {
           const artifact = byPath.get(request.path);
           if (!artifact) throw Error("Retained MCP component model required");
@@ -108,18 +111,22 @@ export async function withMcpComponentEnvironmentV1<T>(workspace: string, invoca
           const { preparation } = model;
           const preparedActor = preparation ? { imageSha256: preparation.imageSha256, imageBytes: preparation.imageBytes } : undefined;
           models.push({ pluginId: intent.pluginId, cratePath: intent.cratePath, root: model.root, ...(preparedActor ? { preparedActor } : {}) });
+          sources.push({ pluginId: intent.pluginId, root: model.root, files: artifact.files, recheck: model.recheck });
           await retained.control.publish({ resource: "mcp:component-models", mode: "shared", elapsedMs: 0 });
         }
+        copies = await mcpModelCopyStoreV1().take(sources, retained.control);
         if (checkout) requireHeldMcpCheckoutV1(checkout, invocation, retained.control);
-        childEnvironment[policy.environment] = encodeMcpComponentModelManifestV1({ version: 1, mode, models });
-        return body(childEnvironment, retained.control);
+        childEnvironment[policy.environment] = encodeMcpComponentModelManifestV1({ version: 1, mode, models: copies ? models.map((model, index) => ({ ...model, root: copies!.roots[index]! })) : models });
+        return copies ? "released" : { value: await body(childEnvironment, retained.control) };
       }));
-  }).catch(error => {
+  }).catch(async (error): Promise<Admitted> => {
     phase.signal.throwIfAborted();
     if (storeOpened || !environment.SEMIO_OS_MCP_BIN) throw error;
     process.stderr.write(`[semio-os-mcp] using the explicit native executable without component models: ${error instanceof Error ? error.message : String(error)}\n`);
-    return body(childEnvironment, phase);
+    return { value: await body(childEnvironment, phase) };
   });
+  return admitted === "released" ? await body(childEnvironment, phase) : admitted.value;
+  } finally { await copies?.release(); }
   };
   const result = held || sourceRoot === undefined ? await admit() : await withExistingCheckoutSnapshotV1(workspace, sourceRoot, phase.signal, () => admit());
   if (checkout) requireHeldMcpCheckoutV1(checkout, invocation, phase);

@@ -105,27 +105,7 @@ impl<'ctx> SessionCtx<'ctx> {
             self.surfaces.world3d_status.remove(&host_id);
             self.surfaces.world3d_status_pill_trace.remove(&host_id);
             self.settle.settle_pump.watches.remove(&host_id);
-            self.windows.active_utility_by_window.remove(&window_id);
-            self.windows.action_panel_folded.remove(&window_id);
-            self.windows.search_panel_folded.remove(&window_id);
-            self.windows.utility_bar_folded.remove(&window_id);
-            self.windows.projection_pane_folded.remove(&window_id);
-            self.windows.world_projection_template.remove(&window_id);
-            self.windows.window_icon_overrides.remove(&window_id);
-            self.windows.window_title_overrides.remove(&window_id);
-            self.windows.action_panel_expanded.remove(&window_id);
-            self.commands.search_possibles_open.remove(&window_id);
-            self.commands.search_highlight.remove(&window_id);
-            self.windows.measures_folded.remove(&window_id);
-            self.windows.measures_expanded.remove(&window_id);
-            self.windows.measures_width.remove(&window_id);
-            self.windows.engagement_expanded.remove(&window_id);
-            self.windows.engagement_activated.remove(&window_id);
-            self.windows.window_engagements.remove(&window_id);
-            self.dock.window_content_rects.remove(&window_id);
-            self.dock.window_frames.remove(&window_id);
-            let prefix = format!("{window_id}:");
-            self.commands.staged_action_args.retain(|key, _| !key.starts_with(&prefix));
+            self.retire_window_controls(&window_id);
         }
         self.surfaces.world3d_status.retain(|host_id, _| self.surfaces.world3d_window_ids.contains_key(host_id));
     }
@@ -503,11 +483,11 @@ impl<'ctx> SessionCtx<'ctx> {
         let history_offset = 3;
         bottom_right.extend(history.into_iter().enumerate().map(|(index, tab)| DockTabNode { order: history_offset + index as i32, ..tab }));
         *dock.tabs_mut(PanelAnchor::BottomRight) = bottom_right;
-        let tool_tabs = self.docs.tool_panel_tabs(&self.prefs);
+        let tool_tabs = self.docs.tool_panel_tabs(self.windows.active_window_id.as_deref(), &self.plugins, &self.prefs);
         if !tool_tabs.is_empty() {
             dock.tabs_mut(PanelAnchor::BottomMiddle).push(DockTabNode::branch(FRAMEWORK_CATEGORY_TOOL_ID, shell_chrome_string("panelToggle.tool", is_de), "hammer", 0, tool_tabs));
         }
-        let command_tabs = self.docs.command_category_tabs(&self.chrome, &self.plugins);
+        let command_tabs = self.docs.command_category_tabs(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins);
         if !command_tabs.is_empty() {
             dock.tabs_mut(PanelAnchor::BottomMiddle).push(DockTabNode::branch(FRAMEWORK_CATEGORY_COMMAND_ID, shell_chrome_string("panelToggle.command", is_de), "wrench", 1, command_tabs));
         }
@@ -528,6 +508,35 @@ impl<'ctx> SessionCtx<'ctx> {
             tabs.push(DockTabNode::leaf(FRAMEWORK_MOBILE_APP_TAB_ID, shell_chrome_string("mobilePanel.app", is_de), "circle-dot", 99));
         }
         tabs
+    }
+
+    /// 👆 Resolve a press only in the rows that belong to this sheet.
+    pub fn press_mobile_panel_tab(&mut self, tab_id: &str) -> bool {
+        if !self.dock.mobile_panel_visible { return false; }
+        let tabs = self.mobile_panel_tabs();
+        let path = &self.dock.mobile_panel_path;
+        let rows = DockTabNode::mobile_rows(&tabs, path);
+        let Some(depth) = rows.iter().position(|row| row.iter().any(|tab| tab.id == tab_id)) else { return false };
+        self.dock.mobile_panel_page = None;
+        if path.get(depth).is_some_and(|id| id == tab_id) {
+            if depth == 0 {
+                self.dock.mobile_panel_visible = false;
+            } else {
+                self.dock.mobile_panel_folded = Some(path[depth - 1].clone());
+                self.dock.panel_path_memory.remove(tab_id);
+                self.dock.mobile_panel_path.truncate(depth);
+            }
+            return false;
+        }
+        let mut selected = path[..depth].to_vec();
+        selected.push(tab_id.to_owned());
+        let next = mobile_panel_reconcile_path(&tabs, &selected, &self.dock.panel_path_memory);
+        for pair in next.windows(2) {
+            self.dock.panel_path_memory.insert(pair[0].clone(), pair[1].clone());
+        }
+        self.dock.mobile_panel_folded = None;
+        self.dock.mobile_panel_path = next;
+        true
     }
 
     /// 🧭️ Recomputes `dock_tabs` from the declared sources plus the persisted override, and reconciles

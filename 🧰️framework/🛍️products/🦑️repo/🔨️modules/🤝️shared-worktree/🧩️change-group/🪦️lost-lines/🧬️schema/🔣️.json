@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LostLines",
+  "description": "EN: the verdict on a put whose base was not current, and the events whose fold is the open findings. A missing line can also have been removed on purpose. DE: das Urteil über ein Schreiben auf nicht aktueller Basis und die Ereignisse, deren Faltung die offenen Befunde sind. Eine fehlende Zeile kann auch absichtlich entfernt worden sein.",
+  "definitions": {
+    "Verdict": {"oneOf": [
+      {"type": "object", "required": ["kind"], "additionalProperties": false, "properties": {"kind": {"const": "none"}}},
+      {"type": "object", "required": ["kind", "dropped", "merge"], "additionalProperties": false, "properties": {"kind": {"const": "merged"}, "dropped": {"type": "integer", "minimum": 0}, "merge": {"enum": ["clean", "conflict", null]}}},
+      {"type": "object", "required": ["kind", "dropped", "lines", "merge"], "additionalProperties": false, "properties": {"kind": {"const": "lost"}, "dropped": {"type": "integer", "minimum": 1}, "lines": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 4}}, "merge": {"enum": ["clean", "conflict"]}}},
+      {"type": "object", "required": ["kind", "reason"], "additionalProperties": false, "properties": {"kind": {"const": "unknown"}, "reason": {"enum": ["blob-missing", "binary", "too-large", "base-unjournaled"]}}}
+    ]},
+    "Event": {"oneOf": [
+      {"type": "object", "required": ["version", "event", "atMs", "path", "hlc", "origin", "priorOrigin", "priorHlc", "base", "prior", "own", "lines", "merge"], "additionalProperties": false, "properties": {"version": {"const": 1}, "event": {"const": "lines-lost"}, "atMs": {"type": "number"}, "path": {"type": "string", "minLength": 1}, "hlc": {"type": "string"}, "origin": {"type": "string"}, "priorOrigin": {"type": "string"}, "priorHlc": {"type": "string"}, "base": {"type": ["string", "null"]}, "prior": {"type": "string"}, "own": {"type": "string"}, "lines": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "merge": {"enum": ["clean", "conflict"]}}},
+      {"type": "object", "required": ["version", "event", "atMs", "path", "hlc"], "additionalProperties": false, "properties": {"version": {"const": 1}, "event": {"const": "lines-settled"}, "atMs": {"type": "number"}, "path": {"type": "string", "minLength": 1}, "hlc": {"type": "string"}}}
+    ]}
+  }
+}

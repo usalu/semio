@@ -3,7 +3,7 @@
 import { describe, expect, it } from "bun:test";
 import { Database } from "bun:sqlite";
 import corpus from "./🔣️.json" with { type: "json" };
-import { localFolderAutoPersistenceV1, localFolderBootRestoresV1, localFolderIdentityReadableV1, localFolderProgramIdentityV1, localFolderSupersededBindingsV1 } from "../../🟦️.tsx";
+import { folderAutosaveRefusalV1, localFolderAutoPersistenceV1, localFolderBootRestoresV1, localFolderIdentityReadableV1, localFolderProgramIdentityV1, localFolderSupersededBindingsV1 } from "../../🟦️.tsx";
 import type { LocalFolderBinding } from "@semio-tech/framework/config/mutations";
 
 describe("the autosave decision of a program document", () => {
@@ -59,5 +59,14 @@ describe("a saved document against the boot example", () => {
     expect(localFolderBootRestoresV1("/data", { bindings: [] }, corpus.program)).toBe(false);
     expect(localFolderBootRestoresV1("/data", { bindings: [saved] }, { ...corpus.program, appId: "another" })).toBe(false);
     expect(localFolderBootRestoresV1(undefined, { bindings: [saved] }, corpus.program)).toBe(false);
+  });
+});
+
+describe("folder autosave in a static site", () => {
+  it("is refused with a sentence in the reader's language where the page has no document library, and only there", () => {
+    expect(folderAutosaveRefusalV1(true, false, "en")).toContain("cannot save");
+    expect(folderAutosaveRefusalV1(true, false, "de")).toContain("nicht speichern");
+    expect(folderAutosaveRefusalV1(true, true, "en")).toBeNull();
+    expect(folderAutosaveRefusalV1(false, false, "en")).toBeNull();
   });
 });

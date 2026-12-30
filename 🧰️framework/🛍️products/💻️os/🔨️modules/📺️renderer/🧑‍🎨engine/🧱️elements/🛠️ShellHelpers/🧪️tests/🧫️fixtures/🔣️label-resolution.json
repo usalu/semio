@@ -5,7 +5,10 @@
     {"id": "native-de", "terminology": "native", "locale": "de", "expected": "Knoten"},
     {"id": "reuse-en", "terminology": "reuse", "locale": "en", "expected": "Part"},
     {"id": "reuse-de", "terminology": "reuse", "locale": "de", "expected": "Bauteil"},
-    {"id": "unknown-locale", "terminology": "native", "locale": "fr", "expected": ""},
+    {"id": "swiss-german", "terminology": "native", "locale": "de-CH", "expected": "Knoten"},
+    {"id": "austrian-german", "terminology": "reuse", "locale": "de-AT", "expected": "Bauteil"},
+    {"id": "british-english", "terminology": "native", "locale": "en-GB", "expected": "Node"},
+    {"id": "unknown-locale", "terminology": "native", "locale": "fr", "expected": "Node | Knoten"},
     {"id": "unknown-terminology", "terminology": "other", "locale": "de", "expected": ""},
     {"id": "user-authored", "terminology": "reuse", "locale": "de", "data": "ユーザー α 🧬", "expected": "ユーザー α 🧬"},
     {"id": "empty-data", "terminology": "native", "locale": "en", "data": "", "expected": ""}

@@ -1,0 +1,7 @@
+# Materialized Play configuration audit
+
+The production Play Vite factory was invoked with the real cached lowpoly session and its own cached plugin and playground rosters, without generating descriptors. In build mode it instantiated successfully, returned the static Store marker, and resolved both virtual roster aliases to the two real sibling JSON files beside the session directory. The run is 20261227T124750360Z-35735-pft102; the reproducible input is wgpu-play-materialized-proof.ts. This verifies config construction, not a Pack build or freshness of the cached session.
+
+The same lowpoly serve configuration fails before returning because its required activation receipt is absent at .cache/b/p/m/browser/prototype/runtime/react/lowpoly/activation/🔣️receipt.json. The existing stdio-xlsx session does have an activation receipt, but its cached roster contains a historical stdio-office crate path ending in 🧩️xlsx-prototype/📦️packages/🦀️rust; the current production owner validation rejects it because the crate is not under 🧩️component. Run 20261227T124720667Z-32279-za24b4. Neither cached session establishes a current fully activated serve.
+
+No receipt, source descriptor, or module artifact was fabricated and no build was started. Serve marker behavior remains verified at the production marker hook in the separate capability proof; full serve-factory verification requires a current authoritative Play activation and session.

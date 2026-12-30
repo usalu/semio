@@ -1,0 +1,8 @@
+[
+  { "locale": "de", "language": "de" },
+  { "locale": "de-CH", "language": "de" },
+  { "locale": "de-AT", "language": "de" },
+  { "locale": "en", "language": "en" },
+  { "locale": "en-GB", "language": "en" },
+  { "locale": "fr", "language": null }
+]

@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "name": "weekday-match",
+      "entries": [
+        "Through: 12/31",
+        "For: Monday",
+        "Until: 24:00",
+        "1",
+        "For: Tuesday",
+        "Until: 24:00",
+        "0",
+        "For: Holiday",
+        "Until: 24:00",
+        "1"
+      ],
+      "notices": 1
+    },
+    {
+      "name": "another-season",
+      "entries": [
+        "Through: 6/30",
+        "For: AllDays",
+        "Until: 24:00",
+        "1",
+        "For: Holiday",
+        "Until: 24:00",
+        "1",
+        "Through: 12/31",
+        "For: AllDays",
+        "Until: 24:00",
+        "0",
+        "For: Holiday",
+        "Until: 24:00",
+        "1"
+      ],
+      "notices": 1
+    }
+  ]
+}

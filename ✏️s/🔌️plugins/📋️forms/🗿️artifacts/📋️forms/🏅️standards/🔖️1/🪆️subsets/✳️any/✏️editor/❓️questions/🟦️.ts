@@ -178,7 +178,7 @@ export function defaultQuestionForKind(kind: string, id: string): FormQuestion {
     case "url": return { ...question, label: "Web Address", placeholder: "https://example.com" };
     case "phone": return { ...question, label: "Phone", placeholder: "+41 00 000 00 00" };
     case "number": case "slider": return { ...question, label: kind === "number" ? "Number" : "Slider", min: 0, max: 100, step: 1 };
-    case "boolean": return { ...question, label: "Boolean" };
+    case "boolean": return { ...question, label: "Yes or No" };
     case "single": case "multi": return { ...question, label: kind === "single" ? "Single Select" : "Multi Select", options: choices("Option A", "Option B") };
     case "ranking": return { ...question, label: "Ranking", options: choices("Option A", "Option B", "Option C") };
     case "matrix": return { ...question, label: "Matrix", options: choices("Option A", "Option B", "Option C"), rows: choices("Row A", "Row B") };
@@ -198,9 +198,20 @@ export function defaultQuestionForKind(kind: string, id: string): FormQuestion {
   }
 }
 
+/** ↕️ Swaps the choice holding a value with its neighbour; the ends stay put. */
+function shiftChoice<Choice extends { value: string }>(choices: readonly Choice[], value: string, up: boolean): Choice[] {
+  const next = choices.slice(), index = next.findIndex(choice => choice.value === value), to = up ? index - 1 : index + 1;
+  if (index >= 0 && to >= 0 && to < next.length) [next[index], next[to]] = [next[to]!, next[index]!];
+  return next;
+}
+
 /** 🔘️ Edits choices and their selected defaults as one atomic document change. */
 export function patchChoice(question: FormQuestion, edit: { option: string; field: string; value: unknown }): FormQuestion {
   const next = parseFormsDefinition({steps:[{id:"step",title:"",blocks:[question]}]}).steps[0]!.blocks[0]!;
+  if (edit.field === "rowUp" || edit.field === "rowDown") {
+    if (next.rows) next.rows = shiftChoice(next.rows, edit.option, edit.field === "rowUp");
+    return next;
+  }
   const index = next.options?.findIndex(option => option.value === edit.option) ?? -1;
   if (index < 0) return next;
   const options = next.options!.slice();
@@ -226,11 +237,7 @@ export function patchChoice(question: FormQuestion, edit: { option: string; fiel
       if (edit.value !== null && typeof edit.value !== "string") throw new Error("invalid-value");
       if (edit.value) option.src = edit.value; else delete option.src;
       break;
-    case "up": case "down": {
-      const to = edit.field === "up" ? index - 1 : index + 1;
-      if (to >= 0 && to < options.length) [options[index], options[to]] = [options[to]!, option];
-      break;
-    }
+    case "up": case "down": next.options = shiftChoice(options, edit.option, edit.field === "up"); break;
     case "default":
       if (next.kind !== "multi" || typeof edit.value !== "boolean") throw new Error("invalid-value");
       const selected = new Set(next.default?.kind==="array"?next.default.items.flatMap(value=>value.kind==="text"?[value.value]:[]):[]);

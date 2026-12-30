@@ -3,6 +3,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}; pinned by `🧫️fixtures/🌤️view-environment.json`.
  */
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { type WorldEnvironmentRecord, type WorldMeshData } from "../🔭️scene-schema/🟦️.ts";
 
 export const WORLD_LIGHTINGS = ["studio", "outdoor", "neutral", "scene"] as const;
@@ -50,7 +51,7 @@ const CANVAS_MESSAGES: Readonly<Record<WorldCanvasFault, Readonly<Record<"en" | 
 };
 
 export function worldCanvasMessage(fault: WorldCanvasFault, locale: string): string {
-  return CANVAS_MESSAGES[fault][locale.toLowerCase().startsWith("de") ? "de" : "en"];
+  return localizedLabelTextV1(CANVAS_MESSAGES[fault], locale);
 }
 
 /** 🔎️ Whether this page can create a WebGL 2 context; a page without the interface at all (a test document) is not judged. */

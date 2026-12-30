@@ -1,0 +1,7 @@
+# Live release target recheck
+
+The repository catalog inference script admit-release.ts passed on the live source with receipt 20261227T055413425Z-33770-7or3xj. The exact build-trinity-rewriting-react-release and build-trinity-rewriting-react targets both declare the same ten prerequisite targets recorded in prerequisite-inventory.md, and their assertions require the exact Vite configuration, browser entry, and physical React renderer entry with freshness-only observation. This is target inference and source admission only, not the sealed graph execution or proof of artifact freshness.
+
+Fleet m14 readiness could not be established: the why-not-ready query could not read the fleet store and the detailed workers section timed out. A direct mesh status request required a new 2,048 MB sealed tooling promotion, so that read-only probe was cancelled before promotion to avoid contending with the release runs. Editor 20261227T044532224Z-60251-upyltb and preview 20261227T043030693Z-99465-0wcy9r remain unadmitted at their capacity gates; neither has produced a new compiler result.
+
+A read-only Cargo metadata query with --locked --offline --no-deps succeeded for the Editor workspace (20261227T055641373Z-73761-ya8rwm). A path-dependency walk across those metadata rows reached 190 of its 598 workspace packages and six edges to packages outside that workspace; the six target Cargo.toml files exist (20261227T055659710Z-78500-c6xoy4). It did not traverse those external packages or compile source, so this is not a full closure or freshness proof.

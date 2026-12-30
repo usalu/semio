@@ -2,18 +2,48 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "Reference": {
-      "type": "object", "additionalProperties": false,
-      "required": ["version", "holder", "directory", "file"],
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "holder",
+        "directory",
+        "file"
+      ],
       "properties": {
-        "version": {"const": 1},
-        "holder": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
-        "directory": {"$ref": "#/definitions/Identity"},
-        "file": {"$ref": "#/definitions/Identity"}
+        "version": {
+          "const": 1
+        },
+        "holder": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "directory": {
+          "$ref": "#/definitions/Identity"
+        },
+        "file": {
+          "$ref": "#/definitions/Identity"
+        }
       }
     },
     "Identity": {
-      "type": "array", "minItems": 2, "maxItems": 2,
-      "items": {"type": "string", "pattern": "^[0-9]{1,20}$"}
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]{1,20}$"
+      }
+    },
+    "policy": {
+      "const": {
+        "holderBytes": 16,
+        "prefix": "generation-",
+        "suffix": ".json",
+        "maximumBytes": 1048576,
+        "maximumOutputs": 128
+      }
     }
-  }
+  },
+  "$ref": "#/definitions/Reference"
 }

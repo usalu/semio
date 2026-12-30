@@ -6,7 +6,7 @@ use semio_s_artifact_block_3d_editor_config::{block3d_window_view, Block3dConfig
 use crate::edit::windows::world::options::{arrangement, brush, quick_representation, representations, spacing};
 use crate::edit::windows::world::transient::Block3dBrushPreview;
 use semio_s_artifact_block_3d_editor_terminology::Block3dLabels;
-use crate::world::{visible_representations, world_camera_json, world_instances_json, world_interaction_json, world_meshes_json, world_selection_json, world_vortices_json};
+use crate::world::{visible_representations, Block3dGeometryCache, Block3dGeometryKey, Block3dMarks, world_camera_json, world_interaction_json, world_selection_json, world_vortices_json};
 use crate::BLOCK3D_PLAY_SURFACE_ID;
 use semio_plugin::world3d_fit_json;
 use semio_plugin::World3dScene;
@@ -64,15 +64,28 @@ pub fn window_measures(definition: &Block3dSnapshot, config: &Block3dConfig, win
 //#endregion 🔖️Definition
 
 //#region 🔖️Render
-pub fn render(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, labels: &Block3dLabels) -> UiAssemblyResult<BuiltNode> {
+pub fn render(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, marks: &Block3dMarks, labels: &Block3dLabels) -> UiAssemblyResult<BuiltNode> {
+    render_revision(definition, config, window_id, active_utility, brush_preview, marks, labels, None)
+}
+
+thread_local! {
+    static GEOMETRY: std::cell::RefCell<Block3dGeometryCache> = std::cell::RefCell::default();
+}
+
+/// ♻️ [`render`] of one committed document revision `(instance, content revision, provisional generation)`: the geometry lanes are kept while neither it nor the window's visibility changes.
+#[expect(clippy::too_many_arguments, reason = "The world window reads each of these from a different owner.")]
+pub fn render_revision(definition: &Block3dSnapshot, config: &Block3dConfig, window_id: &str, active_utility: &str, brush_preview: Option<&Block3dBrushPreview>, marks: &Block3dMarks, labels: &Block3dLabels, revision: Option<(u32, [u8; 32], u64)>) -> UiAssemblyResult<BuiltNode> {
     let view = block3d_window_view(config, window_id);
     let visible = visible_representations(definition, &view);
-    let mut scene = World3dScene::base(world_camera_json(definition, config), world_meshes_json(definition, &visible), world_instances_json(definition, &visible, &view), world_selection_json(config));
+    let key = revision.map(|(instance, revision, provisional)| Block3dGeometryKey::new(instance, revision, provisional, &view));
+    let geometry = GEOMETRY.with(|cache| cache.borrow_mut().geometry(key, definition, &view));
+    let mut scene = World3dScene::base(world_camera_json(definition, config), geometry.meshes_json.clone(), geometry.instances_json.clone(), world_selection_json(definition, &visible, marks, active_utility));
     let brush_preview = brush_preview.filter(|_| active_utility == crate::BLOCK3D_UTILITY_SURFACE_BRUSH);
-    scene.vortices_json = Some(world_vortices_json(definition, config, &visible, &view, brush_preview));
+    scene.vortices_json = Some(world_vortices_json(definition, config, &visible, &view, active_utility, brush_preview, marks));
     scene.interaction_json = Some(world_interaction_json(active_utility));
-    scene.fit_json = Some(world3d_fit_json(semio_s_artifact_block_3d_model::block3d_world_fit_revision(definition), semio_s_artifact_block_3d_model::BLOCK3D_FIT_PADDING, None));
-    scene.domain_id = None;
+    scene.fit_json = Some(world3d_fit_json(geometry.fit_revision, semio_s_artifact_block_3d_model::BLOCK3D_FIT_PADDING, None));
+    scene.domain_id = Some("vortex".into());
+    scene.domain_granularity_id = Some("surface".into());
     semio_plugin::scene_surface(BLOCK3D_PLAY_SURFACE_ID, ContractSurfaceKind::World3d, &scene, labels.window_world.as_str(), None)
 }
 //#endregion 🔖️Render

@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile,writeFile } from "node:fs/promises";
+import { join,resolve } from "node:path";
+import { pins,plugin,proto } from "./ifc-earlier-private-label-shadow.ts";
+import { source,sha256 } from "./ifc-earlier-private-label-bounded-shadow.ts";
+const h=(bytes:Uint8Array|string)=>createHash("sha256").update(bytes).digest("hex"),names=["ifc-earlier-private-label-shadow.ts","ifc-earlier-private-label-bounded-shadow.ts","ifc-earlier-private-label-core.ts"],before=await Promise.all(names.map(async file=>({file,sha256:h(await readFile(join(import.meta.dirname,file)))})));let hits=0;
+const bounded={name:"bounded-label-core",setup(builder:any){builder.onLoad({filter:/.*/u,namespace:"private-label"},()=>{hits++;return {contents:source,loader:"ts"};});}};
+const result=await Bun.build({entrypoints:[resolve(proto,"edition-worker.ts")],target:"browser",format:"esm",write:false,plugins:[bounded,plugin]});assert.ok(result.success,result.logs.map(String).join("\n"));assert.equal(result.outputs.length,1);assert.ok(hits>0);
+for(const [file,pin] of Object.entries(pins))assert.equal(h(await readFile(file)),pin);for(const row of before)assert.equal(h(await readFile(join(import.meta.dirname,row.file))),row.sha256);
+const bytes=Buffer.from(await result.outputs[0]!.arrayBuffer()),path=join(import.meta.dirname,"🗑️generated",`ifc-label-bounded-worker-${process.pid}.js`);await writeFile(path,bytes,{flag:"wx"});console.log(JSON.stringify({path,bytes:bytes.length,sha256:h(bytes),boundedCore:sha256,hits,sources:before}));

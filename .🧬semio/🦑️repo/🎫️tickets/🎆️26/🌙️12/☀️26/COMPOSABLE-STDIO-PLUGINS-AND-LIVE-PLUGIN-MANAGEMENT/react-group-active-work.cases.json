@@ -1,0 +1,42 @@
+[
+  {
+    "name": "independent unload",
+    "active": [
+      "a"
+    ],
+    "dependencies": {},
+    "expectedRetired": [
+      "b"
+    ],
+    "expectedBlocked": [
+      "a"
+    ]
+  },
+  {
+    "name": "protected prerequisite",
+    "active": [
+      "a"
+    ],
+    "dependencies": {
+      "a": [
+        "b"
+      ]
+    },
+    "expectedRetired": [],
+    "expectedBlocked": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "single protected reload",
+    "active": [
+      "a"
+    ],
+    "dependencies": {},
+    "expectedRetired": [],
+    "expectedBlocked": [
+      "a"
+    ]
+  }
+]

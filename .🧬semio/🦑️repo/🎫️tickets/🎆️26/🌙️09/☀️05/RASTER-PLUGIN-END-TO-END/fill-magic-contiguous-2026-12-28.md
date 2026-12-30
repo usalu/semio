@@ -1,0 +1,11 @@
+# Magic eraser retry identity
+
+Raster constructs magic-erase work from current fill tolerance and paint-tools magic_contiguous. A retry of an already refused press must therefore not silently use a changed contiguous option. Bucket fill is always contiguous and must not depend on this option.
+
+The schema now requires magicContiguous inside a supplied Paint2d paintTools object. The authored Rust Paint2dPaintTools codec includes it in serialization and strict value decoding; its native default is true, as is the renderer default when generic scenes omit paintTools. Raster scene-helpers projects the live runtime configuration. The TypeScript scene and paint-tools contracts agree. The overlay includes the option in the retry identity only for magicErase. The existing fill tolerance fix still applies to both magicErase and fillRegion.
+
+Source changes: framework ui scene paint2d editing schema, sibling Paint2d scene Rust codec and scene TypeScript documents; Raster editor scene-helpers Rust projection; renderer Paint2dHost editing tools and editing overlay. Neutral scene and gesture fixtures and their Rust/mounted tests were updated. The existing fill-retry fixture covers unchanged and changed magic settings, and confirms bucket ignores this setting. Scene tests exercise missing and wrong-typed fields plus native defaults and codec round trips; the Raster native test checks the actual configuration projection.
+
+The changed-option mounted case failed before the host identity change (20261228T175230359Z-38177-p8mabh). After the fix, focused mounted and independent Ajv scene-schema checks passed: 10 passed (20261228T175812559Z-48107-7q8dpg). Independent tool and gradient fixture suites passed 33 tests, including their Sharp rendering oracles (20261228T175825414Z-48377-rhwji6). rustfmt parsed all four changed Rust sources; the final added Rust assertions also parse (20261228T175831186Z-48566-5o6gdr). Parsing is not typechecking or execution: the native scene codec and Raster projection tests, component package build, and a packed browser run remain unverified. No native build was started.
+
+The independently pinned bundle was not modified: its native component cannot be assumed to emit this newly required field, so the schema must travel with a validated native component rather than be overlaid separately.

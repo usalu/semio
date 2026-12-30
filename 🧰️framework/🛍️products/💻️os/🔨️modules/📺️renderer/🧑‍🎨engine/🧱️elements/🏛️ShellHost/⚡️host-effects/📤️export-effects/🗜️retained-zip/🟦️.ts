@@ -6,7 +6,7 @@ import type { SegmentedDownloadSinkFactory } from "../../../../📤️SegmentedD
 export const RETAINED_ZIP_ENCODING = "retained-zip-v1";
 export const RETAINED_ZIP_MAXIMUM_BYTES = 3 * 1024 * 1024;
 const maximumPlanBytes = 256 * 1024;
-const maximumMemberBytes = 750_000;
+const maximumInlineMemberBytes = 750_000;
 const utf8 = new TextEncoder();
 const invalidArchivePath = /[^A-Za-z0-9._/-]/;
 
@@ -60,7 +60,9 @@ export function decodeRetainedZipPlan(data: string): { revision: string; entries
       planned = { path, size: bytes.byteLength, bytes };
     }
     total += 76 + 2 * path.length + planned.size;
-    if (planned.size > maximumMemberBytes || total > RETAINED_ZIP_MAXIMUM_BYTES) throw new Error("retained-zip.extent");
+    if (total > RETAINED_ZIP_MAXIMUM_BYTES || ("bytes" in planned && planned.size > maximumInlineMemberBytes)) {
+      throw new Error("retained-zip.extent");
+    }
     return planned;
   });
   return { revision: plan.revision, entries };
@@ -74,8 +76,8 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
     if (!active()) throw new Error("retained-zip.owner-retired");
   };
   assertActive();
-  if (mimeType !== "application/zip" || filename.length > 255 || filename.length <= 4 ||
-      !filename.toLowerCase().endsWith(".zip") || /[/\\\u0000-\u001f\u007f]/.test(filename)) {
+  if (mimeType !== "application/zip" || utf8.encode(filename).length > 255 || filename.length <= 4 ||
+      !filename.toLowerCase().endsWith(".zip") || /[/\\\u0000-\u001f\u007f-\u009f:]/.test(filename)) {
     throw new Error("retained-zip.invalid-download");
   }
   const { revision, entries } = decodeRetainedZipPlan(data);

@@ -36,6 +36,8 @@ pub const SHOOTING_ASSET_GRANULARITY: &str = "asset";
 pub struct ShootingDispatchCtx {
     pub selected_asset_ids: Vec<String>,
     pub models: Vec<crate::editor::shooting::transient::ShootingModelLayers>,
+    /// 🔲️ The scene viewport a host last reported, empty while none has.
+    pub viewport: Vec<f64>,
     /// 🗣️ The presentation a command words its notices in; a headless batch has none.
     pub view: Option<std::sync::Arc<semio_plugin::ViewModel>>,
 }
@@ -71,6 +73,61 @@ pub fn target_shots<'a>(snapshot: &'a crate::ShootingSnapshot, shot_ids: &[Strin
     let wanted = if shot_ids.is_empty() { selected } else { shot_ids };
     let chosen: Vec<_> = snapshot.shots.iter().filter(|shot| wanted.contains(&shot.id)).collect();
     if chosen.is_empty() && shot_ids.is_empty() { crate::active_shot(snapshot).into_iter().collect() } else { chosen }
+}
+
+/// 📄️ The paper sizes of a sheet in portrait millimetres: ISO 216 A0 to A4 and the North American Letter and Tabloid.
+pub const PAPER_SIZES: [(&str, f64, f64); 7] = [("a0", 841.0, 1189.0), ("a1", 594.0, 841.0), ("a2", 420.0, 594.0), ("a3", 297.0, 420.0), ("a4", 210.0, 297.0), ("letter", 215.9, 279.4), ("tabloid", 279.4, 431.8)];
+
+/// 🧭️ The two ways a sheet lies.
+pub const SHEET_ORIENTATIONS: [&str; 2] = ["portrait", "landscape"];
+
+/// 🫥️ The sheet choice of a size that is no paper size.
+pub const CUSTOM_SHEET: &str = "custom";
+
+/// 📄️ The `<paper>-<orientation>` ids of every sheet, in menu order.
+pub fn sheet_ids() -> impl Iterator<Item = String> {
+    PAPER_SIZES.into_iter().flat_map(|(paper, _, _)| SHEET_ORIENTATIONS.map(|orientation| format!("{paper}-{orientation}")))
+}
+
+/// 🏷️ The paper name of the sheet `id`, the same in every language.
+pub fn paper_name(id: &str) -> String {
+    match id.split_once('-').map_or(id, |(paper, _)| paper) {
+        "letter" => "Letter".into(),
+        "tabloid" => "Tabloid".into(),
+        size => size.to_uppercase(),
+    }
+}
+
+/// 📏️ Width and height of the sheet `id` in millimetres.
+pub fn sheet_millimetres(id: &str) -> Option<(f64, f64)> {
+    let (paper, orientation) = id.split_once('-')?;
+    let (_, short, long) = PAPER_SIZES.into_iter().find(|(name, _, _)| *name == paper)?;
+    match orientation {
+        "portrait" => Some((short, long)),
+        "landscape" => Some((long, short)),
+        _ => None,
+    }
+}
+
+/// 🖼️ Width and height of the sheet `id` in pixels at `resolution`; `None` for an unknown sheet or one above the pixel limit.
+pub fn sheet_pixels(id: &str, resolution: f64) -> Option<(u32, u32)> {
+    let (width, height) = sheet_millimetres(id)?;
+    Some((crate::ShootingShot::pixels_from_millimetres(width, resolution)?, crate::ShootingShot::pixels_from_millimetres(height, resolution)?))
+}
+
+/// 🔎️ The sheet `shot` already measures at its resolution, to within one rounded pixel per side; else [`CUSTOM_SHEET`].
+pub fn sheet_of(shot: &crate::ShootingShot) -> String {
+    let deviation = |id: &str| sheet_pixels(id, shot.dpi()).map(|(width, height)| (width.abs_diff(shot.width), height.abs_diff(shot.height)));
+    sheet_ids()
+        .filter_map(|id| deviation(&id).filter(|(width, height)| *width <= 1 && *height <= 1).map(|(width, height)| (width + height, id)))
+        .min_by_key(|(total, _)| *total)
+        .map_or_else(|| CUSTOM_SHEET.to_owned(), |(_, id)| id)
+}
+
+/// 🔢️ A number as the inspector shows it: at most three decimals, without the noise of binary fractions.
+pub fn rounded_text(value: f64) -> String {
+    let rounded = (value * 1000.0).round() / 1000.0;
+    if rounded == 0.0 { "0".into() } else { rounded.to_string() }
 }
 
 /// 🎚️ The top bit of `ShootingConfig::fit_revision`: the user has posed the scene camera since it was last framed.
@@ -144,12 +201,12 @@ pub fn shooting_window_action(action: &str, args: Option<DslValue>) -> semio_plu
 pub const MIXED_VALUE: &str = "mixed";
 
 /// 🎨️ The drawing style presets, in menu order.
-pub const STYLE_PRESETS: [&str; 4] = ["lineDrawing", "hiddenLine", "tones", "shaded"];
+pub const STYLE_PRESETS: [&str; 5] = ["lineDrawing", "dashedHidden", "hiddenLine", "tones", "shaded"];
 
 /// 🎨️ The controls a style preset sets; line colours, widths and layer styles stay.
 pub fn style_preset(preset: &str) -> Option<crate::ShootingDrawingPatch> {
     let (fill, style, color) = match preset {
-        "lineDrawing" => (false, None, None),
+        "lineDrawing" | "dashedHidden" => (false, None, None),
         "hiddenLine" => (true, Some("flat"), Some("#ffffff")),
         "tones" => (true, Some("tones"), None),
         "shaded" => (true, Some("shaded"), None),
@@ -161,7 +218,7 @@ pub fn style_preset(preset: &str) -> Option<crate::ShootingDrawingPatch> {
         fill_color: fill.then(|| crate::ShootingAssigned { value: color.map(str::to_owned) }),
         fill_opacity: fill.then_some(1.0),
         visible_lines: Some(true),
-        hidden_lines: Some(false),
+        hidden_lines: Some(preset == "dashedHidden"),
         ..Default::default()
     })
 }

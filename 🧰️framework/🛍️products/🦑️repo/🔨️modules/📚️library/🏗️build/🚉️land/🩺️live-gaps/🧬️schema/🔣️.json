@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "What the checks of the live tree look at before a landing builds its overlay",
+  "type": "object", "additionalProperties": false, "required": ["version", "imports", "manifests", "deadlineMilliseconds", "progressMilliseconds"],
+  "properties": {
+    "version": {"const": 1},
+    "imports": {"type": "object", "additionalProperties": false, "required": ["roots", "extensions", "skipped", "changedWithinHours", "named", "beside"], "properties": {"named": {"type": "integer", "minimum": 1}, "beside": {"type": "object", "additionalProperties": false, "required": ["roots", "skipped", "indexFile"], "properties": {"roots": {"type": "array", "items": {"type": "string"}}, "skipped": {"type": "array", "items": {"type": "string"}}, "indexFile": {"type": "string"}}}, "changedWithinHours": {"type": "integer", "minimum": 1}, "roots": {"type": "array", "items": {"type": "string"}}, "extensions": {"type": "array", "items": {"type": "string"}}, "skipped": {"type": "array", "items": {"type": "string"}}}},
+    "manifests": {"type": "object", "additionalProperties": false, "required": ["roots"], "properties": {"roots": {"type": "array", "items": {"type": "string"}}}},
+    "deadlineMilliseconds": {"type": "integer", "minimum": 1},
+    "progressMilliseconds": {"type": "integer", "minimum": 1}
+  }
+}

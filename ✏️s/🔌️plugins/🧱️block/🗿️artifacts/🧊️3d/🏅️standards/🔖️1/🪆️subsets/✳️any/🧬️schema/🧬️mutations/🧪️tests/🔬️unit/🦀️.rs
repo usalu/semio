@@ -3,7 +3,53 @@ use semio_s_artifact_block_3d_mutations::*;
 use semio_s_artifact_block_3d_schema::empty_block3d_snapshot;
 use semio_s_artifact_block_3d_model::{Block3dVortexKind, Block3dVortexTemplate};
 use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCompatibilityRule, BlockRepresentation};
+use protocol::ColdMutation;
 use protocol::MutationDiff;
+use semio_s_artifact_block_3d_mut_meta::add_attribute::add_attribute;
+use semio_s_artifact_block_3d_mut_meta::add_attribute::add_attribute_at;
+use semio_s_artifact_block_3d_mut_meta::add_author::add_author;
+use semio_s_artifact_block_3d_mut_meta::add_author::add_author_at;
+use semio_s_artifact_block_3d_mut_meta::add_compatibility_rule::add_compatibility_rule;
+use semio_s_artifact_block_3d_mut_meta::add_compatibility_rule::add_compatibility_rule_at;
+use semio_s_artifact_block_3d_mut_representations::add_representation_attribute::add_representation_attribute;
+use semio_s_artifact_block_3d_mut_representations::add_representation_attribute::add_representation_attribute_at;
+use semio_s_artifact_block_3d_mut_representations_2::add_representation_tag::add_representation_tag;
+use semio_s_artifact_block_3d_mut_representations_2::add_representation_tag::add_representation_tag_at;
+use semio_s_artifact_block_3d_mut_meta::change_meta_description::change_meta_description;
+use semio_s_artifact_block_3d_mut_object_kind::change_object_kind_description::change_object_kind_description;
+use semio_s_artifact_block_3d_mut_object_kind::change_object_kind_icon::change_object_kind_icon;
+use semio_s_artifact_block_3d_mut_object_kind::change_object_kind_label::change_object_kind_label;
+use semio_s_artifact_block_3d_mut_object_kind::change_object_kind_unit::change_object_kind_unit;
+use semio_s_artifact_block_3d_mut_object_kind::change_object_kind_variant::change_object_kind_variant;
+use semio_s_artifact_block_3d_mut_representations_2::change_representation_description::change_representation_description;
+use semio_s_artifact_block_3d_mut_representations_2::change_representation_lod::change_representation_lod;
+use semio_s_artifact_block_3d_mut_representations::change_representation_mesh_url::change_representation_mesh_url;
+use semio_s_artifact_block_3d_mut_vortex_kinds::change_vortex_kind_color::change_vortex_kind_color;
+use semio_s_artifact_block_3d_mut_vortex_kinds::change_vortex_kind_default_cable_kind::change_vortex_kind_default_cable_kind;
+use semio_s_artifact_block_3d_mut_vortex_kinds::change_vortex_kind_label::change_vortex_kind_label;
+use semio_s_artifact_block_3d_mut_vortices::change_vortex_label::change_vortex_label;
+use semio_s_artifact_block_3d_mut_vortices::change_vortex_vortex_kind::change_vortex_vortex_kind;
+use semio_s_artifact_block_3d_mut_representations::create_representation::create_representation;
+use semio_s_artifact_block_3d_mut_representations::create_representation::create_representation_at;
+use semio_s_artifact_block_3d_mut_vortices::create_vortex::create_vortex;
+use semio_s_artifact_block_3d_mut_vortices::create_vortex::create_vortex_at;
+use semio_s_artifact_block_3d_mut_vortex_kinds::create_vortex_kind::create_vortex_kind;
+use semio_s_artifact_block_3d_mut_vortex_kinds::create_vortex_kind::create_vortex_kind_at;
+use semio_s_artifact_block_3d_mut_representations::delete_representation::delete_representation;
+use semio_s_artifact_block_3d_mut_vortices::delete_vortex::delete_vortex;
+use semio_s_artifact_block_3d_mut_vortex_kinds::delete_vortex_kind::delete_vortex_kind;
+use semio_s_artifact_block_3d_mut_meta::move_camera3d::move_camera3d;
+use semio_s_artifact_block_3d_mut_vortices::move_vortex::move_vortex;
+use semio_s_artifact_block_3d_mut_meta::remove_attribute::remove_attribute;
+use semio_s_artifact_block_3d_mut_meta::remove_author::remove_author;
+use semio_s_artifact_block_3d_mut_meta::remove_compatibility_rule::remove_compatibility_rule;
+use semio_s_artifact_block_3d_mut_representations::remove_representation_attribute::remove_representation_attribute;
+use semio_s_artifact_block_3d_mut_representations_2::remove_representation_tag::remove_representation_tag;
+use semio_s_artifact_block_3d_mut_object_kind::rename_object_kind::rename_object_kind;
+use semio_s_artifact_block_3d_mut_representations_2::rename_representation::rename_representation;
+use semio_s_artifact_block_3d_mut_vortex_kinds::rename_vortex_kind::rename_vortex_kind;
+use semio_s_artifact_block_3d_mut_vortices::resize_vortex::resize_vortex;
+use semio_s_artifact_block_3d_mut_meta::scale_camera3d::scale_camera3d;
 use protocol::SemanticMutation;
 use semio_os_kernel::os_spr::protocol_laws::{assert_mutation_diff_absorb_law, assert_mutation_inverse_law, assert_mutation_inverse_sum_law};
 
@@ -144,8 +190,8 @@ async fn change_meta_description_round_trips() {
 async fn every_mutation_kind_satisfies_the_inverse_law() {
     let base = seeded_snapshot();
 
-    assert_mutation_inverse_law(&base, &rename_object_kind("x".into())).await;
-    assert_mutation_inverse_law(&base, &change_object_kind_label("x".into())).await;
+    assert_mutation_inverse_law(&base, &rename_object_kind::<Block3dMutation>("x".into())).await;
+    assert_mutation_inverse_law(&base, &change_object_kind_label::<Block3dMutation>("x".into())).await;
     assert_mutation_inverse_law(&base, &change_object_kind_variant(Some("v2".into()))).await;
     assert_mutation_inverse_law(&base, &change_object_kind_description("d".into())).await;
     assert_mutation_inverse_law(&base, &change_object_kind_icon(Some("i".into()))).await;
@@ -187,8 +233,8 @@ async fn every_mutation_kind_satisfies_the_inverse_law() {
 async fn every_mutation_kind_satisfies_the_inverse_sum_law() {
     let base = seeded_snapshot();
 
-    assert_mutation_inverse_sum_law(&rename_object_kind("x".into()), &base).await;
-    assert_mutation_inverse_sum_law(&change_object_kind_label("x".into()), &base).await;
+    assert_mutation_inverse_sum_law(&rename_object_kind::<Block3dMutation>("x".into()), &base).await;
+    assert_mutation_inverse_sum_law(&change_object_kind_label::<Block3dMutation>("x".into()), &base).await;
     assert_mutation_inverse_sum_law(&change_object_kind_variant(Some("v2".into())), &base).await;
     assert_mutation_inverse_sum_law(&change_object_kind_description("d".into()), &base).await;
     assert_mutation_inverse_sum_law(&change_object_kind_icon(Some("i".into())), &base).await;
@@ -229,18 +275,18 @@ async fn every_mutation_kind_satisfies_the_inverse_sum_law() {
 #[semio_framework_async_macros::async_test]
 async fn change_object_kind_label_diff_absorb_law() {
     let base = empty_block3d_snapshot();
-    let d1 = change_object_kind_label("first".into()).diff(&base).into_parts().0;
+    let d1 = change_object_kind_label::<Block3dMutation>("first".into()).diff(&base).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = change_object_kind_label("second".into()).diff(&mid).into_parts().0;
+    let d2 = change_object_kind_label::<Block3dMutation>("second".into()).diff(&mid).into_parts().0;
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn move_vortex_diff_absorb_law() {
     let base = seeded_snapshot();
-    let d1 = move_vortex("v0".into(), [0.5, 0.0, 0.0], [1.0, 0.0, 0.0]).diff(&base).into_parts().0;
+    let d1 = move_vortex::<Block3dMutation>("v0".into(), [0.5, 0.0, 0.0], [1.0, 0.0, 0.0]).diff(&base).into_parts().0;
     let mid = protocol::apply_diff_cold(&d1, &base).expect("valid mutation diff");
-    let d2 = move_vortex("v0".into(), [1.1, 0.6, 0.0], [0.0, 1.0, 0.0]).diff(&mid).into_parts().0;
+    let d2 = move_vortex::<Block3dMutation>("v0".into(), [1.1, 0.6, 0.0], [0.0, 1.0, 0.0]).diff(&mid).into_parts().0;
     assert_mutation_diff_absorb_law(&base, d1, d2).await;
 }
 
@@ -263,8 +309,8 @@ use semio_s_artifact_block_3d_model::Block3dSnapshot;
 #[semio_framework_async_macros::async_test]
 async fn missing_target_is_error_per_verb_family() {
     let base = empty_block3d_snapshot();
-    assert_missing_target_is_error(&base, &delete_vortex_kind("missing".into())).await;
-    assert_missing_target_is_error(&base, &remove_author("missing".into())).await;
+    assert_missing_target_is_error(&base, &delete_vortex_kind::<Block3dMutation>("missing".into())).await;
+    assert_missing_target_is_error(&base, &remove_author::<Block3dMutation>("missing".into())).await;
     assert_missing_target_is_error(&base, &change_vortex_kind_color("missing".into(), "#fff".into())).await;
     assert_missing_target_is_error(&base, &move_vortex("missing".into(), [0.0, 0.0, 0.0], [1.0, 0.0, 0.0])).await;
 }
@@ -274,7 +320,7 @@ async fn create_duplicate_id_is_fatal_and_never_applies() {
     let mut base = empty_block3d_snapshot();
     let vortex_kind = Block3dVortexKind { id: "vk0".into(), name: "vk0".into(), label: "VK0".into(), color: "#888".into(), default_cable_kind: "cable.power".into() };
     semio_s_artifact_block_3d_model::set_vortex_kinds(&mut base, &[vortex_kind.clone()]);
-    let outcome = create_vortex_kind(vortex_kind).diff(&base);
+    let outcome = create_vortex_kind::<Block3dMutation>(vortex_kind).diff(&base);
     assert_fatal_never_applies(&outcome).await;
     assert_eq!(outcome.worst_level(), Some(semio_framework_diagnostic::Severity::Fatal));
     assert!(outcome.messages().iter().any(|message| message.code.0 == "mutation.duplicate-id"));

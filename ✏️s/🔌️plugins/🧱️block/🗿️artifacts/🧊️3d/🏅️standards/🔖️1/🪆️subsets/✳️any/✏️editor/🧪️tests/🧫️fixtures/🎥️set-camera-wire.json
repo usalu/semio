@@ -1,0 +1,5 @@
+{
+  "windowId": "block3d-world",
+  "camera": { "position": [16.4438, -9.4766, 9.314], "target": [5.4, 2.3383, 1.5], "zoom": 1.25, "up": [0, 0, 1], "fov": 50, "projection": "perspective" },
+  "args": { "windowId": "block3d-world", "camera": { "position": [16.4438, -9.4766, 9.314], "target": [5.4, 2.3383, 1.5], "zoom": 1.25, "up": [0, 0, 1] } }
+}

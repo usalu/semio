@@ -1,3 +1,4 @@
+import { localeLanguageV1 } from "../../../🧱️elements/🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import {emptyNativeCatalogV1,readNativeCatalogV1,type NativeCatalogV1} from "@semio-tech/plugin-registry/runtime";
 import { rendererOriginalWorkStock } from "@semio-tech/framework-canvas-ts/renderer-work";
 import { admitPluginCatalogV1 } from "../../../../../🔌️plugin/📇️registry/🟦️.ts";
@@ -162,7 +163,8 @@ function fallbackLines(state: BrowserFrameFallbackState | undefined, tongue: "en
 }
 /** 🚨️ The fault banner in the language the page states; in every language while it states none. */
 export function browserFaultBannerTextV1(language: string | null, code: string, detail: string, state: BrowserFrameFallbackState | undefined): string {
-    const tongues: readonly ("en" | "de")[] = language === "en" || language === "de" ? [language] : ["en", "de"];
+    const spoken = language === null ? null : localeLanguageV1(language);
+  const tongues: readonly ("en" | "de")[] = spoken === "en" || spoken === "de" ? [spoken] : ["en", "de"];
     return tongues.map((tongue) => `${{ en: "wgpu renderer fault", de: "wgpu-Renderer-Fehler" }[tongue]}:\n\n${code}: ${detail}\n\n${fallbackLines(state, tongue)}`).join("\n\n");
 }
 function renderFault(root: HTMLElement, code: string, detail: string, state?: BrowserFrameFallbackState): void {

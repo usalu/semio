@@ -1,0 +1,9 @@
+{
+  "name": "web-ifc",
+  "version": "0.0.81",
+  "files": {
+    "package.json": "f589edd533bcb88f5c04d41e2c23b5ff8206a25c29811693e2cac3196827d6bb",
+    "web-ifc-api-node.js": "39e8678ab9875455e32967b1c27319708a2702c1e37f690016ceeeabbc9847ea",
+    "web-ifc-node.wasm": "6636f2668572fa70a434b3720feb47bd87b0bf773007821df851f5575af5145e"
+  }
+}

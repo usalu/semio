@@ -1,5 +1,4 @@
 import * as React from "react";
-import { isControlActivationClick } from "../../../🔨️modules/👂️dom-event-binding/🟦️.ts";
 import { reactHostPort } from "../../🔌️Ports/⚛️react/🟦️.ts";
 import { sharedBorderlessBoxProps } from "../../🗂️WindowChrome/shared-border.ts";
 import { type ContextMenuItem, contextMenuItemClassName, contextMenuShortcutClassName, renderContextMenuLeading } from "../🎨️item-render/🟦️.tsx";
@@ -17,6 +16,8 @@ export type FixedContextMenuRenderOptions = {
   readonly onClose: () => void;
   /** 🎯️ Every rendered row hands its element in under {@link contextMenuPathKey}, so the controller can move real DOM focus onto the active row wherever that row was portaled to. */
   readonly registerRow: (pathKey: string, node: HTMLElement | null) => void;
+  /** 👆️ Whether a click may choose a row: a keyboard or programmatic one, or one whose press began on this open menu. */
+  readonly accepts: (event: MouseEvent) => boolean;
 };
 
 export function contextMenuWingPlacementsEqual(a: ReadonlyMap<string, ContextMenuWingPlacement>, b: ReadonlyMap<string, ContextMenuWingPlacement>): boolean {
@@ -246,7 +247,7 @@ export function renderFixedContextMenuItems(items: readonly ContextMenuItem[], p
         id={item.id}
         ref={(node) => {
           registerRow(contextMenuPathKey(rowPath), node);
-          if (node) Object.assign(node, { [Symbol.for("semio.menu-activation")]: item.disabled ? undefined : { owner: options.menuOwner, accepts: isControlActivationClick, run: () => item.onSelect?.(new Event("select")), close: onClose } });
+          if (node) Object.assign(node, { [Symbol.for("semio.menu-activation")]: item.disabled ? undefined : { owner: options.menuOwner, accepts: options.accepts, run: () => item.onSelect?.(new Event("select")), close: onClose } });
         }}
         aria-checked={item.checked}
         aria-keyshortcuts={item.keyshortcuts}

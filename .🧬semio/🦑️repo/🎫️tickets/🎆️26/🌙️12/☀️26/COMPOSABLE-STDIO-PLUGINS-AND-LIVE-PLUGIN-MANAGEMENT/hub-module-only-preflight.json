@@ -1,0 +1,7 @@
+[
+  {"name":"module only no codec","opensDocuments":false,"linked":false,"kind":false,"hosted":false,"accepted":true},
+  {"name":"document owner lacks codec","opensDocuments":true,"linked":false,"kind":false,"hosted":false,"accepted":false},
+  {"name":"document owner kind","opensDocuments":true,"linked":false,"kind":true,"hosted":false,"accepted":true},
+  {"name":"document owner linked","opensDocuments":true,"linked":true,"kind":false,"hosted":false,"accepted":true},
+  {"name":"missing authority policy","opensDocuments":null,"linked":false,"kind":false,"hosted":false,"accepted":false}
+]

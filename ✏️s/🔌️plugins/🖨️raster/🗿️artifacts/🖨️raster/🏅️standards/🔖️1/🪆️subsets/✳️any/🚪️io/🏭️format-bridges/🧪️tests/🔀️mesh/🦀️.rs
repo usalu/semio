@@ -112,8 +112,9 @@ async fn json_cells_keep_the_pixels_and_serde_json_reads_them() {
     let value: serde_json::Value = serde_json::from_slice(&bytes).expect("serde_json reads our export");
     let (id, content) = value["assetContents"].as_object().unwrap().iter().next().unwrap();
     assert!(value["assets"].get(id).is_some());
-    let png = semio_framework_io_base64::base64_standard_decode(content["data"].as_str().unwrap().as_bytes()).unwrap();
-    assert_eq!(oracle_reads(&png, image::ImageFormat::Png), (case.width, case.height, case.translucent.clone()));
+    let asset = semio_s_artifact_raster_raster_model::RasterImageAsset { mime: content["mime"].as_str().unwrap().into(), data: semio_framework_io_base64::base64_standard_decode(content["data"].as_str().unwrap().as_bytes()).unwrap() };
+    let image = semio_image_snapshot_from_raster_asset(&asset).expect("the embedded image pack decodes");
+    assert_eq!((image.width, image.height, image.frames[0].rgba8.as_slice()), (case.width, case.height, case.translucent.as_slice()));
     let expected = (case.width, case.height, case.translucent.clone());
     assert_eq!(pixels(inn::json::v_rfc8259::any::deserialize_bytes(&bytes).unwrap()), expected, "json round trip");
     let rewritten = serde_json::to_vec(&value).unwrap();

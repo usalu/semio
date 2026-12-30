@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "fixture": {
+    "child": "/fixture/partition/child"
+  },
+  "cases": [
+    {
+      "name": "settled",
+      "markers": [],
+      "outcome": "open",
+      "diagnostic": null
+    },
+    {
+      "name": "pending-file",
+      "markers": [
+        "pending"
+      ],
+      "outcome": "refuse",
+      "diagnostic": {
+        "childIdentity": "e9bf1c0160c0d2d36632b9f27968ccb97f78d66cf30df54be1182147253ad296",
+        "sidecar": "pending"
+      }
+    },
+    {
+      "name": "quarantine-directory",
+      "markers": [
+        "quarantine"
+      ],
+      "outcome": "refuse",
+      "diagnostic": {
+        "childIdentity": "e9bf1c0160c0d2d36632b9f27968ccb97f78d66cf30df54be1182147253ad296",
+        "sidecar": "quarantine"
+      }
+    },
+    {
+      "name": "record-and-quarantine",
+      "markers": [
+        "record",
+        "quarantine"
+      ],
+      "outcome": "refuse",
+      "diagnostic": {
+        "childIdentity": "e9bf1c0160c0d2d36632b9f27968ccb97f78d66cf30df54be1182147253ad296",
+        "sidecar": "record"
+      }
+    },
+    {
+      "name": "pending-dangling-symlink",
+      "markers": [
+        "pending-symlink"
+      ],
+      "outcome": "refuse",
+      "diagnostic": {
+        "childIdentity": "e9bf1c0160c0d2d36632b9f27968ccb97f78d66cf30df54be1182147253ad296",
+        "sidecar": "pending"
+      }
+    },
+    {
+      "name": "all-sidecars-first-record",
+      "markers": [
+        "record",
+        "pending",
+        "quarantine"
+      ],
+      "outcome": "refuse",
+      "diagnostic": {
+        "childIdentity": "e9bf1c0160c0d2d36632b9f27968ccb97f78d66cf30df54be1182147253ad296",
+        "sidecar": "record"
+      }
+    }
+  ]
+}

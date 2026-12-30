@@ -1,4 +1,5 @@
 /** 🪝️ The shell's side of guest recovery: it hears lost instances, restarts them in place and shows what happened. */
+import { documentSharingKeyV1 } from "../../../../../../🏪️store/👷️worker/🪪️sharing-key/🟦️.ts";
 import { useEditorCoverV1 } from "../../../🚦️input-order/🪟️cover/🟦️.ts";
 import { unthrottledPause } from "@semio-tech/framework/async/continuation";
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "../../../⚛️react-port/🟦️.ts";
@@ -97,11 +98,11 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
       documents: (instanceId) =>
         documentsOfInstanceV1(openDocumentSessionsRef.current, releasedDocumentsV1, (entry) => entry.plugin === handle && entry.session.instanceId === instanceId)
           .map(([runtimeKey, entry]) => {
-            const edits = entry.scope === undefined ? [...guestEditReplaysV1.edits(runtimeKey), ...(entry.unwritten?.messages() ?? [])] : [];
+            const edits = entry.scope === undefined ? [...guestEditReplaysV1.edits(documentSharingKeyV1(entry.persistenceBindings ?? [], runtimeKey)), ...(entry.unwritten?.messages() ?? [])] : [];
             return { key: runtimeKey, documentId: entry.documentId, entry, edits, unsaved: (entry.pendingMutations ?? 0) > 0 && edits.length === 0, archive: entry.heldArchive };
           }),
       close: ({ key, entry, edits }) => {
-        guestEditReplaysV1.keep(key, edits);
+        guestEditReplaysV1.keep(documentSharingKeyV1(entry.persistenceBindings ?? [], key), edits);
         ownRef.current.closeDocument(key, entry.clientInstanceId);
       },
       create: () => createInstanceUnderActorV1(handle, appId, actor),

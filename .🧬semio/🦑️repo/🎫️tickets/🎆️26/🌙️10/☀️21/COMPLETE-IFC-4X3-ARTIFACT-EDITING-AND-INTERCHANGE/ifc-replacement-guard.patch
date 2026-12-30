@@ -1,0 +1,159 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts
+@@ -577,6 +577,8 @@
+ 
+ let locale: Locale | undefined;
+ let model: Model | undefined;
++let acceptedEdits = false;
++let editIdentity: object = {};
+ let operation: { kind: OperationKind; controller: AbortController } | undefined;
+ let frame = 0;
+ let wireframe = false;
+@@ -1337,6 +1339,10 @@
+   element("draft-replace-message").textContent = text.draftReplace;
+   draftReplaceAccept.textContent = text.draftReplaceAccept;
+   draftReplaceCancel.textContent = text.draftReplaceCancel;
++  replaceTitle.textContent = text.draftReplaceAccept;
++  replaceMessage.textContent = text.draftReplace;
++  replaceKeep.textContent = text.draftReplaceCancel;
++  replaceConfirm.textContent = text.draftReplaceAccept;
+   findingPrevious.textContent = text.findingPrevious;
+   findingNext.textContent = text.findingNext;
+   pan.textContent = text.pan;
+@@ -1804,8 +1810,56 @@
+   });
+ };
+ 
++const replaceModel = document.createElement("dialog");
++replaceModel.id = "replace-model";
++replaceModel.setAttribute("role", "alertdialog");
++replaceModel.setAttribute("aria-labelledby", "replace-model-title");
++replaceModel.setAttribute("aria-describedby", "replace-model-message");
++const replaceTitle = document.createElement("h2");
++replaceTitle.id = "replace-model-title";
++const replaceMessage = document.createElement("p");
++replaceMessage.id = "replace-model-message";
++const replaceKeep = document.createElement("button");
++replaceKeep.type = "button";
++replaceKeep.id = "replace-model-keep";
++replaceKeep.autofocus = true;
++const replaceConfirm = document.createElement("button");
++replaceConfirm.type = "button";
++replaceConfirm.id = "replace-model-confirm";
++replaceModel.append(replaceTitle, replaceMessage, replaceKeep, replaceConfirm);
++document.body.append(replaceModel);
++let pendingReplacement: { current: Model; edit: object; read: (control: OperationControl) => Promise<OpenInput | undefined>; origin: HTMLElement } | undefined;
++function keepReplacement(): void {
++ const pending = pendingReplacement;
++ pendingReplacement = undefined;
++ if (replaceModel.open) replaceModel.close();
++ const origin = pending?.origin;
++ if (origin?.isConnected && !("disabled" in origin && origin.disabled)) origin.focus();
++ else canvas.focus();
++}
++replaceKeep.onclick = keepReplacement;
++replaceModel.addEventListener("cancel", event => { event.preventDefault(); keepReplacement(); });
++replaceModel.addEventListener("close", () => { if (!replaceModel.open && pendingReplacement) keepReplacement(); });
++replaceConfirm.onclick = () => {
++ const pending = pendingReplacement;
++ pendingReplacement = undefined;
++ replaceModel.close("replace");
++ if (pending && model === pending.current && editIdentity === pending.edit && !draftChooser.open) void openSource(pending.read);
++};
++function requestReplacement(read: (control: OperationControl) => Promise<OpenInput | undefined>, origin: HTMLElement): void {
++ if (!locale || draftChooser.open || replaceModel.open || (operation && operation.kind !== "opening")) return;
++ if (operation?.kind === "opening") operation.controller.abort();
++ if (!model || !acceptedEdits) { void openSource(read); return; }
++ pendingReplacement = { current: model, edit: editIdentity, read, origin };
++ replaceModel.returnValue = "";
++ replaceModel.showModal();
++ replaceKeep.focus();
++}
++
+ function publishOpen(next: Omit<Model, "extrusionByProduct" | "extrusionByItem" | "placementByProduct" | "placementByPoint" | "propertiesByProduct" | "propertyById">): void {
+   if (model && model.source.edition !== "IFC4X3_ADD2") model.source.session.close();
++  acceptedEdits = false;
++  editIdentity = {};
+   model = { ...next, extrusionByProduct: new Map(), extrusionByItem: new Map(), placementByProduct: new Map(), placementByPoint: new Map(), propertiesByProduct: new Map(), propertyById: new Map() };
+   spatialParent = "";
+   spatialPage = 0;
+@@ -1929,21 +1983,22 @@
+   });
+ }
+ 
+-sample.onclick = () => void openSource(async control => {
++sample.onclick = () => requestReplacement(async control => {
+   const response = await fetch("./wall.ifc", { signal: control.signal });
+   if (!response.ok || !response.body) throw new Error("HTTP " + response.status);
+   return { text: await readIfcUtf8(response.body, 0, control), filename: "wall.ifc" };
+-});
++}, sample);
+ newEdition.onchange = updateControls;
+ newDocument.onclick = () => {
+   const edition = newEdition.value;
+-  if (isIfcEdition(edition)) void openSource(async () => ({ text: createBlankIfc(edition, new Date()) }));
+-};
+-function openFile(source: File): void {
+-  void openSource(async control => {
++  const createdAt = new Date();
++  if (isIfcEdition(edition)) requestReplacement(async () => ({ text: createBlankIfc(edition, createdAt) }), newDocument);
++};
++function openFile(source: File, origin: HTMLElement = file): void {
++  requestReplacement(async control => {
+     const opened = await unwrapIfcFile(source, source.name, control);
+     return { original: opened.source, filename: opened.name };
+-  });
++  }, origin);
+ }
+ 
+ file.onchange = () => {
+@@ -1970,7 +2025,7 @@
+   if (!files?.length) return;
+   event.preventDefault();
+   if (!acceptsFileDrop()) return;
+-  if (files.length === 1) openFile(files[0]!);
++  if (files.length === 1) openFile(files[0]!, document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : sample);
+   else setStatus("dropSingle");
+ });
+ const draftPageSize = 20;
+@@ -2049,7 +2104,7 @@
+   });
+ }
+ draftResume.onclick = () => {
+-  if (!locale) return;
++  if (!locale || replaceModel.open) return;
+   draftChooser.showModal();
+   draftReplaceConfirmation.hidden = true;
+   documentCursors = [null];
+@@ -2099,6 +2154,7 @@
+   const current = model;
+   if (!current) return;
+   const originalBinding = current.binding;
++  const savedEdit = editIdentity;
+   const binding = copy ? { documentId: crypto.randomUUID(), expectedHead: null, loadedRevision: null } : originalBinding;
+   void operate("draftSaving", async control => {
+     showDraft();
+@@ -2111,6 +2167,7 @@
+         (completed, total) => control.progress?.({ phase: "draft-storage", completed, total }));
+       if (model === current && current.binding === originalBinding) {
+         current.binding = { documentId: saved.documentId, expectedHead: saved.revision, loadedRevision: saved.revision };
++        if (editIdentity === savedEdit) acceptedEdits = false;
+         showDraft("draftSaved");
+       }
+     } catch (error) {
+@@ -3103,6 +3160,7 @@
+ 
+ function showEdit(current: Model, history: IfcEditHistory, event: IfcEditEvent | undefined): void {
+   if (event) {
++    if (model === current) { acceptedEdits = true; editIdentity = {}; }
+     if (event.diff.entities) lastTextSearch = undefined;
+     current.source = { edition: "IFC4X3_ADD2", history };
+     if (event.diff.fileName) {
+@@ -3163,6 +3221,7 @@
+ }
+ 
+ function showEditionEdit(current: Model, change: EditionChange): void {
++  if (model === current) { acceptedEdits = true; editIdentity = {}; }
+   if ("kind" in change) {
+     current.fileName = [{ kind: "string", value: change.value }];
+     documentName.value = change.value;

@@ -1,0 +1,23 @@
+# IFC concurrent editing and reconnect acceptance gap
+
+## Current evidence
+
+The standalone editor persists browser-local drafts. Its [draft history](/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-history.ts) compares the expected document head and appends the retained source and replayable command list in one IndexedDB transaction. The mounted save path tells a losing tab that its edits remain open and lets the user reopen history or save a separate copy. The ticket's storage and chooser browser tests already cover two tabs competing in one browser profile. These tests establish same-origin local persistence and conflict handling. They do not establish collaboration between authenticated participants or across devices.
+
+The managed [IFC entry](/Users/ueli/Documents/semio/✏️s/🧑‍💻dev/🎭️variants/🏗️stdio-ifc/🚀️entry/🟦️.ts) boots the framework using an exact artifact-plugin catalog. The framework's two-human journeys implement authoritative Hub head advances, two independently signed-in editor sessions, a bounded transport outage, responsive interaction during that outage and catch-up on the same artifact. The current two-human roster has no IFC match in the inspected tracked fixture and source paths. The current native IFC Pages smoke exercises artifact intake, preview and save/export. It cannot provide two-user or cross-device evidence.
+
+Source inspections: standalone draft transaction and user message `20261228T112541937Z-82441-vntovb` and `20261228T112559698Z-83158-s62b5n`; local browser cases `20261228T112605261Z-83424-mb4g0a`; managed app catalog and framework journey `20261228T112640703Z-84847-9iaacn` and `20261228T112640704Z-84846-gsrig5`; no IFC roster grep match `20261228T112645211Z-85062-cclpdr`.
+
+## First managed case
+
+Use the existing domain-neutral two-human session and reconnect harness. Seed one real IFC occurrence whose Name is defined, and begin with the exact same authoritative artifact and revision in two separate editor contexts. Use the existing Name acceptance fixture after the owner has proved an actual mounted native action and export. Start the fixed-revision form in A, then interrupt A's Hub connection with the harness's bounded transport control while leaving B connected. Require that A can still inspect its local snapshot and retains the unsent form. Commit a real Name edit in B and verify one authoritative document advance. Reconnect A and wait for ordered witnesses and the actual new Name on the same artifact.
+
+A's previously staged submission must show an explicit conflict and preserve both the current shared value and the unsent local intent, with no change to the authoritative head. Reopen the form on the caught-up revision, make a distinct edit from A, and verify one new authoritative advance and convergence in B. Export native IFC from each context and have the pinned WebIFC oracle confirm identical target GlobalId, type, Name and unaffected geometry, with byte-level checking where the format handoff preserves source bytes. Include a second artifact with a similarly numbered entity as a negative scope control and retire both sessions cleanly.
+
+Persistence scopes: the published artifact command and accepted revision are shared durable state; the pending unsent draft and current geometry view are local; session presence, if the shell already exposes it, is ephemeral shared state. Reuse the existing artifact event authority, source-staged command and Hub catch-up contract. A local draft or transient input must not advance the shared revision. This test needs a managed component and an authenticated Hub session. The standalone Pages receipt does not satisfy those prerequisites.
+
+Related: [native selected-Name acceptance](./native-selected-name-acceptance.md), [native product cell route](./native-name-product-cell-route.md), [native Pages gates](./ifc-production-gates.md).
+
+The IFC-specific two-editor witness contract is now executable. Its neutral input schema and relationship/order checks passed 27 assertions with independent Ajv validation (`20261228T121046432Z-11753-u9kyn9`). The mounted Hub journey, user authentication and independent IFC exports remain the next execution proof. [Executable contract](./ifc-two-human-reconnect-contract.md)
+
+An independent, pinned WebIFC oracle now checks actual baseline, competing, converged and foreign-control IFC bytes. Eleven neutral byte-level scenarios passed 22 assertions (`20261228T122527905Z-21857-403866`). It verifies the unique typed GlobalId, exact Name, transformed geometry and bounds. Authenticated scope still comes from the mounted Hub and export receipts. [WebIFC export oracle](./ifc-two-human-export-oracle.md)

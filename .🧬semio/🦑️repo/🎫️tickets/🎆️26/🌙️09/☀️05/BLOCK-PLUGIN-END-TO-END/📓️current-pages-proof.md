@@ -194,3 +194,13 @@ The browser source now supports [reserved mesh normalization and exact byte stag
 Portable browser archive imports now use the [normal library attachment holder](./📓️browser-library-mesh-custody.md). The Pages publication remains the previously verified candidate.
 
 Browser picker custody now has [saved-document acknowledgement and transport negotiation](./📓️browser-picker-durable-retirement.md). The existing local release was rehashed without changing it.
+
+The other chat installed a newer Pages receipt on December 29. [Resumed stored-mesh release evidence](./📓️resumed-stored-mesh-release.md) records the authoritative current checkout and the newer F8 candidate, with mounted results for both and the remaining Puzzle gate.
+
+The [large retained mesh export checkpoint](📓️retained-catalog-large-members.md) records independent browser and native ZIP byte verification and the mounted Puzzle handoff still required before Pages promotion.
+
+The [portable catalog picker custody checkpoint](📓️portable-catalog-picker-custody.md) records browser and Puzzle ingress verification, the new release requests, and the mounted save and reload gate.
+
+The [native catalog custody checkpoint](📓️native-catalog-custody.md) records the picker and secured folder proofs, still-held shared relay, and current build admission state.
+
+The [portable Puzzle and native archive checkpoint](📓️portable-archive-puzzle-and-native.md) records the browser catalog mesh regression, Rust and TypeScript AP1 interop, native transfer wiring, and the mounted checks that remain open.

@@ -1,0 +1,11 @@
+{
+  "policy": { "items": 64, "copyBytes": 1048576, "capacityBytes": 16777216, "releaseBytes": 536870912, "depth": 128 },
+  "pagePresentation": { "copyBytes": 4721, "releaseBytes": 2656 },
+  "receivings": 4,
+  "turns": 64,
+  "hosts": [
+    { "id": "browser shell operation", "releaseStock": 2147483648 },
+    { "id": "native frame business", "releaseStock": 268435456 },
+    { "id": "self-issued guest source", "releaseStock": 67108864 }
+  ]
+}

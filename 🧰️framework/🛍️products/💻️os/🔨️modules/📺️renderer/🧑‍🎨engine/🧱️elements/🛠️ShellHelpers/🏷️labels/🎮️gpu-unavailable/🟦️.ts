@@ -3,6 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | labels}; the fault boundary and the viewer hosts import it directly.
  */
 
+import { localeLanguageV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { SemioFaultError, type Fault } from "@semio-tech/framework";
 
 export const GPU_UNAVAILABLE_FAULT_CODE = "gpu.unavailable";
@@ -17,7 +18,8 @@ const ADVICE: FrozenText = {
 
 /** 🌐️ Title and advice in `locale`; while no language is selected both languages are shown, none is assumed. */
 export function gpuUnavailableTextV1(locale: string): { readonly title: string; readonly advice: string } {
-  if (locale === "en" || locale === "de") return { title: TITLE[locale], advice: ADVICE[locale] };
+  const language = localeLanguageV1(locale);
+  if (language === "en" || language === "de") return { title: TITLE[language], advice: ADVICE[language] };
   return { title: `${TITLE.en} / ${TITLE.de}`, advice: `${ADVICE.en} ${ADVICE.de}` };
 }
 

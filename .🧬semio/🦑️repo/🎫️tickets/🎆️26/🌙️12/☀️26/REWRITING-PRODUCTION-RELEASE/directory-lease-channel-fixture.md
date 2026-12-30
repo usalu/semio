@@ -1,0 +1,7 @@
+# Directory execution-target fixture channel
+
+The positive plan and manifest already required app channel 28, but their Pack descriptor encoded 27. The owned Pack decoder confirmed this; the new focused test failed with actual 27 versus runtime 28 (`20261227T070921895Z-98341-5zufcy`). The descriptor was decoded, updated and re-encoded with the owned Pack codec. The new descriptor SHA-256 is `169392734b83e70a73439f59e71b8388d42dfcfaf5b23aaa4c094c291a77b83f`; all seven receipt, package, asset and actor bindings and the forbidden-status fragment were updated. The hostile manifest value 14 and hostile descriptor value 13 deliberately remain refusal cases.
+
+The fixture carries opaque catalog generation A and B identities, with no full catalog payload from which to reproduce a genuine catalog generation. The positive plan, manifest and expected generation A still agree and B remains distinct; this is a fixture identity consistency check, not a catalog generation derivation.
+
+The focused test checks canonical codec round-trip, runtime protocol, every descriptor binding, status redaction and generation equality. Node SHA-256 is compared with WebCrypto. Final run `20261227T071023285Z-7514-sy0eo1`: three tests passed, zero failed. Independently, Python standard-library struct decoded the IEEE-754 value as 28 and hashlib reproduced the descriptor SHA-256 (`20261227T070942774Z-1892-vzyfcr`). No Cargo run was performed.

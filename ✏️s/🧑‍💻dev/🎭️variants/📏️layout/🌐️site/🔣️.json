@@ -7,6 +7,7 @@
   },
   "icon": "icon.svg",
   "budgetBytes": 300000000,
+  "staticLocalStorage": true,
   "engines": [],
   "editors": [
     {

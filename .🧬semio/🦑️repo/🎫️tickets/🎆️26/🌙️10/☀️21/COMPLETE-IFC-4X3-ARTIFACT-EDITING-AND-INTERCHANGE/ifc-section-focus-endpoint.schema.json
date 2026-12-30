@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 5,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "min",
+      "max",
+      "value",
+      "expected"
+    ],
+    "properties": {
+      "min": {
+        "type": "number"
+      },
+      "max": {
+        "type": "number"
+      },
+      "value": {
+        "type": "number"
+      },
+      "expected": {
+        "type": "number"
+      }
+    }
+  }
+}

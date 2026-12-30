@@ -3,26 +3,49 @@ import * as React from "../../⚛️react-port/🟦️.ts";
 import { saveFailureTextV1 } from "../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { browserStoreTextV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 import { documentLibraryTextV1 } from "../🟦️.tsx";
+import { Icon } from "@semio-tech/ui-react";
 
 export type BrowserSaveStatePropsV1 = Readonly<{
   locale: string;
   unsaved?: boolean;
+  /** 🫙️ No library entry holds the document on screen. */
+  missing?: boolean;
   failure?: Readonly<{ code: string; message?: string }>;
   viewer?: boolean;
   handover?: "giving" | "lost" | "busy";
   cut?: boolean;
   onOpenCopy?(): void;
   onTakeOver(): void;
+  onRetry?(): void;
   onSaveFile(): void;
 }>;
 
+/** 🏷️ The one name of what the header says about the document on screen; the header and the leave guard both read it here. */
+export function saveStateNameV1(shown: Readonly<{ handover?: string; viewer?: boolean; cut?: boolean; failure?: Readonly<{ code: string }>; missing?: boolean; unsaved?: boolean }>): string {
+  return shown.handover ?? (shown.viewer ? "browser-follower" : shown.cut ? "cut" : shown.failure?.code ?? (shown.missing ? "unsaved" : shown.unsaved ? "saving" : "saved"));
+}
+
+/** 🚪️ Leaving, reloading and closing ask whenever the header shows anything other than saved; nothing else decides. */
+export function leaveAsksV1(state: string | null): boolean {
+  return state !== null && state !== "saved";
+}
+
+/** ⚖️ What may be said about the document on screen: "saved" only where a library entry holds it and the store confirmed what is shown. `settled` is the shell's own account of unwritten
+ * work, asked only where the store has not reported on this document; nothing is ever saved by default. */
+export function browserSaveTruthV1(input: Readonly<{ entry: boolean; store: "saved" | "unsaved" | "unknown"; settled: boolean | undefined }>): Readonly<{ missing: boolean; unsaved: boolean }> {
+  return { missing: !input.entry, unsaved: !input.entry || (input.store === "unknown" ? input.settled !== false : input.store === "unsaved") };
+}
+
 /** 💾️ The save state of the open document, one cell of the top bar: saved, saving, or why not, with a file as the way out. */
-export function BrowserSaveStateV1({ locale, unsaved, failure, viewer, cut, handover, onTakeOver, onSaveFile, onOpenCopy }: BrowserSaveStatePropsV1): React.ReactElement {
+export function BrowserSaveStateV1({ locale, missing, unsaved, failure, viewer, cut, handover, onTakeOver, onSaveFile, onOpenCopy, onRetry }: BrowserSaveStatePropsV1): React.ReactElement {
   const stored = (key: Parameters<typeof browserStoreTextV1>[1]) => localizedLabelTextV1({ en: browserStoreTextV1("en", key), de: browserStoreTextV1("de", key) }, locale);
-  const text = handover ? documentLibraryTextV1(locale, handover === "giving" ? "handingOver" : handover) : cut ? documentLibraryTextV1(locale, "cut") : viewer ? stored("follower") : failure ? saveFailureTextV1(failure, locale) : stored(unsaved ? "saving" : "saved");
-  return <div role="status" aria-live="polite" data-semio-save-state={handover ?? (viewer ? "browser-follower" : failure?.code ?? (unsaved ? "saving" : "saved"))} className="flex h-full min-w-0 items-center gap-single px-single text-xs text-muted-foreground">
-    <span className="max-w-[32ch] truncate" title={text}>{text}</span>
+  const text = handover ? documentLibraryTextV1(locale, handover === "giving" ? "handingOver" : handover) : cut ? documentLibraryTextV1(locale, "cut") : viewer ? stored("follower") : failure ? saveFailureTextV1(failure, locale) : missing ? documentLibraryTextV1(locale, "notYet") : stored(unsaved ? "saving" : "saved");
+  const routine = !handover && !cut && !viewer && !failure;
+  return <div role="status" aria-live="polite" data-semio-save-state={saveStateNameV1({ handover, viewer, cut, failure, missing, unsaved })} className="flex h-full min-w-0 items-center gap-single px-single text-xs text-muted-foreground">
+    <span className={routine ? "max-w-[32ch] truncate max-sm:sr-only" : "max-w-[32ch] truncate"} title={text}>{text}</span>
+    {routine ? <Icon icon={missing || unsaved ? "refresh-cw" : "check"} size="small" className="shrink-0 sm:hidden" aria-hidden /> : null}
     {viewer || failure?.code === "browser-follower" ? <button type="button" className="shrink-0 px-single underline" onClick={onTakeOver}>{documentLibraryTextV1(locale, "takeOver")}</button> : null}
+    {failure && onRetry ? <button type="button" className="shrink-0 px-single underline" onClick={onRetry}>{documentLibraryTextV1(locale, "tryAgain")}</button> : null}
     {failure || handover === "lost" ? <button type="button" className="shrink-0 px-single underline" onClick={onSaveFile}>{documentLibraryTextV1(locale, "save")}</button> : null}
     {handover === "lost" ? <button type="button" className="shrink-0 px-single underline" onClick={onOpenCopy}>{documentLibraryTextV1(locale, "openCopy")}</button> : null}
   </div>;

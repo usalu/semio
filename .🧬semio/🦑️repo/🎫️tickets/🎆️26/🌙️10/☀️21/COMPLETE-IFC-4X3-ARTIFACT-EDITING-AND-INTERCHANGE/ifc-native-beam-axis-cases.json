@@ -1,0 +1,6 @@
+[
+  {"id":"both-present","axis":30,"refDirection":31,"accepted":true},
+  {"id":"axis-only","axis":30,"refDirection":null,"accepted":false},
+  {"id":"reference-only","axis":null,"refDirection":31,"accepted":false},
+  {"id":"both-unset","axis":null,"refDirection":null,"accepted":true}
+]

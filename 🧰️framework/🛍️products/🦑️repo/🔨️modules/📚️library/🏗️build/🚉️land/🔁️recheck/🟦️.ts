@@ -1,10 +1,12 @@
 import {landBareResolverV1,landResolveSpecifierV1} from "../🧭️resolver/🟦️.ts";
+import {importKeysV1} from "../../🔬️typecheck/🟦️.ts";
 import {javascriptLockInputFilesV1} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔒️lock-sync/🟦️.ts";
 import {javascriptDependencyPatchInputFilesV1} from "../../../⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🟦️.ts";
-import {existsSync,readdirSync,readFileSync,realpathSync} from "node:fs";
+import {existsSync,readdirSync,realpathSync} from "node:fs";
 import {dirname,isAbsolute,relative,resolve,sep} from "node:path";
 import {landBaseProblemsV1,landHashV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landSuiteLawReasonsV1} from "../⚖️suite-law/🟦️.ts";
+import {landAffectedLimitV1,landTestPlanV1} from "../🧮️test-parts/🟦️.ts";
 import {landAffectedTestsV1,landCheckedScriptsV1,landDeclaredTestsV1,landTouchedCratesV1,type LandGatePortsV1,type LandGateRowV1} from "../🔬️gates/🟦️.ts";
 import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {journalMachineV1,journalReadV1,journalSettleV1,type JournalCursorV1} from "../../📜️change-journal/🟦️.ts";
@@ -73,7 +75,7 @@ export async function landRustFoldersReadV1(root:string,folders:readonly string[
    if(seen.size%64===0)await new Promise(setImmediate);
    reading.signal?.throwIfAborted();
    reading.tick?.(seen.size);
-   const reads=landRustReadsV1(root,path,readFileSync(resolve(root,path),"utf8"),owner);
+   const reads=landRustReadsV1(root,path,landLiveTextV1(resolve(root,path)),owner);
    for(const input of reads.inputs)inputs.add(input);
    listed&&=reads.listed;
   }
@@ -133,9 +135,9 @@ export function landGateInputsV1(overlay:string,input:Readonly<{scripts:readonly
 }
 
 /** 🧮️ The inputs of the gates a changeset puts under check in an overlay (the same selection as the gates make); `affected` are the tests the import graph selected on top of the declared ones, `journaled` whether changes are told by the journal, without which the Rust gate depends on everything. */
-export async function landChangesetInputsV1(overlay:string,changeset:LandChangesetV1,cacheDirectory:string,limits:LandPolicyV1=readLandPolicyV1(),live:string=overlay,affected:readonly string[]=[],journaled=false,reading:LandReadingV1={}):Promise<Readonly<Record<string,readonly string[]>>>{
+export async function landChangesetInputsV1(overlay:string,changeset:LandChangesetV1,cacheDirectory:string,limits:LandPolicyV1=readLandPolicyV1(),live:string=overlay,affected:readonly string[]=[],journaled=false,reading:LandReadingV1={},stages=1):Promise<Readonly<Record<string,readonly string[]>>>{
  const law=landSuiteLawReasonsV1(changeset.entries,limits.gates.suiteLaw).length>0,rule=limits.gates.suiteLaw,crates=landTouchedCratesV1(overlay,changeset,limits,live);
- return landGateInputsV1(overlay,{scripts:landCheckedScriptsV1(overlay,changeset,cacheDirectory,limits),law:law?rule.tests:[],lawRules:[...rule.paths.map(suffix=>"**"+suffix),"**"+rule.testSegment+"**/*"+rule.testExtension],tests:[...new Set([...landDeclaredTestsV1(overlay,changeset),...affected])].slice(0,limits.gates.maximumTests),rust:crates.length===0?false:journaled?await landRustInputsV1(rustGraphV1(overlay),crates,overlay,reading):true},live);
+ return landGateInputsV1(overlay,{scripts:landCheckedScriptsV1(overlay,changeset,cacheDirectory,limits),law:law?rule.tests:[],lawRules:[...rule.paths.map(suffix=>"**"+suffix),"**"+rule.testSegment+"**/*"+rule.testExtension],tests:landTestPlanV1(landDeclaredTestsV1(overlay,changeset),affected,landAffectedLimitV1()*stages,limits.gates.maximumTests).run,rust:crates.length===0?false:journaled?await landRustInputsV1(rustGraphV1(overlay),crates,overlay,reading):true},live);
 }
 
 /** 📸️ Records the live digest of every named input file a changeset does not itself write and the content every staged path leaves, with the verdicts of this run. */
@@ -166,12 +168,18 @@ function journaledV1(journal:NonNullable<LandSnapshotV1["journal"]>):readonly st
  }
 }
 
+/** 👣️ The steps of a snapshot that report themselves, and the reporter a caller hands in. */
+export type LandStepNameV1="step.closure"|"step.record";
+export type LandStepReportV1=<Value>(name:LandStepNameV1,work:(tick:(count:number)=>void)=>Promise<Value>,count:(value:Value)=>number)=>Promise<Value>;
+
 /** 🧾️ Takes the snapshot of one check before its gates run: the journal mark first, so a change during the check counts, then the inputs of every gate the changeset puts under check. */
-export async function landChangesetSnapshotV1(input:Readonly<{root:string;overlay:string;changeset:LandChangesetV1;cacheDirectory:string;limits:LandPolicyV1;environment:NodeJS.ProcessEnv;affected?:LandGatePortsV1["affected"];journal?:(root:string,environment:NodeJS.ProcessEnv)=>Promise<LandSnapshotV1["journal"]>;reading?:LandReadingV1}>):Promise<LandSnapshotV1>{
+export async function landChangesetSnapshotV1(input:Readonly<{root:string;overlay:string;changeset:LandChangesetV1;cacheDirectory:string;limits:LandPolicyV1;environment:NodeJS.ProcessEnv;affected?:LandGatePortsV1["affected"];step?:LandStepReportV1;journal?:(root:string,environment:NodeJS.ProcessEnv)=>Promise<LandSnapshotV1["journal"]>;reading?:LandReadingV1;unselected?:(reason:string)=>void;stages?:number}>):Promise<LandSnapshotV1>{
  const mark=await(input.journal??landJournalMarkV1)(input.root,input.environment);
  let affected:readonly string[]=[];
- if(input.limits.gates.affected)try{affected=await(input.affected??landAffectedTestsV1)({overlay:input.overlay,paths:input.changeset.entries.map(entry=>entry.path)});}catch{}
- return landSnapshotV1(input.root,input.changeset,await landChangesetInputsV1(input.overlay,input.changeset,input.cacheDirectory,input.limits,input.root,affected,mark!==undefined,input.reading),[],mark);
+ if(input.limits.gates.affected)try{affected=await(input.affected??landAffectedTestsV1)({overlay:input.overlay,paths:input.changeset.entries.map(entry=>entry.path)});}catch(error){input.unselected?.(String((error as Error).message??error).split("\n",1)[0]!);}
+ const step=input.step??(<Value>(_name:LandStepNameV1,work:(tick:(count:number)=>void)=>Promise<Value>)=>work(()=>{}));
+ const inputs=await step("step.closure",tick=>landChangesetInputsV1(input.overlay,input.changeset,input.cacheDirectory,input.limits,input.root,affected,mark!==undefined,{...input.reading,tick:count=>{input.reading?.tick?.(count);tick(count);}},input.stages),found=>Object.values(found).reduce((sum,list)=>sum+list.length,0));
+ return step("step.record",async()=>landSnapshotV1(input.root,input.changeset,inputs,[],mark),snapshot=>snapshot.hashes.size);
 }
 
 const liveDigestV1=(root:string,file:string):string|null=>{try{return landHashV1(landLiveBytesV1(resolve(root,file)));}catch{return null;}};
@@ -189,6 +197,17 @@ export function landChangedLiveV1(root:string,snapshot:LandSnapshotV1,rule:LandP
 
 /** 🧬️ The staged paths whose content differs from the one a snapshot recorded: what a rebase onto a moved live tree merged into them. */
 export const landChangedStagedV1=(changeset:LandChangesetV1,snapshot:Pick<LandSnapshotV1,"staged">):readonly string[]=>Object.freeze(changeset.entries.filter(entry=>snapshot.staged.get(entry.path)!==entry.after).map(entry=>entry.path).sort());
+
+/** 🔦️ What a landing lands on although its gates never saw it: the input files of the gates that changed on live since the snapshot, the ones that import a landed file or are imported by one first, at most `merge.listedDrift` of them named; nothing when none changed. */
+export function landLateChangesV1(root:string,snapshot:LandSnapshotV1,changeset:LandChangesetV1,limits:LandPolicyV1=readLandPolicyV1()):Readonly<{count:number;paths:readonly string[]}>|undefined{
+ const ignored=limits.recheck.ignored.map(glob=>new Bun.Glob(glob)),changed=landChangedLiveV1(root,snapshot,limits.recheck).filter(path=>!ignored.some(glob=>glob.match(path)));
+ if(!changed.length)return undefined;
+ const keyOf=(file:string):string=>file.replace(/(?:\.d\.mts|\.mts|\.mjs|\.tsx|\.ts|\.js|\.jsx|\.cjs|\.cts)$/u,""),script=(file:string):boolean=>limits.gates.scriptExtensions.some(extension=>file.endsWith(extension)),decoder=new TextDecoder();
+ const landed=new Set(changeset.entries.map(entry=>keyOf(entry.path))),imported=new Set(changeset.entries.flatMap(entry=>{const content=changeset.bytes.get(entry.path);return content&&script(entry.path)?importKeysV1(entry.path,decoder.decode(content)):[];}));
+ const near=(file:string):boolean=>{if(imported.has(keyOf(file)))return true;if(!script(file))return false;try{return importKeysV1(file,decoder.decode(landLiveBytesV1(resolve(root,file)))).some(key=>landed.has(key));}catch{return false;}};
+ const beside=new Set(changed.filter(near));
+ return Object.freeze({count:changed.length,paths:Object.freeze([...beside,...changed.filter(path=>!beside.has(path))].slice(0,limits.merge.listedDrift))});
+}
 
 /** 🌊️ Whether the live tree moved under a landing since its gates ran: a staged base that is not the live file any more, or a live input file of a gate with another digest. A drift is settled by a rebase and a scoped recheck, never by running every gate again.
  * @see ./🧪️tests/🟦️.ts */

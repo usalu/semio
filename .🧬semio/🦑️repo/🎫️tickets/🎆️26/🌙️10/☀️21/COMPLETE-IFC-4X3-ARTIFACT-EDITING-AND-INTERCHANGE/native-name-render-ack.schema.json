@@ -1,0 +1,40 @@
+{
+  "type": "array",
+  "minItems": 12,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "actions",
+      "accept"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "actions": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "capture",
+            "admit",
+            "present",
+            "ack",
+            "take",
+            "away",
+            "back",
+            "close",
+            "replace",
+            "foreignAck",
+            "foreignTake"
+          ]
+        }
+      },
+      "accept": {
+        "type": "boolean"
+      }
+    }
+  }
+}

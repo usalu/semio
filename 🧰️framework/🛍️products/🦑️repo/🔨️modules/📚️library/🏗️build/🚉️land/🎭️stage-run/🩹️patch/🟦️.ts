@@ -4,6 +4,8 @@ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/�
 import {applyToolingPatchImagesV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🩹️patch/🟦️.ts";
 import {landAreaOfV1,landHashV1,landPathV1,type LandChangesetV1,type LandPolicyV1} from "../../🟦️.ts";
 import {refuseStageRunV1} from "../📖️texts/🟦️.ts";
+import {refuseLandV1} from "../../📖️texts/🟦️.ts";
+import {damagedNameV1,escapedNameV1} from "../../../../../🤝️shared-worktree/🚧️boundary/🧨️damaged-name/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 
 type FileRow=Readonly<{path:string;pre:string;post:string}>;
@@ -42,6 +44,7 @@ export function readPatchStageV1(root:string,directory:string,policy:LandPolicyV
  }
  if(sections.size!==desc.files.length||desc.files.some(row=>!sections.has(row.path))||desc.files.length>policy.limits.maximumEntries)throw Error("patch file set changed");
  for(const row of desc.files){
+  if(damagedNameV1(row.path))throw refuseLandV1("invalid","path.damaged",{path:escapedNameV1(row.path)});
   if(rows.has(row.path))throw Error("duplicate source path");const bytes=stableFileV1(patchStageSourcePathV1(root,row.path,policy),maximum);total+=bytes.length;
   if(total>maximum||landHashV1(bytes)!==row.pre)throw Error("source preimage changed");rows.set(row.path,row);source.set(row.path,bytes);
  }

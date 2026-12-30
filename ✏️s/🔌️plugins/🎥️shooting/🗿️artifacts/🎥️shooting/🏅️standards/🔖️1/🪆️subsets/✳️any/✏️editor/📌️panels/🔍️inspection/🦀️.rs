@@ -1,6 +1,6 @@
 //! 🔍️ Shooting inspector — edits every selected shot (else the active one) through semantic field controls; disagreeing values read as mixed.
 
-use crate::editor::shooting::ui_helpers_and_io::{section_preset_normal, style_preset, target_shots, MIXED_VALUE, SECTION_PRESETS, STYLE_PRESETS};
+use crate::editor::shooting::ui_helpers_and_io::{paper_name, rounded_text, section_preset_normal, sheet_ids, sheet_of, style_preset, target_shots, MIXED_VALUE, SECTION_PRESETS, STYLE_PRESETS};
 use crate::editor::shooting::config::ShootingConfig;
 use crate::editor::shooting::terminology::ShootingLabels;
 use crate::editor::shooting::transient::{ShootingModelLayers, ShootingTransient};
@@ -129,7 +129,7 @@ impl Edited<'_> {
                 let builder = match name {
                     "width" | "height" => builder.min(1.0).max(f64::from(ShootingShot::MAXIMUM_PIXELS)).step(1.0),
                     "widthMm" | "heightMm" => builder.step(0.1)
-                        .limits(UiNumberLimits { min: bound(0.0, true), max: None }),
+                        .limits(UiNumberLimits { min: bound(0.0, true), max: bound(self.primary.millimetres(ShootingShot::MAXIMUM_PIXELS), false) }),
                     "resolution" => builder.max(ShootingShot::MAXIMUM_RESOLUTION).step(1.0)
                         .limits(UiNumberLimits { min: bound(1.0, false), max: bound(ShootingShot::MAXIMUM_RESOLUTION, false) }),
                     "scale" => builder.step(1.0)
@@ -139,6 +139,8 @@ impl Edited<'_> {
                         .limits(UiNumberLimits { min: bound(0.0, true), max: bound(64.0, false) }),
                     "fillOpacity" => builder.min(0.0).max(1.0).step(0.01),
                     "lineEasing" => builder.min(0.0).max(10.0).step(0.1),
+                    _ if name.starts_with("layerMapping.") && name.ends_with(".width") => builder.max(64.0).step(0.1)
+                        .limits(UiNumberLimits { min: bound(0.0, true), max: bound(64.0, false) }),
                     "zoom" => builder.step(0.1)
                         .limits(UiNumberLimits { min: bound(0.0, true), max: None }),
                     "fov" => builder.step(0.1)
@@ -194,9 +196,10 @@ impl Edited<'_> {
         let presets = [
             (UNCHOSEN, labels.style_custom.as_str()),
             (STYLE_PRESETS[0], labels.style_line_drawing.as_str()),
-            (STYLE_PRESETS[1], labels.style_hidden_line.as_str()),
-            (STYLE_PRESETS[2], labels.fill_style_tones.as_str()),
-            (STYLE_PRESETS[3], labels.fill_style_shaded.as_str()),
+            (STYLE_PRESETS[1], labels.style_dashed_hidden.as_str()),
+            (STYLE_PRESETS[2], labels.style_hidden_line.as_str()),
+            (STYLE_PRESETS[3], labels.fill_style_tones.as_str()),
+            (STYLE_PRESETS[4], labels.fill_style_shaded.as_str()),
         ];
         let mixed = (current == MIXED_VALUE).then_some((MIXED_VALUE, labels.mixed.as_str()));
         let preset = self.command_select("stylePreset", labels.style_preset.as_str(), "applyShotStyle", current, mixed.into_iter().chain(presets))?;
@@ -229,12 +232,12 @@ impl Edited<'_> {
             ("cross", labels.hatch_cross.as_str()),
         ]), read(|section| section.hatch.clone()))?);
         rows.push(self.field("sectionFill", labels.section_fill.as_str(), Field::Input(InputKind::Text), read(|section| section.fill.clone().unwrap_or_default()))?);
-        rows.push(self.field("sectionOriginX", labels.section_origin_x.as_str(), Field::Input(InputKind::Number), read(|section| section.origin[0].to_string()))?);
-        rows.push(self.field("sectionOriginY", labels.section_origin_y.as_str(), Field::Input(InputKind::Number), read(|section| section.origin[1].to_string()))?);
-        rows.push(self.field("sectionOriginZ", labels.section_origin_z.as_str(), Field::Input(InputKind::Number), read(|section| section.origin[2].to_string()))?);
-        rows.push(self.field("sectionNormalX", labels.section_normal_x.as_str(), Field::Input(InputKind::Number), read(|section| section.normal[0].to_string()))?);
-        rows.push(self.field("sectionNormalY", labels.section_normal_y.as_str(), Field::Input(InputKind::Number), read(|section| section.normal[1].to_string()))?);
-        rows.push(self.field("sectionNormalZ", labels.section_normal_z.as_str(), Field::Input(InputKind::Number), read(|section| section.normal[2].to_string()))?);
+        rows.push(self.field("sectionOriginX", labels.section_origin_x.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.origin[0])))?);
+        rows.push(self.field("sectionOriginY", labels.section_origin_y.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.origin[1])))?);
+        rows.push(self.field("sectionOriginZ", labels.section_origin_z.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.origin[2])))?);
+        rows.push(self.field("sectionNormalX", labels.section_normal_x.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.normal[0])))?);
+        rows.push(self.field("sectionNormalY", labels.section_normal_y.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.normal[1])))?);
+        rows.push(self.field("sectionNormalZ", labels.section_normal_z.as_str(), Field::Input(InputKind::Number), read(|section| rounded_text(section.normal[2])))?);
         rows.push(self.command_button("sectionRemove", labels.section_remove.as_str(), "clearShotSection")?);
         Ok(rows)
     }
@@ -267,9 +270,20 @@ impl Edited<'_> {
     }
 }
 
-/// 🔢️ A length in millimetres as the inspector shows it.
-fn millimetre_text(millimetres: f64) -> String {
-    ((millimetres * 1000.0).round() / 1000.0).to_string()
+/// 📄️ The sheet choices: no paper size, then every paper size in both orientations.
+fn sheet_options(labels: &ShootingLabels) -> Vec<(String, String)> {
+    let orientation = [labels.sheet_portrait.as_str(), labels.sheet_landscape.as_str()];
+    let names = sheet_ids().zip(orientation.into_iter().cycle()).map(|(id, side)| { let name = format!("{} {side}", paper_name(&id)); (id, name) });
+    std::iter::once((crate::editor::shooting::ui_helpers_and_io::CUSTOM_SHEET.to_owned(), labels.style_custom.as_str().to_owned())).chain(names).collect()
+}
+
+/// 📌️ A row that only explains.
+fn note_row(row_id: &str, text: &str) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+    semio_ui_contract::tree_item(semio_ui_contract::Label(semio_ui_contract::UiText::clipped(text)))
+        .try_id(row_id)
+        .map_err(|_| ui_capacity_error())?
+        .try_build()
+        .map_err(|_| ui_capacity_error())
 }
 
 fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edited: &Edited<'_>, windows: &TreeWindows<'_>, transient: &ShootingTransient) -> semio_plugin::UiAssemblyResult<BuiltNode> {
@@ -278,20 +292,26 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edite
     let camera = |shot: &ShootingShot| crate::shooting_resolve_shot_camera(snapshot, shot, &cfg.camera);
     let perspective = edited.shots.iter().any(|shot| camera(shot).projection.as_deref() != Some("orthographic"));
     let scale_label = if perspective { labels.field_scale_perspective.as_str() } else { labels.field_scale.as_str() };
+    let framed = edited.shots.iter().any(|shot| shot.auto_fit.unwrap_or(cfg.center_model));
+    let perspective_shown = edited.shots.iter().any(|shot| camera(shot).projection.as_deref() != Some("orthographic"));
+    let sheets = sheet_options(labels);
+    let sheets: Vec<(&str, &str)> = sheets.iter().map(|(id, name)| (id.as_str(), name.as_str())).collect();
     let fields = ui_node_list([
         edited.field("label", labels.field_label.as_str(), Field::Input(InputKind::Text), |shot| shot.label.clone()),
         edited.field("format", labels.field_format.as_str(), Field::Choice(&[("svg", labels.format_svg.as_str()), ("png", labels.format_png.as_str())]), |shot| shot.format.clone()),
         edited.field("shape", labels.field_shape.as_str(), Field::Choice(&[("rectangle", labels.shape_rectangle.as_str()), ("ellipse", labels.shape_ellipse.as_str())]), |shot| shot.shape.clone()),
+        edited.field("sheetSize", labels.field_sheet_size.as_str(), Field::Choice(&sheets), sheet_of),
+        edited.field("widthMm", labels.field_width_mm.as_str(), Field::Input(InputKind::Number), |shot| rounded_text(shot.millimetres(shot.width))),
+        edited.field("heightMm", labels.field_height_mm.as_str(), Field::Input(InputKind::Number), |shot| rounded_text(shot.millimetres(shot.height))),
+        edited.field("resolution", labels.field_resolution.as_str(), Field::Input(InputKind::Number), |shot| rounded_text(shot.dpi())),
         edited.field("width", labels.field_width.as_str(), Field::Input(InputKind::Number), |shot| shot.width.to_string()),
         edited.field("height", labels.field_height.as_str(), Field::Input(InputKind::Number), |shot| shot.height.to_string()),
-        edited.field("widthMm", labels.field_width_mm.as_str(), Field::Input(InputKind::Number), |shot| millimetre_text(shot.millimetres(shot.width))),
-        edited.field("heightMm", labels.field_height_mm.as_str(), Field::Input(InputKind::Number), |shot| millimetre_text(shot.millimetres(shot.height))),
-        edited.field("resolution", labels.field_resolution.as_str(), Field::Input(InputKind::Number), |shot| shot.dpi().to_string()),
         edited.field("scale", scale_label, Field::Input(InputKind::Number), |shot| shot.scale.map(|scale| scale.to_string()).unwrap_or_default()),
     ])?;
     let fields_count = fields.len();
     let has_saved_camera = edited.shots.iter().any(|shot| shot.camera_id.as_ref().is_some_and(|id| snapshot.saved_cameras.iter().any(|saved| &saved.id == id)));
-    let coordinate = |name: &str, label: &str, value: fn(&crate::ShootingCamera) -> f64| edited.field(name, label, Field::Input(InputKind::Number), |shot| value(&camera(shot)).to_string());
+    let coordinate = |name: &str, label: &str, value: fn(&crate::ShootingCamera) -> f64| edited.field(name, label, Field::Input(InputKind::Number), |shot| rounded_text(value(&camera(shot))));
+    let placed = |name: &str, label: &str, value: fn(&crate::ShootingCamera) -> f64| (!framed).then(|| coordinate(name, label, value));
     let projection = ui_node_list([
         edited.field("autoFit", labels.shot_framing.as_str(), Field::Choice(&[
             ("scene", labels.shot_framing_scene.as_str()),
@@ -303,18 +323,23 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edite
             None => "scene".into(),
         }),
         edited.field("projection", labels.drawing_projection.as_str(), Field::Choice(&[("perspective", labels.drawing_perspective.as_str()), ("orthographic", labels.drawing_orthographic.as_str())]), |shot| camera(shot).projection.unwrap_or_else(|| "perspective".into())),
-        coordinate("zoom", labels.drawing_zoom.as_str(), |camera| camera.zoom),
-        coordinate("fov", labels.drawing_fov.as_str(), |camera| camera.fov),
-        coordinate("eyeX", labels.eye_x.as_str(), |camera| camera.position[0]),
-        coordinate("eyeY", labels.eye_y.as_str(), |camera| camera.position[1]),
-        coordinate("eyeZ", labels.eye_z.as_str(), |camera| camera.position[2]),
-        coordinate("targetX", labels.target_x.as_str(), |camera| camera.target[0]),
-        coordinate("targetY", labels.target_y.as_str(), |camera| camera.target[1]),
-        coordinate("targetZ", labels.target_z.as_str(), |camera| camera.target[2]),
-        coordinate("upX", labels.up_x.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[0]),
-        coordinate("upY", labels.up_y.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[1]),
-        coordinate("upZ", labels.up_z.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[2]),
-    ])?;
+    ].into_iter()
+        .chain(placed("zoom", labels.drawing_zoom.as_str(), |camera| camera.zoom))
+        .chain(perspective_shown.then(|| coordinate("fov", labels.drawing_fov.as_str(), |camera| camera.fov)))
+        .chain([
+            placed("eyeX", labels.eye_x.as_str(), |camera| camera.position[0]),
+            placed("eyeY", labels.eye_y.as_str(), |camera| camera.position[1]),
+            placed("eyeZ", labels.eye_z.as_str(), |camera| camera.position[2]),
+            placed("targetX", labels.target_x.as_str(), |camera| camera.target[0]),
+            placed("targetY", labels.target_y.as_str(), |camera| camera.target[1]),
+            placed("targetZ", labels.target_z.as_str(), |camera| camera.target[2]),
+        ].into_iter().flatten())
+        .chain([
+            coordinate("upX", labels.up_x.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[0]),
+            coordinate("upY", labels.up_y.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[1]),
+            coordinate("upZ", labels.up_z.as_str(), |camera| camera.up.unwrap_or([0.0, 0.0, 1.0])[2]),
+        ])
+        .chain(framed.then(|| note_row(&format!("{ROOT}.projection.framed"), labels.camera_framed_note.as_str()))))?;
     let projection_count = projection.len();
     let style_rows = edited.style_rows(snapshot)?;
     let style_count = style_rows.len();
@@ -491,7 +516,7 @@ fn layer_style(windows: &TreeWindows<'_>, edited: &Edited<'_>, style: &ShootingD
             "target" => control(labels.layer_target.as_str(), Field::Input(InputKind::Text), &|_, mapping| mapping.and_then(|mapping| mapping.target.as_deref()).filter(|target| target.len() <= semio_ui_contract::UI_TEXT_MAX_BYTES).unwrap_or("").to_owned()),
             "merge" => layer_merge(windows, edited, style, layers, name),
             "color" => control(labels.layer_color.as_str(), Field::Input(InputKind::Color), &|drawing, mapping| picker_color(mapping.and_then(|mapping| mapping.color.as_deref()).unwrap_or(&drawing.visible_color)).into_owned()),
-            "width" => control(labels.layer_width.as_str(), Field::Input(InputKind::Text), &|_, mapping| mapping.and_then(|mapping| mapping.width).map(|width| width.to_string()).unwrap_or_default()),
+            "width" => control(labels.layer_width.as_str(), Field::Input(InputKind::Number), &|_, mapping| mapping.and_then(|mapping| mapping.width).map(|width| width.to_string()).unwrap_or_default()),
             "fillColor" => control(labels.layer_fill_color.as_str(), Field::Input(InputKind::Color), &|drawing, mapping| picker_color(mapping.and_then(|mapping| mapping.fill_color.as_deref()).or(drawing.fill_color.as_deref()).unwrap_or("#ffffff")).into_owned()),
             _ => edited.control(&format!("layerMapping.{key}.reset"), &format!("removeLayerMapping:{name}"), labels.layer_mapping_reset.as_str(), Field::Button(labels.layer_mapping_reset.as_str()), |_| String::new()),
         }

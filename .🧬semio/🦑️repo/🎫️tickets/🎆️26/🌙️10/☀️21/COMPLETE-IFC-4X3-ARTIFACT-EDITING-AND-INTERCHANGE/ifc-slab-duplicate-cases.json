@@ -1,0 +1,68 @@
+[
+  {
+    "id": "authored-rotated-storey",
+    "situation": "uncut authored rectangular slab on elevated rotated storey with private slab chain and shared placement template",
+    "accepted": true,
+    "expected": "one private copied slab with unique GlobalId, exactly one containment, unchanged original and unrelated geometry, parent-local offset"
+  },
+  {
+    "id": "undo-redo",
+    "situation": "accepted duplication then one undo and one redo",
+    "accepted": true,
+    "expected": "undo restores exact original bytes, redo restores exact copied bytes"
+  },
+  {
+    "id": "uncut-identity",
+    "situation": "zero offset on uncut private slab",
+    "accepted": true,
+    "expected": "two separately owned product and rectangle chains with equal bounds"
+  },
+  {
+    "id": "void",
+    "situation": "slab has through opening or blind recess through IfcRelVoidsElement",
+    "accepted": false,
+    "expected": "no product, relation, or history mutation"
+  },
+  {
+    "id": "foreign-relation",
+    "situation": "typed, connected, associated, material-assigned or otherwise related slab",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "shared-geometry",
+    "situation": "second product or other owner shares product shape, representation, solid or rectangular profile",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "unsupported-shape",
+    "situation": "boolean, nonrectangular, non-area, multiple body items or unsupported extrusion",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "duplicate-ids",
+    "situation": "ambiguous entity IDs, source root GlobalId, or duplicate requested GlobalId including ambiguous complex roots",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "placement-refusal",
+    "situation": "malformed, cyclic, nonfinite or shared local product placement",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "preview-collapse",
+    "situation": "large finite offset causes collapsed or nonfinite preview geometry",
+    "accepted": false,
+    "expected": "localized refusal, byte-exact export, no history"
+  },
+  {
+    "id": "cancel-stale",
+    "situation": "cancelled during scan or revision changes before publication",
+    "accepted": false,
+    "expected": "no mutation"
+  }
+]

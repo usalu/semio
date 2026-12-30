@@ -369,5 +369,5 @@ impl protocol::OpBinary for LayoutConfigMutation {
     }
 }
 
-semio_os_kernel::original_pack_value_operation_receiving!(LayoutConfigMutation);
+semio_os_kernel::original_pack_value_operation_receiving!(LayoutConfigMutation, raw);
 //#endregion 🔖️ConfigMutations

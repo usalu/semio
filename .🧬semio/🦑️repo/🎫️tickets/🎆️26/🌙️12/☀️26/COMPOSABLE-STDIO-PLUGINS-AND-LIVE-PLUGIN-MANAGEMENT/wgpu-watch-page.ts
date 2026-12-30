@@ -1,0 +1,11 @@
+import { watchWgpuExtensionStore } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts";
+import { BrowserFrameTransport } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/🟦️.ts";
+const worker=new Worker("/watch-worker.js",{type:"module"});
+const state={notifications:0,wakes:0,versions:[] as string[],errors:[] as string[],ready:false};
+(globalThis as any).watchProof=state;
+worker.addEventListener("message",event=>{ if(event.data.kind==="adopted") state.versions.push(event.data.version); if(event.data.kind==="wake") state.wakes++; if(event.data.kind==="failure") state.errors.push(event.data.error); });
+const transport={status:"ready",lifecycle:1,worker};
+const abort=new AbortController();
+const stop=await watchWgpuExtensionStore(()=>{state.notifications++; BrowserFrameTransport.prototype.noteHostExtensionStoreChanged.call(transport as never);},abort.signal);
+state.ready=true;
+(globalThis as any).stopWatchProof=()=>{abort.abort();stop();worker.terminate();};

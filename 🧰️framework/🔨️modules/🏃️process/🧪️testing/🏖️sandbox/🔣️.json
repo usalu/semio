@@ -19,6 +19,7 @@
   "parent": "st",
   "privateRepositoryParent": "sg",
   "owner": "owner.json",
+    "ownerDepth": 2,
   "directories": [
    "artifacts",
    "tmp",

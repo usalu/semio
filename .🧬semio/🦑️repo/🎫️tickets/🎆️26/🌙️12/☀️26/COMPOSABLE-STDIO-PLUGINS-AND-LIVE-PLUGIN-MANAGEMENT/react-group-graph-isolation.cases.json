@@ -1,0 +1,6 @@
+{
+  "retainedPin": "=1.0.0",
+  "retained": ["a", "b"],
+  "updated": ["c"],
+  "outcome": "refused"
+}

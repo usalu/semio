@@ -310,13 +310,6 @@ mod terrain_overlay;
 #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
 use terrain_overlay::*;
 
-
-#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
-#[path = "🏔️terrain-overlay/🦀️.rs"]
-mod terrain_overlay;
-#[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
-use terrain_overlay::*;
-
 #[path = "📥️snapshot-and-input/🦀️.rs"]
 mod snapshot_and_input;
 pub use snapshot_and_input::*;

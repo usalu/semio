@@ -67,6 +67,11 @@ export const readyDegradedBlockedV1=(stage:string):readonly string[]=>rows[stage
  * @see ./🧪️vectors.json the shared vectors */
 export const readyCapabilityAdmittedV1=(withheld:readonly string[]|null|undefined,capability:string):boolean=>order.includes(capability)&&(withheld==null||!withheld.includes(capability));
 
+/** ⌛️ Whether the readiness loop may still yield its background refresh to a release build or other work at `now`. Only a record that withholds a capability and names a due time bounds the yield: from then on it holds for less than `Policy.degradedYieldMaximumMilliseconds`, doubled for every failure beyond `attemptsBeforeDegraded` up to `Policy.degradedYieldCeilingMilliseconds`; with `changed` inputs of the failed stage (a new cause) it stays at the plain maximum. A pure function.
+ * @see ../🧬️schema/🔣️.json
+ * @see ../🧪️tests/⌛️yield-limit/🔣️.json the shared vectors */
+export const readyYieldBoundedV1=(record:Readonly<{capabilitiesWithheld:readonly string[];attempts:number;nextAttemptMs:number|null}>|null|undefined,now:number,changed:boolean=false):boolean=>record==null||record.capabilitiesWithheld.length===0||record.nextAttemptMs===null||now-record.nextAttemptMs<Math.min(schema.definitions.Policy.const.degradedYieldCeilingMilliseconds,schema.definitions.Policy.const.degradedYieldMaximumMilliseconds*2**(changed?0:Math.max(0,record.attempts-P.attemptsBeforeDegraded)));
+
 /** 📖️ The capabilities a readiness record withholds (`degraded.capabilitiesWithheld`); none for a record without them or an unreadable one. */
 export function readyWithheldOfV1(status:unknown):readonly string[]{
  const list=(status as {degraded?:{capabilitiesWithheld?:unknown}|null}|null|undefined)?.degraded?.capabilitiesWithheld;

@@ -1,0 +1,3535 @@
+diff -ruN base/Cargo.lock new/Cargo.lock
+--- base/Cargo.lock	2026-12-27 17:35:58
++++ new/Cargo.lock	2026-12-27 17:35:58
+@@ -11344,6 +11344,7 @@
+ dependencies = [
+  "semio-framework-surface-node-graph",
+  "semio-framework-surface-paint",
++ "semio-framework-surface-paint-wasm-session",
+  "semio-framework-surface-terrain",
+  "semio-framework-surface-tiled-map",
+ ]
+@@ -11426,6 +11427,19 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-surface-paint-wasm-session"
++version = "0.1.0"
++dependencies = [
++ "js-sys",
++ "semio-framework-async",
++ "semio-framework-surface-paint",
++ "semio-framework-surface-paint-model",
++ "serde_json",
++ "wasm-bindgen",
++ "web-sys",
++]
++
++[[package]]
+ name = "semio-framework-surface-terrain"
+ version = "0.1.0"
+ dependencies = [
+@@ -21550,6 +21564,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -21577,6 +21592,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -21886,6 +21953,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -21907,6 +21975,16 @@
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
+  "serde_json",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/Cargo.toml new/Cargo.toml
+--- base/Cargo.toml	2026-12-27 17:35:58
++++ new/Cargo.toml	2026-12-27 17:35:58
+@@ -602,6 +602,7 @@
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🎮️declared-capture-command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🧷️declared-capture/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust",
+@@ -615,6 +616,7 @@
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧪️tests/🥣️quote/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📦️packages/🦀️rust",
+diff -ruN base/✏️s/Cargo.lock new/✏️s/Cargo.lock
+--- base/✏️s/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/Cargo.lock	2026-12-27 17:35:58
+@@ -7534,6 +7534,7 @@
+ dependencies = [
+  "semio-framework-surface-node-graph",
+  "semio-framework-surface-paint",
++ "semio-framework-surface-paint-wasm-session",
+  "semio-framework-surface-terrain",
+  "semio-framework-surface-tiled-map",
+ ]
+@@ -7616,6 +7617,19 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-surface-paint-wasm-session"
++version = "0.1.0"
++dependencies = [
++ "js-sys",
++ "semio-framework-async",
++ "semio-framework-surface-paint",
++ "semio-framework-surface-paint-model",
++ "serde_json",
++ "wasm-bindgen",
++ "web-sys",
++]
++
++[[package]]
+ name = "semio-framework-surface-terrain"
+ version = "0.1.0"
+ dependencies = [
+@@ -13581,6 +13595,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -13607,6 +13622,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -13907,6 +13974,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -13926,6 +13994,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🀄️wfc/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -9924,6 +9924,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9950,6 +9951,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10250,6 +10303,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10269,6 +10323,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 17:35:58
+@@ -10397,6 +10397,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10423,6 +10424,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10723,6 +10776,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10742,6 +10796,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock
+--- base/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/Cargo.lock	2026-12-27 17:35:58
+@@ -9667,6 +9667,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9693,6 +9694,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9993,6 +10046,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10012,6 +10066,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🌀️procedural/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -10604,6 +10604,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10630,6 +10631,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10930,6 +10983,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10949,6 +11003,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock	2026-12-27 17:35:58
+@@ -10633,6 +10633,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10659,6 +10660,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10959,6 +11012,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10978,6 +11032,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.lock	2026-12-27 17:35:58
+@@ -12313,6 +12313,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -12339,6 +12340,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -12639,6 +12692,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -12658,6 +12712,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🎬️sequence/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -9385,6 +9385,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9411,6 +9412,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9711,6 +9764,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -9730,6 +9784,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock new/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock
+--- base/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/Cargo.lock	2026-12-27 17:35:58
+@@ -9622,6 +9622,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9648,6 +9649,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9948,6 +10001,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -9967,6 +10021,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/💡️reasoning/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -9335,6 +9335,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9361,6 +9362,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9661,6 +9714,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -9680,6 +9734,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock new/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock
+--- base/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/Cargo.lock	2026-12-27 17:35:58
+@@ -9548,6 +9548,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9574,6 +9575,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9874,6 +9927,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -9893,6 +9947,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -9469,6 +9469,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9495,6 +9496,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9795,6 +9848,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -9814,6 +9868,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock new/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock
+--- base/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock	2026-12-27 17:35:58
+@@ -9432,6 +9432,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9458,6 +9459,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9758,6 +9811,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -9777,6 +9831,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🕸️dag/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -9507,6 +9507,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9533,6 +9534,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -9833,6 +9886,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -9852,6 +9906,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock new/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock
+--- base/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/Cargo.lock	2026-12-27 17:35:58
+@@ -9688,6 +9688,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -9714,6 +9715,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10014,6 +10067,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10033,6 +10087,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.lock	2026-12-27 17:35:58
+@@ -7806,6 +7806,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -7832,6 +7833,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -8132,6 +8185,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -8151,6 +8205,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -10176,6 +10176,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10202,6 +10203,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10502,6 +10555,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10521,6 +10575,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock	2026-12-27 17:35:58
+@@ -10703,6 +10703,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10729,6 +10730,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -11029,6 +11082,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -11048,6 +11102,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock	2026-12-27 17:35:58
+@@ -10460,6 +10460,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10486,6 +10487,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10786,6 +10839,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10805,6 +10859,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock
+--- base/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/Cargo.lock	2026-12-27 17:35:58
+@@ -10422,6 +10422,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10448,6 +10449,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -10748,6 +10801,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -10767,6 +10821,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock new/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock
+--- base/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🪐️space/🏭️bridge/Cargo.lock	2026-12-27 17:35:58
+@@ -10687,6 +10687,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10713,6 +10714,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -11013,6 +11066,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -11032,6 +11086,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock
+--- base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🏠️home/Cargo.lock	2026-12-27 17:35:58
+@@ -10877,6 +10877,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10903,6 +10904,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -11203,6 +11256,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -11222,6 +11276,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock
+--- base/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/Cargo.lock	2026-12-27 17:35:58
+@@ -10793,6 +10793,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10819,6 +10820,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -11119,6 +11172,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -11138,6 +11192,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock new/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🧑‍💻dev/🎭️variants/🌍️gis/💡️services/Cargo.lock	2026-12-27 17:35:58
+@@ -6289,6 +6289,7 @@
+ dependencies = [
+  "semio-framework-surface-node-graph",
+  "semio-framework-surface-paint",
++ "semio-framework-surface-paint-wasm-session",
+  "semio-framework-surface-terrain",
+  "semio-framework-surface-tiled-map",
+ ]
+@@ -6369,6 +6370,19 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-surface-paint-wasm-session"
++version = "0.1.0"
++dependencies = [
++ "js-sys",
++ "semio-framework-async",
++ "semio-framework-surface-paint",
++ "semio-framework-surface-paint-model",
++ "serde_json",
++ "wasm-bindgen",
++ "web-sys",
++]
++
++[[package]]
+ name = "semio-framework-surface-terrain"
+ version = "0.1.0"
+ dependencies = [
+@@ -12968,6 +12982,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -12994,6 +13009,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -13294,6 +13361,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -13313,6 +13381,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🧑‍💻dev/💡️services/Cargo.lock new/✏️s/🧑‍💻dev/💡️services/Cargo.lock
+--- base/✏️s/🧑‍💻dev/💡️services/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🧑‍💻dev/💡️services/Cargo.lock	2026-12-27 17:35:58
+@@ -6213,6 +6213,7 @@
+ dependencies = [
+  "semio-framework-surface-node-graph",
+  "semio-framework-surface-paint",
++ "semio-framework-surface-paint-wasm-session",
+  "semio-framework-surface-terrain",
+  "semio-framework-surface-tiled-map",
+ ]
+@@ -6293,6 +6294,19 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-surface-paint-wasm-session"
++version = "0.1.0"
++dependencies = [
++ "js-sys",
++ "semio-framework-async",
++ "semio-framework-surface-paint",
++ "semio-framework-surface-paint-model",
++ "serde_json",
++ "wasm-bindgen",
++ "web-sys",
++]
++
++[[package]]
+ name = "semio-framework-surface-terrain"
+ version = "0.1.0"
+ dependencies = [
+@@ -12852,6 +12866,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -12878,6 +12893,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -13178,6 +13245,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -13197,6 +13265,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock new/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🧑‍💻dev/🧩️composition/Cargo.lock	2026-12-27 17:35:58
+@@ -10822,6 +10822,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -10848,6 +10849,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -11148,6 +11201,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -11167,6 +11221,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock new/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock
+--- base/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-27 17:35:58
++++ new/✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock	2026-12-27 17:35:58
+@@ -7264,6 +7264,7 @@
+ dependencies = [
+  "semio-framework-surface-node-graph",
+  "semio-framework-surface-paint",
++ "semio-framework-surface-paint-wasm-session",
+  "semio-framework-surface-terrain",
+  "semio-framework-surface-tiled-map",
+ ]
+@@ -7346,6 +7347,19 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-surface-paint-wasm-session"
++version = "0.1.0"
++dependencies = [
++ "js-sys",
++ "semio-framework-async",
++ "semio-framework-surface-paint",
++ "semio-framework-surface-paint-model",
++ "serde_json",
++ "wasm-bindgen",
++ "web-sys",
++]
++
++[[package]]
+ name = "semio-framework-surface-terrain"
+ version = "0.1.0"
+ dependencies = [
+@@ -13321,6 +13335,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -13347,6 +13362,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -13647,6 +13714,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -13666,6 +13734,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/🌎️hub/Cargo.lock new/🌎️hub/Cargo.lock
+--- base/🌎️hub/Cargo.lock	2026-12-27 17:35:58
++++ new/🌎️hub/Cargo.lock	2026-12-27 17:35:58
+@@ -8307,6 +8307,7 @@
+ dependencies = [
+  "semio-framework-surface-node-graph",
+  "semio-framework-surface-paint",
++ "semio-framework-surface-paint-wasm-session",
+  "semio-framework-surface-terrain",
+  "semio-framework-surface-tiled-map",
+ ]
+@@ -8389,6 +8390,19 @@
+ ]
+ 
+ [[package]]
++name = "semio-framework-surface-paint-wasm-session"
++version = "0.1.0"
++dependencies = [
++ "js-sys",
++ "semio-framework-async",
++ "semio-framework-surface-paint",
++ "semio-framework-surface-paint-model",
++ "serde_json",
++ "wasm-bindgen",
++ "web-sys",
++]
++
++[[package]]
+ name = "semio-framework-surface-terrain"
+ version = "0.1.0"
+ dependencies = [
+@@ -23556,6 +23570,7 @@
+  "semio-plugin-document-media",
+  "semio-plugin-instance-children",
+  "semio-plugin-instance-history",
++ "semio-plugin-instance-jobs-declarations",
+  "semio-plugin-instance-reserved",
+  "semio-plugin-instance-stores",
+  "semio-plugin-interaction",
+@@ -23582,6 +23597,58 @@
+ ]
+ 
+ [[package]]
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-async",
++ "semio-framework-diagnostic",
++ "semio-framework-job",
++ "semio-framework-job-fault-publication",
++ "semio-framework-job-worker",
++ "semio-framework-job-worker-authority",
++ "semio-framework-pack-json",
++ "semio-framework-trace",
++ "semio-framework-value",
++ "semio-framework-value-derive",
++ "semio-framework-value-persistent",
++ "semio-os-kernel",
++ "semio-plugin-command",
++ "semio-plugin-composition-publication",
++ "semio-plugin-decl-app",
++ "semio-plugin-decl-emission",
++ "semio-plugin-decl-tool-contract",
++ "semio-plugin-decl-tool-records",
++ "semio-plugin-decl-views",
++ "semio-plugin-document-media",
++ "semio-plugin-instance-children",
++ "semio-plugin-instance-history",
++ "semio-plugin-instance-reserved",
++ "semio-plugin-instance-stores",
++ "semio-plugin-interaction",
++ "semio-plugin-job",
++ "semio-plugin-mounted-owner",
++ "semio-plugin-operation",
++ "semio-plugin-ownership",
++ "semio-plugin-reactor-app",
++ "semio-plugin-reactor-tasks",
++ "semio-plugin-retained-command",
++ "semio-plugin-retained-command-operation",
++ "semio-plugin-scrub-host",
++ "semio-plugin-store-lifecycle",
++ "semio-plugin-time-travel",
++ "semio-plugin-tool-machine",
++ "semio-plugin-tool-run",
++ "semio-plugin-typing-edit",
++ "semio-plugin-window-config",
++ "semio-plugin-window-kits",
++ "semio-plugin-window-transient",
++ "semio-ui-contract",
++ "semio-ui-locale",
++ "semio-ui-runtime",
++]
++
++[[package]]
+ name = "semio-plugin-instance-ladders"
+ version = "0.1.0"
+ dependencies = [
+@@ -23882,6 +23949,7 @@
+  "semio-plugin-instance-original-typing",
+  "semio-plugin-instance-render",
+  "semio-plugin-instance-stores",
++ "semio-plugin-instance-typed-ops-child-turn",
+  "semio-plugin-interaction",
+  "semio-plugin-job",
+  "semio-plugin-mounted-owner",
+@@ -23901,6 +23969,16 @@
+  "semio-plugin-window-config-mutation",
+  "semio-plugin-window-transient",
+  "semio-ui-contract",
++]
++
++[[package]]
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++dependencies = [
++ "semio-framework-job",
++ "semio-framework-value",
++ "semio-plugin-ownership",
++ "semio-plugin-retained-command-operation",
+ ]
+ 
+ [[package]]
+diff -ruN base/📋️build-owners.json new/📋️build-owners.json
+--- base/📋️build-owners.json	2026-12-27 17:35:58
++++ new/📋️build-owners.json	2026-12-27 17:35:58
+@@ -11796,6 +11796,12 @@
+       "packages": []
+     },
+     {
++      "name": "semio-framework-surface-paint-wasm-session",
++      "root": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
+       "name": "semio-framework-ui-row-thumbnail",
+       "root": "🧰️framework/🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🖱️ui/🖼️row-thumbnail/📦️packages/🦀️rust/Cargo.toml",
+@@ -14937,6 +14943,18 @@
+       "name": "semio-plugin-instance-docs-envelope",
+       "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📦️packages/🦀️rust/Cargo.toml",
++      "packages": []
++    },
++    {
++      "name": "semio-plugin-instance-jobs-declarations",
++      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/📋️project.json",
++      "packages": []
++    },
++    {
++      "name": "semio-plugin-instance-typed-ops-child-turn",
++      "root": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust",
++      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/📋️project.json",
+       "packages": []
+     },
+     {
+diff -ruN base/🧰️framework/Cargo.toml new/🧰️framework/Cargo.toml
+--- base/🧰️framework/Cargo.toml	2026-12-27 17:35:58
++++ new/🧰️framework/Cargo.toml	2026-12-27 17:35:58
+@@ -430,6 +430,7 @@
+     "🔨️modules/🗺️surface/🎨️paint/🎹️pixel-keys/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📏️rulers/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/📦️packages/🦀️rust",
++    "🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🔄️transform-gesture/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧬️model/📦️packages/🦀️rust",
+     "🔨️modules/🗺️surface/🎨️paint/🧲️snapping/📦️packages/🦀️rust",
+@@ -1210,6 +1211,7 @@
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏷️reserved/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust",
++    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🎮️declared-capture-command/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/🧪️tests/🧷️declared-capture/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📦️packages/🦀️rust",
+@@ -1223,6 +1225,7 @@
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust",
++    "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📦️packages/🦀️rust",
+     "🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/📦️packages/🦀️rust",
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:58
+@@ -0,0 +1,28 @@
++[package]
++workspace = "../../../../../.."
++name = "semio-framework-surface-paint-wasm-session"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Surface paint browser session: the canvas-bound raster session"
++
++[package.metadata.semio]
++role = "framework"
++id = "surface-paint-wasm-session"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-surface-paint = { path = "../../../📦️packages/🦀️rust" }
++semio-framework-surface-paint-model = { path = "../../../🧬️model/📦️packages/🦀️rust" }
++serde_json = "1.0.140"
++
++[target.'cfg(all(target_arch = "wasm32", not(target_env = "p2")))'.dependencies]
++semio-framework-async = { workspace = true }
++js-sys = "0.3.83"
++wasm-bindgen = "0.2.106"
++web-sys = { version = "0.3.98", features = ["HtmlCanvasElement", "Window"] }
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/📦️packages/🦀️rust/📋️project.json	2026-12-27 17:35:58
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-framework-surface-paint-wasm-session",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs	2026-12-27 17:35:58
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs	2026-12-27 17:35:58
+@@ -1,7 +1,15 @@
+-//! 🌐️ Browser session of surface paint: the canvas-bound raster session and its inner state, compiled only for the browser target. See [`super`].
++//! 🌐️ Browser session of surface paint: the canvas-bound raster session and its inner state, compiled only for the browser target. Its own crate, so the paint library stays within its source limit.
+ 
+-use super::*;
++#![cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+ 
++use semio_framework_surface_paint::*;
++use semio_framework_surface_paint_model::FRAME_UPLOAD_UNITS;
++use semio_framework_async::browser::future_to_promise;
++use std::cell::RefCell;
++use std::rc::Rc;
++use wasm_bindgen::prelude::*;
++use web_sys::HtmlCanvasElement;
++
+ // #region 🔖️WasmSession
+ /// ⏱️ The share of one animation frame spent decoding queued images.
+ #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+@@ -12,7 +20,7 @@
+ 
+ #[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+ struct RasterSessionInner {
+-    pub(super) host: RasterHost,
++    host: RasterHost,
+     gpu: gpu_session::CanvasGpuSession,
+     isolated_view: Option<String>,
+     view_mode: String,
+@@ -33,7 +41,7 @@
+         let pending = host.composite_pending();
+         let started = js_sys::Date::now();
+         while host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
+-            let _ = host.advance_uploads(image_upload::FRAME_UPLOAD_UNITS);
++            let _ = host.advance_uploads(FRAME_UPLOAD_UNITS);
+         }
+         while host.composite_pending() && !host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
+             if host.advance_composite(FRAME_COMPOSITE_SLICE).is_err() { break; }
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs	2026-12-27 17:35:58
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs	2026-12-27 17:35:58
+@@ -11,9 +11,11 @@
+ pub struct RasterHost {
+     /// 🖱️ (c) Preview/Effect — live viewport camera during pan/zoom, never dispatched at frame rate.
+     /// Mirrors `RasterConfig.camera` (`RasterConfigMutation` LOCAL_UI, plugin-owned) once a gesture settles.
+-    pub(super) camera: Camera,
++    #[doc(hidden)]
++    pub camera: Camera,
+     /// 🖥️ (d) Render-session wiring — device viewport size/DPR, not document content.
+-    pub(super) viewport: Viewport,
++    #[doc(hidden)]
++    pub viewport: Viewport,
+     /// 🎞️ (a) elsewhere, not here — wholesale mirror of the plugin's real `RasterSnapshot.layers`
+     /// (`crate::artifacts::raster::schema::snapshot`), refreshed by [`RasterHost::sync_document_json`].
+     /// The 11 real `create/delete/rename/move/resize/reorder-layers` + `change-layer-*` +
+@@ -28,7 +30,8 @@
+     pub(super) composite: compositing::RetainedComposite,
+     /// 📥️ (d) runtime wiring — PNG uploads still being decoded in frame slices.
+     pub(super) uploads: image_upload::UploadQueue,
+-    pub(super) upload_error: Option<String>,
++    #[doc(hidden)]
++    pub upload_error: Option<String>,
+     /// 🔁️ (d) runtime wiring — the last document JSON parsed, so an identical sync skips the reparse.
+     pub(super) document_json: Option<String>,
+     /// 🧰️ (c) Preview/Effect — active tool id. Mirrors `RasterConfig.active_utility_id`
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs	2026-12-27 17:35:58
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🦀️.rs	2026-12-27 17:35:58
+@@ -92,29 +92,6 @@
+ mod host_retirement;
+ pub use host_retirement::*;
+ 
+-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+-#[path = "🌐️wasm-session/🦀️.rs"]
+-mod wasm_session;
+-#[cfg(all(target_arch="wasm32",not(target_env="p2")))]
+-pub use wasm_session::*;
+-
+-// #region 🔖️WasmSession
+-// 🌉️ `target_arch = "wasm32"` is TRUE for `wasm32-wasip2` too; this session bridge is
+-// browser-only (attaches an `HtmlCanvasElement`), so it is narrowed to exclude the WASI
+-// component target.
+-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+-use semio_framework_async::browser::future_to_promise;
+-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+-use std::cell::RefCell;
+-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+-use std::rc::Rc;
+-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+-use wasm_bindgen::prelude::*;
+-#[cfg(all(target_arch = "wasm32", not(target_env = "p2")))]
+-use web_sys::HtmlCanvasElement;
+-
+-// #endregion 🔖️WasmSession
+-
+ // #region 🧪️Tests
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
++++ new/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
+@@ -19,6 +19,7 @@
+ [dependencies]
+ # 🧩️ The facade owns no module source: every surface family is its own producer crate, re-exported as `paint`, `terrain`, `node_graph` and `tiled_map`.
+ semio-framework-surface-paint = { path = "../../🎨️paint/📦️packages/🦀️rust" }
++semio-framework-surface-paint-wasm-session = { path = "../../🎨️paint/🌐️wasm-session/📦️packages/🦀️rust" }
+ semio-framework-surface-terrain = { path = "../../🏔️terrain/📦️packages/🦀️rust" }
+ semio-framework-surface-node-graph = { path = "../../🕸️node-graph/📦️packages/🦀️rust" }
+ semio-framework-surface-tiled-map = { path = "../../🗺️tiled-map/📦️packages/🦀️rust" }
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🦀️.rs	2026-12-27 17:35:59
++++ new/🧰️framework/🔨️modules/🗺️surface/📦️packages/🦀️rust/🦀️.rs	2026-12-27 17:35:59
+@@ -4,5 +4,6 @@
+ 
+ pub use semio_framework_surface_node_graph as node_graph;
+ pub use semio_framework_surface_paint as paint;
++pub use semio_framework_surface_paint_wasm_session as paint_session;
+ pub use semio_framework_surface_terrain as terrain;
+ pub use semio_framework_surface_tiled_map as tiled_map;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
+@@ -0,0 +1,66 @@
++[package]
++workspace = "../../../../../../../../../../../.."
++name = "semio-plugin-instance-jobs-declarations"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Declared tool catalog and operation registrations of plugin instances"
++
++[package.metadata.semio]
++role = "framework"
++id = "plugin-instance-jobs-declarations"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-plugin-decl-tool-records = { path = "../../../../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
++semio-plugin-typing-edit = { path = "../../../../../../../🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust" }
++semio-plugin-scrub-host = { path = "../../../../../../../🛠️tool-machine/🫧️host/📦️packages/🦀️rust" }
++semio-plugin-reactor-tasks = { path = "../../../../../../../⚛️reactor/⏲️tasks/📦️packages/🦀️rust" }
++semio-plugin-interaction = { path = "../../../../../../../🕹️interaction/📦️packages/🦀️rust" }
++semio-plugin-operation = { path = "../../../../../../../♻️cancellation/📦️packages/🦀️rust" }
++semio-plugin-window-config = { path = "../../../../../../../🪟️window/🎚️config/📦️packages/🦀️rust" }
++semio-plugin-window-transient = { path = "../../../../../../../🪟️window/📦️packages/🦀️rust" }
++semio-plugin-window-kits = { path = "../../../../../../../🪟️window-kits/📦️packages/🦀️rust" }
++semio-plugin-decl-views = { path = "../../../../../../../📜️declaration/👁️view/📦️packages/🦀️rust" }
++semio-plugin-decl-tool-contract = { path = "../../../../../../../📜️declaration/👁️view/🛬️lifted/👷️job/📦️packages/🦀️rust" }
++semio-plugin-decl-emission = { path = "../../../../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
++semio-plugin-decl-app = { path = "../../../../../../../📜️declaration/🧩️app/📦️packages/🦀️rust" }
++semio-plugin-composition-publication = { path = "../../../../../../../🧩️composition/📬️publication/📦️packages/🦀️rust" }
++semio-plugin-document-media = { path = "../../../../../../../🗃️document/📦️packages/🦀️rust" }
++semio-plugin-job = { path = "../../../../../../../👷️job/📦️packages/🦀️rust" }
++semio-plugin-command = { path = "../../../../../../../🎮️command/📦️packages/🦀️rust" }
++semio-plugin-retained-command = { path = "../../../../../../../🧵️retained-command/📦️packages/🦀️rust"}
++semio-plugin-retained-command-operation = { path = "../../../../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust"}
++semio-plugin-reactor-app = { path = "../../../../../../../⚛️reactor/🔌️app/📦️packages/🦀️rust" }
++semio-plugin-tool-run = { path = "../../../../../../../⏯️tool-run/📦️packages/🦀️rust" }
++semio-plugin-tool-machine = { path = "../../../../../../../🛠️tool-machine/📦️packages/🦀️rust" }
++semio-plugin-time-travel = { path = "../../../../../../../⏪️time-travel/📦️packages/🦀️rust" }
++semio-plugin-instance-history = { path = "../../../../../../📜️history/📦️packages/🦀️rust" }
++semio-plugin-instance-reserved = { path = "../../../../../../🏷️reserved/📦️packages/🦀️rust" }
++semio-plugin-instance-children = { path = "../../../../../../🪆️children/📦️packages/🦀️rust" }
++semio-framework = { path = "../../../../../../../../../../../📦️packages/🦀️rust" }
++semio-framework-async = { path = "../../../../../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-diagnostic = { path = "../../../../../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
++semio-framework-job = { path = "../../../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
++semio-framework-job-fault-publication = { path = "../../../../../../../../../../../🔨️modules/🧵️job/📬️outcome/📤️publication/⚠️fault/📦️packages/🦀️rust" }
++semio-framework-job-worker = { path = "../../../../../../../../../../../🔨️modules/🧵️job/👷️worker/📦️packages/🦀️rust" }
++semio-framework-job-worker-authority = { path = "../../../../../../../../../../../🔨️modules/🧵️job/👷️worker/🎟️authority/📦️packages/🦀️rust" }
++semio-os-kernel = { path = "../../../../../../../../../📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-plugin-ownership = { path = "../../../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
++semio-plugin-store-lifecycle = { path = "../../../../../../../♻️lifecycle/🧱️owner/📦️packages/🦀️rust" }
++semio-framework-trace = { workspace = true }
++semio-framework-value = { path = "../../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-framework-value-derive = { path = "../../../../../../../../../../../🔨️modules/🌱️value/✨️derive/📦️packages/🦀️rust" }
++semio_ui_contract = { path = "../../../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
++semio-plugin-instance-stores = { path = "../../../../../../🏪️stores/📦️packages/🦀️rust"}
++semio-plugin-mounted-owner = { path = "../../../../../../../🏇️mounted-owner/📦️packages/🦀️rust" }
++semio-ui-locale = { path = "../../../../../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
++semio_ui_runtime = { path = "../../../../../../../../../../../🔨️modules/🖱️ui/🧠️runtime/📦️packages/🦀️rust", package = "semio-ui-runtime" }
++
++semio-framework-value-persistent = { path = "../../../../../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust/📋️project.json	2026-12-27 17:35:59
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-plugin-instance-jobs-declarations",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/🦀️.rs	2026-12-27 17:35:59
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🏛️declarations/🦀️.rs	2026-12-27 17:35:59
+@@ -1,5 +1,54 @@
+ //! 🏛️ Declaration commit produces one original registered catalog before mounted requests retain paid lower leases.
+-use super::*;
++
++#![allow(unused_imports)]
++
++extern crate semio_os_kernel as store;
++extern crate semio_os_kernel as protocol;
++extern crate semio_os_kernel as pack;
++
++use semio_plugin_ownership::bounded_ownership::ARTIFACT_LIVE_OUTPUT_SLOTS;
++use semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue;
++use semio_plugin_ownership::bounded_ownership::ArtifactFixedRegistry;
++use semio_plugin_window_kits::AppActionRegistry;
++use semio_framework::kernel::AppEvent;
++use semio_framework::kernel::Effect;
++use semio_framework::kernel::InvocationResult;
++use semio_framework::kernel::UiDirtyScope;
++use semio_plugin_decl_app::ArtifactApp;
++use store::os_store::store_schema::ArtifactCommand;
++use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle;
++use semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerAliasRetirement;
++use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
++use pack::snapshot::ArtifactPack;
++use semio_plugin_decl_tool_records::ArtifactToolPublicContract;
++use semio_plugin_decl_tool_records::ArtifactToolRegistration;
++use std::collections::BTreeMap;
++use semio_ui_runtime::ComponentTree;
++use semio_plugin_composition_publication::ComposedGestureResult;
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++use semio_framework_value::DslValue;
++use semio_plugin_decl_emission::Emit;
++use semio_plugin_job::EmitWire;
++use semio_plugin_job::TYPED_OPERATION_HOST_OUTBOX_SLOTS;
++use semio_plugin_job::TypedOperationCompletionWitness;
++use semio_plugin_job::TypedOperationLeftover;
++use semio_framework::FaultFrom;
++use semio_plugin_job::reserved_jobs::FrameworkReservedCommit;
++use semio_plugin_job::reserved_jobs::FrameworkReservedCommitPermit;
++use semio_plugin_job::reserved_jobs::PendingFrameworkReserved;
++use semio_plugin_job::reserved_jobs::QualifiedBoundedFirstStepProof;
++use std::future::Future;
++use store::MemberFactory;
++use store::Mutation;
++use store::SpaceMember;
++use semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation;
++use protocol::OpText;
++use semio_plugin_decl_app::tool_contract::ArtifactToolCompletionValue;
++use semio_plugin_composition_publication::PendingArtifactStorePublication;
++use semio_plugin_command::command_admission::PendingLatestWinsCommand;
++use semio_plugin_command::command_admission::ToolLatestWinsRegistry;
++use semio_plugin_reactor_app::PluginApp;
++use semio_ui_contract::*;
+ use semio_framework::Fault;
+ use semio_framework_value_persistent::list::PagedList;
+ use std::mem::{ManuallyDrop,size_of};
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs	2026-12-27 17:35:59
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/🧱️components/🦀️.rs	2026-12-27 17:35:59
+@@ -508,9 +508,7 @@
+     }
+ }
+ 
+-#[path="🏛️declarations/🦀️.rs"]
+-mod declared_tools;
+-pub use declared_tools::*;
++pub use semio_plugin_instance_jobs_declarations::*;
+ 
+ /// 🧷️ Native job dispatch borrows the committed registry alias until its paid return; reference construction retains its explicit bus.
+ pub enum ToolActionBus{Reference(semio_framework::ActionBus),Original(semio_framework::RegisteredActionBusAlias)}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-plugin-instance-jobs-declarations = { path = "../../📥️staging/🧱️components/🏛️declarations/📦️packages/🦀️rust" }
+ semio-plugin-decl-tool-records = { path = "../../../../📜️declaration/👷️job/🧾️tool-records/📦️packages/🦀️rust" }
+ semio-plugin-typing-edit = { path = "../../../../🛠️tool-machine/⌨️typing/✍️edit/📦️packages/🦀️rust" }
+ semio-plugin-scrub-host = { path = "../../../../🛠️tool-machine/🫧️host/📦️packages/🦀️rust" }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/👶️child-operation-unit/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/👶️child-operation-unit/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/👶️child-operation-unit/🦀️.rs	2026-12-27 17:35:59
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/👶️child-operation-unit/🦀️.rs	2026-12-27 17:35:59
+@@ -6,46 +6,9 @@
+ use semio_framework_value::retained_clone::RetainedCloneStep;
+ use semio_plugin_decl_emission::{ChildEmit,child_emit_preparation::OwnedChildEmit};
+ use semio_plugin_decl_views::child_view::MemberKeyRef;
+-fn original_failure(detail:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,detail)}
+-fn original_header<T>()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<T>(),depth:1,..Default::default()}}
+-fn mutation_recipient_is_occupied<T>(mutations:&Vec<T>,pages:bool)->bool{!mutations.is_empty()||pages||(size_of::<T>()!=0&&mutations.capacity()!=0)}
+-fn release_empty_recipient<T>(recipient:&mut Vec<T>,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{
+-    if !recipient.is_empty()||recipient.capacity()==0{return Ok(None)}
+-    let released=recipient.capacity().checked_mul(size_of::<T>()).ok_or_else(||original_failure("original child recipient capacity overflow"))?;
+-    let demand=RetirementDemand{release_bytes:released,..original_header::<Vec<T>>()};
+-    if !plugin_grant_funds(demand,grant){return Ok(None)}
+-    drop(std::mem::take(recipient));Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:released,..Default::default()}))
+-}
+-/// ⛽️ Bounded work of one child receiving turn. The nested receiver quotes its own ceiling inside the widened scope, so a ceiling near half the fuel can never be funded twice (see `nested_work_ceiling`).
+-const CHILD_RECEIVING_TURN_WORK:u64=262_144;
+-fn child_receiving_quote(cx:&StepContext<'_>,demand:RetirementDemand,work:u64)->Result<(semio_framework_value::RetainedCloneGrant,u64),ValueError>{
+-    let grant=cx.retained_grant();
+-    let mut quote=semio_framework_job::original_receiving_scope_quote(demand);
+-    quote.maximum_copy_bytes=quote.maximum_copy_bytes.max(grant.maximum_copy_bytes/2);
+-    semio_framework_value::invocation_extent(quote,work)
+-}
+-fn settled_original(cx:&mut StepContext<'_>,outcome:Option<semio_framework_job::OriginalNativeReceivingOutcome>,stepped:Option<Result<RetainedCloneProgress,ValueError>>)->Result<RetainedCloneProgress,OriginalTurnFailure>{
+-    let outcome=outcome.ok_or_else(||original_failure("original child receiving scope produced no outcome"))?;cx.settle_receiving_scope()?;let progress=outcome.retained_progress();
+-    if outcome.source_refusal.is_some()||outcome.call.is_err(){return Err(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::NativeSource(outcome)))}
+-    Ok(stepped.ok_or_else(||original_failure("original child receiving scope lost its step result").with_retained_progress(progress))??)
+-}
+-fn retire_poll(cx:&mut StepContext<'_>,polled:Option<(semio_framework_value::OriginalRetirementPoll,u128)>)->Result<(),OriginalTurnFailure>{
+-    let Some((poll,performed))=polled else{return Ok(())};
+-    cx.consume_work(performed);
+-    let result=semio_plugin_ownership::bounded_ownership::plugin_settle_value(poll);let p=result.as_ref().map(|step|step.progress()).unwrap_or_else(|e|e.retained_progress());
+-    cx.consume_retained(p)?;result?;Ok(())
+-}
++use semio_plugin_instance_typed_ops_child_turn::{original_failure,original_header,mutation_recipient_is_occupied,release_empty_recipient,CHILD_RECEIVING_TURN_WORK,child_receiving_quote,settled_original,retire_poll,unfunded};
++pub(super) use semio_plugin_instance_typed_ops_child_turn::child_receiving_unit_fits;
+ 
+-/// 🎟️ Whether a child receiving unit still fits into the turn: a fresh turn always tries, a partly spent one keeps the receiving scope and one step in reserve.
+-pub(super) fn child_receiving_unit_fits(spent:RetainedCloneProgress,remaining:RetainedCloneGrant,scope_items:usize)->bool{
+-    spent==RetainedCloneProgress::default()||remaining.maximum_items>scope_items.saturating_add(4)
+-}
+-
+-/// 🧭️ An unfunded child receiving step leaves its owners in place and records the exact demand it waits on, so no operation parks silently.
+-fn unfunded(operation:u64,demand:RetirementDemand,grant:RetainedCloneGrant)->Result<(),PluginLifecycleFailure>{
+-    semio_plugin_retained_command_operation::typed_operation::note_publication_wait(operation,"the child receiving step demand exceeds the turn grant (copy bytes, capacity bytes, items)",[demand.copy_bytes as u64,demand.capacity_bytes as u64,grant.maximum_items as u64]);
+-    Ok(())
+-}
+ impl<'ctx,A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceExtension> TypedCtx<'ctx,A,M,X>{
+     /// 🧳️ Native parsing keeps the original child vectors and hands the resulting typed owners to the installed group pipeline.
+     pub(super) async fn publish_mounted_typed_child_operation_unit(&mut self,mounted:&mut MountedTypedCommandFullOperation<A>,remaining:RetainedCloneGrant,cx:&mut StepContext<'_>)->Result<(),PluginLifecycleFailure>{
+@@ -125,25 +88,5 @@
+         let d=member.member.original_batch_receiving_demands()?;if !semio_plugin_ownership::bounded_ownership::plugin_grant_funds(d,grant){return unfunded(mounted.operation.operation.0,d,grant)}
+         let quote=child_receiving_quote(cx,d,1)?;
+         let mut out=None;let mut stepped=None;if !cx.with_native_receiving_quoted(&mut out,quote,|control,grant|{stepped=Some(member.member.admit_original_batch_receiving(&mut pending.native_wires,control,grant).map(|admitted|match admitted{Some((owner,p))=>{pending.native_receiver=Some(owner);p},None=>Default::default()}));Ok(())})?{return Ok(())}let p=settled_original(cx,out,stepped)?;cx.consume_fuel(p.copied_items as u64);Ok(())
+-    }
+-}
+-
+-#[cfg(test)]
+-mod recipient_tests{
+-    use super::*;
+-    #[test]
+-    fn a_partly_spent_turn_keeps_a_reserve_for_the_receiving_scope(){
+-        let grant=|maximum_items|RetainedCloneGrant{maximum_items,maximum_copy_bytes:1,maximum_capacity_bytes:1,maximum_release_bytes:1,maximum_depth:1};
+-        let spent=RetainedCloneProgress{copied_items:63,..Default::default()};
+-        assert!(child_receiving_unit_fits(Default::default(),grant(1),2));
+-        for (items,fits) in [(1,false),(6,false),(7,true)]{assert_eq!(child_receiving_unit_fits(spent,grant(items),2),fits);}
+-    }
+-    #[test]
+-    fn empty_recipient_releases_only_with_a_complete_original_grant(){
+-        let mut recipient=Vec::<u64>::with_capacity(3);let capacity=recipient.capacity();let released=capacity*size_of::<u64>();
+-        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<Vec<u64>>(),maximum_capacity_bytes:0,maximum_release_bytes:released,maximum_depth:1};let pointer=recipient.as_ptr();
+-        for short in [RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-1,..grant},RetainedCloneGrant{maximum_release_bytes:released-1,..grant}]{assert!(release_empty_recipient(&mut recipient,short).unwrap().is_none());assert_eq!(recipient.capacity(),capacity);assert_eq!(recipient.as_ptr(),pointer);}
+-        let progress=release_empty_recipient(&mut recipient,grant).unwrap().unwrap();assert_eq!(progress,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u64>>(),released_bytes:released,..Default::default()});assert_eq!(recipient.capacity(),0);
+-        let mut occupied=vec![7u64];let pointer=occupied.as_ptr();assert!(release_empty_recipient(&mut occupied,grant).unwrap().is_none());assert_eq!(occupied,[7]);assert_eq!(occupied.as_ptr(),pointer);
+     }
+ }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
+@@ -42,6 +42,7 @@
+ semio-plugin-command = { path = "../../../../🎮️command/📦️packages/🦀️rust" }
+ semio-plugin-retained-command = { path = "../../../../🧵️retained-command/📦️packages/🦀️rust"}
+ semio-plugin-retained-command-operation = { path = "../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust"}
++semio-plugin-instance-typed-ops-child-turn = { path = "../../🧮️child-turn/📦️packages/🦀️rust" }
+ semio-plugin-reactor-app = { path = "../../../../⚛️reactor/🔌️app/📦️packages/🦀️rust" }
+ semio-plugin-reactor-tasks = { path = "../../../../⚛️reactor/⏲️tasks/📦️packages/🦀️rust" }
+ semio-plugin-tool-run = { path = "../../../../⏯️tool-run/📦️packages/🦀️rust" }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/Cargo.toml new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/Cargo.toml
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/Cargo.toml	2026-12-27 17:35:59
+@@ -0,0 +1,23 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-plugin-instance-typed-ops-child-turn"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Child publication turn helpers of typed plugin operations"
++
++[package.metadata.semio]
++role = "framework"
++id = "plugin-instance-typed-ops-child-turn"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-job = { path = "../../../../../../../../../🔨️modules/🧵️job/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-plugin-ownership = { path = "../../../../../🏛️ownership/🧱️owner/📦️packages/🦀️rust" }
++semio-plugin-retained-command-operation = { path = "../../../../../🧵️retained-command/🔄️full-operation/🧱️owner/📦️packages/🦀️rust"}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/📋️project.json new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/📋️project.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/📋️project.json	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/📦️packages/🦀️rust/📋️project.json	2026-12-27 17:35:59
+@@ -0,0 +1,7 @@
++{
++  "name": "semio-plugin-instance-typed-ops-child-turn",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/🦀️.rs	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/🧮️child-turn/🦀️.rs	2026-12-27 17:35:59
+@@ -0,0 +1,72 @@
++//! 🧮️ Grant arithmetic, receiving settlement and recipient release of one private child publication turn.
++
++use semio_framework_job::{OriginalTurnFailure,StepContext};
++use semio_framework_value::{RetirementDemand,ValueError,ValueRefusalKind};
++use semio_framework_value::retained_clone::{RetainedCloneGrant,RetainedCloneProgress};
++use semio_plugin_ownership::bounded_ownership::{PluginLifecycleFailure,plugin_grant_funds};
++
++/// 🚫️ The invariant fault of one original child step.
++pub fn original_failure(detail:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvariantViolated,detail)}
++/// 📏️ The demand of moving one child owner header.
++pub fn original_header<T>()->RetirementDemand{RetirementDemand{copy_bytes:size_of::<T>(),depth:1,..Default::default()}}
++/// 📦️ Whether a mutation recipient still holds anything.
++pub fn mutation_recipient_is_occupied<T>(mutations:&Vec<T>,pages:bool)->bool{!mutations.is_empty()||pages||(size_of::<T>()!=0&&mutations.capacity()!=0)}
++/// ♻️ Releases an empty recipient once the grant covers it.
++pub fn release_empty_recipient<T>(recipient:&mut Vec<T>,grant:RetainedCloneGrant)->Result<Option<RetainedCloneProgress>,ValueError>{
++    if !recipient.is_empty()||recipient.capacity()==0{return Ok(None)}
++    let released=recipient.capacity().checked_mul(size_of::<T>()).ok_or_else(||original_failure("original child recipient capacity overflow"))?;
++    let demand=RetirementDemand{release_bytes:released,..original_header::<Vec<T>>()};
++    if !plugin_grant_funds(demand,grant){return Ok(None)}
++    drop(std::mem::take(recipient));Ok(Some(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,released_bytes:released,..Default::default()}))
++}
++/// ⛽️ Bounded work of one child receiving turn. The nested receiver quotes its own ceiling inside the widened scope, so a ceiling near half the fuel can never be funded twice (see `nested_work_ceiling`).
++pub const CHILD_RECEIVING_TURN_WORK:u64=262_144;
++/// 🧾️ The receiving quote of one child step.
++pub fn child_receiving_quote(cx:&StepContext<'_>,demand:RetirementDemand,work:u64)->Result<(semio_framework_value::RetainedCloneGrant,u64),ValueError>{
++    let grant=cx.retained_grant();
++    let mut quote=semio_framework_job::original_receiving_scope_quote(demand);
++    quote.maximum_copy_bytes=quote.maximum_copy_bytes.max(grant.maximum_copy_bytes/2);
++    semio_framework_value::invocation_extent(quote,work)
++}
++/// 🤝️ Settles the receiving scope of one child step.
++pub fn settled_original(cx:&mut StepContext<'_>,outcome:Option<semio_framework_job::OriginalNativeReceivingOutcome>,stepped:Option<Result<RetainedCloneProgress,ValueError>>)->Result<RetainedCloneProgress,OriginalTurnFailure>{
++    let outcome=outcome.ok_or_else(||original_failure("original child receiving scope produced no outcome"))?;cx.settle_receiving_scope()?;let progress=outcome.retained_progress();
++    if outcome.source_refusal.is_some()||outcome.call.is_err(){return Err(OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::NativeSource(outcome)))}
++    Ok(stepped.ok_or_else(||original_failure("original child receiving scope lost its step result").with_retained_progress(progress))??)
++}
++/// 🧹️ Posts one retirement poll into the turn.
++pub fn retire_poll(cx:&mut StepContext<'_>,polled:Option<(semio_framework_value::OriginalRetirementPoll,u128)>)->Result<(),OriginalTurnFailure>{
++    let Some((poll,performed))=polled else{return Ok(())};
++    cx.consume_work(performed);
++    let result=semio_plugin_ownership::bounded_ownership::plugin_settle_value(poll);let p=result.as_ref().map(|step|step.progress()).unwrap_or_else(|e|e.retained_progress());
++    cx.consume_retained(p)?;result?;Ok(())
++}
++/// 🎟️ Whether a child receiving unit still fits into the turn: a fresh turn always tries, a partly spent one keeps the receiving scope and one step in reserve.
++pub fn child_receiving_unit_fits(spent:RetainedCloneProgress,remaining:RetainedCloneGrant,scope_items:usize)->bool{
++    spent==RetainedCloneProgress::default()||remaining.maximum_items>scope_items.saturating_add(4)
++}
++/// 🧭️ An unfunded child receiving step leaves its owners in place and records the exact demand it waits on, so no operation parks silently.
++pub fn unfunded(operation:u64,demand:RetirementDemand,grant:RetainedCloneGrant)->Result<(),PluginLifecycleFailure>{
++    semio_plugin_retained_command_operation::typed_operation::note_publication_wait(operation,"the child receiving step demand exceeds the turn grant (copy bytes, capacity bytes, items)",[demand.copy_bytes as u64,demand.capacity_bytes as u64,grant.maximum_items as u64]);
++    Ok(())
++}
++
++#[cfg(test)]
++mod recipient_tests{
++    use super::*;
++    #[test]
++    fn a_partly_spent_turn_keeps_a_reserve_for_the_receiving_scope(){
++        let grant=|maximum_items|RetainedCloneGrant{maximum_items,maximum_copy_bytes:1,maximum_capacity_bytes:1,maximum_release_bytes:1,maximum_depth:1};
++        let spent=RetainedCloneProgress{copied_items:63,..Default::default()};
++        assert!(child_receiving_unit_fits(Default::default(),grant(1),2));
++        for (items,fits) in [(1,false),(6,false),(7,true)]{assert_eq!(child_receiving_unit_fits(spent,grant(items),2),fits);}
++    }
++    #[test]
++    fn empty_recipient_releases_only_with_a_complete_original_grant(){
++        let mut recipient=Vec::<u64>::with_capacity(3);let capacity=recipient.capacity();let released=capacity*size_of::<u64>();
++        let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<Vec<u64>>(),maximum_capacity_bytes:0,maximum_release_bytes:released,maximum_depth:1};let pointer=recipient.as_ptr();
++        for short in [RetainedCloneGrant{maximum_items:0,..grant},RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-1,..grant},RetainedCloneGrant{maximum_release_bytes:released-1,..grant}]{assert!(release_empty_recipient(&mut recipient,short).unwrap().is_none());assert_eq!(recipient.capacity(),capacity);assert_eq!(recipient.as_ptr(),pointer);}
++        let progress=release_empty_recipient(&mut recipient,grant).unwrap().unwrap();assert_eq!(progress,RetainedCloneProgress{copied_items:1,copied_bytes:size_of::<Vec<u64>>(),released_bytes:released,..Default::default()});assert_eq!(recipient.capacity(),0);
++        let mut occupied=vec![7u64];let pointer=occupied.as_ptr();assert!(release_empty_recipient(&mut occupied,grant).unwrap().is_none());assert_eq!(occupied,[7]);assert_eq!(occupied.as_ptr(),pointer);
++    }
++}

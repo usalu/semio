@@ -49,6 +49,15 @@
     "answersJson": {
       "type": "string",
       "x-semio-state": "window-config"
+    },
+    "shuffleSeed": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-state": "window-config"
+    },
+    "delivered": {
+      "type": "boolean",
+      "x-semio-state": "window-config"
     }
   }
 }

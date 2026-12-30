@@ -1,0 +1,72 @@
+[
+  {
+    "id": "transitional-one",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "1"
+    },
+    "locked": true
+  },
+  {
+    "id": "transitional-true",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "true"
+    },
+    "locked": true
+  },
+  {
+    "id": "transitional-zero",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "0"
+    },
+    "locked": false
+  },
+  {
+    "id": "transitional-false",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "false"
+    },
+    "locked": false
+  },
+  {
+    "id": "windows-only",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockWindows": "1"
+    },
+    "locked": false
+  },
+  {
+    "id": "foreign-lookalike",
+    "ns": "urn:foreign",
+    "attrs": {
+      "lockStructure": "1"
+    },
+    "locked": false
+  },
+  {
+    "id": "strict-one",
+    "ns": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+    "attrs": {
+      "lockStructure": "1"
+    },
+    "locked": true
+  },
+  {
+    "id": "strict-false",
+    "ns": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+    "attrs": {
+      "lockStructure": "false"
+    },
+    "locked": false
+  },
+  {
+    "id": "absent",
+    "ns": null,
+    "attrs": {},
+    "locked": false
+  }
+]

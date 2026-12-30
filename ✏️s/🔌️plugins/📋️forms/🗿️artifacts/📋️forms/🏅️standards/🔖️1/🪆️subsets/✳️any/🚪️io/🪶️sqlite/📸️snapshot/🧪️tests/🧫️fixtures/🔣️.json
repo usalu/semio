@@ -12,8 +12,8 @@
   "definition": {
     "description": "Intro 世界",
     "welcome": {"title":"Welcome","text":"","button":"Start 🧾️"},
-    "thanks": {"title":"Thanks"},
-    "settings": {"submitLabel":"Senden","showProgress":true,"review":false,"closed":false,"responseLimit":4294967295}
+    "thanks": {"title":"Thanks","linkLabel":"Weiter","linkUrl":"https://example.org/thanks"},
+    "settings": {"submitLabel":"Senden","showProgress":true,"review":false,"closed":false,"responseLimit":4294967295,"opensAt":"1970-01-01T00:00","closesAt":"2100-01-01T00:00","shuffleQuestions":true,"shuffleOptions":false}
   },
   "choiceQuestion": {
     "id": "choices",

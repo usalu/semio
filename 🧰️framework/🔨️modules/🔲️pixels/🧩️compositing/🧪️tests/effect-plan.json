@@ -1,0 +1,41 @@
+{
+  "width": 1,
+  "height": 1,
+  "rgba": [
+    32,
+    64,
+    96,
+    255
+  ],
+  "effects": [
+    {
+      "blur": 0
+    },
+    {
+      "blur": 1
+    },
+    {
+      "blur": 2
+    },
+    {
+      "blur": 0,
+      "shadow": {
+        "dx": 1,
+        "dy": 1,
+        "blur": 2,
+        "color": [
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "expectedPlanningFloatAllocations": 0,
+  "grants": [
+    1,
+    97,
+    65536
+  ]
+}

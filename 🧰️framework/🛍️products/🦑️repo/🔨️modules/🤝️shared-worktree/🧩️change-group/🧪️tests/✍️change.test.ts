@@ -29,7 +29,7 @@ test("each agent has its own change and cannot take another's files",()=>{
  const root=temp();write(root,"a.ts","export {};\n");
  run(root,"begin a.ts","one");
  expect([run(root,"begin a.ts","two").code,run(root,"publish","two").code,run(root,"begin b.ts","one").code]).toEqual([2,2,2]);
- expect(run(root,"status","two").lines[0]).toContain("of one, 15 min left: a.ts");
+ expect(run(root,"status","two").lines[0]).toContain("of one, open (-), 0 min old: a.ts");
 });
 
 test("revert puts the begin versions back and keeps what there was",()=>{
@@ -43,7 +43,19 @@ test("revert puts the begin versions back and keeps what there was",()=>{
 test("a change nobody ends leaves at its deadline and not earlier",()=>{
  const root=temp();write(root,"a.ts","x\n");
  run(root,"begin a.ts");
- expect(recoverGroupsV1(root,{now:()=>600_000})).toEqual([]);
- expect(recoverGroupsV1(root,{now:()=>1000+900_000}).map(row=>row.action)).toEqual(["finished"]);
+ expect(recoverGroupsV1(root,{now:()=>600_000,check:()=>[]})).toEqual([]);
+ expect(recoverGroupsV1(root,{now:()=>1000+900_000})).toEqual([]);
+ expect(recoverGroupsV1(root,{now:()=>1000+900_000,check:()=>[]}).map(row=>row.action)).toEqual(["finished"]);
  expect([conflictedV1(root,"a.ts"),readFileSync(join(root,"a.ts"),"utf8")]).toEqual([false,"x\n"]);
+});
+
+test("an incomplete change stays past its deadline and leaves only by hand with a reason",()=>{
+ const root=temp();write(root,"a/i.ts","export const y=1;\n");
+ run(root,"begin a/i.ts");write(root,"a/i.ts",'import "./m.ts";\n');
+ const late=1000+3_600_000;
+ expect(run(root,"status","two",late).lines[0]).toContain("held (missing a/m.ts)");
+ expect([conflictedV1(root,"a/i.ts"),run(root,"release","one",late).code,run(root,"release","two",late).code]).toEqual([true,2,2]);
+ const done=runChangeV1({root,cwd:root,words:["release"],reason:"half on purpose",language:"de",environment:{SEMIO_AGENT_ID:"one"},now:()=>late});
+ expect([done.code,done.lines[0]?.includes("half on purpose"),conflictedV1(root,"a/i.ts")]).toEqual([0,true,false]);
+ expect(run(root,"status","one",late).lines.at(-1)).toContain("1 by hand");
 });

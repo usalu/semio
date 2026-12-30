@@ -18,8 +18,8 @@ use FieldProjectionView as V;
  assert!(matches!(source.projection_view(&[2]).unwrap(),V::List(count) if count==snapshot.buffers.len()));
  for(index,buffer)in snapshot.buffers.iter().enumerate(){
   assert!(matches!(source.projection_view(&[2,index]).unwrap(),V::Record(&[0])));
-  assert!(matches!(source.projection_view(&[2,index,0]).unwrap(),V::List(count) if count==buffer.len()));
-  for(offset,byte)in buffer.iter().enumerate(){assert!(matches!(source.projection_view(&[2,index,0,offset]).unwrap(),V::UInt(value) if value==u64::from(*byte)));}
+  let V::Bytes(bytes)=source.projection_view(&[2,index,0]).unwrap() else{panic!("buffer octets")};assert_eq!(bytes,buffer.as_slice());assert_eq!(bytes.as_ptr(),buffer.as_ptr());
+  assert!(source.projection_view(&[2,index,0,0]).is_err());
  }
  assert!(matches!(source.projection_view(&[3]).unwrap(),V::Enum(1)));
  assert!(source.projection_view(&[2,snapshot.buffers.len()]).is_err());
@@ -32,7 +32,7 @@ use FieldProjectionView as V;
 pub(super) fn materialize_for_test(source:&impl FieldProjectionSource,path:&mut Vec<usize>)->semio_framework_dsl_record::FieldValue{
  use semio_framework_dsl_record::{FieldValue as F,RecordValue};
  match source.projection_view(path).unwrap(){
-  V::Absent=>F::Absent,V::Bool(value)=>F::Bool(value),V::Int(value)=>F::Int(value),V::UInt(value)=>F::UInt(value),V::Float(value)=>F::Float(value),V::Enum(value)=>F::Enum(value),V::Text(value)=>F::Text(value.to_owned()),
+  V::Absent=>F::Absent,V::Bytes(value)=>F::Bytes64(semio_framework_dsl_record::RecordBytes::try_from_slice(value).unwrap()),V::Bool(value)=>F::Bool(value),V::Int(value)=>F::Int(value),V::UInt(value)=>F::UInt(value),V::Float(value)=>F::Float(value),V::Enum(value)=>F::Enum(value),V::Text(value)=>F::Text(value.to_owned()),
   V::List(count)=>F::List((0..count).map(|index|{path.push(index);let value=materialize_for_test(source,path);path.pop();value}).collect()),
   V::Tuple(count)=>F::Tuple((0..count).map(|index|{path.push(index);let value=materialize_for_test(source,path);path.pop();value}).collect()),
   V::Record(fields)=>F::Record(RecordValue{fields:fields.iter().enumerate().map(|(index,id)|{path.push(index);let value=materialize_for_test(source,path);path.pop();(*id,value)}).collect()}),

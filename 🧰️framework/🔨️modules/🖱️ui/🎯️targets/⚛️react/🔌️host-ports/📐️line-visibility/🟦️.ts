@@ -404,7 +404,7 @@ export class Occluders {
           }
           const local = Math.min(far, depth + (fall > 0 ? leave : enter) * fall);
           if (grid.near[cell]! >= local) continue;
-          for (let item = this.atItem < 0 ? grid.start[cell]! : this.atItem, end = grid.start[cell + 1]!; item < end; item++) {
+          for (let item: number = this.atItem < 0 ? grid.start[cell]! : this.atItem, end = grid.start[cell + 1]!; item < end; item++) {
             if (++work > FACES_PER_STEP) return this.suspend(level, column, row, item);
             if (grid.depths[item]! >= local) {
               if (faces[grid.items[item]! * STRIDE + 10]! - local > bucket) break;

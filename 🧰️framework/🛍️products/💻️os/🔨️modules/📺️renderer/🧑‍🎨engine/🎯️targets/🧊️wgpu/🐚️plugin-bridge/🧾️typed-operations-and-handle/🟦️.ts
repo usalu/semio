@@ -431,6 +431,7 @@ export interface WgpuPluginHandle extends MediaTransportPort {
   readonly takeSegmentedDownloadChunk: (instanceId: number, operationId: bigint) => Promise<Uint8Array | undefined>;
   readonly retireSegmentedDownload: (instanceId: number, operationId: bigint) => Promise<void>;
   readonly loadAppDocumentArchive: (instanceId: number, archive: Uint8Array, signal?: AbortSignal, progress?: (status: { readonly completed: number }) => void) => Promise<void>;
+  readonly inspectAppDocumentArchive?: (instanceId: number, archive: Uint8Array, signal?: AbortSignal, progress?: (status: { readonly completed: number }) => void) => Promise<void>;
   /** 🪪️ Takes custody of one attributed document effect, so its outcome and progress are owned by its exact identity. */
   readonly adoptHostDocumentEffect: (instanceId: number, operation: bigint, generation: bigint, sequence: number, attempt: number) => void;
   /** 📦️ The next attributed document effect the guest published, as bytes with its exact origin, or `null`. */

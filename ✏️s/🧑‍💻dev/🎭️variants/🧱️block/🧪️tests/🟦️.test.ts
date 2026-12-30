@@ -12,6 +12,13 @@ const cratePath = "🌎️hub/🧩️compositions/🧱️block/🧩️component/
 const manifest = new URL(`${cratePath}/Cargo.toml`, root);
 const contributionPath = "✏️s/🧑‍💻dev/🎭️variants/🧱️block/🧬️schema/🔣️.json";
 
+test("the Block site's builder hands the site to the shell's configuration, so its documents live in the browser library", async () => {
+  const declared = await Bun.file(new URL("../🌐️site/🔣️.json", import.meta.url)).json() as { readonly staticLocalStorage?: boolean };
+  expect(declared.staticLocalStorage).toBe(true);
+  const builder = await Bun.file(new URL("../🏗️builder/🌐️vite/🟦️.ts", import.meta.url)).text();
+  expect(builder).toMatch(/createFrameworkOsDevConfig\(\{[^}]*\n  site,\n/u);
+});
+
 test("each Block editor is declared with a specific browser contribution", () => {
   const { package: { metadata: { semio: { playground } } } } = Bun.TOML.parse(readFileSync(manifest, "utf8")) as {
     package: { metadata: { semio: { playground: { variant: string; app: string; devContribution?: string }[] } } };

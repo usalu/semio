@@ -1,0 +1,20 @@
+[
+  {
+    "rejectSecond": false,
+    "events": [
+      "submit",
+      "observed-1",
+      "submit",
+      "observed-2",
+      "effects"
+    ]
+  },
+  {
+    "rejectSecond": true,
+    "events": [
+      "submit",
+      "observed-1",
+      "submit"
+    ]
+  }
+]

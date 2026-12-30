@@ -110,7 +110,7 @@ export async function runTypecheckCliV1(root:string,args:readonly string[],envir
   let selected:TypecheckTouchedV1|undefined;
   const touched=()=>selected??=(options.paths.length?resolveTypecheckPathsV1(root,directory,options.paths,undefined,environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT):{check:[],pairs:[]});
   if(options.dryRun){
-   const plan=planTypecheckV1(root,touched(),options,ports.run?.cacheDirectory??typecheckCacheDirectoryV1(realpathSync(root),environment)),{groups:_groups,found:_found,...document}=plan,problems=validateTypecheckDocumentV1("Plan",document);
+   const plan=planTypecheckV1(root,touched(),options,ports.run?.cacheDirectory??typecheckCacheDirectoryV1(realpathSync(root),environment)),{groups:_groups,found:_found,direct:_direct,...document}=plan,problems=validateTypecheckDocumentV1("Plan",document);
    if(problems.length)throw refuseTypecheckV1("failed","result.invalid",{details:problems.slice(0,3).join("; ")});
    write(options.json?JSON.stringify(document,null,2):renderTypecheckPlanV1(document,shown));
    return 0;

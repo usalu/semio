@@ -1,0 +1,6 @@
+[
+  {"schema":"stdio.pdf","localCodec":true,"duplicate":false,"include":false,"accepted":false},
+  {"schema":"stdio.pdf.1.7","localCodec":true,"duplicate":false,"include":true,"accepted":true},
+  {"schema":"stdio.pdf.1.7","localCodec":false,"duplicate":false,"include":true,"accepted":false},
+  {"schema":"stdio.pdf.1.7","localCodec":true,"duplicate":true,"include":true,"accepted":false}
+]

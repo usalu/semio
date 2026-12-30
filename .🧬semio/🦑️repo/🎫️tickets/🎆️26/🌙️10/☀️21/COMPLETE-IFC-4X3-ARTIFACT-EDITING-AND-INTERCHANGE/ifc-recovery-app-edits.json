@@ -1,0 +1,78 @@
+{
+  "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+  "from": "7bc2f8c8fbca0dda4457745e9e880f784e9f2e21d1450bd23d1cd4146aa8a8df",
+  "pairs": [
+    [
+      "type EditionChange, type EarlierIfcEdition",
+      "type EditionChange, type EditionEdit, type EarlierIfcEdition"
+    ],
+    [
+      "import { captureIfcDraft, ifcDraftStorageEncoding, type StoredIfcDraft } from \"./draft-store.ts\";",
+      "import { captureIfcDraft, ifcDraftStorageEncoding, type StoredIfcDraft } from \"./draft-store.ts\";\nimport draftSchema from \"./draft-store.schema.json\";\nimport { RecoveryRecorder, type RecoveryWriter } from \"./recovery-recorder.ts\";\nimport { createRecoveryPanel } from \"./recovery-panel.ts\";\nimport { RECOVERY_MAX_COMMANDS, appendRecovery, discardRecovery, listRecoveries, readRecovery, readRecoveryBatch } from \"./recovery-journal.ts\";"
+    ],
+    [
+      "type OpenInput = { text?: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding };",
+      "type OpenInput = { text?: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding; recovery?: true };"
+    ],
+    [
+      "let model: Model | undefined;\nlet acceptedEdits = false;",
+      "let model: Model | undefined;\nlet recoveryCapture: {\n  model: Model;\n  sourceId: string;\n  seed: readonly unknown[];\n  sessionId?: string;\n  recorder?: RecoveryRecorder;\n} | undefined;\nconst recoveryWriter: RecoveryWriter = { appendRecovery, readRecoveryBatch, discardRecovery };\nconst recoveryPanel = createRecoveryPanel(draftResume, draftStatus, {\n  list: listRecoveries,\n  restore: (entry, origin) => requestReplacement(async control => {\n    try {\n      const draft = await readRecovery(entry.ref, entry.head, control.signal,\n        (completed, total) => control.progress?.({ phase: \"draft-storage\", completed, total }));\n      return { original: draft.source, filename: draft.filename, draft, recovery: true };\n    } catch (failure) {\n      control.signal.throwIfAborted();\n      const stale = failure instanceof Error && [\"recovery.conflict\", \"recovery.retired\", \"recovery.stale-identity\"].includes(failure.message);\n      recoveryPanel.showState(stale ? \"restoreChanged\" : \"restoreFailed\");\n      return undefined;\n    }\n  }, origin),\n  discard: (entry, signal) => discardRecovery(entry.ref, entry.head, signal),\n  retry: () => recoveryCapture?.recorder?.retry(),\n  activeSession: () => recoveryCapture?.sessionId,\n});\n\nfunction replaceRecoveryCapture(current: Model, seed: readonly unknown[]): void {\n  const prior = recoveryCapture;\n  recoveryCapture = { model: current, sourceId: prior?.model === current ? prior.sourceId : crypto.randomUUID(), seed };\n  recoveryPanel.showState();\n  void prior?.recorder?.retire().catch(() => undefined);\n}\n\nfunction rememberAcceptedCommand(current: Model, command: unknown): void {\n  const capture = recoveryCapture;\n  if (model !== current || capture?.model !== current) return;\n  if (!capture.recorder) {\n    const sessionId = crypto.randomUUID();\n    const ref = { sessionId, sourceId: capture.sourceId, generation: crypto.randomUUID() };\n    capture.sessionId = sessionId;\n    capture.recorder = new RecoveryRecorder({\n      writer: recoveryWriter, ref, maxCommands: Math.min(draftSchema.properties.commands.maxItems, RECOVERY_MAX_COMMANDS), maxBatch: 32,\n      seed: { version: 1, source: current.original, filename: current.filename, edition: current.source.edition, commands: capture.seed },\n      nextId: () => crypto.randomUUID(),\n      announce: state => { if (recoveryCapture === capture && model === current) recoveryPanel.showState(state); },\n    });\n  }\n  capture.recorder.record(command);\n}\n\nlet acceptedEdits = false;"
+    ],
+    [
+      "  draftResume.disabled = locked;",
+      "  draftResume.disabled = locked;\n  recoveryPanel.setLocked(locked || opening);"
+    ],
+    [
+      "  document.documentElement.lang = selected;",
+      "  document.documentElement.lang = selected;\n  recoveryPanel.setLocale(selected);"
+    ],
+    [
+      "if (!locale || draftChooser.open || replaceModel.open || (operation && operation.kind !== \"opening\")) return;",
+      "if (!locale || draftChooser.open || recoveryPanel.isOpen() || replaceModel.open || (operation && operation.kind !== \"opening\")) return;"
+    ],
+    [
+      "function publishOpen(next: Omit<Model, \"extrusionByProduct\" | \"extrusionByItem\" | \"placementByProduct\" | \"placementByPoint\" | \"propertiesByProduct\" | \"propertyById\">): void {",
+      "function publishOpen(next: Omit<Model, \"extrusionByProduct\" | \"extrusionByItem\" | \"placementByProduct\" | \"placementByPoint\" | \"propertiesByProduct\" | \"propertyById\">, recoverySeed: readonly unknown[]): void {"
+    ],
+    [
+      "  model = { ...next, extrusionByProduct: new Map(), extrusionByItem: new Map(), placementByProduct: new Map(), placementByPoint: new Map(), propertiesByProduct: new Map(), propertyById: new Map() };",
+      "  model = { ...next, extrusionByProduct: new Map(), extrusionByItem: new Map(), placementByProduct: new Map(), placementByPoint: new Map(), propertiesByProduct: new Map(), propertyById: new Map() };\n  replaceRecoveryCapture(model, recoverySeed);"
+    ],
+    [
+      "async function openSource(read: (control: OperationControl) => Promise<OpenInput | undefined>): Promise<void> {",
+      "function showOpenedDraft(input: OpenInput): void {\n  showDraft(input.draft && !input.recovery ? \"draftRestored\" : undefined);\n  if (input.recovery) {\n    updateAcceptedEdits(true);\n    recoveryPanel.showState(\"restored\");\n  }\n}\n\nasync function openSource(read: (control: OperationControl) => Promise<OpenInput | undefined>): Promise<void> {"
+    ],
+    [
+      "original, filename, binding });\n        showDraft(draft ? \"draftRestored\" : undefined);",
+      "original, filename, binding }, draft?.commands ?? []);\n        showOpenedDraft(input);"
+    ],
+    [
+      "original, filename, binding });\n    showDraft(draft ? \"draftRestored\" : undefined);",
+      "original, filename, binding }, draft?.commands ?? []);\n    showOpenedDraft(input);"
+    ],
+    [
+      "        if (editIdentity === savedEdit) updateAcceptedEdits(false);",
+      "        if (editIdentity === savedEdit) {\n          updateAcceptedEdits(false);\n          replaceRecoveryCapture(current, commands);\n        }"
+    ],
+    [
+      "    current.source = { edition: \"IFC4X3_ADD2\", history };\n    if (event.diff.fileName) {",
+      "    current.source = { edition: \"IFC4X3_ADD2\", history };\n    rememberAcceptedCommand(current, commandsFromIfcHistory([event])[0]!);\n    if (event.diff.fileName) {"
+    ],
+    [
+      "function showEditionEdit(current: Model, change: EditionChange): void {\n  if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }",
+      "function showEditionEdit(current: Model, change: EditionChange, command: EditionEdit): void {\n  if (model === current) { updateAcceptedEdits(true); editIdentity = {}; }\n  rememberAcceptedCommand(current, command);"
+    ],
+    [
+      "      const change = await source.session.edit({ kind: key === \"longName\" ? \"setLongName\" : key === \"tag\" ? \"setTag\" : key === \"objectType\" ? \"setObjectType\" : key === \"description\" ? \"setDescription\" : \"set\", id: selected.id, value: value.kind === \"string\" ? value.value : null }, control);\n      showEditionEdit(current, change);",
+      "      const command: EditionEdit = { kind: key === \"longName\" ? \"setLongName\" : key === \"tag\" ? \"setTag\" : key === \"objectType\" ? \"setObjectType\" : key === \"description\" ? \"setDescription\" : \"set\", id: selected.id, value: value.kind === \"string\" ? value.value : null };\n      const change = await source.session.edit(command, control);\n      showEditionEdit(current, change, command);"
+    ],
+    [
+      "      const change = await source.session.edit({ kind: \"setFileName\", value }, control);\n      showEditionEdit(current, change);",
+      "      const command: EditionEdit = { kind: \"setFileName\", value };\n      const change = await source.session.edit(command, control);\n      showEditionEdit(current, change, command);"
+    ],
+    [
+      "      const change = await source.session.edit({ kind: kind === \"undoing\" ? \"undo\" : \"redo\" }, control);\n      showEditionEdit(current, change);",
+      "      const command: EditionEdit = { kind: kind === \"undoing\" ? \"undo\" : \"redo\" };\n      const change = await source.session.edit(command, control);\n      showEditionEdit(current, change, command);"
+    ]
+  ]
+}

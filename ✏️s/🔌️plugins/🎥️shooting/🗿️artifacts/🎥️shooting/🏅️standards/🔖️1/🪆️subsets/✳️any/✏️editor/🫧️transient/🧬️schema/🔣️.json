@@ -6,7 +6,8 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "models"
+    "models",
+    "viewport"
   ],
   "properties": {
     "models": {
@@ -14,6 +15,16 @@
       "maxItems": 8,
       "items": {
         "$ref": "#/definitions/ShootingModelLayers"
+      },
+      "x-semio-state": "transient"
+    },
+    "viewport": {
+      "description": "🔲️ Width and height of the scene viewport in pixels; empty until a host reports them.",
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
       },
       "x-semio-state": "transient"
     }

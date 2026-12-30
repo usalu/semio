@@ -1,0 +1,5 @@
+# Cancelled Cargo capture evidence
+
+The ticket capture receipt for attempt `20261228T094416366Z-47731-kadt3v` records the release `check -j 1 --locked --lib --tests` invocation, exit status 130, no signal, zero captured diagnostic rows and null graph, observation and receipt. It is not evidence that the earlier compile completed or that its original lock was mismatched. The native-build completed capture owner requires a successful, non-cancelled compiler observation before accepting it (`native-build/🟦️.ts:315–325`).
+
+The reported post-cancellation replay lock message may be a fresh observation, but this review did not locate and authenticate its exact invocation or timing and therefore cannot attribute it to the original compile. An independent managed `repo cargo ... -- metadata ... --locked --offline` check is being owned separately; record its exit and diagnostics together with stable manifests, lock and local path dependency identity before claiming current lock mismatch. No lock write, metadata execution or process control was performed by this review.

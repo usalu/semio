@@ -24,7 +24,7 @@ const GRAPH=join(HERE,"🧫️fixtures/🛰️host-graph.json"),CASES=join(HERE,
 const base=mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","hr-"));
 afterAll(()=>rmSync(base,{recursive:true,force:true}));
 const digestOf=(name:string)=>createHash("sha256").update(name).digest("hex");
-const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...process.env,XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
+const environment=(name:string)=>{const dir=join(base,"run-"+name);mkdirSync(dir,{recursive:true});return{...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith("SEMIO_SEALED_"))),XDG_RUNTIME_DIR:dir,TMPDIR:dir,LOCALAPPDATA:dir} as Record<string,string>;};
 const workspace=(name:string)=>{const root=join(base,name);mkdirSync(root,{recursive:true});copyFileSync(GRAPH,join(root,"graph.json"));return realpathSync(root);};
 const reloadPolicy={checkMilliseconds:50,quietMilliseconds:0,maximumDeferralMilliseconds:0,drainStallMilliseconds:400,retryMilliseconds:100000,replacementMilliseconds:1000};
 

@@ -1,0 +1,7 @@
+# Viewer progressive pictures and chart fallback
+
+The viewer accepts bounded, grayscale and RGB progressive JPEGs with a valid initial DC scan and frame-component selectors. The existing native JPEG decoder supports progressive scan reconstruction. EXIF/ICC images, oversized rasters, unsupported channel layouts and truncated inputs remain outside this preview. The standalone preview limit is unchanged. Before the fix a valid grayscale progressive sample reproduced the refusal. Eight independent Pillow cases agreed with the live header parser in `20261227T160130281Z-14449-s2wo6k`; the receipt-pinned rich journey now expects the progressive JPEG's actual decoded dimensions, bytes and localized caption alongside the PNG.
+
+A positioned chart with a valid owner relation and an unsupported layout now retains a localized title and anchor caption, with no misleading cached-data diagnostic. Missing numeric cache keeps its separate existing caption. The direct-source parser and independently authored openpyxl workbooks agreed on complete stacked-cache and missing-cache cases in `20261227T160814344Z-74029-5mxrrs`. The real viewer Rust law checks presentation of the unavailable chart and absence of an image. Integrated Cargo and browser verification remain pending.
+
+The rich journey's independent creation and reopening oracle passed after both changes, including JPEG byte damage and unsupported layout mutation in `20261227T160928423Z-84183-ws63xg`. The browser lane passes only after actual candidate rendering.

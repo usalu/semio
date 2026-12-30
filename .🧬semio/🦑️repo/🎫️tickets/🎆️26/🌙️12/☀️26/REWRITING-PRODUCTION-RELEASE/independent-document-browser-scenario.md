@@ -1,0 +1,5 @@
+# Independent browser document scenario
+
+The existing archive scenario opens two identities but only edits the original. The release suite now adds a separate user-interface scenario: it applies the example graph in the first browser document, creates another through the browser library, adds a rule node there, asserts two distinct saved identities, switches between them and exercises undo/redo independently. It reloads on the second document, reopens both and checks each history and saved state again. All operations use visible controls and ordinary menu actions.
+
+With no candidate URL, the suite was parsed and listed by Bun (`20261227T061658173Z-2161-195xdc`): all 12 scenarios were skipped, including the new one. This is a listing check, not a browser run or a release acceptance result. The exact candidate must be verified and served using the existing release instructions; first-run defaults, new-document presentation, persistence and history expectations remain unverified until that run.

@@ -1,0 +1,84 @@
+{
+ "cases": [
+  {
+   "name": "no key twice",
+   "text": "{\"a\": 1, \"b\": {\"a\": 2}}",
+   "repeated": []
+  },
+  {
+   "name": "the same line twice, as a merge leaves it",
+   "text": "{\n \"merge\": {\"x\": 1},\n \"merge\": {\"x\": 1}\n}",
+   "repeated": [
+    [
+     "merge",
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "in an inner object of an array",
+   "text": "[{\"a\": 1}, {\"a\": 1,\n\"a\": 2}]",
+   "repeated": [
+    [
+     "a",
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "three times",
+   "text": "{\"a\": 1,\n\"a\": 2,\n\"a\": 3}",
+   "repeated": [
+    [
+     "a",
+     1,
+     2
+    ],
+    [
+     "a",
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "the same key in neighbouring objects",
+   "text": "[{\"a\": 1}, {\"a\": 2}]",
+   "repeated": []
+  },
+  {
+   "name": "an escaped spelling of the same key",
+   "text": "{\"a\": 1,\n\"\\u0061\": 2}",
+   "repeated": [
+    [
+     "a",
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "braces, colons and quotes inside texts",
+   "text": "{\"a\": \"{\\\"a\\\": 1, \\\"a\\\": 2}\",\n\"b\": [\"a\", \"a\"]}",
+   "repeated": []
+  },
+  {
+   "name": "the colon on the next line",
+   "text": "{\"a\"\n: 1, \"a\": 2}",
+   "repeated": [
+    [
+     "a",
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "a text that is no JSON is named elsewhere",
+   "text": "{\"a\": 1, \"a\": 2,}",
+   "repeated": []
+  }
+ ]
+}

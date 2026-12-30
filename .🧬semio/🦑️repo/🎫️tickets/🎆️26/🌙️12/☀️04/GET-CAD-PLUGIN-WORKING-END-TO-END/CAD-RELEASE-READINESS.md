@@ -120,3 +120,7 @@ The replacement Core run is currently waiting for its separate 512 MiB input-fin
 
 At 15:03 UTC the local tool publication was still blocked. g1-m22 had a fresh heartbeat and reported that it was no longer serving while a snapshot-module bundle failed. g1-m15 remained registered on a previous implementation, g1-m21 reported a launcher hold, and g1-m03 served a sealed implementation with its existing native preflight fault. The local Cargo and capture queues remained live.
 
+### December 29
+
+The resumed checks found the prior jobs abandoned or failed, and the Pages checkout still on `9069a1f237f0`. A new fleet Core build reached actual locked Cargo on g1-m07 and surfaced fresh Hub lock drift. A local Building retry is queued. [Resumption and run custody](cad-resumption-dec29.md)
+

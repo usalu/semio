@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import i18next from "i18next";
-import messages from "../🔣️.json" with { type: "json" };
+import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import { browserStoreTextV1, type BrowserStoreNoticeV1 } from "../🟦️.ts";
 
 test("every browser storage notice matches i18next in English and German", async () => {
+  const messages = schema.definitions.Messages.const;
   const oracle = i18next.createInstance();
   const resources = {
     en: { translation: Object.fromEntries(Object.entries(messages).map(([notice, text]) => [notice, text.en])) },

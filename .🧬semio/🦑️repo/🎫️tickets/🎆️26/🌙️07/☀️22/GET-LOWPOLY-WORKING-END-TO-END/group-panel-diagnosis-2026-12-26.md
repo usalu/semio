@@ -1,0 +1,11 @@
+# Group panel diagnostic
+
+In `feature-witnesses/en/results.json`, the group journey timed out inside `pair` while waiting for the imported cube's first Artifact row. It had completed import and box creation; it had not called `groupObjects`. The screenshot shows the Meshes root visually expanded with no child rows, while a selected cube is rendered. The visible command input is empty, so this evidence does not establish a search filter.
+
+The Lowpoly artifact renderer derives rows directly from `view.snapshot` and calls `window_section` with `default_open=true`. The shared tree-window implementation can still return no rows for an explicit closed request, no available window budget, or no entries. The screenshot and result do not expose the request, budget, or snapshot used for that panel, so they cannot distinguish window state from a stale or empty reactive publication or an intervening shell projection.
+
+The reported `noteShellCommand` stale-document refusal is a separate shell journal action. Shell panel toggle and tab changes call it; the refusal states that its result was not applied because the document changed after it was requested. This is a real reported action race, but the result does not tie it causally to the absent rows or to grouping, which had not yet run.
+
+The host interpreter stamps each window with `data-tree-window-key`, path, total, offset and length. Its observer reports measured viewport windows to the shell scheduler. The scheduler retains measured keys, and a key absent from the latest viewport report can be sent with zero rows even while its open state remains true. That is a plausible mechanism for an open root without rows, not a confirmed cause of this run.
+
+With `LOWPOLY_GROUP_DIAGNOSTIC=1`, the journey now records the created IDs, current scene IDs and each stamped window's key, path, total, offset, length, bounds and scroll metrics when the first row times out. A zero total points toward an empty panel snapshot; positive total with zero length points toward a window request or response; positive length with absent rows points toward the DOM projection. The Bun transpiler accepted the instrumented source. No browser or product change was made; a serial rerun must collect the signals.

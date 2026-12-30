@@ -1,0 +1,9 @@
+# Hub Commands retirement accounting
+
+The worker now enrolls the real incoming Commands frame in the existing exact artifact/client/actor tracking before any asynchronous restoration and retains the hold through guest delivery and catch-up handling. It preserves normal ingress even when a pause or the tracking bound prevents a hold, invalidating the tentative readiness instead. The socket and bootstrap authority must remain current. Empty or wholly duplicate batches can settle normally. Fresh commands remain unconfirmed, including when retained before actor binding or sent to the renderer, because no receipt currently proves that the renderer applied the resulting publication. Asset fetches are also detached. This intentionally keeps readiness unavailable; no public ready endpoint was added.
+
+The bound port awaits its serial delivery, guest turn continuations and surface refresh (actor-reservation/📬️document-backbone/🟦️.ts and backbone/🔗️binding/🟦️.ts). That is not renderer publication acknowledgement, so a resolved port call cannot certify retirement. A future complete design needs an owner-qualified receipt covering the actual publication and any detached image/effect work.
+
+Focused real-route fixture: worker/🧪️tests/🗄️folder-hub-durability/🟦️.ts, using an actual encoded neutral envelope and a delayed actor delivery. It asserts the hold during delivery and refusal after completion while the publication remains unconfirmed. Red 20261228T164824021Z-24270-ct6p5o: 19 pass, 1 fail; final green 20261228T164930268Z-26171-gg2r7t: 20 pass, 0 fail. Prior independent encoding coverage is unchanged. No browser, build, download, or frozen source was used.
+
+Production change: worker/📡️hub-frames/🟦️.ts; test: worker/🧪️tests/🗄️folder-hub-durability/🟦️.ts. The earlier experimental receive status was removed because it could not establish renderer acknowledgement.

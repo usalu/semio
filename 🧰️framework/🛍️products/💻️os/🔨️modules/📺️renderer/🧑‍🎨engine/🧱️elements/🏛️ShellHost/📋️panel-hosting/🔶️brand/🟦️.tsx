@@ -1,14 +1,16 @@
 /** 🔶️ The brand phase of usePanelHosting. */
 import { useAfterInitialExampleV1, useInitialExampleReadiness } from "../../../🐚️Shell/🎬️initial-example/🟦️.ts";
-import { useCallback, useEffect, useMemo } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+import { lastDocumentStoresV1 } from "../../🗂️local-documents/🟦️.ts";
+import { mobileSheetVisibilityV1 } from "../📱️sheet-visibility/🟦️.ts";
 import { useStartupRecallV1 } from "../../🗂️local-documents/🟦️.tsx";
 import { browserOnlyShellV1 } from "../../🗃️browser-documents/🟦️.ts";
 import { SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
-import { navbarIconLabelsClassName, navbarLogoTitleClassName } from "@semio-tech/ui/modules/chrome-class-names";
+import { navbarCenteredClusterClassName, navbarIconLabelsClassName, navbarLogoTitleClassName } from "@semio-tech/ui/modules/chrome-class-names";
 import { type Anchor, Icon, type IconName, findPanelTabNode, navbarFillItem, type NavbarItem, PanelChromeTabBar, SemioLogo, SharedBorderRow, SharedBorderRowCell, ShellBrandLogo, ResponsiveLabel, shellChromeTitleClassName, Toggle } from "@semio-tech/ui-react";
-import { bootsExampleV1, resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
+import { bootsExampleV1, namedBootExampleV1, resolveBootExampleId } from "../../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { localFolderBootRestoresV1, readLocalFolderBindingsV1 } from "../../📎️local-folders/🟦️.tsx";
-import { readShownExampleV1, writeShownExampleV1 } from "../../🖼️shown-example/🟦️.ts";
+import { keptShownExampleV1, readShownExampleV1, writeShownExampleV1 } from "../../🖼️shown-example/🟦️.ts";
 import { staticSiteV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🟦️.ts";
 import { appBreadcrumb, resolveAppBreadcrumb } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
 import { toolCategoryOpenPath, toolLeafInactiveRepress, toolPanelTreeContentRevision } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
@@ -58,7 +60,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
   const mobilePanel = useMemo(() => {
     if (mobilePanelTabs.length === 0) return undefined;
     return {
-      visible: mobilePanelVisible,
+      ...mobileSheetVisibilityV1(mobilePanelVisible, dispatch),
       tabs: mobilePanelTabs,
       activeTabPath: mobilePanelPath,
       onActiveTabPathChange: (path: readonly string[]) => {
@@ -81,6 +83,17 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: (current) => (!current || exampleOptions.some((option) => option.id === current) ? current : "") });
   }, [exampleOptions, session?.app.id, session?.pluginId]);
 
+  const keptExampleRef = useRef<string | null | undefined>(undefined);
+  if (keptExampleRef.current === undefined && session) keptExampleRef.current = keptShownExampleV1(lastDocumentStoresV1(scope), scope.storage, session.pluginId, session.app.id);
+  const namedProgramRef = useRef("");
+  const openedExample = namedBootExampleV1(hostMode, session?.documentInitialized === true, staticSiteV1(), defaults.documentExampleId, exampleOptions, keptExampleRef.current ?? null);
+  useEffect(() => {
+    const program = session ? `${session.pluginId}:${session.app.id}` : "";
+    if (!openedExample || namedProgramRef.current === program) return;
+    namedProgramRef.current = program;
+    dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: (current) => current || openedExample });
+  }, [openedExample, session?.pluginId, session?.app.id, dispatch]);
+
   const initialExampleReady = useInitialExampleReadiness(session ? `${session.pluginId}:${session.instanceId}` : null,bootsExampleV1(hostMode,session?.documentInitialized === true,staticSiteV1()),useCallback(() => {
     if (!session || !focusedPluginManifest || !focusedApp || !focusedProgram) return;
     if (exampleOptions.length === 0) return Promise.resolve();
@@ -94,7 +107,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
     if (session) await refreshUi(session,{ kind: "full" });
   },[session,refreshUi]));
 
-  useStartupRecallV1({scope,tabOnly:scope.ownsPage,owner:session ? {pluginId:session.pluginId,appId:session.app.id,instanceId:session.instanceId} : null,ready:initialExampleReady && scope.ownsPage && browserOnlyShellV1({hostMode,hubConfigured:false,dataDir:localDataDir,storage:true}),locked:Boolean(locks.exampleId) || (scope.ownsPage && new URLSearchParams(window.location.search).has("example")),edited:core.documentEdited || core.guestRecovery !== null,openIds:[...core.openDocumentSessionsRef.current.values()].map(entry => entry.documentId),documents:core.localCatalog.documents,openFile:core.openKeptFile});
+  useStartupRecallV1({scope,tabOnly:scope.ownsPage,owner:session ? {pluginId:session.pluginId,appId:session.app.id,instanceId:session.instanceId} : null,ready:initialExampleReady && scope.ownsPage && browserOnlyShellV1({hostMode,hubConfigured:false,dataDir:localDataDir,storage:true}),locked:Boolean(locks.exampleId) || (scope.ownsPage && new URLSearchParams(window.location.search).has("example")),edited:core.documentEdited || core.guestRecovery !== null,openIds:[...core.openDocumentSessionsRef.current.values()].map(entry => entry.documentId),documents:core.localCatalog.documents,openFile:async (document, signal) => { if (await core.openKeptFile(document, signal) && keptExampleRef.current) dispatch({ type: "SET_ACTIVE_EXAMPLE_ID", value: keptExampleRef.current }); }});
 
   useAfterInitialExampleV1(initialExampleReady, autoAttachLocalFolder);
   useEffect(() => {
@@ -173,7 +186,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
       return [
         {
           key: "logoAndTitle",
-          className: "min-w-[2.75rem] shrink overflow-hidden",
+          className: "min-w-11 shrink overflow-hidden",
           content: <SharedBorderRow framed={false} className="h-full">{brandCells}</SharedBorderRow>,
         },
         ...(mobileModeMenuElement || roleSwitcherElement ? [{
@@ -197,7 +210,7 @@ export function useBrandState({ core }: { readonly core: ShellCoreAfterDockAssem
         key: "center",
         centered: true,
         content: (
-          <SharedBorderRow framed={false} className="h-full">
+          <SharedBorderRow framed={false} className={`h-full ${navbarCenteredClusterClassName}`}>
             {brandCells}
             {showExampleSelect && exampleSelectElement}
             {modeSwitcherElement}

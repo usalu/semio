@@ -1,0 +1,102 @@
+{
+ "document": {
+  "asset": {
+   "version": "2.0"
+  },
+  "nodes": [
+   {
+    "name": "Body",
+    "mesh": 0,
+    "skin": 0
+   },
+   {
+    "name": "Hip",
+    "children": [
+     2
+    ]
+   },
+   {}
+  ],
+  "meshes": [
+   {
+    "primitives": [
+     {
+      "attributes": {},
+      "targets": [
+       {},
+       {}
+      ]
+     }
+    ],
+    "weights": [
+     0.5,
+     0
+    ],
+    "extras": {
+     "targetNames": [
+      "Smile"
+     ]
+    }
+   }
+  ],
+  "skins": [
+   {
+    "name": "Rig",
+    "skeleton": 1,
+    "joints": [
+     1,
+     2
+    ]
+   }
+  ],
+  "materials": [
+   {
+    "name": "Skin"
+   }
+  ],
+  "textures": [
+   {
+    "name": "Freckles"
+   }
+  ]
+ },
+ "languages": {
+  "En": {
+   "morph": [
+    "Smile",
+    "Morph target 1"
+   ],
+   "skin": [
+    "Skeleton root: Hip",
+    "Joint 0: Hip",
+    "Joint 1: Node 2"
+   ],
+   "none": "None",
+   "slot": "Clearcoat texture",
+   "variant": "Add material variant"
+  },
+  "De": {
+   "morph": [
+    "Smile",
+    "Verformungsziel 1"
+   ],
+   "skin": [
+    "Skelettwurzel: Hip",
+    "Gelenk 0: Hip",
+    "Gelenk 1: Knoten 2"
+   ],
+   "none": "Keine",
+   "slot": "Klarlacktextur",
+   "variant": "Materialvariante hinzufügen"
+  }
+ },
+ "targets": [
+  "node-1",
+  "node-1",
+  "node-2"
+ ],
+ "weights": [
+  0.5,
+  0
+ ]
+}

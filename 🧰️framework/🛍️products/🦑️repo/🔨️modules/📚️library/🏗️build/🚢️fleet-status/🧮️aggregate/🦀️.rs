@@ -64,7 +64,9 @@ fn cas_section(fact: &Json, at_ms: f64) -> Json {
     let mut section = obj! {"root" => fact.at("root").clone()};
     if fact.is_defined("reserve") {
         let reserve = fact.at("reserve");
-        section.set("reserve", obj! {"reserveBytes" => reserve.at("reserveBytes").clone(), "freeBytes" => reserve.at("freeBytes").clone(), "distanceBytes" => n(reserve.at("freeBytes").num() - reserve.at("reserveBytes").num())});
+        let mut shown = obj! {"reserveBytes" => reserve.at("reserveBytes").clone(), "freeBytes" => reserve.at("freeBytes").clone(), "distanceBytes" => n(reserve.at("freeBytes").num() - reserve.at("reserveBytes").num())};
+        if reserve.is_defined("keepFreeBytes") { shown.set("keepFreeBytes", reserve.at("keepFreeBytes").clone()); }
+        section.set("reserve", shown);
     }
     let cap = fact.at("effectiveCapBytes").num();
     section.set("usedBytes", used.map_or(Json::Null, n));

@@ -47,7 +47,7 @@ fn snapshot_json_export_round_trips_the_edited_document() {
 async fn reset_snapshot_restores_default_snapshot() {
     use semio_plugin::Effect;
     let mut app = shooting_app().await;
-    dispatch(&mut app, ShootingCommand::AddShot(crate::editor::shooting::commands::shot::add_shot::AddShot { format: "svg".into(), shape: "ellipse".into() })).await;
+    dispatch(&mut app, ShootingCommand::AddShot(crate::editor::shooting::commands::shot::add_shot::AddShot { format: "svg".into(), shape: "ellipse".into(), sheet: None })).await;
     assert_eq!(app.snapshot().expect("snapshot").shots.len(), 3);
     let snapshot = app.snapshot().expect("snapshot");
     let history = semio_plugin::HistoryView::empty();

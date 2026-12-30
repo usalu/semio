@@ -1,0 +1,203 @@
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-27 12:52:04
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️app/🦀️.rs	2026-12-27 12:52:32
+@@ -170,6 +170,12 @@
+         matches!(verb, "transformImage" | "transformSelection" | "nudgeLayer" | "deleteSelection")
+     }
+ 
++    /// 🪶️ The session settings whose value comes from the command and the session alone. A selection, a fit zoom or a size
++    /// option reads the picture and is run again instead.
++    fn command_ignores_document(verb: &str) -> bool {
++        matches!(verb, "setBrushSize" | "setBrushOpacity" | "setBrushColor" | "setSecondaryColor" | "setBrushHardness" | "swapColors" | "resetColors" | "increaseBrushSize" | "decreaseBrushSize" | "increaseBrushHardness" | "decreaseBrushHardness" | "setFillTolerance" | "setSelectionRadius" | "setSelectionMerge" | "setPaintTool" | "setShapeKind" | "setFilterKind" | "setFilterParameter" | "setViewAid" | "setImageGrid" | "setMaskValue" | "setPaintTarget" | "setCamera" | "setCameraZoom" | "setCompositeViewport")
++    }
++
+     /// ⏳️ The layers panel renders the live operations with their Cancel controls; nothing else shows them.
+     fn operation_progress_scope() -> semio_framework::kernel::UiDirtyScope {
+         semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![composite::RASTER_PLAY_BODY_COMPOSITE.to_string()], panel_bodies: vec![crate::panels::document::RASTER_PLAY_BODY_LAYERS.to_string(), crate::panels::inspection::RASTER_PLAY_BODY_PROPERTIES.to_string()], utilities: false, tools: false, engagements: false, measures: false, labels: false }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs	2026-12-27 12:52:32
+@@ -212,6 +212,10 @@
+     /// choice of the person stays. Kept in memory for this person's own edits, so it ends with the instance. A declaring
+     /// verb publishes absolute setters that may be dropped cold. No verb declares it unless the app says so.
+     fn config_follows_document_edit(_verb: &str) -> bool { false }
++    /// 🪶️ Whether `verb` computes everything it publishes without reading the document, so a document edit that lands before
++    /// its publication cannot make it wrong. Every other verb is refused `interactive-job.stale`, which its host answers by
++    /// running it again on the edited document. No verb declares it unless the app says so.
++    fn command_ignores_document(_verb: &str) -> bool { false }
+     /// ⏳️ What a typed operation's progress change or retirement dirties in THIS app: the bodies that render
+     /// `ArtifactView::operations`. Only the app knows which of its bodies show them, so the default refreshes
+     /// nothing — an operation's progress never widens the dirty scope its own result declared.
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs	2026-12-27 12:52:32
+@@ -215,6 +215,12 @@
+     fn config_follows_document_edit(_verb: &str) -> bool {
+         false
+     }
++    /// 🪶️ Whether `verb` computes everything it publishes without reading the document, so a document edit that lands before
++    /// its publication cannot make it wrong. Every other verb is refused `interactive-job.stale`, which its host answers by
++    /// running it again on the edited document. No verb declares it unless the app says so.
++    fn command_ignores_document(_verb: &str) -> bool {
++        false
++    }
+ 
+     /// ⏳️ This editor's operation-progress refresh scope — forwarded verbatim to
+     /// `ArtifactApp::operation_progress_scope` by `EditorApp<Self>`, where the contract lives.
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs	2026-12-27 12:52:32
+@@ -123,6 +123,9 @@
+     fn config_follows_document_edit(verb: &str) -> bool {
+         E::config_follows_document_edit(verb)
+     }
++    fn command_ignores_document(verb: &str) -> bool {
++        E::command_ignores_document(verb)
++    }
+     fn host_event_demands(event:&HostEvent)->Option<semio_framework_value::RetirementDemand>{E::host_event_demands(event)}
+     fn host_event(event: &HostEvent) -> Option<Self::Command> {
+         E::host_event(event)
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs	2026-12-27 12:52:32
+@@ -160,6 +160,66 @@
+     scope.retire();
+ }
+ 
++/// 🖱️ A command across a document edit, landing before its publication, while its config row publishes or after it: a verb
++/// that ignores the document publishes, one that may have read it is refused as stale and publishes on its rerun, and
++/// neither the edit nor the command is lost.
++pub(super) async fn retained_emission_across_document_edit<A: ArtifactApp<Presence = PublicationPresence, PresenceMutation = PublicationPresenceMutation> + Default>(mutation: fn() -> A::Mutation, setting: fn() -> A::ConfigMutation) {
++    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../🧪️tests/🧫️fixtures/🖱️emission-across-document-edit.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let mut scope = artifact_app_laws::OriginalFixtureScope::admit();
++        let policy = artifact_app_laws::fixture_mounted_policy();
++        let mut identity = artifact_app_laws::fixture_identity();
++        let mut app = artifact_app_laws::new_app::<A>(protocol::ActorId("fixture".into()), policy, &mut identity).await;
++        app.bind_instance_id(7).await;
++        artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, scope.cx()).unwrap();
++        let edit_at = case["editAt"].as_str().unwrap();
++        let configured = case["config"].as_bool().unwrap();
++        let config_before = app.stores.config_store.content_revision_now();
++        let mut edited_revision = None;
++        let mut attempts = vec![case["refused"].as_bool().unwrap()];
++        if case["rerun"].as_bool().unwrap() { attempts.push(false); }
++        for (attempt, refused) in attempts.into_iter().enumerate() {
++            let mut mounted = mount_presence_operation(&mut app, scope.cx());
++            mounted.verb = case["verb"].as_str().unwrap().into();
++            mounted.publication_lanes = &[ArtifactToolPublicationLane::Config];
++            let Some(ArtifactToolCompletionValue::Emit(Ok(emit), _)) = mounted.publication.as_mut() else { unreachable!() };
++            if configured { emit.config_mutations.push(setting()); }
++            if case["loadsDocument"].as_bool().unwrap() { emit.effects.push(semio_framework::kernel::Effect::LoadDocument { pack: Vec::new(), spr: Vec::new() }); }
++            let mut lane = None;
++            for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
++                let due = attempt == 0 && edited_revision.is_none() && match edit_at {
++                    "beforePublication" => true,
++                    "duringConfigPublication" => matches!(mounted.pending_artifact_publication, Some(PendingArtifactStorePublication::Config(_))),
++                    "afterConfigCommit" => mounted.published_config,
++                    _ => false,
++                };
++                if due {
++                    app.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![mutation()], transaction: None }, &mut identity).await.expect("the intervening document edit lands");
++                    edited_revision = Some(app.stores.store.content_revision_now());
++                }
++                publish_mounted_fixture_unit(&mut app, &mut mounted, policy.maintenance, scope.cx());
++                if mounted.stage != MountedTypedCommandFullOperationStage::AwaitingAck { continue; }
++                let mut page = present_mounted_page(&mut mounted, policy.preparation, scope.cx()).expect("the operation presents its page");
++                let presented = page.lane;
++                let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, scope.cx()).expect("original page closes");
++                assert!(mounted.acknowledge_result_page(token).unwrap());
++                retire_acknowledged_mounted_page(&mut mounted, policy.close, scope.cx());
++                if matches!(presented, TypedOperationResultLane::Fault | TypedOperationResultLane::Terminal) { lane = Some(presented); break; }
++            }
++            assert_eq!(lane.expect("the operation ends") == TypedOperationResultLane::Fault, refused, "{case}");
++            if refused { assert_eq!(app.stores.config_store.content_revision_now(), config_before, "{case}: a refused command publishes no config"); }
++            close_mounted(&mut mounted, &app.tools.tool_cancellations, "emission across a document edit", policy.close, scope.cx());
++            assert!(mounted.terminal_is_empty());
++        }
++        assert_eq!(edited_revision.is_some(), edit_at != "never", "{case}: the edit landed where the case names it");
++        if let Some(revision) = edited_revision { assert_eq!(app.stores.store.content_revision_now(), revision, "{case}: the document edit stays"); }
++        let published = configured && (case["rerun"].as_bool().unwrap() || !case["refused"].as_bool().unwrap());
++        assert_eq!(app.stores.config_store.content_revision_now() != config_before, published, "{case}");
++        close_app(&mut app, "emission across a document edit", scope.cx());
++        scope.retire();
++    }
++}
++
+ pub(super) async fn retained_stale_window_publication<A: ArtifactApp, W: semio_plugin_window_config::WindowConfigOwner>(view: semio_framework::ViewModel, mutation: fn() -> W::Mutation) {
+     use semio_plugin_window_config::WindowConfigMutation;
+     let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../🧪️tests/🧫️fixtures/🥇️tool-latest-wins.json")).unwrap();
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🎛️test-app-artifact-app/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🎛️test-app-artifact-app/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🎛️test-app-artifact-app/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🎛️test-app-artifact-app/🦀️.rs	2026-12-27 12:52:32
+@@ -31,6 +31,9 @@
+         fn owned_mutation_batch_birth_bytes() -> Option<usize> { Some(store::MemberStoreOwnedBatch::scaffold_byte_demand::<TestMutation>()) }
+         fn admit_owned_mutation_batch(values: &mut Option<Vec<TestMutation>>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> Result<Option<(store::MemberStoreOwnedBatch, semio_framework_value::retained_clone::RetainedCloneProgress)>, semio_framework_value::ValueError> { store::MemberStoreOwnedBatch::admit(values, grant) }
+         const DIALECT: Dialect = TEST_APP_DIALECT;
++        fn command_ignores_document(verb: &str) -> bool {
++            verb == "fixtureViewSetting"
++        }
+         fn bounded_first_step_tool_proofs() -> Vec<ArtifactBoundedFirstStepProof> {
+             test_restart_proofs::<RETAINED, TOOLS>()
+         }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs	2026-12-27 12:52:32
+@@ -197,6 +197,7 @@
+     #[semio_framework_async_macros::async_test]
+     async fn retained_ephemeral_completion_rejects_an_intervening_document_edit() {
+         semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_retained_ephemeral_after_document_edit::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(store::cold_mutation_apply_preparation_factory::<TestSnapshot, TestMutation>(), || TestMutation::SetCount(SetCount { value: 42 })).await;
++        semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_retained_emission_across_document_edit::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(|| TestMutation::SetCount(SetCount { value: 42 }), || TestConfigMutation::ChangeTestConfigSelection(semio_plugin_testing_fixtures::test_app_mutation_fixture::config::ChangeTestConfigSelection { selected: Some("view-setting".into()) })).await;
+     }
+ 
+     #[test]
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️emission-across-document-edit.json new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️emission-across-document-edit.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️emission-across-document-edit.json	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️emission-across-document-edit.json	2026-12-27 12:52:32
+@@ -0,0 +1,14 @@
++{
++  "cases": [
++    { "verb": "fixtureViewSetting", "editAt": "never", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
++    { "verb": "fixtureViewSetting", "editAt": "beforePublication", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
++    { "verb": "fixtureViewSetting", "editAt": "duringConfigPublication", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
++    { "verb": "fixtureViewSetting", "editAt": "beforePublication", "config": false, "loadsDocument": false, "refused": false, "rerun": false },
++    { "verb": "fixtureViewSetting", "editAt": "beforePublication", "config": false, "loadsDocument": true, "refused": true, "rerun": false },
++    { "verb": "setGraphParameter", "editAt": "never", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
++    { "verb": "setGraphParameter", "editAt": "beforePublication", "config": true, "loadsDocument": false, "refused": true, "rerun": true },
++    { "verb": "setGraphParameter", "editAt": "duringConfigPublication", "config": true, "loadsDocument": false, "refused": true, "rerun": true },
++    { "verb": "setGraphParameter", "editAt": "afterConfigCommit", "config": true, "loadsDocument": false, "refused": false, "rerun": false },
++    { "verb": "setGraphParameter", "editAt": "beforePublication", "config": false, "loadsDocument": false, "refused": true, "rerun": true }
++  ]
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-27 12:52:32
+@@ -165,6 +165,14 @@
+             self.stores.window_config_store.borrow(&authority.window_kind_id, &authority.window_id)
+                 .is_none_or(|live| !authority.matches_committed(&live))
+         });
++        let outlives_document_edit = (mounted.published_artifact || mounted.published_config || mounted.published_window_config || A::command_ignores_document(&mounted.verb))
++            && matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), ephemeral)) if !emit.has_artifact_mutations() && emit.child_emits.is_empty() && emit.owned_child_emits.is_empty() && emit.child_preparations.is_empty() && emit.transaction.is_none() && emit.draft_mutations.is_empty() && emit.extension_invocations.is_empty() && emit.events.is_empty() && emit.tasks.is_empty() && emit.effects.iter().all(|effect| matches!(effect, Effect::Notify { .. } | Effect::SetActiveTool { .. } | Effect::SetActiveUtility { .. } | Effect::OpenWindow { .. } | Effect::CloseWindow { .. } | Effect::DispatchAction { .. } | Effect::ReplayShellCommand { .. })) && ephemeral.presence.is_empty() && ephemeral.transient.is_empty() && ephemeral.window_transient.is_empty());
++        if outlives_document_edit && matches!(mounted.pending_artifact_publication, None | Some(PendingArtifactStorePublication::Config(_) | PendingArtifactStorePublication::WindowConfig(_))) && mounted.pending_child_publication.is_none() && mounted.owned_child_group.is_none() && mounted.pending_stream_abort.is_none() && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
++            mounted.artifact_generation = live_generation;
++            mounted.canonical_revision = live_revision;
++            mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision[..8].try_into().expect("revision lane width")));
++            mounted.operation.generation = semio_framework_job::Generation(live_generation);
++        }
+         if !typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation) || stale_window_config {
+             let message = if stale_window_config {
+                 "typed-operation pending publication rejected a stale window configuration root"
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs	2026-12-27 12:52:04
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs	2026-12-27 12:52:32
+@@ -720,6 +720,10 @@
+     ) {
+         typed_command_full_operation_tests::retained_ephemeral_after_document_edit::<A>(factory, mutation).await;
+     }
++    #[doc(hidden)]
++    pub async fn test_retained_emission_across_document_edit<A: ArtifactApp<Presence = semio_plugin_testing_fixtures_publication::publication_fixture::presence::PublicationPresence, PresenceMutation = semio_plugin_testing_fixtures_publication::publication_fixture::presence::mutations::PublicationPresenceMutation> + Default>(mutation: fn() -> A::Mutation, setting: fn() -> A::ConfigMutation) {
++        typed_command_full_operation_tests::retained_emission_across_document_edit::<A>(mutation, setting).await;
++    }
+     include!("../../../../🧪️tests/🔬️app-typed-command-full-operation/🦀️.rs");
+ }
+ 

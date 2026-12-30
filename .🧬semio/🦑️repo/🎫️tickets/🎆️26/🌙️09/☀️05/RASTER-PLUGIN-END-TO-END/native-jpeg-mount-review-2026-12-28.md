@@ -1,0 +1,5 @@
+# Native picture adapter mount review
+
+The picture adapter is not mounted by the tile crate root. Simply adding its module there will not compile: it imports `semio_framework_pixels_tiles` as an external crate although it would be inside that crate, and the tile package manifest has neither `semio-framework-pixels-codecs` nor `semio-framework-value` as dependencies. Mounting it within the tile crate requires changing that import to `crate::{...}` and declaring both direct dependencies; alternatively it needs a separate owning package with all three dependencies. The codec facade already exports the required PNG, JPEG and orientation symbols. Mount after the native JPEG band API is green, then compile and exercise the adapter itself, since the current standalone probe links only the decoder.
+
+The probe references the frozen local effect helper and generated fixture files by machine-specific paths; those are offline verification prerequisites, not portable production tests. No build was run for this review.

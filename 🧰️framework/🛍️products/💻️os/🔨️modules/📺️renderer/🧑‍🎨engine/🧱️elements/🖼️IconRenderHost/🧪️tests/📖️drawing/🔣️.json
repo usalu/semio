@@ -1,0 +1,6 @@
+{
+  "path": "M 1 2 L 3 4 Q 5 6 7 8 Z",
+  "steps": [{"command":"M","to":[1,2]}, {"command":"L","to":[3,4]}, {"command":"Q","control":[5,6],"to":[7,8]}, {"command":"Z"}],
+  "rejectedPaths": ["M 1 2 ! L 3 4", "M 1 2 Q 3 4 5", "L 1 2", "M 1 2 C 3 4 5 6 7 8"],
+  "colors": [{"input":"#3aF","rgb":[51,170,255]}, {"input":"rgb(0, 128, 255)","rgb":[0,128,255]}]
+}

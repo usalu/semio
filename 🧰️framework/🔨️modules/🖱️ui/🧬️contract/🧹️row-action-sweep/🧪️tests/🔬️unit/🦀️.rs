@@ -16,7 +16,7 @@ fn value(json: &serde_json::Value) -> DslValue {
 
 #[test]
 fn swept_rows_join_into_one_dispatch() {
-    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../🧫️fixtures/🔣️.json")).expect("the shared sweep cases");
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🧹️row-action-sweep/🧪️tests/🧫️fixtures/🔣️.json")).expect("the shared sweep cases");
     for case in fixture["cases"].as_array().expect("cases") {
         let rows = case["rows"].as_array().expect("rows").iter().map(value).collect::<Vec<_>>();
         let expected = (!case["merged"].is_null()).then(|| value(&case["merged"]));

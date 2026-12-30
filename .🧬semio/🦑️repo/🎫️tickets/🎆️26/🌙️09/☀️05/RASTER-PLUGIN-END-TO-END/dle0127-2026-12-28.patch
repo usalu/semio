@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -427,7 +427,7 @@
+         const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
+         if (result.outcome === "rejected") throw new Error(result.reason);
+       };
+-    const fitting = opened.filter((file) => above !== undefined || !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
++    const fitting = opened.filter((file) => !exceedsCommandWireV1(baseSession.pluginId, file.contents, importAction));
+     for (const file of opened) if (!fitting.includes(file)) transfers.notifyDocumentTransfer("import-command-limit", file.name, "error", { detail: `(${Math.ceil(file.contents.length * 3 / 4 / 1024)} KB)` });
+     if (fitting.length === 0) return;
+     const presentBytes = async () => actor === null && pluginEntry.handle.readAppDocumentArchive ? encodeDocumentArchiveBytes(await pluginEntry.handle.readAppDocumentArchive(baseSession.instanceId)).join() : undefined;
+@@ -435,9 +435,10 @@
+     const status = await importOpenedFilesV1(baseSession.app, fitting, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), (localPicture === undefined ? args : undefined) as Readonly<Record<string, unknown>> | undefined);
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+     else {
+-      const outcome = await importOutcomeV1(landings, before, presentBytes);
+-      if (outcome === "unchanged") transfers.notifyDocumentTransfer("import-failed", picked[0]!.name, "error");
+-      else if (outcome === "changed") await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
++      void importOutcomeV1(landings, before, presentBytes).then(async (outcome) => {
++        if (outcome === "unchanged") transfers.notifyDocumentTransfer("import-failed", picked[0]!.name, "error");
++        else if (outcome === "changed") await keepReplacedDocumentV1(core.openDocumentSessionsRef.current, pluginEntry.handle, baseSession.instanceId);
++      }).catch((error: unknown) => console.warn(`[os-shell] the import of ${picked[0]!.name} could not be judged`, error));
+     }
+   } catch (error) {
+     const refusal = documentLoadCancelledV1(error, task.signal) ? null : programRefusalV1(error);

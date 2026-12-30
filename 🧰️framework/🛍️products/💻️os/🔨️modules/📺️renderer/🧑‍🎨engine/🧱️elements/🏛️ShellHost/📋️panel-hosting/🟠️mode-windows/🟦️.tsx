@@ -17,6 +17,7 @@ import { MediaTransportOwnerScope } from "../../../🎬️MediaTransportHost/�
 import type { MediaTransportOwnerV1 } from "@semio-tech/framework-os/modules/renderer/engine/media/lifecycle";
 import { ShellFaultBoundary } from "../../../🐚️Shell/🧯️fault-boundary/🟦️.tsx";
 import { KeptViewDocumentContext } from "../../../💾️kept-view/🟦️.ts";
+import { useKeptPaneFoldsV1 } from "../../🪟️pane-folds/🟦️.ts";
 import { allowsWorld3dCameraSync, World3dCameraSyncContext, World3dWindowViewStoreContext } from "../../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { allowsCanvas2dCameraSync, Canvas2dCameraSyncContext, Canvas2dWindowInputContext, resolveCanvas2dWindowInput } from "../../../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
 import { wireLabel, WindowInstanceIdContext, WindowProgramIdContext, windowProgramIdV1 } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
@@ -44,6 +45,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
   const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
   const spawnedScope = activeSpawnedEntry === undefined || activeSpawnedEntry === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: activeSpawnedEntry.pluginId, appId: activeSpawnedEntry.appId, instanceId: activeSpawnedEntry.instanceId });
   const [descriptorCache] = useState(() => createWindowDescriptorCacheV1<ModeWindowDescriptor>());
+  const paneFolds = useKeptPaneFoldsV1(scope.storage);
   const spawnedSearch = hostMode && !!activeSpawnedEntry && !!activeSpawnedApp && focusedSpawnedId !== null;
   const engagements = spawnedSearch ? spawnedWindowEngagements : windowEngagementsByWindowId;
   const searchLifetime = useMemo(() => ({ active: false }), [
@@ -65,10 +67,12 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
     };
     const actionsFoldedFor = (windowId: string, windowKindId: string = windowId) =>
       introductionTargetsWindow(windowId, windowKindId, null, introductionActionWindowSegment) ? false : (actionPaneFoldedByWindowId[windowId] ?? true);
-    const utilityBarFoldedFor = (windowId: string, windowKindId: string = windowId): boolean | undefined =>
-      introductionTargetsWindow(windowId, windowKindId, introductionUtilityWindowId) ? false : undefined;
-    const measuresFoldedFor = (windowId: string, windowKindId: string = windowId): boolean | undefined =>
-      introductionTargetsWindow(windowId, windowKindId, introductionMeasureWindowId) ? false : undefined;
+    const paneFoldsFor = (appId: string) => (windowId: string, windowKindId: string = windowId) => ({
+      measuresFolded: introductionTargetsWindow(windowId, windowKindId, introductionMeasureWindowId) ? false : paneFolds.folded(appId, windowId, "measures"),
+      onMeasuresFoldedChange: (folded: boolean) => paneFolds.fold(appId, windowId, "measures", folded),
+      utilityBarFolded: introductionTargetsWindow(windowId, windowKindId, introductionUtilityWindowId) ? false : paneFolds.folded(appId, windowId, "utilityBar"),
+      onUtilityBarFoldedChange: (folded: boolean) => paneFolds.fold(appId, windowId, "utilityBar", folded),
+    });
     const onActionsFoldedFor = (windowId: string) => (folded: boolean) => dispatch({ type: "SET_ACTION_PANE_FOLDED", windowId, value: folded });
     const cursorFor = (app: AppDefinition, windowId: string): CSSProperties | undefined => {
       const utilityId = activeUtilityByWindowId[windowId];
@@ -133,12 +137,11 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
           fill: true,
           controls: <><CurrentDocumentUnsavedMarker />{timeTravelIndicator}</>,
           measures: chrome.measures,
-          measuresFolded: measuresFoldedFor(windowId, windowKind.id),
+          ...paneFoldsFor(spawnedApp.id)(windowId, windowKind.id),
           engagement: chrome.engagement,
           search: searchFor(windowId, resolveWindowEngagement(windowKind, windowId, spawnedWindowEngagements)),
           utilityBar: utilityBarNode(spawnedUtilities, windowId, ownedAction(windowId), introductionUtilityId, chrome.utilityOptions),
           revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[windowId] ?? undefined : undefined,
-          utilityBarFolded: utilityBarFoldedFor(windowId, windowKind.id),
           actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(spawnedMediaHandle, spawned.instanceId, uiLocale) : actorArgumentOptions(spawnedActorUi!, guestId, browserActorStore, uiLocale), windowActionPaneNode(spawnedApp, windowKind, windowId, actionPaneSlice, ownedAction(windowId), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolveWindowEngagement(windowKind, windowId, spawnedWindowEngagements), spawnedWindowMeasures[windowId])),
           actionsFolded: actionsFoldedFor(windowId, windowKind.id),
           onActionsFoldedChange: onActionsFoldedFor(windowId),
@@ -176,7 +179,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
       session.app, session.instanceId, session.pluginId, uiTerminology, uiLocale, appLabelsOverlay, timeTravelIndicator, onActionStable, onIntentStable, onBrowserActorIntent, dispatch, introductionActionWindowSegment, introductionMeasureWindowId, introductionUtilityWindowId, introductionUtilityId,
       browserActorUi, browserActorUiVersion, primaryMediaHandle, actionPaneStagedArgsByKey, localPrograms, selectedSpaceArtifactKinds, primaryScope, primaryWorld3dOwner, world3dWindowViews, instanceFault, currentLocalDocumentOwner, currentDocumentRuntimeKey, windowTreeContext,
     ];
-    const inputsOf = (id: string, bodyStore: unknown, engagement: unknown) => [...shared, bodyStore, engagement, utilityGenerationFor(id), activeUtilityByWindowId[id], windowMeasuresByWindowId[id], windowIconsById[id], windowTitlesById[id], windowUiByWindowId[id]?.activity, actionPaneExpandedByWindowId[id], actionPaneFoldedByWindowId[id]];
+    const inputsOf = (id: string, bodyStore: unknown, engagement: unknown) => [...shared, bodyStore, engagement, utilityGenerationFor(id), activeUtilityByWindowId[id], windowMeasuresByWindowId[id], windowIconsById[id], windowTitlesById[id], windowUiByWindowId[id]?.activity, actionPaneExpandedByWindowId[id], actionPaneFoldedByWindowId[id], paneFolds.revision];
     const baseWindows = session.app.windowKinds.map((kind) => {
       const browserActorStore = browserActorUi === undefined ? undefined : browserActorUi.windows.get(kind.id) ?? builtNodeStoreFor(`browser-actor-pending:${kind.id}`, PENDING_WINDOW_UI_NODE);
       const bodyStore = browserActorStore ?? windowUiByWindowId[kind.id]?.store ?? builtNodeStoreFor(`window-pending:${kind.id}`, PENDING_WINDOW_UI_NODE);
@@ -192,12 +195,11 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
         fill: true,
         controls: <><CurrentDocumentUnsavedMarker />{timeTravelIndicator}</>,
         measures: chrome.measures,
-        measuresFolded: measuresFoldedFor(kind.id, kind.id),
+        ...paneFoldsFor(session.app.id)(kind.id, kind.id),
         engagement: windowEngagementToSpec(gestureRoot, resolvedEngagement, ownedAction(kind.id)),
         search: searchFor(kind.id, resolvedEngagement),
         utilityBar: utilityBarNode(utilities, kind.id, ownedAction(kind.id), introductionUtilityId, chrome.utilityOptions),
         revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[kind.id] ?? undefined : undefined,
-        utilityBarFolded: utilityBarFoldedFor(kind.id, kind.id),
         actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, kind.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, kind.id, actionPaneSlice, ownedAction(kind.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolvedEngagement, windowMeasuresByWindowId[kind.id])),
         actionsFolded: actionsFoldedFor(kind.id, kind.id),
         onActionsFoldedChange: onActionsFoldedFor(kind.id),
@@ -249,12 +251,11 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
           fill: true,
           controls: <><CurrentDocumentUnsavedMarker />{timeTravelIndicator}</>,
           measures: chrome.measures,
-          measuresFolded: measuresFoldedFor(instance.id, instance.windowKindId),
+          ...paneFoldsFor(session.app.id)(instance.id, instance.windowKindId),
           engagement: windowEngagementToSpec(gestureRoot, resolvedEngagement, ownedAction(instance.id)),
           search: searchFor(instance.id, resolvedEngagement),
           utilityBar: utilityBarNode(utilities, instance.id, ownedAction(instance.id), introductionUtilityId, chrome.utilityOptions),
           revealUtilityBar: chrome.utilityOptions ? activeUtilityByWindowId[instance.id] ?? undefined : undefined,
-          utilityBarFolded: utilityBarFoldedFor(instance.id, instance.windowKindId),
           actionPane: argumentOptionsScope(browserActorStore === undefined ? mountedArgumentOptions(primaryMediaHandle, session.instanceId, uiLocale) : actorArgumentOptions(browserActorUi!, instance.id, browserActorStore, uiLocale), windowActionPaneNode(session.app, kind, instance.id, actionPaneSlice, ownedAction(instance.id), dispatch, appLabelsOverlay, uiTerminology, uiLocale, localPrograms.map((entry) => entry.manifest), selectedSpaceArtifactKinds, resolvedEngagement, windowMeasuresByWindowId[instance.id])),
           actionsFolded: actionsFoldedFor(instance.id, instance.windowKindId),
           onActionsFoldedChange: onActionsFoldedFor(instance.id),
@@ -355,6 +356,7 @@ export function useModeWindows({ scope, focusedModeId, utilityRegisterCell, tool
     world3dWindowViewRegistry,
     world3dWindowViews,
     gestureRoot,
+    paneFolds.revision,
   ]);
   return { modeWindows };
 }

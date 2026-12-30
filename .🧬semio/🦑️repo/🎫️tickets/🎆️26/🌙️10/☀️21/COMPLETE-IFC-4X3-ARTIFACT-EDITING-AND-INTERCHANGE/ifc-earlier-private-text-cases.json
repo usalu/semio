@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "editions": [
+    "IFC4",
+    "IFC2X3"
+  ],
+  "before": "IFCTEXT('Reference A')",
+  "cases": [
+    {
+      "id": "empty",
+      "decoded": "",
+      "step": "IFCTEXT('')",
+      "encodedBytes": 0,
+      "expected": "accept"
+    },
+    {
+      "id": "multiline",
+      "decoded": "Line 1\nO'Brien 🧱",
+      "step": "IFCTEXT('Line 1\\X2\\000A\\X0\\O''Brien \\X4\\0001F9F1\\X0\\')",
+      "encodedBytes": 43,
+      "expected": "accept"
+    },
+    {
+      "id": "limit",
+      "character": "a",
+      "repeat": 32767,
+      "encodedBytes": 32767,
+      "expected": "accept"
+    },
+    {
+      "id": "over-limit",
+      "character": "a",
+      "repeat": 32768,
+      "encodedBytes": 32768,
+      "expected": "refuse"
+    }
+  ],
+  "negative": [
+    "property-shared",
+    "wrong-type"
+  ]
+}

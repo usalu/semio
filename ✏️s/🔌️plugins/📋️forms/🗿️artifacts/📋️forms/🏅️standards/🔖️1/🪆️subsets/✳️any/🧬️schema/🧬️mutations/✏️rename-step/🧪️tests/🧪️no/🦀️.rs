@@ -57,23 +57,15 @@ async fn applies_to_committed_after() {
     assert_eq!(forms_steps(&snapshot).first().map(|step| step.title.clone()), Some("Basics".to_string()), "the step keeps the title it already carried");
 }
 
-/// ↩️ `rename-step`'s inverse is BASE-derived, never payload-derived: it re-reads the step's title
-/// out of the working scene, so undoing a refused rename is itself another no-op on the same title.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_restores_before() {
     let base = before();
     let mutation = mutation();
-    let inverse = inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
-    assert_eq!(inverse.len(), 1, "rename-step undoes with exactly one step whenever the id resolves, got {inverse:?}");
-    let FormMutation::RenameStep(undo) = &inverse[0] else {
-        panic!("rename-step's inverse must be another rename-step, got {:?}", inverse[0]);
-    };
-    assert_eq!((undo.id.as_str(), undo.new_title.as_str()), ("step-basics", "Basics"), "the inverse restores the BASE-state title of the very step the payload addressed");
-    let mut snapshot = apply_form_edit_mutation(&base, &mutation).expect("forward applies");
-    for step in &inverse {
-        snapshot = apply_form_edit_mutation(&snapshot, step).expect("inverse step applies");
-    }
-    assert_eq!(snapshot, base, "rename-step/no-ops-when-the-step-already-carries-that-title: inverse did not restore the before-snapshot");
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "rename-step/no-ops-when-the-step-already-carries-that-title: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "rename-step/no-ops-when-the-step-already-carries-that-title: a mutation that changes nothing has no inverse, got {inverse:?}");
 }
 
 /// 🔣️ Both committed snapshots and the committed mutation are already canonical. `RenameStep`

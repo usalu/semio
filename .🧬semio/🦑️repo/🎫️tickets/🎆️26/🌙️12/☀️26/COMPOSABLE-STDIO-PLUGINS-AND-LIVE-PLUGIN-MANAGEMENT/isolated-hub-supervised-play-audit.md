@@ -1,0 +1,22 @@
+# Isolated Hub and supervised Play route
+
+The graph-generated prototype targets are `@semio-tech/framework-os-dev:dev-s-react-prototype` and `@semio-tech/framework-os-dev:dev-s-wgpu-prototype`. The current inference injects their definitions into the physical project at `🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs:737`; target definitions are authored in `🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs:310` and :328. React dev depends on React activation, WGPU dev and serve both depend on WGPU activation. A bare existing React serve depends only on the session; use dev for fresh activation. These target facts are source-derived, not a successful current graph admission.
+
+The present generated `s` record in `✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🚀️playgrounds.json` declares React port 6070, WGPU port 6066 and WGPU composition `✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts`. The inference takes the WGPU port and `SEMIO_WGPU_COMPOSITION_PATH` from that record and invokes the WGPU server with variant and profile. Generate/check the catalogue before depending on those observed values; the existing generated registry is known stale.
+
+The retained native Hub live test already holds a source-owned host and an isolated SQLite backend. `startHub` receives the host task data directory, binds a scanned loopback port, polls a real HTTP endpoint, and returns `baseUrl` and `stop`. The smallest clean continuation is a callback nested after the second publication has been admitted and validated and before that callback exits and stops the Hub. This keeps both the isolated data and the exact trusted catalog live for both renderer smokes. It must not point at the default developer Hub on port 8787 or reuse a developer data directory.
+
+For each Play launch, use the owned supervisor with a unique run-specific name, passing the isolated Hub origin as `S_HUB_URL` and explicitly setting `S_LOCAL_ONLY=0` in the child environment. The start calls are structurally:
+
+```text
+repo serve start @semio-tech/framework-os-dev:dev-s-react-prototype --name=<unique-react> --wait-ready --json --language=en
+repo serve start @semio-tech/framework-os-dev:dev-s-wgpu-prototype --name=<unique-wgpu> --wait-ready --json --language=en
+```
+
+The supervisor worker inherits the launching environment and only clears the listed sealed re-exec pins; source inspection did not establish the entire downstream build chain preserves these Hub variables. A scoped live test must verify the connection. Unique names prevent the supervisor from silently reusing another active launch; fixed-port conflicts should fail rather than attach to a developer serve. Check each start result and retain its ID even on wait timeout. After the test or any failure, call `repo serve stop <id> --json --language=en` for every started server and verify shutdown in a `finally`, then let the Hub harness stop its own process. Isolate any renderer local state via its owned per-serve data lifecycle; do not overwrite existing live data.
+
+Both server paths call `withDevLocalHubSessionV1`, which returns no Hub immediately when `S_LOCAL_ONLY` is true even if a URL is provided. An explicit URL joins the already running origin by checking `/auth/sessions/me`; it does not by itself prove a browser session or scope. WGPU performs bounded scope reading and can fall back to a static serve on timeout or scope failure. The runner must assert the issued scoped marker, actual discovered Hub group and expected full membership before lifecycle tests. For React, similarly verify the intended Hub-backed source rather than only a TCP-ready Vite listener.
+
+The existing React smoke takes the returned local URL and checks all five named group controls but runs only video lifecycle. The WGPU smoke takes `--serve <url> --locale en --tag <tag> --members <complete-id-list>` and runs one group per invocation. Both require bounded browser readiness and actual scoped membership; neither launches Play. The exact mapping of the second Hub publication to each five-group membership, sufficient authenticated browser session/issued scope, fixed-port availability, supervisor-to-child environment propagation and real end-to-end startup remain unverified. No server, Hub, compiler or test was started during this audit.
+
+Evidence: source inspection runs `20261227T141215844Z-47199-m0kcjl`, `20261227T141253741Z-52234-gzgw5x`, `20261227T141311879Z-54526-31r4go`, `20261227T141316978Z-55060-43za7m`, `20261227T141409390Z-61385-cwddap`, and read-only `repo serve --help`.

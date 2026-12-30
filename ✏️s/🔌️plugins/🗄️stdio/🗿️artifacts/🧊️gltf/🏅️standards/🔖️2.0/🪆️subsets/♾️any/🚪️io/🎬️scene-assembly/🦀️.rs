@@ -21,6 +21,10 @@ pub use body::{image_body_json, mesh_body_json};
 #[path = "🎨️material/🦀️.rs"]
 mod material;
 
+#[path = "🏞️preview/🦀️.rs"]
+mod preview;
+pub use preview::{png as ktx2_preview_png, PREVIEW_SIDE};
+
 #[path = "🦴️rig/🦀️.rs"]
 mod rig;
 
@@ -92,9 +96,32 @@ fn mix_content_key(state: u64, word: u64) -> u64 {
 #[path = "inline-metadata.rs"]
 mod inline_metadata;
 
-/// 🖼️ Borrows or decodes the image selected by the same source policy as the scene.
+/// 🖼️ Borrows or decodes the image selected by the same source policy as the scene; a KTX2 image comes as the PNG of
+/// its preview level.
 pub fn texture_image_data(snapshot: &GltfSnapshot, texture: usize) -> Option<(usize, ImageBytes<'_>, String)> {
-    material::choose_texture(&snapshot.document, texture, |index| body::image_bytes(snapshot, index).ok(), |(_, mime)| mime == "image/webp").map(|(index, (bytes, mime))| (index, bytes, mime))
+    let load = |index| {
+        let (bytes, mime) = body::image_bytes(snapshot, index).ok()?;
+        Some(match mime.as_str() {
+            "image/ktx2" => (ImageBytes::Inline(preview::png(&bytes).ok()?.to_vec()), "image/png".to_string(), Some(material::BASISU)),
+            "image/webp" => (bytes, mime, Some(material::WEBP)),
+            _ => (bytes, mime, None),
+        })
+    };
+    material::choose_texture(&snapshot.document, texture, load, |(_, _, extension)| *extension).map(|(index, (bytes, mime, _))| (index, bytes, mime))
+}
+
+/// 🧱️ Whether the KTX2 image `index` can be shown; a finding says why not.
+fn ktx2_availability(snapshot: &GltfSnapshot, index: usize, findings: &mut Vec<GltfFinding>) -> material::ImageAvailability {
+    use semio_s_artifact_stdio_gltf_ktx2::Ktx2Refusal;
+    let Ok((bytes, _)) = body::image_bytes(snapshot, index) else { return material::ImageAvailability::Missing };
+    let Err(refusal) = preview::png(&bytes) else { return material::ImageAvailability::Ktx2 };
+    let pointer = format!("/images/{index}");
+    findings.push(match refusal {
+        Ktx2Refusal::Unsupported(what) => GltfFinding::new(GltfSeverity::Warning, "unsupported-ktx2", pointer, &format!("The KTX2 texture uses a {what} that cannot be shown; its data is kept."), &format!("Die KTX2-Textur nutzt ein Merkmal, das nicht angezeigt werden kann ({what}); ihre Daten bleiben erhalten.")),
+        Ktx2Refusal::TooLarge => GltfFinding::new(GltfSeverity::Warning, "texture-too-large", pointer, "The KTX2 texture is too large to be shown; its data is kept.", "Die KTX2-Textur ist zum Anzeigen zu groß; ihre Daten bleiben erhalten."),
+        Ktx2Refusal::NotKtx2 | Ktx2Refusal::Malformed(_) => GltfFinding::new(GltfSeverity::Error, "unreadable-image", pointer, &format!("The image cannot be read: {refusal}"), &format!("Das Bild ist nicht lesbar: {refusal}")),
+    });
+    material::ImageAvailability::Missing
 }
 
 pub use body::ImageBytes;
@@ -246,7 +273,11 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
         };
         match metadata {
             Ok((length, size, key, mime)) => {
-                images[index] = if mime == "image/webp" { material::ImageAvailability::Webp } else { material::ImageAvailability::Other };
+                images[index] = match mime.as_str() {
+                    "image/webp" => material::ImageAvailability::Webp,
+                    "image/ktx2" => ktx2_availability(snapshot, index, &mut findings),
+                    _ => material::ImageAvailability::Other,
+                };
                 if image.buffer_view.is_none() {
                     out.statistics.bytes += length as u64;
                 }

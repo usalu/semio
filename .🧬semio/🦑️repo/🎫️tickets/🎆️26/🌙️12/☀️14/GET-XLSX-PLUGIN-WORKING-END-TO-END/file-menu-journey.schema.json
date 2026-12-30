@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Receipt-pinned File menu workbook journey",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["first", "second", "edited", "menu"],
+  "properties": {
+    "first": {"$ref": "#/$defs/book"}, "second": {"$ref": "#/$defs/book"},
+    "edited": {"type": "string", "minLength": 1},
+    "menu": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string"}, "de": {"type": "string"}}}
+  },
+  "$defs": {"book": {"type": "object", "additionalProperties": false, "required": ["file", "sheet", "cells"], "properties": {"file": {"type": "string"}, "sheet": {"type": "string"}, "cells": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["ref", "value"], "properties": {"ref": {"type": "string", "pattern": "^[A-Z]+[1-9][0-9]*$"}, "value": {"type": "string"}}}}}}}
+}

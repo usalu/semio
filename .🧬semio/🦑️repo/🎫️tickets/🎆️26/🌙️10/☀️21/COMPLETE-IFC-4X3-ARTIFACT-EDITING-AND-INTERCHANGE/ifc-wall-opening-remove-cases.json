@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "hostId": "21",
+  "openingId": "33",
+  "voidRelationId": "34",
+  "removed": ["33", "34"],
+  "retained": ["11", "21", "25", "26", "27", "28", "29", "30", "31", "32"],
+  "hostVolumeBefore": 2.2,
+  "hostVolumeAfter": 2.4,
+  "refusals": ["foreign-host", "fill", "unknown-inbound", "duplicate-void", "duplicate-id", "cancelled"]
+}

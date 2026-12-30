@@ -251,3 +251,64 @@ fn thousands_of_images_are_named_by_several_lines_and_a_broken_one_names_none_si
         assert_eq!(parse_image_reference_lines(&broken).unwrap_err().code(), "blob.references-unreadable", "{}", row["name"]);
     }
 }
+
+#[test]
+fn byte_tree_upload_waits_for_every_ack_and_rejects_bad_extent_or_hash() {
+    use semio_framework_replication_mutation::{byte_link, ByteTreeWriter, BYTE_CHUNK_BYTES};
+    let bytes = vec![37; BYTE_CHUNK_BYTES + 17];
+    let mut blobs = Blobs::new();
+    let mut writer = ByteTreeWriter::default();
+    writer.push(&bytes, &mut |hash, bytes| { blobs.insert(hash, bytes); }).unwrap();
+    let reference = writer.finish(&mut |hash, bytes| { blobs.insert(hash, bytes); }).unwrap();
+    let root = byte_link(&reference).unwrap();
+    let mut transfer = BlobUpload::default();
+    transfer.add_bytes([root]);
+    assert!(!transfer.complete());
+    let first = transfer.advance(&mut |hash| blobs.get(hash).cloned()).unwrap();
+    assert!(!transfer.complete());
+    let mut hub = Hub::default();
+    for frame in first { for reply in hub.handle(frame, false) { transfer.receive(&reply).unwrap(); } }
+    assert!(!transfer.complete());
+    upload(&mut transfer, &mut hub, &blobs, Some(1), None).unwrap();
+    assert_eq!(hub.held, blobs);
+    let mut broken = BlobUpload::default();
+    broken.add_bytes([root]);
+    let mut corrupt = blobs.clone();
+    corrupt.get_mut(&root.hash).unwrap()[0] ^= 1;
+    assert_eq!(broken.advance(&mut |hash| corrupt.get(hash).cloned()), Err(BlobTransferFault::Malformed(root.hash)));
+    let mut wrong = reference;
+    wrong.byte_size -= 1;
+    let mut extent = BlobUpload::default();
+    extent.add_bytes([byte_link(&wrong).unwrap()]);
+    assert!(matches!(extent.advance(&mut |hash| blobs.get(hash).cloned()), Err(BlobTransferFault::Malformed(_))));
+}
+
+#[test]
+fn a_replica_fetches_and_validates_a_complete_byte_tree_before_storing_each_blob() {
+    use semio_framework_replication_mutation::{byte_link, ByteTreeWriter, BYTE_CHUNK_BYTES};
+    let mut blobs = Blobs::new();
+    let mut writer = ByteTreeWriter::default();
+    writer.push(&vec![19; BYTE_CHUNK_BYTES + 17], &mut |hash, bytes| { blobs.insert(hash, bytes); }).unwrap();
+    let reference = writer.finish(&mut |hash, bytes| { blobs.insert(hash, bytes); }).unwrap();
+    let mut hub = Hub { held: blobs.clone(), puts: 0 };
+    let (mut fetch, mut local) = (BlobFetch::default(), Blobs::new());
+    fetch.add_stored([UploadLink::Bytes(byte_link(&reference).unwrap())]);
+    download(&mut fetch, &mut hub, &mut local, Some(1), None).unwrap();
+    assert_eq!(local, blobs);
+
+    let bytes = vec![3; 17];
+    let mut writer = ByteTreeWriter::default();
+    writer.push(&bytes, &mut |_, _| {}).unwrap();
+    let mut reference = writer.finish(&mut |_, _| {}).unwrap();
+    reference.byte_size += 1;
+    let mut fetch = BlobFetch::default();
+    fetch.add_stored([UploadLink::Bytes(byte_link(&reference).unwrap())]);
+    let request = fetch.advance(&mut |_| None).unwrap().unwrap();
+    let mut hub = Hub::default();
+    hub.held.insert(reference.root, bytes);
+    let mut stored = false;
+    for reply in hub.handle(request, false) {
+        assert_eq!(fetch.receive(&reply, &mut |_, _| stored = true), Err(BlobTransferFault::Malformed(reference.root)));
+    }
+    assert!(!stored);
+}

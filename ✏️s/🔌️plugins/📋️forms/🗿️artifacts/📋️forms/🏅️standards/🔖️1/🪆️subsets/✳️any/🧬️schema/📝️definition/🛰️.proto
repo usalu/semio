@@ -58,8 +58,8 @@ message FormQuestion {
 }
 message FormStep { string id = 1; string title = 2; optional string description = 3; repeated FormQuestion blocks = 4; FormExpr condition = 5; }
 message FormsWelcome { optional string title = 1; optional string text = 2; optional string button = 3; }
-message FormsThanks { optional string title = 1; optional string text = 2; }
-message FormsSettings { optional string submit_label = 1; optional bool show_progress = 2; optional bool review = 3; optional bool closed = 4; optional uint32 response_limit = 5; optional bool show_answers = 6; }
+message FormsThanks { optional string title = 1; optional string text = 2; optional string link_label = 3; optional string link_url = 4; }
+message FormsSettings { optional string submit_label = 1; optional bool show_progress = 2; optional bool review = 3; optional bool closed = 4; optional uint32 response_limit = 5; optional bool show_answers = 6; optional string opens_at = 7; optional string closes_at = 8; optional bool shuffle_questions = 9; optional bool shuffle_options = 10; }
 message FormsPicture { string src = 1; string alt = 2; }
 message FormsTheme { optional string accent = 1; optional string scheme = 2; optional string font = 3; optional string corners = 4; FormsPicture cover = 5; FormsPicture logo = 6; }
 message FormsDefinition { repeated FormStep steps = 1; optional string description = 2; FormsWelcome welcome = 3; FormsThanks thanks = 4; FormsSettings settings = 5; repeated FormsResultRange results = 6; FormsTheme theme = 7; }

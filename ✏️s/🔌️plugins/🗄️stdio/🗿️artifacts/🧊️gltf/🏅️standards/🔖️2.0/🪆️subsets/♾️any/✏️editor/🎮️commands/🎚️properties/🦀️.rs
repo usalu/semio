@@ -2,7 +2,7 @@
 
 use crate::viewer::gltf::surface::faults::refuse;
 use super::records::{lights, member, set_lights, with_member};
-use super::{composed, index_arg, linear_of_hex, number, string, Fault, GltfMutation};
+use super::{composed, variants, index_arg, linear_of_hex, number, string, Fault, GltfMutation};
 use crate::viewer::gltf::surface::entity_index;
 use semio_framework_value::DslValue;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::*;
@@ -176,11 +176,54 @@ fn animation(snapshot: &GltfSnapshot, index: usize, field: &str, args: &DslValue
     }
 }
 
+/// 🫳️ The names `mesh.extras.targetNames` gives the morph targets, numbered where it names none.
+pub fn target_names(mesh: &GltfMesh) -> Vec<Option<String>> {
+    let names = match mesh.extras.as_ref().and_then(|extras| member(extras, "targetNames")) {
+        Some(GltfJson::Array(names)) => names.as_slice(),
+        _ => &[],
+    };
+    (0..target_count(mesh)).map(|at| match names.get(at) { Some(GltfJson::String(name)) if !name.is_empty() => Some(name.clone()), _ => None }).collect()
+}
+
+fn target_count(mesh: &GltfMesh) -> usize {
+    mesh.primitives.first().map_or(0, |primitive| primitive.targets.len())
+}
+
+/// ⚖️ The weights a node or, without one, a mesh shows: the node's own before the mesh's, zero where neither has one.
+pub fn shown_weights(document: &GltfDocument, node: Option<usize>, mesh: usize) -> Vec<f64> {
+    let Some(record) = document.meshes.get(mesh) else { return Vec::new() };
+    let own = node.and_then(|node| document.nodes.get(node)).map(|node| &node.weights).filter(|weights| !weights.is_empty());
+    let mut weights = own.unwrap_or(&record.weights).clone();
+    weights.resize(target_count(record), 0.0);
+    weights
+}
+
+fn weight(document: &GltfDocument, node: Option<usize>, mesh: usize, args: &DslValue) -> Result<Vec<GltfMutation>, Fault> {
+    let mut weights = shown_weights(document, node, mesh);
+    let at = index_arg(args, "row")?.filter(|row| *row < weights.len()).ok_or_else(|| refuse("the number names no entry"))?;
+    weights[at] = number(args, "value").filter(|value| value.is_finite()).ok_or_else(|| refuse("a number is required"))?;
+    Ok(vec![match node {
+        Some(node) => kinds::change_node_morph_weights::mutation(kinds::change_node_morph_weights::GltfChangeNodeMorphWeightsPayload { node, weights }),
+        None => kinds::change_mesh_morph_weights::mutation(kinds::change_mesh_morph_weights::GltfChangeMeshMorphWeightsPayload { mesh, weights }),
+    }])
+}
+
 /// 🎚️ Sets `field` of the entity `id` names.
 pub fn set_property(snapshot: &GltfSnapshot, args: &DslValue) -> Result<Vec<GltfMutation>, Fault> {
     let document = &snapshot.document;
     let id = string(args, "id").ok_or_else(|| refuse("an id is required"))?;
     let field = string(args, "field").ok_or_else(|| refuse("a field is required"))?;
+    if field == "weight" {
+        if let Some(node) = entity_index(id, "node") {
+            let mesh = document.nodes.get(node).and_then(|node| node.mesh).ok_or_else(|| refuse("the target node has no morph targets"))?;
+            return weight(document, Some(node), mesh, args);
+        }
+        let mesh = entity_index(id, "mesh").ok_or_else(|| refuse("the target node has no morph targets"))?;
+        return weight(document, None, mesh, args);
+    }
+    if let Some(index) = entity_index(id, "variant") {
+        return variants::change(document, index, field, args);
+    }
     if let Some(index) = entity_index(id, "texture") {
         return Ok(vec![texture(document, index, field, args)?]);
     }

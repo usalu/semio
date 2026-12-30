@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+const app=await readFile(resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts"),"utf8");
+const start=app.indexOf("function selectionBounds("),end=app.indexOf("\n}\n",start)+2;
+assert.ok(start>=0&&end>start);
+const js=new Bun.Transpiler({loader:"ts",target:"bun"}).transformSync(app.slice(start,end));
+const select=new Function("placedPreview","activeSection",js+";return selectionBounds;")((x:any)=>x.view,(x:any)=>x.plane);
+const current={view:{productBounds:new Map([["7",{min:[-1,-1,0],max:[1,1,2]}]])},plane:{axis:"x",side:"positive",offset:1}};
+assert.equal(select(current,"7"),undefined,"a diagonal prism touching at one edge has no retained faces");

@@ -1,0 +1,17 @@
+{
+  "cases": [
+    { "name": "unpainted export with a black base color", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1] } }, "unauthored": true, "metal": true },
+    { "name": "specification default material", "material": {}, "unauthored": true, "metal": true },
+    { "name": "a primitive without any material", "unauthored": true, "metal": true },
+    { "name": "a double sided white default with a name", "material": { "name": "Default", "doubleSided": true }, "unauthored": true, "metal": true },
+    { "name": "the default under vertex colours", "material": {}, "vertexColors": true, "unauthored": false, "metal": true },
+    { "name": "white dielectric", "material": { "pbrMetallicRoughness": { "metallicFactor": 0 } }, "unauthored": false, "metal": false },
+    { "name": "grey default factors", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0.5, 0.5, 0.5, 1] } }, "unauthored": false, "metal": true },
+    { "name": "black dielectric", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1], "metallicFactor": 0 } }, "unauthored": false, "metal": false },
+    { "name": "black rough plastic with stated roughness", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1], "roughnessFactor": 0.4 } }, "unauthored": false, "metal": true },
+    { "name": "colored metal", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0.8, 0.5, 0.2, 1] } }, "unauthored": false, "metal": true },
+    { "name": "colored dielectric", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0.8, 0.5, 0.2, 1], "metallicFactor": 0 } }, "unauthored": false, "metal": false },
+    { "name": "black glowing", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1] }, "emissiveFactor": [1, 0.5, 0] }, "unauthored": false, "metal": true },
+    { "name": "black blended", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 0.5] }, "alphaMode": "BLEND" }, "unauthored": false, "metal": true }
+  ]
+}

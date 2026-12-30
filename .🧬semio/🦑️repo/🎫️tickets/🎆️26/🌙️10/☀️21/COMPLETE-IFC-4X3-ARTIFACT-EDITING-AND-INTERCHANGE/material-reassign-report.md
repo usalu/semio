@@ -1,0 +1,7 @@
+# Direct material reassignment candidate
+
+This ticket-only candidate retains the association ID and modifies only its `RelatingMaterial` argument, optionally adding a new named `IFCMATERIAL` in the same reversible sparse diff. The UI supplies the selected occurrence ID, relation ID, expected old material ID and an existing material ID or a new name. The expected IDs guard against stale selection; same-material requests refuse.
+
+The candidate admits only one direct bare association, with exactly one related occurrence, and refuses inherited or multiple assignments, unsupported selection, shared relations and ambiguous diagnostics. It captures the graph and cooperatively checks cancellation. Production integration should replace ticket-relative dynamic imports and `any` types with native static imports and the existing domain types, and extend the label validation to the production authoring policy before adoption.
+
+The neutral test was first red with missing candidate module (`20261228T024630641Z-95105-uqmnya`), then passed four tests and 11 assertions (`20261228T024752226Z-96844-v5dz6i`): reversible new and existing replacements, unchanged/stale refusal, shared relation, complex layer usage and cancellation. WebIFC 0.0.81 independently parsed the exported IFC and confirmed retained relation #18, occurrence #16, replacement #19 and original material #17 (`20261228T024736933Z-96525-nwzd9u`). The test and oracle currently use generated browser IFC and pinned WebIFC under this ticket's generated folder.

@@ -3,6 +3,12 @@ use semio_framework_test_original_snapshot_owners as original_owners;
 use ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot as _;
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use semio_s_artifact_block_3d_model::Block3dSnapshot;
+use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCamera3d, BlockCompatibilityRule, BlockKindIdentity, BlockMeta, BlockRepresentation};
+use semio_s_artifact_block_3d_model::{Block3dVortexTemplate, BLOCK_3D_SCHEMA};
+/// 🚫️ Whether a native turn refused: an error on the turn or in its slot, and no value handed out.
+fn refused<T, E, F>(turn: &Result<(), F>, slot: &Option<Result<T, E>>) -> bool {
+    !matches!(slot, Some(Ok(_))) && (turn.is_err() || matches!(slot, Some(Err(_))))
+}
 use crate::*;
 use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
 fn laws() -> serde_json::Value {
@@ -210,8 +216,8 @@ fn sqlite_snapshot_block3d_row_frontier_and_real_four_phase_cancellation() {
     let short = SqliteDatabaseLimits { max_rows: 13, ..limits };
     assert!(crate::sqlite_snapshot_tests::original_owners::with_sqlite_recipient(short,&mut |_| true,|sqlite_control|expected.to_sqlite_database(sqlite_control)).is_err());
     let native = store::io_schema::IoPayload::Text(expected.print_dsl());
-    assert!(crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&native, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner)).is_err());
-    assert!(crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner)).is_err());
+    assert!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&native, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner, &mut slot));refused(&turn.result,&slot)});
+    assert!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner, &mut slot));refused(&turn.result,&slot)});
     for phase in [SqliteSnapshotPhase::ProjectSnapshot, SqliteSnapshotPhase::ReconstructSnapshot, SqliteSnapshotPhase::DecodeNative, SqliteSnapshotPhase::EncodeNative] {
         let mut saw = false;
         let mut callback = |e: SqliteSnapshotProgress| {
@@ -226,8 +232,8 @@ fn sqlite_snapshot_block3d_row_frontier_and_real_four_phase_cancellation() {
         let refused = match phase {
             SqliteSnapshotPhase::ProjectSnapshot => expected.to_sqlite_database(&mut control).is_err(),
             SqliteSnapshotPhase::ReconstructSnapshot => Block3dSnapshot::from_sqlite_database(&database, &mut control).is_err(),
-            SqliteSnapshotPhase::DecodeNative => crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&native, &mut control, native_owner)).is_err(),
-            SqliteSnapshotPhase::EncodeNative => crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut control, native_owner)).is_err(),
+            SqliteSnapshotPhase::DecodeNative => {let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&native, &mut control, native_owner, &mut slot));refused(&turn.result,&slot)},
+            SqliteSnapshotPhase::EncodeNative => {let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut control, native_owner, &mut slot));refused(&turn.result,&slot)},
             _ => unreachable!(),
         };
         drop(control);
@@ -246,13 +252,19 @@ fn sqlite_snapshot_block3d_actual_erased_declared_binary_text_retains_full_domai
                 SnapshotEncoding::Binary => store::io_schema::IoPayload::Binary(expected.encode_pack()),
                 SnapshotEncoding::Text => store::io_schema::IoPayload::Text(expected.print_dsl()),
             };
-            let database = crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|(codec.export)(BLOCK_3D_SCHEMA, &dialect, &native, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap().value;
+            let mut exported_slot = None;
+            let turn = crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|(codec.export)(BLOCK_3D_SCHEMA, &dialect, &native, &mut exported_slot, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner));
+            assert!(turn.result.is_ok());
+            let database = exported_slot.expect("the export publishes its database").unwrap().value;
             assert_eq!(database.tables.len(), 13);
             assert_eq!(database.table("block3_document").unwrap().single_row().unwrap().text(1).unwrap(), "");
             let child = database.table("block3_catalog_child").unwrap().single_row().unwrap();
             assert_eq!(child.text(2).unwrap(), expected.catalog.child_id);
             assert_eq!(child.text(3).unwrap(), expected.catalog.target.artifact_id);
-            let native = crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|(codec.import)(BLOCK_3D_SCHEMA, &dialect, &mut Some(database), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap().value;
+            let mut imported_slot = None;
+            let turn = crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|(codec.import)(BLOCK_3D_SCHEMA, &dialect, &mut Some(database), encoding, &mut imported_slot, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner));
+            assert!(turn.result.is_ok());
+            let native = imported_slot.expect("the import publishes its payload").unwrap().value;
             let actual = match native {
                 store::io_schema::IoPayload::Binary(v) => Block3dSnapshot::decode_pack(&v).unwrap(),
                 store::io_schema::IoPayload::Text(v) => Block3dSnapshot::parse_dsl(&v).unwrap(),
@@ -264,7 +276,7 @@ fn sqlite_snapshot_block3d_actual_erased_declared_binary_text_retains_full_domai
 }
 
 mod populated_public_owner {
-use crate::sqlite_snapshot_tests::*;use semio_plugin_reactor_app::__semio_dispatch_PluginApp;use semio_plugin::plugin_app_close_prelude::*;use store::sqlite_snapshot::{SnapshotEncoding,SqliteDatabaseLimits};
+use crate::sqlite_snapshot_tests::*;use semio_plugin::__semio_dispatch_PluginApp;use semio_plugin::plugin_app_close_prelude::*;use store::sqlite_snapshot::{SnapshotEncoding,SqliteDatabaseLimits};
 semio_framework_dispatch_macros::dyn_enum_close! {
 /// 🗃️ Actual owner editor/viewer app wrappers for public I/O registration.
 pub(crate) enum PublicApps: PluginApp {Editor(crate::Block3dEditorApp),Viewer(crate::Block3dViewerApp),}
@@ -301,7 +313,7 @@ fn sqlite_snapshot_block3d_json_transport_corpus_is_closed_and_third_party_measu
 fn sqlite_snapshot_block3d_typed_catalog_dialect_is_required_by_every_native_form() {
  use store::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::*};
  let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔢️transport/🔣️.json")).unwrap();
- for row in corpus["childDialects"]["refused"].as_array().unwrap(){let mut s=full(0);s.catalog.target.dialect=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:row["artifactKind"].as_str().unwrap().into(),standard:row["standard"].as_str().unwrap().into(),subset:row["subset"].as_str().unwrap().into()};assert!(crate::sqlite_snapshot_tests::original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|s.to_sqlite_database(sqlite_control)).is_err());for encoding in[SnapshotEncoding::Text,SnapshotEncoding::Binary]{let payload=match encoding{SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(s.print_dsl()),SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(s.encode_pack_with(&Default::default()).unwrap())};assert!(crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default()), native_owner)).is_err());assert!(crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|s.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default()), native_owner)).is_err());}}
+ for row in corpus["childDialects"]["refused"].as_array().unwrap(){let mut s=full(0);s.catalog.target.dialect=semio_framework_artifact_reference::ArtifactDialect{artifact_kind:row["artifactKind"].as_str().unwrap().into(),standard:row["standard"].as_str().unwrap().into(),subset:row["subset"].as_str().unwrap().into()};assert!(crate::sqlite_snapshot_tests::original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|s.to_sqlite_database(sqlite_control)).is_err());for encoding in[SnapshotEncoding::Text,SnapshotEncoding::Binary]{let payload=match encoding{SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(s.print_dsl()),SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(s.encode_pack_with(&Default::default()).unwrap())};assert!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default()), native_owner, &mut slot));refused(&turn.result,&slot)});assert!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|s.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default()), native_owner, &mut slot));refused(&turn.result,&slot)});}}
 }
 
 #[test]
@@ -311,8 +323,8 @@ fn sqlite_snapshot_block3d_complete_native_limits_follow_independent_all_cell_co
  let oracle=r#"import{Database}from'bun:sqlite';const p=JSON.parse(process.argv[1]),sample=JSON.parse(process.argv[2]);const db=Database.deserialize(await Bun.stdin.bytes());try{if(db.query('PRAGMA integrity_check').get().integrity_check!=='ok'||db.query('PRAGMA foreign_key_check').all().length)throw Error('SQL integrity');let rows=0,bytes=0;for(const[table,width]of Object.entries(p.tableWidths)){const fields=db.query('PRAGMA table_info('+table+')').all().map(v=>v.name);if(fields.length!==width)throw Error('columns');const cells=fields.map(name=>"CASE typeof("+name+") WHEN 'integer' THEN 8 WHEN 'real' THEN 8 WHEN 'text' THEN length(CAST("+name+" AS BLOB)) WHEN 'blob' THEN length("+name+") ELSE 0 END").join('+');const extent=db.query('SELECT COUNT(*) AS rows,COALESCE(SUM('+cells+'),0) AS bytes FROM '+table).get();rows+=extent.rows;bytes+=extent.bytes;}if(rows!==sample.rows||bytes!==sample.bytes)throw Error('all cells '+JSON.stringify({rows,bytes,sample}));}finally{db.close()}"#;
  for sample in plan["cases"].as_array().unwrap(){let word=u64::from_str_radix(sample["word"].as_str().unwrap(),16).unwrap();let snapshot=full(word);let defaults=SqliteDatabaseLimits::default();let database=crate::sqlite_snapshot_tests::original_owners::with_sqlite_recipient(defaults,&mut |_|true,|sqlite_control|snapshot.to_sqlite_database(sqlite_control)).unwrap();let file=export_sqlite_database(&database,defaults,&mut |_|true).unwrap();let mut child=Command::new("bun").args(["-e",oracle,corpus,&sample.to_string()]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(&file).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));
  let rows=sample["rows"].as_u64().unwrap()as usize;let bytes=sample["bytes"].as_u64().unwrap()as usize;
- for encoding in[SnapshotEncoding::Text,SnapshotEncoding::Binary]{let input=match encoding{SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(snapshot.print_dsl()),SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(snapshot.encode_pack_with(&Default::default()).unwrap())};let retained=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,defaults), native_owner)).unwrap();assert_words(&retained,word);retained.retire_sqlite_snapshot();
- for(field,max)in[("columns",27),("tables",13),("schema",Block3dSnapshot::SQLITE_SCHEMA.len()),("rows",rows),("bytes",bytes)]{let limits=match field{"columns"=>SqliteDatabaseLimits{max_columns:max-1,..defaults},"tables"=>SqliteDatabaseLimits{max_tables:max-1,..defaults},"schema"=>SqliteDatabaseLimits{max_schema_bytes:max-1,..defaults},"rows"=>SqliteDatabaseLimits{max_rows:max-1,..defaults},"bytes"=>SqliteDatabaseLimits{max_value_bytes:max-1,..defaults},_=>unreachable!()};assert!(crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).is_err(),"{word:016x} direct native {field}");for success in[false,true]{let limits=if success{match field{"columns"=>SqliteDatabaseLimits{max_columns:max,..defaults},"tables"=>SqliteDatabaseLimits{max_tables:max,..defaults},"schema"=>SqliteDatabaseLimits{max_schema_bytes:max,..defaults},"rows"=>SqliteDatabaseLimits{max_rows:max,..defaults},"bytes"=>SqliteDatabaseLimits{max_value_bytes:max,..defaults},_=>unreachable!()}}else{limits};assert_eq!(crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|snapshot.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner)).is_ok(),success,"{word:016x} typed output {field}");assert_eq!(snapshot.preflight_sqlite_snapshot_encoding(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits)).is_ok(),success,"{word:016x} borrowed preflight {field}");}}
+ for encoding in[SnapshotEncoding::Text,SnapshotEncoding::Binary]{let input=match encoding{SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(snapshot.print_dsl()),SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(snapshot.encode_pack_with(&Default::default()).unwrap())};let retained={let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,defaults), native_owner, &mut slot));assert!(turn.result.is_ok());slot.expect("the native turn publishes its value").ok().expect("the native turn succeeds")};assert_words(&retained,word);retained.retire_sqlite_snapshot();
+ for(field,max)in[("columns",27),("tables",13),("schema",Block3dSnapshot::SQLITE_SCHEMA.len()),("rows",rows),("bytes",bytes)]{let limits=match field{"columns"=>SqliteDatabaseLimits{max_columns:max-1,..defaults},"tables"=>SqliteDatabaseLimits{max_tables:max-1,..defaults},"schema"=>SqliteDatabaseLimits{max_schema_bytes:max-1,..defaults},"rows"=>SqliteDatabaseLimits{max_rows:max-1,..defaults},"bytes"=>SqliteDatabaseLimits{max_value_bytes:max-1,..defaults},_=>unreachable!()};assert!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block3dSnapshot::decode_sqlite_snapshot_native(&input,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner, &mut slot));refused(&turn.result,&slot)},"{word:016x} direct native {field}");for success in[false,true]{let limits=if success{match field{"columns"=>SqliteDatabaseLimits{max_columns:max,..defaults},"tables"=>SqliteDatabaseLimits{max_tables:max,..defaults},"schema"=>SqliteDatabaseLimits{max_schema_bytes:max,..defaults},"rows"=>SqliteDatabaseLimits{max_rows:max,..defaults},"bytes"=>SqliteDatabaseLimits{max_value_bytes:max,..defaults},_=>unreachable!()}}else{limits};assert_eq!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|snapshot.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits), native_owner, &mut slot));turn.result.is_ok()&&matches!(slot,Some(Ok(_)))},success,"{word:016x} typed output {field}");assert_eq!(snapshot.preflight_sqlite_snapshot_encoding(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,limits)).is_ok(),success,"{word:016x} borrowed preflight {field}");}}
  }snapshot.retire_sqlite_snapshot();}
 }
 

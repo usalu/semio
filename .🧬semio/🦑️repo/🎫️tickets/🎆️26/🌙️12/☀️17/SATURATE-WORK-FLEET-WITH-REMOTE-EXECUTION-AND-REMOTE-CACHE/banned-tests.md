@@ -1,6 +1,6 @@
 # Test files nobody starts (every machine, every way of starting)
 
-Only the main session changes this list. Look here before every run with a list of tests. State: 28 December 2026, 05:28.
+Only the main session changes this list. Look here before every run with a list of tests. State: 29 December 2026, 01:27.
 
 | Test file | Why | Allowed when |
 |---|---|---|
@@ -11,8 +11,9 @@ Only the main session changes this list. Look here before every run with a list 
 | `🌐️remote-cache/🛰️fleet/🧪️tests` | care: talks to the live cache | after asking |
 | `🕸️mesh/🚨️emergency/🧪️tests/🟦️.ts` | real `tmutil thinlocalsnapshots` in texts before 19:44 | one supervised run by lean-builds on live's text |
 | `🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts` | real `tmutil thinlocalsnapshots` in texts before 27 Dec 19:44; repaired, supervised run 10 green, 1 skipped on purpose | hub: free through `repo stage test`, the skipped case stays skipped; workers: still banned |
-| `🕸️mesh/🧪️tests/🟦️.ts` | the same, and could end foreign `fleet-upload` processes; text before 20:01 | the same |
+| `🕸️mesh/🧪️tests/🟦️.ts` | real `tmutil`, foreign `fleet-upload` processes and real `launchctl` in older texts; run on the hub 29 December 01:06: 57 green, 2 skipped, mesh service unchanged | hub: free through `repo stage test`, the skipped cases stay skipped; workers: banned until `kernel-guard-stage` (live since 29 December 01:26) has arrived there and one supervised run |
 | `🤝️shared-worktree/🗺️topology/🧪️tests/🛠️service/🟦️.ts` | loads real background services | only with `SEMIO_REAL_LAUNCHD_TESTS=0` |
+| `🏡️resident/🧪️tests/🔭️all-generations/🟦️.ts` | live's text hands on the real `HOME`: its stop case can delete every `tech.semio.repo.service.*.plist` in the real `service-jobs` folder; only an unrelated red error stops it before that line | after `resident-tests-own-environment-stage`; copy of the folder: `~/.local/share/semio/service-jobs-copy-2026-12-28` |
 | `🔁️replica/🥾️entry/🧪️tests`: `🟦️.ts`, `🐕️liveness.ts`, `🧬️native.ts`, `🔬️real-module.ts` | start the entry program with the real home folder | only with a scratch `HOME` inside the proven sandbox (`trial-59-41/box.sh`) |
 | `🧾️ledger/🧪️tests/🔮️sqlite/🟦️.ts` | line 36 collects the REAL `~/.l` (`dryRun:false`); harmless so far only because its clock says 1970 | after `tests-keep-out-of-home-stage` |
 | `🧹️cache-gc/🪣️stage-sweep/🧪️tests/🟦️.ts` | line 87 collects the REAL `~/.l`, but only four-hex snapshot folders by the normal rules | the same, or when read as harmless |

@@ -1,0 +1,6 @@
+[
+  [
+    "              <dl id=\"slab-opening-preview\" aria-labelledby=\"opening-title\" hidden></dl>",
+    "              <dl id=\"slab-opening-preview\" aria-labelledby=\"opening-title\" hidden></dl>\n              <form id=\"slab-remove-form\" hidden><label><input id=\"slab-remove-confirm\" type=\"checkbox\"> <span id=\"slab-remove-confirm-label\"></span></label> <button id=\"slab-remove-apply\" type=\"submit\" disabled></button></form>"
+  ]
+]

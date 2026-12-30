@@ -1,0 +1,5 @@
+[
+  {"announced":"root","url":"/new-root.mjs","available":"/old-root.mjs","outcome":"failed"},
+  {"announced":"root","url":"/new-root.mjs","available":"/new-root.mjs","outcome":"loaded"},
+  {"announced":"unrelated","url":"/unrelated.mjs","available":"/old-root.mjs","outcome":"loaded"}
+]

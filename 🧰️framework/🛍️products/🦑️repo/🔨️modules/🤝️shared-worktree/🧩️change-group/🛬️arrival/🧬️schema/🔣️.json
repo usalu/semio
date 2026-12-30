@@ -1,0 +1,112 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Arrival",
+ "description": "EN: the daemon lets a put without a base pass over a known head. This pass on the hub reads what the journals gained, says which arrivals lost lines or break the repo tools, and in act mode answers only the latter with the head before. DE: Der Dienst lässt eine Veröffentlichung ohne Ausgangsfassung durch; dieser Durchlauf auf dem Hub sagt, welche Ankünfte Zeilen verloren oder die Repo-Werkzeuge brechen.",
+ "definitions": {
+  "Policy": {
+   "type": "object",
+   "const": {
+    "tickMilliseconds": 15000,
+    "completeMilliseconds": 60000,
+    "burstMilliseconds": 300000,
+    "contentMilliseconds": 600000,
+    "lateMilliseconds": 600000,
+    "checkMilliseconds": 60000,
+    "searchMilliseconds": 50000,
+    "shortLiteral": 40,
+    "minimumAddedNames": 3,
+    "maximumNeighbours": 200,
+    "shownImporters": 10,
+    "reachMilliseconds": 60000,
+    "horizonMilliseconds": 604800000,
+    "maximumFileBytes": 2097152,
+    "shownLines": 40,
+    "switchPath": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🛬️arrival/🎚️switch/🔣️.json",
+    "excludedSegments": [
+     ".git",
+     ".cache",
+     "node_modules",
+     "target",
+     "dist",
+     "🤖️generated",
+     "🗑️generated",
+     "🗑generated"
+    ]
+   }
+  },
+  "Switch": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "mode"
+   ],
+   "properties": {
+    "mode": {
+     "enum": [
+      "observe",
+      "act"
+     ]
+    }
+   }
+  },
+  "Vectors": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "ignore",
+    "suspicions",
+    "names",
+    "breaks"
+   ],
+   "properties": {
+    "ignore": {
+     "type": "string"
+    },
+    "suspicions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "path",
+       "origin",
+       "baseKnown",
+       "sameContent",
+       "headOperation",
+       "expected"
+      ]
+     }
+    },
+    "names": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "headBase",
+       "head",
+       "put",
+       "neighbours",
+       "gone",
+       "importers",
+       "headBaseKnown",
+       "expected"
+      ]
+     }
+    },
+    "breaks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "name",
+       "after",
+       "before",
+       "expected"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

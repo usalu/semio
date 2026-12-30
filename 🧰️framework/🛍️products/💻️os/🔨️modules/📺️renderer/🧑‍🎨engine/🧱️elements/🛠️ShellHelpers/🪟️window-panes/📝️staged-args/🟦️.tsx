@@ -128,7 +128,7 @@ export function StagedReferenceField({ id, labelledBy, value, many, maxItems, ki
       {ids.length === 0 ? (
         <span data-shared-border-cell="" data-staged-reference-empty="" className="text-xs text-muted-foreground">{shellLabel("ui.referenceList.empty")}</span>
       ) : (
-        <SharedBorderRow orientation="vertical" role="group" aria-labelledby={labelledBy} style={{ maxHeight: "10rem" }} className="w-full overflow-y-auto overscroll-contain">
+        <SharedBorderRow orientation="vertical" role="group" aria-labelledby={labelledBy} scrollable className="max-h-40 w-full">
           {ids.map((item) => (
             <button key={item} type="button" data-staged-reference-chip={item} aria-label={removeLabel(nameOf(item))} title={removeLabel(nameOf(item))} disabled={disabled} data-shared-border-cell="" className="flex min-h-[24px] min-w-0 shrink-0 items-center justify-between px-single text-start text-xs pointer-coarse:min-h-[44px]" onClick={() => commit(ids.filter((other) => other !== item))}>
               <span className="min-w-0 [overflow-wrap:anywhere]">{nameOf(item)}</span>

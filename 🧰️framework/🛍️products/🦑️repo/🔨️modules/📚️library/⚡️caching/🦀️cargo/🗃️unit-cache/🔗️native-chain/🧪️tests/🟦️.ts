@@ -68,7 +68,7 @@ async function compile(root:string,cacheRoot:string,leaf:Leaf,crate:string,sourc
  try{expect(await wrapRustcV1(argv,environment,root),crate).toBe(0);}finally{process.chdir(origin);process.stdout.write=write;process.stderr.write=err;}
  return readLookupsV1(cacheRoot).slice(before).find(row=>row.crate===crate)?.outcome;
 }
-type UnitOutcome="local-hit"|"fleet-hit"|"miss"|undefined;
+type UnitOutcome="local-hit"|"fleet-hit"|"miss"|"unanswered"|"silent"|undefined;
 
 real("two leaves that share a dependency closure: the second leaf hits every shared unit, whatever its Cargo hash and depth, and misses only its own crate",async()=>{
  const root=directory("leaves"),cacheRoot=join(root,".cache","b","r","m","u");

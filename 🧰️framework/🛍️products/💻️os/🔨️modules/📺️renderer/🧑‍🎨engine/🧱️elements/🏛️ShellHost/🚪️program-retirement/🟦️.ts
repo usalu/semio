@@ -98,6 +98,23 @@ export function retirementSkipPersistenceV1<T>(entries:readonly Readonly<{persis
   return true;
 }
 
+const abandonedContentV1 = new WeakMap<object, Set<number>>();
+
+/** 🍂️ Marks a program whose content the shell gave up because the stored drawing takes its place again: retiring it keeps nothing, or the given-up content would be kept under that drawing's identity and take its place a second time. */
+export function abandonProgramContentV1(program: object, instanceId: number): void {
+  abandonedContentV1.set(program, (abandonedContentV1.get(program) ?? new Set()).add(instanceId));
+}
+
+/** 🌿️ Takes the mark of {@link abandonProgramContentV1} back once the program is attached to its document again. */
+export function reclaimProgramContentV1(program: object, instanceId: number): void {
+  abandonedContentV1.get(program)?.delete(instanceId);
+}
+
+/** 🍂️ Whether {@link abandonProgramContentV1} marked the instance. */
+export function programContentAbandonedV1(program: object, instanceId: number): boolean {
+  return abandonedContentV1.get(program)?.has(instanceId) === true;
+}
+
 /** 🪦️ Resolves once no program retirement is running: a document open must not start while the previous program of the same document is still retiring, or it re-focuses or races the retiring instance. Bounded so a stuck retirement cannot hold an open forever. */
 export async function settleProgramRetirementsV1(inFlight: ReadonlySet<Promise<unknown>>, maximumRounds = 64): Promise<void> {
   for (let round = 0; round < maximumRounds && inFlight.size > 0; round++) await Promise.allSettled([...inFlight]);

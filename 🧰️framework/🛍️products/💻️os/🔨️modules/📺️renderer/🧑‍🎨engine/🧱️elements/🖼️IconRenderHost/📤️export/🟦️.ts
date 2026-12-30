@@ -1,4 +1,5 @@
 /** 📤️ Event-sourced host batches for rendered image downloads. */
+import { localeLanguageV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 export type IconExportOutcome = "done" | "cancelled" | "failed";
 export type IconExportRow = Readonly<{job:number;owner:string;label:string;total:number;completed:number;atMs:number;cancelling:boolean}>;
 export type IconExportEvent = Readonly<{kind:"started";job:number;owner:string;label:string;total:number;atMs:number}> | Readonly<{kind:"progressed";job:number;completed:number}> | Readonly<{kind:"cancelRequested";job:number}> | Readonly<{kind:"finished";job:number;outcome:IconExportOutcome}>;
@@ -67,13 +68,14 @@ const labels = {
 } as const;
 /** 🌐️ Resolves image export notices in the shell's explicit language. */
 export function iconExportText(kind:keyof typeof labels,locale:string):string {
-  if(locale!=="en"&&locale!=="de")throw new Error("Unsupported image export language");
-  return labels[kind][locale];
+  const language=localeLanguageV1(locale);
+  if(language!=="en"&&language!=="de")throw new Error("Unsupported image export language");
+  return labels[kind][language];
 }
 /** 📏️ Describes delivered images in the shell's explicit language. */
 export function iconExportProgressText(completed:number,total:number,locale:string):string {
   iconExportText("started",locale);
-  return locale==="de" ? `Bild ${completed} von ${total}` : `Image ${completed} of ${total}`;
+  return localeLanguageV1(locale)==="de" ? `Bild ${completed} von ${total}` : `Image ${completed} of ${total}`;
 }
 /** 🖼️ Renders a batch in order, yielding between images and withholding a cancelled image's download. A failed image is
  * reported by name at the end and does not stop the others. */

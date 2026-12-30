@@ -134,12 +134,53 @@
   "fillForm": {
    "en": "Fill Form",
    "de": "Formular ausfüllen"
+  },
+  "moveUp": {
+   "en": "Move Up",
+   "de": "Nach oben"
+  },
+  "moveDown": {
+   "en": "Move Down",
+   "de": "Nach unten"
+  },
+  "sortBy": {
+   "en": "Sort by",
+   "de": "Sortieren nach"
+  },
+  "laterSortChoices": {
+   "en": "Later Sort Questions",
+   "de": "Weitere Sortierfragen"
+  },
+  "nextQuestions": {
+   "en": "Next Questions",
+   "de": "Nächste Fragen"
+  },
+  "fileTooLarge": {
+   "en": "“{{name}}” is {{size}}; at most {{limit}} is accepted.",
+   "de": "„{{name}}“ ist {{size}} groß; höchstens {{limit}} sind möglich."
+  },
+  "fileAdded": {
+   "en": "“{{name}}” added.",
+   "de": "„{{name}}“ hinzugefügt."
+  },
+  "fileRemove": {
+   "en": "Remove “{{name}}”",
+   "de": "„{{name}}“ entfernen"
+  },
+  "closedAt": {
+   "en": "This form closed on {day} at {clock} UTC.",
+   "de": "Dieses Formular ist seit dem {day} um {clock} Uhr UTC geschlossen."
+  },
+  "opensAt": {
+   "en": "This form opens on {day} at {clock} UTC.",
+   "de": "Dieses Formular öffnet am {day} um {clock} Uhr UTC."
   }
  },
  "labelSources": [
   "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs",
   "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs",
   "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🖼️render/🦀️.rs",
+  "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🦀️.rs",
   "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts",
   "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧭️shell-chrome/🟦️.ts",
   "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/❓️questions/🫥️visibility/🦀️.rs",

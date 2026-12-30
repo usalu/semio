@@ -1,0 +1,7 @@
+# Numeric batch worksheet targeting
+
+The registered SetNumericCells mutation formerly materialized selectors for every worksheet cell and then searched that list for every mutation entry. Forward diffs also cloned the worksheet and generated inverse addresses that the forward caller discarded.
+
+The planner now indexes requested coordinates, visits the worksheet once for physical targets, and keeps paths and scopes for those targets only. Request order, duplicate-request and duplicate-target refusal, typed numeric validation, array checks and exact source lexemes are preserved. The diff path skips the worksheet clone and undo-address construction. The inverse path still generates revision-bound SetCell operations in reverse order to restore the prior node exactly. Clipboard paste still uses its existing individual mutation route.
+
+The isolated Rust tests compiled the actual planner with API-shaped worksheet and mutation adapters. They exercised a 4,096-cell traversal, zero inverse-address calls while preparing a diff, exact undo values and lexemes, missing and duplicate targets, nonnumeric selections, invalid lexemes and no-op batches. Both passed in repo run 20261227T081327714Z-42388-zvh8mf. The independent openpyxl/lxml oracle matched all four neutral sparse batch fixtures, including out-of-order requests and atomic refusals, in run 20261227T081115506Z-37006-yo93vc. The main Rust mutation laws are registered under mutation_laws and are queued through repo test-rust. The checkout has no freshly compiled release yet.

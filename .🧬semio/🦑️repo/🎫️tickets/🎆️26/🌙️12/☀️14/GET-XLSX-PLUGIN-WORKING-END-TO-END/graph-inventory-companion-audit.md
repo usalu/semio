@@ -1,0 +1,7 @@
+# Live graph inventory retry
+
+The reported `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🍛️companion-5/📦️packages/🦀️rust/Cargo.toml` is absent from the live tree. The drawing artifact native package registry at `📦️packages/🦀️rust/📋️native/🔣️.json` nevertheless declares it as the command-test manifest. It also names companions 3, 4 and 6, whose test manifests were not found in the live test subtree. This is a dangling authored registry reference or incomplete replication; the current evidence does not distinguish an intentional concurrent removal from missing replication.
+
+Graph inventory follow accepts missing-path and membership-change failures, and uses the path as its streak key when `forget` finds zero owners. Its schema has three consecutive volatile rounds and four total inventory rounds. The next repeated round can therefore mark the path volatile; a subsequent failure naming only an already tolerated path stops rather than looping forever. That mechanism does not repair the registry itself, and further absent companion entries may be exposed. A held source root follows different immutable rules and may fail sooner; no claim about the active invocation's mode is made here.
+
+Continue observing the existing release instead of starting another build or altering caches. If it cannot settle, the drawing owner should reconcile the complete native registry against its actual intended test packages and replication state. No files or services were changed for this investigation.

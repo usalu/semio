@@ -1,0 +1,68 @@
+[
+  {
+    "id": "authored",
+    "situation": "unconnected uncut private authored IFC4x3 rectangular wall on elevated rotated storey",
+    "accepted": true,
+    "expected": "one atomic edit changes profile X length, profile Y thickness and extrusion height, preserving origin and all unrelated records"
+  },
+  {
+    "id": "undo-redo",
+    "situation": "one accepted three-dimension edit then undo and redo",
+    "accepted": true,
+    "expected": "one undo restores exact original bytes, redo restores exact changed bytes"
+  },
+  {
+    "id": "no-op",
+    "situation": "requested dimensions equal existing dimensions",
+    "accepted": true,
+    "expected": "no event and no history change"
+  },
+  {
+    "id": "shared-geometry",
+    "situation": "product shape, body, solid, rectangular profile or profile parameters are shared or ambiguous",
+    "accepted": false,
+    "expected": "no new wall dimension authority"
+  },
+  {
+    "id": "opening",
+    "situation": "wall has a through opening, fill, void or dependent geometry",
+    "accepted": false,
+    "expected": "no new three-field wall dimension authority"
+  },
+  {
+    "id": "foreign-relation",
+    "situation": "wall is typed, connected, material-assigned or otherwise related beyond one validated containment",
+    "accepted": false,
+    "expected": "no new three-field wall dimension authority"
+  },
+  {
+    "id": "unproven-axis",
+    "situation": "inclined extrusion, tilted frame, orphan placement axis, malformed coordinate or nonfinite direction",
+    "accepted": false,
+    "expected": "no new wall dimension authority and no misleading height label"
+  },
+  {
+    "id": "invalid-values",
+    "situation": "zero, negative, nonfinite or IFC-invalid dimension",
+    "accepted": false,
+    "expected": "no event and unchanged bytes"
+  },
+  {
+    "id": "collapsed-preview",
+    "situation": "finite edited wall dimensions produce collapsed or nonfinite preview",
+    "accepted": false,
+    "expected": "localized refusal without publishing history"
+  },
+  {
+    "id": "stale-cancel",
+    "situation": "selection, revision or document changes or cancellation before publication",
+    "accepted": false,
+    "expected": "no mutation"
+  },
+  {
+    "id": "generic-control",
+    "situation": "unsupported wall or non-wall retains previously admitted generic extrusion depth",
+    "accepted": true,
+    "expected": "existing generic depth behavior remains unchanged without enabling new three-field authority"
+  }
+]

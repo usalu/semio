@@ -23,14 +23,14 @@ impl Drop for StagedStoredZip {
     fn drop(&mut self) { self.file.take(); let _ = std::fs::remove_file(&self.path); }
 }
 
-struct GlbFrame { expected: u64, position: u64, header: [u8; 20], header_len: usize, chunk: [u8; 8], chunk_len: usize, skip: u64, first: bool }
+pub(super) struct GlbFrame { expected: u64, position: u64, header: [u8; 20], header_len: usize, chunk: [u8; 8], chunk_len: usize, skip: u64, first: bool }
 
 impl GlbFrame {
-    fn new(expected: u64) -> Result<Self, String> {
+    pub(super) fn new(expected: u64) -> Result<Self, String> {
         if expected < 24 || expected > u32::MAX as u64 { return Err("retained-zip.invalid-glb".into()); }
         Ok(Self { expected, position: 0, header: [0; 20], header_len: 0, chunk: [0; 8], chunk_len: 0, skip: 0, first: true })
     }
-    fn feed(&mut self, mut bytes: &[u8]) -> Result<(), String> {
+    pub(super) fn feed(&mut self, mut bytes: &[u8]) -> Result<(), String> {
         let word = |bytes: &[u8]| u32::from_le_bytes(bytes.try_into().expect("fixed word"));
         while !bytes.is_empty() {
             if self.position >= self.expected { return Err("retained-zip.invalid-glb".into()); }
@@ -61,7 +61,7 @@ impl GlbFrame {
         }
         Ok(())
     }
-    fn finish(&self) -> Result<(), String> {
+    pub(super) fn finish(&self) -> Result<(), String> {
         if self.position != self.expected || self.header_len != 20 || self.skip != 0 || self.chunk_len != 0 { Err("retained-zip.invalid-glb".into()) } else { Ok(()) }
     }
 }

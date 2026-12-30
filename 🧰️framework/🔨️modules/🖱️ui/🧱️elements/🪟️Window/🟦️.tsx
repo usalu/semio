@@ -609,7 +609,7 @@ const Window: React.FC<WindowProps> = ({
           </div>
         ) : null}
         <div ref={windowBodyRef} data-slot="window-body" className={cn("relative flex min-w-0 flex-col overflow-hidden", fill ? "min-h-0 flex-1" : "h-auto shrink-0")}>
-          <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
+          <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{mobile && searchVisible ? <div data-slot="window-mobile-content" className={cn("relative min-w-0", fill && "min-h-0 flex-1")} style={{ marginBlockStart: "var(--chip-row-height)" }}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</div> : error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
           {engagementVisible || interactionInput ? (
             <WindowToolBand engagement={engagementExpanded ? undefined : engagement} result={engagementExpanded ? undefined : checkResult?.content}>
               {interactionInput ? (

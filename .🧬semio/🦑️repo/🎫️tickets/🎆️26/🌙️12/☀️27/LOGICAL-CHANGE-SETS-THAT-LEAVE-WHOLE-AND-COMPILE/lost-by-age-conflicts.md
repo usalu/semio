@@ -1,0 +1,54 @@
+# Lost-by-age conflicts: is the lost change still missing on live?
+
+Read-only audit of the 25 `conflicts` lines in `~/.local/share/semio/released-saves-conflicts-2026-12-28/list.txt` (the task said 24; the list has 25 lines with 25 distinct paths; the 9 `CLEAN repair` lines are left out).
+
+Method: base, head and save are resolved to full sha256 under `/Users/Shared/semio-store/v1/blobs`. Lost lines are lines the head added against base that the save does not contain. "Missing" means the stripped line is not found anywhere in the live file. Authors, save times and later writes come from one pass over the origin journals (481 records for these paths). Clock: in every case checked, the list time is 7 h ahead of the journal `hlc` clock (UTC), so the list is UTC+7; "due" = journal save time + 6 h. Head author = machine and UTC time of the journal record with the head sha.
+
+Verdicts: missed 1, unclear 4, replaced 16, generated 4 (25). Still held at writing time (22:03 CET, 12-28): #23 and #24 below (due 23:14 UTC and 00:55 UTC on 12-29); all other due times had passed.
+
+| # | Path (under `/Users/ueli/Documents/semio`) | Lost change: head author, UTC | Save: machine, list time | Writes after due (6 h) | Lost / missing | Verdict | One sentence |
+|---|---|---|---|---|---|---|---|
+| 1 | `📋️build-owners.json` | m11, 2026-12-26 20:05 | g1-m22, 12-27 04:07 | m18 x2, m15, m10 | 5 / 2 | missed | Live has no owner entry for crate `semio-hub-stdio-documents` (root `📦️packages/🦀️rust`, Cargo.toml still exists); only the `-component` entry is present. |
+| 2 | `✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🟦️.ts` | m17, 2026-12-23 20:49 | g1-m21, 12-24 04:15 | 0 | 25 / 25 | unclear | Live mirror uses string constants, sets `sniffs: false` on every import row (head: `true`) and lacks the semio document/text to writer import rows; the intended sniffing policy is not shown in the Rust io file. |
+| 3 | `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📊️csv/🔖️rfc4180/✳️any/🧪️tests/🔬️unit/🦀️.rs` | m22, 2026-12-23 20:52 | g1-m21, 12-24 04:29 | 0 | 24 / 24 | unclear | The CSV round-trip test whose refusals name row and column is gone from this file; whether the importer still names row and column is not visible here. |
+| 4 | `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎞️pptx/🔖️ecma-376/✳️any/🧪️tests/🔬️unit/🦀️.rs` | m21, 2026-12-23 20:51 | g1-m17, 12-24 04:13 | 0 | 11 / 11 | unclear | The head's assertions (title placeholder to level-1 heading; dangling picture and empty graphic frame dropped) are gone; live tests an XML-drop case instead, so the importer's handling of these cases is not shown here. |
+| 5 | `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎞️pptx/🔖️ecma-376/✳️any/🦀️.rs` | m21, 2026-12-23 20:51 | g1-m17, 12-24 04:13 | 0 | 8 / 8 | unclear | The exchange-crate refusal mapping (`ExchangeError` to `PackError`) is gone from this file and live has no error path here; whether the export can still fail is not visible in this file. |
+| 6 | `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🦀️.rs` | m22, 2026-12-23 21:05 | g1-m21, 12-24 04:29 | m22 x10 | 239 / 30 | replaced | `stamp()` (hash over definition and state) is replaced by `computed()`, which keeps a finished report for the state it was computed from (the live doc comment says so). |
+| 7 | `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/📥️lifted/🔄️sync/🦀️.rs` | m14, 2026-12-23 14:41 | g1-m21, 12-23 22:11 | m10 | 111 / 1 | replaced | Live has 110 of the 111 lost lines verbatim; the one missing line is the `.map(...)` tail of the archive append, which live writes as a `let stored = ...` form in `append_archive_history` (about line 524). |
+| 8 | `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📨️responses/🪟️windows/📊️results/🧪️tests/🦀️.rs` | m22, 2026-12-23 21:05 | g1-m21, 12-24 04:29 | m22 x14 | 71 / 8 | replaced | Test file rewritten (fixture via `include_str!`, `keep(&REVISION, ...)`); the 8 missing lines are superseded test bodies. |
+| 9 | `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎞️pptx/🔖️ecma-376/✳️any/🧪️tests/🔬️unit/🦀️.rs` | m21, 2026-12-23 20:51 | g1-m17, 12-24 04:11 | 0 | 12 / 12 | replaced | The pptx export test file was rewritten to `maps_shapes_positions_and_placeholder_kind`; the old sample and assertions are gone and the new test covers shapes and placeholders. |
+| 10 | `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📕️xlsx/🔖️ecma-376/✳️any/🧪️tests/🔬️unit/🦀️.rs` | m22, 2026-12-23 20:52 | g1-m21, 12-24 04:29 | m22 | 12 / 12 | replaced | Live xlsx test checks both `Questions` and `Responses` sheets; the head's single-sheet body is replaced. |
+| 11 | `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts` | m15, 2026-12-28 02:57 | g1-m22, 12-28 10:15 | 0 | 12 / 12 | replaced | Live keeps an overhead-timeout memory (`overheadTimeout = { at, allowance, extra }`) in a different shape; the head's exact reuse condition is not repeated. Save still held until 23:14 UTC. |
+| 12 | `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪦️source-cut-products/🟦️.ts` | server, 2026-12-28 04:20 | g1-m07, 12-28 11:56 | 0 | 9 / 1 | replaced | The `acquired ? value : outcome("busy")` expression now lives in `sourceCutMaintenanceOutcomeV1` (line 59) and is called from line 112. Save still held until 00:55 UTC on 12-29. |
+| 13 | `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📽️presentation/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎞️pptx/🔖️ecma-376/✳️any/🦀️.rs` | m21, 2026-12-23 20:51 | g1-m17, 12-24 04:13 | 0 | 6 / 6 | replaced | Refusal is now mapped inline in the importer (`from.presentation().map_err(...ValueRefusalKind::InvalidValue...)`) instead of through the exchange crate. |
+| 14 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs` | m22, 2026-12-23 19:59 | g1-m07, 12-24 04:20 | m10 x4, m16 x3, m21 x2, m11 x2, m18 | 6 / 2 | replaced | Same `PublishEvent` handling, now using `crate::artifact_access` instead of `semio_os_artifact_access` (module path rename). |
+| 15 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/📇️live-catalog/👓️.ts` | server, 2026-12-27 05:10 | g1-m18, 12-27 13:08 | 0 | 4 / 4 | replaced | Split into `readReceivedCutScopedPluginRosterV1`, which still calls `readReceivedCutPlaygroundSessionV1`; comment reworded. |
+| 16 | `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts` | server, 2026-12-23 15:04 | g1-m21, 12-23 22:28 | server x2 | 3 / 3 | replaced | The same functions are present in live (lines 463, 467, 490); the read callback is now `mappingRead` (line 265) instead of the head's `withNativeStorageMappingReadV1` call. |
+| 17 | `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts` | m22, 2026-12-23 20:48 | g1-m17, 12-24 04:14 | m16 x11, m21 x7, m11 x3, m15 x2, m07 x2, m17, server, m10, m18 | 2 / 1 | replaced | The `block-list-interaction` test is registered by path (live line 377) instead of an `engineSuite(...)` entry. |
+| 18 | `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/🎟️job-admission-and-finalize-turn/🦀️.rs` | m21, 2026-12-23 15:28 | g1-m01, 12-23 23:08 | m17 | 1 / 1 | replaced | `settle_faulted_tool_run` is present at line 75 as `pub(super) fn`; only the visibility differs. |
+| 19 | `🧰️framework/📦️packages/🟦️typescript/🟦️.ts` | m22, 2026-12-23 19:50 | g1-m07, 12-24 03:13 | m20, server | 1 / 1 | replaced | Live exports the same names in a different order. |
+| 20 | `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🦀️.rs` | m11, 2026-12-23 20:48 | g1-m17, 12-24 04:20 | m10 x12, m16 x5, m21 x2 | 1 / 1 | replaced | The GLB chunk bounds check moved to the sibling `📏️glb-layout/🦀️.rs` (`ChunkOverrun`, line 107). |
+| 21 | `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🌱️birth/🟦️.ts` | m07, 2026-12-26 22:26 | g1-m22, 12-27 06:16 | 0 | 1 / 1 | replaced | `rootDevBrowserFreshCapabilitiesV1` is now imported from `🛠️dev/🌱️birth/🌐️browser/🟦️.ts`. |
+| 22 | `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/REPAIR-SEMIO-FRAMEWORK-REPO-CARGO-LANES-TEST-BUILD/compile-health.json` | m11, 2026-12-22 05:10 | g1-m02, 12-22 12:38 | m14 | 2 / 2 | generated | Generated compile-health report: the lost `origin` and `atMs` fields are regenerated output. |
+| 23 | `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️21/REPAIR-SEMIO-FRAMEWORK-REPO-CARGO-REQUEST-TEST-BUILD/compile-health.json` | m11, 2026-12-22 05:10 | g1-m02, 12-22 12:38 | m14 | 2 / 2 | generated | Generated compile-health report: the lost `origin` and `atMs` fields are regenerated output. |
+| 24 | `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️19/REPAIR-SEMIO-FRAMEWORK-REPO-CARGO-LANES-TEST-BUILD/first-errors.md` | m11, 2026-12-22 05:10 | g1-m02, 12-22 12:38 | m14 | 1 / 1 | generated | Generated first-errors report: the lost line names a checked Cargo.toml revision; regenerated output. |
+| 25 | `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️21/REPAIR-SEMIO-FRAMEWORK-REPO-CARGO-REQUEST-TEST-BUILD/first-errors.md` | m11, 2026-12-22 05:10 | g1-m02, 12-22 12:38 | 0 | 1 / 1 | generated | Generated first-errors report: the lost line names a checked Cargo.toml revision; regenerated output. |
+
+## Missed cases: lost lines and checksums
+
+### 1. `📋️build-owners.json`
+
+- base: `0c710198c097780e02ad9bc521f989c34ecffe1bf725928c3ee14aacc80487f6`
+- head: `6438d9e84b71d3126d0c0215cded0bdb7e4b6d076438ca6497c89784a2282897`
+- save: `9430df9ee1f314857c15953f1c7017a2ada86a0009a296270b50e75896cc0944`
+
+Lost lines (added by head, not in save; MISSING = not in live):
+
+- MISSING: `"name": "semio-hub-stdio-documents",`
+- MISSING: `"manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/📦️packages/🦀️rust/Cargo.toml",`
+- present: `"name": "semio-hub-stdio-documents-component",`
+- present: `"root": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust",`
+- present: `"manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📄️documents/🧩️component/📦️packages/🦀️rust/Cargo.toml",`
+
+Generated rows: `compile-health.json` and `first-errors.md` in the REPAIR ticket folders (head author m11, 2026-12-22 05:10 UTC; save g1-m02 at 12:38 list clock). Loss does not matter for these.
+

@@ -1,0 +1,1020 @@
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs	2026-12-27 13:40:36
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🦀️.rs	2026-12-27 13:40:36
+@@ -17,7 +17,7 @@
+ use crate::RasterCommand;
+ use crate::commands::work_app::RasterWorkApp;
+ use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{stroke_original_key, PaintStroke as PaintStrokeLeaf, RasterBrush, RasterSelectionSpan, RasterStrokePoint, RASTER_STROKE_MAXIMUM_LEAF_POINTS, RASTER_STROKE_MAXIMUM_POINTS};
+-use semio_s_artifact_raster_raster_mutations::{authored_parts, part_ranges, stroke_ends, stroke_part, RasterMutation};
++use semio_s_artifact_raster_raster_mutations::{authored_parts, stroke_ends, stroke_part, stroke_rows, RasterMutation, StrokeRow};
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_framework_machine::{self as machine, Command};
+ use semio_framework_pixels::brush_tip::{self, Dynamics};
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs	2026-12-27 13:40:36
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️paint-stroke/🧵️work/🦀️.rs	2026-12-27 13:40:36
+@@ -122,13 +122,14 @@
+         *self.window=Some(transient::RasterCompositeWindowTransientMutation::Snapshot{transient:RasterCompositeWindowTransient{stroke,closed}});self.stage=15;Ok(RetainedCloneProgress{copied_items:1,copied_bytes:copied,retained_capacity_bytes:capacity,..Default::default()})
+     }
+     /// ✂️ How many parts the commit authors the stroke in; one is the stroke itself.
+-    fn parts(&self)->usize{if !self.has_doc||self.transaction.is_none(){return 1;}self.leaf().map_or(1,|leaf|part_ranges(leaf.points.len(),leaf.dynamics.is_some()).len())}
++    fn parts(&self)->usize{if !self.has_doc||self.transaction.is_none(){return 1;}self.rows_plan().len().max(1)}
+     fn publication_rows(&self)->usize{if !self.has_doc{return 0;}let parts=self.parts();parts+self.ends()}
+-    fn ends(&self)->usize{let parts=self.parts();if parts<2{0}else if self.leaf().is_ok_and(|leaf|leaf.dynamics.is_some()){parts-1}else{1}}
+-    fn part_range(&self)->Result<std::ops::Range<usize>,ValueError>{part_ranges(self.leaf()?.points.len(),self.leaf()?.dynamics.is_some()).get(self.part).cloned().ok_or_else(||invalid("stroke part is absent"))}
++    fn ends(&self)->usize{let rows=self.rows_plan();if self.leaf().is_ok_and(|leaf|leaf.dynamics.is_some()){rows.iter().filter(|row|row.index+1<row.parts).count()}else{usize::from(rows.len()>1)}}
++    fn rows_plan(&self)->Vec<StrokeRow>{if !self.has_doc||self.transaction.is_none(){return Vec::new();}self.leaf().map_or_else(|_|Vec::new(),stroke_rows)}
++    fn part_range(&self)->Result<std::ops::Range<usize>,ValueError>{self.rows_plan().get(self.part).map(|row|row.range.clone()).ok_or_else(||invalid("stroke part is absent"))}
+     fn edit_id(&self)->Result<&str,ValueError>{self.transaction.as_ref().map(|transaction|transaction.id.as_str()).ok_or_else(||invalid("stroke transaction is absent"))}
+     /// 🧾️ The bytes one part owns besides its points.
+-    fn part_metadata(&self)->Result<usize,ValueError>{let leaf=self.leaf()?;Ok(leaf.layer_id.len()+leaf.target.len()+leaf.tool.len()+leaf.brush.color.len()*size_of::<f64>()+leaf.dynamics.as_ref().map_or(0,String::len)+leaf.pen.as_ref().map_or(0,|_|self.part_range().map_or(0,|range|range.len()*4))+if leaf.dynamics.is_some()&&self.part+1<self.parts(){self.part_range().map_or(0,|range|range.len()*12)}else{0}+stroke_original_key(self.edit_id()?).len())}
++    fn part_metadata(&self)->Result<usize,ValueError>{let leaf=self.leaf()?;Ok(leaf.layer_id.len()+leaf.target.len()+leaf.tool.len()+leaf.brush.color.len()*size_of::<f64>()+leaf.dynamics.as_ref().map_or(0,String::len)+leaf.pen.as_ref().map_or(0,|_|self.part_range().map_or(0,|range|range.len()*4))+if leaf.dynamics.is_some()&&self.rows_plan().get(self.part).is_some_and(|row|row.index+1<row.parts){self.part_range().map_or(0,|range|range.len()*12)}else{0}+stroke_original_key(self.edit_id()?).len())}
+     fn copy_part(&mut self,maximum:usize,grant:RetainedCloneGrant,stop:&mut dyn FnMut()->bool)->RetainedWorkOutcome{
+         let mut p=RetainedCloneProgress::default();let mut work=0;let result=(||{
+             let range=self.part_range()?;let limit=maximum.min(grant.maximum_copy_bytes/size_of::<RasterStrokePoint>());
+@@ -170,7 +171,7 @@
+         if self.stage==15{return Self::captured(input).ok_or_else(||invalid("raster.stroke.window-required"))?.original_mutation_demands::<transient::RasterCompositeWindowTransientOwner>();}
+         if self.stage==27{return Ok(point_bytes(self.part_range()?.len(),1));}
+         if self.stage==29{let metadata=self.part_metadata()?;return Ok(RetirementDemand{copy_bytes:size_of::<RasterMutation>()+metadata,capacity_bytes:metadata,depth:4,..Default::default()});}
+-        if self.stage==30{let key=(stroke_original_key(self.edit_id()?).len()+4)*self.ends();return Ok(RetirementDemand{copy_bytes:size_of::<RasterMutation>()+key,capacity_bytes:key,depth:1,..Default::default()});}
++        if self.stage==30{let key=(stroke_original_key(self.edit_id()?).len()+8)*self.ends();return Ok(RetirementDemand{copy_bytes:size_of::<RasterMutation>()+key,capacity_bytes:key,depth:1,..Default::default()});}
+         let capacity=match self.stage{5|14=>32768,16 if self.has_doc=>self.publication_rows()*size_of::<RasterMutation>(),17 if self.addressed.is_some()=>size_of::<semio_plugin::WindowTransientMutation>(),_=>0};Ok(RetirementDemand{copy_bytes:body.min(32768),capacity_bytes:capacity,depth:4,..Default::default()})
+     }
+     fn step(&mut self,input:&ArtifactCommandInputs<'_,A>,cx:&mut StepContext<'_>)->Result<ArtifactCommandWorkStep<A>,OriginalTurnFailure>{
+@@ -240,8 +241,8 @@
+             17=>{if self.addressed.is_some(){self.windows.try_reserve_exact(1).map_err(|_|invalid("stroke Window publication reservation failed"))?;}self.stage=if self.parts()>1{27}else{18};posted(cx,RetainedCloneProgress{retained_capacity_bytes:self.windows.capacity()*size_of::<semio_plugin::WindowTransientMutation>(),..fixed(size_of::<Vec<semio_plugin::WindowTransientMutation>>())})?;},
+             27=>{let count=self.part_range()?.len();self.part_points.try_reserve_exact(count).map_err(|_|invalid("stroke part reservation failed"))?;self.stage=28;posted(cx,RetainedCloneProgress{retained_capacity_bytes:self.part_points.capacity()*size_of::<RasterStrokePoint>(),..fixed(size_of::<Vec<RasterStrokePoint>>())})?;},
+             28=>{let turn=self.copy_part(maximum,grant,&mut||!cx.should_yield()&&!cx.is_cancelled());receive_original_retained_work(cx,turn)?;},
+-            29=>{let metadata=self.part_metadata()?;let points=std::mem::take(&mut self.part_points);let part=stroke_part(self.leaf()?,points,self.part,self.parts(),self.edit_id()?);self.rows.push(part);self.part+=1;self.stage=if self.part<self.parts(){27}else{30};posted(cx,RetainedCloneProgress{retained_capacity_bytes:metadata,..fixed(size_of::<RasterMutation>()+metadata)})?;},
+-            30=>{let key=(stroke_original_key(self.edit_id()?).len()+4)*self.ends();let parts=self.parts();let stamped=self.leaf()?.dynamics.is_some();let ends=stroke_ends(self.edit_id()?,parts,stamped);self.rows.extend(ends);self.stage=18;posted(cx,RetainedCloneProgress{retained_capacity_bytes:key,..fixed(size_of::<RasterMutation>()+key)})?;},
++            29=>{let metadata=self.part_metadata()?;let points=std::mem::take(&mut self.part_points);let row=self.rows_plan().get(self.part).cloned().ok_or_else(||invalid("stroke part is absent"))?;let part=stroke_part(self.leaf()?,points,&row,self.edit_id()?);self.rows.push(part);self.part+=1;self.stage=if self.part<self.parts(){27}else{30};posted(cx,RetainedCloneProgress{retained_capacity_bytes:metadata,..fixed(size_of::<RasterMutation>()+metadata)})?;},
++            30=>{let key=(stroke_original_key(self.edit_id()?).len()+8)*self.ends();let rows=self.rows_plan();let stamped=self.leaf()?.dynamics.is_some();let ends=stroke_ends(self.edit_id()?,&rows,stamped);self.rows.extend(ends);self.stage=18;posted(cx,RetainedCloneProgress{retained_capacity_bytes:key,..fixed(size_of::<RasterMutation>()+key)})?;},
+             18=>{if self.has_doc&&self.rows.is_empty(){self.rows.push(self.operation.take().ok_or_else(||invalid("stroke publication is absent"))?);}if let Some(window)=self.addressed.take(){self.windows.push(window);}posted(cx,fixed(size_of::<Emit<RasterMutation,RasterConfigMutation>>()+size_of::<EphemeralEmit<A>>()+self.rows.len()*size_of::<RasterMutation>()+self.windows.len()*size_of::<semio_plugin::WindowTransientMutation>()))?;self.stage=19;let rows=std::mem::take(&mut self.rows);let painted=!rows.is_empty()&&self.request()?.tool!="eraser";let mut emit=if let Some(transaction)=self.transaction.take().filter(|_|self.has_doc){Emit::commit_transaction(transaction,rows)}else{Emit::mutations(rows)};if painted{emit.config_mutations=crate::config::used_color(input.config);}return Ok(ArtifactCommandWorkStep::CompleteWithEphemeral{emit,ephemeral:EphemeralEmit{window_transient:std::mem::take(&mut self.windows),..Default::default()}});},
+             20=>{self.stage=19;posted(cx,fixed(size_of::<Emit<RasterMutation,RasterConfigMutation>>()))?;return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));},
+             _=>return Err(invalid("stroke work has already completed").into()),
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs	2026-12-27 13:40:36
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs	2026-12-27 13:40:36
+@@ -2,7 +2,8 @@
+ //! `shapeSides`, `magicContiguous`, `sampleAllLayers`, `eyedropperSampleAll`, `eyedropperSampleSize` or an edit of the gradient's colour stops (`stopAt.N` and `stopAlpha.N` in percent, `stopColor.N`, `addStop`, `removeStop`,
+ //! `resetStops`). The brush: `brushShape`, `brushSymmetry`, `brushSectors`, `brushRoundness`, `brushSpacing`, `brushFlow`,
+ //! `brushScatter`, `brushStabiliser` (percent), `brushAngle` (degrees), `brushPressureSize`, `brushPressureOpacity`,
+-//! `brushPressureFlow`, `brushTilt`, `brushTipFromSelection` (the pixel selection's picture becomes the tip), and the presets
++//! `brushPressureFlow`, `brushTilt`, `brushTipFromSelection` (the pixel selection's picture becomes the tip), `brushBitmap` (a host sends a picture file as the
++//! base64 of its 32 × 32 ink), and the presets
+ //! `brushPreset`, `brushPresetStep` (`next` or `previous`), `saveBrushPreset`, `deleteBrushPreset`. Session state only.
+ 
+ use crate::config::{Dynamics, Symmetry, TipShape, all_brush_presets, automatic_preset_name, delete_brush_preset, stepped_brush_preset, gradient_stops_text, resolved_gradient_stops, save_brush_preset, BrushPreset, RasterConfig, RasterConfigMutation, RasterPaintTools, SetBrushHardnessEdit, SetBrushOpacityEdit, SetBrushSizeEdit, RASTER_GRADIENT_STOPS_MAXIMUM};
+@@ -70,6 +71,10 @@
+     let number = |low: f64, high: f64| payload.value.as_f64().filter(|value| value.is_finite()).map(|value| value.clamp(low, high).round());
+     let thousandths = |low: f64, high: f64| number(low / 10.0, high / 10.0).map(|percent| (percent * 10.0) as u32);
+     let mut flag = |bit: u32| switch(&payload.value).map(|on| dynamics.flags = if on { dynamics.flags | bit } else { dynamics.flags & !bit });
++    if payload.name == "brushBitmap" {
++        let plain = Dynamics { shape: TipShape::Round, ..Dynamics::parse(text)? }.text();
++        return Dynamics::parse(&format!("custom:{}:{}", plain.split_once(':')?.1, payload.value.as_str()?)).map(|picture| picture.text());
++    }
+     match payload.name.as_str() {
+         "brushPressureSize" => flag(1)?,
+         "brushPressureOpacity" => flag(2)?,
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs	2026-12-27 13:40:35
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🖌️paint-stroke/🦀️.rs	2026-12-27 13:40:35
+@@ -335,6 +335,14 @@
+     Ok(std::borrow::Cow::Owned(PaintStroke { points, pen, split: None, ..payload.clone() }))
+ }
+ 
++/// ✂️ The point ranges a stroke's dabs are painted in: the whole stroke, unless it is stamped and takes more dabs than one
++/// painting holds.
++pub fn dab_blocks(payload: &PaintStroke) -> Vec<std::ops::Range<usize>> {
++    let settings = payload.dynamics.as_deref().and_then(Dynamics::parse);
++    let whole = std::iter::once(0..payload.points.len()).collect();
++    settings.map_or(whole, |settings| brush_tip::blocks(&settings.tip(payload.brush.size, payload.brush.hardness), settings.symmetry, payload.points.iter().map(|point| [point.x, point.y]), brush_tip::MAXIMUM_STAMPS))
++}
++
+ /// 📦️ The bytes the stamps of `payload` take, the points its earlier parts keep in `base` included.
+ pub fn stamp_bytes(payload: &PaintStroke, base: &RasterSnapshot) -> usize {
+     let Some(settings) = payload.dynamics.as_deref().and_then(Dynamics::parse) else { return 0 };
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-27 13:40:35
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	2026-12-27 13:40:35
+@@ -118,40 +118,61 @@
+ pub type RasterEnvelope = store::os_store::store_schema::ArtifactEnvelope<RasterSnapshot, RasterMutation>;
+ pub type RasterStore = store::ArtifactStore<RasterSnapshot, RasterMutation>;
+ /// ✂️ Part `index` of `stroke` in the edit `edit`: the leaf painting `points`, one of the stroke's [`stroke_parts`].
+-pub fn stroke_part(stroke: &paint_stroke::PaintStroke, points: Vec<paint_stroke::RasterStrokePoint>, index: usize, parts: usize, edit: &str) -> RasterMutation {
+-    let original = paint_stroke::stroke_original_key(edit);
++pub fn stroke_part(stroke: &paint_stroke::PaintStroke, points: Vec<paint_stroke::RasterStrokePoint>, row: &StrokeRow, edit: &str) -> RasterMutation {
++    let original = block_key(edit, row.block);
+     let stamped = stroke.dynamics.is_some();
+-    let from = index * paint_stroke::brush_tip::PART_POINTS * 4;
+-    let pen = stroke.pen.as_ref().and_then(|pen| pen.get(from..from + points.len() * 4)).map(str::to_string);
+-    let split = Some(paint_stroke::RasterStrokeSplit { original: original.clone(), opens: !stamped && index == 0 });
++    let pen = stroke.pen.as_ref().and_then(|pen| pen.get(row.range.start * 4..row.range.end * 4)).map(str::to_string);
++    let split = (!stamped || row.parts > 1).then(|| paint_stroke::RasterStrokeSplit { original: original.clone(), opens: !stamped && row.index == 0 });
+     let part = paint_stroke::PaintStroke { layer_id: stroke.layer_id.clone(), target: stroke.target.clone(), tool: stroke.tool.clone(), brush: stroke.brush.clone(), points, selection: stroke.selection.clone(), split, dynamics: stroke.dynamics.clone(), pen };
+-    if stamped && index + 1 < parts {
++    if stamped && row.index + 1 < row.parts {
+         let asset = <semio_s_artifact_raster_raster_model::RasterImagePayload as semio_framework_value_native_owned::owned::NativeReceiveMap<std::sync::Arc<semio_s_artifact_raster_raster_model::SemioImageSnapshot>>>::from_native(std::sync::Arc::new(paint_stroke::carried_image(&part)));
+-        return RasterMutation::AddLayerAsset(add_layer_asset::mutation::AddLayerAsset { asset_id: paint_stroke::carrier_key(&original, index), asset });
++        return RasterMutation::AddLayerAsset(add_layer_asset::mutation::AddLayerAsset { asset_id: paint_stroke::carrier_key(&original, row.index), asset });
+     }
+     RasterMutation::PaintStroke(part)
+ }
+ 
+-/// 🧹️ What ends the edit of a stroke authored in `parts`: a plain stroke's kept original leaves the document, a stamped
+-/// stroke's kept points do.
+-pub fn stroke_ends(edit: &str, parts: usize, stamped: bool) -> Vec<RasterMutation> {
+-    if !stamped {
+-        return vec![stroke_end(edit)];
+-    }
+-    (0..parts - 1).map(|index| RasterMutation::RemoveLayerAsset(remove_layer_asset::mutation::RemoveLayerAsset { asset_id: paint_stroke::carrier_key(&paint_stroke::stroke_original_key(edit), index) })).collect()
++/// 🔑️ The key block `block` of the stroke of edit `edit` keeps what its later parts need under.
++fn block_key(edit: &str, block: usize) -> String {
++    if block == 0 { paint_stroke::stroke_original_key(edit) } else { format!("{}-{block}", paint_stroke::stroke_original_key(edit)) }
+ }
+ 
+-/// ✂️ The point ranges a `count`-point stroke is authored in. A plain stroke's parts share one point and paint in turn; a
+-/// stamped stroke's parts do not overlap: all but the last only keep their points, as assets the last one paints from.
+-pub fn part_ranges(count: usize, stamped: bool) -> Vec<std::ops::Range<usize>> {
++/// 🧩️ One authored part: its points, the block of at most [`paint_stroke::brush_tip::MAXIMUM_STAMPS`] dabs it belongs to and
++/// its place among that block's parts.
++#[derive(Clone, Debug)]
++pub struct StrokeRow {
++    pub range: std::ops::Range<usize>,
++    pub block: usize,
++    pub index: usize,
++    pub parts: usize,
++}
++
++/// ✂️ The parts `stroke` is authored in. A plain stroke's parts share one point and paint in turn. A stamped stroke is first
++/// cut into blocks of bounded dabs, painted in turn, and each block into parts that do not overlap: all but the last only
++/// keep their points, as assets the last one paints from.
++pub fn stroke_rows(stroke: &paint_stroke::PaintStroke) -> Vec<StrokeRow> {
++    let stamped = stroke.dynamics.is_some();
++    let size = paint_stroke::brush_tip::PART_POINTS;
++    paint_stroke::dab_blocks(stroke).into_iter().enumerate().flat_map(|(block, within)| {
++        let ranges: Vec<std::ops::Range<usize>> = if stamped {
++            (0..within.len().div_ceil(size)).map(|index| within.start + index * size..within.end.min(within.start + (index + 1) * size)).collect()
++        } else {
++            paint_stroke::stroke_parts(within.len()).collect()
++        };
++        let parts = ranges.len();
++        ranges.into_iter().enumerate().map(move |(index, range)| StrokeRow { range, block, index, parts })
++    }).collect()
++}
++
++/// 🧹️ What ends the edit of a stroke authored in `rows`: a plain stroke's kept original leaves the document, a stamped
++/// stroke's kept points do.
++pub fn stroke_ends(edit: &str, rows: &[StrokeRow], stamped: bool) -> Vec<RasterMutation> {
+     if !stamped {
+-        return paint_stroke::stroke_parts(count).collect();
++        return (rows.len() > 1).then(|| stroke_end(edit)).into_iter().collect();
+     }
+-    let size = paint_stroke::brush_tip::PART_POINTS;
+-    (0..count.div_ceil(size)).map(|index| index * size..count.min((index + 1) * size)).collect()
++    rows.iter().filter(|row| row.index + 1 < row.parts).map(|row| RasterMutation::RemoveLayerAsset(remove_layer_asset::mutation::RemoveLayerAsset { asset_id: paint_stroke::carrier_key(&block_key(edit, row.block), row.index) })).collect()
+ }
+ 
+-/// 🧹️ What ends the edit `edit` of a stroke authored in parts: the kept original leaves the document.
++/// 🧹️ What ends the edit `edit` of a plain stroke authored in parts: the kept original leaves the document.
+ pub fn stroke_end(edit: &str) -> RasterMutation {
+     RasterMutation::RemoveLayerAsset(remove_layer_asset::mutation::RemoveLayerAsset { asset_id: paint_stroke::stroke_original_key(edit) })
+ }
+@@ -160,13 +181,14 @@
+ pub fn authored_parts(mutations: Vec<RasterMutation>, edit: &str) -> Vec<RasterMutation> {
+     let mut authored = Vec::with_capacity(mutations.len());
+     for mutation in mutations {
++        let rows = match &mutation {
++            RasterMutation::PaintStroke(stroke) => stroke_rows(stroke),
++            _ => Vec::new(),
++        };
+         match mutation {
+-            RasterMutation::PaintStroke(stroke) if part_ranges(stroke.points.len(), stroke.dynamics.is_some()).len() > 1 => {
+-                let ranges = part_ranges(stroke.points.len(), stroke.dynamics.is_some());
+-                let parts = ranges.len();
+-                let stamped = stroke.dynamics.is_some();
+-                authored.extend(ranges.into_iter().enumerate().map(|(index, range)| stroke_part(&stroke, stroke.points[range].to_vec(), index, parts, edit)));
+-                authored.extend(stroke_ends(edit, parts, stamped));
++            RasterMutation::PaintStroke(stroke) if rows.len() > 1 => {
++                authored.extend(rows.iter().map(|row| stroke_part(&stroke, stroke.points[row.range.clone()].to_vec(), row, edit)));
++                authored.extend(stroke_ends(edit, &rows, stroke.dynamics.is_some()));
+             }
+             other => authored.push(other),
+         }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🦀️.rs	2026-12-27 13:40:36
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧪️stroke-history/🦀️.rs	2026-12-27 13:40:36
+@@ -7,7 +7,7 @@
+ use semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_document;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_model::{flatten_raster_layers, semio_image_from_rgba8, RasterImagePayload, RasterLayerNode, RasterTransform, SemioImageSnapshot, RASTER_DOCUMENT_SCHEMA};
+-use semio_s_artifact_raster_raster_mutations::{authored_parts, retire_raster_mutation, stroke_end, stroke_part, RasterMutation, RasterStore};
++use semio_s_artifact_raster_raster_mutations::{authored_parts, retire_raster_mutation, stroke_end, stroke_part, RasterMutation, RasterStore, StrokeRow};
+ use semio_s_artifact_raster_raster_mutations_layers::create_layer;
+ use semio_s_artifact_raster_raster_mutations_pixels::add_layer_asset;
+ use semio_s_artifact_raster_raster_mutations_pixels::paint_stroke::{stroke_original_key, stroke_parts, PaintStroke, RasterBrush, RasterStrokePoint, RASTER_STROKE_PART_POINTS};
+@@ -300,7 +300,7 @@
+ fn cut(stroke: &PaintStroke, cuts: &[usize]) -> Vec<RasterMutation> {
+     let mut from = 0;
+     let mut mutations: Vec<RasterMutation> = cuts.iter().copied().chain([stroke.points.len() - 1]).enumerate().map(|(index, to)| {
+-        let part = stroke_part(stroke, stroke.points[from..=to].to_vec(), index, cuts.len() + 1, "seam");
++        let part = stroke_part(stroke, stroke.points[from..=to].to_vec(), &StrokeRow { range: from..to + 1, block: 0, index, parts: cuts.len() + 1 }, "seam");
+         from = to;
+         part
+     }).collect();
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts
+--- base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts	2026-12-27 13:40:35
++++ new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts	2026-12-27 13:40:35
+@@ -285,6 +285,28 @@
+   }
+ }
+ 
++export function segmentBound(tip: Tip, symmetry: SymmetryKind, sectors: number, from: readonly [number, number], to: readonly [number, number]): number {
++  const copies = symmetry === "none" ? 1 : symmetry === "both" ? 4 : symmetry === "radial" ? sectors : 2;
++  const length = Math.sqrt((to[0] - from[0]) * (to[0] - from[0]) + (to[1] - from[1]) * (to[1] - from[1]));
++  return (Math.floor(length / Math.max(0.5, tip.spacing * tip.size)) + 2) * copies;
++}
++
++export function blocks(tip: Tip, symmetry: SymmetryKind, sectors: number, points: readonly (readonly [number, number])[], capacity: number): [number, number][] {
++  const result: [number, number][] = [];
++  let start = 0, taken = 0;
++  for (let at = 1; at < points.length; at++) {
++    const bound = segmentBound(tip, symmetry, sectors, points[at - 1]!, points[at]!);
++    if (taken + bound > capacity && taken > 0) {
++      result.push([start, at]);
++      start = at - 1;
++      taken = 0;
++    }
++    taken += bound;
++  }
++  if (points.length) result.push([start, points.length]);
++  return result;
++}
++
+ export function stamps(tip: Tip, symmetry: SymmetryKind, sectors: number, center: readonly [number, number], points: readonly Pose[]): Stamp[] {
+   if (!points.length) throw new RangeError("invalid points");
+   const stamper = new Stamper(tip, symmetry, sectors, center);
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🦀️.rs	2026-12-27 13:40:35
++++ new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🦀️.rs	2026-12-27 13:40:35
+@@ -534,6 +534,41 @@
+     ((length / (tip.spacing * tip.size).max(0.5)) as usize).saturating_add(2).saturating_mul(copies).min(MAXIMUM_STAMPS)
+ }
+ 
++/// 🧮️ At least as many stamps as the segment from `from` to `to` adds, copies included.
++pub fn segment_bound(tip: &Tip, symmetry: Symmetry, from: [f64; 2], to: [f64; 2]) -> usize {
++    let copies = match symmetry {
++        Symmetry::None => 1,
++        Symmetry::Vertical | Symmetry::Horizontal => 2,
++        Symmetry::Both => 4,
++        Symmetry::Radial(count) => count as usize,
++    };
++    let length = ((to[0] - from[0]) * (to[0] - from[0]) + (to[1] - from[1]) * (to[1] - from[1])).sqrt();
++    ((length / (tip.spacing * tip.size).max(0.5)) as usize).saturating_add(2).saturating_mul(copies)
++}
++
++/// ✂️ The point ranges a stroke is painted in so that none takes more than `capacity` stamps: each paints over the one
++/// before and starts at its last point. A single segment beyond `capacity` cannot be divided.
++pub fn blocks(tip: &Tip, symmetry: Symmetry, points: impl Iterator<Item = [f64; 2]>, capacity: usize) -> Vec<std::ops::Range<usize>> {
++    let (mut result, mut start, mut taken, mut count, mut last) = (Vec::new(), 0, 0_usize, 0, None);
++    for point in points {
++        if let Some(from) = last {
++            let bound = segment_bound(tip, symmetry, from, point);
++            if taken.saturating_add(bound) > capacity && taken > 0 {
++                result.push(start..count);
++                start = count - 1;
++                taken = 0;
++            }
++            taken = taken.saturating_add(bound);
++        }
++        last = Some(point);
++        count += 1;
++    }
++    if count > 0 {
++        result.push(start..count);
++    }
++    result
++}
++
+ /// 🐾️ The stamps of a whole stroke.
+ pub fn stamps(tip: &Tip, symmetry: Symmetry, center: [f64; 2], points: &[Pose]) -> Result<Vec<Stamp>, BrushTipError> {
+     if points.is_empty() {
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🐍️.py new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🐍️.py
+--- base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🐍️.py	1970-01-01 01:00:00
++++ new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🐍️.py	2026-12-27 13:40:35
+@@ -0,0 +1,181 @@
++"""🐍️ An independent oracle for the brush-tip kernel: its own stamper, outlines, bitmaps, scatter, tilt and symmetry, over
++every case of `🧫️fixtures/🔣️.json`. Its trigonometry is Python's own. `python3 🐍️.py`."""
++
++from base64 import b64decode
++from pathlib import Path
++import json
++import math
++import sys
++
++SIDE = 32
++
++
++def mix(value):
++    value ^= value >> 16
++    value = value * 0x7FEB352D & 0xFFFFFFFF
++    value ^= value >> 15
++    value = value * 0x846CA68B & 0xFFFFFFFF
++    return value ^ (value >> 16)
++
++
++def nearest(value, step):
++    return math.floor(value / step + 0.5) * step
++
++
++def heading(degrees):
++    return (math.cos(math.radians(degrees)), math.sin(math.radians(degrees)))
++
++
++def disc(x, y, cx, cy, radius):
++    return (2 * x + 1 - cx) ** 2 + (2 * y + 1 - cy) ** 2 <= radius * radius
++
++
++def chalk(x, y):
++    noise = mix(y * SIDE + x + 1)
++    return 128 + (noise >> 8 & 127) if disc(x, y, 32, 32, 30) and noise % 100 < 62 else 0
++
++
++def spatter(x, y):
++    for index in range(18):
++        noise = mix(index + 101)
++        if disc(x, y, 10 + noise % 45, 10 + (noise >> 8) % 45, 3 + (noise >> 16) % 6):
++            return 255
++    return 0
++
++
++def bitmap_of(case):
++    shape = case["tip"]["shape"]
++    if shape == "custom":
++        return list(b64decode(case["bitmap"]))
++    made = {"chalk": chalk, "spatter": spatter}.get(shape)
++    return None if made is None else [made(x, y) for y in range(SIDE) for x in range(SIDE)]
++
++
++def stabilise(points, strength):
++    """🪢️ Every point after the first moves only part of the way, on the 1/64 grid; the lifted position closes the stroke."""
++    pull = 1 - min(0.95, max(0.0, strength))
++    out = []
++    for point in points:
++        if not out:
++            out.append(dict(point))
++            continue
++        last = out[-1]
++        out.append(dict(point, x=nearest(last["x"] + (point["x"] - last["x"]) * pull, 1 / 64), y=nearest(last["y"] + (point["y"] - last["y"]) * pull, 1 / 64)))
++    if out and (out[-1]["x"], out[-1]["y"]) != (points[-1]["x"], points[-1]["y"]):
++        out.append(dict(points[-1]))
++    return out
++
++
++def quantise(stamp, shape):
++    centre, radius, roundness, axis, flip, flow, ceiling = stamp
++    step = 1 if radius >= 64 else 0.5 if radius >= 16 else 0.25
++    radius = max(step, nearest(radius, step)) if radius > 0 else 0
++    roundness = max(1 / 64, nearest(roundness, 1 / 64))
++    circle = shape == "round" and roundness == 1
++    x, y = (math.copysign(nearest(abs(value), 1 / 32), value) for value in axis)
++    length = math.hypot(x, y)
++    return ((nearest(centre[0], step), nearest(centre[1], step)), radius, roundness, (1.0, 0.0) if circle else (x / length, y / length), flip and not circle, flow, ceiling)
++
++
++def copies(stamp, symmetry, sectors, centre):
++    (px, py), radius, roundness, (ax, ay), _, flow, ceiling = stamp
++    turns = {
++        "none": [],
++        "vertical": [(-1, 0, 0, 1)],
++        "horizontal": [(1, 0, 0, -1)],
++        "both": [(-1, 0, 0, 1), (1, 0, 0, -1), (-1, 0, 0, -1)],
++        "radial": [(c, -s, s, c) for c, s in (heading(360 * copy / sectors) for copy in range(1, sectors))],
++    }[symmetry]
++    yield stamp
++    cx, cy = centre
++    for a, b, c, d in turns:
++        yield ((cx + a * (px - cx) + b * (py - cy), cy + c * (px - cx) + d * (py - cy)), radius, roundness, (a * ax + b * ay, c * ax + d * ay), a * d - b * c < 0, flow, ceiling)
++
++
++def stamps(tip, symmetry, sectors, centre, points):
++    seed = mix((math.floor(points[0]["x"] * 64 + 0.5) & 0xFFFFFFFF) ^ mix(math.floor(points[0]["y"] * 64 + 0.5) & 0xFFFFFFFF))
++    drawn = 0
++
++    def one(x, y, pressure, tilt):
++        nonlocal drawn
++        force = pressure / 255
++        radius = tip["size"] / 2 * (force if tip["pressureSize"] else 1)
++        flow = tip["flow"] * (force if tip["pressureFlow"] else 1)
++        ceiling = force if tip["pressureOpacity"] else 1
++        lean = math.hypot(*tilt)
++        if tip["tilt"] and lean > 0:
++            roundness, axis = tip["roundness"] * (1 - 0.75 * min(1, lean / 90)), (tilt[0] / lean, tilt[1] / lean)
++        else:
++            roundness, axis = tip["roundness"], heading(tip["angle"])
++        if tip["scatter"] > 0:
++            x, y = (value + (mix(seed ^ mix(drawn * 2 + half)) / 2147483648 - 1) * tip["scatter"] * tip["size"] for half, value in enumerate((x, y)))
++        drawn += 1
++        for copy in copies(((x, y), radius, roundness, axis, False, flow, ceiling), symmetry, sectors, centre):
++            yield quantise(copy, tip["shape"])
++
++    first = points[0]
++    yield from one(first["x"], first["y"], first["pressure"], first["tilt"])
++    step = max(0.5, tip["spacing"] * tip["size"])
++    travelled = 0.0
++    for a, b in zip(points, points[1:]):
++        length = math.hypot(b["x"] - a["x"], b["y"] - a["y"])
++        at = step - travelled
++        while at <= length:
++            t = at / length
++            tilt = [a["tilt"][i] + (b["tilt"][i] - a["tilt"][i]) * t for i in range(2)]
++            yield from one(a["x"] + (b["x"] - a["x"]) * t, a["y"] + (b["y"] - a["y"]) * t, a["pressure"] + (b["pressure"] - a["pressure"]) * t, tilt)
++            at += step
++        travelled = length - (at - step)
++
++
++def coverage(stamp, shape, hardness, mask, x, y):
++    (cx, cy), radius, roundness, (ax, ay), flip, _, _ = stamp
++    dx, dy = x - cx, y - cy
++    along = dx * ax + dy * ay
++    across = (dy * ax - dx * ay) / roundness
++    if mask is not None:
++        u = (along / radius + 1) * SIDE / 2
++        v = ((-across if flip else across) / radius + 1) * SIDE / 2
++        if not (0 <= u <= SIDE and 0 <= v <= SIDE):
++            return 0.0
++        u, v = max(0.0, u - 0.5), max(0.0, v - 0.5)
++        column, row = min(SIDE - 1, int(u)), min(SIDE - 1, int(v))
++        right, below = min(SIDE - 1, column + 1), min(SIDE - 1, row + 1)
++        p, q = u - column, v - row
++        top = mask[row * SIDE + column] * (1 - p) + mask[row * SIDE + right] * p
++        bottom = mask[below * SIDE + column] * (1 - p) + mask[below * SIDE + right] * p
++        return min(1.0, max(0.0, (top * (1 - q) + bottom * q) / 255))
++    distance = {"round": math.hypot(along, across), "square": max(abs(along), abs(across)), "diamond": abs(along) + abs(across)}[shape]
++    return min(1.0, max(0.0, (radius + 0.5 - distance) / max(1.0, radius * (1 - hardness))))
++
++
++def plane(case):
++    tip, width, height = case["tip"], case["width"], case["height"]
++    mask = bitmap_of(case)
++    built = [0.0] * (width * height)
++    painted = stamps(tip, case["symmetry"], case["sectors"], (width / 2, height / 2), stabilise(case["points"], case["stabiliser"]))
++    count = 0
++    for stamp in painted:
++        count += 1
++        _, radius, _, _, _, flow, ceiling = stamp
++        if not (radius > 0 and flow > 0 and ceiling > 0):
++            continue
++        for y in range(height):
++            for x in range(width):
++                at = y * width + x
++                if built[at] < ceiling:
++                    built[at] += coverage(stamp, tip["shape"], tip["hardness"], mask, x + 0.5, y + 0.5) * flow * (ceiling - built[at])
++    return count, [math.floor(value * 255 + 0.5) for value in built]
++
++
++if __name__ == "__main__":
++    fixture = json.loads((Path(__file__).resolve().parent / "🧫️fixtures/🔣️.json").read_text(encoding="utf-8"))
++    failed = 0
++    for case in fixture["cases"]:
++        count, expected = plane(case)
++        worst = max(abs(a - b) for a, b in zip(expected, case["expected"]))
++        if count != case["stampCount"] or worst:
++            failed += 1
++            print("%s: %d stamps (fixture %d), worst %d" % (case["name"], count, case["stampCount"], worst))
++    print("brush-tip oracle: %d cases, %d differ" % (len(fixture["cases"]), failed))
++    sys.exit(1 if failed else 0)
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🟦️.ts new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🟦️.ts
+--- base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🟦️.ts	2026-12-27 13:40:35
++++ new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🟦️.ts	2026-12-27 13:40:35
+@@ -2,9 +2,13 @@
+  * closed form of flow build-up. */
+ import { expect, test } from "bun:test";
+ import sharp from "sharp";
+-import { accumulate, bitmap, bitmapOf, coverage, customTip, decodePen, Masks, dynamicsText, encodePen, parseDynamics, Stamper, stabilise, stamps, type PenSample, type Pose, type Stamp, type SymmetryKind, type Tip } from "../🟦️.ts";
++import { accumulate, bitmap, bitmapOf, blocks, coverage, customTip, decodePen, Masks, dynamicsText, encodePen, parseDynamics, Stamper, stabilise, stamps, type PenSample, type Pose, type Stamp, type SymmetryKind, type Tip } from "../🟦️.ts";
+ import fixture from "./🧫️fixtures/🔣️.json";
+ 
++const caseTip = (c: (typeof fixture.cases)[number]): Tip => {
++  const bitmapText = (c as { bitmap?: string }).bitmap;
++  return (bitmapText ? { ...c.tip, shape: customTip(Uint8Array.from(Buffer.from(bitmapText, "base64")))! } : c.tip) as Tip;
++};
+ const hard = (more: Partial<Tip>): Tip => ({ shape: "round", size: 40, hardness: 1, roundness: 1, angle: 0, spacing: 1, flow: 1, scatter: 0, pressureSize: false, pressureOpacity: false, pressureFlow: false, tilt: false, ...more });
+ const paint = (list: readonly Stamp[], tip: Tip, width: number, height: number) => {
+   const plane = new Float64Array(width * height);
+@@ -16,7 +20,7 @@
+ 
+ test("stamps, stabiliser and coverage match the shared fixture, fed whole or point by point", () => {
+   for (const c of fixture.cases) {
+-    const tip = c.tip as Tip, center: [number, number] = [c.width / 2, c.height / 2];
++    const tip = caseTip(c), center: [number, number] = [c.width / 2, c.height / 2];
+     const points = stabilise(c.points as unknown as Pose[], c.stabiliser);
+     expect(points).toEqual(c.stabilised as unknown as Pose[]);
+     const list = stamps(tip, c.symmetry as SymmetryKind, c.sectors, center, points);
+@@ -70,7 +74,7 @@
+ test("a cached mask holds the analytic coverage of every quantised stamp", () => {
+   const masks = new Masks();
+   for (const c of fixture.cases) {
+-    const tip = c.tip as Tip;
++    const tip = caseTip(c);
+     const list = stamps(tip, c.symmetry as SymmetryKind, c.sectors, [c.width / 2, c.height / 2], c.stabilised as unknown as Pose[]);
+     for (const stamp of list) {
+       const mask = masks.get(stamp, tip.shape, tip.hardness), left = Math.floor(stamp.center[0]) - mask.half, top = Math.floor(stamp.center[1]) - mask.half;
+@@ -94,4 +98,12 @@
+   expect(Array.from(bitmap(parseDynamics(text)!.shape)!)).toEqual(Array.from(mask));
+   expect(parseDynamics("custom:1000:0:250:1000:0:0:none:6:0")).toBeNull();
+   expect(parseDynamics("custom:1000:0:250:1000:0:0:none:6:0:AAAA")).toBeNull();
++});
++
++test("a stroke beyond the capacity is cut into overlapping point ranges, each within it", () => {
++  const tip = hard({ size: 4, spacing: 0.25 });
++  const points = Array.from({ length: 11 }, (_, index): [number, number] => [index * 10, 0]);
++  expect(blocks(tip, "none", 6, points, 1000)).toEqual([[0, 11]]);
++  expect(blocks(tip, "none", 6, points, 40)).toEqual([[0, 4], [3, 7], [6, 10], [9, 11]]);
++  expect(blocks(tip, "radial", 8, points, 8)).toEqual(Array.from({ length: 10 }, (_, index) => [index, index + 2]));
+ });
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🦀️.rs	2026-12-27 13:40:35
++++ new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🦀️.rs	2026-12-27 13:40:35
+@@ -11,10 +11,18 @@
+ 
+ fn tip(value: &Value) -> Tip {
+     let flag = |name: &str| value[name].as_bool().unwrap();
+-    let shape = TipShape::ALL.iter().find(|(_, id)| value["shape"] == *id).unwrap().0;
++    let shape = TipShape::ALL.iter().find(|(_, id)| value["shape"] == *id).map_or(TipShape::Round, |(shape, _)| *shape);
+     Tip { shape, size: number(&value["size"]), hardness: number(&value["hardness"]), roundness: number(&value["roundness"]), angle: number(&value["angle"]), spacing: number(&value["spacing"]), flow: number(&value["flow"]), scatter: number(&value["scatter"]), pressure_size: flag("pressureSize"), pressure_opacity: flag("pressureOpacity"), pressure_flow: flag("pressureFlow"), tilt: flag("tilt") }
+ }
+ 
++fn case_tip(case: &Value) -> Tip {
++    let brush = tip(&case["tip"]);
++    case["bitmap"].as_str().map_or(brush, |text| {
++        let settings = Dynamics::parse(&format!("custom:1000:0:250:1000:0:0:none:6:0:{text}")).unwrap();
++        Tip { shape: settings.shape, ..brush }
++    })
++}
++
+ fn fixture() -> Value {
+     serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
+ }
+@@ -22,7 +30,7 @@
+ #[test]
+ fn stamps_stabiliser_and_coverage_match_the_shared_fixture() {
+     for case in fixture()["cases"].as_array().unwrap() {
+-        let brush = tip(&case["tip"]);
++        let brush = case_tip(case);
+         let (width, height) = (number(&case["width"]) as u32, number(&case["height"]) as u32);
+         let points = stabilise(&case["points"].as_array().unwrap().iter().map(pose).collect::<Vec<_>>(), number(&case["stabiliser"]));
+         assert_eq!(points, case["stabilised"].as_array().unwrap().iter().map(pose).collect::<Vec<_>>());
+@@ -61,7 +69,7 @@
+ fn a_cached_mask_holds_the_analytic_coverage_of_every_quantised_stamp() {
+     let mut masks = Masks::default();
+     for case in fixture()["cases"].as_array().unwrap() {
+-        let brush = tip(&case["tip"]);
++        let brush = case_tip(case);
+         let points: Vec<Pose> = case["stabilised"].as_array().unwrap().iter().map(pose).collect();
+         for stamp in stamps(&brush, Symmetry::Both, [12.0, 8.0], &points).unwrap() {
+             let mask = masks.get(&stamp, brush.shape, brush.hardness);
+@@ -87,4 +95,12 @@
+     let settings = Dynamics { shape, ..Dynamics::default() };
+     assert_eq!(Dynamics::parse(&settings.text()), Some(settings));
+     assert!(Dynamics::parse("custom:1000:0:250:1000:0:0:none:6:0:AAAA").is_none());
++}
++
++#[test]
++fn a_stroke_beyond_the_capacity_is_cut_into_overlapping_point_ranges() {
++    let tip = Dynamics::default().tip(4.0, 1.0);
++    let points = || (0..11).map(|index| [f64::from(index) * 10.0, 0.0]);
++    assert_eq!(blocks(&tip, Symmetry::None, points(), 1000), vec![0..11]);
++    assert_eq!(blocks(&tip, Symmetry::None, points(), 40), vec![0..4, 3..7, 6..10, 9..11]);
+ }
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🧫️fixtures/🔣️.json new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🧫️fixtures/🔣️.json
+--- base/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🧫️fixtures/🔣️.json	2026-12-27 13:40:35
++++ new/🧰️framework/🔨️modules/🔲️pixels/🖌️brush-tip/🧪️tests/🧫️fixtures/🔣️.json	2026-12-27 13:40:35
+@@ -1 +1 @@
+-{"cases":[{"name":"round stamps every half diameter","width":24,"height":16,"tip":{"shape":"round","size":6,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":16,"y":4,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":16,"y":4,"pressure":255,"tilt":[0,0]}],"stampCount":5,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,149,242,242,211,242,242,211,242,242,211,242,242,211,242,242,149,0,0,0,0,0,0,0,149,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,149,0,0,0,0,0,0,242,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,242,0,0,0,0,0,0,242,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,242,0,0,0,0,0,0,149,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,149,0,0,0,0,0,0,0,149,242,242,211,242,242,211,242,242,211,242,242,211,242,242,149,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"soft diamond with flow building up","width":24,"height":16,"tip":{"shape":"diamond","size":8,"hardness":0,"roundness":1,"angle":0,"spacing":0.25,"flow":0.4,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":14,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":14,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":5,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,13,13,13,13,13,13,13,13,13,0,0,0,0,0,0,0,0,0,0,0,0,0,13,38,49,49,49,49,49,49,49,49,38,13,0,0,0,0,0,0,0,0,0,0,0,13,38,73,92,101,101,101,101,101,101,92,73,38,13,0,0,0,0,0,0,0,0,0,13,38,73,114,137,149,155,155,155,155,149,137,114,73,38,13,0,0,0,0,0,0,0,0,13,38,73,114,137,149,155,155,155,155,149,137,114,73,38,13,0,0,0,0,0,0,0,0,0,13,38,73,92,101,101,101,101,101,101,92,73,38,13,0,0,0,0,0,0,0,0,0,0,0,13,38,49,49,49,49,49,49,49,49,38,13,0,0,0,0,0,0,0,0,0,0,0,0,0,13,13,13,13,13,13,13,13,13,13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"pressure scales size and flow","width":24,"height":16,"tip":{"shape":"round","size":8,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":true,"pressureOpacity":false,"pressureFlow":true,"tilt":false},"points":[{"x":4,"y":6,"pressure":64,"tilt":[0,0]},{"x":18,"y":6,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":4,"y":6,"pressure":64,"tilt":[0,0]},{"x":18,"y":6,"pressure":255,"tilt":[0,0]}],"stampCount":4,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,106,106,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,58,121,121,140,228,228,228,228,106,0,0,0,0,0,0,0,0,0,0,0,15,79,79,70,173,173,187,246,234,228,228,228,228,44,0,0,0,0,0,0,0,51,51,0,79,119,119,163,173,173,207,246,241,228,228,228,228,106,0,0,0,0,0,0,0,51,51,0,79,119,119,163,173,173,207,246,241,228,228,228,228,106,0,0,0,0,0,0,0,0,0,0,15,79,79,70,173,173,187,246,234,228,228,228,228,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,58,121,121,140,228,228,228,228,106,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,106,106,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"a tilted pen flattens the tip","width":24,"height":16,"tip":{"shape":"round","size":10,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":true},"points":[{"x":12,"y":8,"pressure":255,"tilt":[0,60]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":12,"y":8,"pressure":255,"tilt":[0,60]}],"stampCount":1,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,227,227,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,255,255,227,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,71,255,255,255,255,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,121,255,255,255,255,121,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,121,255,255,255,255,121,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,71,255,255,255,255,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,255,255,227,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,227,227,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"stabilised zigzag","width":24,"height":16,"tip":{"shape":"round","size":3,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":2,"y":2,"pressure":255,"tilt":[0,0]},{"x":6,"y":12,"pressure":255,"tilt":[0,0]},{"x":10,"y":2,"pressure":255,"tilt":[0,0]},{"x":14,"y":12,"pressure":255,"tilt":[0,0]}],"stabiliser":0.6,"symmetry":"none","sectors":6,"stabilised":[{"x":2,"y":2,"pressure":255,"tilt":[0,0]},{"x":3.59375,"y":6,"pressure":255,"tilt":[0,0]},{"x":6.15625,"y":4.40625,"pressure":255,"tilt":[0,0]},{"x":9.296875,"y":7.4375,"pressure":255,"tilt":[0,0]},{"x":14,"y":12,"pressure":255,"tilt":[0,0]}],"stampCount":13,"expected":[0,107,107,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,107,255,255,107,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,107,255,255,194,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,114,218,247,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,200,255,255,255,255,255,253,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,82,255,255,255,255,255,255,255,149,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,183,255,255,133,191,255,255,255,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,12,122,82,0,0,149,255,255,253,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,191,255,255,253,138,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,207,255,255,255,165,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,167,255,255,255,165,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,165,255,255,255,59,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,165,255,240,24,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,59,24,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"a mirrored angled square","width":24,"height":16,"tip":{"shape":"square","size":5,"hardness":1,"roundness":0.5,"angle":30,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":10,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"vertical","sectors":6,"stabilised":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":10,"pressure":255,"tilt":[0,0]}],"stampCount":6,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,38,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,38,0,0,0,22,243,227,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,243,22,0,0,148,255,255,255,164,0,0,0,0,0,0,0,0,0,0,0,0,164,255,255,255,148,0,0,0,164,255,255,255,148,0,0,0,0,0,0,0,0,0,0,148,255,255,255,164,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,0,0,172,255,255,249,0,0,0,0,0,0,0,0,249,255,255,172,0,0,0,0,0,0,0,0,85,255,255,255,255,125,0,0,0,0,125,255,255,255,255,85,0,0,0,0,0,0,0,0,0,0,148,255,219,0,0,0,0,0,0,219,255,148,0,0,0,0,0,0,0,0,0,0,0,0,0,0,93,0,0,0,0,0,0,93,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"pressure caps opacity and flow builds up to it","width":24,"height":16,"tip":{"shape":"round","size":6,"hardness":1,"roundness":1,"angle":0,"spacing":0.25,"flow":0.5,"scatter":0,"pressureSize":false,"pressureOpacity":true,"pressureFlow":false,"tilt":false},"points":[{"x":4,"y":8,"pressure":64,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":4,"y":8,"pressure":64,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":11,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,38,51,65,73,80,92,99,106,118,125,132,145,152,158,172,163,133,71,0,0,0,0,19,36,57,69,81,96,106,114,129,139,146,162,171,178,194,204,205,193,178,130,71,0,0,0,30,43,57,77,87,98,114,122,131,147,155,165,181,188,198,214,209,202,178,147,116,0,0,0,30,43,57,77,87,98,114,122,131,147,155,165,181,188,198,214,209,202,178,147,116,0,0,0,19,36,57,69,81,96,106,114,129,139,146,162,171,178,194,204,205,193,178,130,71,0,0,0,0,19,38,51,65,73,80,92,99,106,118,125,132,145,152,158,172,163,133,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"radial symmetry of four","width":24,"height":16,"tip":{"shape":"round","size":4,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":16,"y":8,"pressure":255,"tilt":[0,0]},{"x":18,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"radial","sectors":4,"stabilised":[{"x":16,"y":8,"pressure":255,"tilt":[0,0]},{"x":18,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":8,"expected":[0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,242,242,234,97,0,0,0,0,97,234,242,242,234,97,0,0,0,0,0,0,0,0,234,255,255,255,255,234,0,0,0,0,234,255,255,255,255,234,0,0,0,0,0,0,0,0,234,255,255,255,255,234,0,0,0,0,234,255,255,255,255,234,0,0,0,0,0,0,0,0,97,234,242,242,234,97,0,0,0,0,97,234,242,242,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0]},{"name":"both mirrors of a textured chalk tip","width":24,"height":16,"tip":{"shape":"chalk","size":8,"hardness":1,"roundness":1,"angle":20,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":6,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":5,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"both","sectors":6,"stabilised":[{"x":6,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":5,"pressure":255,"tilt":[0,0]}],"stampCount":4,"expected":[0,0,0,0,5,42,82,65,0,0,0,0,0,0,0,0,65,82,42,5,0,0,0,0,0,0,0,105,95,181,118,67,55,0,0,0,0,0,0,55,67,118,181,95,105,0,0,0,0,0,14,167,48,0,194,186,100,104,0,0,0,0,104,100,186,194,0,48,167,14,0,0,0,0,171,164,0,184,138,76,138,56,0,0,0,0,56,138,76,138,184,0,164,171,0,0,0,0,51,162,36,104,205,158,207,169,0,0,0,0,169,207,158,205,104,36,162,51,0,0,0,0,65,120,160,11,161,134,189,43,0,0,0,0,43,189,134,161,11,160,120,65,0,0,0,0,0,148,84,7,169,108,185,0,0,0,0,0,0,185,108,169,7,84,148,0,0,0,0,0,0,0,0,42,181,6,0,0,0,0,0,0,0,0,6,181,42,0,0,0,0,0,0,0,0,0,0,42,181,6,0,0,0,0,0,0,0,0,6,181,42,0,0,0,0,0,0,0,0,148,84,7,169,108,185,0,0,0,0,0,0,185,108,169,7,84,148,0,0,0,0,0,65,120,160,11,161,134,189,43,0,0,0,0,43,189,134,161,11,160,120,65,0,0,0,0,51,162,36,104,205,158,207,169,0,0,0,0,169,207,158,205,104,36,162,51,0,0,0,0,171,164,0,184,138,76,138,56,0,0,0,0,56,138,76,138,184,0,164,171,0,0,0,0,14,167,48,0,194,186,100,104,0,0,0,0,104,100,186,194,0,48,167,14,0,0,0,0,0,105,95,181,118,67,55,0,0,0,0,0,0,55,67,118,181,95,105,0,0,0,0,0,0,0,5,42,82,65,0,0,0,0,0,0,0,0,65,82,42,5,0,0,0,0]},{"name":"spatter tip with scatter","width":24,"height":16,"tip":{"shape":"spatter","size":8,"hardness":1,"roundness":1,"angle":0,"spacing":1,"flow":1,"scatter":0.5,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":2,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,255,255,191,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,191,255,255,191,0,0,0,0,128,255,0,0,0,0,0,0,0,0,0,0,0,64,255,128,255,255,255,128,0,0,0,0,255,128,255,128,0,0,0,0,0,0,0,0,0,128,255,255,255,0,191,0,0,0,255,0,255,255,191,0,0,0,0,0,0,0,0,0,0,0,255,255,255,64,255,0,0,255,255,0,255,191,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,64,0,0,191,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,128,64,255,255,128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],"dynamics":[{"text":"","canonical":"round:1000:0:250:1000:0:0:none:6:0"},{"text":"round:1000:0:250:1000:0:0:none:6:0","canonical":"round:1000:0:250:1000:0:0:none:6:0"},{"text":"chalk:400:-45:100:500:250:15:radial:8:600","canonical":"chalk:400:-45:100:500:250:15:radial:8:600"},{"text":"square:50:360:5000:0:2000:0:both:2:950","canonical":"square:50:360:5000:0:2000:0:both:2:950"}],"rejected":["round","round:49:0:250:1000:0:1:none:6:0","star:1000:0:250:1000:0:1:none:6:0","round:1000:0:250:1000:0:16:none:6:0","round:1000:0:250:1000:0:1:radial:33:0","round:1000:0:250:1000:0:1:none:6:0:0"],"pen":{"samples":[{"pressure":255,"tilt":[0,0]},{"pressure":0,"tilt":[-90,90]},{"pressure":128,"tilt":[45,-1]}],"text":"/wAAAKZagC3/","rejected":["A","AAA=","!!!!","/39/"]}}
++{"cases":[{"name":"round stamps every half diameter","width":24,"height":16,"tip":{"shape":"round","size":6,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":16,"y":4,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":16,"y":4,"pressure":255,"tilt":[0,0]}],"stampCount":5,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,149,242,242,211,242,242,211,242,242,211,242,242,211,242,242,149,0,0,0,0,0,0,0,149,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,149,0,0,0,0,0,0,242,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,242,0,0,0,0,0,0,242,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,242,0,0,0,0,0,0,149,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,149,0,0,0,0,0,0,0,149,242,242,211,242,242,211,242,242,211,242,242,211,242,242,149,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"soft diamond with flow building up","width":24,"height":16,"tip":{"shape":"diamond","size":8,"hardness":0,"roundness":1,"angle":0,"spacing":0.25,"flow":0.4,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":14,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":14,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":5,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,13,13,13,13,13,13,13,13,13,13,0,0,0,0,0,0,0,0,0,0,0,0,0,13,38,49,49,49,49,49,49,49,49,38,13,0,0,0,0,0,0,0,0,0,0,0,13,38,73,92,101,101,101,101,101,101,92,73,38,13,0,0,0,0,0,0,0,0,0,13,38,73,114,137,149,155,155,155,155,149,137,114,73,38,13,0,0,0,0,0,0,0,0,13,38,73,114,137,149,155,155,155,155,149,137,114,73,38,13,0,0,0,0,0,0,0,0,0,13,38,73,92,101,101,101,101,101,101,92,73,38,13,0,0,0,0,0,0,0,0,0,0,0,13,38,49,49,49,49,49,49,49,49,38,13,0,0,0,0,0,0,0,0,0,0,0,0,0,13,13,13,13,13,13,13,13,13,13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"pressure scales size and flow","width":24,"height":16,"tip":{"shape":"round","size":8,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":true,"pressureOpacity":false,"pressureFlow":true,"tilt":false},"points":[{"x":4,"y":6,"pressure":64,"tilt":[0,0]},{"x":18,"y":6,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":4,"y":6,"pressure":64,"tilt":[0,0]},{"x":18,"y":6,"pressure":255,"tilt":[0,0]}],"stampCount":4,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,106,106,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,58,121,121,140,228,228,228,228,106,0,0,0,0,0,0,0,0,0,0,0,15,79,79,70,173,173,187,246,234,228,228,228,228,44,0,0,0,0,0,0,0,51,51,0,79,119,119,163,173,173,207,246,241,228,228,228,228,106,0,0,0,0,0,0,0,51,51,0,79,119,119,163,173,173,207,246,241,228,228,228,228,106,0,0,0,0,0,0,0,0,0,0,15,79,79,70,173,173,187,246,234,228,228,228,228,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,58,121,121,140,228,228,228,228,106,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,44,106,106,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"a tilted pen flattens the tip","width":24,"height":16,"tip":{"shape":"round","size":10,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":true},"points":[{"x":12,"y":8,"pressure":255,"tilt":[0,60]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":12,"y":8,"pressure":255,"tilt":[0,60]}],"stampCount":1,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,227,227,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,255,255,227,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,71,255,255,255,255,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,121,255,255,255,255,121,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,121,255,255,255,255,121,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,71,255,255,255,255,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,255,255,227,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,227,227,23,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"stabilised zigzag","width":24,"height":16,"tip":{"shape":"round","size":3,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":2,"y":2,"pressure":255,"tilt":[0,0]},{"x":6,"y":12,"pressure":255,"tilt":[0,0]},{"x":10,"y":2,"pressure":255,"tilt":[0,0]},{"x":14,"y":12,"pressure":255,"tilt":[0,0]}],"stabiliser":0.6,"symmetry":"none","sectors":6,"stabilised":[{"x":2,"y":2,"pressure":255,"tilt":[0,0]},{"x":3.59375,"y":6,"pressure":255,"tilt":[0,0]},{"x":6.15625,"y":4.40625,"pressure":255,"tilt":[0,0]},{"x":9.296875,"y":7.4375,"pressure":255,"tilt":[0,0]},{"x":14,"y":12,"pressure":255,"tilt":[0,0]}],"stampCount":13,"expected":[0,107,107,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,107,255,255,107,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,107,255,255,194,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,114,218,247,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,200,255,255,255,255,255,253,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,82,255,255,255,255,255,255,255,149,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,183,255,255,133,191,255,255,255,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,12,122,82,0,0,149,255,255,253,102,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,191,255,255,253,138,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,207,255,255,255,165,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,167,255,255,255,165,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,165,255,255,255,59,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,165,255,240,24,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,59,24,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"a mirrored angled square","width":24,"height":16,"tip":{"shape":"square","size":5,"hardness":1,"roundness":0.5,"angle":30,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":10,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"vertical","sectors":6,"stabilised":[{"x":4,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":10,"pressure":255,"tilt":[0,0]}],"stampCount":6,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,38,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,38,0,0,0,22,243,227,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,227,243,22,0,0,148,255,255,255,164,0,0,0,0,0,0,0,0,0,0,0,0,164,255,255,255,148,0,0,0,164,255,255,255,148,0,0,0,0,0,0,0,0,0,0,148,255,255,255,164,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,0,38,255,255,255,255,38,0,0,0,0,0,0,0,172,255,255,249,0,0,0,0,0,0,0,0,249,255,255,172,0,0,0,0,0,0,0,0,85,255,255,255,255,125,0,0,0,0,125,255,255,255,255,85,0,0,0,0,0,0,0,0,0,0,148,255,219,0,0,0,0,0,0,219,255,148,0,0,0,0,0,0,0,0,0,0,0,0,0,0,93,0,0,0,0,0,0,93,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"pressure caps opacity and flow builds up to it","width":24,"height":16,"tip":{"shape":"round","size":6,"hardness":1,"roundness":1,"angle":0,"spacing":0.25,"flow":0.5,"scatter":0,"pressureSize":false,"pressureOpacity":true,"pressureFlow":false,"tilt":false},"points":[{"x":4,"y":8,"pressure":64,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":4,"y":8,"pressure":64,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":11,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,19,38,51,65,73,80,92,99,106,118,125,132,145,152,158,172,163,133,71,0,0,0,0,19,36,57,69,81,96,106,114,129,139,146,162,171,178,194,204,205,193,178,130,71,0,0,0,30,43,57,77,87,98,114,122,131,147,155,165,181,188,198,214,209,202,178,147,116,0,0,0,30,43,57,77,87,98,114,122,131,147,155,165,181,188,198,214,209,202,178,147,116,0,0,0,19,36,57,69,81,96,106,114,129,139,146,162,171,178,194,204,205,193,178,130,71,0,0,0,0,19,38,51,65,73,80,92,99,106,118,125,132,145,152,158,172,163,133,71,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"radial symmetry of four","width":24,"height":16,"tip":{"shape":"round","size":4,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":16,"y":8,"pressure":255,"tilt":[0,0]},{"x":18,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"radial","sectors":4,"stabilised":[{"x":16,"y":8,"pressure":255,"tilt":[0,0]},{"x":18,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":8,"expected":[0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,242,242,234,97,0,0,0,0,97,234,242,242,234,97,0,0,0,0,0,0,0,0,234,255,255,255,255,234,0,0,0,0,234,255,255,255,255,234,0,0,0,0,0,0,0,0,234,255,255,255,255,234,0,0,0,0,234,255,255,255,255,234,0,0,0,0,0,0,0,0,97,234,242,242,234,97,0,0,0,0,97,234,242,242,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,242,255,255,242,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,234,255,255,234,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,97,234,234,97,0,0,0,0,0,0,0,0,0,0]},{"name":"both mirrors of a textured chalk tip","width":24,"height":16,"tip":{"shape":"chalk","size":8,"hardness":1,"roundness":1,"angle":20,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":6,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":5,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"both","sectors":6,"stabilised":[{"x":6,"y":4,"pressure":255,"tilt":[0,0]},{"x":8,"y":5,"pressure":255,"tilt":[0,0]}],"stampCount":4,"expected":[0,0,0,0,5,42,82,65,0,0,0,0,0,0,0,0,65,82,42,5,0,0,0,0,0,0,0,105,95,181,118,67,55,0,0,0,0,0,0,55,67,118,181,95,105,0,0,0,0,0,14,167,48,0,194,186,100,104,0,0,0,0,104,100,186,194,0,48,167,14,0,0,0,0,171,164,0,184,138,76,138,56,0,0,0,0,56,138,76,138,184,0,164,171,0,0,0,0,51,162,36,104,205,158,207,169,0,0,0,0,169,207,158,205,104,36,162,51,0,0,0,0,65,120,160,11,161,134,189,43,0,0,0,0,43,189,134,161,11,160,120,65,0,0,0,0,0,148,84,7,169,108,185,0,0,0,0,0,0,185,108,169,7,84,148,0,0,0,0,0,0,0,0,42,181,6,0,0,0,0,0,0,0,0,6,181,42,0,0,0,0,0,0,0,0,0,0,42,181,6,0,0,0,0,0,0,0,0,6,181,42,0,0,0,0,0,0,0,0,148,84,7,169,108,185,0,0,0,0,0,0,185,108,169,7,84,148,0,0,0,0,0,65,120,160,11,161,134,189,43,0,0,0,0,43,189,134,161,11,160,120,65,0,0,0,0,51,162,36,104,205,158,207,169,0,0,0,0,169,207,158,205,104,36,162,51,0,0,0,0,171,164,0,184,138,76,138,56,0,0,0,0,56,138,76,138,184,0,164,171,0,0,0,0,14,167,48,0,194,186,100,104,0,0,0,0,104,100,186,194,0,48,167,14,0,0,0,0,0,105,95,181,118,67,55,0,0,0,0,0,0,55,67,118,181,95,105,0,0,0,0,0,0,0,5,42,82,65,0,0,0,0,0,0,0,0,65,82,42,5,0,0,0,0]},{"name":"spatter tip with scatter","width":24,"height":16,"tip":{"shape":"spatter","size":8,"hardness":1,"roundness":1,"angle":0,"spacing":1,"flow":1,"scatter":0.5,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":5,"y":8,"pressure":255,"tilt":[0,0]},{"x":20,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":2,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,255,255,191,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,191,255,255,191,0,0,0,0,128,255,0,0,0,0,0,0,0,0,0,0,0,64,255,128,255,255,255,128,0,0,0,0,255,128,255,128,0,0,0,0,0,0,0,0,0,128,255,255,255,0,191,0,0,0,255,0,255,255,191,0,0,0,0,0,0,0,0,0,0,0,255,255,255,64,255,0,0,255,255,0,255,191,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,64,64,0,0,191,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,128,64,255,255,128,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"an angled flat square","width":24,"height":16,"tip":{"shape":"square","size":9,"hardness":0.5,"roundness":0.3,"angle":-40,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":5,"y":11,"pressure":255,"tilt":[0,0]},{"x":18,"y":5,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":5,"y":11,"pressure":255,"tilt":[0,0]},{"x":18,"y":5,"pressure":255,"tilt":[0,0]}],"stampCount":4,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,70,171,84,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,23,11,117,255,244,157,35,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,70,171,194,255,255,233,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,95,8,117,255,253,255,255,187,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,204,167,192,255,255,255,255,140,0,0,0,0,0,0,0,0,0,0,0,0,0,95,13,251,255,252,255,255,231,251,93,0,0,0,0,0,0,0,0,0,0,0,0,0,204,185,255,255,255,255,255,142,91,46,0,0,0,0,0,0,0,0,0,0,0,0,5,251,255,255,255,255,183,251,93,0,0,0,0,0,0,0,0,0,0,0,0,0,0,52,255,255,255,255,251,10,91,46,0,0,0,0,0,0,0,0,0,0,0,0,0,0,99,255,255,255,185,204,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,146,240,255,251,13,95,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,81,167,204,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,95,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"an angled diamond with a soft edge","width":24,"height":16,"tip":{"shape":"diamond","size":9,"hardness":0.25,"roundness":0.6,"angle":25,"spacing":0.5,"flow":0.7,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":6,"y":6,"pressure":255,"tilt":[0,0]},{"x":17,"y":10,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":6,"y":6,"pressure":255,"tilt":[0,0]},{"x":17,"y":10,"pressure":255,"tilt":[0,0]}],"stampCount":3,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,48,87,96,105,114,49,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,77,164,179,186,126,59,51,60,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,106,179,179,194,179,155,163,99,13,0,6,15,0,0,0,0,0,0,0,0,0,0,0,0,49,114,105,113,162,193,180,189,137,101,110,92,6,0,0,0,0,0,0,0,0,0,0,0,0,11,2,0,56,142,159,164,188,191,179,149,63,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,65,56,47,92,162,182,179,120,34,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,92,110,101,92,83,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,15,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"a tilted chalk tip leaning sideways","width":24,"height":16,"tip":{"shape":"chalk","size":11,"hardness":1,"roundness":1,"angle":0,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":true,"tilt":true},"points":[{"x":5,"y":8,"pressure":200,"tilt":[45,-30]},{"x":19,"y":8,"pressure":255,"tilt":[-60,20]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":5,"y":8,"pressure":200,"tilt":[45,-30]},{"x":19,"y":8,"pressure":255,"tilt":[-60,20]}],"stampCount":3,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,99,175,100,163,120,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,39,85,179,178,161,89,67,172,127,0,0,116,102,92,0,0,0,0,0,0,0,0,2,163,128,148,152,231,125,0,159,89,201,169,143,230,55,120,96,0,0,0,0,0,0,69,164,79,129,121,209,174,220,26,121,208,172,189,10,140,146,5,99,219,0,0,0,0,119,116,72,3,17,172,126,186,11,0,246,200,231,222,206,166,0,24,167,79,0,0,0,0,93,53,51,68,12,184,52,26,187,147,211,79,175,127,51,128,148,35,62,171,0,0,0,24,92,38,57,58,50,161,96,67,140,74,216,77,214,194,169,202,56,101,118,0,0,0,0,101,88,0,141,151,5,51,124,134,0,68,164,230,226,162,0,193,204,69,0,0,0,0,0,0,0,69,90,0,0,0,88,136,136,0,153,179,161,62,30,55,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,73,156,149,69,66,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"scatter repeats from the first point","width":24,"height":16,"tip":{"shape":"round","size":3,"hardness":1,"roundness":1,"angle":0,"spacing":0.75,"flow":1,"scatter":1.5,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"points":[{"x":6,"y":8,"pressure":255,"tilt":[0,0]},{"x":19,"y":9,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":6,"y":8,"pressure":255,"tilt":[0,0]},{"x":19,"y":9,"pressure":255,"tilt":[0,0]}],"stampCount":6,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,59,24,0,0,0,46,94,185,138,0,0,0,138,185,59,0,0,0,0,0,0,0,0,138,255,240,24,0,82,255,255,255,255,59,0,59,255,255,185,0,0,0,0,0,0,0,0,185,255,255,59,0,122,255,255,255,250,35,0,24,240,255,138,0,0,0,59,24,0,0,0,59,185,138,0,0,12,167,209,255,255,122,0,0,24,59,0,0,0,138,255,240,24,0,0,0,0,0,0,0,0,0,82,255,255,82,0,0,0,0,0,0,0,185,255,255,59,0,0,0,0,0,0,0,0,0,0,46,46,0,0,0,0,0,0,0,0,59,185,138,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},{"name":"a picture tip turned ninety degrees","width":24,"height":16,"tip":{"shape":"custom","size":12,"hardness":1,"roundness":1,"angle":90,"spacing":0.5,"flow":1,"scatter":0,"pressureSize":false,"pressureOpacity":false,"pressureFlow":false,"tilt":false},"bitmap":"/////////////////////wAAAAAAAAAAAAAAAAAAAAD/////////////////////PDw8PDw8PDw8PDw8PDw8PP////////////////////94eHh4eHh4eHh4eHh4eHh4/////////////////////7S0tLS0tLS0tLS0tLS0tLT/////////////////////AAAAAAAAAAAAAAAAAAAAAP////////////////////88PDw8PDw8PDw8PDw8PDw8/////////////////////3h4eHh4eHh4eHh4eHh4eHj/////////////////////tLS0tLS0tLS0tLS0tLS0tP////////////////////8AAAAAAAAAAAAAAAAAAAAA/////////////////////zw8PDw8PDw8PDw8PDw8PDz/////////////////////eHh4eHh4eHh4eHh4eHh4eP////////////////////+0tLS0tLS0tLS0tLS0tLS0/////////////////////wAAAAAAAAAAAAAAAAAAAAD/////////////////////PDw8PDw8PDw8PDw8PDw8PP////////////////////94eHh4eHh4eHh4eHh4eHh4/////////////////////7S0tLS0tLS0tLS0tLS0tLT/////////////////////AAAAAAAAAAAAAAAAAAAAAP////////////////////88PDw8PDw8PDw8PDw8PDw8/////////////////////3h4eHh4eHh4eHh4eHh4eHj/////////////////////tLS0tLS0tLS0tLS0tLS0tP////////////////////8AAAAAAAAAAAAAAAAAAAAA/////////////////////zw8PDw8PDw8PDw8PDw8PDz/////////////////////eHh4eHh4eHh4eHh4eHh4eP////////////////////+0tLS0tLS0tLS0tLS0tLS0/////////////////////wAAAAAAAAAAAAAAAAAAAAD/////////////////////PDw8PDw8PDw8PDw8PDw8PP////////////////////94eHh4eHh4eHh4eHh4eHh4/////////////////////7S0tLS0tLS0tLS0tLS0tLT/////////////////////AAAAAAAAAAAAAAAAAAAAAP////////////////////88PDw8PDw8PDw8PDw8PDw8/////////////////////3h4eHh4eHh4eHh4eHh4eHj/////////////////////tLS0tLS0tLS0tLS0tLS0tA==","points":[{"x":12,"y":8,"pressure":255,"tilt":[0,0]}],"stabiliser":0,"symmetry":"none","sectors":6,"stabilised":[{"x":12,"y":8,"pressure":255,"tilt":[0,0]}],"stampCount":1,"expected":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,255,255,255,255,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,255,255,255,255,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,255,255,255,255,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,255,255,255,255,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,255,255,255,255,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,255,255,255,255,255,255,255,255,255,255,255,255,0,0,0,0,0,0,0,0,0,0,0,0,130,90,50,130,90,50,130,90,50,130,90,50,0,0,0,0,0,0,0,0,0,0,0,0,130,90,50,130,90,50,130,90,50,130,90,50,0,0,0,0,0,0,0,0,0,0,0,0,130,90,50,130,90,50,130,90,50,130,90,50,0,0,0,0,0,0,0,0,0,0,0,0,130,90,50,130,90,50,130,90,50,130,90,50,0,0,0,0,0,0,0,0,0,0,0,0,130,90,50,130,90,50,130,90,50,130,90,50,0,0,0,0,0,0,0,0,0,0,0,0,130,90,50,130,90,50,130,90,50,130,90,50,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],"dynamics":[{"text":"","canonical":"round:1000:0:250:1000:0:0:none:6:0"},{"text":"round:1000:0:250:1000:0:0:none:6:0","canonical":"round:1000:0:250:1000:0:0:none:6:0"},{"text":"chalk:400:-45:100:500:250:15:radial:8:600","canonical":"chalk:400:-45:100:500:250:15:radial:8:600"},{"text":"square:50:360:5000:0:2000:0:both:2:950","canonical":"square:50:360:5000:0:2000:0:both:2:950"}],"rejected":["round","round:49:0:250:1000:0:1:none:6:0","star:1000:0:250:1000:0:1:none:6:0","round:1000:0:250:1000:0:16:none:6:0","round:1000:0:250:1000:0:1:radial:33:0","round:1000:0:250:1000:0:1:none:6:0:0"],"pen":{"samples":[{"pressure":255,"tilt":[0,0]},{"pressure":0,"tilt":[-90,90]},{"pressure":128,"tilt":[45,-1]}],"text":"/wAAAKZagC3/","rejected":["A","AAA=","!!!!","/39/"]}}
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs	2026-12-27 13:40:35
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/✍️gesture/🖌️live-stroke/🦀️.rs	2026-12-27 13:40:35
+@@ -14,14 +14,14 @@
+ #[derive(Clone,Copy,Debug)]
+ pub enum LiveInk{Color([u8;3]),Checker}
+ 
+-struct Tile{coverage:Vec<u8>,built:Vec<f64>,pixels:Vec<u8>,image:Option<Arc<RasterImage>>}
++struct Tile{coverage:Vec<u8>,built:Vec<f64>,baked:Vec<f64>,pixels:Vec<u8>,image:Option<Arc<RasterImage>>}
+ 
+ /// 🧱️ The side of one batch cell: the dabs of a cell are merged into its pixels once. A tile holds whole cells.
+ const CELL:u32=64;
+ /// 🧮️ The mask texels one picture of the stroke paints at most; the rest waits for the next one.
+ pub const LIVE_BUDGET:usize=1<<21;
+ 
+-struct Stamping{stamper:Stamper,shape:TipShape,masks:Masks,waiting:BTreeMap<(u32,u32),Vec<Stamp>>,queue:VecDeque<(u32,u32)>,fresh:Vec<Stamp>}
++struct Stamping{stamper:Stamper,shape:TipShape,masks:Masks,waiting:BTreeMap<(u32,u32),Vec<Stamp>>,queue:VecDeque<(u32,u32)>,fresh:Vec<Stamp>,tip:brush_tip::Tip,symmetry:brush_tip::Symmetry,center:[f64;2],previous:Option<([f64;2],PenSample)>,taken:usize}
+ 
+ pub struct LiveStroke{extent:(u32,u32),size:f64,hardness:f64,opacity:f64,ink:LiveInk,last:Option<[f64;2]>,selection:Option<Vec<u8>>,tiles:BTreeMap<(u32,u32),Tile>,stamping:Option<Box<Stamping>>}
+ 
+@@ -34,10 +34,36 @@
+     pub fn stamping(mut self,dynamics:&Dynamics)->Self{
+         let center=[f64::from(self.extent.0)/2.0,f64::from(self.extent.1)/2.0];
+         let tip=dynamics.tip(self.size.clamp(0.1,4096.0),self.hardness.clamp(0.0,1.0));
+-        self.stamping=Stamper::new(tip,dynamics.symmetry,center).ok().map(|stamper|Box::new(Stamping{stamper,shape:tip.shape,masks:Masks::default(),waiting:BTreeMap::new(),queue:VecDeque::new(),fresh:Vec::new()}));
++        self.stamping=Stamper::new(tip,dynamics.symmetry,center).ok().map(|stamper|Box::new(Stamping{stamper,shape:tip.shape,masks:Masks::default(),waiting:BTreeMap::new(),queue:VecDeque::new(),fresh:Vec::new(),tip,symmetry:dynamics.symmetry,center,previous:None,taken:0}));
+         self
+     }
+ 
++    /// ✂️ Ends a dab block before `point` would overfill it, as the commit cuts the stroke there: what is built becomes the
++    /// ground the next block builds on, from the block's last point.
++    fn cut(&mut self,point:[f64;2]){
++        let Some(stamping)=self.stamping.as_ref()else{return};
++        let Some((from,sample))=stamping.previous else{return};
++        let bound=brush_tip::segment_bound(&stamping.tip,stamping.symmetry,from,point);
++        let (tip,symmetry,center,full)=(stamping.tip,stamping.symmetry,stamping.center,stamping.taken.saturating_add(bound)>brush_tip::MAXIMUM_STAMPS&&stamping.taken>0);
++        if full{
++            self.paint(usize::MAX);
++            let opacity=self.opacity;
++            for tile in self.tiles.values_mut().filter(|tile|!tile.built.is_empty()){
++                if tile.baked.is_empty(){tile.baked=vec![0.0;tile.built.len()];}
++                for (baked,built) in tile.baked.iter_mut().zip(&mut tile.built){
++                    *baked+=*built*opacity*(1.0-*baked);
++                    *built=0.0;
++                }
++            }
++            let Some(stamping)=self.stamping.as_mut()else{return};
++            let Ok(stamper)=Stamper::new(tip,symmetry,center)else{return};
++            stamping.stamper=stamper;
++            stamping.taken=0;
++            self.stamp(from,sample);
++        }
++        if let Some(stamping)=self.stamping.as_mut(){stamping.taken=stamping.taken.saturating_add(bound);}
++    }
++
+     fn stamp(&mut self,point:[f64;2],sample:PenSample){
+         let (width,height)=self.extent;
+         let Some(stamping)=self.stamping.as_mut()else{return};
+@@ -71,6 +97,9 @@
+         done
+     }
+ 
++    /// ⏳️ Whether dabs wait for a further picture.
++    pub fn pending(&self)->bool{self.stamping.as_ref().is_some_and(|stamping|!stamping.queue.is_empty())}
++
+     /// 🧩️ Builds the part of one dab that falls into the cell at `(left, top)`; answers the texels read.
+     fn merge(&mut self,masks:&mut Masks,shape:TipShape,stamp:&Stamp,left:u32,top:u32)->usize{
+         if !(stamp.flow>0.0&&stamp.ceiling>0.0){return 0;}
+@@ -93,7 +122,7 @@
+     }
+ 
+     fn tile(&mut self,x:u32,y:u32)->&mut Tile{
+-        self.tiles.entry((x/LIVE_TILE,y/LIVE_TILE)).or_insert_with(||Tile{coverage:vec![0;(LIVE_TILE*LIVE_TILE) as usize],built:Vec::new(),pixels:vec![0;(LIVE_TILE*LIVE_TILE*4) as usize],image:None})
++        self.tiles.entry((x/LIVE_TILE,y/LIVE_TILE)).or_insert_with(||Tile{coverage:vec![0;(LIVE_TILE*LIVE_TILE) as usize],built:Vec::new(),baked:Vec::new(),pixels:vec![0;(LIVE_TILE*LIVE_TILE*4) as usize],image:None})
+     }
+ 
+     fn build(&mut self,x:u32,y:u32,share:f64,stamp:&Stamp){
+@@ -107,13 +136,19 @@
+         tile.built[at]=value;
+         let rgb=match ink{LiveInk::Color(rgb)=>rgb,LiveInk::Checker=>[if (x%16<8)==(y%16<8){204}else{255};3]};
+         tile.pixels[at*4..at*4+3].copy_from_slice(&rgb);
+-        tile.pixels[at*4+3]=(value*opacity*f64::from(selected)).round() as u8;
++        let ground=tile.baked.get(at).copied().unwrap_or(0.0);
++        tile.pixels[at*4+3]=((ground+value*opacity*(1.0-ground))*f64::from(selected)).round() as u8;
+         tile.image=None;
+     }
+ 
+     /// ✍️ Paints the segment from the sample before to `point`, in layer pixels, or the stamps it adds.
+     pub fn extend(&mut self,point:[f64;2],sample:PenSample){
+-        if self.stamping.is_some(){return self.stamp(point,sample);}
++        if self.stamping.is_some(){
++            self.cut(point);
++            self.stamp(point,sample);
++            if let Some(stamping)=self.stamping.as_mut(){stamping.previous=Some((point,sample));}
++            return;
++        }
+         let from=self.last.replace(point).unwrap_or(point);
+         let (pair,reach)=([from,point],self.size/2.0);
+         let (width,height)=self.extent;
+@@ -155,7 +190,7 @@
+     }
+ 
+     /// 🧮️ The bytes the tiles hold.
+-    pub fn cost(&self)->usize{self.tiles.len()*(LIVE_TILE*LIVE_TILE*9) as usize+self.tiles.values().map(|tile|tile.built.len()*std::mem::size_of::<f64>()).sum::<usize>()}
++    pub fn cost(&self)->usize{self.tiles.len()*(LIVE_TILE*LIVE_TILE*9) as usize+self.tiles.values().map(|tile|(tile.built.len()+tile.baked.len())*std::mem::size_of::<f64>()).sum::<usize>()}
+ 
+     /// 🩹️ The whole stroke as a patch of its layer's picture, cropped to the pixels it covers.
+     pub fn patch(&mut self)->Option<Patch>{
+diff -ruN base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+--- base/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs	2026-12-27 13:40:35
++++ new/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs	2026-12-27 13:40:35
+@@ -262,6 +262,11 @@
+         };
+     }
+ 
++    /// ⏳️ Whether the wet stroke has dabs a further picture must paint: the host asks for another frame while it has.
++    pub fn live_paint_pending(&self) -> bool {
++        self.paint_gesture.as_ref().is_some_and(|gesture| gesture.live.as_ref().is_some_and(|live| live.pending()))
++    }
++
+     pub fn pointer_cancel_screen(&mut self) {
+         self.panning = false;
+         self.pan_last = None;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs	2026-12-27 13:40:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-worker/🦀️.rs	2026-12-27 13:40:35
+@@ -35,7 +35,7 @@
+ /// plus their stateless projection onto `DispatchEvent`, mounted natively so one language-neutral
+ /// fixture can be answered by an ordinary `cargo test`. What stays HERE is everything that needs the
+ /// Worker: its byte/item credits, its segmented text streams, and the `#[wasm_bindgen]` host.
+-use semio_renderer_wgpu_host_plumbing::input_wire::{accessibility_address_within_credits, pointer, stateless_dispatch, trail_dispatches, BrowserBatch, BrowserPointerKind, BrowserWireEvent, TextTarget};
++use semio_renderer_wgpu_host_plumbing::input_wire::{accessibility_address_within_credits, pointer, stateless_dispatch, thin, trail_dispatches, trail_length, BrowserBatch, BrowserPointerKind, BrowserWireEvent, TextTarget};
+ 
+ struct PendingText {
+     stream_id: u64,
+@@ -528,11 +528,16 @@
+         let discrete_commits = self.preflight_host_events(batch.events.iter())?;
+         let metrics = batch.events.iter().filter(|event| matches!(event, BrowserWireEvent::Resize { .. })).count();
+         let events = discrete_commits.saturating_add(batch.events.iter().filter(|event| matches!(event, BrowserWireEvent::PointerMove { .. } | BrowserWireEvent::Wheel { .. })).count());
++        let trail = batch.events.iter().map(trail_length).sum::<usize>();
+         let host = self.host.as_mut().ok_or_else(|| js_error("worker-closed", "renderer host is unavailable"))?;
+-        if !host.prepare_browser_events(events, metrics) {
++        let thinned = trail == 0 || !host.prepare_browser_events(events.saturating_add(trail), metrics);
++        if thinned && !host.prepare_browser_events(events, metrics) {
+             return Err(js_error("downstream-credits", "frame message cannot be admitted atomically into the host mailbox"));
+         }
+-        for event in batch.events {
++        for mut event in batch.events {
++            if thinned {
++                thin(&mut event);
++            }
+             self.apply_wire_event(event)?;
+         }
+         if let Some(host) = self.host.as_mut() {
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎮️input-wire/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎮️input-wire/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎮️input-wire/🦀️.rs	2026-12-27 13:40:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎮️input-wire/🦀️.rs	2026-12-27 13:40:35
+@@ -45,6 +45,16 @@
+     pub tilt_y: Option<f32>,
+ }
+ 
++/// 🧮️ How many mailbox items the trail of `event` takes beyond the event itself.
++pub fn trail_length(event: &BrowserWireEvent) -> usize {
++    match event { BrowserWireEvent::PointerMove { trail, .. } => trail.len().min(BROWSER_TRAIL_CAPACITY), _ => 0 }
++}
++
++/// ✂️ Drops the trail of `event`: the stroke then follows the move alone.
++pub fn thin(event: &mut BrowserWireEvent) {
++    if let BrowserWireEvent::PointerMove { trail, .. } = event { trail.clear(); }
++}
++
+ /// 🐾️ The moves a pen move's trail stands for, oldest first, at most [`BROWSER_TRAIL_CAPACITY`]; empty for every other event.
+ pub fn trail_dispatches(event: &BrowserWireEvent) -> Vec<DispatchEvent> {
+     let BrowserWireEvent::PointerMove { pointer_id, pointer_kind, shift, ctrl, alt, meta, trail, .. } = event else { return Vec::new() };
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/⏳️pending-work-deadlines-and-spawns/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/⏳️pending-work-deadlines-and-spawns/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/⏳️pending-work-deadlines-and-spawns/🦀️.rs	2026-12-27 13:40:36
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/📮️mailbox-impl/⏳️pending-work-deadlines-and-spawns/🦀️.rs	2026-12-27 13:40:35
+@@ -67,7 +67,7 @@
+     }
+ 
+     #[cfg(target_arch="wasm32")]
+-    pub fn has_pending_raster_selection_work(&self)->bool{semio_renderer_wgpu_engine_board::paint2d::paint2d_pixel_selection_work_pending()}
++    pub fn has_pending_raster_selection_work(&self)->bool{semio_renderer_wgpu_engine_board::paint2d::paint2d_pixel_selection_work_pending()||semio_renderer_wgpu_engine_board::paint2d::paint2d_live_paint_pending()}
+ 
+     /// 📡️ Reports only work owned by the private decoder continuation.
+     pub(super) fn has_pending_asset_decode(&self) -> bool {
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-27 13:40:36
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🎯️targets/🧊️wgpu/🖌️paint2d/🦀️.rs	2026-12-27 13:40:36
+@@ -305,6 +305,8 @@
+ static PAINT2D_PIXEL_CANDIDATES: WorkerCell<HashMap<String, Paint2dPixelCandidate>> = WorkerCell::new(Default::default);
+ 
+ pub fn paint2d_pixel_selection_work_pending()->bool{PAINT2D_PIXEL_CANDIDATES.with(|cell|{let mut candidates=cell.borrow_mut();candidates.retain(|id,entry|{let valid=ENGINE_SURFACES.with(|surfaces|surfaces.borrow().get(id).and_then(|surface|surface.raster_host.as_ref()).is_some_and(|host|entry.intent.matches(host)));if !valid{if let Some(handle)=&entry.submitted{handle.cancel();}}valid});!candidates.is_empty()})}
++/// 🖌️ Whether any canvas still has dabs of a wet stroke to paint, so that the next frame is asked for.
++pub fn paint2d_live_paint_pending()->bool{ENGINE_SURFACES.with(|surfaces|surfaces.borrow().slots.iter().any(|slot|slot.value.as_deref().and_then(|surface|surface.raster_host.as_ref()).is_some_and(|host|host.live_paint_pending())))}
+ pub fn paint2d_pixel_selection_progress(surface_id:&str)->Option<(u64,u64)>{PAINT2D_PIXEL_CANDIDATES.with(|cell|cell.borrow().get(surface_id).map(|entry|entry.progress))}
+ 
+ /// ⎋️ Cancels only active selection work, preserving the last published coverage.
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.ts new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.ts
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.ts	2026-12-27 13:40:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.ts	2026-12-27 13:40:35
+@@ -1,5 +1,5 @@
+ /** 🖊️ The preset rows a tool-options publication carries and the sample stroke each one is previewed with. */
+-import { accumulate, dynamicsTip, parseDynamics, stabilise, stamps, type Dynamics, type Pose } from "../../../../../../../../../🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts";
++import { accumulate, bitmapOf, dynamicsTip, parseDynamics, stabilise, stamps, type Dynamics, type Pose } from "../../../../../../../../../🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts";
+ 
+ export type PresetRow = { readonly name: string; readonly size: number; readonly hardness: number; readonly opacity: number; readonly dynamics: string };
+ 
+@@ -28,4 +28,9 @@
+   const plane = new Float64Array(PREVIEW_WIDTH * PREVIEW_HEIGHT);
+   accumulate(stamps(tip, "none", dynamics.sectors, [PREVIEW_WIDTH / 2, PREVIEW_HEIGHT / 2], stabilise(WAVE, 0)), tip.shape, tip.hardness, 0, 0, PREVIEW_WIDTH, plane);
+   return Uint8ClampedArray.from(plane, (value) => Math.round(value * row.opacity * 255));
++}
++
++/** 🖼️ The `brushBitmap` value of a decoded picture file: the base64 of its tip bitmap. */
++export function tipPayload(rgba: Uint8Array, width: number, height: number): string {
++  return btoa(String.fromCharCode(...bitmapOf(rgba, width, [0, 0, width, height])));
+ }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.tsx new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.tsx
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.tsx	2026-12-27 13:40:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🟦️.tsx	2026-12-27 13:40:35
+@@ -1,10 +1,10 @@
+ /** 🖊️ The brush presets beside the canvas, each a button showing the stroke it paints. */
+ import { useEffect, useRef, useState } from "react";
+-import { PREVIEW_HEIGHT, PREVIEW_WIDTH, presetPreview, presetRows, type PresetRow } from "./🟦️.ts";
++import { PREVIEW_HEIGHT, PREVIEW_WIDTH, presetPreview, presetRows, tipPayload, type PresetRow } from "./🟦️.ts";
+ 
+ const TEXT = {
+-  en: { show: "Brush presets", name: "Preset name", save: "Save preset", remove: "Delete", fine: "Fine", soft: "Soft", hard: "Hard", airbrush: "Airbrush", inking: "Inking", calligraphy: "Calligraphy", chalk: "Chalk", spatter: "Spatter" },
+-  de: { show: "Pinselvorgaben", name: "Name der Vorgabe", save: "Vorgabe speichern", remove: "Löschen", fine: "Fein", soft: "Weich", hard: "Hart", airbrush: "Sprühpistole", inking: "Tuschen", calligraphy: "Kalligrafie", chalk: "Kreide", spatter: "Spritzer" },
++  en: { show: "Brush presets", name: "Preset name", save: "Save preset", remove: "Delete", file: "Tip from a picture", fine: "Fine", soft: "Soft", hard: "Hard", airbrush: "Airbrush", inking: "Inking", calligraphy: "Calligraphy", chalk: "Chalk", spatter: "Spatter" },
++  de: { show: "Pinselvorgaben", name: "Name der Vorgabe", save: "Vorgabe speichern", remove: "Löschen", file: "Spitze aus Bilddatei", fine: "Fein", soft: "Weich", hard: "Hart", airbrush: "Sprühpistole", inking: "Tuschen", calligraphy: "Kalligrafie", chalk: "Kreide", spatter: "Spritzer" },
+ } as const;
+ 
+ function Preview({ row }: { row: PresetRow }) {
+@@ -19,6 +19,22 @@
+   return <canvas ref={canvas} width={PREVIEW_WIDTH} height={PREVIEW_HEIGHT} aria-hidden="true" className="bg-white" />;
+ }
+ 
++/** 📏️ The longest side a picked picture is read at; the tip keeps 32 texels a side. */
++const PICTURE_SIDE = 512;
++
++/** 🖼️ Decodes a picked picture with the browser and answers its tip value. */
++async function pictureTip(file: File): Promise<string> {
++  const picture = await createImageBitmap(file);
++  const scale = Math.min(1, PICTURE_SIDE / Math.max(picture.width, picture.height));
++  const canvas = document.createElement("canvas");
++  canvas.width = Math.max(1, Math.round(picture.width * scale));
++  canvas.height = Math.max(1, Math.round(picture.height * scale));
++  const context = canvas.getContext("2d")!;
++  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
++  picture.close();
++  return tipPayload(new Uint8Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer), canvas.width, canvas.height);
++}
++
+ export function BrushPresetStrip({ presets, size, hardness, opacity, dynamics, locale, dispatch }: {
+   presets: string; size: number; hardness: number; opacity: number; dynamics: string; locale: "en" | "de";
+   dispatch: (action: string, args?: Record<string, unknown>) => void | Promise<unknown>;
+@@ -36,6 +52,11 @@
+         <input aria-label={text.name} placeholder={text.name} maxLength={40} value={name} onChange={(event) => setName(event.target.value)} />
+         <button type="submit">{text.save}</button>
+       </form>}
++      {open && <label>{text.file}<input type="file" accept="image/*" onChange={(event) => {
++        const file = event.target.files?.[0];
++        event.target.value = "";
++        if (file) void pictureTip(file).then((value) => dispatch("setPaintTool", { name: "brushBitmap", value }));
++      }} /></label>}
+       {open && <ul aria-label={text.show}>
+         {rows.map((row) => {
+           const label = (text as Record<string, string>)[row.name] ?? row.name;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🧪️tests/🟦️.ts new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🧪️tests/🟦️.ts
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🧪️tests/🟦️.ts	2026-12-27 13:40:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖊️preset-strip/🧪️tests/🟦️.ts	2026-12-27 13:40:35
+@@ -1,7 +1,7 @@
+ /** 🧪️ The published preset rows and their previews. */
+ import { expect, test } from "bun:test";
+ import fixture from "./🧫️fixtures/🔣️.json";
+-import { PREVIEW_HEIGHT, PREVIEW_WIDTH, presetPreview, presetRows } from "../🟦️.ts";
++import { PREVIEW_HEIGHT, PREVIEW_WIDTH, presetPreview, presetRows, tipPayload } from "../🟦️.ts";
+ 
+ test("well-formed lines become rows and every row previews a visible stroke", () => {
+   expect(presetRows(fixture.text)).toEqual(fixture.rows);
+@@ -10,4 +10,11 @@
+     expect(alpha.length).toBe(PREVIEW_WIDTH * PREVIEW_HEIGHT);
+     expect(alpha.reduce((sum, value) => sum + value, 0)).toBeGreaterThan(0);
+   }
++});
++
++test("a picked picture becomes the tip value of its ink", () => {
++  const rgba = Uint8Array.from({ length: 64 * 64 * 4 }, (_, at) => (at % 4 === 3 ? 255 : ((at >> 2) % 64 < 32 ? 0 : 255)));
++  const mask = Uint8Array.from(atob(tipPayload(rgba, 64, 64)), (character) => character.charCodeAt(0));
++  expect(mask.length).toBe(1024);
++  expect([mask[0], mask[31]]).toEqual([255, 0]);
+ });
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🟦️.ts new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🟦️.ts
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🟦️.ts	2026-12-27 13:40:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🟦️.ts	2026-12-27 13:40:35
+@@ -2,7 +2,7 @@
+  * laid on it, by the final kernel's rule, so appending a point costs that point's segment and never the path before it. */
+ import { segmentCoverage } from "../../../../../../../../../🔨️modules/🔲️pixels/🖊️pressure/🟦️.ts";
+ import type { PixelRect } from "../../../../../../../../../🔨️modules/🔲️pixels/✍️editing/🟦️.ts";
+-import { dynamicsTip, Masks, NEUTRAL_PEN, reach, Stamper, type Dynamics, type PenSample, type Stamp } from "../../../../../../../../../🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts";
++import { dynamicsTip, Masks, MAXIMUM_STAMPS, NEUTRAL_PEN, reach, segmentBound, Stamper, type Dynamics, type PenSample, type Stamp } from "../../../../../../../../../🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts";
+ 
+ type Point = readonly [number, number];
+ 
+@@ -25,11 +25,13 @@
+ /** 🧱️ The side of one batch cell: the dabs of a cell are merged into its pixels once. */
+ const CELL = 64;
+ /** 🧱️ One cell of a stamped stroke: the coverage built so far and the dabs not yet painted, in drawing order. */
+-type Cell = { readonly column: number; readonly row: number; readonly built: Float64Array; readonly fresh: Uint8Array; waiting: Stamp[] };
++type Cell = { readonly column: number; readonly row: number; readonly built: Float64Array; readonly fresh: Uint8Array; waiting: Stamp[]; baked: Float64Array | null };
+ 
+ export class LiveStroke {
+   private readonly coverage: Uint8Array;
+-  private readonly stamper: Stamper | null = null;
++  private stamper: Stamper | null = null;
++  private previous: { point: Point; pen: PenSample } | null = null;
++  private taken = 0;
+   private readonly cells = new Map<number, Cell>();
+   private readonly queued = new Set<Cell>();
+   private readonly masks = new Masks();
+@@ -42,6 +44,33 @@
+ 
+   private readonly spec: LiveStrokeSpec;
+   private readonly image: Uint8ClampedArray;
++  private start(): Stamper {
++    const { size, hardness, width, height, dynamics } = this.spec;
++    const tip = dynamicsTip(dynamics!, Math.max(0.1, Math.min(4096, size)), hardness);
++    return new Stamper(tip, dynamics!.symmetry, dynamics!.sectors, [width / 2, height / 2]);
++  }
++
++  /** ✂️ Ends a dab block before `point` would overfill it, as the commit cuts the stroke there: what is built becomes the
++   * ground the next block builds on, from the block's last point. */
++  private cut(point: Point): void {
++    const { size, hardness, dynamics } = this.spec, from = this.previous;
++    if (!from) return;
++    const tip = dynamicsTip(dynamics!, Math.max(0.1, Math.min(4096, size)), hardness);
++    const bound = segmentBound(tip, dynamics!.symmetry, dynamics!.sectors, from.point, point);
++    if (this.taken + bound > MAXIMUM_STAMPS && this.taken > 0) {
++      this.paint();
++      for (const cell of this.cells.values()) {
++        cell.baked ??= new Float64Array(CELL * CELL);
++        for (let at = 0; at < CELL * CELL; at++) cell.baked[at] = cell.baked[at]! + cell.built[at]! * this.spec.opacity * (1 - cell.baked[at]!);
++        cell.built.fill(0);
++      }
++      this.stamper = this.start();
++      this.taken = 0;
++      this.stamp(from.point, from.pen);
++    }
++    this.taken += bound;
++  }
++
+   /** 🪟️ `image` receives straight-alpha RGBA of the whole layer and stays zero where the stroke has not been. */
+   constructor(spec: LiveStrokeSpec, image: Uint8ClampedArray) {
+     this.spec = spec;
+@@ -54,8 +83,11 @@
+   }
+ 
+   extend(point: Point, pen: PenSample = NEUTRAL_PEN): void {
+-    if (this.stamper) this.stamp(point, pen);
+-    else this.segment(point);
++    if (this.stamper) {
++      this.cut(point);
++      this.stamp(point, pen);
++      this.previous = { point, pen };
++    } else this.segment(point);
+   }
+ 
+   /** ⏳️ Whether dabs wait for a later frame. */
+@@ -85,7 +117,7 @@
+         for (let column = Math.floor(Math.max(0, box[0]) / CELL); column < lastColumn; column++) {
+           const key = row * 65536 + column;
+           let cell = this.cells.get(key);
+-          if (!cell) this.cells.set(key, (cell = { column, row, built: new Float64Array(CELL * CELL), fresh: new Uint8Array(CELL * CELL), waiting: [] }));
++          if (!cell) this.cells.set(key, (cell = { column, row, built: new Float64Array(CELL * CELL), fresh: new Uint8Array(CELL * CELL), waiting: [], baked: null }));
+           cell.waiting.push(stamp);
+           this.queued.add(cell);
+         }
+@@ -121,7 +153,8 @@
+       if (!fresh[local]) continue;
+       fresh[local] = 0;
+       const column = local % CELL, row = (local - column) / CELL, at = (top + row) * width + left + column;
+-      this.put(left + column, top + row, at, built[local]! * opacity * ((selection ? selection[at]! : 255) / 255));
++      const selected = (selection ? selection[at]! : 255) / 255, ground = cell.baked?.[local] ?? 0;
++      this.put(left + column, top + row, at, (ground + built[local]! * opacity * (1 - ground)) * selected);
+       if (column < minX) minX = column;
+       if (column > maxX) maxX = column;
+       if (row < minY) minY = row;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🧪️tests/🟦️.ts new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🧪️tests/🟦️.ts
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🧪️tests/🟦️.ts	2026-12-27 13:40:35
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🖌️live-stroke/🧪️tests/🟦️.ts	2026-12-27 13:40:35
+@@ -3,7 +3,7 @@
+ import sharp from "sharp";
+ import { paintStroke } from "../../../../../../../../../../🔨️modules/🔲️pixels/✍️editing/🟦️.ts";
+ import { LiveStroke, type LiveStrokeSpec } from "../🟦️.ts";
+-import { accumulate, dynamicsTip, parseDynamics, stamps } from "../../../../../../../../../../🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts";
++import { accumulate, blocks, dynamicsTip, MAXIMUM_STAMPS, parseDynamics, stamps } from "../../../../../../../../../../🔨️modules/🔲️pixels/🖌️brush-tip/🟦️.ts";
+ import fixture from "./🧫️fixtures/🔣️.json";
+ import "./🪛️retouch.ts";
+ import "./🪛️stacks.ts";
+@@ -74,4 +74,23 @@
+   accumulate(stamps(tip, dynamics.symmetry, dynamics.sectors, [w / 2, h / 2], poses), tip.shape, hardness, 0, 0, w, plane);
+   expect(Array.from({ length: w * h }, (_, at) => image[at * 4 + 3])).toEqual(Array.from(new Uint8ClampedArray(plane.map((value) => Math.round(value * opacity * 255)))));
+   expect(plane.some((value) => value > 0)).toBe(true);
++});
++
++test("a live stroke past the dab capacity shows each block laid over the one before, as the commit paints them", () => {
++  const dynamics = parseDynamics("round:1000:0:250:20:0:0:radial:32:0")!;
++  const points = Array.from({ length: 41 }, (_, index): [number, number] => [index % 2 ? 236 : 20, 128]);
++  const w = 256, h = 256, size = 1, image = new Uint8ClampedArray(w * h * 4);
++  const live = new LiveStroke({ width: w, height: h, size, hardness: 1, opacity: 0.5, ink: { kind: "color", color: [0, 0, 0] }, dynamics }, image);
++  for (const point of points) live.extend(point);
++  live.paint();
++  const tip = dynamicsTip(dynamics, size, 1), cut = blocks(tip, "radial", 32, points, MAXIMUM_STAMPS), ground = new Float64Array(w * h);
++  expect(cut.length).toBeGreaterThan(1);
++  for (const [from, to] of cut) {
++    const plane = new Float64Array(w * h);
++    accumulate(stamps(tip, "radial", 32, [w / 2, h / 2], points.slice(from, to).map(([x, y]) => ({ x, y, pressure: 255, tilt: [0, 0] as const }))), "round", 1, 0, 0, w, plane);
++    plane.forEach((value, at) => { ground[at] = ground[at]! + value * 0.5 * (1 - ground[at]!); });
++  }
++  let worst = 0;
++  ground.forEach((value, at) => { worst = Math.max(worst, Math.abs(image[at * 4 + 3]! - Math.round(value * 255))); });
++  expect(worst).toBeLessThanOrEqual(1);
+ });

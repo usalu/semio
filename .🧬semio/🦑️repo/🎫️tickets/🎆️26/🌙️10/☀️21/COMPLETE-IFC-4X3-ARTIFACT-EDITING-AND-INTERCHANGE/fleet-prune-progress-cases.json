@@ -1,0 +1,1 @@
+{"schemaVersion":1,"now":7200000,"kept":[{"index":"index-a","units":["live-a","live-shared"]},{"index":"index-b","units":["live-b","live-shared"]}],"blobs":[{"name":"index-a","mtimeMs":0},{"name":"live-a","mtimeMs":0},{"name":"live-shared","mtimeMs":0},{"name":"stale","mtimeMs":0},{"name":"recent","mtimeMs":4000000}],"expectedRemoved":["stale"]}

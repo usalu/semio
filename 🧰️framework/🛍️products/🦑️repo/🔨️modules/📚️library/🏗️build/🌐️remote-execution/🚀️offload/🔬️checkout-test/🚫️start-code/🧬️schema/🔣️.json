@@ -1,0 +1,83 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "semio:checkout-test-start-code",
+ "title": "The code a worker's copy must never bring itself: a changeset that touches it is offered to no worker",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "walked",
+  "folders",
+  "excluded",
+  "locks",
+  "text"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "walked": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "folders": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "pattern": "/$"
+   }
+  },
+  "excluded": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "locks": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "file",
+     "symbol"
+    ],
+    "properties": {
+     "file": {
+      "type": "string",
+      "minLength": 1
+     },
+     "symbol": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  },
+  "text": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "en",
+    "de"
+   ],
+   "properties": {
+    "en": {
+     "type": "string",
+     "pattern": "\\{path\\}"
+    },
+    "de": {
+     "type": "string",
+     "pattern": "\\{path\\}"
+    }
+   }
+  }
+ }
+}

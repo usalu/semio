@@ -2,6 +2,11 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "blocks-site",
+      "url": "http://localhost:6310",
+      "port": 6310
+    },
+    {
       "name": "staffage-site",
       "runtimeExecutable": "repo",
       "runtimeArgs": [

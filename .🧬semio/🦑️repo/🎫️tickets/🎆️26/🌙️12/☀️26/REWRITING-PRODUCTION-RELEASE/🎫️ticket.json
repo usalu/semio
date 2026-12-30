@@ -1,0 +1,20 @@
+{
+  "title": "Rewriting Production Release",
+  "emoji": "♻️",
+  "status": "open",
+  "description": "Make the Trinity rewriting browser app production-ready, including workflows, previews, responsiveness, robustness, tests and a locally staged GitHub Pages build.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-TRINITY/RUNNING-REWRITING",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-26 17:16:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "b6a1f16bd51f460a5626463b9ea4751a9fc6195f",
+      "prompt": "Make the Trinity rewriting browser app production-ready, including workflows, previews, responsiveness, robustness, tests and a locally staged GitHub Pages build.",
+      "llm": "codex",
+      "effort": "medium"
+    }
+  ]
+}

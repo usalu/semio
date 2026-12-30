@@ -67,6 +67,18 @@
       "en": "[stage] {count} staged file(s) are based on an older live version; the staged content is used",
       "de": "[stage] {count} vorbereitete Datei(en) beruhen auf einer älteren Live-Version; der vorbereitete Inhalt wird verwendet"
     },
+    "progress.unselected": {
+      "en": "[stage] Affected tests not selected, the run is not verified: {reason}",
+      "de": "[stage] Betroffene Tests nicht gewählt, der Lauf ist nicht verifiziert: {reason}"
+    },
+    "progress.omitted": {
+      "en": "[stage] {count} affected tests not run (limit), listed in {list}",
+      "de": "[stage] {count} betroffene Tests nicht ausgeführt (Grenze), aufgelistet in {list}"
+    },
+    "progress.unplaced": {
+      "en": "[stage] {count} affected tests not run (no worker), listed in {list}",
+      "de": "[stage] {count} betroffene Tests nicht ausgeführt (kein Worker), aufgelistet in {list}"
+    },
     "progress.tests": {
       "en": "[stage] testing {count} file(s)",
       "de": "[stage] teste {count} Datei(en)"
@@ -103,10 +115,6 @@
       "en": "[stage] cargo {arguments} in the overlay (store {store}, configuration {configuration})",
       "de": "[stage] cargo {arguments} im Overlay (Speicher {store}, Konfiguration {configuration})"
     },
-    "progress.truncated": {
-      "en": "[stage] {count} tests selected, running the first {maximum}; name files to run others",
-      "de": "[stage] {count} Tests gewählt, die ersten {maximum} laufen; Dateien nennen, um andere auszuführen"
-    },
     "progress.mirror": {
       "en": "[stage] mirroring {folder} as a real folder",
       "de": "[stage] spiegele {folder} als echten Ordner"
@@ -118,6 +126,22 @@
     "mode.warm": {
       "en": "refreshed",
       "de": "aufgefrischt"
+    },
+    "fleet.offered": {
+      "en": "Offering {count} test file(s) to the workers; an overlay is prepared here only for what they leave",
+      "de": "Biete {count} Testdatei(en) den Arbeitsrechnern an; ein Overlay entsteht hier nur für den Rest"
+    },
+    "fleet.passed": {
+      "en": "{file}: passed on {worker} in {seconds} s, staged text {text}",
+      "de": "{file}: auf {worker} bestanden, {seconds} s, vorbereiteter Text {text}"
+    },
+    "fleet.failed": {
+      "en": "{file}: failed on {worker} in {seconds} s, staged text {text}",
+      "de": "{file}: auf {worker} gescheitert, {seconds} s, vorbereiteter Text {text}"
+    },
+    "fleet.here": {
+      "en": "{count} test file(s) without an answer from a worker: preparing the overlay here; the offers stay open meanwhile",
+      "de": "{count} Testdatei(en) ohne Antwort eines Arbeitsrechners: bereite das Overlay hier vor; die Angebote bleiben derweil offen"
     },
     "none.tests": {
       "en": "No test file selected: name files after --",
@@ -220,8 +244,8 @@
       "de": "Abgebrochen"
     },
     "sync.reason.disabled": {
-      "en": "the change journal is switched off or not used here",
-      "de": "das Änderungsjournal ist ausgeschaltet oder wird hier nicht genutzt"
+      "en": "the change journal is switched off; set SEMIO_REPO_CHANGES=on to use it",
+      "de": "das Änderungsjournal ist ausgeschaltet; SEMIO_REPO_CHANGES=on setzen, um es zu nutzen"
     },
     "sync.reason.cold": {
       "en": "the overlay is built for the first time",
@@ -230,10 +254,6 @@
     "sync.reason.forced": {
       "en": "--resync was given",
       "de": "--resync wurde angegeben"
-    },
-    "sync.reason.manifest": {
-      "en": "the overlay has no valid sync record",
-      "de": "das Overlay hat keinen gültigen Abgleichsvermerk"
     },
     "sync.reason.aged": {
       "en": "the last full walk is older than the declared age (dependency and build folders, caches and tickets are not reported by the journal)",
@@ -387,6 +407,58 @@
     "progress.phase": {
       "en": "[stage] {name}: {seconds} s",
       "de": "[stage] {name}: {seconds} s"
+    },
+    "sync.reason.record-missing": {
+      "en": "the overlay has no sync record",
+      "de": "das Overlay hat keinen Abgleichsvermerk"
+    },
+    "sync.reason.record-unreadable": {
+      "en": "the sync record of the overlay cannot be read",
+      "de": "der Abgleichsvermerk des Overlays ist nicht lesbar"
+    },
+    "sync.reason.record-version": {
+      "en": "the sync record was written by another tool version",
+      "de": "der Abgleichsvermerk stammt von einer anderen Werkzeugversion"
+    },
+    "sync.reason.record-open": {
+      "en": "the last run ended during its build",
+      "de": "der letzte Lauf endete während des Aufbaus"
+    },
+    "sync.reason.no-cursor": {
+      "en": "the change journal gave no position when the record was written",
+      "de": "das Änderungsjournal nannte beim Schreiben des Vermerks keine Position"
+    },
+    "sync.reason.gate-writes": {
+      "en": "the last run wrote too many paths to track",
+      "de": "der letzte Lauf schrieb zu viele Pfade zum Verfolgen"
+    },
+    "sync.reason.listing-failed": {
+      "en": "what the last run wrote could not be listed",
+      "de": "die Schreibvorgänge des letzten Laufs ließen sich nicht auflisten"
+    },
+    "sync.reason.marker-missing": {
+      "en": "the overlay has no marker: its last build did not finish",
+      "de": "dem Overlay fehlt die Marke: sein letzter Aufbau wurde nicht fertig"
+    },
+    "sync.reason.marker-unreadable": {
+      "en": "the marker of the overlay cannot be read",
+      "de": "die Marke des Overlays ist nicht lesbar"
+    },
+    "sync.reason.marker-version": {
+      "en": "the marker was written by another tool version",
+      "de": "die Marke stammt von einer anderen Werkzeugversion"
+    },
+    "sync.reason.marker-record": {
+      "en": "the marker and the sync record do not match",
+      "de": "Marke und Abgleichsvermerk passen nicht zusammen"
+    },
+    "sync.reason.killed-mirror": {
+      "en": "a killed run left folders set aside beside the overlay",
+      "de": "ein beendeter Lauf ließ Ordner neben dem Overlay beiseitegelegt zurück"
+    },
+    "sync.reason.folder-missing": {
+      "en": "the overlay lacks a folder of the checkout",
+      "de": "dem Overlay fehlt ein Ordner des Checkouts"
     }
   }
 }

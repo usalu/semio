@@ -1,0 +1,19 @@
+# Release graph scope audit
+
+The historical 1,573-owner refusal does not establish the current closure. The authored scope repair is present, but its effect on a fresh current graph remains unmeasured. The ticket records another 1,573-owner refusal after that repair (run 20261226T211434527Z-13042-f4wu76), with a superseded graph host and an older persisted owner fact; neither establishes that the later run used stale facts. A current graph query was unavailable because the graph partition is missing. Do not claim the budget is fixed or raise the cap on this evidence.
+
+## Current source evidence
+
+* Rewriting declares an empty browser session factory list in ✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧬️schema/🔣️.json:6.
+* 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🎯️release-source.mjs:4 selects freshness observation only for an explicitly factory-free contribution and seeds the actual Vite config, browser entry, and physical React renderer entry. Adjacent 🟨️.mjs:342 applies this scope to the release target and retains its inputs; line 350 separately declares actual artifact prerequisites.
+* 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs:1276 expands declared inputs as compile entries only when their role is compile; line 1278 still traces explicit runtime entries. Owner discovery at 🔎️owner-discovery/🟨️.mjs:502 also separates freshness observation from compilation.
+* Renderer engines are real declared production prerequisites, not automatically spurious: the site declares surface, editor and graph in ✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🌐️site/🔣️.json:12, and the target includes renderer engines and selected components. The Puzzle engine is selected by a matching factory declaration in 🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts:28; the empty Rewriting list should not select it through that route. This does not prove that no legitimate transitive import or command closure reaches Puzzle.
+* The source-scope fixture 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🧪️release-source.test.ts:16 checks the role and runtime entries against schema and fixture vectors; the ticket records five passing tests with Ajv in receipt 20261226T204745380Z-8278-tq8gos. Those unit tests are not a measurement of the complete current project graph. The separate ticket inventory notes that the distribution command/router has its own traced imports, including native-entrypoint imports; excluding them without command-aware analysis would be unsound.
+
+## Next diagnostic
+
+After graph storage and a current host are available, measure the exact release target on one immutable source generation and inspect owner-to-file and dependency provenance, particularly the Puzzle edge. Compare compile seeds with freshness-only matches and the explicitly declared producer tasks. If the repaired policy is honored but an unrelated file still expands a compiler project, narrow the responsible project-file scope to its actual compiled sources while preserving the explicit runtime closure and all declared producers; first identify that particular project configuration and prove its file inclusion with provenance. The historical aggregate counts alone do not identify a safe further source edit. If the old broad seeds reappear, investigate host generation and cached fact identity before editing the already-correct declaration.
+
+No build was launched and no product source was changed in this audit.
+
+A current-source dry run of the exact target at 03:26 UTC parked before the repository runtime started. It was cancelled with exit 130 to leave the full release in line. The historic scope aggregate has no new current measurement.

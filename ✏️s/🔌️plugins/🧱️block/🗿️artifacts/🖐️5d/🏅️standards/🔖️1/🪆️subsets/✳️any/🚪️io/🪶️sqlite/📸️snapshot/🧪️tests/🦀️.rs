@@ -3,6 +3,11 @@ use semio_framework_test_original_snapshot_owners as original_owners;
 use ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot as _;
 use pack::snapshot::ArtifactSqliteSnapshot as _;
 use semio_s_artifact_block_5d_model::Block5dSnapshot;
+use semio_s_plugin_block::{BlockAttribute, BlockAuthor, BlockCamera2d, BlockCamera3d, BlockCompatibilityRule, BlockKindIdentity, BlockMeta, BlockRepresentation};
+/// 🚫️ Whether a native turn refused: an error on the turn or in its slot, and no value handed out.
+fn refused<T, E, F>(turn: &Result<(), F>, slot: &Option<Result<T, E>>) -> bool {
+    !matches!(slot, Some(Ok(_))) && (turn.is_err() || matches!(slot, Some(Err(_))))
+}
 use crate::*;
 use store::{snapshot::ArtifactDsl, snapshot::ArtifactPack};
 use semio_s_artifact_block_5d_model::Block5dPart2d;
@@ -205,8 +210,8 @@ fn sqlite_snapshot_block5d_exact_row_admission_and_four_real_copy_phase_cancella
     let short = SqliteDatabaseLimits { max_rows: 15, ..limits };
     assert!(crate::sqlite_snapshot_tests::original_owners::with_sqlite_recipient(short,&mut |_| true,|sqlite_control|expected.to_sqlite_database(sqlite_control)).is_err());
     let native = store::io_schema::IoPayload::Text(expected.print_dsl());
-    assert!(crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block5dSnapshot::decode_sqlite_snapshot_native(&native, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner)).is_err());
-    assert!(crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner)).is_err());
+    assert!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block5dSnapshot::decode_sqlite_snapshot_native(&native, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner, &mut slot));refused(&turn.result,&slot)});
+    assert!({let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut SqliteSnapshotControl::new(&mut |_| true, short), native_owner, &mut slot));refused(&turn.result,&slot)});
     for phase in [SqliteSnapshotPhase::ProjectSnapshot, SqliteSnapshotPhase::ReconstructSnapshot, SqliteSnapshotPhase::DecodeNative, SqliteSnapshotPhase::EncodeNative] {
         let mut saw = false;
         let mut callback = |e: SqliteSnapshotProgress| {
@@ -221,8 +226,8 @@ fn sqlite_snapshot_block5d_exact_row_admission_and_four_real_copy_phase_cancella
         let refused = match phase {
             SqliteSnapshotPhase::ProjectSnapshot => expected.to_sqlite_database(&mut control).is_err(),
             SqliteSnapshotPhase::ReconstructSnapshot => Block5dSnapshot::from_sqlite_database(&database, &mut control).is_err(),
-            SqliteSnapshotPhase::DecodeNative => crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block5dSnapshot::decode_sqlite_snapshot_native(&native, &mut control, native_owner)).is_err(),
-            SqliteSnapshotPhase::EncodeNative => crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut control, native_owner)).is_err(),
+            SqliteSnapshotPhase::DecodeNative => {let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|Block5dSnapshot::decode_sqlite_snapshot_native(&native, &mut control, native_owner, &mut slot));refused(&turn.result,&slot)},
+            SqliteSnapshotPhase::EncodeNative => {let mut slot=None;let turn=crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|expected.encode_sqlite_snapshot_native(SnapshotEncoding::Text, &mut control, native_owner, &mut slot));refused(&turn.result,&slot)},
             _ => unreachable!(),
         };
         drop(control);
@@ -241,11 +246,17 @@ fn sqlite_snapshot_block5d_actual_declared_erased_binary_text_queries_every_doma
                 SnapshotEncoding::Binary => store::io_schema::IoPayload::Binary(expected.encode_pack_with(&store::PackEncodeOptions::default()).unwrap()),
                 SnapshotEncoding::Text => store::io_schema::IoPayload::Text(expected.print_dsl()),
             };
-            let database = crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|(codec.export)(BLOCK_5D_SCHEMA, &dialect, &native, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap().value;
+            let mut exported_slot = None;
+            let turn = crate::sqlite_snapshot_tests::original_owners::with_decoding(|native_owner|(codec.export)(BLOCK_5D_SCHEMA, &dialect, &native, &mut exported_slot, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner));
+            assert!(turn.result.is_ok());
+            let database = exported_slot.expect("the export publishes its database").unwrap().value;
             assert_eq!(database.tables.len(), 15);
             assert_eq!(database.table("block5_document").unwrap().single_row().unwrap().text(1).unwrap(), "");
             assert_eq!(database.table("block5_grip").unwrap().single_row().unwrap().text(4).unwrap(), expected.grips[0].grip_kind);
-            let native = crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|(codec.import)(BLOCK_5D_SCHEMA, &dialect, &mut Some(database), encoding, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner)).unwrap().value;
+            let mut imported_slot = None;
+            let turn = crate::sqlite_snapshot_tests::original_owners::with_encoding(|native_owner|(codec.import)(BLOCK_5D_SCHEMA, &dialect, &mut Some(database), encoding, &mut imported_slot, &mut SqliteSnapshotControl::new(&mut |_| true, SqliteDatabaseLimits::default()), native_owner));
+            assert!(turn.result.is_ok());
+            let native = imported_slot.expect("the import publishes its payload").unwrap().value;
             let actual = match native {
                 store::io_schema::IoPayload::Binary(v) => Block5dSnapshot::decode_pack(&v).unwrap(),
                 store::io_schema::IoPayload::Text(v) => Block5dSnapshot::parse_dsl(&v).unwrap(),
@@ -257,7 +268,7 @@ fn sqlite_snapshot_block5d_actual_declared_erased_binary_text_queries_every_doma
 }
 
 mod populated_public_owner {
-use crate::sqlite_snapshot_tests::*;use semio_plugin_reactor_app::__semio_dispatch_PluginApp;use semio_plugin::plugin_app_close_prelude::*;use store::sqlite_snapshot::{SnapshotEncoding,SqliteDatabaseLimits};
+use crate::sqlite_snapshot_tests::*;use semio_plugin::__semio_dispatch_PluginApp;use semio_plugin::plugin_app_close_prelude::*;use store::sqlite_snapshot::{SnapshotEncoding,SqliteDatabaseLimits};
 semio_framework_dispatch_macros::dyn_enum_close! {
 /// 🗃️ Actual owner editor/viewer app wrappers for public I/O registration.
 pub(crate) enum PublicApps: PluginApp {Editor(VcsArtifactApp<EditorApp<semio_s_artifact_block_5d_editor::Block5dPlayApp>>),Viewer(VcsArtifactApp<ViewerApp<semio_s_artifact_block_5d_viewer::Block5dViewer>>),}

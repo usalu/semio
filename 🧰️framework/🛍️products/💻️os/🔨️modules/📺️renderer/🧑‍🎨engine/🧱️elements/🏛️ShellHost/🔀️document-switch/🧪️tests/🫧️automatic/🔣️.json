@@ -1,0 +1,16 @@
+{
+  "inputs": [
+    { "kind": "blur", "action": "hostEvent", "args": { "kind": "blur" }, "admission": "drop" },
+    { "kind": "lost capture", "action": "hostEvent", "args": { "kind": "captureLost" }, "admission": "drop" },
+    { "kind": "a retiring pane", "action": "hostEvent", "args": { "kind": "retiring" }, "admission": "drop" },
+    { "kind": "pointer leave", "action": "worldSurfaceLeave", "args": {}, "admission": "drop" },
+    { "kind": "hover", "action": "interactionHover", "args": {}, "admission": "drop" },
+    { "kind": "pointer move without a button", "action": "canvasPointerMove", "args": { "buttons": 0 }, "admission": "drop" },
+    { "kind": "drag with a button", "action": "canvasPointerMove", "args": { "buttons": 1 }, "admission": "refuse" },
+    { "kind": "pointer down", "action": "canvasPointerDown", "args": { "buttons": 1 }, "admission": "refuse" },
+    { "kind": "a key", "action": "undo", "args": {}, "admission": "refuse" },
+    { "kind": "the wheel", "action": "canvasWheel", "args": {}, "admission": "refuse" },
+    { "kind": "a drop", "action": "importMesh", "args": {}, "admission": "refuse" },
+    { "kind": "paste", "action": "paste", "args": {}, "admission": "refuse" }
+  ]
+}

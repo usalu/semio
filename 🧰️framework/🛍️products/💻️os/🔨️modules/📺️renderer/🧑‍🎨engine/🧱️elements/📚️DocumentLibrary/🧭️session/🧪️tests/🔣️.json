@@ -1,0 +1,14 @@
+[
+  {
+    "outcome": "confirm",
+    "answered": true
+  },
+  {
+    "outcome": "fail",
+    "answered": false
+  },
+  {
+    "outcome": "dismiss",
+    "answered": false
+  }
+]

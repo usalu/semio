@@ -1,0 +1,5 @@
+# Retained composite GPU implementation
+
+Live canvas source now marks an image draw via `Scene::draw_retained_image(RasterImage, Affine)`. The ordinary image remains in the first-party command for Canvas2D and portable replay; the marker follows clones and composed affine transforms. When exactly one retained draw is present, CanvasGpuSession privately owns a per-extent rgba8unorm COPY_SRC|COPY_DST texture and Vello handle, writes changed image identities, marks the handle dirty, and substitutes it only in GPU replay. Resize or removal unregisters the handle and clears the backend scene cache; detach unregisters it. Multiple marked images fall back to ordinary replay. The surface owner marked its composite draw separately.
+
+The added scene law checks the marker, ordinary image, ownership and append; the surface owner added its independent pixel fixture. Neither law nor the wasm target has been compiled or run for this change. In particular GPU write behavior, row layout, atlas residency, resize and device loss remain unverified and require the coordinator’s frozen build and browser test. No bundle synchronization or build was done in this work.

@@ -29,6 +29,7 @@ fn container_of(json: &str, key: &str) -> (u64, u64, Vec<String>) {
 }
 
 fn project(document: &Block5dSnapshot, windows: &TreeWindows<'_>) -> String {
+    let _arena = semio_ui_contract::testkit::UiArenaFixture::new();
     let labels = block5d_labels(&ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
     let node = render(document, labels, windows).expect("document tree renders");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("document projection")
@@ -107,7 +108,7 @@ fn a_document_window_request_materialises_exactly_its_slice() {
     assert_eq!(rows, expected, "exactly entries [90, 97) are materialised: {json}");
 }
 
-/// ⚖️ LAW (d): every row is a domain pick target that costs no argument arena — it declares its
+/// ⚖️ LAW (d): every row is a domain pick target without a binding of its own — it declares its
 /// `granularity` and the TREE carries the one `interactionSelect` binding.
 #[test]
 fn document_rows_declare_their_granularity_and_carry_no_row_binding() {

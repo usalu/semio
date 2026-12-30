@@ -1,22 +1,19 @@
 import {createHash,randomUUID} from "node:crypto";
-import {casReaderReadsPackedV1} from "../../🗜️packed/🎓️reader/🟦️.ts";
 import {chmodSync,constants,copyFileSync,existsSync,mkdirSync,readFileSync,renameSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
 import {dirname,join} from "node:path";
 import {appendCasAccessSyncV1} from "../../📒️ledger/🟦️.ts";
+import {createCasTouchThrottleV1} from "../✋️throttle/🟦️.ts";
 import {createCasGuardV1,type CasGuardV1} from "../../🚦️guard/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
 import {casObjectPathV1} from "../🟦️.ts";
-import {casPackedPathV1,packCasBytesSyncV1,readCasPackedSyncV1} from "../../🗜️packed/🟦️.ts";
+import {casPackedPathV1,readCasPackedSyncV1} from "../../🗜️packed/🟦️.ts";
 
-const touched=new Map<string,number>(),writer=`${process.pid}-${randomUUID().slice(0,8)}`;
+const throttle=createCasTouchThrottleV1(CAS_POLICY_V1.touchGranularityMs),writer=`${process.pid}-${randomUUID().slice(0,8)}`;
 const fan=CAS_POLICY_V1.fanOutHexLength;
 
 /** ✋ Records an access of an object with the same throttle as the asynchronous store; the table is bounded. */
 export function touchCasObjectSyncV1(root:string,hash:string,nowMs:number=Date.now()):void{
- const key=root+"\0"+hash,last=touched.get(key);
- if(last!==undefined&&nowMs-last<CAS_POLICY_V1.touchGranularityMs)return;
- if(touched.size>=4096)touched.clear();
- touched.set(key,nowMs);
+ if(!throttle.admit(root+"\0"+hash,nowMs))return;
  try{appendCasAccessSyncV1(root,hash.slice(0,fan),writer,hash,nowMs);}catch{}
 }
 
@@ -35,8 +32,8 @@ export function putCasObjectSyncV1(root:string,bytes:Uint8Array|string,guard:Cas
  placeCasObjectSyncV1(root,temporary,hash,size,guard);return hash;
 }
 
-function placeCasObjectSyncV1(root:string,temporary:string,hash:string,size:number,guard:CasGuardV1,packed=false):void{
- const raw=casObjectPathV1(root,hash,fan),target=packed?casPackedPathV1(raw):raw;mkdirSync(dirname(target),{recursive:true});
+function placeCasObjectSyncV1(root:string,temporary:string,hash:string,size:number,guard:CasGuardV1):void{
+ const target=casObjectPathV1(root,hash,fan);mkdirSync(dirname(target),{recursive:true});
  try{renameSync(temporary,target);}catch(error){rmSync(temporary,{force:true});if(!existsSync(target))throw error;}
  try{chmodSync(target,0o444);}catch{}
  guard.account(size);touchCasObjectSyncV1(root,hash);
@@ -54,18 +51,14 @@ export function bearCopySyncV1(source:string,destination:string):void{
  cloneOrCopyFileSyncV1(source,destination);chmodSync(destination,0o644);const now=new Date();utimesSync(destination,now,now);
 }
 
-const sharesVolumeV1=(root:string,source:string):boolean=>{try{return statSync(root).dev===statSync(source).dev;}catch{return true;}};
-
-/** 📥️ {@link putCasObjectSyncV1} for bytes that already are a file, named by the digest of what it holds; returns that digest and the size of the content. On the volume of the store the object is a clone of the file ({@link bearCopySyncV1}) and costs no blocks; on another volume every byte is paid for, so the object is kept packed when that pays (`🗜️packed`): the store then holds several times as many units under the same cap. */
-export function putCasFileSyncV1(root:string,source:string,guard:CasGuardV1=createCasGuardV1({root}),shares:(root:string,source:string)=>boolean=sharesVolumeV1):{hash:string;size:number}{
+/** 📥️ {@link putCasObjectSyncV1} for bytes that already are a file, named by the digest of what it holds; returns that digest and the size of the content. On the volume of the store the object is a clone of the file ({@link bearCopySyncV1}) and costs no blocks; on another volume it is a full copy. */
+export function putCasFileSyncV1(root:string,source:string,guard:CasGuardV1=createCasGuardV1({root})):{hash:string;size:number}{
  const bytes=readFileSync(source),known=createHash("sha256").update(bytes).digest("hex");
  if(heldSoundV1(root,known)){touchCasObjectSyncV1(root,known);return{hash:known,size:bytes.length};}
  const directory=join(root,"v1","t");mkdirSync(directory,{recursive:true});
- const packed=shares(root,source)||!casReaderReadsPackedV1()?undefined:packCasBytesSyncV1(bytes);
- guard.admitSync(packed?.byteLength??bytes.length);
+ guard.admitSync(bytes.length);
  const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`);
  try{
-  if(packed!==undefined){writeFileSync(temporary,packed);placeCasObjectSyncV1(root,temporary,known,packed.byteLength,guard,true);return{hash:known,size:bytes.length};}
   bearCopySyncV1(source,temporary);
   const held=readFileSync(temporary),hash=createHash("sha256").update(held).digest("hex");
   placeCasObjectSyncV1(root,temporary,hash,held.length,guard);return{hash,size:held.length};

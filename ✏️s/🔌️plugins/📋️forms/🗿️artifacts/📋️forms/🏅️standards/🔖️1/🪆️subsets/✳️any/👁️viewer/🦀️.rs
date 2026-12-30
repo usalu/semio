@@ -160,7 +160,7 @@ impl ArtifactViewer for FormsViewer {
 //#region 🔖️Manifest
 pub fn create_forms_viewer() -> semio_plugin::AppDefinition {
     Viewer::builder(FORMS_DIALECT)
-        .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("setContributions", semio_ui_locale::LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", semio_plugin::ActionKind::View).with_args([semio_plugin::ActionArgDef::text("json", semio_ui_locale::LocalizedLabel::native("Contributions", "Beiträge"))]) })
+        .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("setContributions", semio_ui_locale::LocalizedLabel::native("Set Contributions", "Beiträge festlegen"), "host", semio_plugin::ActionKind::View).with_args([semio_plugin::ActionArgDef::text("json", semio_ui_locale::LocalizedLabel::native("Contributions", "Beiträge")).required()]) })
         .action_interactive_job("setContributions", semio_plugin::InteractiveJobClassification::Migrated)
         .command(semio_plugin::CommandDefinition { in_palette: false, ..semio_plugin::CommandDefinition::bounded_catalog("goToViewPage", semio_ui_locale::LocalizedLabel::native("Go to Page", "Zu Seite gehen"), "view", semio_plugin::ActionKind::View).with_args([semio_plugin::ActionArgDef::text("screen", semio_ui_locale::LocalizedLabel::native("Screen", "Ansicht")), semio_plugin::ActionArgDef::text("page", semio_ui_locale::LocalizedLabel::native("Part", "Teil")), semio_plugin::ActionArgDef::text("value", semio_ui_locale::LocalizedLabel::native("Jump Target", "Sprungziel"))]) })
         .action_interactive_job("goToViewPage", semio_plugin::InteractiveJobClassification::Migrated)

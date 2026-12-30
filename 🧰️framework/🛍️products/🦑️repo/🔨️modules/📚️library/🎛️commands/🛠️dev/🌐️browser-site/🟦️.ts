@@ -19,11 +19,17 @@ export async function runNativeBrowserSiteV1(implementationRoot:string,workspace
  if(!selected||authority.repositoryRoot!==workspace||authority.originalRoot!==workspace||authority.sourceRoot!==workspace||authority.codeRoot!==workspace||authority.original.buildMode!=="release"||process.env.S_HUB_URL!==undefined)throw Error("Live local-only native site Original required");
  const phase=scriptCompilerAdmissionControlV1(invocation,"browser:site",0);phase.signal.throwIfAborted();issueRepositoryScriptProvidersV1(process.env);
  const cut=await inspectNativeComponentSourceV1(workspace,invocation,phase);
+ const {withRepositoryCompilerRuntimeEntriesV1}=await import("../../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts");
+ const dependencyMetadata = selected.dependencyMetadata;
+ if(dependencyMetadata !== undefined){
+  const {publishSiteDependencyMetadataV1} = await import("./📦️metadata/🟦️.ts");
+  await withRepositoryCompilerRuntimeEntriesV1(authority.codeRoot,invocation,phase,()=>publishSiteDependencyMetadataV1(workspace,dependencyMetadata,cut,invocation,phase));
+  return;
+ }
  const [{localSiteComponentSelectionV1,LocalSiteSessionScript},{localSiteBrowserSupportRequestsV1},{LocalSiteBuildScript},{frameworkOsViteArtifactInputsV1,frameworkOsViteArtifactPathsV1}]=await Promise.all([
   import("../../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🌐️static-site/🏗️producer/🟦️.ts"),import("../../../../../../💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🟦️.ts"),import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts"),import("../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts"),
  ]);
  const outputs=(rows:readonly Readonly<{path:string;owner:string}>[])=>rows.map(({path,owner})=>({path,owner})),supportOutputs=outputs(localSiteBrowserSupportRequestsV1(workspace)),productsRoot=repositoryCachePartitionRootV1(workspace,"products"),distribution=new LocalSiteBuildScript(join(workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution"),workspace,invocation),distributionArgs=[selected.variant,"react","release"];
- const {withRepositoryCompilerRuntimeEntriesV1}=await import("../../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts");
  return withRepositoryCompilerRuntimeEntriesV1(authority.codeRoot,invocation,phase,()=>withNativeSiteGenerationsV1(invocation,phase,{version:1,mode:"release",outputs:supportOutputs},async support=>{
   let active:NativeSiteGenerationsV1|undefined;
   const describe=async()=>{const components=localSiteComponentSelectionV1(cut?.root??workspace,selected.variant);if(cut&&JSON.stringify(components.declared)!==JSON.stringify(localSiteComponentSelectionV1(workspace,selected.variant).declared))throw Error("Pinned and live site component closures differ");await support.produce(supportOutputs,report=>describeBrowserComponentsV1(implementationRoot,workspace,invocation,[...components.declared,...cut?["--snapshot-root",cut.root]:[],...selected.placement==="repository"?["--compiler-placement=repository"]:[]],async(_generation,proof)=>report(proof)))};

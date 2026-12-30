@@ -184,5 +184,113 @@
       "release"
     ],
     "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--dependency-metadata=hub"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "registered",
+      "dependencyMetadata": "hub",
+      "componentSource": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--dependency-metadata=framework"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "registered",
+      "dependencyMetadata": "framework"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--dependency-metadata=workspace"
+    ],
+    "expected": {
+      "version": 1,
+      "variant": "draw",
+      "placement": "registered",
+      "dependencyMetadata": "workspace"
+    }
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--dependency-metadata=hub"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "--dependency-metadata=framework"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--dependency-metadata=framework",
+      "--dependency-metadata=hub"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--dependency-metadata=foreign"
+    ],
+    "expected": null
+  },
+  {
+    "args": [
+      "repo",
+      "dev",
+      "browser-site",
+      "draw",
+      "release",
+      "--compiler-placement=repository",
+      "--dependency-metadata=framework"
+    ],
+    "expected": null
   }
 ]

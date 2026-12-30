@@ -54,6 +54,15 @@
       ]
     },
     {
+      "id": "a-role-round-trip-keeps-the-view-of-the-window-left-behind",
+      "steps": [
+        { "tab": 1, "remember": [null, "editor-scene", "a"] },
+        { "tab": 1, "recall": ["first", "viewer-scene"], "expect": null },
+        { "tab": 1, "remember": ["first", "viewer-scene", "b"] },
+        { "tab": 1, "recall": ["first", "editor-scene"], "expect": "a" }
+      ]
+    },
+    {
       "id": "a-kept-view-wins-over-one-without-identity",
       "steps": [
         { "tab": 1, "remember": ["first", "shape", "a"] },

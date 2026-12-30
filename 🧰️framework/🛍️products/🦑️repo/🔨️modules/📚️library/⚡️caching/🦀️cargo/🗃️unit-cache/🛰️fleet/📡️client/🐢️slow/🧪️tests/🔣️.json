@@ -1,0 +1,276 @@
+{
+ "budget": [
+  {
+   "costMs": null,
+   "milliseconds": 10000
+  },
+  {
+   "costMs": 0,
+   "milliseconds": 3000
+  },
+  {
+   "costMs": 1000,
+   "milliseconds": 3000
+  },
+  {
+   "costMs": 6000,
+   "milliseconds": 3000
+  },
+  {
+   "costMs": 8000,
+   "milliseconds": 4000
+  },
+  {
+   "costMs": 20000,
+   "milliseconds": 10000
+  },
+  {
+   "costMs": 24000,
+   "milliseconds": 12000
+  },
+  {
+   "costMs": 60000,
+   "milliseconds": 30000
+  },
+  {
+   "costMs": 600000,
+   "milliseconds": 30000
+  }
+ ],
+ "spread": [
+  {
+   "milliseconds": 1000,
+   "random": 0,
+   "spread": 500
+  },
+  {
+   "milliseconds": 1000,
+   "random": 0.5,
+   "spread": 1000
+  },
+  {
+   "milliseconds": 1000,
+   "random": 0.999,
+   "spread": 1499
+  },
+  {
+   "milliseconds": 8000,
+   "random": 0.25,
+   "spread": 6000
+  }
+ ],
+ "turns": [
+  {
+   "slow": false,
+   "turns": 32
+  },
+  {
+   "slow": true,
+   "turns": 16
+  }
+ ],
+ "parallel": {
+  "asked": 10,
+  "costMs": 18000,
+  "rows": [
+   {
+    "delayMs": 200,
+    "slow": false,
+    "hits": 10
+   },
+   {
+    "delayMs": 1000,
+    "slow": false,
+    "hits": 10
+   },
+   {
+    "delayMs": 2000,
+    "slow": false,
+    "hits": 10
+   },
+   {
+    "delayMs": 13000,
+    "slow": false,
+    "hits": 0
+   },
+   {
+    "delayMs": 2000,
+    "slow": true,
+    "hits": 10
+   }
+  ]
+ },
+ "restore": {
+  "blobs": 8,
+  "rows": [
+   {
+    "delayMs": 2000,
+    "costMs": 20000,
+    "downloaded": true
+   },
+   {
+    "delayMs": 5000,
+    "costMs": 20000,
+    "downloaded": false
+   },
+   {
+    "delayMs": 12000,
+    "costMs": 20000,
+    "downloaded": false
+   },
+   {
+    "delayMs": null,
+    "costMs": 20000,
+    "downloaded": false
+   }
+  ]
+ },
+ "silence": {
+  "units": 300,
+  "jobs": 10,
+  "compileMs": 2000,
+  "rows": [
+   {
+    "id": "never answers",
+    "delayMs": null,
+    "backAtMs": null,
+    "waitMs": 3000,
+    "waitedSeconds": 252,
+    "skipped": 234,
+    "foundSeconds": null,
+    "waitedSecondsWithout": 900
+   },
+   {
+    "id": "never answers, one unit at a time",
+    "jobs": 1,
+    "delayMs": null,
+    "backAtMs": null,
+    "waitMs": 3000,
+    "waitedSeconds": 351,
+    "skipped": 282,
+    "foundSeconds": null,
+    "waitedSecondsWithout": 900
+   },
+   {
+    "id": "never answers, unmeasured units",
+    "delayMs": null,
+    "backAtMs": null,
+    "waitMs": 10000,
+    "waitedSeconds": 430,
+    "skipped": 261,
+    "foundSeconds": null,
+    "waitedSecondsWithout": 3000
+   },
+   {
+    "id": "answers again after 40 s",
+    "delayMs": 200,
+    "backAtMs": 40000,
+    "waitMs": 3000,
+    "waitedSeconds": 237,
+    "skipped": 158,
+    "foundSeconds": 65,
+    "waitedSecondsWithout": 284
+   },
+   {
+    "id": "always 5 s slow",
+    "delayMs": 5000,
+    "backAtMs": null,
+    "waitMs": 3000,
+    "waitedSeconds": 930,
+    "skipped": 0,
+    "foundSeconds": 10,
+    "waitedSecondsWithout": 900
+   },
+   {
+    "id": "always 12 s slow",
+    "delayMs": 12000,
+    "backAtMs": null,
+    "waitMs": 3000,
+    "waitedSeconds": 999,
+    "skipped": 0,
+    "foundSeconds": 17,
+    "waitedSecondsWithout": 900
+   },
+   {
+    "id": "always 25 s slow",
+    "delayMs": 25000,
+    "backAtMs": null,
+    "waitMs": 3000,
+    "waitedSeconds": 1032,
+    "skipped": 0,
+    "foundSeconds": 30,
+    "waitedSecondsWithout": 900
+   }
+  ]
+ },
+ "answers": [
+  {
+   "status": 404,
+   "outcome": "miss"
+  },
+  {
+   "status": 429,
+   "outcome": "unanswered"
+  },
+  {
+   "status": 503,
+   "outcome": "unanswered"
+  }
+ ],
+ "slowServer": [
+  {
+   "id": "two-seconds",
+   "delayMs": 2000,
+   "healthy": true,
+   "costMs": null,
+   "answered": true,
+   "state": "ok",
+   "requests": 1
+  },
+  {
+   "id": "five-seconds",
+   "delayMs": 5000,
+   "healthy": true,
+   "costMs": null,
+   "answered": true,
+   "state": "ok",
+   "requests": 1
+  },
+  {
+   "id": "twelve-seconds",
+   "delayMs": 12000,
+   "healthy": true,
+   "costMs": null,
+   "answered": false,
+   "state": "ok",
+   "requests": 1
+  },
+  {
+   "id": "twelve-seconds-expensive",
+   "delayMs": 12000,
+   "healthy": true,
+   "costMs": 26000,
+   "answered": true,
+   "state": "ok",
+   "requests": 1
+  },
+  {
+   "id": "never",
+   "delayMs": null,
+   "healthy": true,
+   "costMs": null,
+   "answered": false,
+   "state": "ok",
+   "requests": 1
+  },
+  {
+   "id": "never-and-unhealthy",
+   "delayMs": null,
+   "healthy": false,
+   "costMs": 1000,
+   "answered": false,
+   "state": "down",
+   "requests": 1
+  }
+ ]
+}

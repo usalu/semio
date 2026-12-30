@@ -84,6 +84,7 @@ pub fn create_forms_app() -> AppDefinition {
             .shell_command("exportResponses", LocalizedLabel::native("Export Responses", "Antworten exportieren"), "transfer")
             .shell_command("exportTable", LocalizedLabel::native("Export Table", "Tabelle exportieren"), "transfer")
             .app_command("openFill", LocalizedLabel::native("Fill Form", "Formular ausfüllen"), "transfer", ActionKind::Shell)
+            .app_command("openThanksLink", LocalizedLabel::native("Open Thank-you Link", "Link der Dankesseite öffnen"), "transfer", ActionKind::Shell)
             .app_command("importTableRequest", LocalizedLabel::native("Import Table or Form…", "Tabelle oder Formular importieren…"), "transfer", ActionKind::Shell)
             .command(semio_plugin::CommandDefinition::bounded_catalog("importTableFile", LocalizedLabel::native("Import Table File", "Tabellendatei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
             .command_args("exportTable", vec![
@@ -93,6 +94,7 @@ pub fn create_forms_app() -> AppDefinition {
             .command_args("importTableFile", ActionArgDef::file_drop(&import_table_request::FORMS_TABLE_EXTENSIONS, import_table_request::FORMS_TABLE_FILE_RAW_BYTES))
             .action_describe("exportTable", LocalizedLabel::native("Downloads the questions or the responses as a table, both as a spreadsheet, or the whole form as JSON or ZIP.", "Lädt die Fragen oder die Antworten als Tabelle, beide als Tabellenkalkulation oder das ganze Formular als JSON oder ZIP herunter."))
             .action_describe("openFill", LocalizedLabel::native("Opens the live form in its own window.", "Öffnet das ausfüllbare Formular in einem eigenen Fenster."))
+            .action_describe("openThanksLink", LocalizedLabel::native("Opens the address the thank-you page links to.", "Öffnet die Adresse, auf die die Dankesseite verweist."))
             .action_describe("importTableRequest", LocalizedLabel::native("Opens the host's file picker for a CSV, TSV, XLSX, JSON or ZIP file, which is then merged into the form.", "Öffnet die Dateiauswahl des Hosts für eine CSV-, TSV-, XLSX-, JSON- oder ZIP-Datei, die dann in das Formular eingefügt wird."))
             .action_describe("importTableFile", LocalizedLabel::native("Merges the questions and responses of a file into the form by id, as one undoable edit, and names every row it could not use.", "Fügt die Fragen und Antworten einer Datei anhand ihrer Id als eine rückgängig machbare Änderung in das Formular ein und nennt jede nicht verwendbare Zeile."))
             .action_destructive("exportTable")
@@ -190,6 +192,7 @@ pub fn create_forms_app() -> AppDefinition {
             .action_interactive_job("exportTable", InteractiveJobClassification::Migrated)
             .action_interactive_job("importTableRequest", InteractiveJobClassification::Migrated)
             .action_interactive_job("openFill", InteractiveJobClassification::Migrated)
+            .action_interactive_job("openThanksLink", InteractiveJobClassification::Migrated)
             .action_interactive_job("importTableFile", InteractiveJobClassification::Migrated)
             .command_args("addBlock", vec![
                 ActionArgDef::select(

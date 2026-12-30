@@ -1,0 +1,15 @@
+{
+  "width": 37,
+  "height": 29,
+  "filename": "placed-picture.png",
+  "backdrop": {
+    "width": 160,
+    "height": 128,
+    "color": {
+      "r": 107,
+      "g": 63,
+      "b": 249,
+      "alpha": 1
+    }
+  }
+}

@@ -9,6 +9,7 @@ import {REMOTE_OPERATION_POLICY_V1,REMOTE_OPERATION_PROPERTY_V1} from "../../../
 import offloadSchema from "../../../../🚀️offload/🧬️schema/🔣️.json" with {type:"json"};
 import retainedSchema from "../../../../../🦀️test-rust/📸️retained/🚚️transport/🔣️.json" with {type:"json"};
 import {placementHasHeadroomV1,placementIdleCountV1,placementKeyV1,placementRequiredV1,placementServesV1,type PlacementOperationV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../../🟦️.ts";
+import {remoteExecutionActionMegabytesV1} from "../../../../🌡️load/🟦️.ts";
 import {placementStandingPinClauseV1,placementStandingTextV1,placementStandingV1} from "../🟦️.ts";
 import {remoteExecutionPlatformMatchesV1,type RemoteExecutionPropertyV1} from "../../../../🟦️.ts";
 
@@ -72,7 +73,7 @@ test("a worker is open exactly when it is not tried, not the requester, fits the
 
 test("an independent Python derivation gives the same states, platform gaps, what a recovery-only worker takes, counts and pin on 600 random fleets",()=>{
  const states=new Set<string>();
- const cases=Array.from({length:600},(_,index)=>generated(20_000+index)),run=spawnSync("python3",["-I",join(here,"🐍️.py"),join(here,"..","..","..","..","🚀️offload","🛰️remote-operation","🧬️schema","🔣️.json")],{input:JSON.stringify(cases),encoding:"utf8",maxBuffer:1<<26});
+ const cases=Array.from({length:600},(_,index)=>generated(20_000+index)),run=spawnSync("python3",["-I",join(here,"🐍️.py"),join(here,"..","..","..","..","🚀️offload","🛰️remote-operation","🧬️schema","🔣️.json"),String(remoteExecutionActionMegabytesV1())],{input:JSON.stringify(cases),encoding:"utf8",maxBuffer:1<<26});
  expect(run.status,run.stderr).toBe(0);
  const expected=JSON.parse(run.stdout) as {workers:number;compatible:number;headroom:number;fit:number;pin:string|null;rows:[string,string,string|null][]}[];
  cases.forEach((value,index)=>{
@@ -108,7 +109,7 @@ test("another toolchain build names what it lacks and offers, a pinned origin wi
 
 test("a worker that serves only recovery takes tools setup and doctor and declines test-file with not-serving in both languages, and the placement agrees",()=>{
  const properties=[{name:"Arch",value:"arm64"},{name:"semio-operation",value:"tools"},{name:"semio-operation",value:"doctor"},{name:"semio-operation",value:"test"},{name:"semio-serving",value:"recovery"}],worker:PlacementWorkerV1={id:"w",name:"g1-m11",origin:"g1-m11",properties,concurrency:2,running:0,waiting:true,draining:false,refusedUntilMs:0};
- const base=entry("g1-m11",random(3),"aaaaaaaaaaaaaaaa"),table={"g1-m11":{...base,report:{...base.report,pressure:"normal" as const,headroom:true,freeMegabytes:9000}}};
+ const base=entry("g1-m11",random(3),"aaaaaaaaaaaaaaaa"),table={"g1-m11":{...base,report:{...base.report,pressure:"normal" as const,headroom:true,freeMegabytes:9000,need:{admits:true,availableMegabytes:9000,floorMegabytes:2048,swapOutMegabytesPerSecond:null,warden:null,background:[]}}}};
  const stand=(capability:string)=>placementStandingV1({id:capability,platform:[{name:"semio-operation",value:capability},{name:"semio-pin",value:"g1-m11"}],tried:new Set(),requester:undefined},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000);
  for(const capability of["tools","doctor"]){expect(stand(capability).rows[0]!.state,capability).toBe("open");expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:capability}],tried:new Set(),requester:undefined},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(1);}
  const refused=stand("test");

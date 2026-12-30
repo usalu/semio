@@ -94,15 +94,22 @@ export async function binaryenReleaseFetchV1(url:string,signal:AbortSignal,ask:t
   return ask(target.href, { signal, redirect: "error" });
 }
 
+/** 🚦️ Requires a local optimizer when the authenticated caller is offline. */
+export function binaryenPreparationV1(offline:boolean,present:boolean):"ready"|"install"{
+ if(present)return "ready";
+ if(offline)throw Error("Offline Binaryen optimizer is not available locally");
+ return "install";
+}
+
 /** 📥️ Acquires one pinned optimizer in an isolated directory and publishes it atomically. */
-export async function prepareBinaryen(workspace: string, store:RepositoryToolingStoreV1): Promise<string> {
+export async function prepareBinaryen(workspace: string, store:RepositoryToolingStoreV1,offline=false): Promise<string> {
   requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();if(store.root!==repositoryCacheStorePartitionRootV1(store,workspace,"tools"))throw new Error("Original declared Binaryen tools partition required");const signal=store.control.signal;signal.throwIfAborted();
   const row = binaryenDistribution(), directory = requireNativeStoragePathV1(store.root,binaryenDirectory(workspace)), parent = dirname(directory);
   regularDirectory(parent); mkdirSync(parent, { recursive: true });
   return withResourceLeases({ directory: machinePathV1(workspace, ".cache/b/l/m/data"), signal,control:store.control, resources: [{ resource: binaryenIdentity(), mode: "exclusive" }] }, async () => {
     let present = true;
     try { lstatSync(directory); } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; present = false; }
-    if (present) return preparedBinaryen(workspace);
+    if (binaryenPreparationV1(offline,present)==="ready") return preparedBinaryen(workspace);
     const temporary = mkdtempSync(join(parent, ".prepare-"));
     const progress = setInterval(() => console.log(`Preparing Binaryen ${manifest.version}…`), 10000);
     try {

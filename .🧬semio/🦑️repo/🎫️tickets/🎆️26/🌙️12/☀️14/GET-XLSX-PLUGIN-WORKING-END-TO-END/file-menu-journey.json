@@ -1,0 +1,6 @@
+{
+  "first": {"file": "Menu-first.xlsx", "sheet": "MenuFirst", "cells": [{"ref": "A1", "value": "before"}, {"ref": "B1", "value": "keep"}]},
+  "second": {"file": "Menu-second.xlsx", "sheet": "MenuSecond", "cells": [{"ref": "A1", "value": "opened from menu"}]},
+  "edited": "dirty edit saved",
+  "menu": {"en": "File", "de": "Datei"}
+}

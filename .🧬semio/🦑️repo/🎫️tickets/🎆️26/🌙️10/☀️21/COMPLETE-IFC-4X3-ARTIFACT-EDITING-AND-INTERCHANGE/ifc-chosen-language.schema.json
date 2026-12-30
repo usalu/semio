@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 7,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "saved",
+      "choose",
+      "state",
+      "expected",
+      "launches"
+    ],
+    "properties": {
+      "case": {
+        "enum": [
+          "first-visit",
+          "restore-german",
+          "restore-english",
+          "reject-unknown",
+          "record-first",
+          "switch-after-mount",
+          "storage-unavailable"
+        ]
+      },
+      "saved": {
+        "enum": [
+          null,
+          "de",
+          "en",
+          "fr"
+        ]
+      },
+      "choose": {
+        "enum": [
+          null,
+          "de",
+          "en"
+        ]
+      },
+      "state": {
+        "enum": [
+          "",
+          "de",
+          "en"
+        ]
+      },
+      "expected": {
+        "enum": [
+          null,
+          "de",
+          "en",
+          "fr"
+        ]
+      },
+      "launches": {
+        "enum": [
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

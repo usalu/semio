@@ -10,6 +10,8 @@ import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-rs/index"
 import { assertStaticSiteInstallationPathsV1, installPreparedStaticSiteV1, prepareStaticSiteInstallationV1, recoverStaticSite, withStaticSitePublicationLockV1 } from "./📤️installation/🟦️.ts";
 import { staticSitePathIsReleasedV1, staticSiteStableRootsV1, type StaticSiteReleasePaths } from "./📦️pack/🏷️release/🟦️.ts";
 export { recoverStaticSite } from "./📤️installation/🟦️.ts";
+import { notFoundAppPageV1 } from "../🧭️recovery/🟦️.ts";
+export { notFoundAppPageV1 as staticSiteNotFoundHtml };
 import rules from "./📏️rules/🔣️.json" with { type: "json" };
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
 
@@ -90,11 +92,6 @@ export function staticSiteHtml(html: string, site: StaticSite): string {
   const stripped = html.replace(/[ \t]*<title>[\s\S]*?<\/title>\n?/giu, "").replace(/[ \t]*<meta\s[^>]*(?:name="(?:description|twitter:card)"|property="og:[^"]*")[^>]*>\n?/giu, "").replace(/[ \t]*<link\s[^>]*rel="canonical"[^>]*>\n?/giu, "");
   if (!/<\/head>/iu.test(stripped) || !/<html[\s>]/iu.test(stripped)) fail("index.html has no html and head element", "index.html hat kein html- und head-Element");
   return stripped.replace(/<html(\s[^>]*)?>/iu, (_, rest: string | undefined) => `<html lang="en"${(rest ?? "").replace(/\slang="[^"]*"/iu, "")}>`).replace(/[ \t]*<\/head>/iu, () => `    ${head}\n  </head>`);
-}
-
-/** 🧭️ The deep-link recovery page: the app itself with every relative URL resolved against the domain root, so the requested path survives. */
-export function staticSiteNotFoundHtml(index: string): string {
-  return index.replace(/<head(\s[^>]*)?>/iu, head => `${head}\n    <base href="/" />\n    <meta name="robots" content="noindex" />`);
 }
 
 /** ✂️ Whether a site leaves a built path out: a folder pattern ends in `/`, a `*.suffix` pattern names a file type. */
@@ -300,7 +297,7 @@ async function publishBuiltSite(input: StaticSitePublicationInput, source: strin
   if (built.includes("CNAME") && (await readFile(join(source, "CNAME"), "utf8")).trim() !== site.host) fail("The build was made for another host", "Der Build wurde für einen anderen Host erstellt");
   if (built.some(path => path === "README.md" || path === OG_IMAGE)) fail("The build ships a reserved file", "Der Build enthält eine reservierte Datei");
   const index = staticSiteHtml(await readFile(join(source, "index.html"), "utf8"), site), encode = (text: string) => new TextEncoder().encode(text);
-  const generated = new Map<string, Uint8Array>([["index.html", encode(index)], ["404.html", encode(staticSiteNotFoundHtml(index))], [".nojekyll", new Uint8Array()], [OG_IMAGE, input.image]]);
+  const generated = new Map<string, Uint8Array>([["index.html", encode(index)], ["404.html", encode(notFoundAppPageV1(index))], [".nojekyll", new Uint8Array()], [OG_IMAGE, input.image]]);
   const paths = [...new Set([...built.filter(path => path !== "CNAME"), ...generated.keys()])].sort();
   assertStaticSiteInstallationPathsV1(target, [...paths, ...(previous?.files.map(file => file.path) ?? []), applied.receipt], applied.maximumPathUnits);
   const installation = input.dryRun ? undefined : await prepareStaticSiteInstallationV1(target);

@@ -1,0 +1,7 @@
+# Cell text cursor review
+
+`🧭️cell-address/🔤️cell-text/🦀️.rs` emits raw XML text characters. SpreadsheetML escape sequences such as `_x000A_` and escaped underscores are decoded by the existing workbook projection (`📘️workbook/🦀️.rs`), but not by this cursor; a search for a newline will miss an encoded newline. A streaming decoder must retain bounded partial escape state across XML text nodes and rich runs. The existing escaped-cell-text cases and Calamine round-trip in `🔬️canonical-save-laws::escaped_cell_text_round_trips_in_each_conformance_class` supply an independent oracle; the new cell-text fixture currently checks raw text only.
+
+`TextCursor` accepts either URI in `SPREADSHEETML_NAMESPACES` for every child, rather than checking that a child matches the owning document's actual namespace. A transitional cell containing a strict-namespace `t` or `v` is therefore treated as text even though it is foreign to that document; test mixed namespace and strict/transitional documents against the established model inference before deciding the intended policy.
+
+The shared string cursor retains table lookup and can advance for increasing indices. For a sequence of decreasing or randomly alternating indices, `retarget` resets the shared-string entry scan to the start, potentially quadratic in cells times table size. Each scan is grant-bounded, but end-to-end search may be very slow. Measure a descending-index workbook; a retained index or other bounded indexed access may be needed. No compile or runtime probe was run.

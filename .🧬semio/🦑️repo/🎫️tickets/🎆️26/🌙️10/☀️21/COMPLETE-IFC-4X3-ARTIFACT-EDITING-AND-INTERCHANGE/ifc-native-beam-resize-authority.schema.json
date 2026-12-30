@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/ifc4x3/resize-rectangular-beam-authority.schema.json",
+  "title": "Resize an owned rectangular IFC4X3 beam",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entityId",
+    "expectedRevision",
+    "instanceId",
+    "length",
+    "width",
+    "height"
+  ],
+  "properties": {
+    "entityId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "format": "ifc-entity-id",
+      "description": "A positive unsigned 64-bit IFC STEP entity identifier."
+    },
+    "expectedRevision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The canonical IFC document revision that owns the rendered command."
+    },
+    "instanceId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "description": "The artifact application instance that presented the command."
+    },
+    "length": {
+      "$ref": "#/definitions/dimension"
+    },
+    "width": {
+      "$ref": "#/definitions/dimension"
+    },
+    "height": {
+      "$ref": "#/definitions/dimension"
+    }
+  },
+  "definitions": {
+    "dimension": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "A finite positive magnitude in the IFC document’s declared length units."
+    }
+  }
+}

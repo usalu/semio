@@ -1,0 +1,42 @@
+[
+  {
+    "name": "nearly full, large store",
+    "totalBytes": 245107195904,
+    "freeBytes": 10468982784,
+    "role": "builder",
+    "storeBytes": 20615843021,
+    "heldBytes": 19585050870
+  },
+  {
+    "name": "nearly full, counted as a cache host",
+    "totalBytes": 245107195904,
+    "freeBytes": 4498978243,
+    "role": "cache-host",
+    "storeBytes": 9234179686,
+    "heldBytes": 8772470702
+  },
+  {
+    "name": "just below the reserve",
+    "totalBytes": 245107195904,
+    "freeBytes": 24159191040,
+    "role": "builder",
+    "storeBytes": 16428249907,
+    "heldBytes": 15606837412
+  },
+  {
+    "name": "nearly full, small store",
+    "totalBytes": 245107195904,
+    "freeBytes": 15891378995,
+    "role": "builder",
+    "storeBytes": 4831838208,
+    "heldBytes": 4590246298
+  },
+  {
+    "name": "enough room",
+    "totalBytes": 245107195904,
+    "freeBytes": 96636764160,
+    "role": "builder",
+    "storeBytes": 12884901888,
+    "heldBytes": 12240656794
+  }
+]

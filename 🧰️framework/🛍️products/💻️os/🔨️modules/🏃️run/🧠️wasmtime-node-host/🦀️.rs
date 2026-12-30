@@ -927,6 +927,7 @@ fn app_command_seq(command: &AppCommand) -> u64 {
         | AppCommand::ReadDocument { seq }
         | AppCommand::LoadDocumentArchive { seq, .. }
         | AppCommand::CopyDocumentArchive { seq, .. }
+        | AppCommand::InspectDocumentArchive { seq, .. }
         | AppCommand::ReadDocumentArchive { seq }
         | AppCommand::PollDocumentArchiveLoad { seq, .. }
         | AppCommand::CancelDocumentArchiveLoad { seq, .. }

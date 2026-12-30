@@ -1,0 +1,692 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/📏️image-storage/🦀️.rs
+@@ -8,6 +8,12 @@
+ /// 🗄️ Encoded pixel bytes one document may hold: the folder archive carries snapshot and history together, and a quarter
+ /// of it stays free for the history, whose size the editor cannot see.
+ pub const IMAGE_BYTES_BUDGET: usize = semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 4 * 3;
++/// 📐️ The most pixels one imported picture keeps. A folder archive carries a document's snapshot and its history together and
++/// was measured at 2.6 times the raw pixels of its images, so one image may take a 2.6th of the archive as RGBA8.
++pub const PICTURE_MAXIMUM_PIXELS: u32 = (semio_os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES / 26 * 10 / 4) as u32;
++/// 🧮️ Guest bytes the program needs per pixel of the picture it works on: one 4 MP import was measured at 332 MB of guest
++/// memory, 79 bytes per pixel, and flatten and merge hold further copies. It bounds a 512 MiB phone at 2048 by 2048.
++pub const PICTURE_PEAK_BYTES_PER_PIXEL: u32 = 128;
+ /// ✉️ Bytes of one synced operation kept for everything that is not pixels.
+ pub const SYNC_ENVELOPE_RESERVE: usize = 4096;
+ /// 📡️ Raw pixel bytes of one image that still travel in one synced operation.
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-png/🦀️.rs
+@@ -4,6 +4,8 @@
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use semio_s_artifact_raster_raster_mutations::RasterMutation;
+ 
++pub use semio_s_artifact_raster_raster_import_ingress::image_storage::{PICTURE_MAXIMUM_PIXELS, PICTURE_PEAK_BYTES_PER_PIXEL};
++
+ pub const MAX_FILE_BYTES: u32 = 16 * 1024 * 1024;
+ const MAX_BASE64_BYTES: usize = (MAX_FILE_BYTES as usize).div_ceil(3) * 4;
+ pub const MAX_PAYLOAD_BYTES: usize = MAX_BASE64_BYTES + 37;
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔌️app-assembly/🦀️.rs
+@@ -143,7 +143,7 @@
+             .command(raster_internal_command("importPngFile", LocalizedLabel::native("Add Image Layer", "Bildebene hinzufügen"), "transfer", ActionKind::Mutation))
+             .action_interactive_job("importPngFile", InteractiveJobClassification::Migrated)
+             .action_describe("importPngFile", LocalizedLabel::native("Adds an image file as a new pixel layer, or the layers of a raster JSON document; the file comes from the clipboard, a drop or a picker.", "Fügt eine Bilddatei als neue Pixelebene oder die Ebenen eines Raster-JSON-Dokuments ein; die Datei kommt aus der Zwischenablage, per Ablegen oder aus einer Dateiauswahl."))
+-            .command_args("importPngFile", ActionArgDef::media_clipboard(&["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", "application/json"], crate::commands::import_png::MAX_FILE_BYTES))
++            .command_args("importPngFile", ActionArgDef::media_clipboard(&["image/png", "image/jpeg", "image/gif", "image/bmp", "image/tiff", "image/webp", "application/json"], crate::commands::import_png::MAX_FILE_BYTES).into_iter().chain(ActionArgDef::picture_bounds(crate::commands::import_png::PICTURE_MAXIMUM_PIXELS, crate::commands::import_png::PICTURE_PEAK_BYTES_PER_PIXEL)).collect())
+             .command(raster_internal_command("importCube", LocalizedLabel::native("Load .cube File", ".cube-Datei laden"), "transfer", ActionKind::View))
+             .action_interactive_job("importCube", InteractiveJobClassification::Migrated)
+             .action_describe("importCube", LocalizedLabel::native("Opens a .cube lookup table file for the filter draft or for the named lookup table adjustment layers.", "Öffnet eine .cube-Farbtabelle für den Filterentwurf oder für die genannten Farbtabellen-Korrekturebenen."))
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧾️action-arg-definition/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/🧾️action-arg-definition/🦀️.rs
+@@ -185,6 +185,17 @@
+         vec![bytes]
+     }
+ 
++    /// 📐️ The picture bounds port: two hidden arguments on a plugin's file import command that state how large a picture it
++    /// takes at full size, `maximum_pixels` as a document holds it and `peak_bytes_per_pixel` as its program needs while it
++    /// works on it, so the shell tells an oversized picture and offers a scaled copy.
++    pub fn picture_bounds(maximum_pixels: u32, peak_bytes_per_pixel: u32) -> Vec<Self> {
++        let mut pixels = Self::with_schema("pictureMaximumPixels", LocalizedLabel::native("Picture pixel limit", "Größengrenze für Bildpixel"), ArgSchema::number(None, Some(f64::from(maximum_pixels)), None, true));
++        let mut bytes = Self::with_schema("picturePeakBytesPerPixel", LocalizedLabel::native("Working bytes per picture pixel", "Arbeitsbytes je Bildpixel"), ArgSchema::number(None, Some(f64::from(peak_bytes_per_pixel)), None, true));
++        pixels.presentation = Some(ArgPresentation::Hidden);
++        bytes.presentation = Some(ArgPresentation::Hidden);
++        vec![pixels, bytes]
++    }
++
+     /// 🛬️ The file drop port: two hidden optional arguments on a plugin's file import command that let the shell hand it a
+     /// file dropped onto one of the app's windows, naming the extensions or media types and the byte limit the command takes.
+     pub fn file_drop(accept: &[&str], maximum_bytes: u32) -> Vec<Self> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -486,6 +486,9 @@
+   elementSuite("🖌️Paint2dHost", "🚚️asset-transport"),
+   elementSuite("🖌️Paint2dHost", "🚚️image-content", "tsx"),
+   elementSuite("🖌️Paint2dHost", "🧭️navigator-camera", "tsx"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🟦️.ts"),
++  resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🚚️import/🟦️.ts"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/📮️resend/🧪️tests/🟦️.ts"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/⏳️queued-input/🟦️.ts"),
+   resolve(repoRoot, "./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/📥️import-band/🟦️.ts"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -10,7 +10,8 @@
+ import { naturalFileActionV1, sendNaturalFilesToActionV1 } from "./📚️natural-file-action/🟦️.ts";
+ import { SemioFaultError, type Effect } from "@semio-tech/framework";
+ import { takeDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+-import { preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
++import { preselectedEffectV1, preselectedFilesV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
++import { oversizedPictureV1, oversizedPictureWordsV1, pictureMaximumPixelsV1 } from "../../../🛠️ShellHelpers/📐️picture-limit/🟦️.ts";
+ import { programHistoryKeyV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { documentTransferNoticeCodeV1, documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+@@ -343,6 +344,24 @@
+   const transfers = core.documentTransferRef.current;
+   const current = () => isCurrentEffectOwner(effectOwner);
+   const title = picked.map((file) => file.name).join(", ");
++  const maximumPixels = pictureMaximumPixelsV1(baseSession.app, importAction || "importSnapshot", core.mobile ? "mobile" : "desktop");
++  if (maximumPixels !== undefined && maxFileBytes !== undefined && selected !== undefined && picked === selected) {
++    const limits = { maximumPixels, maximumBytes: maxFileBytes };
++    for (const file of selected) {
++      const oversized = await oversizedPictureV1(file, limits, browserPictureCodec);
++      if (oversized === undefined) continue;
++      if (!current()) return;
++      const words = oversizedPictureWordsV1(oversized, limits, core.uiLocaleRef.current);
++      showTransientNoticeRef.current(words.told, "warning", "shell.documentTransfer.picture-too-large", {
++        label: words.offer,
++        available: current,
++        run: () => void oversized.scaled(new AbortController().signal)
++          .then((scaled) => importRequestedFilesV1({ loadedPlugins, isCurrentEffectOwner, resolvedTargetViewState, effect: preselectedEffectV1(effect, [scaled]), baseSession, core, applyDeferredResponse, effectOwner, selectedFileOperations, uiTerminologyRef, showTransientNoticeRef }))
++          .catch((error: unknown) => { console.warn(`[os-shell] scaled import of ${file.name} failed`, error); transfers.notifyDocumentTransfer("import-failed", file.name, "error"); }),
++      });
++      return;
++    }
++  }
+   const task = transfers.trackDocumentTransfer(title, baseSession.pluginId);
+   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
+     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx
+@@ -1,4 +1,6 @@
+ /** ⌨️ The utility and tool registers, the introduction callbacks, the browser actor view state and the context menu of the focus and input hook. */
++import { toolOfProgramV1 } from "../🛠️program-tool/🟦️.ts";
++import type { FocusedProgramV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { createRetainedLifetimeV1 } from "./lifetime.ts";
+ import { selectCommandWindowV1 } from "./🪟️command-focus/🟦️.ts";
+ import { guestWindowIdV1, spawnedIdOfWindowInstanceV1, windowProgramGoneV1 } from "../../🪟️spawned-program/🟦️.ts";
+@@ -34,7 +36,7 @@
+ type LocalInteractionObservation = Readonly<{ plugin: PluginWasmHandle; instanceId: number; owner: LocalDocumentOwnerV1; source: LocalSourceRevisionV1; revision: SourceRevisionObservationV1 }>;
+ 
+ /** 🧰 Builds the utility and tool register cells, the local interaction publishers and the introduction callbacks. */
+-export function useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, core, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef }: Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "utilityRegisterCell" | "bumpRegisterRevision" | "activeUtilityByWindowIdRef" | "dispatch" | "toolRegisterRef" | "activeToolIdRef" | "focusedToolMeasuresByToolId" | "activeWindowId" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "introductionStepIndex" | "introductionCompletedInteractions" | "tutorialPlaying" | "tutorialRecording" | "shellState" | "overlayDialog" | "isCurrentDialogOrigin" | "closeOwnedDialog" | "session" | "sessionRef" | "loadedPluginsRef" | "localInteraction" | "dropForRetiredInstance" | "loadedPlugins" | "scope" | "dismissedIntroductionAppIdsRef" | "persistIntroductionSeen" | "introductionSeenKey" | "activeIntroductionRef" | "expandedCommandId" | "commandStagedArgsByCommandId" | "uiLocale" | "uiTerminology" | "identityRef" | "extraWindowInstancesRef"> & { readonly core: ShellCoreAfterPluginLifecycle }) {
++export function useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, core, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef }: Pick<ReturnType<typeof useFocusedProgramAndIntroductionState>, "toolRegisters" | "utilityRegisterCell" | "bumpRegisterRevision" | "activeUtilityByWindowIdRef" | "dispatch" | "toolRegisterRef" | "activeToolIdRef" | "focusedToolMeasuresByToolId" | "activeWindowId" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "introductionStepIndex" | "introductionCompletedInteractions" | "tutorialPlaying" | "tutorialRecording" | "shellState" | "overlayDialog" | "isCurrentDialogOrigin" | "closeOwnedDialog" | "session" | "sessionRef" | "loadedPluginsRef" | "localInteraction" | "dropForRetiredInstance" | "loadedPlugins" | "scope" | "dismissedIntroductionAppIdsRef" | "persistIntroductionSeen" | "introductionSeenKey" | "activeIntroductionRef" | "expandedCommandId" | "commandStagedArgsByCommandId" | "uiLocale" | "uiTerminology" | "identityRef" | "extraWindowInstancesRef"> & { readonly core: ShellCoreAfterPluginLifecycle }) {
+   //#endregion 🎯️InputLedger
+   /** 🧰️ Dispatch + sync the ref immediately — `refreshUi` reads the ref before the next render, so a
+    * bare `dispatch(SET_ACTIVE_UTILITY)` alone leaves the map stale and the gumball never appears. */
+@@ -240,19 +242,19 @@
+   commandStagedArgsByCommandIdRef.current = commandStagedArgsByCommandId;
+   const pendingDocumentOpeningPublicationRef = useRef<Readonly<{ receipt: DocumentOpeningReceiptV1; plugin: PluginWasmHandle; session: ActiveSession }> | null>(null);
+ 
+-  /** 🛠️ Overlays the mode-level host-owned `activeToolId` onto a view state at plugin-call time —
++  /** 🛠️ Overlays the mode-level host-owned `activeToolId` of `program` onto its view state at plugin-call time —
+    * mirrors `injectActiveUtility` but is windowless (a tool is scoped to the active mode, not a window). */
+-  const injectActiveTool = useCallback((viewState: ViewModel): ViewModel => {
+-    const toolId = activeToolIdRef.current ?? undefined;
++  const injectActiveTool = useCallback((viewState: ViewModel, program: FocusedProgramV1): ViewModel => {
++    const toolId = toolOfProgramV1(toolRegisters, program, { cell: toolRegisterRef.current, toolId: activeToolIdRef.current });
+     return viewState.activeToolId === toolId ? viewState : { ...viewState, activeToolId: toolId };
+   }, []);
+ 
+   /** 🧰️ Overlays the active window's host-owned `activeUtilityId` (and the mode's `activeToolId`) onto a view state at plugin-call time. */
+-  const injectActiveUtility = useCallback((viewState: ViewModel, windowId?: string | null): ViewModel => {
++  const injectActiveUtility = useCallback((viewState: ViewModel, windowId: string | null | undefined, program: FocusedProgramV1): ViewModel => {
+     const key = windowId ?? activeWindowIdRef.current;
+     const utilityId = key ? (activeUtilityByWindowIdRef.current[key] ?? undefined) : undefined;
+     const withUtility = viewState.activeUtilityId === utilityId ? viewState : { ...viewState, activeUtilityId: utilityId };
+-    return injectActiveTool(withUtility);
++    return injectActiveTool(withUtility, program);
+   }, [injectActiveTool]);
+ 
+   const resolvedTargetViewState = useCallback(
+@@ -279,7 +281,7 @@
+           windowInstances: windowInstances.map((instance) => ({ id: instance.id, windowKindId: instance.windowKindId })),
+           activeUtilityByWindowId: buildActiveUtilityByWindowId(activeUtilityByWindowIdRef.current),
+           activeUtilityId: undefined,
+-        }),
++        }, { pluginId: targetSession.pluginId, appId: app.id, instanceId: targetSession.instanceId, spawnedId: spawned?.id ?? null }),
+       );
+     },
+     [injectActiveTool, uiLocale, uiTerminology],
+@@ -481,7 +483,8 @@
+         activeUtilityByWindowId: buildActiveUtilityByWindowId(activeUtilityByWindowIdRef.current),
+         focusedWindowId: activeWindowIdRef.current ?? undefined,
+       };
+-      const viewState = request.windowInstanceId ? hostArmedViewContext(baseViewState, activeToolIdRef.current, request.windowInstanceId) : panelViewContext(injectActiveTool(baseViewState));
++      const program = { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId, spawnedId: null };
++      const viewState = request.windowInstanceId ? hostArmedViewContext(baseViewState, injectActiveTool(baseViewState, program).activeToolId ?? null, request.windowInstanceId) : panelViewContext(injectActiveTool(baseViewState, program));
+       if (!viewState) return [];
+       return plugin.contextMenu(session.instanceId, request, viewState);
+     },
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🟦️.ts
+@@ -0,0 +1,10 @@
++/** 🛠️ The tool a program is armed with. Every program keeps its own, so a window without the focus is drawn with its own
++ * program's tool and never with the focused one's. */
++import type { VersionedRegisterCellV1 } from "../../🎯️input-ledger/🟦️.ts";
++import { focusedProgramKeyV1, type FocusedProgramV1 } from "../../🪟️spawned-program/🟦️.ts";
++
++/** 🔎️ `focused` is the register and value the shell holds for the focused program, which lead the register while the focus moves. */
++export function toolOfProgramV1(registers: Readonly<{ forApp(key: string): VersionedRegisterCellV1<string | null> }>, program: FocusedProgramV1, focused: Readonly<{ cell: VersionedRegisterCellV1<string | null>; toolId: string | null }>): string | undefined {
++  const cell = registers.forApp(focusedProgramKeyV1(program));
++  return (cell === focused.cell ? focused.toolId : cell.read().value) ?? undefined;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🧪️tests/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "programs": {
++    "host": {"pluginId": "space", "appId": "studio", "instanceId": 1, "spawnedId": null},
++    "raster": {"pluginId": "raster", "appId": "editor", "instanceId": 2, "spawnedId": "space-2"},
++    "other": {"pluginId": "raster", "appId": "editor", "instanceId": 3, "spawnedId": "space-3"}
++  },
++  "cases": [
++    {"name": "an unfocused program keeps its own tool", "chosen": {"raster": "paintEraser", "other": "paintBrush"}, "focused": "other", "expected": {"raster": "paintEraser", "other": "paintBrush"}},
++    {"name": "a program nobody chose a tool for has none, whatever the focused one holds", "chosen": {"other": "paintBrush"}, "focused": "other", "expected": {"raster": null, "host": null}},
++    {"name": "the focused program answers what the shell shows", "chosen": {"raster": "paintEraser"}, "focused": "raster", "shown": "paintPencil", "expected": {"raster": "paintPencil"}}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🧪️tests/🟦️.ts
+@@ -0,0 +1,16 @@
++/** 🛠️ Each program's view state names that program's tool. */
++import { expect, test } from "vitest";
++import { createToolRegistersV1 } from "../../../🎯️input-ledger/🟦️.ts";
++import { focusedProgramKeyV1, type FocusedProgramV1 } from "../../../🪟️spawned-program/🟦️.ts";
++import { toolOfProgramV1 } from "../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++const programs = law.programs as Record<string, FocusedProgramV1>;
++
++for (const row of law.cases) test(row.name, () => {
++  const registers = createToolRegistersV1();
++  for (const [name, tool] of Object.entries(row.chosen as Record<string, string>)) registers.forApp(focusedProgramKeyV1(programs[name]!)).write(tool, null);
++  const cell = registers.forApp(focusedProgramKeyV1(programs[row.focused]!));
++  const focused = { cell, toolId: "shown" in row ? (row.shown as string) : cell.read().value };
++  for (const [name, tool] of Object.entries(row.expected)) expect(toolOfProgramV1(registers, programs[name]!, focused) ?? null, name).toBe(tool);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🟦️.tsx
+@@ -9,7 +9,7 @@
+ //#region FrameworkOsShell
+ export function useFocusAndInput(core: ShellCoreAfterPluginLifecycle) {
+   const { toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, activeAppTitle, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef, openDocumentSessionsRef, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, uiLocaleRef, uiTerminologyRef, activeSpawnedEntry, spawnedIds, spawnedRosterKey, activeSpawnedApp, focusedProgram, boardSessionFactory, focusedApp, focusedSpawnedId, focusedPanelBodyStores, toolRunPanelNode, focusedModeId, focusedHistoryV1, historyCanUndo, historyCheckpointId, focusedTimeTravel, focusedReprojection, focusedHistoryEntries, timeTravelIndicator, focusedWindowInstancesRef, activeIntroduction, activeTutorials, tutorialRecorderAvailable, inputLedgerRef, refusalNoticeThrottleRef, hubIdentityGateRef, hubIdentitySettleRef, registerRevision, utilityGenerationFor } = useFocusedProgramAndIntroductionState({ core });
+-  const { resolvedTargetViewState, pendingDocumentOpeningPublicationRef, activeWindowIdRef, injectActiveTool, writeUtilityRegister, writeToolRegister, toolGeneration, toolMeasuresByToolIdRef, effectiveModeLayoutRef, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialPlayingRef, tutorialRecordingRef, tutorialRecorderRef, tutorialRecorderStartingRef, publishLocalInteraction, observeLocalInteraction, dismissIntroduction, completeIntroductionInteraction, expandedCommandIdRef, commandStagedArgsByCommandIdRef, injectActiveUtility } = useUtilityAndToolRegisters({ utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, core, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef });
++  const { resolvedTargetViewState, pendingDocumentOpeningPublicationRef, activeWindowIdRef, injectActiveTool, writeUtilityRegister, writeToolRegister, toolGeneration, toolMeasuresByToolIdRef, effectiveModeLayoutRef, actionPaneExpandedByWindowIdRef, actionPaneStagedArgsByKeyRef, startTutorialRef, stopTutorialRef, toggleTutorialRecordingRef, tutorialDrivenRef, tutorialPlayingRef, tutorialRecordingRef, tutorialRecorderRef, tutorialRecorderStartingRef, publishLocalInteraction, observeLocalInteraction, dismissIntroduction, completeIntroductionInteraction, expandedCommandIdRef, commandStagedArgsByCommandIdRef, injectActiveUtility } = useUtilityAndToolRegisters({ toolRegisters, utilityRegisterCell, bumpRegisterRevision, activeUtilityByWindowIdRef, dispatch, toolRegisterRef, activeToolIdRef, focusedToolMeasuresByToolId, activeWindowId, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, introductionStepIndex, introductionCompletedInteractions, tutorialPlaying, tutorialRecording, shellState, core, overlayDialog, isCurrentDialogOrigin, closeOwnedDialog, session, sessionRef, loadedPluginsRef, localInteraction, dropForRetiredInstance, loadedPlugins, scope, dismissedIntroductionAppIdsRef, persistIntroductionSeen, introductionSeenKey, activeIntroductionRef, expandedCommandId, commandStagedArgsByCommandId, uiLocale, uiTerminology, identityRef, extraWindowInstancesRef });
+   const { postBrowserActorViewState, requestContextMenu } = useBrowserActorViewAndContextMenu({ extensionRegistry: core.extensionRegistry, pluginModuleUrlByIdRef: core.pluginModuleUrlByIdRef, pluginOpInFlightRef: core.pluginOpInFlightRef, suppressedPluginIdsRef: core.suppressedPluginIdsRef, resolvedTargetViewState, pendingDocumentOpeningPublicationRef, openDocumentSessionsRef, session, dispatch, panel, hostMode, backboneWorkerRef, spaceArtifactCreationOwnersRef, closeDocumentRef, browserActorUiByRuntimeKeyRef, backboneWorkerStreamsDetachRef, extensionFetchAbortRef, segmentedDownloadAbortRef, hubSessionPortRef, backgroundSpaceIndexSessionsRef, documentAttachmentLanesRef, directoryHomeOwnerRef, retireDirectoryHomeOwner, directoryHomeRetirementRef, sessionRef, loadedPluginsRef, spawnedAppsRef, contributorPassesRef, externalSlotNodesRef, contributorInstancesRef, scope, primaryPluginId, installPlugin, registry, pluginArtifactRebuiltAtRef, reloadPlugin, uninstallPlugin, pluginSource, loadedPlugins, uiLocaleRef, uiTerminologyRef, extraWindowInstancesRef, activeUtilityByWindowIdRef, activeWindowIdRef, activeToolIdRef, injectActiveTool });
+   const modeUtilityMemoryRef = useRef<ModeUtilityMemory | null>(null);
+   useEffect(() => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
+@@ -304,7 +304,7 @@
+         activeUtilityId: undefined,
+         focusedWindowId: mountedFocusWindowId(fetchWindowInstances, activeWindowIdRef.current),
+         ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), null, spawnedIdsRef.current ?? [], () => undefined),
+-      });
++      }, { pluginId: nextSession.pluginId, appId: nextSession.app.id, instanceId: nextSession.instanceId, spawnedId: null });
+       const panelTabLeaves = flattenPanelTabLeaves(nextSession.app.panelTabs);
+       if (unmountedWindowInstances.length) {
+         for (const instance of unmountedWindowInstances) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🔶️document-services/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🔶️document-services/🟦️.ts
+@@ -79,6 +79,7 @@
+           ...treeWindowViewFieldsOfProgramV1(treeWindowSchedulerRef.current!.viewStateFields(), spawned.id, spawnedIdsRef.current, spawnedGuestBodyKeyOfV1(windowKinds, panelBodyKeys)),
+         },
+         guestActiveWindowId === undefined ? undefined : spawnedWindowInstanceIdV1(spawned.id, guestActiveWindowId),
++        { pluginId: spawned.pluginId, appId: spawned.appId, instanceId: spawned.instanceId, spawnedId: spawned.id },
+       );
+       const contributions = await publishContributions({ pluginId: spawned.pluginId, instanceId: spawned.instanceId, app, viewState: spawnedProgramViewStateV1(viewState, app, workspace.activeModeId) }, sessionProgramsV1(loadedPlugins, spawned.pluginId));
+       if (contributions.status === "retired") return;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🟦️.ts
+@@ -1,9 +1,12 @@
+ /** 🚦️ Keeps a press that arrives while the chosen tool is not yet on screen, with the moves and the release that follow it, and
+- * hands them over in order once it is, so that a fast stroke is neither lost nor drawn with the previous tool. */
++ * hands them over in order once it is, so that a fast stroke is neither lost nor drawn with the previous tool. A wait that lasts
++ * is reported to its owner, which brings the surface back in step; nothing held is ever given up for waiting. */
+ import { createHeldInputV1, HELD_INPUT_LIMIT } from "../../🚦️input-order/🟦️.ts";
+ 
+ /** ⏲️ How often a held input looks whether the chosen tool is on screen. */
+ export const HELD_PRESS_POLL_MS = 16;
++/** ⌛️ The longest the surface waits for the program before it takes the chosen tool itself. */
++export const HELD_PRESS_RESYNC_MS = 750;
+ 
+ export type HeldPressV1 = {
+   /** ✋️ Takes `deliver` when it has to wait; `false` lets the input through now. Only a press starts a wait. */
+@@ -15,12 +18,12 @@
+ 
+ type Held = { readonly deliver: () => void; readonly press: boolean };
+ 
+-export function createHeldPressV1(options: { readonly blocked: () => boolean; readonly expired: (presses: number) => void; readonly limitMs: number; readonly capacity?: number }): HeldPressV1 {
++export function createHeldPressV1(options: { readonly blocked: () => boolean; readonly overdue: () => void; readonly overflowed: (inputs: number) => void; readonly limitMs?: number; readonly capacity?: number }): HeldPressV1 {
+   let timer: ReturnType<typeof setTimeout> | undefined;
+   let waited = 0;
+   let overflown = 0;
+   let delivering = false;
+-  const queue = createHeldInputV1<Held>(() => options.blocked(), (entry) => entry.press, () => { overflown += 1; }, options.capacity ?? HELD_INPUT_LIMIT);
++  const queue = createHeldInputV1<Held>(() => options.blocked(), (entry) => entry.press, () => { overflown += 1; }, options.capacity ?? HELD_INPUT_LIMIT * 16);
+   const stop = (): void => {
+     clearTimeout(timer);
+     timer = undefined;
+@@ -38,14 +41,18 @@
+     timer = undefined;
+     deliver();
+     waited += HELD_PRESS_POLL_MS;
+-    if (queue.size() > 0 && waited < options.limitMs) {
++    if (queue.size() > 0) {
++      if (waited >= (options.limitMs ?? HELD_PRESS_RESYNC_MS)) {
++        waited = 0;
++        options.overdue();
++      }
+       timer = setTimeout(look, HELD_PRESS_POLL_MS);
+       return;
+     }
+-    const lost = queue.size() > 0 ? queue.drop() + overflown : overflown;
++    const lost = overflown;
+     overflown = 0;
+     stop();
+-    if (lost > 0) options.expired(lost);
++    if (lost > 0) options.overflowed(lost);
+   };
+   return {
+     offer: (input, press) => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🔣️.json
+@@ -1,11 +1,12 @@
+ {
+   "limitMs": 160,
+   "cases": [
+-    {"name": "a press on a current tool passes at once", "steps": [["press", "a"]], "delivered": [], "passed": ["a"], "lost": 0},
+-    {"name": "a stroke right after a tool key is kept whole and in order", "steps": [["block"], ["press", "down"], ["more", "move"], ["more", "up"], ["wait", 48], ["unblock"], ["wait", 32]], "delivered": ["down", "move", "up"], "passed": [], "lost": 0},
+-    {"name": "two quick strokes keep their order", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["press", "d2"], ["more", "u2"], ["unblock"], ["wait", 32]], "delivered": ["d1", "u1", "d2", "u2"], "passed": [], "lost": 0},
+-    {"name": "an input handled again while a held one is delivered keeps the order", "steps": [["block"], ["reentrant", "down"], ["more", "up"], ["unblock"], ["wait", 32]], "delivered": ["down", "up"], "passed": ["down again"], "lost": 0},
+-    {"name": "a hover move never starts a wait", "steps": [["block"], ["more", "move"]], "delivered": [], "passed": ["move"], "lost": 0},
+-    {"name": "a tool that never arrives loses the presses and says so", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["press", "d2"], ["wait", 400]], "delivered": [], "passed": [], "lost": 2}
++    {"name": "a press on a current tool passes at once", "steps": [["press", "a"]], "delivered": [], "passed": ["a"], "overdue": 0},
++    {"name": "a stroke right after a tool key is kept whole and in order", "steps": [["block"], ["press", "down"], ["more", "move"], ["more", "up"], ["wait", 48], ["unblock"], ["wait", 32]], "delivered": ["down", "move", "up"], "passed": [], "overdue": 0},
++    {"name": "two quick strokes keep their order", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["press", "d2"], ["more", "u2"], ["unblock"], ["wait", 32]], "delivered": ["d1", "u1", "d2", "u2"], "passed": [], "overdue": 0},
++    {"name": "an input handled again while a held one is delivered keeps the order", "steps": [["block"], ["reentrant", "down"], ["more", "up"], ["unblock"], ["wait", 32]], "delivered": ["down", "up"], "passed": ["down again"], "overdue": 0},
++    {"name": "a hover move never starts a wait", "steps": [["block"], ["more", "move"]], "delivered": [], "passed": ["move"], "overdue": 0},
++    {"name": "a long wait is reported and the stroke stays", "steps": [["block"], ["press", "d1"], ["more", "u1"], ["wait", 400]], "delivered": [], "passed": [], "overdue": 2},
++    {"name": "bringing the surface in step delivers what waited", "resync": true, "steps": [["block"], ["press", "d1"], ["more", "u1"], ["wait", 200]], "delivered": ["d1", "u1"], "passed": [], "overdue": 1}
+   ]
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🚦️held-press/🧪️tests/🟦️.ts
+@@ -1,23 +1,23 @@
+-/** 🚦️ A press on a tool that is not on screen yet is delivered later and in order, or reported lost. */
+-import { expect, jest, test } from "bun:test";
++/** 🚦️ A press on a tool that is not on screen yet is delivered later and in order, however long the wait. */
++import { expect, test, vi } from "vitest";
+ import { createHeldPressV1 } from "../🟦️.ts";
+ import law from "./🔣️.json" with { type: "json" };
+ 
+ for (const row of law.cases) test(row.name, () => {
+-  jest.useFakeTimers();
+-  let blocked = false, lost = 0;
++  vi.useFakeTimers();
++  let blocked = false, overdue = 0;
+   const delivered: string[] = [], passed: string[] = [];
+-  const held = createHeldPressV1({ blocked: () => blocked, expired: (presses) => { lost += presses; }, limitMs: law.limitMs });
++  const held = createHeldPressV1({ blocked: () => blocked, overdue: () => { overdue += 1; if ("resync" in row) blocked = false; }, overflowed: () => {}, limitMs: law.limitMs });
+   for (const [step, value] of row.steps as [string, string | number | undefined][]) {
+     if (step === "block") blocked = true;
+     else if (step === "unblock") blocked = false;
+-    else if (step === "wait") jest.advanceTimersByTime(value as number);
++    else if (step === "wait") vi.advanceTimersByTime(value as number);
+     else if (!held.offer(() => {
+       if (step === "reentrant" && !held.offer(() => { delivered.push("twice"); }, true)) passed.push(`${value} again`);
+       delivered.push(value as string);
+     }, step === "press" || step === "reentrant")) passed.push(value as string);
+   }
+-  expect({ delivered, passed, lost }).toEqual({ delivered: row.delivered, passed: row.passed, lost: row.lost });
++  expect({ delivered, passed, overdue }).toEqual({ delivered: row.delivered, passed: row.passed, overdue: row.overdue });
+   held.dispose();
+-  jest.useRealTimers();
++  vi.useRealTimers();
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🟦️.tsx
+@@ -48,7 +48,7 @@
+ import { useMapContextMenuSpecs, useShellContextMenuFallback, openSurfaceContextMenu, type SurfaceContextMenuResult } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+ import { WindowActiveUtilityContext, WindowInstanceIdContext } from "../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ import { TransientNoticePortContext } from "../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
+-import { heldEventCopyV1, ROUTING_HOLD_MS } from "../🚦️input-order/🟦️.ts";
++import { heldEventCopyV1 } from "../🚦️input-order/🟦️.ts";
+ import { createHeldPressV1 } from "./🚦️held-press/🟦️.ts";
+ import { paint2dFrameV1, paint2dNeedsFitV1, type Paint2dFrameV1 } from "./🖼️canvas-fit/🟦️.ts";
+ 
+@@ -205,7 +205,7 @@
+ 
+ function Paint2dCanvasSurface({
+   node,
+-  scene,
++  scene: published,
+   onAction,
+   requestContextMenu,
+ }: {
+@@ -218,6 +218,15 @@
+   const utilityRegister = useContext(WindowActiveUtilityContext);
+   const readUtility = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.read : undefined;
+   const readTool = utilityRegister?.surfaceId === node.surfaceId ? utilityRegister.readTool : undefined;
++  /** 🤝️ The tool this surface took from the register itself, because the program kept publishing another one. */
++  const [followed, setFollowed] = useState<Readonly<{ against: string; tool: string }> | null>(null);
++  const chosenToolOf = () => {
++    const utility = readUtility?.();
++    return utility?.value ?? (published.viewMode === "navigator" || published.viewMode === "viewer" ? undefined : readTool?.()?.value) ?? "selectLayers";
++  };
++  const following = followed !== null && followed.against === published.activeUtility && followed.tool === chosenToolOf();
++  if (followed !== null && !following) setFollowed(null);
++  const scene = useMemo(() => following ? { ...published, activeUtility: followed.tool } : published, [published, following, followed]);
+   const gestureGeneration = useRef<string | null>(null);
+   const isViewer = scene.viewMode === "viewer";
+   const utilityVersion = () => { const current = readUtility?.(), tool = scene.viewMode !== "navigator" && !isViewer && current?.value == null ? readTool?.() : undefined; return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
+@@ -225,16 +234,17 @@
+   const readInput = () => {
+     const utility = readUtility?.();
+     const tool = !isNavigator && !isViewer && utility?.value == null ? readTool?.() : undefined;
+-    const blocked = !!utility && (utility.pending || (utility.value === "panCanvas") !== (scene.activeUtility === "panCanvas"))
+-      || !!tool && (tool.pending || (tool.value ?? "selectLayers") !== scene.activeUtility);
++    const blocked = !following && (!!utility && (utility.pending || (utility.value === "panCanvas") !== (scene.activeUtility === "panCanvas"))
++      || !!tool && (tool.pending || (tool.value !== null || tool.generation > 0) && (tool.value ?? "selectLayers") !== scene.activeUtility));
+     return { utility, tool, blocked };
+   };
+   const inputPending = readInput().blocked;
+   const readInputRef = useRef(readInput);
+   readInputRef.current = readInput;
+   const notify = useContext(TransientNoticePortContext);
+-  const notifyRef = useRef(() => {});
+-  const [heldPress] = useState(() => createHeldPressV1({ blocked: () => readInputRef.current().blocked, expired: () => notifyRef.current(), limitMs: ROUTING_HOLD_MS }));
++  const resyncRef = useRef(() => {});
++  const overflowRef = useRef(() => {});
++  const [heldPress] = useState(() => createHeldPressV1({ blocked: () => readInputRef.current().blocked, overdue: () => resyncRef.current(), overflowed: () => overflowRef.current() }));
+   useEffect(() => () => heldPress.dispose(), [heldPress]);
+   /** ✋️ Keeps an input that the chosen tool has to answer until that tool is on screen. */
+   const holdInput = (event: ReactPointerEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>, press: boolean) => {
+@@ -252,10 +262,16 @@
+   };
+   const { i18n } = useTranslation();
+   const navigatorLanguage = i18n.resolvedLanguage?.split("-")[0];
+-  notifyRef.current = () => {
+-    const words = navigatorLanguage === "de" ? "Das Werkzeug wurde nicht rechtzeitig gewechselt; die letzten Eingaben wurden nicht verwendet." : navigatorLanguage === "en" ? "The tool did not switch in time, so your last inputs were not used." : undefined;
+-    if (words) notify?.(words, "warning", "paint.tool-not-switched");
++  const say = (words: Readonly<{ en: string; de: string }>, code: string) => {
++    if (navigatorLanguage === "en" || navigatorLanguage === "de") notify?.(words[navigatorLanguage], "warning", code);
+   };
++  resyncRef.current = () => {
++    const chosen = chosenToolOf();
++    if (chosen === scene.activeUtility) return say({ en: "Still switching tools; your input is kept.", de: "Das Werkzeug wird noch gewechselt; deine Eingaben bleiben erhalten." }, "paint.tool-switching");
++    setFollowed({ against: published.activeUtility, tool: chosen });
++    say({ en: "The canvas had not switched to your tool yet; it uses it now.", de: "Die Zeichenfläche hatte dein Werkzeug noch nicht übernommen; jetzt verwendet sie es." }, "paint.tool-resynced");
++  };
++  overflowRef.current = () => say({ en: "Too much input while switching tools; part of it was not used.", de: "Zu viele Eingaben während des Werkzeugwechsels; ein Teil wurde nicht verwendet." }, "paint.input-overflow");
+   const switchingTool = navigatorLanguage === "de" ? "Werkzeug wird gewechselt …" : navigatorLanguage === "en" ? "Switching tools…" : undefined;
+   const navigatorLabel = navigatorLanguage === "de" ? "Rasternavigator" : navigatorLanguage === "en" ? "Raster navigator" : undefined;
+   const viewerLabel = navigatorLanguage === "de" ? "Rasterbild" : navigatorLanguage === "en" ? "Raster image" : undefined;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx
+@@ -12,6 +12,11 @@
+ import { afterEach, expect, it, vi } from "vitest";
+ import { beginActiveInput, readActiveInput, WindowActiveUtilityContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+ import { Paint2dHost } from "../../🟦️.tsx";
++import { HELD_PRESS_RESYNC_MS } from "../../🚦️held-press/🟦️.ts";
++import { TransientNoticePortContext } from "../../../🏛️ShellHost/🍞️transient-notice/📣️port/🟦️.ts";
++import { createToolRegistersV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
++import { focusedProgramKeyV1 } from "../../../🏛️ShellHost/🪟️spawned-program/🟦️.ts";
++import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
+ import { invokeProgramInputV1, withDeclaredCommandAddressV1 } from "../../../🏛️ShellHost/📨️program-invocation/🟦️.ts";
+ import type { ShellInputActionV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+ import type { RasterWasmSession } from "../../../🪪️WasmSessionLoader/🟦️.tsx";
+@@ -307,6 +312,44 @@
+ });
+ 
+ 
++it("keeps an unfocused primary window of a host paintable while a spawned program has the focus", async () => {
++  await uiI18n.changeLanguage("en");
++  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
++  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
++  const tools = createToolRegistersV1();
++  const primary = tools.forApp(focusedProgramKeyV1({ pluginId: "raster", appId: "editor", instanceId: 1, spawnedId: null }));
++  const spawned = tools.forApp(focusedProgramKeyV1({ pluginId: "raster", appId: "editor", instanceId: 2, spawnedId: "space-2" }));
++  const idle = { read: () => ({ value: null, generation: 0 }) };
++  const notices: string[] = [];
++  const scene = { documentSyncJson: '{"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", brushSize: 1, brushOpacity: 1, brushColor: "#000000", brushHardness: 1, paintTarget: "pixels" as const, maskValue: 255, fillTolerance: 24, editingOptions: { filterKind: "brightness" as const, filterAmount: 0, imageGrid: { x: 0, y: 0, width: 10, height: 10, bilinear: true } }, viewMode: "composite" as const };
++  const show = (published: string) => {
++    const readers = windowInputReadersV1(idle, primary);
++    return <TransientNoticePortContext.Provider value={message => { notices.push(message); }}><WindowActiveUtilityContext.Provider value={{ surfaceId: "primary", utilityId: null, read: readers.readWindowUtility, readTool: readers.readTool }}><Paint2dHost node={{ type: "componentScene", surfaceId: "primary", controllerId: "raster", componentKind: "paint2d", paint2d: { ...scene, activeUtility: published } }} onAction={() => {}} /></WindowActiveUtilityContext.Provider></TransientNoticePortContext.Provider>;
++  };
++  const view = render(show("paintEraser"));
++  const host = view.container.querySelector<HTMLElement>('[data-surface-id="primary"]')!;
++  const input = view.getByRole("application", { name: "Image editor" });
++  let delivered = 0;
++  input.addEventListener("pointerdown", () => { delivered += 1; });
++  input.setPointerCapture = () => {};
++  const press = async () => { await act(async () => { for (const phase of ["pointerdown", "pointerup"]) input.dispatchEvent(new PointerEvent(phase, { bubbles: true, cancelable: true, pointerId: 1, button: 0 })); }); };
++  spawned.write("paintBrush", null);
++  await press();
++  expect(delivered, "a register nobody chose never gates").toBe(1);
++  primary.write("paintPencil", null);
++  view.rerender(show("paintEraser"));
++  await press();
++  expect(delivered).toBe(1);
++  await act(async () => { await new Promise(resolve => setTimeout(resolve, HELD_PRESS_RESYNC_MS + 100)); });
++  await act(async () => { await new Promise(resolve => setTimeout(resolve, 100)); });
++  expect(delivered, "the press is kept and delivered").toBe(2);
++  expect(host.dataset.sceneUtility).toBe("paintPencil");
++  expect(notices).toEqual(["The canvas had not switched to your tool yet; it uses it now."]);
++  view.rerender(show("paintPencil"));
++  expect(host.dataset.sceneUtility).toBe("paintPencil");
++});
++
++
+ it("keeps independent windows gated until each submitted utility settles", () => {
+   const composite = { read: () => ({ value: null, generation: 0 }) };
+   const navigator = { read: () => ({ value: null, generation: 0 }) };
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🟦️.ts
+@@ -0,0 +1,88 @@
++/** 📐️ How large a picture a command takes at full size. A command states it with the hidden `pictureMaximumPixels` argument,
++ * what a document holds, and `picturePeakBytesPerPixel`, what its program needs per pixel; the device's guest memory grant
++ * bounds the second. A picture above the limit, or above the command's file limit, is never scaled unasked: the person is told
++ * its size and offered a scaled copy.
++ *
++ * @see {@link https://html.spec.whatwg.org/multipage/imagebitmap-and-animations.html#dom-createimagebitmap createImageBitmap} */
++import type { AppDefinition } from "@semio-tech/framework";
++import { GUEST_MEMORY_GRANT_V1, guestMemoryGrantBytesV1, type GuestMemoryDeviceClassV1 } from "../../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
++import type { PictureCodecV1 } from "../📷️picture-import/🟦️.ts";
++
++export const PICTURE_MAXIMUM_PIXELS_ARG = "pictureMaximumPixels";
++export const PICTURE_PEAK_BYTES_PER_PIXEL_ARG = "picturePeakBytesPerPixel";
++const ENCODED_AS_JPEG = "image/jpeg";
++const JPEG_QUALITY = 0.92;
++const SHRINK_PER_ATTEMPT = 0.8;
++
++type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string; schema: unknown }>[] }>;
++
++/** 🔎️ The most pixels the command `action` of `app` takes on a `device`, when it says so. */
++export function pictureMaximumPixelsV1(app: AppDefinition | undefined, action: string, device: GuestMemoryDeviceClassV1): number | undefined {
++  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
++  for (const command of [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])]) {
++    if (command.id !== action) continue;
++    const bound = (id: string) => (command.args?.find((arg) => arg.id === id)?.schema as { max?: number } | undefined)?.max;
++    const pixels = bound(PICTURE_MAXIMUM_PIXELS_ARG), bytesPerPixel = bound(PICTURE_PEAK_BYTES_PER_PIXEL_ARG);
++    if (typeof pixels !== "number") continue;
++    if (typeof bytesPerPixel !== "number") return pixels;
++    const grant = guestMemoryGrantBytesV1({ wantedBytes: GUEST_MEMORY_GRANT_V1.deviceCeilingBytes[device] }, device);
++    return Math.min(pixels, Math.floor(grant / bytesPerPixel));
++  }
++  return undefined;
++}
++
++/** 🔢️ The largest size of the same shape within `maximumPixels`, never above the given one. */
++export function fittedPictureSizeV1(width: number, height: number, maximumPixels: number): Readonly<{ width: number; height: number }> {
++  const scale = Math.min(1, Math.sqrt(maximumPixels / (width * height)));
++  let fitted = { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
++  if (fitted.width * fitted.height > maximumPixels) fitted = { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
++  return fitted;
++}
++
++export type OversizedPictureV1 = Readonly<{ file: File; width: number; height: number; fitted: Readonly<{ width: number; height: number }>; scaled: (signal: AbortSignal) => Promise<File> }>;
++
++/** ⚖️ Whether `file` is a picture above either limit, with the scaled copy a person may ask for. A file this page cannot
++ * decode is left to the command. */
++export async function oversizedPictureV1(file: File, limits: Readonly<{ maximumPixels: number; maximumBytes: number }>, codec: PictureCodecV1): Promise<OversizedPictureV1 | undefined> {
++  if (!file.type.startsWith("image/")) return undefined;
++  let raster;
++  try { raster = await codec(file); } catch { return undefined; }
++  const { width, height } = raster;
++  raster.close();
++  if (width * height <= limits.maximumPixels && file.size <= limits.maximumBytes) return undefined;
++  const mediaType = file.type === ENCODED_AS_JPEG ? ENCODED_AS_JPEG : "image/png";
++  const bytesScale = Math.min(1, limits.maximumBytes / file.size);
++  const fitted = fittedPictureSizeV1(width, height, Math.min(limits.maximumPixels, Math.floor(width * height * bytesScale)));
++  return {
++    file, width, height, fitted,
++    scaled: async (signal) => {
++      const source = await codec(file);
++      try {
++        for (let size = fitted; ; size = fittedPictureSizeV1(size.width, size.height, Math.floor(size.width * size.height * SHRINK_PER_ATTEMPT))) {
++          signal.throwIfAborted();
++          const bytes = await source.encode(size.width, size.height, mediaType, JPEG_QUALITY);
++          if (bytes.length <= limits.maximumBytes || size.width * size.height <= 1) return new File([bytes as Uint8Array<ArrayBuffer>], mediaType === file.type ? file.name : `${file.name.replace(/\.[^.]*$/u, "")}.png`, { type: mediaType });
++        }
++      } finally {
++        source.close();
++      }
++    },
++  };
++}
++
++const WORDS = {
++  en: { told: "“{file}” is {width} × {height} pixels, {bytes}. This import takes at most {pixels} pixels and {limit}.", offer: "Import at {width} × {height}" },
++  de: { told: "„{file}“ hat {width} × {height} Pixel, {bytes}. Dieser Import nimmt höchstens {pixels} Pixel und {limit}.", offer: "Mit {width} × {height} importieren" },
++} as const;
++
++/** 🗣️ The notice and the offer of one oversized picture, in the person's language. */
++export function oversizedPictureWordsV1(picture: OversizedPictureV1, limits: Readonly<{ maximumPixels: number; maximumBytes: number }>, locale: string): Readonly<{ told: string; offer: string }> {
++  const language = locale.toLowerCase().startsWith("de") ? "de" : "en";
++  const number = (value: number) => new Intl.NumberFormat(language).format(value);
++  const bytes = (value: number) => `${new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value / (1024 * 1024))} MiB`;
++  const words = WORDS[language];
++  return {
++    told: words.told.replace("{file}", picture.file.name).replace("{width}", number(picture.width)).replace("{height}", number(picture.height)).replace("{bytes}", bytes(picture.file.size)).replace("{pixels}", number(limits.maximumPixels)).replace("{limit}", bytes(limits.maximumBytes)),
++    offer: words.offer.replace("{width}", number(picture.fitted.width)).replace("{height}", number(picture.fitted.height)),
++  };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🔣️.json
+@@ -0,0 +1,15 @@
++{
++  "limits": {"maximumPixels": 16777216, "maximumBytes": 16777216},
++  "bounds": [
++    {"name": "a phone is bounded by its memory", "device": "mobile", "pixels": 8065967, "bytesPerPixel": 128, "expected": 4194304},
++    {"name": "a desktop is bounded by what a document holds", "device": "desktop", "pixels": 8065967, "bytesPerPixel": 128, "expected": 8065967},
++    {"name": "a program that states no memory need keeps its own limit", "device": "mobile", "pixels": 8065967, "bytesPerPixel": null, "expected": 8065967}
++  ],
++  "cases": [
++    {"name": "a 4 MP photo is taken as it is", "type": "image/jpeg", "width": 2364, "height": 1773, "bytes": 1000000, "over": null},
++    {"name": "a picture at the limit is taken as it is", "type": "image/png", "width": 4096, "height": 4096, "bytes": 16777216, "over": null},
++    {"name": "a 24 MP photo is offered at the same shape", "type": "image/jpeg", "width": 6000, "height": 4000, "bytes": 4509715, "over": {"width": 5017, "height": 3344, "name": "photo.jpg"}},
++    {"name": "a heavy file within the pixel limit is offered smaller", "type": "image/bmp", "width": 4000, "height": 3000, "bytes": 36000054, "over": {"width": 2730, "height": 2047, "name": "photo.png"}},
++    {"name": "a document is left to the command", "type": "application/json", "width": 9000, "height": 9000, "bytes": 100, "over": null}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🚚️import/🟦️.ts
+@@ -0,0 +1,32 @@
++// @vitest-environment node
++/** 🚚️ A picked picture above the command's limit reaches the program only after the person asks for the scaled copy, through
++ * the real document-load effect; only the picker, the decoder and the dispatch are stubbed. */
++import { expect, test, vi } from "vitest";
++import { applyRequestFileOpenEffect } from "../../../../🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts";
++
++const mocks = vi.hoisted(() => ({ selection: vi.fn(), dispatch: vi.fn(), codec: vi.fn() }));
++vi.mock("../../../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async (original) => ({ ...(await original<object>()), requestFileSelectionV1: mocks.selection, fileChooserAllowedV1: () => true }));
++vi.mock("../../../🔩️plumbing/🚀️effect-dispatch/🟦️.ts", () => ({ makeEffectDispatchOne: () => async (action: string, args: unknown) => mocks.dispatch(action, args), ownedEffectInvocationV1: vi.fn() }));
++vi.mock("../../../📷️picture-import/🟦️.ts", async (original) => ({ ...(await original<object>()), browserPictureCodec: mocks.codec }));
++vi.mock("../../../../🔌️PluginRuntime/🟦️.tsx", () => ({ coerceWireBytes: vi.fn() }));
++
++test("an oversized picture is told with its size, and only the offer imports it scaled", async () => {
++  mocks.codec.mockImplementation(async (file: Blob) => ({ width: file.size > 100 ? 6000 : 50, height: file.size > 100 ? 4000 : 50, opaque: true, close: () => {}, encode: async () => new Uint8Array([1, 2, 3]) }));
++  mocks.selection.mockResolvedValue([new File([new Uint8Array(1000)], "large.jpg", { type: "image/jpeg" })]);
++  const notice = vi.fn(), notify = vi.fn();
++  const handle = { pluginId: "raster", subscribeOperationCompletions: () => () => {}, subscribeOperationTerminals: () => () => {} };
++  const commands = [{ id: "importPngFile", args: [{ id: "pictureMaximumPixels", schema: { max: 16_777_216 } }] }];
++  const session = { pluginId: "raster", instanceId: 1, app: { id: "a", actions: [], windowKinds: [], commands }, viewState: { windowId: "w" } };
++  const core = { uiLocaleRef: { current: "de" }, openDocumentSessionsRef: { current: new Map() }, sessionWorkRef: { current: { begin: () => () => {} } }, documentTransferRef: { current: { trackDocumentTransfer: () => ({ signal: new AbortController().signal, progress: () => {}, finish: () => {} }), notifyDocumentTransfer: notify } } };
++  await applyRequestFileOpenEffect({ loadedPlugins: [{ handle }], isCurrentEffectOwner: () => true, resolvedTargetViewState: () => session.viewState, effect: { requestFileOpen: { accept: "image/jpeg", readAs: "dataUrl", importAction: "importPngFile", multiple: false, maxFileBytes: 16_777_216 } }, baseSession: session, core, applyDeferredResponse: vi.fn(async () => {}), effectOwner: { inputSeq: 1, plugin: handle, session }, showTransientNoticeRef: { current: notice }, uiTerminologyRef: { current: "default" } } as never);
++  expect(mocks.dispatch).not.toHaveBeenCalled();
++  expect(notice).toHaveBeenCalledTimes(1);
++  const [told, kind, code, action] = notice.mock.calls[0]!;
++  expect([kind, code]).toEqual(["warning", "shell.documentTransfer.picture-too-large"]);
++  expect(told).toContain("6.000 × 4.000 Pixel");
++  expect(action.label).toBe("Mit 5.017 × 3.344 importieren");
++  action.run();
++  await vi.waitFor(() => expect(mocks.dispatch).toHaveBeenCalled());
++  expect(mocks.dispatch.mock.calls[0]![1]).toMatchObject({ name: "large.jpg", payload: `data:image/jpeg;base64,${Buffer.from([1, 2, 3]).toString("base64")}` });
++  expect(notice).toHaveBeenCalledTimes(1);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📐️picture-limit/🧪️tests/🟦️.ts
+@@ -0,0 +1,37 @@
++/** 📐️ A picture above a command's limit is told with its size and scaled only when asked; the shape is checked against Ajv and
++ * against the exact rational aspect of the source. */
++import Ajv from "ajv";
++import { expect, test } from "vitest";
++import { fittedPictureSizeV1, oversizedPictureV1, oversizedPictureWordsV1, pictureMaximumPixelsV1 } from "../🟦️.ts";
++import law from "./🔣️.json" with { type: "json" };
++
++for (const row of law.cases) test(row.name, async () => {
++  let encoded = 0;
++  const codec = async () => ({ width: row.width, height: row.height, opaque: true, close: () => {}, encode: async (width: number, height: number) => { encoded += 1; return new Uint8Array(Math.ceil((width * height) / 8)); } });
++  const extension = { "image/jpeg": "jpg", "image/png": "png", "image/bmp": "bmp", "application/json": "json" }[row.type]!;
++  const file = new File([""], `photo.${extension}`, { type: row.type });
++  Object.defineProperty(file, "size", { value: row.bytes });
++  const over = await oversizedPictureV1(file, law.limits, codec);
++  expect(encoded, "nothing is scaled unasked").toBe(0);
++  if (row.over === null) return expect(over).toBeUndefined();
++  expect(new Ajv().validate({ type: "object", required: ["width", "height"], properties: { width: { type: "integer", minimum: 1 }, height: { type: "integer", minimum: 1 } } }, over!.fitted)).toBe(true);
++  expect(over!.fitted).toEqual({ width: row.over.width, height: row.over.height });
++  expect(over!.fitted.width * over!.fitted.height).toBeLessThanOrEqual(law.limits.maximumPixels);
++  expect(Math.abs(over!.fitted.width - (over!.fitted.height * row.width) / row.height)).toBeLessThan(2);
++  expect((await over!.scaled(new AbortController().signal)).name).toBe(row.over.name);
++  for (const locale of ["en", "de"]) expect(oversizedPictureWordsV1(over!, law.limits, locale).told).not.toMatch(/\{/u);
++});
++
++test("fitting never enlarges and never exceeds the bound", () => {
++  for (const [width, height, maximum] of [[1, 1, 100], [100000, 1, 4096], [3, 100001, 7], [4097, 4096, 16777216]] as const) {
++    const fitted = fittedPictureSizeV1(width, height, maximum);
++    expect(fitted.width).toBeLessThanOrEqual(width);
++    expect(fitted.height).toBeLessThanOrEqual(height);
++    expect(fitted.width === 1 || fitted.height === 1 || fitted.width * fitted.height <= maximum).toBe(true);
++  }
++});
++
++for (const row of law.bounds) test(row.name, () => {
++  const args = [{ id: "pictureMaximumPixels", schema: { max: row.pixels } }, ...(row.bytesPerPixel === null ? [] : [{ id: "picturePeakBytesPerPixel", schema: { max: row.bytesPerPixel } }])];
++  expect(pictureMaximumPixelsV1({ commands: [{ id: "importPngFile", args }] } as never, "importPngFile", row.device as "mobile" | "desktop")).toBe(row.expected);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts
+@@ -99,6 +99,13 @@
+   return effect;
+ }
+ 
++/** 🔁️ The same file-open effect over files the page already holds. */
++export function preselectedEffectV1<Held extends object>(effect: Held, files: readonly File[]): Held {
++  const held = { ...effect };
++  preselectedFiles.set(held, files);
++  return held;
++}
++
+ /** 🗃️ The files a file-open effect already holds, so no picker opens for it. */
+ export function preselectedFilesV1(effect: object): readonly File[] | undefined {
+   return preselectedFiles.get(effect);

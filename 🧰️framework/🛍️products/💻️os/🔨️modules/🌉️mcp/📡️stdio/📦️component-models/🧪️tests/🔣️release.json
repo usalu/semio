@@ -1,0 +1,5 @@
+[
+  { "name": "the image is free while a server serves from a copy", "models": true, "free": 1000000000000000, "retained": 0, "serves": "copy", "free_image": true },
+  { "name": "no room keeps the image retained around the server", "models": true, "free": 0, "retained": 1, "serves": "image", "free_image": false },
+  { "name": "a server without models holds nothing", "models": false, "free": 0, "retained": 0, "serves": "none", "free_image": true }
+]

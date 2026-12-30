@@ -1,11 +1,15 @@
 import {appendFileSync} from "node:fs";
-import {basename,join,resolve} from "node:path";
+import {landLateChangesV1,landSettleSnapshotV1,type LandSnapshotV1} from "../🔁️recheck/🟦️.ts";
+import type {LandMergedV1} from "../🟦️.ts";
+import {basename,dirname,join,resolve} from "node:path";
+import {landTakenBackGateV1} from "../🕰️taken-back/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {landAppendLandingV1,landBaseProblemsV1,landCacheDirectoryV1,landCadencePathsV1,landChangesetV1,landLockV1,landRollbackBeforeV1,landVerifyAppliedV1,landVerifyRefusalV1,landMergeGitV1,landRecordRollbackV1,type LandChangesetV1,type LandPolicyV1,readLandPolicyV1} from "../🟦️.ts";
 import {landGroupedApplyV1} from "../🧩️group/🟦️.ts";
 import {landPublishMarkV1} from "../📡️published/🟦️.ts";
 import {landAdmitV1,landAwaitAdmissionV1,landRunningReadsV1,type LandCadencePathsV1,type LandVerdictV1} from "../🚦️admission/🟦️.ts";
-import {landConfirmPublishedV1,landProblemLinesV1,landRunV1,landSettleBasesV1,landWaitingTextV1,type LandAdmissionInfoV1,type LandFlowPortsV1,type LandRequestV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
+import {landRemarksV1,landConfirmPublishedV1,landProblemLinesV1,landRunV1,landSettleBasesV1,landWaitingTextV1,type LandAdmissionInfoV1,type LandFlowPortsV1,type LandRequestV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
+import {landJudgedV1} from "../🧑‍⚖️judged/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 
 /** 🧺️ Why a staged changeset is not part of the batch: its `stage.json` is invalid, a base moved (and could not be rebased), it needs a stage that is not listed before it or that is left out (`order`, `dependency`), it shares a path with an earlier changeset, the declared maximum of stages or of gate runs is reached, or it is the first stage that turns the cumulative gates red (`red`) or leaves tests bound to the live workspace (`bound-tests`: it lands alone). `detail` says more in the chosen language. */
@@ -119,10 +123,11 @@ export function landChainUnionV1(changesets:readonly LandChangesetV1[],id:string
   if(content===undefined)bytes.delete(entry.path);else bytes.set(entry.path,content);
  }
  const rows=[...entries.values()].filter(entry=>!(entry.op==="delete"&&entry.base===null)&&!(entry.op==="write"&&entry.base===entry.after));
- return {stage:{version:1,id,lane:changesets[0]!.stage.lane,title:"",bases:Object.fromEntries(rows.map(entry=>[entry.path,entry.base])),deletes:rows.filter(entry=>entry.op==="delete").map(entry=>entry.path)},entries:rows,bytes:new Map(rows.flatMap(entry=>bytes.has(entry.path)?[[entry.path,bytes.get(entry.path)!] as const]:[]))};
+ const takesBack=changesets.flatMap(changeset=>changeset.stage.takesBack??[]);
+ return {stage:{version:1,id,...takesBack.length?{takesBack}:{},lane:changesets[0]!.stage.lane,title:"",bases:Object.fromEntries(rows.map(entry=>[entry.path,entry.base])),deletes:rows.filter(entry=>entry.op==="delete").map(entry=>entry.path)},entries:rows,bytes:new Map(rows.flatMap(entry=>bytes.has(entry.path)?[[entry.path,bytes.get(entry.path)!] as const]:[]))};
 }
 
-/** 🧺️ Lands a list of changesets in one admission as one batch, in `after` order (a stage comes after the stages it names, otherwise in the given order; a cycle of `after` leaves its stages out as `order`). Each directory is read (an invalid `stage.json` leaves only that stage out, with a typed reason in both languages) and its bases are settled exactly as a single landing settles them (`--rebase` merges stale files three-way), except that a base on a path that a stage it needs (directly or through others) writes is compared with that stage's output instead of the live file and, when it differs, `--rebase` merges it against that output: a chain of stages that build on each other is stale only where it truly conflicts. Stages that share a path without needing each other, or exceed the declared maximum, are left out, and the rest is judged as a cumulative overlay by `landBatchPlanV1` (every gate of a single landing, on the union of the stages, the test cap scaled by their number). Then the union of the areas is admitted and locked once and each changeset is applied atomically in landing order with its own rollback point and landings entry; under the lock every base is checked again against the live tree overlaid with the outputs of the stages before it, a base that moved while the gates ran leaves that stage (and the stages that need it) out, and when one apply fails the ones already applied are rolled back and nothing of the batch stays. With `--dry-run` or `--hold` the batch stops after the judging: nothing is admitted, locked or applied, and the result is `checked` or `held`. A batch has no `--await-release`: it does not check again what changed since the judging.
+/** 🧺️ Lands a list of changesets in one admission as one batch, in `after` order (a stage comes after the stages it names, otherwise in the given order; a cycle of `after` leaves its stages out as `order`). Each directory is read (an invalid `stage.json` leaves only that stage out, with a typed reason in both languages) and its bases are settled exactly as a single landing settles them (stale files are merged three-way unless `--no-rebase`), except that a base on a path that a stage it needs (directly or through others) writes is compared with that stage's output instead of the live file and, when it differs, merged against that output: a chain of stages that build on each other is stale only where it truly conflicts. Stages that share a path without needing each other, or exceed the declared maximum, are left out, and the rest is judged as a cumulative overlay by `landBatchPlanV1` (every gate of a single landing, on the union of the stages, every declared test of each). Then the union of the areas is admitted and locked once and each changeset is applied atomically in landing order with its own rollback point and landings entry; under the lock every base is checked again against the live tree overlaid with the outputs of the stages before it, a base that moved while the gates ran leaves that stage (and the stages that need it) out, and when one apply fails the ones already applied are rolled back and nothing of the batch stays. With `--dry-run` or `--hold` the batch stops after the judging: nothing is admitted, locked or applied, and the result is `checked` or `held`. A batch has no `--await-release`: it does not check again what changed since the judging.
  * @see ../🧭️flow/🟦️.ts one landing */
 export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:LandFlowPortsV1={},limits:LandPolicyV1=readLandPolicyV1()):Promise<LandBatchResultV1>{
  const now=ports.now??Date.now,begin=now(),options=request.template.options,language=request.template.language,text=(key:LandTextKeyV1,values:Record<string,string|number>={})=>landTextV1(language,key,values),notice=ports.notice??(()=>{}),lockRoot=resolve(root,limits.locks.root),cacheDirectory=ports.cacheDirectory??landCacheDirectoryV1(root,request.template.environment,limits);
@@ -146,6 +151,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
    read[index]=said(error,language);ids[index]=basename(resolve(directory));
   }
  }
+ const mergedOf=new Map<number,readonly LandMergedV1[]>(),snapshots=new Map<string,LandSnapshotV1>();
  const chain=landChainOrderV1(ids,read.map(row=>typeof row==="string"?[]:row.stage.after??[])),rank=new Map(chain.order.map((index,position)=>[index,position])),cyclic=new Set(chain.cyclic);
  for(const index of [...chain.order,...chain.cyclic]){
   guard();
@@ -158,18 +164,25 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
   if(loaded.entries.some(entry=>[...touched.get(entry.path)??[]].some(other=>!ancestors.has(other)))){leave(index,id,"overlap",undefined,blank(id,"refused",text("batch.left.overlap"),loaded));continue;}
   const held=new Map<string,Uint8Array|null>();
   for(const entry of loaded.entries)if(touched.has(entry.path))held.set(entry.path,written.get(entry.path) as Uint8Array|null);
-  const settled=landSettleBasesV1(root,directory,loaded,options.rebase,ports.merge??landMergeGitV1,notice,language,held),changeset=settled.changeset;
-  if(settled.problems.length){const detail=landProblemLinesV1(settled.problems,language).join("\n");leave(index,id,"stale",detail,blank(id,"refused",detail,changeset));continue;}
+  const settled=landSettleBasesV1(root,directory,loaded,options.rebase,ports.merge??landMergeGitV1,notice,language,held,{asked:options.resolveAddedLines,keep:join(cacheDirectory,"conflicts"),records:cacheDirectory,limits}),changeset=settled.changeset;
+  mergedOf.set(index,settled.merged);
+  if(settled.problems.length){const detail=landProblemLinesV1(settled.problems,language).join("\n"),conflicts=settled.problems.flatMap(problem=>problem.texts?[{path:problem.path,...problem.texts}]:[]);leave(index,id,"stale",detail,{...blank(id,"refused",detail,changeset),...conflicts.length?{conflicts}:{}});continue;}
+  const taken=await (ports.takenBack??landTakenBackGateV1)({root,changeset,stages:dirname(resolve(directory)),cacheDirectory,now:now(),language,notice,limits});
+  if(taken.length){const detail=taken.join("\n");leave(index,id,"stale",detail,blank(id,"refused",detail,changeset));continue;}
   if(candidates.length>=limits.cadence.batch.maximumChangesets){leave(index,id,"limit",undefined,blank(id,"refused",text("batch.left.limit"),changeset));continue;}
   for(const entry of changeset.entries){written.set(entry.path,changeset.bytes.get(entry.path)??null);touched.set(entry.path,new Set([...touched.get(entry.path)??[],index]));}
   const row={index,changeset,after:needs,ancestors};candidates.push(row);byIndex.set(index,row);
  }
+ const judgeAdmission=async():Promise<LandVerdictV1>=>{const at=now();verdict=landAdmitV1({paths,nowMs:at,beginMs:begin,waitedMs:waitStart===undefined?0:at-waitStart,offsetMinutes:-new Date(at).getTimezoneOffset(),running:paths.closure.length?await (ports.running??(()=>landRunningReadsV1(root)))():[]},limits);return verdict;};
+ paths=landCadencePathsV1(candidates.flatMap(row=>row.changeset.entries.map(entry=>entry.path)),limits);
+ if(!(options.outage||options.dryRun||options.hold)&&paths.closure.length&&(await judgeAdmission()).reason==="busy")waitStart=now();
+ verdict=undefined;
  const stages=candidates.map((row,position)=>({key:String(row.index),after:row.after.flatMap(name=>candidates.slice(0,position).filter(other=>other.changeset.stage.id===name).map(other=>String(other.index)))}));
- const repeated=ports.repeated??new Set<string>(),judged=new Map<string,LandResultV1>(),scaled={...limits,gates:{...limits.gates,maximumTests:limits.gates.maximumTests*Math.max(1,candidates.length)}} as LandPolicyV1,total=limits.cadence.batch.maximumRuns;
+ const repeated=ports.repeated??new Set<string>(),judged=new Map<string,LandResultV1>(),total=limits.cadence.batch.maximumRuns;
  const judge=async(keys:readonly string[]):Promise<LandPlanVerdictV1>=>{
   const members=keys.map(key=>byIndex.get(Number(key))!),id=members.map(row=>row.changeset.stage.id).join("+");
   notice(text("batch.run",{count:members.length,run:runs.length+1,maximum:total,ids:id.length>120?id.slice(0,117)+"...":id}));
-  const result=await landRunV1(root,{...request.template,options:{...options,rebase:false},mode:"check",changeset:landChainUnionV1(members.map(row=>row.changeset),id)},{...ports,failFast:true,repeated},scaled);
+  const result=await landRunV1(root,{...request.template,options:{...options,rebase:false},mode:"check",changeset:landChainUnionV1(members.map(row=>row.changeset),id)},{...ports,failFast:true,repeated,stages:members.length,snapshot:found=>{snapshots.set(keys.join("\n"),found);}},limits);
   guard();
   judged.set(keys.join("\n"),result);
   const passed=result.status==="checked"&&!result.deferred?.length;
@@ -200,9 +213,8 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
   if(status==="held")notice(text("hold.done",{count:accepted.reduce((sum,row)=>sum+row.changeset.entries.length,0)}));
   return done(status);
  }
- const judgeAdmission=async():Promise<LandVerdictV1>=>{const at=now();verdict=landAdmitV1({paths,nowMs:at,beginMs:begin,waitedMs:waitStart===undefined?0:at-waitStart,offsetMinutes:-new Date(at).getTimezoneOffset(),running:paths.closure.length?await (ports.running??(()=>landRunningReadsV1(root)))():[]},limits);return verdict;};
  if(!options.outage&&paths.closure.length+paths.fixed.length>0){
-  const admitted=await landAwaitAdmissionV1({judge:judgeAdmission,now,sleep,signal:ports.signal,noWait:options.noWait,guard,begin:()=>{waitStart=now();},report:row=>notice(text("progress.admission-waiting",{what:landWaitingTextV1(row,language),seconds:Math.max(1,Math.round((row.nextMs!-now())/1000))}))});
+  const admitted=await landAwaitAdmissionV1({judge:judgeAdmission,now,sleep,signal:ports.signal,noWait:options.noWait,guard,begin:()=>{waitStart??=now();},report:row=>notice(text("progress.admission-waiting",{what:landWaitingTextV1(row,language),seconds:Math.max(1,Math.round((row.nextMs!-now())/1000))}))});
   if(!admitted.open){
    const what=landWaitingTextV1(admitted,language);
    appendFileSync(join(lockRoot,limits.locks.admissionQueueFile),`${lane} ${id} ${new Date(now()).toTimeString().slice(0,8)} ${what}\n`);
@@ -215,6 +227,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
  notice(text("progress.lock",{areas:[...new Set(accepted.flatMap(row=>row.changeset.entries.map(entry=>entry.area)))].sort().join(", ")}));
  const locks=await landLockV1(lockRoot,accepted.flatMap(row=>row.changeset.entries.map(entry=>entry.area)),lane+" land batch",{now,sleep,signal:ports.signal,notice:(_key,values)=>notice(text("lock.waiting",values))},limits);
  const applied:{index:number;rollback:string;changeset:LandChangesetV1}[]=[];
+ let drifted:LandResultV1["drifted"];
  let failure:string|undefined;
  const mark=await landPublishMarkV1(root);
  try{
@@ -229,6 +242,8 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
    return true;
   });
   guard();
+  const seen=snapshots.get(plan.kept.join("\n"));
+  if(seen!==undefined&&ready.length){await landSettleSnapshotV1(seen);drifted=landLateChangesV1(root,seen,landChainUnionV1(ready.map(row=>row.changeset),id),limits);}
   for(const row of ready){
    const rollback=landRecordRollbackV1(root,row.changeset,cacheDirectory,now());
    notice(text("progress.apply",{count:row.changeset.entries.length}));
@@ -256,8 +271,9 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
  }
  const wave=options.wave??request.template.environment.SEMIO_LAND_WAVE??limits.landings.defaultWave;
  for(const row of applied){
-  landAppendLandingV1(root,wave,row.changeset,{rollback:row.rollback,areas:locks.areas,gates:["batch"],heldMilliseconds:locks.heldMilliseconds(),atMs:now()},limits);
-  rows[row.index]={...rows[row.index]!,status:"landed",mode:"land",rollback:row.rollback,landings:true,areas:[...locks.areas]};
+  const judged=landJudgedV1(mergedOf.get(row.index)??[],snapshots.get(plan.kept.join("\n"))),remarks=landRemarksV1(judged,drifted);
+  landAppendLandingV1(root,wave,row.changeset,{rollback:row.rollback,areas:locks.areas,gates:["batch"],heldMilliseconds:locks.heldMilliseconds(),atMs:now(),...remarks===undefined?{}:{note:remarks}},limits);
+  rows[row.index]={...rows[row.index]!,status:"landed",mode:"land",rollback:row.rollback,landings:true,areas:[...locks.areas],...judged.length?{merged:judged}:{},...drifted?{drifted}:{}};
  }
  const unpublished=new Set(await landConfirmPublishedV1(root,applied.flatMap(row=>row.changeset.entries),mark,ports.signal,notice,language,limits));
  for(const row of applied){

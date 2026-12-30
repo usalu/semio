@@ -1,0 +1,9 @@
+# Browser WGPU detached Store refresh
+
+Automatic Browser Store reconciliation now reads the roster, prepares replacement and removal candidates, and re-reads the authoritative roster in a cancellable detached task. A later Shell frame checks the captured extension projections, exact resident identities, manifests and suppression against current state, recalculates the protected owner set, validates and partitions the dependency graph, and commits the Worker transaction synchronously. A new Store event or manual/group operation cancels an outstanding task; its drop aborts the owned Store delta without canceling an unrelated manual reload of the same name. The host roster request retains its existing deadline and abort support.
+
+The red-to-green `wgpu-store-detached-proof.ts` and updated custody and retry proofs check source wiring and Rust syntax. The current emitted Worker ran in Chromium against the real revisioned fixture Store: a descriptor response was held, a Worker timer ran while preparation was pending, Store-specific cancellation rejected that operation, a subsequent delta staged, and an identically named manual reload was not canceled. Mixed replacement/withdrawal, actor-opening protection and fresh-roster checks passed in the same fixture. Worker SHA-256: `cfc01989ad8e629550cf232095591946f428d318041c7956e0e6243b04992c78`.
+
+The Chromium test exercises the emitted Worker and real Store fixture, not a compiled wasm Shell or activated guest. Rust checks here parse and inspect source rather than type-checking or executing the new Shell task; the shared managed builds remain pending. Graph partition and Shell projection execute synchronously once preparation settles. The Store roster is freshly observed but is not protected by an exclusive cross-process grant through commit.
+
+The subsequent manual-priority correction and current Worker verification are documented in `wgpu-store-manual-priority.md`.

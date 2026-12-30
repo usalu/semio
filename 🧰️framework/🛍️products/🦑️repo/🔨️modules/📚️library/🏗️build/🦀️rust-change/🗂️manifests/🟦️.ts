@@ -5,7 +5,8 @@ import {dirname,join,posix} from "node:path";
 import type {ChangeJournalClientV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts";
 import type {ChangeCursorV1,ChangeRowV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/🟦️.ts";
 import type {ChangeCoverageV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📜️changes/coverage.ts";
-import {rustFindManifestsV1} from "../🧭️ownership/🟦️.ts";
+import {rustFindManifestStepsV1,rustFindManifestsV1} from "../🧭️ownership/🟦️.ts";
+import {drainYieldingV1} from "../../⏯️steps/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 
 type LimitsV1=Parameters<typeof rustFindManifestsV1>[1]&object;
@@ -54,7 +55,7 @@ export async function rustManifestIndexV1(input:Readonly<{root:string;file:strin
   }
  }
  const cursor=await journal.cursorCovered?.([""],coverage,signal).catch(quiet);
- const found=rustFindManifestsV1(root,limits,"",input.tick);
+ const found=await drainYieldingV1(rustFindManifestStepsV1(root,limits,"",input.tick),signal);
  if(cursor!==undefined&&!("exact" in cursor))save(cursor,found);
  return {manifests:[...found].sort(),walked:true};
 }

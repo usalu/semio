@@ -1,0 +1,12 @@
+{
+  "programs": {
+    "host": {"pluginId": "space", "appId": "studio", "instanceId": 1, "spawnedId": null},
+    "raster": {"pluginId": "raster", "appId": "editor", "instanceId": 2, "spawnedId": "space-2"},
+    "other": {"pluginId": "raster", "appId": "editor", "instanceId": 3, "spawnedId": "space-3"}
+  },
+  "cases": [
+    {"name": "an unfocused program keeps its own tool", "chosen": {"raster": "paintEraser", "other": "paintBrush"}, "focused": "other", "expected": {"raster": "paintEraser", "other": "paintBrush"}},
+    {"name": "a program nobody chose a tool for has none, whatever the focused one holds", "chosen": {"other": "paintBrush"}, "focused": "other", "expected": {"raster": null, "host": null}},
+    {"name": "the focused program answers what the shell shows", "chosen": {"raster": "paintEraser"}, "focused": "raster", "shown": "paintPencil", "expected": {"raster": "paintPencil"}}
+  ]
+}

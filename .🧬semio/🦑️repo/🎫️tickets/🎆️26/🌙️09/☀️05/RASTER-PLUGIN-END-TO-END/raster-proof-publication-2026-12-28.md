@@ -1,0 +1,7 @@
+# Raster proof publication checks
+
+The stager verifies the managed file set, exact lengths, SHA-256 digests and embedded publication receipt before opening the candidate in Chromium. It checks the retained proof again after the full browser acceptance and before the checkout publisher can run. The publisher separately matches the packed source against the verified distribution receipt inside its staging transaction. The new verifier streams one file at a time and honors cancellation. Root checkout metadata and the Git directory are outside the managed browser-file inventory. These checks detect proof differences at the verification points. They do not authenticate each individual HTTP response.
+
+A failed startup smoke now keeps the same candidate files with a failure marker. A successful smoke retains the startup-only marker until separate release acceptance. The old retention function unconditionally labeled both paths as passed.
+
+The flow tests first reproduced publication with an unchecked evidence stage in `20261228T162000965Z-77586-2ui10d`. The updated flow and retention suites passed 10 cases and 29 assertions in the shared repo (`20261228T162135147Z-79598-5x2je3`) and isolated successor (`20261228T162135147Z-79597-fhb3a7`). The independent Noble digest fixture covers same-length substitution, extraneous files and missing assets. The new verifier matched all 207 managed files in the exact retained R12 proof (`20261228T162144441Z-79834-oftq7b`). No browser or checkout update was run for these changes.

@@ -1,0 +1,12 @@
+{
+  "entity": "16",
+  "original": "Demo Wall",
+  "first": "Retained measurement wall",
+  "newer": "Newer shared draft wall",
+  "conflict": "Conflicting unsaved wall",
+  "scenarios": [
+    "undo-to-original",
+    "malformed-import",
+    "stale-draft-cas"
+  ]
+}

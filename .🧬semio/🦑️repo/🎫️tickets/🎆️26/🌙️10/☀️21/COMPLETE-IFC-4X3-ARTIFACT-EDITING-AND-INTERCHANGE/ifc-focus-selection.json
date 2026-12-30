@@ -1,0 +1,10 @@
+{
+  "selected": "20",
+  "sceneAdd": [
+    "#17=IFCCARTESIANPOINT((4.1,0.,0.));",
+    "#18=IFCAXIS2PLACEMENT3D(#17,#2,#3);",
+    "#19=IFCLOCALPLACEMENT($,#18);",
+    "#20=IFCWALL('0CCCCCCCCCCCCCCCCCCCCC',$,'Adjacent Wall',$,$,#19,#15,$,.NOTDEFINED.);"
+  ],
+  "margin": 0.1
+}

@@ -63,9 +63,13 @@ export class BrowserActorActionMailboxV1 {
   private readonly publications = new WeakMap<BrowserActorActionResultV1, BrowserActorActionOwnerV1>();
 
   /** 🧮️ `capacity` bounds the requests WAITING behind the in-flight one; `timeoutMs` bounds each request from its send, not its issue. */
-  private readonly send: (request: BrowserActorActionRequestV1) => void;private readonly timeoutMs: number;private readonly capacity: number;
-  constructor(send: (request: BrowserActorActionRequestV1) => void, timeoutMs = 30_000, capacity = 32, cancelWitness?: (request: BrowserActorActionRequestV1) => void, private readonly sendPublication?: (receipt: BrowserActorPublicationReceiptV1) => boolean) {
+  private readonly sendPublication?: (receipt: BrowserActorPublicationReceiptV1) => boolean;
+  private readonly send: (request: BrowserActorActionRequestV1) => void;
+  private readonly timeoutMs: number;
+  private readonly capacity: number;
+  constructor(send: (request: BrowserActorActionRequestV1) => void, timeoutMs = 30_000, capacity = 32, cancelWitness?: (request: BrowserActorActionRequestV1) => void, sendPublication?: (receipt: BrowserActorPublicationReceiptV1) => boolean) {
     this.send = send;
+    this.sendPublication = sendPublication;
     this.timeoutMs = timeoutMs;
     this.capacity = capacity;
     this.witnesses = new CommitWitnessReceiversV1(async bytes => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes))), value => value.toString(16).padStart(2, "0")).join(""), 8, timeoutMs, (request, complete) => {

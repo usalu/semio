@@ -27,7 +27,7 @@ pub enum SvgMutation {
     SetViewBox(SetViewBoxPayload),
     SetTransform(SetTransformPayload),
 }
-dsl::original_pack_value_operation_receiving!(SvgMutation);
+dsl::original_decoded_operation_receiving!(SvgMutation);
 dsl::artifact_persisted_binary_operation!(SvgMutation);
 
 #[cfg(test)]

@@ -95,7 +95,7 @@ export interface OriginalTurnShape {readonly maxEffects:number;readonly maxPatch
 export interface OriginalGuestJobs {startJob(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;stepJob(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;readJobOutput(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;acknowledgeJobOutput(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;cancelJob(job:bigint,budget:OriginalJobBudgetWit):Promise<any>;closeJobs(budget:OriginalJobBudgetWit):Promise<any>}
 export interface OriginalGuestReactor {admitActorContext(budget:OriginalContextBudgetWit):Promise<any>;admitActorInput(wire:Uint8Array,budget:OriginalContextBudgetWit):Promise<any>;poll(budget:OriginalContextBudgetWit):Promise<any>}
 export interface OriginalGuestExports {readonly reactor:OriginalGuestReactor;readonly jobs:OriginalGuestJobs}
-const ORIGINAL_SELF_ISSUED_GRANT:OriginalRetainedGrant=Object.freeze({maximumItems:1<<20,maximumCopyBytes:64<<20,maximumCapacityBytes:64<<20,maximumReleaseBytes:64<<20,maximumDepth:64});
+const ORIGINAL_SELF_ISSUED_GRANT:OriginalRetainedGrant=Object.freeze({maximumItems:1<<20,maximumCopyBytes:64<<20,maximumCapacityBytes:64<<20,maximumReleaseBytes:64<<20,maximumDepth:4096});
 const ORIGINAL_JOB_WORK_FUEL=1<<24;
 /** 🪙️ The most fuel one reactor call is lent of what is left of its operation's stock. A call that stops advancing inside (seen: a
  * document's parent hydration in `RetireHistory`) returns once this is spent and goes on in the next, instead of burning the

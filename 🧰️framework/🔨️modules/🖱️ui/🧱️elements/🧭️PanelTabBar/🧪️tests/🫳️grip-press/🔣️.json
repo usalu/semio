@@ -1,0 +1,12 @@
+{
+  "panel": { "anchor": "top-right", "tabId": "artifact", "tabName": "Artifact", "rows": ["first", "second"] },
+  "presses": [
+    { "id": "mouse on the grip", "input": "mouse", "on": "grip", "opens": true },
+    { "id": "mouse on the label", "input": "mouse", "on": "label", "opens": true },
+    { "id": "touch on the grip", "input": "touch", "on": "grip", "opens": true },
+    { "id": "touch on the label", "input": "touch", "on": "label", "opens": true },
+    { "id": "Enter on the tab", "input": "Enter", "on": "tab", "opens": true },
+    { "id": "Space on the tab", "input": "Space", "on": "tab", "opens": true },
+    { "id": "grip release after the tab was dragged", "input": "mouse", "on": "grip", "dragged": true, "opens": false }
+  ]
+}

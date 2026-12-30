@@ -1,0 +1,34 @@
+[
+  {
+    "edition": "IFC4",
+    "encoding": "valid",
+    "padding": 300000,
+    "terminal": "opened",
+    "streamReads": 1,
+    "textReads": 0
+  },
+  {
+    "edition": "IFC2X3",
+    "encoding": "valid",
+    "padding": 300000,
+    "terminal": "opened",
+    "streamReads": 1,
+    "textReads": 0
+  },
+  {
+    "edition": "IFC4",
+    "encoding": "invalid",
+    "padding": 300000,
+    "terminal": "encoding-error",
+    "streamReads": 1,
+    "textReads": 0
+  },
+  {
+    "edition": "IFC2X3",
+    "encoding": "invalid",
+    "padding": 300000,
+    "terminal": "encoding-error",
+    "streamReads": 1,
+    "textReads": 0
+  }
+]

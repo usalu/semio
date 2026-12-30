@@ -32,6 +32,7 @@ semio-s-artifact-block-2d-viewer = { workspace = true }
 semio-framework-schema-registry = { workspace = true }
 
 [dev-dependencies]
+semio-framework-job = { workspace = true }
 pack = { workspace = true }
 semio-framework-async-macros = { workspace = true }
 semio-framework-diagnostic = { workspace = true }

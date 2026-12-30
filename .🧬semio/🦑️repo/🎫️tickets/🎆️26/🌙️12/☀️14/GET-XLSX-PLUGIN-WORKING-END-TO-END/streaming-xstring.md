@@ -1,0 +1,7 @@
+# Streaming Xstring decoder
+
+`CellTextDecoder` emits the same Xstring spelling as `decode_cell_text` with a fixed 14-character buffer and no allocation. It waits for complete escapes, preserves malformed surrogate tokens, handles valid surrogate pairs and escaped underscores, and carries partial escapes across source fragments. Callers drain `pop(false)` before each push and drain `pop(true)` only at the element boundary, then reset.
+
+The language-neutral fixture covers 13 cases and each split boundary. A standalone Rust executable compiled the actual decoder and compared it with the existing whole-string implementation for all fixture examples and 200,000 deterministic generated inputs; it passed. Openpyxl independently confirmed seven applicable fixture cases; its own decoder does not implement the same surrogate-pair and escaped-underscore semantics, so the remaining examples use the existing decoder as the parity oracle. This native probe does not replace the queued Cargo integration test.
+
+A separate native probe compiled the current `TextCursor` core with actual namespace, qualified-name and Xstring cursor sources and a minimal XML-node mock. Grants 1, 2, 3, 7 and 100 passed with work accounting, fragmented surrogate and escaped-underscore tokens across Text and CData nodes, rich runs, default and prefix namespace shadowing, strict-versus-transitional namespace rejection, and the unbound-prefix error. Grant 1 completed in 76 turns without zero-work progress. This does not exercise the outer shared-string lookup or a mounted app.

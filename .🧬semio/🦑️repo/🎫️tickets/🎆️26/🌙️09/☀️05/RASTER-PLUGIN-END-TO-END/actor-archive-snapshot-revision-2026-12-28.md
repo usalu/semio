@@ -1,0 +1,9 @@
+# Actor archive snapshot revision
+
+The opt-in `readSignedDocumentArchiveSnapshotV1` sends `snapshot: true` on the existing document-archive-read request. The worker calls the actor's snapshot reader, which checks the exact document identity and `base_revision` on both sides of the archive read, then emits that checked revision on each page as a canonical u64 decimal. The receiver checks the exact scope/client/request, page order, total and equal revision across every page before returning bytes and a bigint. Refusal uses a zero-length page with null revision. An archive-only request and its pages retain their previous fields and return type.
+
+Schema first: `🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/📦️archive-snapshot.schema.json`. Worker wire validation additionally enforces the full u64 numerical bound and requires a non-null revision for a nonempty snapshot.
+
+Focused Bun run 20261228T152154868Z-67028-1q5iz4 passed 14 tests and 25 assertions. The signed-archive suite uses real wire encode/decode and Node Buffer as an independent byte concatenation oracle, testing max-u64, unequal pages, missing and malformed revisions, exact cancellation and unchanged archive-only transfer. Ticket fixture `site/archive-revision.json` drives the actual snapshot-reader method with controlled command ports, covering changed revision during read, foreign/null owner and abort. This is not a native actor integration test and does not prove that the revision covers every possible in-flight or later mutation. Initial red run 20261228T151941793Z-54472-utwnkn failed on the missing opt-in API.
+
+The new capability is intentionally not wired to supersede: a revision from one checked read is not a replacement-time fence. A caller still needs authoritative mutation admission/settlement and atomic publication validation. No frozen source, Pages, browser or production build was touched.

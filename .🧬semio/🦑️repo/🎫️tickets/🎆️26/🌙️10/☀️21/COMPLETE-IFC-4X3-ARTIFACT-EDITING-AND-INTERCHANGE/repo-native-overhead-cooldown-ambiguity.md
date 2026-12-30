@@ -1,0 +1,13 @@
+# Cooldown repair: underdetermined behavior
+
+The existing vectors and call site do not uniquely determine the missing policy, so no replacement source candidate is justified under the stated condition. The `🔁️overhead-livelock` broker suite checks an unchanged recent request is skipped, a smaller request is retried, a request after 101 ms with a 100 ms timeout is retried, and room recovery triggers another ask. Its SQLite expression describes an expected threshold over the selected fixture peaks; the provided corpus does not separately exercise a **larger** still-parent-fitting overhead request. Both an exact-extra-only reuse policy and a policy reusing a timed-out smaller ask for a larger one could satisfy the listed observed cases. The `hard` 1600 MiB vector exceeds the 1024 MiB allowance and is routed outside the optional-overhead branch, so it does not distinguish those policies. Likewise the corpus has no equality-at-expiry row, changed parent allowance, backwards clock, zero/invalid duration or overflow case. The SQL oracle mentions `>=` at the expiry threshold but the fixture tests only 0 and 101, not 100; it is an intended expression, not a separately executed equality case.
+
+The call at `🎟️admission/🟦️.ts:1217–1234` ensures strict native and WASM link requests do not reuse this optional-overhead timeout. It passes a timeout object, current clock, parent allowance in **bytes**, requested growth in **MiB**, and retry interval in **milliseconds**. Whether reuse should require identical allowance, exact extra, a monotonic elapsed interval, and how malformed or reversed time inputs behave must be specified by the owner or recovered from the original module. A conservative new design can choose fail-closed retry for uncertainty, but that is a new policy decision and not a reconstruction uniquely fixed by the present tests. No source, existing test, safety gate or live tool was changed, and no test was run during native work.
+
+Once an authentic or explicitly owned design exists, add neutral unit vectors for those missing boundaries before integrating the broker, then run the existing focused suite through the registry from the repository root:
+
+```sh
+repo tools exec --light bun -- test ./🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🔁️overhead-livelock/🟦️.ts
+```
+
+This path currently fails to import the absent module; the command is a future acceptance instruction, not a passing receipt. Follow with the existing cold-class, parent and deadline broker suites and the source/tool generation checks under the normal capacity owner.

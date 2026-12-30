@@ -1,0 +1,7 @@
+# Renderer table and tree selection scope
+
+Both the BIM and canonical React linkers reported calls from the Interpreter tree and table views to two obsolete registry exports (`20261227T152657639Z-71370-k5wsyq` and `20261227T152732143Z-72916-w9l89n`). The shell already provides selection through `InteractionSelectionContextV1`. Both consumers now use its existing `useInteractionSelectionV1` hook. The table's selected-cell address cache also follows the current document window.
+
+The focused table reveal test now uses an existing language-neutral cell address outside the loaded rows and columns. It mounts the actual selection and document-window context providers, checks that the first materialized page does not scroll to the address, then delivers a broader window. It verifies repeated delivery leaves the viewport alone and a new address scrolls without moving focus or issuing selection. A separate window-transition regression reproduced stale selection after changing the window with the same selection snapshot (`20261227T153236754Z-85057-zu74mx`). After the correction, 23 focused table, tree and provider tests passed under Vitest and Testing Library (`20261227T153324026Z-86752-gghe8j`).
+
+With the separate picture and terrain repairs, the full BIM entry and canonical React entry linked 2,335 and 2,325 live modules with zero missing paths or exports (`20261227T153427428Z-89123-qozxso` and `20261227T153427428Z-89124-velqku`). This confirms source linkage. The production browser acceptance still requires the managed release output.

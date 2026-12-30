@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "a script the type check read and a green test imports", "path": "lib/a.ts", "inputs": {"typecheck": ["lib/a.ts", "**/package.json"], "test:lib/🧪️tests/a.ts": ["lib/🧪️tests/a.ts", "lib/a.ts"]}, "rows": [{"id": "typecheck", "status": "passed"}, {"id": "tests", "status": "passed", "green": ["lib/🧪️tests/a.ts"]}], "judged": {"types": true, "rust": false, "tests": ["lib/🧪️tests/a.ts"]}},
+    {"name": "a green test without a known connection does not count", "path": "lib/a.ts", "inputs": {"test:lib/🧪️tests/b.ts": ["lib/🧪️tests/b.ts", "lib/b.ts"]}, "rows": [{"id": "tests", "status": "passed", "green": ["lib/🧪️tests/b.ts"]}], "judged": {"types": false, "rust": false, "tests": []}},
+    {"name": "a folder beside a test and a computed read are guesses", "path": "lib/🧬️schema/x.json", "inputs": {"test:lib/🧪️tests/a.ts": ["lib/🧪️tests/a.ts", "lib/🧬️schema/**", "**"]}, "rows": [{"id": "tests", "status": "passed", "green": ["lib/🧪️tests/a.ts"]}], "judged": {"types": false, "rust": false, "tests": []}},
+    {"name": "a connected test that is not green does not count", "path": "lib/a.ts", "inputs": {"test:lib/🧪️tests/a.ts": ["lib/a.ts"]}, "rows": [{"id": "tests", "status": "passed"}], "judged": {"types": false, "rust": false, "tests": []}},
+    {"name": "a gate that was skipped judges nothing", "path": "lib/a.ts", "inputs": {"typecheck": ["lib/a.ts"]}, "rows": [{"id": "typecheck", "status": "skipped"}], "judged": {"types": false, "rust": false, "tests": []}},
+    {"name": "a text the type check does not judge although a script imports it", "path": "lib/data.json", "inputs": {"typecheck": ["lib/a.ts", "lib/data.json"]}, "rows": [{"id": "typecheck", "status": "passed"}], "judged": {"types": false, "rust": false, "tests": []}},
+    {"name": "a source of a compiled crate", "path": "crates/c/src/lib.rs", "inputs": {"rust": ["Cargo.toml", "crates/c/**"]}, "rows": [{"id": "rust", "status": "passed"}], "judged": {"types": false, "rust": true, "tests": []}},
+    {"name": "a Rust gate that depends on everything names no crate", "path": "crates/c/src/lib.rs", "inputs": {"rust": ["*", "**"]}, "rows": [{"id": "rust", "status": "passed"}], "judged": {"types": false, "rust": false, "tests": []}},
+    {"name": "no recorded run", "path": "lib/a.ts", "inputs": null, "rows": [], "judged": {"types": false, "rust": false, "tests": []}}
+  ]
+}

@@ -11,8 +11,9 @@ import launchCases from "./launch-admission.json" with {type:"json"};
 const scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 
 const CASE="Internal error: Case-sensitive host filesystem required for a directory partition (reference 21d6df69)";
-function world(input:Readonly<{verified:boolean;healAfterNativeCalls:number;stopAfterSleeps:number;fresh?:boolean;fault?:string;launch?:typeof launchCases[number]}>){
- const shared:{now:number;marker:boolean;state:ReadyLocalStateV1}={now:1_000_000,marker:true,state:{...emptyReadyStateV1(),readyMs:1,stages:Object.fromEntries(STAGES.map(stage=>[stage.name,{digest:"old",doneMs:1_000_000-1000}]))}},controller=new AbortController(),updates:Partial<ReadyStatusV1>[]=[],calls:string[]=[];
+function world(input:Readonly<{verified:boolean;healAfterNativeCalls:number;stopAfterSleeps:number;fresh?:boolean;fault?:string;launch?:typeof launchCases[number];varying?:boolean;changeAtMs?:number}>){
+ const shared:{now:number;marker:boolean;state:ReadyLocalStateV1}={now:1_000_000,marker:true,state:{...emptyReadyStateV1(),readyMs:1,stages:Object.fromEntries(STAGES.map(stage=>[stage.name,{digest:"old",doneMs:1_000_000-1000}]))}},controller=new AbortController(),updates:Partial<ReadyStatusV1>[]=[],calls:string[]=[],nativeAt:number[]=[];
+ const changed=()=>input.changeAtMs!==undefined&&shared.now>=1_000_000+input.changeAtMs;
  if(input.fresh===true){shared.state={...emptyReadyStateV1()};shared.marker=false;}
  const digest=readyDigestsV1({platform:"linux",hash:path=>path==="bun.lock"?"a".repeat(64):"b".repeat(64)}),directory=mkdtempSync(join(tmpdir(),"ready-degraded-"));scratch.push(directory);
  let sleeps=0,flight=input.launch?.inflight??null;
@@ -33,14 +34,16 @@ function world(input:Readonly<{verified:boolean;healAfterNativeCalls:number;stop
   run:async stage=>{
    const physicalStage=flight??stage.name;
    calls.push(physicalStage);
+   if(physicalStage==="native")nativeAt.push(shared.now-1_000_000);
    if(input.launch!==undefined){flight=null;controller.abort();}
-   const healed=calls.filter(name=>name==="native").length>input.healAfterNativeCalls,failing=stage.name==="native"&&!healed;
-   return{exit:failing?1:0,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:shared.now,peakMegabytes:512,tail:failing?[input.fault??"error: could not compile `semio-framework-repo-cli`"]:[]};
+   const healed=changed()||calls.filter(name=>name==="native").length>input.healAfterNativeCalls,failing=stage.name==="native"&&!healed;
+   return{exit:failing?1:0,timedOut:false,spawnFailed:false,cancelled:false,stalled:false,detached:false,startedMs:shared.now,peakMegabytes:512,tail:failing?[input.fault??`error: could not compile \`semio-framework-repo-cli${input.varying?`-${calls.length}`:""}\``]:[]};
   },
   inflight:()=>flight??undefined,
+  implementation:()=>changed()?"b":"a",
   status:{update:patch=>{updates.push(patch);}},say:()=>{},
  };
- return{ports,controller,updates,calls,clock:()=>shared.now};
+ return{ports,controller,updates,calls,nativeAt,clock:()=>shared.now};
 }
 
 for(const fixture of launchCases)test(fixture.name,async()=>{
@@ -61,8 +64,19 @@ for(const fixture of launchCases)test(fixture.name,async()=>{
  if(fixture.expected===null)expect(w.updates).toContainEqual(expect.objectContaining({state:"waiting",stage:"dependencies",nextAttemptMs:2_800_000}));
 });
 
+test("equal native failures wait longer than different ones and a change starts the next run at the next poll",async()=>{
+ const changeAtMs=60*60_000,different=world({verified:true,healAfterNativeCalls:1000,stopAfterSleeps:80,varying:true}),equal=world({verified:true,healAfterNativeCalls:1000,stopAfterSleeps:80,changeAtMs});
+ await runReadyV1(different.ports,different.controller.signal);
+ await runReadyV1(equal.ports,equal.controller.signal);
+ different.nativeAt.slice(1).forEach((at,index)=>expect(at-different.nativeAt[index]!).toBeLessThanOrEqual(22*60_000));
+ expect(equal.nativeAt[3]!-equal.nativeAt[2]!).toBeGreaterThanOrEqual(40*60_000);
+ const woken=equal.nativeAt.find(at=>at>=changeAtMs)!;
+ expect(woken-changeAtMs).toBeLessThanOrEqual(2*60_000);
+ expect(equal.updates.filter(update=>update.state==="ready"&&update.ready===true).at(-1)!.degraded).toBeNull();
+});
+
 test("native failing three times with a verified repo: degraded readiness is published and plain readiness returns when native heals",async()=>{
- const w=world({verified:true,healAfterNativeCalls:5,stopAfterSleeps:80});
+ const w=world({verified:true,healAfterNativeCalls:5,stopAfterSleeps:80,varying:true});
  await runReadyV1(w.ports,w.controller.signal);
  const degraded=w.updates.filter(update=>update.degraded!==undefined&&update.degraded!==null);
  expect(degraded.length).toBeGreaterThan(0);

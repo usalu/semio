@@ -15,6 +15,8 @@ use std::collections::BTreeSet;
 mod animation;
 #[path = "🔀️append/🦀️.rs"]
 mod append;
+#[path = "📋️clipboard/🦀️.rs"]
+mod clipboard;
 #[path = "⏯️interpolation/🦀️.rs"]
 mod interpolation;
 #[path = "⌚️keyframes/🦀️.rs"]
@@ -34,6 +36,7 @@ pub use crate::standards::v2_0::subsets::any::schema::mutations::change_material
 pub use crate::standards::v2_0::subsets::any::schema::mutations::change_node_transform::GltfNodeTransform;
 pub use animation::{add_transform_animation, append_transform_animation, GltfAnimationEndpoint};
 pub use append::append_snapshot;
+pub use clipboard::{extract_nodes, paste_nodes};
 pub use interpolation::set_animation_interpolation;
 pub use keyframes::{animation_track_layout, change_animation_key_count, set_animation_keyframe, view_animation_keyframes, GltfAnimationKeyframeChange, GltfAnimationKeyframeField, GltfAnimationKeyframeView, GltfAnimationTrackLayout};
 pub use materials::{add_image, assign_material, create_material, duplicate_material, replace_image};

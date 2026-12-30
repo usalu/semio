@@ -394,9 +394,12 @@ for (const test of fixture.cases) for (const locale of ["en","de"] as const) for
     const store = new UiDocumentStore("editable-controls");
     store.loadSnapshot({ surface: "editable-controls",revision: 1,root: 1,nodes: [record],layoutEpoch: 0n } as any);
     const intents: any[] = [];
-    const view = render(createElement(UiNodeView,{ store,id: 1,context: { store,onAction: () => {},onIntent: (intent: unknown) => { intents.push(intent); } } }));
+    const i18n = createShellI18nInstance(locale);
+    receiptLocales.push(i18n);
+    const view = render(createElement(UiI18nProvider, { instance: i18n }, createElement(UiNodeView,{ store,id: 1,context: { store,onAction: () => {},onIntent: (intent: unknown) => { intents.push(intent); } } })));
     const control = view.container.querySelector("input, textarea, [role=combobox]") as HTMLInputElement;
-    expect(computeAccessibleName(control)).toBe(test.label[locale]);
+    expect(computeAccessibleName(control)).toBe(test.hexLabel?.[locale] ?? test.label[locale]);
+    if (test.hexLabel) expect(view.getByRole("button", { name: test.label[locale] })).toBeTruthy();
     expect(control.disabled).toBe(disabled);
     if (!disabled && test.draft) {
       fireEvent.blur(control);
@@ -413,6 +416,21 @@ for (const test of fixture.cases) for (const locale of ["en","de"] as const) for
     }
   });
 }
+
+for (const test of fixture.cases) for (const locale of ["en","de"] as const) if (test.field) it(`${test.kind} names both its ${locale} controls after the surrounding field`, () => {
+  const expected = test.field[locale];
+  const layout = { kind: "leaf",width: "hug",height: "hug" };
+  const store = new UiDocumentStore("field-controls");
+  store.loadSnapshot({ surface: "field-controls",revision: 1,root: 0,layoutEpoch: 0n,nodes: [
+    { id: 0,key: "field",component: { type: "container",role: "field",label: expected.label },layout,children: [1],accessibility: {},style: {} },
+    { id: 1,key: "control",component: { type: "input",kind: test.kind,value: test.value,commit: "blur" },layout,children: [],accessibility: {},style: {} },
+  ] } as any);
+  const i18n = createShellI18nInstance(locale);
+  receiptLocales.push(i18n);
+  const view = render(createElement(UiI18nProvider, { instance: i18n }, createElement(InterpretedUiNode, { store,onAction: () => {},onIntent: () => {} })));
+  expect(view.getByRole("button", { name: expected.swatch })).toBeTruthy();
+  expect(computeAccessibleName(view.container.querySelector("input")!)).toBe(expected.hex);
+});
 
 it("discards an uncommitted draft when the command target changes at the same published value", () => {
   const test = fixture.selectionChange;

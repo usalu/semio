@@ -1,3 +1,4 @@
+import { pointerPressButtonV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import { canvasInteractionV1, canvasMetaValueV1 } from "../🧾️meta/🟦️.ts";
 import { canvasTextFramingV1 } from "../📷️text-framing/🟦️.ts";
 /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
@@ -13,7 +14,7 @@ import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLo
 import { canvasLayerDisplayLabel, type Canvas2dGumballGhostShape, type CanvasLayerRecord, drawBoundsLayer, drawGumballGhost, drawLocalDrag, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
 import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, keepsGesturePathV1, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
 import { canvasRulerAtV1, drawCanvasGridGuideV1, drawCanvasRulersV1 } from "../📏️guides/🟦️.ts";
-import { hitLayersAt, drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, pickSelectArgs, picksOnClick, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
+import { center, hitLayersAt, drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, pickArgs, pickSelectArgs, pickTargetId, picksOnClick, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
 import { drawsOnDragV1, lostGesturesV1 } from "../🫥️lost-gesture/🟦️.ts";
 import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { canvasForcedRecordV1, canvasRgbaCssV1, readCanvasSystemColorsV1 } from "../🌓️forced-colors/🟦️.ts";
@@ -22,6 +23,22 @@ import { countRuntime } from "../../../../../../../../🔨️modules/🎭️acto
 //#region 🔖️Canvas2dHost
 //#region JsonLayersCanvasSession
 const shownDrawings = new Map<string, string>();
+/** 🎥️ Per window, the framing revision of the drawing a view-keeping picture showed last: another one is fitted, and that fit replaces the kept view. */
+const shownKept = new Map<string, number>();
+
+/** ⌨️ Milliseconds after the last arrow key is released before a nudge burst is sent as one edit. */
+const NUDGE_IDLE_MS = 400;
+const NUDGE_KEYS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+type MovedBody = { readonly at: LocalPoint; readonly radius: number };
+
+/** 👣️ The arrow keys pressed in one go over one selection: their summed offset in layer units. */
+type NudgeBurst = { readonly action: string; readonly ids: readonly string[]; readonly bodies: readonly MovedBody[]; dx: number; dy: number; timer: ReturnType<typeof setTimeout> | null };
+
+/** ✊️ A drag the host runs itself on a canvas that selects on click: a marquee over empty canvas, or the move of what was pressed. */
+type HostDrag =
+  | { readonly kind: "region"; readonly modifiers?: CanvasInputModifiers }
+  | { readonly kind: "move"; readonly action: string; readonly ids: readonly string[]; readonly from: LocalPoint; readonly press: LocalPoint; readonly bodies: readonly MovedBody[] };
 
 /** 🖱️ Pixels a primary press may move before it becomes a pan rather than a pick. */
 const CANVAS_PAN_DRAG_THRESHOLD_PX = 4;
@@ -48,6 +65,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private logicalHeight = 0;
   /** 🖼️ The last framing this session applied; it follows the canvas size, and only that, until the camera moves off it: window chrome that changes over an unchanged canvas never moves the view under the pointer. */
   private framed: { readonly request: Canvas2dFraming; readonly camera: CanvasCamera; readonly width: number; readonly height: number } | null = null;
+  private fitted: CanvasCamera | null = null;
   private dpr = 1;
   private viewKey: string | null = null;
   private readonly imageCache = new Map<string, HTMLImageElement>();
@@ -83,6 +101,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private cancelledGestureAwaitingDown = false;
   private gestureGhost: readonly Canvas2dGumballGhostShape[] | null = null;
   private localPath: [number, number][] | null = null;
+  private hostDrag: HostDrag | null = null;
+  private burst: NudgeBurst | null = null;
   private readonly frame = createFrameCoalescer(() => this.renderFrame());
   private effects: CanvasEffectCache | null = null;
   private rulerPointer: readonly [number, number] | null = null;
@@ -100,6 +120,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   private readonly readRasterSourcesJson?: () => string | null | undefined;
   private readonly onPick?: (args: Record<string, unknown>) => void | Promise<unknown>;
   private readonly originalPort?: CanvasOriginalPort;
+  private readonly onDrag?: (action: string, args: Record<string, unknown>) => void | Promise<unknown>;
   constructor(
     readLayersJson: () => string,
     camera: CanvasCamera,
@@ -113,7 +134,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     onPick?: (args: Record<string, unknown>) => void | Promise<unknown>,
     gestureRoot?: object,
     readUtility?: () => string,
+    onDrag?: (action: string, args: Record<string, unknown>) => void | Promise<unknown>,
   ) {
+    this.onDrag = onDrag;
     this.originalPort = originalPort;
     this.onPick = onPick;
     this.readFraming = readFraming;
@@ -173,12 +196,140 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** 👆️ Sends the host's own selection for a click on a canvas that selects on click, `false` on any other canvas. */
   private selectOnClick(x: number, y: number, modifiers?: CanvasInputModifiers): boolean {
-    const shift = modifiers?.shift === true;
-    const control = modifiers?.ctrl === true || modifiers?.meta === true;
-    const merge: MergeMode = shift && control ? "invertive" : shift ? "additive" : control ? "subtractive" : (this.readSelectionMode?.() ?? "replace");
-    const args = pickSelectArgs(this.parseLayers(), this.worldOf(x, y), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1), merge);
+    const args = pickSelectArgs(this.parseLayers(), this.worldOf(x, y), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1), this.clickMerge(modifiers));
     if (args) void this.onPick?.(args);
     return args !== null;
+  }
+
+  private clickMerge(modifiers?: CanvasInputModifiers): MergeMode {
+    const shift = modifiers?.shift === true;
+    const control = modifiers?.ctrl === true || modifiers?.meta === true;
+    return shift && control ? "invertive" : shift ? "additive" : control ? "subtractive" : (this.readSelectionMode?.() ?? "replace");
+  }
+
+  /** ✊️ Turns a press that travelled into the host's own drag, `false` when the canvas pans with it. Pressing a target moves it (with the rest of the selection when it is already part of it), selecting it first; empty canvas, or a held modifier, opens the marquee. One finger on empty canvas pans and opens the marquee only while selections add up. */
+  private beginHostDrag(press: { readonly x: number; readonly y: number; readonly modifiers?: CanvasInputModifiers }): boolean {
+    const layers = this.parseLayers();
+    if (!picksOnClick(layers)) return false;
+    const held = press.modifiers?.shift === true || press.modifiers?.ctrl === true || press.modifiers?.meta === true;
+    const action = this.interaction.pickDrag;
+    const from = this.worldOf(press.x, press.y);
+    const hit = action !== null && !held ? hitLayerAt(layers, from, LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1)) : null;
+    if (action !== null && hit !== null) {
+      const target = pickTargetId(layers, hit);
+      const selected = canvasSelectedIdsV1(layers);
+      const ids = selected.has(target) ? [...selected] : [target];
+      if (!selected.has(target)) {
+        const args = pickArgs(layers, [hit], "replace");
+        if (args) void this.onPick?.(args);
+        this.showPendingSelection([hit]);
+      }
+      this.hostDrag = { kind: "move", action, ids, from, press: [press.x, press.y], bodies: this.bodiesOf(layers, ids) };
+      return true;
+    }
+    const mode = this.readSelectionMode?.();
+    const adds = held || (mode !== undefined && mode !== "replace");
+    if (this.interaction.localDrag === null || (!adds && (this.interaction.leftDragPans || press.modifiers?.pointerType === "touch"))) return false;
+    this.hostDrag = { kind: "region", modifiers: press.modifiers };
+    this.localPath = [[press.x, press.y]];
+    this.travelled = true;
+    return true;
+  }
+
+  private moveHostDrag(drag: HostDrag, x: number, y: number): void {
+    if (drag.kind === "region") {
+      this.localPath?.push([x, y]);
+      this.frame.request();
+      return;
+    }
+    this.showMoved(drag.bodies, x - drag.press[0], y - drag.press[1]);
+  }
+
+  private bodiesOf(layers: readonly CanvasLayerRecord[], ids: readonly string[]): readonly MovedBody[] {
+    return layers.flatMap((layer) => {
+      const at = layer.id !== undefined && ids.includes(pickTargetId(layers, layer.id)) ? center(layer) : null;
+      return at ? [{ at, radius: Math.max(layer.width ?? 0, layer.height ?? 0) / 2 }] : [];
+    });
+  }
+
+  private showMoved(bodies: readonly MovedBody[], dx: number, dy: number): void {
+    const zoom = this.camera.zoom || 1;
+    this.setGestureGhost(bodies.flatMap(({ at, radius }): Canvas2dGumballGhostShape[] => {
+      const cx = (at[0] - this.camera.x) * zoom + this.logicalWidth / 2;
+      const cy = (at[1] - this.camera.y) * zoom + this.logicalHeight / 2;
+      return [{ kind: "line", x1: cx, y1: cy, x2: cx + dx, y2: cy + dy, dash: true }, { kind: "ring", cx: cx + dx, cy: cy + dy, r: radius * zoom }];
+    }));
+  }
+
+  private endHostDrag(drag: HostDrag, x: number, y: number): void {
+    const layers = this.parseLayers();
+    if (drag.kind === "move") {
+      this.dropHostDrag();
+      const to = this.worldOf(x, y);
+      const dx = to[0] - drag.from[0];
+      const dy = to[1] - drag.from[1];
+      if (dx !== 0 || dy !== 0) void this.onDrag?.(drag.action, { ids: [...drag.ids], dx, dy });
+      return;
+    }
+    const shape = this.interaction.localDrag ?? "rectangle";
+    const path: (readonly [number, number])[] = [...(this.localPath ?? []), [x, y]];
+    const first = path[0]!;
+    const screen = shape === "lasso" ? path : [first, [x, first[1]] as const, [x, y] as const, [first[0], y] as const];
+    const ids = layersInPolygon(layers, screen.map(([px, py]) => this.worldOf(px, py)), x >= first[0]);
+    const args = pickArgs(layers, ids, this.clickMerge(drag.modifiers));
+    if (args) void this.onPick?.(args);
+    this.showPendingSelection(ids);
+    this.dropHostDrag();
+  }
+
+  /** ⌨️ Takes an arrow key on a canvas that declares `nudge`: the selection's preview moves at once, the edit follows when the burst ends. `false` when the key is not this canvas's. */
+  nudgeKeyDown(key: string, large: boolean): boolean {
+    const direction = NUDGE_KEYS[key];
+    const meta = this.readInteraction();
+    if (!direction || !meta.nudge || !meta.pickDrag || this.hostDrag) return false;
+    const layers = this.parseLayers();
+    const ids = [...canvasSelectedIdsV1(layers)];
+    if (ids.length === 0) return false;
+    if (this.burst && this.burst.ids.join("\n") !== ids.join("\n")) this.commitNudge();
+    const burst = (this.burst ??= { action: meta.pickDrag, ids, bodies: this.bodiesOf(layers, ids), dx: 0, dy: 0, timer: null });
+    if (burst.timer !== null) clearTimeout(burst.timer);
+    burst.timer = null;
+    const step = large ? meta.nudge.large : meta.nudge.step;
+    burst.dx += direction[0] * step;
+    burst.dy += direction[1] * step;
+    const zoom = this.camera.zoom || 1;
+    this.showMoved(burst.bodies, burst.dx * zoom, burst.dy * zoom);
+    return true;
+  }
+
+  nudgeKeyUp(key: string): void {
+    const burst = this.burst;
+    if (!burst || !NUDGE_KEYS[key]) return;
+    if (burst.timer !== null) clearTimeout(burst.timer);
+    burst.timer = setTimeout(() => this.commitNudge(), NUDGE_IDLE_MS);
+  }
+
+  /** 💾️ Sends the burst as one move, off any snapping the app applies to drags. */
+  commitNudge(): void {
+    const burst = this.dropNudge();
+    if (burst && (burst.dx !== 0 || burst.dy !== 0)) void this.onDrag?.(burst.action, { ids: [...burst.ids], dx: burst.dx, dy: burst.dy, free: true });
+  }
+
+  private dropNudge(): NudgeBurst | null {
+    const burst = this.burst;
+    if (!burst) return null;
+    this.burst = null;
+    if (burst.timer !== null) clearTimeout(burst.timer);
+    this.setGestureGhost(null);
+    return burst;
+  }
+
+  private dropHostDrag(): void {
+    this.hostDrag = null;
+    this.localPath = null;
+    this.gestureGhost = null;
+    this.frame.cancel();
+    this.renderFrame();
   }
 
   private previewPick(x: number, y: number): void {
@@ -222,6 +373,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   }
 
   detachGpu(): void {
+    this.commitNudge();
     this.detached = true;
     this.canvas = null;
     this.ctx = null;
@@ -262,6 +414,9 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   private syncFraming(): void {
     const live = this.readFraming?.();
+    const kept = canvasInteractionV1(this.layersJson()).keepsView;
+    const switched = kept !== null && this.viewKey !== null && (shownKept.get(this.viewKey) ?? kept) !== kept;
+    if (kept !== null && this.viewKey !== null && (!switched || !live)) shownKept.set(this.viewKey, kept);
     let fresh = live && live.revision !== this.framed?.request.revision ? live : null;
     if (fresh) {
       const layers = this.parseLayers();
@@ -289,11 +444,15 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const request = fresh ?? opened ?? (resized && sameCanvasCamera(this.camera, this.framed!.camera) ? this.framed!.request : null);
     const camera = request && fitCanvasFrame(request, this.logicalWidth, this.logicalHeight, this.readInsets?.());
     if (!request || !camera) return;
-    const publish = this.framed === null || !sameCanvasCamera(camera, this.camera);
+    const publish = switched || this.framed === null || !sameCanvasCamera(camera, this.camera);
     this.framed = { request, camera, width: this.logicalWidth, height: this.logicalHeight };
     if (!publish) return;
     this.camera = camera;
-    this.onCameraChange(camera, "tick");
+    if (switched) {
+      shownKept.set(this.viewKey!, kept);
+      this.fitted = camera;
+    }
+    this.onCameraChange(camera, switched ? "gesture" : "tick");
   }
 
   updateCamera(camera: CanvasCamera): void {
@@ -732,11 +891,14 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     });
   }
 
-  pointerDown(x: number, y: number, button: number, _extend: boolean, modifiers?: CanvasInputModifiers): void {
+  pointerDown(x: number, y: number, pressed: number, _extend: boolean, modifiers?: CanvasInputModifiers): void {
+    const button = pointerPressButtonV1({ button: pressed, ctrlKey: modifiers?.ctrl });
     this.cancelledGestureAwaitingDown = false;
     this.rightDragged = false;
     this.pendingLeft = null;
     this.secondaryHeld = false;
+    if (this.hostDrag) this.dropHostDrag();
+    this.commitNudge();
     this.interaction = this.readInteraction();
     const rightPans = button === 2 && this.interaction.rightDragPans;
     if (button === 1 || rightPans || this.interaction.utility === "transformMove" || (button === 0 && canvasSpaceHeldV1(this.canvas))) {
@@ -759,8 +921,13 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.markRulers([x, y]);
     if (this.pendingLeft) {
       if (Math.hypot(x - this.pendingLeft.x, y - this.pendingLeft.y) < CANVAS_PAN_DRAG_THRESHOLD_PX) return;
-      this.beginPan(this.pendingLeft.x, this.pendingLeft.y, 0);
+      const press = this.pendingLeft;
       this.pendingLeft = null;
+      if (!this.beginHostDrag(press)) this.beginPan(press.x, press.y, 0);
+    }
+    if (this.hostDrag) {
+      this.moveHostDrag(this.hostDrag, x, y);
+      return;
     }
     if (this.panning) {
       if (this.panButton === 2 && Math.hypot(x - this.panStart.x, y - this.panStart.y) >= CANVAS_PAN_DRAG_THRESHOLD_PX) this.rightDragged = true;
@@ -797,6 +964,10 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
   pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers): void {
     if (this.secondaryHeld) {
       this.secondaryHeld = false;
+      return;
+    }
+    if (this.hostDrag) {
+      this.endHostDrag(this.hostDrag, x, y);
       return;
     }
     if (this.pendingLeft && this.selectOnClick(x, y, this.pendingLeft.modifiers)) {
@@ -861,6 +1032,11 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     this.hoverLocally(null);
     this.pendingLeft = null;
     this.secondaryHeld = false;
+    if (this.hostDrag) {
+      this.clearPendingSelection();
+      this.dropHostDrag();
+      return;
+    }
     if (this.panning) {
       this.panning = false;
       return;
@@ -927,7 +1103,7 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** ✏️ Whether a press is under way or the app declares a gesture in progress (`gesture` on its meta layer). */
   holdsGesture(): boolean {
-    return this.lane?.activeGesture() != null || this.readInteraction().running;
+    return this.hostDrag !== null || this.burst !== null || this.lane?.activeGesture() != null || this.readInteraction().running;
   }
 
   /** 🔁️ Whether the app says Tab has a target (`gestureCycle` on its meta layer). */
@@ -937,7 +1113,8 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
 
   /** ⎋️ Cancels the running pointer gesture, `false` when none runs. */
   cancelGesture(): boolean {
-    if (!this.panning && !this.pendingLeft && this.lane?.activeGesture() == null) return false;
+    if (this.dropNudge()) return true;
+    if (!this.panning && !this.pendingLeft && !this.hostDrag && this.lane?.activeGesture() == null) return false;
     this.pointerCancel();
     return true;
   }
@@ -976,8 +1153,22 @@ export class JsonLayersCanvasSession implements WasmCanvasSession {
     const layers = this.parseLayers();
     const bounds = canvasContentBoundsV1(layers, scope === "selection" ? canvasSelectedIdsV1(layers) : undefined);
     const camera = bounds && fitCanvasFrame({ revision: 0, bounds, padding: CANVAS_FIT_PADDING_PX }, this.logicalWidth, this.logicalHeight, this.readInsets?.());
-    if (camera) this.moveCamera(camera);
-    return Boolean(camera);
+    if (!camera) return false;
+    if (scope === "all") this.holdFit(bounds!, camera);
+    this.moveCamera(camera);
+    return true;
+  }
+
+  /** 🪟️ Remembers a fit of the whole drawing: a picture that keeps its view gets it back as its framing, which the session then already holds. */
+  private holdFit(bounds: readonly [number, number, number, number], camera: CanvasCamera): void {
+    this.fitted = camera;
+    const revision = canvasInteractionV1(this.layersJson()).keepsView;
+    if (revision !== null) this.framed = { request: { revision, bounds: [...bounds], padding: CANVAS_FIT_PADDING_PX }, camera, width: this.logicalWidth, height: this.logicalHeight };
+  }
+
+  /** 🎯️ Whether `camera` is the one the last fit of the whole drawing chose. */
+  fittedView(camera: CanvasCamera): boolean {
+    return this.fitted !== null && sameCanvasCamera(camera, this.fitted);
   }
 
   /** 🎥️ Moves the camera as a gesture does: painted at once and published to the app. */

@@ -5,5 +5,10 @@
   "type": "object",
   "additionalProperties": false,
   "required": [],
-  "properties": {}
+  "properties": {
+    "camera": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/block/block5d/artifact.json#/$defs/BlockCamera3d",
+      "x-semio-state": "config"
+    }
+  }
 }

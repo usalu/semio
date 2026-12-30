@@ -5,12 +5,52 @@
     { "owner": "child::detail", "utility": "inspect", "allowed": ["start", "undo"] },
     { "owner": "other::detail", "utility": "draw", "allowed": ["start", "undo"] }
   ],
+  "controls": {
+    "sizes": [[960, 540], [320, 260], [210, 180], [164, 120], [960, 540]],
+    "statusLayout": [
+      { "width": 164, "height": 120, "unit": 24, "row": true, "boxes": [[0, 24, 164, 96], [82, 0, 82, 24], [0, 0, 82, 24]] },
+      { "width": 320, "height": 180, "unit": 32, "row": true, "boxes": [[0, 32, 320, 148], [160, 0, 160, 32], [0, 0, 160, 32]] },
+      { "width": 960, "height": 540, "unit": 24, "row": true, "boxes": [[0, 24, 960, 516], [480, 0, 480, 24], [0, 0, 480, 24]] },
+      { "width": 120, "height": 48, "unit": 24, "row": false, "boxes": [[0, 0, 96, 48], [96, 24, 24, 24], [96, 0, 24, 24]] }
+    ],
+    "failure": "Der Ordner hat das Schreiben abgelehnt.",
+    "retry": "Speichern wiederholen",
+    "history": "Verlauf bearbeiten"
+  },
+  "interaction": {
+    "sizes": [[960, 540], [320, 420], [210, 280]],
+    "panes": ["window-engagement-overlay", "utility-bar-overlay"],
+    "paneSizes": [[320, 280], [210, 180], [164, 120]],
+    "embedded": [[164, 120], [240, 136], [320, 144], [164, 360], [164, 120]],
+    "step": "Wählen Sie den nächsten Endpunkt der Verbindung oder geben Sie die Länge in Millimetern ein",
+    "seam": 0
+  },
   "hosts": [[164, 120], [240, 216], [320, 384]],
   "panels": [
     { "kind": "commands", "anchor": "bottom-middle", "width": 960, "height": 420 },
     { "kind": "tools", "anchor": "top-left", "width": 820, "height": 340 },
     { "kind": "mobile", "width": 360, "height": 480 },
     { "kind": "scroll", "width": 640, "height": 220 }
+  ],
+  "utilityAnchors": [
+    { "active": "west", "order": ["west", "east"], "expected": 12 },
+    { "active": "west", "order": ["east", "west"], "expected": 12 },
+    { "active": "east", "order": ["east", "west"], "expected": 312 },
+    { "active": "detached", "order": ["east", "west"], "expected": null }
+  ],
+  "utilityFocus": [
+    { "focus": "framework.utility.page.3.editor.α::top", "window": "editor.α::top", "start": 3, "transfer": true },
+    { "focus": "framework.utility.page.0.editor.α::top", "window": "editor.α::top", "start": 0, "transfer": true },
+    { "focus": "framework.utility.page.3.editor.α::top", "window": "editor.α::bottom", "start": 3, "transfer": false },
+    { "focus": "framework.utility.page.3.editor.α::top", "window": "editor.α::top", "start": 0, "transfer": false },
+    { "focus": "framework.utility.button.3.editor.α::top", "window": "editor.α::top", "start": 3, "transfer": false },
+    { "focus": "framework.utility.page.invalid.editor", "window": "editor", "start": 0, "transfer": false },
+    { "focus": null, "window": "editor", "start": 0, "transfer": false }
+  ],
+  "utilityPages": [
+    { "width": 48, "unit": 24, "cells": [130, 58, 60], "pages": [[24], [24], [24]] },
+    { "width": 164, "unit": 24, "cells": [80, 60, 200, 74, 34], "pages": [[80, 60], [140], [74, 34]] },
+    { "width": 280, "unit": 24, "cells": [49, 64, 86], "pages": [[49, 64, 86]] }
   ],
   "rows": 34
 }

@@ -1,0 +1,45 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "StageFleet",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "$schema",
+  "version",
+  "policy"
+ ],
+ "properties": {
+  "$schema": {
+   "type": "string"
+  },
+  "version": {
+   "const": 1
+  },
+  "policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "headStartMilliseconds",
+    "silenceMilliseconds",
+    "parallel"
+   ],
+   "properties": {
+    "headStartMilliseconds": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "How long this machine waits for the first answer of a worker before it prepares an overlay itself; the offers stay open meanwhile."
+    },
+    "silenceMilliseconds": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Once a worker has answered: how long without a further answer before this machine starts on the rest."
+    },
+    "parallel": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "How many files are offered at once."
+    }
+   }
+  }
+ }
+}

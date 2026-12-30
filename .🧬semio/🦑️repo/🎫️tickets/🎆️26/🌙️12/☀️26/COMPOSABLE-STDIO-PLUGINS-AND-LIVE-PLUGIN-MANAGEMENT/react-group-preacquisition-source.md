@@ -1,0 +1,5 @@
+# React group pre-acquisition source advancement
+
+Before a candidate is acquired, the group selection fence now permits its provider listing to advance while membership and authoritative tag remain valid. Removal tombstones still refuse, source identity stays pinned, and each already staged candidate continues to require its acquired URL and tags to match the listing or pending announcement. Unload retains its original source fence. After acquisition, the exact candidate must pass the existing settlement and retirement checks.
+
+The mounted real React lifecycle/descriptor/registry Chromium proof holds the first video candidate, advances discovery for the second member before acquisition, and checks that both exact new generations publish together. Before the change the added scenario refused 0/2 (run 20261227T130519607Z-56889-p4yz6n); afterward the entire proof including superseding, changed tags, withdrawal, cancellation, and owner protections passed (run 20261227T130558624Z-61294-xlx4l0). Input: react-browser-group-proof.ts. No managed build was started.

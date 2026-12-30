@@ -16,7 +16,7 @@ out=[] if l+f+c+k==0 else [
  "[units] %d lokal wiederhergestellt, %d aus der Flotte wiederhergestellt, %d kompiliert (%d gespeichert, %d nicht geteilt)"%(l,f,c,s,k)]
 print(json.dumps(out))
 `;
-const zero:Record<UnitCountKindV1,number>={localHit:0,remoteHit:0,miss:0,stored:0,skipped:0};
+const zero:Record<UnitCountKindV1,number>={localHit:0,remoteHit:0,miss:0,unanswered:0,silent:0,stored:0,skipped:0};
 
 describe("🧮️ unit ledger of a run",()=>{
  test("the ledger is the growth of the real counter files of a workspace between two readings",()=>{
@@ -31,6 +31,9 @@ describe("🧮️ unit ledger of a run",()=>{
    expect(unitLedgerLinesV1(ledger)[0]).toBe("[units] 3 restored local, 688 restored fleet, 5 compiled (5 stored, 2 not shared)");
   }finally{rmSync(root,{recursive:true,force:true});}
  });
+ test("a unit compiled without an answer counts as compiled",()=>{
+  expect(unitLedgerV1(zero,{...zero,miss:2,unanswered:3}).compiled).toBe(5);
+ });
  test("a run that touched no unit prints nothing and a emptied counter directory never counts backwards",()=>{
   expect(unitLedgerLinesV1(unitLedgerV1(zero,zero))).toEqual([]);
   expect(unitLedgerV1({...zero,miss:9},{...zero,miss:2})).toEqual({restoredLocal:0,restoredFleet:0,compiled:0,stored:0,skipped:0});
@@ -38,7 +41,7 @@ describe("🧮️ unit ledger of a run",()=>{
  test("the English and German lines equal an independent python rendering over 200 seeded counter pairs",()=>{
   let seed=20261118;const next=()=>{seed=(seed*1103515245+12345)%2147483648;return seed%900;};
   for(let index=0;index<200;index++){
-   const before={localHit:next(),remoteHit:next(),miss:next(),stored:next(),skipped:next()},after={localHit:next(),remoteHit:next(),miss:next(),stored:next(),skipped:next()};
+   const before={localHit:next(),remoteHit:next(),miss:next(),unanswered:0,silent:0,stored:next(),skipped:next()},after={localHit:next(),remoteHit:next(),miss:next(),unanswered:0,silent:0,stored:next(),skipped:next()};
    const run=spawnSync("python3",["-c",python],{input:JSON.stringify({before,after}),encoding:"utf8"});
    expect(run.status).toBe(0);
    expect(unitLedgerLinesV1(unitLedgerV1(before,after))).toEqual(JSON.parse(run.stdout));

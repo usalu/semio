@@ -1,0 +1,102 @@
+{
+ "words": [
+  {
+   "file": "tower.json",
+   "document": "Block 3D",
+   "locale": "en",
+   "message": "tower.json replaced the content of Block 3D",
+   "undo": "Undo"
+  },
+  {
+   "file": "turm.zip",
+   "document": "Baustein",
+   "locale": "de",
+   "message": "turm.zip hat den Inhalt von Baustein ersetzt",
+   "undo": "Rückgängig"
+  }
+ ],
+ "imported": {
+  "canUndo": true,
+  "entries": {
+   "a": {
+    "seq": 1,
+    "editId": "draw",
+    "applied": true
+   },
+   "b": {
+    "seq": 2,
+    "editId": "import",
+    "applied": true
+   }
+  }
+ },
+ "later": [
+  {
+   "name": "a further edit",
+   "history": {
+    "canUndo": true,
+    "entries": {
+     "a": {
+      "seq": 1,
+      "editId": "draw",
+      "applied": true
+     },
+     "b": {
+      "seq": 2,
+      "editId": "import",
+      "applied": true
+     },
+     "c": {
+      "seq": 3,
+      "editId": "move",
+      "applied": true
+     }
+    }
+   }
+  },
+  {
+   "name": "the edit grows",
+   "history": {
+    "canUndo": true,
+    "entries": {
+     "a": {
+      "seq": 1,
+      "editId": "draw",
+      "applied": true
+     },
+     "b": {
+      "seq": 2,
+      "editId": "import",
+      "applied": true,
+      "count": 2
+     }
+    }
+   }
+  },
+  {
+   "name": "undone elsewhere",
+   "history": {
+    "canUndo": true,
+    "entries": {
+     "a": {
+      "seq": 1,
+      "editId": "draw",
+      "applied": true
+     },
+     "b": {
+      "seq": 2,
+      "editId": "import",
+      "applied": false
+     }
+    }
+   }
+  },
+  {
+   "name": "another document",
+   "history": {
+    "canUndo": false,
+    "entries": {}
+   }
+  }
+ ]
+}

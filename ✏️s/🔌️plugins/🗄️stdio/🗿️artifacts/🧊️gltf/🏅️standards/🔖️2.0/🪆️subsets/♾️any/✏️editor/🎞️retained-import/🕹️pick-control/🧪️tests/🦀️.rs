@@ -1,6 +1,6 @@
 //! 🧪️ Mounted lifecycle controls preserve sequence and owner identity.
 use super::*;
-use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,EmptyArtifactInstanceOperationOwner};
+use semio_plugin::{ArtifactInstanceOperationOwnerAliasRetirement,plugin_app_close_prelude::EmptyArtifactInstanceOperationOwner};
 use semio_plugin::artifact_app_laws::OriginalWorkFixture;
 #[test]
 fn mounted_begin_rejects_stale_abort_and_retires_matching_abort(){

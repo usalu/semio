@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "edition",
+    "eligible",
+    "refused",
+    "domain"
+  ],
+  "properties": {
+    "edition": {
+      "const": "IFC4X3_ADD2"
+    },
+    "eligible": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "before",
+          "after",
+          "value"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "type": {
+            "enum": [
+              "IFCPROJECT",
+              "IFCBUILDING",
+              "IFCBUILDINGSTOREY",
+              "IFCSITE",
+              "IFCFACILITY"
+            ]
+          },
+          "before": {
+            "type": "string",
+            "minLength": 1
+          },
+          "after": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "refused": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "IFCWALL"
+        ]
+      }
+    },
+    "domain": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "value",
+          "accept"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

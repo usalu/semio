@@ -1,0 +1,50 @@
+{
+  "titles": [
+    "edits a native IFC wall and reopens its exported STEP file",
+    "draws and selects native IFC geometry from the official I-profile column",
+    "round-trips the native IFC edition IFC4 and creates a new document",
+    "round-trips the native IFC edition IFC2X3 and creates a new document"
+  ],
+  "cases": [
+    {
+      "name": "four first-attempt passes",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "name": "fewer than four test cases",
+      "mutation": "missing",
+      "accepted": false
+    },
+    {
+      "name": "skipped case despite a green exit",
+      "mutation": "skipped",
+      "accepted": false
+    },
+    {
+      "name": "unexpected fifth test case",
+      "mutation": "extra",
+      "accepted": false
+    },
+    {
+      "name": "unexpected test replaced a required one",
+      "mutation": "substitution",
+      "accepted": false
+    },
+    {
+      "name": "a retry finally passed",
+      "mutation": "retry",
+      "accepted": false
+    },
+    {
+      "name": "duplicated test in another browser project",
+      "mutation": "project",
+      "accepted": false
+    },
+    {
+      "name": "runner error outside a test",
+      "mutation": "error",
+      "accepted": false
+    }
+  ]
+}

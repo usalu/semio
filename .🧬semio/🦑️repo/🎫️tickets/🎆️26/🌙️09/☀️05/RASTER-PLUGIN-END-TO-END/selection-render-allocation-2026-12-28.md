@@ -1,0 +1,11 @@
+# Pixel selection render allocations
+
+The Paint editor used to serialize its complete selection JSON string into a second JSON string on every render, including unrelated changes to brush size and immediate previews. The selection payload stays as a memo dependency now. Parsing happens for a new selection or active-layer identity, target or dimensions, and prepared coverage carries the identity of that parsed selection. An older asynchronous result therefore cannot supply a mask for a newer selection.
+
+The mounted test independently checks selection coverage with Sharp and spies on the old whole-selection key allocation during a brush change. It failed with one repeated serialization on the frozen baseline (20261228T133957411Z-42892-10f0zd). All 118 mounted editing tests passed after the change in the frozen tree (20261228T134037068Z-44879-ifodmm) and live tree (20261228T134147565Z-49251-oittez). Both trees keep the exact selection-scoped readiness marker for the packed clipboard and delete release checks.
+
+A small Node serialization measurement on a 512 × 256 checkerboard fixture with the schema's 65,536 admissible spans produced 2,762,561 characters of selection JSON. Thirty executions of the old key construction produced 94,674,480 key characters in 152.19 ms (20261228T134107820Z-47155-914rf0). This measures just the removed operation. It does not measure React rendering, the browser, pixel-tool throughput, or resident memory.
+
+The first live run found a concurrent duplicate declaration/export of held-release registration in the Shell input ledger (20261228T134107827Z-47154-9wziky). The duplicate weaker implementation was removed while the existing per-registration cleanup and held-input wait were preserved. All four held-press laws passed (20261228T134147564Z-49252-o2w13h); the live editing suite then passed. No packed successor or staged Pages file changed.
+
+The frozen copy still contained only the shared-callback registration implementation. The repeated-registration regression demonstrated that unregistering one owner incorrectly ran the waiting shortcut before the other owner released (20261228T134236237Z-53268-xi1wce). The live per-registration implementation was mirrored in that one function. All five laws passed in both live and frozen trees (20261228T134250707Z-55158-4nlqwv and 20261228T134250707Z-55159-9agfg7).

@@ -172,8 +172,9 @@ pub fn registered_input_schema_document(id: &str) -> Option<DslValue> {
 
 /// 🧾️ The instance a leaf payload schema validates for a candidate `payload` (a `Mutation::payload_value`): the payload
 /// with every root `const` property the schema declares (the aggregate discriminator `payload_value` strips, e.g.
-/// `"mutation": "moveNode"`) spliced in where absent — hand the result to `OwnedJsonSchemaValidator`. TypeScript twin:
-/// `mutationInputInstance`.
+/// `"mutation": "moveNode"`) spliced in where absent, and with every optional member that is `null` left out, at any depth: a
+/// payload value states an unset optional field as `null` (an appended row's `index`), which the schema types only when it is set
+/// — hand the result to `OwnedJsonSchemaValidator`. TypeScript twin: `mutationInputInstance`.
 pub fn mutation_input_instance(schema_json: &str, resolver: &dyn InputSchemaResolver, payload: &DslValue) -> Result<DslValue, InputSchemaError> {
     let reader = InputSchemaReader::parse(schema_json, resolver, false)?;
     let mut root = reader.resolve(None, reader.root.clone(), "")?;
@@ -195,7 +196,7 @@ pub fn mutation_input_instance(schema_json: &str, resolver: &dyn InputSchemaReso
             }
         }
     }
-    Ok(DslValue::Object(entries))
+    Ok(DslValue::Object(reader.present(&members, entries, 0)?))
 }
 
 /// 🔀️ The `oneOf`/`anyOf` branches of a schema node, if it is a union.
@@ -562,6 +563,43 @@ impl<'r> InputSchemaReader<'r> {
             self.members(&resolved, pointer, depth + 1, members)?;
         }
         Ok(())
+    }
+
+    /// 🫥️ The `entries` of an object the schema `members` describe, without the optional members that are `null`, at any depth.
+    fn present(&self, members: &[(Option<String>, DslValue)], entries: Vec<(String, DslValue)>, depth: usize) -> Result<Vec<(String, DslValue)>, InputSchemaError> {
+        let required = |key: &str| members.iter().any(|(_, node)| node.get("required").and_then(DslValue::as_array).unwrap_or_default().iter().any(|name| name.as_str() == Some(key)));
+        let mut kept = Vec::with_capacity(entries.len());
+        for (key, value) in entries {
+            if matches!(value, DslValue::Null) && !required(&key) {
+                continue;
+            }
+            let property = members.iter().find_map(|(document, node)| node.get("properties").and_then(|properties| properties.get(&key)).map(|property| (document.clone(), property.clone())));
+            let value = match property {
+                Some((document, property)) => self.present_value(document, property, value, depth + 1)?,
+                None => value,
+            };
+            kept.push((key, value));
+        }
+        Ok(kept)
+    }
+
+    fn present_value(&self, document: Option<String>, node: DslValue, value: DslValue, depth: usize) -> Result<DslValue, InputSchemaError> {
+        if depth == INPUT_REF_DEPTH || !matches!(value, DslValue::Object(_) | DslValue::Array(_)) {
+            return Ok(value);
+        }
+        let resolved = self.resolve(document, node, "")?;
+        match value {
+            DslValue::Array(items) => match resolved.node.get("items") {
+                Some(item) => Ok(DslValue::Array(items.into_iter().map(|value| self.present_value(resolved.document.clone(), item.clone(), value, depth + 1)).collect::<Result<Vec<_>, _>>()?)),
+                None => Ok(DslValue::Array(items)),
+            },
+            DslValue::Object(entries) => {
+                let mut members = Vec::new();
+                self.members(&resolved, "", 0, &mut members)?;
+                Ok(DslValue::Object(self.present(&members, entries, depth)?))
+            }
+            other => Ok(other),
+        }
     }
 
     /// 🎛️ A discriminated union's variants: the first property of the first member that every member pins to a

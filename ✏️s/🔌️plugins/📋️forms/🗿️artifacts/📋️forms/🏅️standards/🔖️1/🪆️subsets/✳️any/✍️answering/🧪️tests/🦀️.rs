@@ -31,7 +31,9 @@ fn phases() {
         let raw = member(entry, "state").expect("state");
         let pending = text(raw, "submittedResponseId").is_some() && member(entry, "committed").and_then(Value::as_bool) == Some(false);
         let submitted = text(raw, "submittedResponseId").is_some() && !pending;
-        let result = phase(&definition, &AnswerState { pending, ..state(raw) }, &values(entry), number(entry, "responses") as usize, submitted);
+        let answers = values(entry);
+        let result = phase(&definition, &AnswerState { pending, ..state(raw) }, &answers, number(entry, "responses") as usize, submitted);
+        answers.retire_cold();
         let expect = member(entry, "expect").expect("expect");
         let expected = match text(expect, "phase").expect("phase") {
             "submitted" => Phase::Submitted,
@@ -61,6 +63,7 @@ fn navigation() {
         let expect = member(entry, "expect").expect("expect");
         let expected = if expect.as_str() == Some("commit") { Navigation::Commit } else { Navigation::Move(state(expect)) };
         assert_eq!(result, expected, "{:?}", text(entry, "name"));
+        answers.retire_cold();
     }
 }
 
@@ -275,11 +278,11 @@ fn long_image_source_uses_the_retained_image_carrier() {
     let source = text(&fixture, "source").unwrap();
     let alt = text(&fixture, "alt").unwrap();
     let mut definition = semio_framework_pack_json::Object::new();
-    definition.insert("id".into(), Value::from("image"));
-    definition.insert("label".into(), Value::from("Image"));
-    definition.insert("kind".into(), Value::from("image"));
-    definition.insert("src".into(), Value::from(source));
-    definition.insert("alt".into(), Value::from(alt));
+    definition.insert("id", Value::from("image"));
+    definition.insert("label", Value::from("Image"));
+    definition.insert("kind", Value::from("image"));
+    definition.insert("src", Value::from(source));
+    definition.insert("alt", Value::from(alt));
     let question: FormQuestion = typed(&Value::Object(definition));
     let form = render::Form { prefix: "test", german: false, bind: None, text_route: None, resources: None, contributions: &[], extension: crate::question_extensions::ExtensionSurface::View, controller_id: "test" };
     let answer = render::Answer { value: &Value::Null, error: None, filter: "", offset: 0, column_offset: 0 };
@@ -329,15 +332,15 @@ fn oversized_image_keeps_its_choice_available() {
     let oversized = member(&fixture, "oversized").unwrap();
     let source = format!("{}{}{}", text(&fixture, "prefix").unwrap(), "x".repeat(number(oversized, "repeat") as usize), text(&fixture, "suffix").unwrap());
     let mut definition = semio_framework_pack_json::Object::new();
-    definition.insert("id".into(), Value::from("gallery"));
-    definition.insert("label".into(), Value::from("Gallery"));
-    definition.insert("kind".into(), Value::from("multi"));
-    definition.insert("appearance".into(), Value::from("images"));
+    definition.insert("id", Value::from("gallery"));
+    definition.insert("label", Value::from("Gallery"));
+    definition.insert("kind", Value::from("multi"));
+    definition.insert("appearance", Value::from("images"));
     let mut option = semio_framework_pack_json::Object::new();
-    option.insert("value".into(), Value::from("blue"));
-    option.insert("label".into(), Value::from("Blue square"));
-    option.insert("src".into(), Value::from(source.as_str()));
-    definition.insert("options".into(), Value::Array(vec![Value::Object(option)]));
+    option.insert("value", Value::from("blue"));
+    option.insert("label", Value::from("Blue square"));
+    option.insert("src", Value::from(source.as_str()));
+    definition.insert("options", Value::Array(vec![Value::Object(option)]));
     let question: FormQuestion = typed(&Value::Object(definition));
     let bind = |command: &str, _: Vec<(&'static str, semio_ui_contract::UiValue)>| semio_plugin::ActionFactory::new("forms-test").action(command, None);
     let answer = render::Answer { value: &Value::Null, error: None, filter: "", offset: 0, column_offset: 0 };
@@ -359,15 +362,15 @@ fn resource_choice_pages_match_the_carrier_budget() {
     let source = format!("{}{}{}", text(&fixture, "sourcePrefix").unwrap(), text(&fixture, "sourceRepeat").unwrap().repeat(number(&fixture, "sourceRepeatCount") as usize), text(&fixture, "sourceSuffix").unwrap());
     let options = list(&fixture, "options").iter().map(|option| {
         let mut option = option.as_object().unwrap().clone();
-        option.insert("src".into(), Value::from(source.as_str()));
+        option.insert("src", Value::from(source.as_str()));
         Value::Object(option)
     }).collect();
     let mut definition = semio_framework_pack_json::Object::new();
-    definition.insert("id".into(), Value::from("gallery"));
-    definition.insert("label".into(), Value::from("Gallery"));
-    definition.insert("kind".into(), Value::from("multi"));
-    definition.insert("appearance".into(), Value::from("images"));
-    definition.insert("options".into(), Value::Array(options));
+    definition.insert("id", Value::from("gallery"));
+    definition.insert("label", Value::from("Gallery"));
+    definition.insert("kind", Value::from("multi"));
+    definition.insert("appearance", Value::from("images"));
+    definition.insert("options", Value::Array(options));
     let question: FormQuestion = typed(&Value::Object(definition));
     let bind = |command: &str, _: Vec<(&'static str, semio_ui_contract::UiValue)>| semio_plugin::ActionFactory::new("forms-test").action(command, None);
     for enabled in [false, true] {
@@ -468,4 +471,30 @@ fn oversized_and_authored_reference_keys_are_disjoint() {
     assert_ne!(key, authored_key);
     assert_eq!(render::option_key("forms-try.q", "plain", &reference), "plain");
     assert_ne!(render::option_key("forms-try.q", super::OTHER, &reference), super::OTHER);
+}
+
+#[test]
+fn a_submission_stands_where_the_shared_fixture_says() {
+    let fixture = semio_framework_pack_json::parse(include_str!("🧫️fixtures/🔣️delivery.json"), JsonMemberPolicy::Reject).expect("delivery fixture");
+    for case in list(&fixture, "cases") {
+        let config = member(case, "config").expect("config");
+        let id = member(config, "submittedResponseId").and_then(Value::as_str);
+        let visible = id.is_some_and(|id| list(case, "responses").iter().any(|response| response.as_str() == Some(id)));
+        let stands = match super::delivery(id.is_some(), member(config, "delivered").and_then(Value::as_bool) == Some(true), visible) {
+            super::Delivery::Unsent => "unsent",
+            super::Delivery::InFlight => "inFlight",
+            super::Delivery::Arrived => "arrived",
+            super::Delivery::Delivered => "delivered",
+        };
+        assert_eq!(member(case, "expect").and_then(Value::as_str), Some(stands), "{:?}", member(case, "name"));
+    }
+}
+
+#[test]
+fn the_file_limit_is_the_shared_fixture_limit() {
+    let fixture = semio_framework_pack_json::parse(include_str!("🧫️fixtures/🔣️file-limit.json"), JsonMemberPolicy::Reject).expect("file limit fixture");
+    let bound = |name: &str| member(&fixture, name).and_then(Value::as_f64).map(|value| value as usize);
+    assert_eq!(bound("maxFileBytes"), Some(super::MAX_FILE_BYTES as usize));
+    assert_eq!(bound("maxAnswerBytes"), Some(super::MAX_ANSWER_BYTES));
+    assert_eq!(bound("maxAnswersBytes"), Some(super::MAX_ANSWERS_BYTES));
 }

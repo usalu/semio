@@ -2667,10 +2667,6 @@
       "en": "tar refused a unit of the install roots",
       "de": "tar hat eine Einheit der Install-Wurzeln abgelehnt"
     },
-    "bootstrap.tar-exited-but-its-stream-never-drained": {
-      "en": "tar exited but its stream never drained, so the pack stopped instead of waiting for ever",
-      "de": "tar ist beendet, aber sein Datenstrom wurde nie leer, deshalb brach das Packen ab, statt ewig zu warten"
-    },
     "bootstrap.install-path-exceeds-its-portable-budget": {
       "en": "Install path exceeds its portable budget",
       "de": "Install-Pfad überschreitet sein portables Budget"

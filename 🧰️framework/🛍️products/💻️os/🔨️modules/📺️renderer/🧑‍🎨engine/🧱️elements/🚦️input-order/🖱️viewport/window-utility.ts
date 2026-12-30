@@ -1,35 +1,49 @@
-/** 🖱️ Resolves the owning window's live utility before routing viewport input. */
-import {useCallback,useContext,useEffect,useRef,useSyncExternalStore,type RefObject} from "../../⚛️react-port/🟦️.ts";
-import {useShellScopeOptional} from "@semio-tech/ui-react";
-import {inputBarrierForRootV1,heldEventCopyV1} from "../🟦️.ts";
-import {useHeldInputFlushV1} from "../⚛️use/🟦️.ts";
-import {captureEditorSurfaceOwner} from "../../⌨️editor-input/🟦️.ts";
-import {WindowActiveUtilityContext,type ActiveInputReadV1,type ActiveInputReaderV1} from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+/** 🧭 Reads the utility of the addressed window, or else the shared app tool, when a gesture starts. */
+import { useCallback, useMemo, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
+import { useShellScopeOptional } from "@semio-tech/ui-react";
+import { useWindowInputRegisterV1, type ActiveInputReaderV1 } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { inputBarrierForRootV1 } from "../🟦️.ts";
+import { useHeldViewportInputV1 } from "./🟦️.ts";
 
-type Register=Readonly<{surfaceId:string;utilityId:string|null|undefined;read?:ActiveInputReaderV1<string|null>;readTool?:ActiveInputReaderV1<string|null>}>;
-/** 🧭️ A written window choice, including an explicit clear, precedes the app tool and the published scene. */
-export function resolveWindowUtilityV1(register:Register|null,surface:string,published:string|undefined,fallback:string):string{
- if(!register||register.surfaceId!==surface)return published??fallback;
- const utility=register.read?.();
- if(utility&&(utility.value!==null||utility.generation>0))return utility.value??fallback;
- if(register.utilityId!==undefined)return register.utilityId??fallback;
- const tool=register.readTool?.();
- if(tool&&(tool.value!==null||tool.generation>0))return tool.value??fallback;
- return published??fallback;
+type RegisterV1 = Readonly<{ surfaceId: string; utilityId: string | null | undefined; read?: ActiveInputReaderV1<string | null>; readTool?: ActiveInputReaderV1<string | null> }>;
+
+/** 📖️ Tells an unwritten register (`undefined`) from an explicit clear (`null`). */
+const written = (read: ActiveInputReaderV1<string | null> | undefined) => {
+  const live = read?.();
+  return live && (live.generation > 0 || live.value !== null) ? live.value : undefined;
+};
+
+/** 🎚️ The window's own utility comes first, then the shared tool, then an explicit clear, then the published scene. */
+export function resolveWindowUtilityV1(register: RegisterV1 | null, surfaceId: string, sceneUtility: string | null | undefined, idle: string): string {
+  const own = register?.surfaceId === surfaceId ? register : null;
+  const live = written(own?.read);
+  const utility = live === undefined ? own?.utilityId : live;
+  const tool = written(own?.readTool);
+  return utility || tool || (utility === undefined && tool === undefined ? sceneUtility : null) || idle;
 }
-const stamp=(value:ActiveInputReadV1<string|null>|undefined)=>value?JSON.stringify([value.value,value.generation,value.revision,value.pending]):"";
-/** 🔔️ Subscribes each pane to its own window register and shared app tool. */
-export function useWindowUtilitySourceV1(surface:string,published:string|undefined,fallback:string){
- const register=useContext(WindowActiveUtilityContext),owned=register?.surfaceId===surface?register:null;
- const subscribe=useCallback((notify:()=>void)=>{const a=owned?.read?.subscribe?.(notify),b=owned?.readTool?.subscribe?.(notify);return()=>{a?.();b?.();};},[owned]);
- const snapshot=useCallback(()=>stamp(owned?.read?.())+"|"+stamp(owned?.readTool?.()),[owned]);
- useSyncExternalStore(subscribe,snapshot,snapshot);
- const readUtility=useCallback(()=>resolveWindowUtilityV1(register,surface,published,fallback),[register,surface,published,fallback]);
- return {activeUtility:readUtility(),readUtility};
+
+/** ⏳️ Whether the input that decides the next gesture is still unanswered. */
+export function windowUtilityPendingV1(register: RegisterV1 | null): boolean {
+  const utility = register?.read?.();
+  return !!utility?.pending || (!utility?.value && !!register?.readTool?.().pending);
 }
-/** 🎯️ Reads the current register again at pointer time, including before the next scene publication. */
-export function useWindowUtilityV1(root:RefObject<HTMLElement|null>,surface:string,published:string|undefined,fallback:string):()=>string{
- const register=useContext(WindowActiveUtilityContext),scope=useShellScopeOptional(),local=useRef({}),barrier=inputBarrierForRootV1(scope?.rootRef??local.current),queue=useHeldInputFlushV1(barrier,undefined),{readUtility}=useWindowUtilitySourceV1(surface,published,fallback);
- useEffect(()=>{const host=root.current;if(!host)return;const pointers=new Set<number>();const take=(event:Event)=>{const pointer=event as PointerEvent,id=pointer.pointerId,owned=register?.surfaceId===surface,waiting=owned&&(register.read?.().pending||register.readTool?.().pending);if(!waiting&&!pointers.has(id))return;const target=event.target;if(!(target instanceof Element)||!host.contains(target))return;const owns=captureEditorSurfaceOwner(host,target),copy=heldEventCopyV1(event),press=event.type==="pointerdown";if(!queue.held.offer({press,deliver:()=>{if(!owns())return "gone";target.dispatchEvent(copy);return "used";}},event.type==="pointermove"&&pointer.buttons===0))return;if(press)pointers.add(id);if(event.type==="pointerup"||event.type==="pointercancel")pointers.delete(id);event.stopImmediatePropagation();if(event.cancelable)event.preventDefault();};const types=["pointerdown","pointermove","pointerup","pointercancel"];for(const type of types)host.addEventListener(type,take,true);return()=>{for(const type of types)host.removeEventListener(type,take,true);};},[root,register,surface,queue]);
- return readUtility;
+
+export function useWindowUtilitySourceV1(surfaceId: string, sceneUtility: string | null | undefined, idle: string, scope: "window" | "window-or-tool" = "window-or-tool") {
+  const source = useWindowInputRegisterV1(surfaceId);
+  const register = useMemo(() => source && scope === "window" ? { ...source, readTool: undefined } : source, [source, scope]);
+  const read = register?.read, readTool = register?.readTool;
+  const readUtility = useCallback(() => resolveWindowUtilityV1(register, surfaceId, sceneUtility, idle), [register, surfaceId, sceneUtility, idle]);
+  const subscribe = useCallback((notify: () => void) => {
+    const stops = [read?.subscribe?.(notify), readTool?.subscribe?.(notify)];
+    return () => { for (const stop of stops) stop?.(); };
+  }, [read, readTool]);
+  const activeUtility = useSyncExternalStore(subscribe, readUtility, readUtility);
+  return { register, readUtility, activeUtility };
+}
+
+export function useWindowUtilityV1(host: { readonly current: HTMLElement | null }, surfaceId: string, sceneUtility: string | null | undefined, idle: string, inputScope: "window" | "window-or-tool" = "window-or-tool") {
+  const scope = useShellScopeOptional();
+  const { register, readUtility } = useWindowUtilitySourceV1(surfaceId, sceneUtility, idle, inputScope);
+  useHeldViewportInputV1(host, null, scope?.i18n.language, inputBarrierForRootV1(scope?.rootRef ?? host), () => windowUtilityPendingV1(register));
+  return readUtility;
 }

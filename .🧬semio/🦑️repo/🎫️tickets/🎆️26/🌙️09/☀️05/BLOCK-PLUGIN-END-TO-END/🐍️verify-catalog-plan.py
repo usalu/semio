@@ -72,13 +72,24 @@ fn field<'a>(v:&'a Value,k:&str)->&'a Value { let Value::Object(m)=v else { pani
   assert!(catalog_plan::collect([Some(invalid)]).is_err());
  }
  assert!(catalog_plan::collect([Some(inline.as_str())]).is_err());
- assert!(catalog_plan::collect([Some(format!("semio-blob:{}:750001b", "a".repeat(64)).as_str())]).is_err());
+ let reference = |size| format!("semio-blob:{}:{size}b", "a".repeat(64));
+ let capacity = catalog_bundle::MAX_BYTES - 22 - 2 * 92 - 2 * ("meshes/0.glb".len() + "catalog.json".len()) - 2;
+ for size in [LARGE_GLB_FIXTURE, capacity] {
+  let large = reference(size);
+  assert!(catalog_plan::finish("{}".into(),4096,catalog_plan::collect([Some(large.as_str())]).unwrap(),[0;32]).is_ok());
+ }
+ let overflow = reference(capacity + 1);
+ assert!(catalog_plan::finish("{}".into(),4096,catalog_plan::collect([Some(overflow.as_str())]).unwrap(),[0;32]).is_err());
+ let too_large = reference(catalog_bundle::MAX_BYTES + 1);
+ assert!(catalog_plan::collect([Some(too_large.as_str())]).is_err());
  assert!(catalog_plan::collect([Some("data:model/gltf-binary;base64,AAAA"),Some(stored.as_str())]).is_err());
  assert!(catalog_plan::collect(std::iter::repeat_n(Some(stored.as_str()),33)).is_err());
  let large = format!("semio-blob:{}:750000b", "a".repeat(64));
  assert!(catalog_plan::finish("x".repeat(150000),256*1024,catalog_plan::collect(std::iter::repeat_n(Some(large.as_str()),4)).unwrap(),[0;32]).is_err());
 }
 '''
+budget = json.loads((root / '🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑\u200d🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🔣️.json').read_bytes())['storedBudget']
+source = source.replace('LARGE_GLB_FIXTURE', str(budget['largeGlbBytes']))
 generated = ticket / '🗑️generated'; generated.mkdir(exist_ok=True)
 with TemporaryDirectory(prefix='catalog-plan-', dir=generated) as folder:
     work=Path(folder); (work/'test.rs').write_text(source)
@@ -91,3 +102,27 @@ with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_STORED) as z:
     z.writestr('catalog.json','{}');z.writestr('meshes/1.glb',mesh);z.writestr('meshes/3.glb',mesh)
 assert len(out.getvalue()) == 22 + sum(76+2*len(n)+len(b) for n,b in [('catalog.json',b'{}'),('meshes/1.glb',mesh),('meshes/3.glb',mesh)])
 print('Python ZIP and base64 confirm stored entry framing and exact bytes')
+
+with TemporaryDirectory(prefix='browser-retained-catalog-', dir=generated) as folder:
+    work = Path(folder)
+    mesh_path = work / 'source.glb'
+    plan_path = work / 'plan.json'
+    zip_path = work / 'catalog.zip'
+    fixture = json.loads(subprocess.check_output(
+        ['bun', str(ticket / '🧪️pages-stored-mesh.ts'), '--fixture-only', str(mesh_path)], text=True))
+    browser = ['bun', str(ticket / '🧪️browser-retained-catalog.ts')]
+    reference = subprocess.check_output([*browser, '--reference', str(mesh_path)], text=True).strip()
+    assert reference == fixture['reference']
+    plan_path.write_text(json.dumps({
+        'version': 1,
+        'revision': 'b' * 64,
+        'entries': [{'path': 'catalog.json', 'text': '{}'}, {'path': 'meshes/0.glb', 'reference': reference}],
+    }))
+    subprocess.run([*browser, str(plan_path), str(mesh_path), str(zip_path)], check=True)
+    with zipfile.ZipFile(zip_path) as archive:
+        assert archive.namelist() == ['catalog.json', 'meshes/0.glb']
+        assert archive.read('catalog.json') == b'{}'
+        assert archive.read('meshes/0.glb') == mesh_path.read_bytes()
+        assert archive.testzip() is None
+        assert archive.getinfo('meshes/0.glb').file_size == budget['largeGlbBytes']
+    print(f"Python ZIP verified {fixture['vertexCount']} vertices and {fixture['meshBytes']} exact bytes from the browser retained reader")

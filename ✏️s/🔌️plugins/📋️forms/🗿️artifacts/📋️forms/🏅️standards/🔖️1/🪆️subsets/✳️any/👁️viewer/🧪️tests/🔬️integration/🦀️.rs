@@ -12,7 +12,7 @@ fn viewer_host_command_is_bounded_and_configuration_only() {
     let command = <FormsViewCommand as protocol::OpBinary>::decode_op(&wire).unwrap();
     assert_eq!(command.command_id(), "setContributions");
     let snapshot = crate::schema::empty_forms_snapshot();
-    let history = semio_plugin::HistoryView::default();
+    let history = semio_plugin::HistoryView::empty();
     let doc = semio_plugin::ArtifactView::new(&snapshot, &history);
     let config = FormsConfig::default();
     let cfg = semio_plugin::ConfigView { snapshot: &config, window: None };
@@ -37,7 +37,7 @@ fn viewer_navigation_moves_only_its_configured_position() {
     let wire = protocol::OpBinary::encode_op(&command).unwrap();
     let command = <FormsViewCommand as protocol::OpBinary>::decode_op(&wire).unwrap();
     let snapshot = crate::schema::empty_forms_snapshot();
-    let history = semio_plugin::HistoryView::default();
+    let history = semio_plugin::HistoryView::empty();
     let doc = semio_plugin::ArtifactView::new(&snapshot, &history);
     let base = FormsConfig::default();
     let emit = command.dispatch(&doc, &semio_plugin::ConfigView { snapshot: &base, window: None }).unwrap();
@@ -50,6 +50,7 @@ fn viewer_navigation_moves_only_its_configured_position() {
 
 #[test]
 fn viewer_installs_and_mounts_every_contributed_question_kind_without_answer_authority() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     use crate::forms_config::FormsConfig;
     use semio_framework_value::{DslValue, ToValue};
     use protocol::{ColdMutation, Mutation};
@@ -69,7 +70,7 @@ fn viewer_installs_and_mounts_every_contributed_question_kind_without_answer_aut
         let json = semio_framework_pack_json::to_json_string(&contributions);
         let command = FormsViewer::command_from_action("setContributions", &mut Some(DslValue::object([("json".into(), DslValue::String(json))])), &mut None).unwrap();
         let base = FormsConfig::default();
-        let history = semio_plugin::HistoryView::default();
+        let history = semio_plugin::HistoryView::empty();
         let doc = semio_plugin::ArtifactView::new(&snapshot, &history);
         let emit = command.dispatch(&doc, &semio_plugin::ConfigView { snapshot: &base, window: None }).unwrap();
         let config: FormsConfig = protocol::apply_diff_cold(emit.config_mutations[0].diff(&base).diff(), &base).unwrap();

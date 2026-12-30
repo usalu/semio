@@ -1,0 +1,202 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🛰️routes/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🛰️routes/🟦️.ts
+@@ -148,6 +148,9 @@
+   async function backbone(request: Request, url: URL): Promise<Response> {
+     const uri = url.searchParams.get("uri");
+     if (!uri) return empty(400);
++    const report = url.pathname.slice("/semio-backbone/".length);
++    if (report === "aside") return request.method === "GET" ? json(200, []) : empty(405);
++    if (report === "opened" || report === "failed" || report === "cancelled") return request.method === "POST" ? empty(204) : empty(405);
+     const key = `${uri}\n${url.searchParams.get("documentId") ?? "studio"}`;
+     const prefix = "/semio-backbone/canonical-bootstrap/";
+     const action = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚦️held-controls/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚦️held-controls/🟦️.ts
+@@ -45,15 +45,23 @@
+ export const activatesButtonV1 = (event: Pick<KeyboardEvent, "isTrusted" | "key" | "ctrlKey" | "shiftKey" | "altKey" | "metaKey">): boolean =>
+   event.isTrusted && event.key === "Enter" && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+ 
++/** 🍔️ What a menu row would do, published by the row itself: a held choice keeps this and not the row, which is gone once its menu closes. */
++type MenuActivationV1 = Readonly<{ run(): void; close(): void }>;
++const menuActivationV1 = (control: Element | null): MenuActivationV1 | undefined => (control as (Element & { [key: symbol]: MenuActivationV1 | undefined }) | null)?.[Symbol.for("semio.menu-activation")];
++
+ export function useShellHeldControlsV1(rootRef: { readonly current: HTMLElement | null }, language: string | undefined, raise: RaiseTransientNotice, barrier: InputBarrierV1 = inputBarrierForRootV1(rootRef)): void {
+   const queue = useHeldInputFlushV1(barrier, language, raise);
+ 
+   useEffect(() => {
+     const ours = (target: EventTarget | null): target is Element => target instanceof Element && shellOwnsInputV1(rootRef.current, target);
+-    const hold = (event: Event, press: boolean, deliver: () => HeldDeliveryV1) => {
+-      if (!queue.held.offer({ press, turns: true, deliver }, false)) return;
++    const hold = (event: Event, press: boolean, deliver: () => HeldDeliveryV1): boolean => {
++      if (!queue.held.offer({ press, turns: true, deliver }, false)) return false;
+       event.stopImmediatePropagation();
+       event.preventDefault();
++      return true;
++    };
++    const choose = (event: Event, activation: MenuActivationV1) => {
++      if (hold(event, true, () => (activation.run(), "used"))) activation.close();
+     };
+     const key = (event: KeyboardEvent) => {
+       const target = event.target;
+@@ -62,6 +70,8 @@
+       const typedBehind = writes && textFieldV1(target) !== null && queue.held.size() > 0;
+       const movedBehind = queue.held.size() > 0 && navigatesV1(event, target);
+       if (!typedBehind && !movedBehind && !heldKeyV1(event, target)) return;
++      const chosen = event.key === "Enter" || event.key === " " ? menuActivationV1(target) : undefined;
++      if (chosen) return choose(event, chosen);
+       const init = Object.fromEntries(KEY_FIELDS.map((field) => [field, event[field]]));
+       const key = event.key;
+       const button = activatesButtonV1(event) && target instanceof HTMLButtonElement && document.activeElement === target && !target.matches(":disabled") ? target : null;
+@@ -94,6 +104,8 @@
+       if (!ours(target) || target.closest(PASSING_SELECTOR)) return;
+       const control = target.closest<HTMLElement>(CONTROL_SELECTOR);
+       if (!control) return;
++      const activation = menuActivationV1(control);
++      if (activation) return choose(event, activation);
+       const owns = captureEditorInputOwner(control);
+       const init = Object.fromEntries(CLICK_FIELDS.map((field) => [field, event[field]]));
+       hold(event, true, () => {
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖱️ContextMenu/🪜️submenu/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖱️ContextMenu/🪜️submenu/🟦️.tsx
+@@ -217,7 +217,10 @@
+         data-shared-border-cell=""
+         key={item.id}
+         id={item.id}
+-        ref={(node) => registerRow(contextMenuPathKey(rowPath), node)}
++        ref={(node) => {
++          registerRow(contextMenuPathKey(rowPath), node);
++          if (node) Object.assign(node, { [Symbol.for("semio.menu-activation")]: item.disabled ? undefined : { run: () => item.onSelect?.(new Event("select")), close: onClose } });
++        }}
+         aria-checked={item.checked}
+         aria-disabled={item.disabled || undefined}
+         aria-describedby={contextMenuReasonId(item)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx
+@@ -533,11 +533,17 @@
+   return interpretedTreePanelConfigV1(store, node.key, onAction, (intent) => onAction(uiIntentToActionDescriptor(intent)), bodyKey, treeWindows);
+ }
+ 
+-function inspectorTarget(store:UiDocumentStore):string|null {
++/** 🎯️ The one layer the inspector's controls act on: `layerId`, or `layerIds` of a single layer; `null` when they name none or several. */
++export function inspectorTargetV1(store:Pick<UiDocumentStore,"getState">):string|null {
+   const ids=new Set<string>();
+   for(const node of store.getState().nodes.values()){
+-    const binding=rowActivationBinding(node),args=binding?.args;
+-    if(args&&typeof args==="object"&&!Array.isArray(args)&&"layerId" in args&&typeof args.layerId==="string")ids.add(args.layerId);
++    const activation=rowActivationBinding(node);
++    for(const binding of [...(activation?[activation]:[]),...(node.bindings??[])]){
++      const args=binding.args;
++      if(!args||typeof args!=="object"||Array.isArray(args))continue;
++      if("layerId" in args&&typeof args.layerId==="string")ids.add(args.layerId);
++      if("layerIds" in args&&Array.isArray(args.layerIds))for(const id of args.layerIds)if(typeof id==="string")ids.add(id);
++    }
+   }
+   return ids.size===1?[...ids][0]!:null;
+ }
+@@ -546,13 +552,13 @@
+   const {i18n}=useTranslation();
+   const revision=useSyncExternalStore(store.subscribeRevision,store.getRevisionSnapshot,store.getRevisionSnapshot);
+   const isInspector=!!owner&&owner.identity.pluginId==="raster"&&tabId==="framework.panel.inspection";
+-  const target=isInspector?inspectorTarget(store):null;
++  const target=isInspector?inspectorTargetV1(store):null;
+   const subscribe=useCallback((listener:()=>void)=>owner?subscribeSelectionGuardV1(owner,listener):()=>{},[owner]);
+-  const snapshot=useCallback(()=>!!owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTarget(store)),[owner,isInspector,store]);
++  const snapshot=useCallback(()=>!!owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTargetV1(store)),[owner,isInspector,store]);
+   const blocked=useSyncExternalStore(subscribe,snapshot,snapshot);
+   useEffect(()=>{if(owner&&isInspector){observeInspectorRevisionV1(owner,revision,target);acknowledgeInspectorV1(owner,revision,target);}},[owner,isInspector,revision,target]);
+   const route=useCallback((intent:UiIntent,windowId?:string)=>{
+-    if(owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTarget(store)))return;
++    if(owner&&isInspector&&ownerSelectionBlockedV1(owner,store.getRevisionSnapshot(),inspectorTargetV1(store)))return;
+     let generation:number|null=null;
+     if(owner?.active&&owner.identity.pluginId==="raster"&&tabId==="framework.panel.artifact"&&intent.action.name==="interactionSelect") {
+       const args=intent.args as {domainId?:unknown}|null,input=intent.input as {merge?:unknown;targets?:unknown}|null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
+@@ -673,7 +673,13 @@
+   async function replaceShownDocumentV1<T>(name: string, load: () => Promise<T>, applied: (outcome: T) => boolean): Promise<T> {
+     const bound = host, id = state.activeId, document = active, app = bound?.primaryApp() ?? null, schema = app?.io?.artifactSchema;
+     const receipt = document?.receipt;
+-    if (bound === null || id === null || document === null || document.role !== "editor" || receipt === undefined || app === null || !schema || bound.instance?.() !== document.instanceId || !document.handle.readAppDocumentArchive) return load();
++    if (bound === null || id === null || document === null || document.role !== "editor" || receipt === undefined || app === null || !schema || bound.instance?.() !== document.instanceId || !document.handle.readAppDocumentArchive) {
++      try {
++        return await load();
++      } finally {
++        openingStateV1.end();
++      }
++    }
+     const { handle, instanceId } = document, signal = new AbortController().signal;
+     const identity = async () => (await handle.readAppDocumentIdentity(instanceId)).parent_document_id;
+     const archive = async () => encodeDocumentArchiveBytes(await handle.readAppDocumentArchive!(instanceId, signal));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
+@@ -41,7 +41,7 @@
+ const playDir = path.resolve(configDir, "../..");
+ const repoRoot = path.resolve(playDir, "../../../../..");
+ /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
+-export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly localCatalogModule?: string; readonly localInventory?: (root: string) => FrameworkOsDevBuildInventoryV1 }) {
++export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly localCatalogModule?: string; readonly localInventory?: (root: string) => FrameworkOsDevBuildInventoryV1 }) {
+ return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
+ const { frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, distributionSourceName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioReferencedAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
+ const sourceEngineFacet=frameworkOsEngineFacetV1(options.browserSessionFactories);
+@@ -64,7 +64,7 @@
+ const localSessionRoot = localSite ? localSiteCatalogRootV1(productsRoot, plugin, renderer, command === "build" ? buildMode : "serve", process.env.SEMIO_PLUGIN_CATALOG, process.env.S_HUB_URL) : undefined;
+ if (localSite && (process.env.SEMIO_STATIC_SITE !== "1" || !options.localCatalogModule || !options.localInventory)) throw Error("Local-site distribution and catalog consumer required");
+ const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = localSessionRoot ? options.localInventory!(localSessionRoot) : options.inventory;
+-const omittedEngines=omittedEnginesV1(options.engines ?? declaredEnginesV1(process.env));
++const omittedEngines=omittedEnginesV1(options.engines ?? declaredEnginesV1(process.env), options.omitUndeclaredGraph);
+ const flowDelivery=selectedEngineDeliveryV1(omittedEngines,"flow",()=>flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command:process.env.SEMIO_STATIC_SITE==="1"?"serve":command}));
+ const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?(sourceEngineFacet==="renderer"?"renderer":"distribution"):cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
+ const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts
+@@ -45,7 +45,7 @@
+ }
+ 
+ /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
+-export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
++export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly engines?: readonly string[]; readonly referencedAssets?: boolean; readonly omitUndeclaredGraph?: boolean; readonly activationVitePlugin?: (options: ActivationVitePluginOptions) => NonNullable<OwnedBuildConfig["plugins"]>[number] }) {
+ return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
+ if (command === "serve" && options.activationVitePlugin === undefined) throw Error("Serve activation plugin required");
+ const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = options.inventory;
+@@ -65,7 +65,7 @@
+ const products = repositoryCachePartitionRootDataV1(workspaceRoot, "products");
+ const cutPaths = await import(new URL("../../♻️activation/📂️paths/📸️source-cut/🟦️.ts", import.meta.url).href);
+ const productsRoot = sourceCut === undefined ? await cutPaths.ownedSourceProductsRootV1(products, repoRoot) : cutPaths.sourceCutProductsRootV1(products, sourceCut);
+-const omittedEngines=omittedEnginesV1(declaredEnginesV1(process.env) ?? options.engines);
++const omittedEngines=omittedEnginesV1(declaredEnginesV1(process.env) ?? options.engines, options.omitUndeclaredGraph);
+ const flowDelivery=selectedEngineDeliveryV1(omittedEngines,"flow",()=>flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:buildMode,command:process.env.SEMIO_STATIC_SITE==="1"?"serve":command}));
+ const engineDeliveries=(renderer==="wgpu"?[]:frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:buildMode,facet:command==="build"?(sourceEngineFacet==="renderer"?"renderer":"distribution"):cutData?.engineFacet==="renderer"?"renderer":sourceEngineFacet})).filter(row=>!(omittedEngines as readonly string[]).includes(row.id));
+ const puzzleDelivery=command==="serve"&&renderer==="react"?engineDeliveries.find(row=>row.id==="puzzle"):undefined;
+--- a/✏️s/🧑‍💻dev/🎭️variants/🖨️raster/🏗️builder/🌐️vite/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/🖨️raster/🏗️builder/🌐️vite/🟦️.ts
+@@ -11,6 +11,7 @@
+   brands: [],
+   browserSessionFactories: [],
+   referencedAssets: true,
++  omitUndeclaredGraph: true,
+   browserEntry: "/@fs/" + resolve(workspace, contribution.browserEntry).replaceAll("\\", "/"),
+ });
+ 
+--- a/✏️s/🧑‍💻dev/🎭️variants/🖨️raster/🌐️site/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/🖨️raster/🌐️site/🔣️.json
+@@ -13,8 +13,7 @@
+   "staticLocalStorage": true,
+   "engines": [
+     "surface",
+-    "editor",
+-    "graph"
++    "editor"
+   ],
+   "editors": [
+     {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -275,7 +275,7 @@
+   "new-document-failed": { en: "A new document could not be created; the current document is unchanged.", de: "Ein neues Dokument konnte nicht angelegt werden; das aktuelle Dokument ist unverändert." },
+   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
+-  "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
++  "import-unreadable": { en: "“{file}” is not a document. Choose a .semio-archive file; a picture (PNG, JPEG, WebP, GIF, BMP or TIFF) is added with “Import Image”.", de: "„{file}“ ist kein Dokument. Wähle eine .semio-archive-Datei; ein Bild (PNG, JPEG, WebP, GIF, BMP oder TIFF) wird mit „Bild importieren“ hinzugefügt." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+   "import-unconfirmed": { en: "“{file}” has not finished importing. Check the document before importing it again.", de: "„{file}“ ist noch nicht fertig importiert. Prüfe das Dokument, bevor du die Datei erneut importierst." },
+   "export-beyond-reader": { en: "The editor could not reopen “{file}”. The export was stopped.", de: "Der Editor konnte „{file}“ nicht wieder öffnen. Der Export wurde abgebrochen." },

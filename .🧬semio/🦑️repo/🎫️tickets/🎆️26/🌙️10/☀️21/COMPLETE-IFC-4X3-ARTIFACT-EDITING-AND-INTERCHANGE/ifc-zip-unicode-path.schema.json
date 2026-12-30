@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ifc-zip-unicode-path-v1"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "rawHex",
+          "utf8",
+          "accepted"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "rawHex": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{2})+$"
+          },
+          "utf8": {
+            "type": "boolean"
+          },
+          "local": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "crc",
+              "name"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "crc": {
+                "enum": [
+                  "correct",
+                  "stale"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "central": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "crc",
+              "name"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "crc": {
+                "enum": [
+                  "correct",
+                  "stale"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pythonName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "pythonError": {
+            "const": "UnicodeDecodeError"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "accepted": {
+                  "const": true
+                }
+              },
+              "required": [
+                "accepted"
+              ]
+            },
+            "then": {
+              "required": [
+                "name"
+              ]
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "pythonName"
+            ],
+            "not": {
+              "required": [
+                "pythonError"
+              ]
+            }
+          },
+          {
+            "required": [
+              "pythonError"
+            ],
+            "not": {
+              "required": [
+                "pythonName"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

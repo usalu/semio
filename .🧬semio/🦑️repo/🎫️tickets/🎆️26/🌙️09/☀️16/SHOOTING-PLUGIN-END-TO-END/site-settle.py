@@ -14,6 +14,8 @@ while True:
     found = re.search(r'"(\w+)" is not exported by "([^"]+)", imported by "([^"]+)"', text) or re.search(r"Could not (load|resolve) \"?([^\s\"]+)\"?[^\n]*from \"([^\"]+)\"", text)
     tool = re.search(r"Export named '(\w+)' not found in module '([^']+)'", text)
     if not found and not tool:
+        if "Terminated: 15" in text or "Killed: 9" in text:
+            sys.exit("the bundler was killed: run this inside `repo capacity run --memory=1500 --cpu=4 --`")
         print("\n".join(line[:300] for line in text.split("\n") if re.search(r"rror|✗|exceed", line))[:1500])
         sys.exit(code)
     name, module, importer = found.groups() if found else (*tool.groups(), "a build tool")

@@ -1,0 +1,4 @@
+[
+  {"failed":"b", "retained":["a","b"], "updated":["c"]},
+  {"failed":"c", "retained":["c"], "updated":["a","b"]}
+]

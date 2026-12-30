@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import fixture from "./raster-stage-contract.json" with { type: "json" };
-import { completeRasterStage, parseRasterStageArgs } from "./raster-stage-flow.ts";
+import { resolve } from "node:path";
+import { completeRasterStage, parseRasterStageArgs, rasterChainPagesArgs } from "./raster-stage-flow.ts";
 
 for (const scenario of fixture.cases) test("staging " + scenario.args.join(" "), async () => {
   const options = parseRasterStageArgs(scenario.args);
@@ -34,4 +35,15 @@ test("invalid arguments are rejected", () => {
   for (const args of [[], ["dist"], ["dist", "checkout", "--unknown"], ["dist", "checkout", "--baseline="], ["dist", "checkout", "--proof-only", "--baseline=previous.json"]]) {
     expect(() => parseRasterStageArgs(args)).toThrow();
   }
+});
+
+for (const row of fixture.chain) test(`chain ${row.stage} ${row.pages ?? "without Pages"} ${row.baseline ?? ""}`, () => {
+  const local = (value: string | undefined) => value && !value.startsWith("--") ? resolve(value) : value;
+  const args = [row.stage as "proof" | "release", row.distribution, local(row.pages), local(row.baseline)] as const;
+  if (!row.expected) {
+    expect(() => rasterChainPagesArgs(...args)).toThrow();
+    return;
+  }
+  expect(rasterChainPagesArgs(...args)).toEqual(row.expected.map((value, index) =>
+    index === 1 ? resolve(value) : value.startsWith("--baseline=") ? "--baseline=" + resolve(value.slice(11)) : value));
 });

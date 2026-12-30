@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "pack": 0,
+      "spr": 0,
+      "member": false,
+      "expected": 4
+    },
+    {
+      "id": "small",
+      "pack": 7,
+      "spr": 9,
+      "member": false,
+      "expected": 20
+    },
+    {
+      "id": "varint",
+      "pack": 127,
+      "spr": 128,
+      "member": false,
+      "expected": 260
+    },
+    {
+      "id": "member",
+      "pack": 4,
+      "spr": 3,
+      "member": true,
+      "expected": 60
+    }
+  ],
+  "pairs": [
+    {
+      "id": "binary",
+      "pack": [
+        0,
+        1,
+        128,
+        255
+      ],
+      "spr": [
+        9,
+        10,
+        0
+      ],
+      "packHex": "000180ff",
+      "sprHex": "090a00"
+    },
+    {
+      "id": "empty-pack",
+      "pack": [],
+      "spr": [
+        255
+      ],
+      "packHex": "",
+      "sprHex": "ff"
+    }
+  ]
+}

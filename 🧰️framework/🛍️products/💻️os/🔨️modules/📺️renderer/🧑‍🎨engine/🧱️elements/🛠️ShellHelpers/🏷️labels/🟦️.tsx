@@ -5,6 +5,7 @@ export { resolveManifestLabel } from "./🗺️manifest.ts";
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}, which re-exports every public name below so import specifiers stay unchanged.
  */
 
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { isIconName } from "@semio-tech/framework/assets";
 // #region 🔌️Adapters
 import {
@@ -150,9 +151,7 @@ export function contextMenuGroupLabel(id: string): UiLabel | undefined {
 export type FrozenLabel = { readonly en: string; readonly de: string };
 
 export function frozenLabelText(pair: FrozenLabel, locale: string): string {
-  if (locale === "de") return pair.de;
-  if (locale === "en") return pair.en;
-  throw new Error("Shell locale requires an explicit supported language source");
+  return localizedLabelTextV1(pair, locale);
 }
 
 /** 👁️✏️ Window title chip / read-only badge text — contract freeze §5. */
@@ -364,10 +363,8 @@ export function actionArgStringOptions<T>(schema: { readonly options?: readonly 
   return schema.options ?? [];
 }
 
-function resolveArtifactKindChoiceLabel(choice: { readonly kindId: string; readonly label: { readonly en: string; readonly de: string } }, locale: string): string {
-  if (locale === "en") return choice.label.en;
-  if (locale === "de") return choice.label.de;
-  return choice.kindId;
+function resolveArtifactKindChoiceLabel(choice: { readonly label: { readonly en: string; readonly de: string } }, locale: string): string {
+  return localizedLabelTextV1(choice.label, locale);
 }
 
 export function resolveActionArgDef(def: ActionArgDef, scopeId: string, overlay: PluginAppLabelsOverlay, terminology: string, locale: string, manifests: readonly { readonly apps: readonly unknown[] }[], selectedArtifactKinds?: readonly ArtifactKindChoice[]): ResolvedActionArgDef {

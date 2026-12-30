@@ -1,0 +1,43 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "project": 7,
+  "sourceUnit": "millimetre",
+  "metresPerSourceUnit": 0.001,
+  "existingStorey": 14,
+  "existingPlacement": 10,
+  "existingContainment": 25,
+  "destinationStorey": 30,
+  "destinationPlacement": 29,
+  "inputMetres": {
+    "name": "New element",
+    "length": 4,
+    "thickness": 2,
+    "height": 3,
+    "x": 2,
+    "y": 3
+  },
+  "expectedSourceUnits": {
+    "length": 4000,
+    "thickness": 2000,
+    "height": 3000,
+    "x": 2000,
+    "y": 3000
+  },
+  "kinds": [
+    {
+      "kind": "wall",
+      "entity": "IFCWALL"
+    },
+    {
+      "kind": "slab",
+      "entity": "IFCSLAB"
+    },
+    {
+      "kind": "column",
+      "entity": "IFCCOLUMN"
+    }
+  ],
+  "destinationElevationMetres": 5,
+  "browserAuthoredId": 43,
+  "browserContainmentId": 44
+}

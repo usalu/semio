@@ -2,7 +2,7 @@
 
 ## Current release disposition
 
-The release target `@semio-tech/framework-os-dev:build-trinity-rewriting-react:release` is queued in native run `20261228T143913925Z-99949-azbkc0`. It needs an initial 2,304 MB host grant and has yet to select its source snapshot. The preceding attempt reached 107,503 graph source observations before it encountered a renderer module that arrived after capture. The current live source preflight passed 3,576 selected files and 2,002 repo module files. [Queue audit](capacity-queue-1711.md) · [Graph failure and source recovery](release-renderer-stale-1436.md) · [Interaction target tests](interaction-target-peer-audit.md)
+Native run `20261229T113411565Z-59439-ckb45t` captured the consistent source `sha256:b09b062d44e5e9fccd906f3ceed81290436562b3dd3fe6ec1c415a9f10790bb3` after a 17-second memory wait. The retained root `/Users/ueli/.l/3f08/s/repo` passed checks covering 3,621 selected files, 2,034 repo modules, 8,482 renderer bindings, 29 contributions, 17 sites and 40 assets. The graph service is answering on PID 62007. Graph completion, compilation and browser acceptance are pending. The prior exact-snapshot retry was recorded as abandoned because its owner process disappeared, and its original lane has since advanced. [Prior host-seal evidence](release-host-seal-expiry-2130.md)
 
 The local Pages checkout `/Users/ueli/Documents/rewrite.semio-tech.com` still holds the existing verified receipt `98f1b4234abf38fe04f41c784f45588645a638b52e49065d992d61ae0d05d715`. It covers 208 files and 66,172,677 bytes, with custom host `rewrite.semio-tech.com`. Candidate compilation, real browser acceptance, and Pages promotion remain pending. [Pages packaging](packaging.md)
 
@@ -15,6 +15,10 @@ The local Pages checkout `/Users/ueli/Documents/rewrite.semio-tech.com` still ho
 | Pages handoff | Requires the canonical run's valid live-source verdict, the Vite output digest, candidate browser acceptance, and pinned promotion. [Release verdict gate](release-verdict-gate.md) |
 
 ## Earlier release work
+
+### Keyboard menu linkage at 18:20 UTC
+
+Five renderer consumers had moved to a shared `editorMenuKey` provider before it was present locally. The authenticated guarded provider is restored. Ten focused cases passed for native key events, repeated events, previously handled keys and IME composition. The live preflight now passes 3,578 selected files and 2,006 repo module files. The renderer scan checked 8,202 bindings without a missing file or named export. [Keyboard menu recovery](editor-menu-recovery.md) · [Retained named-export preflight](retained-named-export-preflight.md)
 
 ### Renderer and archive linkage at 17:36 UTC
 

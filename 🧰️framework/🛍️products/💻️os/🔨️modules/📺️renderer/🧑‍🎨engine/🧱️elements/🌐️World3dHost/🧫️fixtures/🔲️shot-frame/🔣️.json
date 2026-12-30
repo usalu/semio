@@ -1,0 +1,26 @@
+{
+  "center": [1, -2, 3],
+  "radius": 4,
+  "padding": 1.25,
+  "fov": 50,
+  "eye": [13, -14, 11],
+  "cases": [
+    { "name": "a square sheet in a wide view", "viewport": [1600, 504], "sheet": [256, 256], "frame": [504, 504], "parallelFactor": 0.5079365079365079, "perspectiveFactor": 1 },
+    { "name": "a wide sheet in a tall view", "viewport": [600, 800], "sheet": [1200, 900], "frame": [600, 450], "parallelFactor": 2, "perspectiveFactor": 1.7777777777777777 },
+    { "name": "a tall sheet in a wide view", "viewport": [1200, 600], "sheet": [300, 900], "frame": [200, 600], "parallelFactor": 1.5, "perspectiveFactor": 1 },
+    { "name": "a sheet of the view's size", "viewport": [800, 800], "sheet": [800, 800], "frame": [800, 800], "parallelFactor": 1, "perspectiveFactor": 1 },
+    { "name": "a wide ratio in a four by three view", "viewport": [800, 600], "sheet": [16, 9], "frame": [800, 450], "parallelFactor": 0.02, "perspectiveFactor": 1.3333333333333333 },
+    { "name": "a square ratio in a wide view", "viewport": [1200, 600], "sheet": [1, 1], "frame": [600, 600], "parallelFactor": 0.0016666666666666668, "perspectiveFactor": 1 },
+    { "name": "a tall ratio in a phone view", "viewport": [320, 640], "sheet": [4, 5], "frame": [320, 400], "parallelFactor": 0.0125, "perspectiveFactor": 1.6 }
+  ],
+  "invalid": [
+    { "viewport": [0, 1], "sheet": [1, 1] },
+    { "viewport": [1, 1], "sheet": [1, 0] }
+  ],
+  "reopened": [
+    { "name": "a desktop view on a phone", "seen": [1440, 420], "now": [375, 360], "sheet": [256, 256], "parallelZoom": 1.7142857142857142, "perspectiveZoom": 2 },
+    { "name": "a phone view on a desktop", "seen": [375, 360], "now": [1440, 420], "sheet": [256, 256], "parallelZoom": 2.3333333333333335, "perspectiveZoom": 2 },
+    { "name": "a wide view in a tall one", "seen": [1600, 500], "now": [600, 800], "sheet": [1200, 900], "parallelZoom": 1.8, "perspectiveZoom": 1.125 },
+    { "name": "the same view", "seen": [800, 600], "now": [800, 600], "sheet": [16, 9], "parallelZoom": 2, "perspectiveZoom": 2 }
+  ]
+}

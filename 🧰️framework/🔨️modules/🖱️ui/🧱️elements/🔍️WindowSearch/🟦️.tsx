@@ -1,5 +1,6 @@
 /** 🔍 Owns the window search line, its completion model and the key routing that focuses it. */
 import * as React from "react";
+import { activeShellRoot } from "../🐚️ShellScope/🟦️.tsx";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { engagementContextOption, engagementIsKeyed, engagementKeyCommand, engagementNumber, engagementShortcutOption, filterEngagementOptions, normalizeEngagementActionText, type EngagementKeyCommand, type EngagementKeySurface } from "../../🔨️modules/⌨️engagement-keys/🟦️.ts";
@@ -87,7 +88,8 @@ function searchRowScore(query: string, item: SearchPossible): number {
 export function filterSearchPossibles(query: string, items: readonly SearchPossible[]): SearchPossible[] {
   const tools = items.filter((item) => !item.command);
   const ranked = filterEngagementOptions(query, tools);
-  const own = !query.trim() ? ranked : [...ranked, ...tools.filter((item) => !ranked.includes(item) && (item.words ?? []).some((name) => searchCommandScore(query, name) > 0))];
+  const seen = new Set(ranked);
+  const own = !query.trim() || engagementNumber(query) !== null ? ranked : [...ranked, ...tools.filter(item => !seen.has(item) && [item.label, ...(item.words ?? [])].some(name => searchCommandScore(query, name) > 0))];
   const commands = items.filter((item) => item.command);
   if (!query.trim()) return [...own, ...commands];
   const found = commands.map((item) => ({ item, score: searchRowScore(query, item) })).filter((row) => row.score > 0).sort((a, b) => b.score - a.score);
@@ -105,15 +107,10 @@ export function searchNamesRow(query: string, item: SearchPossible): boolean {
 /** ⏎️ The row Enter or Space takes on its own: the one chosen with the arrow keys, else the first the typed text names. A row
  * that merely resembles the text is offered, never run: a slip of the fingers would start something. An empty line keeps
  * the active row. */
-export function searchConfirmedRow(query: string, matches: readonly SearchPossible[], activeIndex: number, chosen: boolean): SearchPossible | undefined {
-  if (chosen || !query.trim()) return matches[activeIndex] ?? matches[0];
-  const active = matches[activeIndex];
-  return active && searchNamesRow(query, active) ? active : matches.find((item) => searchNamesRow(query, item));
-}
-
-/** ␣️ How many rows Space may take: a command is taken by Space only from the open list, since a typed line may hold spaces. */
-export function searchSpaceCandidates(showPossiblesList: boolean, matches: readonly SearchPossible[]): number {
-  return showPossiblesList ? matches.length : matches.filter((item) => !item.command).length;
+export function searchConfirmedRow(query: string, matches: readonly SearchPossible[], activeIndex: number, chosen: boolean, key: "confirm" | "closed-space" = "confirm"): SearchPossible | undefined {
+  const active = matches[activeIndex] ?? matches[0];
+  const row = chosen || !query.trim() || (active && searchNamesRow(query, active)) ? active : matches.find(item => searchNamesRow(query, item));
+  return key === "closed-space" && row?.command ? undefined : row;
 }
 
 /** 🔖️ Inline completion segments for one {@link SearchPossible} using label casing for the matched name prefix. */
@@ -205,7 +202,7 @@ export function isWindowSearchTypingTarget(t: EventTarget | null): boolean {
 export function shouldRouteKeysToWindowSearch(t: EventTarget | null): boolean {
   if (isWindowSearchTypingTarget(t)) return false;
   if (t instanceof Element && t.closest(`${KEY_OWNING_LAYER_SELECTOR},${PANEL_SELECTOR}`)) return false;
-  const searchField = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  const searchField = searchLine(t);
   const active = document.activeElement;
   if (searchField && (active === searchField || searchField.contains(active))) return false;
   if (active instanceof HTMLElement && isUiTypingTarget(active) && !active.closest('[data-slot="search"]')) return false;
@@ -213,17 +210,42 @@ export function shouldRouteKeysToWindowSearch(t: EventTarget | null): boolean {
   return true;
 }
 
-/** 📥️ Returns the window search action input, optionally requiring {@link SearchProps.active}. */
-export function queryWindowSearchInput(activeOnly = false): HTMLInputElement | null {
+const windowSelector = '[data-slot="window"]';
+const activeWindowSelector = windowSelector + '[data-active="true"]';
+
+function searchWindow(target: EventTarget | null): Element | null {
+  const origin = target instanceof Element ? target : document.activeElement;
+  const owner = origin?.closest(windowSelector);
+  if (owner) return owner.matches(activeWindowSelector) && owner.isConnected ? owner : null;
+  const scope = origin?.closest("[data-shell-id]") ?? activeShellRoot() ?? document;
+  const candidates = scope.querySelectorAll(activeWindowSelector);
+  return candidates.length === 1 ? candidates[0]! : null;
+}
+
+function windowChild<T extends Element>(target: EventTarget | null, selector: string): T | null {
+  const owner = searchWindow(target);
+  if (!owner) return null;
+  for (const element of owner.querySelectorAll<T>(selector)) {
+    if (element.closest(windowSelector) === owner) return element;
+  }
+  return null;
+}
+
+/** 📥️ Find the editor's own line, including when several shells have active windows. */
+export function queryWindowSearchInput(activeOnly = false, target: EventTarget | null = document.activeElement): HTMLInputElement | null {
   const searchActive = activeOnly ? '[data-active="true"]' : "";
-  return document.querySelector<HTMLInputElement>(`[data-slot="window"][data-active="true"] [data-slot="search"]${searchActive} [data-slot="input"]`);
+  return windowChild<HTMLInputElement>(target, `[data-slot="search"]${searchActive} [data-slot="input"]`);
+}
+
+function searchLine(target: EventTarget | null) {
+  return queryWindowSearchInput(true, target) ?? queryWindowSearchInput(false, target);
 }
 
 /** 🎤️ Focuses the action input in the active window search overlay, if present. */
-export function focusActiveSearchInput(): boolean {
+export function focusActiveSearchInput(target: EventTarget | null = document.activeElement): boolean {
   const active = document.activeElement;
   if (active instanceof HTMLElement && active.closest('[data-slot="engagement-control"]')) return false;
-  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  const field = searchLine(target);
   if (!field || field.disabled) return false;
   field.focus({ preventScroll: true });
   return true;
@@ -233,9 +255,9 @@ export function focusActiveSearchInput(): boolean {
 export const SEARCH_LINE_REVEAL_EVENT_V1 = "ui-search-line-reveal";
 
 /** 🎯️ Puts the focus into the active window's typed line, unfolding it first when it is folded away. */
-export function revealActiveSearchInput(): void {
-  if (focusActiveSearchInput()) return;
-  document.querySelector('[data-slot="window"][data-active="true"] [data-slot="window-body"]')?.dispatchEvent(new CustomEvent(SEARCH_LINE_REVEAL_EVENT_V1));
+export function revealActiveSearchInput(target: EventTarget | null = document.activeElement): void {
+  if (focusActiveSearchInput(target)) return;
+  windowChild(target, '[data-slot="window-body"]')?.dispatchEvent(new CustomEvent(SEARCH_LINE_REVEAL_EVENT_V1));
 }
 
 /** ✍️ One local edit of a controlled search line: the text the user typed, the published value
@@ -311,7 +333,7 @@ export function routeWindowSearchSpace(search: SearchSpec | undefined, event: Pi
   if (!input || event.defaultPrevented || event.isComposing) return false;
   if (event.key !== " " || event.ctrlKey || event.metaKey || event.altKey) return false;
   if (!shouldRouteKeysToWindowSearch(event.target)) return false;
-  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  const field = searchLine(event.target);
   const draft = input.value ?? field?.value ?? "";
   return applySearchSpaceAction(input, draft, Boolean(search?.sessionActive));
 }
@@ -324,8 +346,8 @@ export function routeWindowSearchKeydown(search: SearchSpec | undefined, event: 
   if (event.key === " ") return false;
   const printable = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
   if (!printable) return false;
-  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
-  writeSearchDraft(input, `${field?.value || input.value || ""}${event.key}`);
+  const field = searchLine(event.target);
+  writeSearchDraft(input, `${field?.value || input.value || ""}${event.key}`, field);
   return true;
 }
 
@@ -339,9 +361,9 @@ export function routeWindowSearchEscape(search: SearchSpec | undefined, event: P
   if (isUiTypingTarget(event.target) && !isWindowSearchTypingTarget(event.target)) return false;
   const focused = document.activeElement;
   if (focused instanceof HTMLElement && isUiTypingTarget(focused) && !focused.closest('[data-slot="search"]')) return false;
-  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  const field = searchLine(event.target);
   if (search.input && (field?.value || search.input.value)) {
-    writeSearchDraft(search.input, "");
+    writeSearchDraft(search.input, "", field);
     field?.dispatchEvent(new CustomEvent(SEARCH_LINE_RELEASE_EVENT_V1, { bubbles: true }));
   }
   onAbort();
@@ -355,22 +377,20 @@ export const SEARCH_LINE_RELEASE_EVENT_V1 = "ui-search-line-release";
 const SEARCH_LINE_DRAFT_EVENT_V1 = "ui-search-line-draft";
 
 /** ✍️ Puts `text` into the typed line, so it leads before the program has echoed it; without a mounted line it goes to the program alone. */
-export function writeSearchDraft(input: SearchInput, text: string): void {
-  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+export function writeSearchDraft(input: SearchInput, text: string, field = searchLine(document.activeElement)): void {
   if (field) field.dispatchEvent(new CustomEvent(SEARCH_LINE_DRAFT_EVENT_V1, { bubbles: true, detail: { text, publish: true } }));
   else input.onChange?.(text);
 }
 
 /** 🪞️ Shows in a line that has just been mounted the text the program was already sent. */
-export function adoptSearchDraft(text: string): void {
-  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+export function adoptSearchDraft(text: string, target: EventTarget | null = document.activeElement): void {
+  const field = searchLine(target);
   if (field && field.value !== text) field.dispatchEvent(new CustomEvent(SEARCH_LINE_DRAFT_EVENT_V1, { bubbles: true, detail: { text, publish: false } }));
 }
 
 /** 🔝️ Floating top-middle window search payload: typed action input and autocomplete possibles. */
 export interface SearchSpec {
-  /** 🎯️ The field belongs to an active interaction when shown with the tool prompt. */
-  surface?: "interaction";
+  readonly surface?: "interaction";
   /** 🎯️ Ongoing engagement: chrome stays visible; action input accepts step values. */
   sessionActive?: boolean;
   input?: SearchInput;
@@ -378,10 +398,11 @@ export interface SearchSpec {
 }
 
 export interface SearchProps extends SearchSpec {
+  readonly focusOnActivate?: boolean;
+  readonly describedBy?: string;
   className?: string;
   /** 🎬️ When true, focuses the action input whenever this search pane belongs to the globally active window. */
   active?: boolean;
-  focusOnActivate?: boolean;
 }
 
 const ENGAGEMENT_VIEWPORT_SELECTOR = "[data-engagement-viewport]";
@@ -404,14 +425,14 @@ export function engagementKeySurface(target: EventTarget | null): EngagementKeyS
 export function routeEngagementKey(search: SearchSpec | undefined, event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "defaultPrevented" | "isComposing" | "target">, overrides: Readonly<Record<string, string>> = {}): EngagementKeyCommand | null {
   const input = search?.input;
   if (!search || !input || input.disabled || event.defaultPrevented || event.isComposing) return null;
-  const field = queryWindowSearchInput(true) ?? queryWindowSearchInput(false);
+  const field = searchLine(event.target);
   const abandoned = event.key === "Enter" && field !== null && document.activeElement !== field;
   const command = engagementKeyCommand({ sessionActive: Boolean(search.sessionActive), draft: abandoned ? "" : field?.value || input.value || "", options: search.possibles ?? [], surface: engagementKeySurface(event.target), overrides }, event);
   if (!command) return null;
   if (command.kind === "draft") {
     if (event.target instanceof Element && event.target.closest(PANEL_SELECTOR)) return null;
     if (event.target instanceof HTMLInputElement && event.target.closest('[data-slot="search"]')) return null;
-    writeSearchDraft(input, command.text);
+    writeSearchDraft(input, command.text, field);
   } else if (command.kind === "submit") {
     input.onSubmit?.(command.text.trim());
     field?.dispatchEvent(new CustomEvent(SEARCH_LINE_RELEASE_EVENT_V1, { bubbles: true }));
@@ -438,7 +459,7 @@ export function isShortcutAfterEscape(event: Pick<KeyboardEvent, "key" | "ctrlKe
 }
 
 /** 👑️ Floating top-middle window search pane: action input with optional right chevron for possibles. */
-const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles, className = "", active = false, focusOnActivate = true }) => {
+const Search: React.FC<SearchProps> = ({ surface, sessionActive = false, input, possibles, className = "", active = false, focusOnActivate = true, describedBy }) => {
   const { inline } = useFlow();
   const actionPlaceholderLabel = useLabel(UI_WINDOW_SEARCH.action);
   const actionActivePlaceholderLabel = useLabel(UI_WINDOW_SEARCH.actionActive);
@@ -451,21 +472,33 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
   const draft = isControlledInput ? searchControlledLineV1(publishedLine, controlledEdit) : uncontrolledDraft;
   const actionPlaceholder = input?.placeholder ?? (sessionActive ? actionActivePlaceholderLabel : actionPlaceholderLabel);
   const [possiblesExpanded, setPossiblesExpanded] = reactHostPort.useState(false);
-  const [activePossibleIndex, setActivePossibleIndex] = reactHostPort.useState(0);
+  const popupId = reactHostPort.useId();
+  const [choice, setChoice] = reactHostPort.useState<{ id: string; query: string; explicit: boolean } | null>(null);
   const searchRef = reactHostPort.useRef<HTMLDivElement>(null);
   const filteredPossibles = reactHostPort.useMemo(() => filterSearchPossibles(draft, possibles ?? []), [draft, possibles]);
   const hasInput = !!input;
   const hasPossibles = !!possibles?.length;
 
-  reactHostPort.useEffect(() => {
-    setActivePossibleIndex((index) => (filteredPossibles.length ? Math.min(index, filteredPossibles.length - 1) : 0));
-  }, [filteredPossibles.length, draft]);
+  const chosenIndex = choice?.query === draft ? filteredPossibles.findIndex(row => row.id === choice.id) : -1;
+  const activePossibleIndex = Math.max(0, chosenIndex);
+  const chosen = chosenIndex >= 0 && choice?.explicit === true;
+  const showPossiblesList = hasPossibles && possiblesExpanded;
+  const activeOptionId = showPossiblesList && filteredPossibles.length ? `${popupId}-option-${activePossibleIndex}` : undefined;
 
-  reactHostPort.useEffect(() => {
+  reactHostPort.useLayoutEffect(() => {
+    setControlledEdit(null);
+    setUncontrolledDraft("");
+    setChoice(null);
+  }, [input?.id, sessionActive, hasInput, isControlledInput]);
+
+  reactHostPort.useLayoutEffect(() => {
     setPossiblesExpanded(false);
   }, [active, hasPossibles, input?.id, sessionActive]);
 
-  const showPossiblesList = hasPossibles && possiblesExpanded && filteredPossibles.length > 0;
+  reactHostPort.useEffect(() => {
+    if (choice && chosenIndex < 0) setChoice(null);
+  }, [choice, chosenIndex]);
+
   const inlineCompletion = reactHostPort.useMemo(() => (showPossiblesList ? null : searchActiveInlineCompletion(draft, filteredPossibles, activePossibleIndex)), [activePossibleIndex, draft, filteredPossibles, showPossiblesList]);
 
   /** 📝️ The typed line reaches the program VERBATIM: an app whose grammar carries arguments
@@ -496,7 +529,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
     const root = searchRef.current;
     const takeDraft = (event: Event) => {
       const { text, publish } = (event as CustomEvent<{ text: string; publish: boolean }>).detail;
-      if (publish || !isControlledInput) applyDraft(text);
+      if (publish) applyDraft(text);
       else setControlledEdit({ text, base: publishedLine, sent: [text] });
     };
     root?.addEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
@@ -505,7 +538,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
       root?.removeEventListener(SEARCH_LINE_RELEASE_EVENT_V1, releaseDraft);
       root?.removeEventListener(SEARCH_LINE_DRAFT_EVENT_V1, takeDraft);
     };
-  }, [releaseDraft, applyDraft, publishedLine, hasInput, isControlledInput]);
+  }, [releaseDraft, applyDraft, publishedLine, hasInput]);
 
   const pickingPossibleIdRef = reactHostPort.useRef<string | null>(null);
   const selectPossible = reactHostPort.useCallback(
@@ -515,7 +548,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
       item.onSelect?.();
       applyDraft("");
       setPossiblesExpanded(false);
-      setActivePossibleIndex(0);
+      setChoice(null);
       queueMicrotask(() => {
         if (pickingPossibleIdRef.current === item.id) pickingPossibleIdRef.current = null;
       });
@@ -523,14 +556,12 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
     [applyDraft],
   );
 
-  /** 🏹️ The line the arrow keys last chose a row for; typing anything else takes the choice back. */
-  const chosenForRef = reactHostPort.useRef<string | null>(null);
-  const activatePossible = reactHostPort.useCallback((): boolean => {
-    const row = searchConfirmedRow(draft, filteredPossibles, activePossibleIndex, chosenForRef.current === draft);
+  const activateWithSpace = reactHostPort.useCallback((): boolean => {
+    const row = searchConfirmedRow(draft, filteredPossibles, activePossibleIndex, chosen, showPossiblesList ? "confirm" : "closed-space");
     if (!row) return false;
     selectPossible(row);
     return true;
-  }, [activePossibleIndex, draft, filteredPossibles, selectPossible]);
+  }, [activePossibleIndex, chosen, draft, filteredPossibles, selectPossible, showPossiblesList]);
 
   const wasActiveRef = reactHostPort.useRef(false);
   reactHostPort.useEffect(() => {
@@ -562,6 +593,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
     <LevelProvider level="pane">
       <SharedBorderRow
         orientation="vertical"
+        framed={surface !== "interaction"}
         ref={searchRef}
         data-slot="search"
         data-active={active ? "true" : undefined}
@@ -583,12 +615,24 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                   id={!input!.id || input!.id === "search-input" || isInternalChromeControlId(input!.id) ? UI_WINDOW_SEARCH.action : input!.id}
                   className="relative z-[1] min-w-0 flex-1 bg-transparent"
                   value={draft}
+                  role={hasPossibles ? "combobox" : undefined}
+                  aria-autocomplete={hasPossibles ? "both" : undefined}
+                  aria-controls={showPossiblesList ? `${popupId}-list` : undefined}
+                  aria-expanded={hasPossibles ? showPossiblesList : undefined}
+                  aria-activedescendant={activeOptionId}
                   tabIndex={active ? 0 : -1}
                   onChange={(event) => {
                     leavingRef.current = false;
                     applyDraft(event.target.value);
                   }}
                   onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                    if (hasPossibles && event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setPossiblesExpanded(event.key === "ArrowDown");
+                      return;
+                    }
                     if (leavingRef.current && isShortcutAfterEscape(event.nativeEvent, draft, engagementIsKeyed(possibles ?? []))) {
                       event.preventDefault();
                       event.stopPropagation();
@@ -630,21 +674,16 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                         return;
                       }
                     }
-                    if (event.key === "ArrowDown" && filteredPossibles.length) {
+                    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && filteredPossibles.length) {
                       event.preventDefault();
-                      chosenForRef.current = draft;
-                      setActivePossibleIndex((index) => (index + 1) % filteredPossibles.length);
-                      return;
-                    }
-                    if (event.key === "ArrowUp" && filteredPossibles.length) {
-                      event.preventDefault();
-                      chosenForRef.current = draft;
-                      setActivePossibleIndex((index) => (index - 1 + filteredPossibles.length) % filteredPossibles.length);
+                      const delta = event.key === "ArrowDown" ? 1 : -1;
+                      const next = (activePossibleIndex + delta + filteredPossibles.length) % filteredPossibles.length;
+                      setChoice({ id: filteredPossibles[next]!.id, query: draft, explicit: true });
                       return;
                     }
                     if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
                       const keyed = sessionActive && engagementIsKeyed(possibles ?? []);
-                      if ((!keyed || showPossiblesList) && shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, searchSpaceCandidates(showPossiblesList, filteredPossibles)) && activatePossible()) {
+                      if ((!keyed || showPossiblesList) && shouldActivateSearchPossibleOnConfirm(draft, showPossiblesList, filteredPossibles.length) && activateWithSpace()) {
                         event.preventDefault();
                         return;
                       }
@@ -657,7 +696,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                       event.preventDefault();
                       const text = event.currentTarget.value;
                       const matches = text === draft ? filteredPossibles : filterSearchPossibles(text, possibles ?? []);
-                      const row = shouldActivateSearchPossibleOnConfirm(text, showPossiblesList, matches.length) ? searchConfirmedRow(text, matches, text === draft ? activePossibleIndex : 0, chosenForRef.current === text) : undefined;
+                      const row = shouldActivateSearchPossibleOnConfirm(text, showPossiblesList, matches.length) ? searchConfirmedRow(text, matches, text === draft ? activePossibleIndex : 0, text === draft && chosen) : undefined;
                       if (row) {
                         selectPossible(row);
                         return;
@@ -669,6 +708,7 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
                   placeholder={actionPlaceholder}
                   disabled={input!.disabled}
                   aria-label={actionPlaceholder}
+                  aria-describedby={describedBy}
                 />
                 {inlineCompletion ? (
                   <div aria-hidden data-slot="search-inline-completion" className="text-foreground pointer-events-none col-start-1 row-start-1 flex h-medium min-w-0 items-center overflow-hidden p-single text-sm md:text-sm">
@@ -696,22 +736,22 @@ const Search: React.FC<SearchProps> = ({ sessionActive = false, input, possibles
           </PopoverAnchor>
           {hasPossibles ? (
             <PopoverContent data-slot="search-autocomplete" className="w-[min(100vw-1rem,28rem)] p-0" align="end" onOpenAutoFocus={(event) => event.preventDefault()}>
-              <Command shouldFilter={false}>
-                <CommandList>
+              <Command id={popupId} activeOptionId={activeOptionId} shouldFilter={false}>
+                <CommandList aria-label={suggestionsAriaLabel}>
                   {filteredPossibles.length ? (
                     <CommandGroup>
                       {filteredPossibles.map((item, index) => (
                         <CommandItem
                           key={item.id}
                           value={item.id}
-                          data-active={index === activePossibleIndex ? "true" : undefined}
+                          id={`${popupId}-option-${index}`}
                           className={cn(index === activePossibleIndex && interactiveActiveFillClass)}
                           onPointerDown={(event) => {
                             event.preventDefault();
                             event.stopPropagation();
                             selectPossible(item);
                           }}
-                          onMouseEnter={() => setActivePossibleIndex(index)}
+                          onMouseEnter={() => setChoice({ id: item.id, query: draft, explicit: false })}
                           onSelect={() => selectPossible(item)}
                         >
                           <span className="truncate">{item.command ? item.label : searchHighlightedLabel(item.label, draft, item.detail)}</span>

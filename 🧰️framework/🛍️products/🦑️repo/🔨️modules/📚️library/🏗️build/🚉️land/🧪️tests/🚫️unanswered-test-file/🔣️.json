@@ -9,7 +9,9 @@
     {"name": "a crash of the command is judged like a refusal", "language": "en", "touched": false, "overlay": "crashed", "live": "crashed"},
     {"name": "a refusal against a live tree that names a failing test is not the same red", "language": "en", "touched": false, "overlay": "refused", "live": "named"},
     {"name": "a named failing test is excused when the live tree fails alike", "language": "en", "touched": false, "overlay": "named", "live": "named"},
-    {"name": "a file that passes is never judged", "language": "en", "touched": false, "overlay": "passed", "live": "refused"}
+    {"name": "a file that passes is never judged", "language": "en", "touched": false, "overlay": "passed", "live": "refused"},
+    {"name": "a command that ended with exit 3 and printed no result document never passes", "language": "en", "touched": false, "overlay": "silent-3", "live": "passed"},
+    {"name": "a command that ended with exit 0 and printed something unreadable never passes, in German", "language": "de", "touched": false, "overlay": "silent-0", "live": "passed"}
   ],
   "expected": [
     {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["fails on the live tree too without a named test"]},
@@ -21,6 +23,8 @@
     {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["fails on the live tree too without a named test"]},
     {"gate": "failed", "liveAsked": true, "why": "stage", "contains": ["No rule of", "green on the live tree: caused by this stage"]},
     {"gate": "passed", "liveAsked": true, "why": "excused", "contains": ["red on the live tree too"]},
-    {"gate": "passed", "liveAsked": false, "why": null, "contains": []}
+    {"gate": "passed", "liveAsked": false, "why": null, "contains": []},
+    {"gate": "unverified", "liveAsked": false, "why": null, "contains": ["ended with exit 3 and printed no readable result", "boom"]},
+    {"gate": "unverified", "liveAsked": false, "why": null, "contains": ["endete mit Exit 0 und gab kein lesbares Ergebnis aus", "boom"]}
   ]
 }

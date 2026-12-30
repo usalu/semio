@@ -452,6 +452,8 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
   const gumballLiveKindRef = useRef<GumballHandleKind | null>(null);
   const gumballPreviewPivotRef = useRef<readonly [number, number, number]>([0, 0, 0]);
   const gumballUseSelectionPivotRef = useRef(false);
+  /** 🌪️ Picked ids that name no instance: vortex markers, which follow the gumball through the shared preview. */
+  const markerTargetsRef = useRef<readonly string[]>([]);
 
   const publishGumballPreview = useCallback(
     (before: GumballPose, after: GumballPose, handleKind: GumballHandleKind | null, instanceIds: readonly string[]) => {
@@ -501,7 +503,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
         poses.set(id, delta ? applyGumballLivePreviewDeltaToPose(base, delta, gumballUseSelectionPivotRef.current ? gumballPreviewPivotRef.current : undefined) : base);
       }
       writeGumballPreviewPoses(poses);
-      publishGumballPreview(before, after, handleKind, [...gumballLiveBasesRef.current.keys()]);
+      publishGumballPreview(before, after, handleKind, [...gumballLiveBasesRef.current.keys(), ...markerTargetsRef.current]);
       return poses;
     },
     [driveGroupPreview, publishGumballPreview, transformMode, writeGumballPreviewPoses],
@@ -664,11 +666,12 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
         });
       }
       gumballLiveBasesRef.current = bases;
+      markerTargetsRef.current = transforms !== undefined ? [] : (selection.gumballSelectionIds ?? selection.ids ?? []).filter((id) => !instanceRootsRef.current.has(id));
       gumballCommitHoldRef.current.clear();
       gumballLiveStartPoseRef.current = before;
       gumballLivePoseRef.current = before;
       gumballLiveKindRef.current = kind;
-      if (transforms === undefined) publishGumballPreview(before, before, kind, selectedIds);
+      if (transforms === undefined) publishGumballPreview(before, before, kind, [...selectedIds, ...markerTargetsRef.current]);
       onGumballDragStart?.(kind, before);
     },
     [closeGroupPreview, gumballLiveDispatch, instances, invalidate, meshVisuals, onGumballDragStart, publishGumballPreview, selectedIds, selection],
@@ -704,10 +707,13 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       gumballLiveStartPoseRef.current = null;
       gumballLivePoseRef.current = null;
       gumballLiveKindRef.current = null;
-      clearWorldGumballTransformPreview(controllerId, gumballPreviewSourceId);
+      const marked = markerTargetsRef.current.length > 0;
+      markerTargetsRef.current = [];
+      if (!marked) clearWorldGumballTransformPreview(controllerId, gumballPreviewSourceId);
       const group = groupPreviewRef.current;
       if (group) group.holding = true;
       const settled = onGumballDragEnd(kind, before, after);
+      if (marked) void Promise.resolve(settled).finally(() => clearWorldGumballTransformPreview(controllerId, gumballPreviewSourceId));
       if (group) {
         const retire = () => { if (groupPreviewRef.current === group) closeGroupPreview(); };
         void Promise.resolve(settled).then(accepted => {

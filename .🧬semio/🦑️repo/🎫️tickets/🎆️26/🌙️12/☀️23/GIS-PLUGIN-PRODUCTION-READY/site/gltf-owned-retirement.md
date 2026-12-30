@@ -21,3 +21,9 @@ Current snapshot preparation code describes the initial reservation as preparati
 ## Managed integration evidence
 
 GIS managed guest run `20261228T174531583Z-88468-q39epi` emitted Wasip2 target artifacts for `semio_s_artifact_stdio_gltf_model_snapshot` and `semio_s_artifact_stdio_gltf_mutations_mut_any_11`, with no compiler errors among the first 1,169 records. The linked product and focused behavioral regression remain pending.
+
+The persistent focused run was gracefully cancelled on coordinator instruction to give the production release priority. Immediately before cancellation, `repo leases status` showed readiness PID 99318 still queued for its 512 MB `tool-query`, with no grant, after 18,825 seconds. The PTY reported cancellation bound to snapshot `sha256:1f904f4ea7b2` and exited 130; compilation and the behavioral test did not begin. The fixture remains in place for a later requeue. The Wasip2 compiler artifacts above remain integration evidence only.
+
+## Fleet-only regression attempt
+
+Run `20261228T195405564Z-38696-uctjfs` used `repo fleet run --on any test-file` for the focused cold-owner regression. After the local replica cut became available, g1-m22 declined because its tool implementation was behind; g1-m11 declined because its replica lacked the requester cut; g1-m17 declined for insufficient memory headroom; and g1-m14 was drained. The scheduler reported no worker had room and began retrying. The attempt was cancelled as instructed while waiting, exit 130. No worker executed the test and no local fallback was used.

@@ -81,7 +81,7 @@ export function InkTextEditorOverlay({ block, screenBounds, onCommit, onCancel }
         onCommit(inkHtmlToParagraphs(editor));
       }}
     >
-      <SharedBorderRow framed={false} data-shared-border-cell="" wrap className="max-h-[50%] shrink-0 overflow-y-auto overscroll-contain">
+      <SharedBorderRow framed={false} data-shared-border-cell="" wrap scrollable={{ frameClassName: "max-h-[50%] shrink-0" }}>
         {formats.map(format => (
           <button key={format.id} type="button" aria-label={format.label} title={format.label} data-shared-border-cell="" className={`${button} ${format.style}`} onMouseDown={event => event.preventDefault()} onClick={() => apply(format.id)}>
             {format.text}

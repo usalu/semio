@@ -25,7 +25,7 @@ import { retainedUiRefreshEffects, sectionValueFromBuiltNode, uiRefreshSectionTa
 import { createInstanceTable, type PluginHandleScope } from "../🪢️handle-scope/🟦️.ts";
 import {createAcknowledgedUiSurfaceLeases} from './lease.ts';
 import { renderFaultNodeV1, renderFaultOfV1, takeSurfaceAnewV1 } from "./render-fault.ts";
-import { createPluginUiIntakeRejectionLedgerV1, PluginUiIntakeRejectedError, pluginUiIntakeRejectionNoticeV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
+import { announcePluginUiRefusedV1, createPluginUiIntakeRejectionLedgerV1, PluginUiIntakeRejectedError, pluginUiIntakeRejectionNoticeV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
 import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { collectUiAcknowledgementTurnsV1 } from "./acknowledgement-order.ts";
 
@@ -38,7 +38,10 @@ const UI_INTAKE_GRANT=Object.freeze({maxItems:256,maxBytes:65536});
 function createUiPatchAdmission(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, reads:ReturnType<typeof createAcknowledgedUiSurfaceLeases>) {
   const { pluginId, lifecycleByInstance, uiOwnerByInstance, uiSurfaceByInstance, uiIntakesByInstance } = scope;
   const { requireActorId } = instances;
-  const rejections = createPluginUiIntakeRejectionLedgerV1((error) => console.error(`[os-shell] ${pluginId}#${error.origin}: guest UI patch refused`, error.rejection));
+  const rejections = createPluginUiIntakeRejectionLedgerV1((error) => {
+    console.error(`[os-shell] ${pluginId}#${error.origin}: guest UI patch refused`, error.rejection);
+    announcePluginUiRefusedV1(`${pluginId}:${error.origin.split(":", 1)[0]}`);
+  });
   const ownsUi = (instanceId: number, lease: ShardInstanceLifecycleLease, owner: OwnedUiInstance) =>
     !scope.state.disposing && !scope.closingInstances.has(instanceId) && lifecycleByInstance.get(instanceId) === lease &&
     uiOwnerByInstance.get(instanceId) === owner && scope.actorIdByInstance.get(instanceId) === lease.activation.actorId;

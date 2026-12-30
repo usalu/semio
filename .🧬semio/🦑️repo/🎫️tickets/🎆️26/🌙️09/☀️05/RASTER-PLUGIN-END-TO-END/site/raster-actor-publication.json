@@ -1,0 +1,6 @@
+[
+  {"reply":"applied","releaseCount":0,"outcome":"guest-applied","acknowledged":"applied","unconfirmed":false},
+  {"reply":"unavailable","releaseCount":1,"outcome":"guest-applied","acknowledged":"unavailable","unconfirmed":true},
+  {"reply":"thrown","releaseCount":1,"outcome":"guest-applied","acknowledged":"unavailable","unconfirmed":true},
+  {"reply":"unavailable","outcome":"rejected","releaseCount":0,"acknowledged":"unavailable","unconfirmed":false}
+]

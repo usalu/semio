@@ -1,0 +1,4 @@
+- inspection/🦀️.rs: l2n mounted the layer-style rows inside the inspector; live has its own style panel (📌️panels/💄️style, candidate 2) and removed that file. Live wins for the style rows; the rest of the l2n change is taken.
+- operation-settle/handoff: the merge doubled OperationImportBand; live's localized one is kept.
+- Paint2dHost: a doubled canvas-fit import removed.
+- Paint2dHost: live already fits the canvas (framedRef); the doubled l2n declaration removed.

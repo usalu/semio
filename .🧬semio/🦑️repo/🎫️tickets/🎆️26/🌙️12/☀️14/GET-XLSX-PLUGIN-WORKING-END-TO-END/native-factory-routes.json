@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "zero-snapshot",
+      "factories": [],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [],
+      "tool": "snapshot",
+      "expected": "snapshot"
+    },
+    {
+      "id": "zero-unknown",
+      "factories": [],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [],
+      "tool": "unknown",
+      "expected": null
+    },
+    {
+      "id": "one-native",
+      "factories": [
+        {
+          "id": "pin",
+          "tools": [
+            "pin",
+            "unpin"
+          ]
+        }
+      ],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [],
+      "tool": "unpin",
+      "expected": "pin"
+    },
+    {
+      "id": "one-unknown",
+      "factories": [
+        {
+          "id": "pin",
+          "tools": [
+            "pin",
+            "unpin"
+          ]
+        }
+      ],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [],
+      "tool": "unknown",
+      "expected": null
+    },
+    {
+      "id": "two-first",
+      "factories": [
+        {
+          "id": "pin",
+          "tools": [
+            "pin",
+            "unpin"
+          ]
+        },
+        {
+          "id": "find",
+          "tools": [
+            "find"
+          ]
+        }
+      ],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [],
+      "tool": "pin",
+      "expected": "pin"
+    },
+    {
+      "id": "two-second",
+      "factories": [
+        {
+          "id": "pin",
+          "tools": [
+            "pin",
+            "unpin"
+          ]
+        },
+        {
+          "id": "find",
+          "tools": [
+            "find"
+          ]
+        }
+      ],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [],
+      "tool": "find",
+      "expected": "find"
+    },
+    {
+      "id": "two-unknown",
+      "factories": [
+        {
+          "id": "pin",
+          "tools": [
+            "pin",
+            "unpin"
+          ]
+        },
+        {
+          "id": "find",
+          "tools": [
+            "find"
+          ]
+        }
+      ],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [],
+      "tool": "unknown",
+      "expected": null
+    },
+    {
+      "id": "bounded-first",
+      "factories": [
+        {
+          "id": "pin",
+          "tools": [
+            "pin",
+            "unpin"
+          ]
+        },
+        {
+          "id": "find",
+          "tools": [
+            "find"
+          ]
+        }
+      ],
+      "snapshot": [
+        "snapshot"
+      ],
+      "bounded": [
+        "bounded"
+      ],
+      "tool": "bounded",
+      "expected": "bounded"
+    }
+  ]
+}

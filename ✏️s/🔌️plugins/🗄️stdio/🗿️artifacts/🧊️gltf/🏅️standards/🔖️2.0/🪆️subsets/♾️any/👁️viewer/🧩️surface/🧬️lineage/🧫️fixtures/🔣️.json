@@ -1,0 +1,12 @@
+{
+  "document": "model",
+  "nodes": ["a", "b", "c", "d", "e"],
+  "hidden": [2, 4],
+  "edits": [
+    { "shifts": [{ "deleted": 3 }, { "deleted": 1 }, { "deleted": 0 }], "nodes": ["c", "e"], "hidden": [0, 1] },
+    { "shifts": [{ "created": 0 }, { "created": 3 }], "nodes": ["f", "c", "e", "g"], "hidden": [1, 2] },
+    { "shifts": [{ "moved": [1, 3] }], "nodes": ["f", "e", "g", "c"], "hidden": [1, 3] },
+    { "shifts": [{ "reordered": [3, 2, 1, 0] }], "nodes": ["c", "g", "e", "f"], "hidden": [0, 2] },
+    { "shifts": [{ "deleted": 0 }, { "created": 0 }], "nodes": ["h", "g", "e", "f"], "hidden": [2] }
+  ]
+}

@@ -8,12 +8,13 @@ import {readStoreFilesV1} from "./🪞️store-read/🟦️.ts";
 /** 🚧️ Why a remote cache refused this machine, the closed list of `🧬️schema/🔣️.json` (`RefusalCause`): `retired` (the group store marks this origin as retired, so the server accepts nothing but cache reads of it), `credential` (the registration of this machine in the group store is missing or older than its own, so the server cannot know its key) or `unknown` (the signature is valid as far as this machine can tell). */
 export type CacheRefusalCauseV1="retired"|"credential"|"unknown"|"unreachable";
 
-/** 🚧️ What a refusal opens, under the key of {@link cacheRefusalKeyV1}: when the hold ends, how many refusals in a row opened it and the credential it was seen with. */
-export type CacheRefusalHoldV1=Readonly<{attempts:number;sinceMs:number;untilMs:number;cause:CacheRefusalCauseV1;stamp:string}>;
+/** 🚧️ What a refusal opens, under the key of {@link cacheRefusalKeyV1} or {@link cacheOutageKeyV1}: when the hold ends, how many rounds of refusals in a row opened it, the credential it was seen with and, while a probe of an unreachable server is out, when it was let through.
+ * @see ./🧬️schema/🔣️.json */
+export type CacheRefusalHoldV1=Readonly<{attempts:number;sinceMs:number;untilMs:number;cause:CacheRefusalCauseV1;stamp:string;probeMs?:number}>;
 export type CacheRequestClassV1="read"|"write";
 export type CacheRefusalPolicyV1=Readonly<{holdBaseMilliseconds:number;holdMaximumMilliseconds:number;holdFactor:number;observeMilliseconds:number}>;
 
-/** ⏳️ How long the n-th refusal in a row holds requests back: the base times the factor to the power n-1, never above the maximum. */
+/** ⏳️ How long the n-th round of refusals in a row holds requests back: the base times the factor to the power n-1, never above the maximum. */
 export const cacheRefusalHoldMillisecondsV1=(attempts:number,policy:CacheRefusalPolicyV1):number=>Math.min(policy.holdMaximumMilliseconds,Math.floor(policy.holdBaseMilliseconds*policy.holdFactor**Math.max(0,attempts-1)));
 
 /** 🧭️ Which kind of request a method is. */
@@ -22,6 +23,9 @@ export const cacheRequestClassV1=(method:string):CacheRequestClassV1=>method==="
 /** 🔑️ What a refused credential holds back: the requests of one kind to one server. The roles of reads and writes differ, so a refused write never holds back reads; the cache and the scheduler are different servers with their own keys, so what one refuses is still asked of the other.
  * @see ./../🧪️tests/🔑️hold-keys/🐍️.py */
 export const cacheRefusalKeyV1=(method:string,url:string):string=>`${cacheRequestClassV1(method.toUpperCase())}:${new URL(url).origin}`;
+
+/** 📵️ What an unreachable server holds back: every request to it, of any kind. */
+export const cacheOutageKeyV1=(url:string):string=>`unreachable:${new URL(url).origin}`;
 
 type StoreFactsV1=Readonly<{retired:boolean;wallMs:number;published:number}>;
 
@@ -53,11 +57,13 @@ export function classifyCacheRefusalV1(root:string):CacheRefusalCauseV1{
 
 export const cacheRefusalPathV1=(root:string):string=>machinePathV1(root,".cache","f","remote-cache-client","refusal.json");
 
-/** 🚧️ The holds of this machine, shared by every process of it through one small file: a refusal opens a bounded back-off for its kind of request to that server, a request that arrives during the hold is answered without being sent, a hold ends early when the credential changes, and one answer that is not a refusal clears it. */
+/** 🚧️ The holds of this machine, shared by every process of it through one small file: a refusal opens a bounded back-off for its kind of request to that server, a request that arrives during the hold is answered without being sent, a hold ends early when the credential changes, and one answer that is not a refusal clears it. The back-off grows by rounds, not by requests: only a refusal of a request sent after the hold ended (for an unreachable server: after its probe was let through) makes it longer. `held` is the question of a request about to be sent and lets one through as the probe of an ended outage; `peek` only looks.
+ * @see ./../🧪️tests/🔁️hold-rounds/🐍️.py */
 export interface CacheRefusalHoldsV1{
  held(key:string):CacheRefusalHoldV1|undefined;
+ peek(key:string):CacheRefusalHoldV1|undefined;
  stamp():string;
- refuse(key:string,stamp:string,cause:CacheRefusalCauseV1):CacheRefusalHoldV1;
+ refuse(key:string,stamp:string,cause:CacheRefusalCauseV1,sentMs?:number):CacheRefusalHoldV1;
  clear(key:string):void;
 }
 
@@ -65,8 +71,8 @@ export function createCacheRefusalHoldsV1(options:Readonly<{root:string;policy:C
  const clock=options.now??Date.now,path=cacheRefusalPathV1(options.root);
  let seen:{at:number;rows:Record<string,CacheRefusalHoldV1>}|undefined,named:{at:number;stamp:string}|undefined;
  const stamp=():string=>{const now=clock();if(named===undefined||now-named.at>=options.policy.observeMilliseconds||named.at>now)named={at:now,stamp:cacheRefusalStampV1(options.root,options.token)};return named.stamp;};
- const load=():Record<string,CacheRefusalHoldV1>=>{
-  const now=clock();if(seen!==undefined&&now-seen.at<options.policy.observeMilliseconds&&seen.at<=now)return seen.rows;
+ const load=(fresh=false):Record<string,CacheRefusalHoldV1>=>{
+  const now=clock();if(!fresh&&seen!==undefined&&now-seen.at<options.policy.observeMilliseconds&&seen.at<=now)return seen.rows;
   let rows:Record<string,CacheRefusalHoldV1>={};
   try{const value=JSON.parse(readFileSync(path,"utf8")) as {version?:unknown;holds?:unknown};if(value.version===1&&typeof value.holds==="object"&&value.holds!==null)rows=value.holds as Record<string,CacheRefusalHoldV1>;}catch{}
   seen={at:now,rows};return rows;
@@ -84,18 +90,23 @@ export function createCacheRefusalHoldsV1(options:Readonly<{root:string;policy:C
   held:kind=>{
    const row=load()[kind];if(row===undefined)return undefined;
    if(clock()>=row.untilMs){
-    if(row.cause==="unreachable"){save({...load(),[kind]:{...row,untilMs:clock()+cacheRefusalHoldMillisecondsV1(row.attempts,options.policy)}});}
+    if(row.cause!=="unreachable")return undefined;
+    const rows=load(true),current=rows[kind],now=clock();if(current===undefined)return undefined;if(now<current.untilMs)return current;
+    save({...rows,[kind]:{...current,probeMs:now,untilMs:now+cacheRefusalHoldMillisecondsV1(current.attempts,options.policy)}});
     return undefined;
    }
    if(row.cause!=="unreachable"&&!cacheRefusalStampSameV1(row.stamp,stamp())){const rows={...load()};delete rows[kind];save(rows);return undefined;}
    return row;
   },
-  refuse:(kind,stamp,cause)=>{
-   const rows={...load()},before=rows[kind],now=clock(),attempts=before!==undefined&&before.stamp===stamp?before.attempts+1:1;
-   const row:CacheRefusalHoldV1={attempts,sinceMs:before!==undefined&&before.stamp===stamp?before.sinceMs:now,untilMs:now+cacheRefusalHoldMillisecondsV1(attempts,options.policy),cause,stamp};
+  peek:kind=>{const row=load()[kind];return row!==undefined&&clock()<row.untilMs&&(row.cause==="unreachable"||cacheRefusalStampSameV1(row.stamp,stamp()))?row:undefined;},
+  refuse:(kind,stamp,cause,sentMs)=>{
+   const rows={...load(true)},before=rows[kind],now=clock(),same=before!==undefined&&(cause==="unreachable"||cacheRefusalStampSameV1(before.stamp,stamp));
+   if(same&&(sentMs??now)<(before.probeMs??before.untilMs))return before;
+   const attempts=same?before.attempts+1:1;
+   const row:CacheRefusalHoldV1={attempts,sinceMs:same?before.sinceMs:now,untilMs:now+cacheRefusalHoldMillisecondsV1(attempts,options.policy),cause,stamp};
    rows[kind]=row;named={at:now,stamp};save(rows);return row;
   },
-  clear:kind=>{if(load()[kind]===undefined)return;const rows={...load()};if(rows[kind]===undefined)return;delete rows[kind];save(rows);},
+  clear:kind=>{if(load()[kind]===undefined)return;const rows={...load(true)};if(rows[kind]===undefined)return;delete rows[kind];save(rows);},
  });
 }
 

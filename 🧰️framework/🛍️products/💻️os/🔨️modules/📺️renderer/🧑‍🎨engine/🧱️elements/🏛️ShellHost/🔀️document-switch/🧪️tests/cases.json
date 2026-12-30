@@ -1,0 +1,51 @@
+[
+  {
+    "id": "success with no asynchronous archive operation",
+    "events": [
+      "start",
+      "settle"
+    ],
+    "expected": true
+  },
+  {
+    "id": "tracks a completed archive before reporting success",
+    "events": [
+      "start",
+      "track",
+      "settle",
+      "accept"
+    ],
+    "expected": true
+  },
+  {
+    "id": "tracks a failed archive before reporting refusal",
+    "events": [
+      "start",
+      "track",
+      "settle",
+      "reject"
+    ],
+    "expected": false
+  },
+  {
+    "id": "an older archive cannot finish the replacement",
+    "events": [
+      "start",
+      "track",
+      "settle",
+      "replace",
+      "accept"
+    ],
+    "expected": false
+  },
+  {
+    "id": "an explicit cancel rejects pending settlement",
+    "events": [
+      "start",
+      "track",
+      "settle",
+      "cancel"
+    ],
+    "expected": false
+  }
+]

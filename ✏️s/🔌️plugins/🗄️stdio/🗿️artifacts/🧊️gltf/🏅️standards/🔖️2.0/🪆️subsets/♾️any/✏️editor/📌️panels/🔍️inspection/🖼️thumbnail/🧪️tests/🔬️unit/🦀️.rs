@@ -38,3 +38,12 @@ fn concurrent_scaled_cache_misses_recheck_the_winner() {
     let values:Vec<_>=threads.into_iter().map(|thread|thread.join().unwrap()).collect();
     assert!(values.iter().all(|value|Arc::ptr_eq(value,&values[0])));
 }
+
+#[test]
+fn a_ktx2_picture_is_shown_as_the_png_of_its_preview_level() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🚪️io/🧱️ktx2/🧪️tests/🧫️fixtures/ktx2.json")).expect("fixture");
+    let ktx2 = semio_framework_io_base64::base64_standard_decode(fixture["textures"][0]["ktx2"].as_str().expect("ktx2")).expect("base64");
+    let source = of_bytes(&ktx2, "image/ktx2").expect("shown");
+    assert!(source.starts_with("data:image/png;base64,"), "{source}");
+    assert_eq!(of_bytes(&ktx2[..40], "image/ktx2"), None);
+}

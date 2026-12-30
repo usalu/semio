@@ -16,7 +16,7 @@
   "commands": {
     "transformLayer": { "layerId": "paint", "controls": { "pivotX": 1, "pivotY": -1, "rotationDegrees": 90 } },
     "transformSelection": { "layerId": "paint", "target": "pixels", "controls": { "translateX": 3, "translateY": 1 }, "filter": "nearest" },
-    "nudgeLayer": { "dx": 1, "dy": 0 },
+    "nudgeLayer": { "layerId": "paint", "dx": 1, "dy": 0 },
     "resizeImage": { "width": 16, "height": 16, "filter": "nearest", "constrain": false },
     "changeCanvasSize": { "width": 12, "height": 10, "anchor": "topLeft", "constrain": false },
     "cropCanvas": { "x": -2, "y": -1, "width": 3, "height": 2 }

@@ -1,0 +1,25 @@
+{
+ "nowMs": 1800000000000,
+ "texts": {
+  "v0": "zero zero\n",
+  "v1": "zero zero\none added\n",
+  "v2": "zero zero\none added\ntwo added\n",
+  "other": "other text\n"
+ },
+ "cases": [
+  {"name": "base is a version whose put lies in a segment outside the horizon", "segments": [
+    {"file": "a/segments/000000000000.jsonl", "ageMs": 2592000000, "puts": [[-2592000000, "f", "v1", "v0"]]},
+    {"file": "b/segments/000000000000.jsonl", "puts": [[-1000, "f", "v2", "v1"]]},
+    {"file": "c/segments/000000000004.jsonl", "puts": [[-2600000000, "f", "v0", null]]}
+   ], "expect": []},
+  {"name": "that segment was compacted away, so the base is unknown to the journals", "segments": [
+    {"file": "a/segments/000000000001.jsonl", "puts": [[-2000, "g", "other", null]]},
+    {"file": "b/segments/000000000000.jsonl", "puts": [[-1000, "f", "v0", "v1"]]},
+    {"file": "c/segments/000000000004.jsonl", "puts": [[-2600000000, "f", "v2", null]]}
+   ], "expect": [{"path": "f", "origin": "b", "verdict": {"kind": "unknown", "reason": "base-unjournaled"}}]},
+  {"name": "with every segment stored an unjournaled base is an overwrite", "segments": [
+    {"file": "a/segments/000000000000.jsonl", "puts": [[-3000, "f", "v2", null]]},
+    {"file": "b/segments/000000000000.jsonl", "puts": [[-1000, "f", "v0", "v1"]]}
+   ], "expect": [{"path": "f", "origin": "b", "verdict": {"kind": "lost", "dropped": 1, "lines": ["two added"], "merge": "conflict"}}]}
+ ]
+}

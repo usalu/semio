@@ -40,8 +40,8 @@ import {canonicalRequestArgumentsV1} from "./📐️canon/🟦️.ts";
 import {describeDivergenceV1,divergenceReportV1} from "./📊️divergence/🟦️.ts";
 import {externIdentityV1,markExternIdentityV1,markProducerKeyV1,producerKeyV1} from "./🪪️extern/🟦️.ts";
 import {currentHashV1,dependencyDirectoriesV1,interfaceEligibilityV1,interfaceIdentityV1,rebaseRestoredUnitV1,restoredClosureViolationV1,settleUnitInterfaceV1,writeDependenciesV1} from "./🔭️interface/🟦️.ts";
-import {announcedPathsV1,expectedOutputsV1,missingOutputsV1,uncoveredOutputsV1} from "./✅️complete/🟦️.ts";
-import {localKeyV1,localUnitKeyComponentsV1,platformOfV1,portableKeyV1,portableRootsV1,portableTextV1,slotMetadataV1,toolRootsV1} from "./🛰️fleet/🪪️identity/🟦️.ts";
+import {announcedPathsV1,expectedOutputsV1,missingOutputsV1,relayCompilerOutputV1,uncoveredOutputsV1} from "./✅️complete/🟦️.ts";
+import {FLEET_POLICY_V1,localKeyV1,localUnitKeyComponentsV1,platformOfV1,portableKeyV1,portableRootsV1,portableTextV1,slotMetadataV1,toolRootsV1} from "./🛰️fleet/🪪️identity/🟦️.ts";
 import {awaitFleetSettlesV1,endFleetHitV1,explainFleetMissV1,fetchFleetUnitV1,fleetUnidentifiedReasonV1,holdFleetKeyV1,leakedRootKindsV1,obtainFleetUnitV1,offerFleetUnitV1,prepareFleetV1,publishRootHintV1,rootHintV1,rootPathsV1,ROOT_KINDS_V1,shareFleetUnitAwaitingV1,shareFleetUnitV1,unitBasicsV1,unsharedReasonV1,unitToolchainV1,type FleetHoldV1,type FleetUnitV1} from "./🛰️fleet/⚙️core.ts";
 import {fleetFaultReasonV1} from "./🛰️fleet/📡️client/🟦️.ts";
 import {fleetUploadPortV1} from "./🛰️fleet/🔌️upload-port/🟦️.ts";
@@ -118,19 +118,7 @@ function runOnce(inner:readonly string[],args:readonly string[],environment:Envi
  const signals=(["SIGINT","SIGTERM"] as const).map(signal=>{const relay=()=>child.kill(signal);process.once(signal,relay);return[signal,relay] as const;});
  let stalled:NonNullable<Outcome["stalled"]>|undefined;const stop=limits===undefined?()=>{}:superviseStallV1(child.pid,limits,(tree,ancestors,cause)=>{stalled={pid:child.pid,tree,ancestors,cause};},{queued:tree=>awaitsAdmissionV1(environment,tree.map(row=>row.pid))});
  const out:Buffer[]=[],err:Buffer[]=[];
- const pump=async(stream:unknown,chunks:Buffer[],sink:NodeJS.WriteStream,announce?:(path:string)=>void):Promise<void>=>{
-  if(!(stream instanceof ReadableStream))return;
-  let pending="";
-  for await(const chunk of stream as AsyncIterable<Uint8Array>){
-   const buffer=Buffer.from(chunk);chunks.push(buffer);
-   if(announce===undefined){sink.write(buffer);continue;}
-   pending+=buffer.toString("utf8");const cut=pending.lastIndexOf("\n");if(cut<0)continue;
-   const lines=pending.slice(0,cut+1);pending=pending.slice(cut+1);
-   for(const path of announcedPathsV1(lines))announce(path);
-   sink.write(lines);
-  }
-  if(pending!==""){for(const path of announcedPathsV1(pending))announce?.(path);sink.write(pending);}
- };
+ const pump=async(stream:unknown,chunks:Buffer[],sink:NodeJS.WriteStream,announce?:(path:string)=>void):Promise<void>=>{if(stream instanceof ReadableStream)await relayCompilerOutputV1(stream as AsyncIterable<Uint8Array>,chunks,sink,announce);};
  return Promise.all([child.exited,pump(child.stdout,out,process.stdout),pump(child.stderr,err,process.stderr,options.artifact)]).then(async([code])=>{
   const signal=child.signalCode,status=signal?128+({SIGINT:2,SIGTERM:15,SIGKILL:9} as Record<string,number>)[signal]!:code;
   stop();
@@ -240,14 +228,14 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   const finalFacts={mode:offloadModeV1(environment),primary:environment.CARGO_PRIMARY_PACKAGE!==undefined,linked:linkedUnitV1(unit),finalTarget:!isBuildScriptUnitV1(unit)&&unit.crateTypes.some(kind=>["bin","cdylib","staticlib"].includes(kind)),crate,target:unit.target??"host"};let placementReported=false;
   const placement=(outcome:string,late=false):void=>{if(placementReported&&!late)return;const line=finalPlacementLineV1({...finalFacts,event:outcome});if(line===undefined)return;placementReported=true;try{process.stderr.write(line+"\n");}catch{}};
  const event=(kind:UnitEventV1["kind"],key:string|null,milliseconds:number,waitedMs=0,reason?:string,peakRssBytes?:number)=>emitUnitEventV1(settings.root,{lane:settings.lane,...attempt,kind,crate,key,milliseconds,waitedMs,...(reason?{reason}:{}),...(peakRssBytes?{peakRssBytes}:{})});
- let linking:()=>CargoLinkV1|undefined=()=>undefined,shared=false,held:ClaimV1|undefined,ranMs:number|undefined,alone=false,hold:FleetHoldV1|undefined,threadsUsed:string|undefined;
+ let linking:()=>CargoLinkV1|undefined=()=>undefined,shared=false,held:ClaimV1|undefined,ranMs:number|undefined,alone=false,hold:FleetHoldV1|undefined,threadsUsed:string|undefined,unanswered=false,turnedAway=false,silent=false;
  const stripIncremental=()=>shared&&unit.incremental!==undefined&&!settings.focus.has(crate);
  const incrementalSession=()=>unit.incremental!==undefined&&!stripIncremental();
  const compile=async(capture:boolean,localInputKey?:string,recheck?:()=>Promise<boolean>):Promise<Outcome>=>{
   let slot=held;held=undefined;
   if(slot===undefined&&settings.slots>0&&unit.source.endsWith(".rs")){
    const stop=new AbortController(),signals=alone?(["SIGINT","SIGTERM"] as const).map(name=>{const handler=()=>stop.abort(Error(name));process.once(name,handler);return[name,handler] as const;}):[];
-   try{const admission=await awaitCompileAdmissionV1({root:settings.root,slots:settings.slots,crate,since:started,environment,facts:alone?undefined:admitFactsV1(args,environment,cwd),alone,hold,...recheck?{recheck}:{},signal:stop.signal,report:text=>{process.stderr.write(text+"\n");},event:(waited,reason)=>event("slot-wait",null,0,waited,reason),count:reason=>countFallbackV1(settings.root,reason)});if(admission.served)return{status:0,stdout:"",stderr:"",served:true};if(admission.tempfail)return{status:PARENT_MEMORY_EXIT_V1,stdout:"",stderr:""};slot=admission.slot;}
+   try{const admission=await awaitCompileAdmissionV1({root:settings.root,slots:settings.slots,crate,since:started,environment,facts:alone?undefined:admitFactsV1(args,environment,cwd),alone,hold,...recheck?{recheck,recheckAlways:unanswered&&fleet!==undefined&&(knownCostV1(fleet)??0)>=FLEET_POLICY_V1.lookup.askAgainMilliseconds}:{},signal:stop.signal,report:text=>{process.stderr.write(text+"\n");},event:(waited,reason)=>event("slot-wait",null,0,waited,reason),count:reason=>countFallbackV1(settings.root,reason)});if(admission.served)return{status:0,stdout:"",stderr:"",served:true};if(admission.tempfail)return{status:PARENT_MEMORY_EXIT_V1,stdout:"",stderr:""};slot=admission.slot;}
    catch(error){const name=(error as Error).message;if(alone&&(name==="SIGINT"||name==="SIGTERM"))return{status:name==="SIGINT"?130:143,stdout:"",stderr:""};throw error;}
    finally{for(const[name,handler] of signals)process.off(name,handler);}
   }
@@ -301,7 +289,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   try{settleUnitInterfaceV1({outputs,entry,producer,...covered?{identityScope:[policy.key.outputRootScanVersion,...outputSensitive]}:{},identityOf:digest=>sha256V1(JSON.stringify(["iface",portableKeyV1({...keyInput,sourceSha256:"iface:"+digest},roots),outputSensitive,entry.environment.map(row=>[row.name,row.value===null?null:portableTextV1(row.value,roots)])])),neutralName:path=>portableTextV1(path,roots),readFile:path=>{try{return readFileSync(resolve(cwd,laneRestoreV1(path,settings.laneRoot)));}catch{return null;}},digest:path=>digestFileV1(path,settings.stamps),inner:settings.inner,environment});}catch{}
  };
  const entryMissReasons=new Set<EntryMissReasonV1>();
- const lookup=(outcome:"local-hit"|"fleet-hit"|"miss",remote?:string):void=>{
+ const lookup=(outcome:"local-hit"|"fleet-hit"|"miss"|"unanswered"|"silent",remote?:string):void=>{
   const named=localUnitKeyComponentsV1(keyInput,roots,key===baseKey?sensitive:scopedSensitivity(),process.platform+"/"+process.arch);
   const platform=()=>{try{const basics=unitBasicsV1({root:settings.root,environment,inner:settings.inner,unit,args,cwd});return basics?JSON.stringify(platformOfV1({release:basics.release,unit,args,environment,toolchain:keyInput.toolchain})):undefined;}catch{return undefined;}};
   const slot=unitBasicsV1({root:settings.root,environment,inner:settings.inner,unit,args,cwd})?.slot;
@@ -425,7 +413,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
    await adopt();
    const decision=await obtainFleetUnitV1(fleet!,(kind,milliseconds,waitedMs,reason)=>event(kind,key,milliseconds,waitedMs,reason),{},adopt);
    if(decision.outcome==="hit"){try{if(await serve(fleet!.localKey)){lookup("fleet-hit",fleet!.key);return await endFleetHitV1({count:()=>countUnitV1(workspaceOf,"remoteHit"),settle:awaitFleetSettlesV1,place:()=>placement("fleet-cache")});}}catch{}countFallbackV1(settings.root,"hit-unservable");}
-   else{hold=decision.hold;if(decision.reason!=="granted")countFallbackV1(settings.root,decision.reason);if(fleet.keyComponents!==undefined)explaining=explainFleetMissV1(fleet);}
+   else{hold=decision.hold;unanswered=decision.reason==="unanswered";turnedAway=decision.turnedAway===true;silent=decision.reason==="server-silent";if(decision.reason!=="granted")countFallbackV1(settings.root,decision.reason);if(fleet.keyComponents!==undefined&&!unanswered&&!silent)explaining=explainFleetMissV1(fleet);}
   }
   const compiled=Date.now();let remote:(Outcome&{origin:string})|undefined;
   if(environment[(await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts")).ADMISSION_POLICY_V1.placementEnvironment]!=="fleet-only")remote=await offloadUnitV1();
@@ -455,7 +443,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
   if(outcome.status!==0){await hold?.release();event("failed",key,Date.now()-compiled,waited,"status:"+outcome.status+(!remote&&outcome.status===PARENT_MEMORY_EXIT_V1?" admission-refused":!remote&&threadsUsed!==undefined?" threads:"+threadsUsed:""),remote?undefined:outcome.peakRssBytes);return outcome.status;}
   if(explaining!==undefined){const nearest=await Promise.race([explaining,new Promise<undefined>(done=>{const wait=setTimeout(()=>done(undefined),1500);wait.unref?.();})]);if(nearest!==undefined)process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("missNearest",{crate,key:nearest.key.slice(0,12),differs:nearest.differs.length===0?"-":nearest.differs.join(",")},language)).join(" / ")+"\n");}
   if(!remote&&outcome.peakRssBytes&&await reportUnitCeilingV1(crate,unit.target,unit.crateTypes,environment,outcome.peakRssBytes)){await hold?.release();event("failed",key,Date.now()-compiled,waited,"ceiling status:1"+(threadsUsed===undefined?"":" threads:"+threadsUsed),outcome.peakRssBytes);return 1;}
-  countUnitV1(workspaceOf,"miss");
+  countUnitV1(workspaceOf,silent&&!remote?"silent":(unanswered||turnedAway)&&!remote?"unanswered":"miss");
   const outputs=[...new Set([...announcedPathsV1(outcome.stderr),...announcedPathsV1(outcome.stdout)])].map(path=>resolve(cwd,path)).filter(path=>existsSync(path)),lacking=uncoveredOutputsV1(outputs.map(path=>basename(path)),expected);
   for(const path of outputs)if(path.endsWith(".d"))canonicalDepInfoFileV1(path,neutralFrameV1({args,cwd,source:unit.source,directory:""})===undefined?undefined:cwd);
   assertLaneOwnedV1(settings.root,environment);
@@ -465,7 +453,7 @@ export async function wrapRustcV1(argv:readonly string[],environment:Environment
    const leak=covered?leakedRootKindsV1(outputs,named):undefined,paths=scope(leak?.kinds??[]);
    verifiedOutputs=paths!==undefined;
    if(leak&&paths!==undefined){outputSensitive=sensitiveTo(paths);key=scopedKey();}
-   event("miss",key,Date.now()-compiled,waited,(unit.incremental===undefined?parts:parts+" incremental:lane")+(remote?" offloaded:"+remote.origin:"")+(remote||threadsUsed===undefined?"":" threads:"+threadsUsed),remote?undefined:outcome.peakRssBytes);lookup("miss",fleet?.key);
+   event("miss",key,Date.now()-compiled,waited,(unit.incremental===undefined?parts:parts+" incremental:lane")+(remote?" offloaded:"+remote.origin:"")+(remote||threadsUsed===undefined?"":" threads:"+threadsUsed),remote?undefined:outcome.peakRssBytes);lookup(silent?"silent":unanswered||turnedAway?"unanswered":"miss",fleet?.key);
    if(paths!==undefined){
     markExternIdentityV1(outputs,portableKeyV1(keyInput,roots),outputSensitive,settings.stamps,crateHashOf);
     markProducerKeyV1(outputs,key,settings.stamps);

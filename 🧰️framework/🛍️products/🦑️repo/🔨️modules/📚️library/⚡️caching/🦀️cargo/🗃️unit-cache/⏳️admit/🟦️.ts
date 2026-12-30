@@ -39,11 +39,11 @@ export async function whileClaimParkedV1<T>(hold:Pick<FleetHoldV1,"park"|"resume
 }
 
 /** 🛎️ Waits until a unit may compile on this machine: the broker's headroom first (the slot is only taken once the broker would admit the unit), then the compile slot, or the whole host for a unit that needs it. A growth preview proceeds without a slot to the broker's real admission. EVERY wait is bounded and ends in a bilingual line (`report`); a unit that finds the broker admitting and the slot free passes at once and never touches the fleet. A unit that has to wait longer than `parkAfterMilliseconds` gives its fleet claim back (`whileClaimParkedV1`), so no claim is held while the unit waits for admission; it takes the claim again before it runs.
- * A unit that waited at least `recheckAfterMilliseconds` (or lost its claim while parked) asks `recheck` once more before it runs: another machine may have stored it meanwhile, then `served` is true, the slot is given back and the caller must not compile.
+ * A unit that waited at least `recheckAfterMilliseconds` (or lost its claim while parked, or is told to with `recheckAlways`) asks `recheck` once more before it runs: another machine may have stored it meanwhile, then `served` is true, the slot is given back and the caller must not compile.
  * @see ../🧪️tests/🪢️wedge/🟦️.ts
  * @see ../🧪️tests/🔄️recheck/🟦️.ts
  * @see ../🛰️fleet/🟦️.ts (`FleetHoldV1`) */
-export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:number;crate:string;since:number;environment:Environment;facts:AdmitFactsV1|undefined;alone:boolean;hold?:Pick<FleetHoldV1,"park"|"resume">|undefined;recheck?:()=>Promise<boolean>;report:(text:string)=>void;event:(waitedMs:number,reason?:string)=>void;count?:(reason:string)=>void;signal?:AbortSignal;bounds?:Partial<CompileWaitBoundsV1>}>):Promise<CompileAdmissionV1>{
+export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:number;crate:string;since:number;environment:Environment;facts:AdmitFactsV1|undefined;alone:boolean;hold?:Pick<FleetHoldV1,"park"|"resume">|undefined;recheckAlways?:boolean;recheck?:()=>Promise<boolean>;report:(text:string)=>void;event:(waitedMs:number,reason?:string)=>void;count?:(reason:string)=>void;signal?:AbortSignal;bounds?:Partial<CompileWaitBoundsV1>}>):Promise<CompileAdmissionV1>{
  const bounds={...COMPILE_WAIT_BOUNDS_V1,...world.bounds},started=Date.now();
  const text=(kind:Kind,parameters:Readonly<Record<string,string|number>>={}):string=>(["en","de"] as const).map(language=>laneMessageV1(kind,{crate:world.crate,...parameters},language)).join(" / ");
  const say=(kind:Kind,parameters:Readonly<Record<string,string|number>>={}):void=>{try{world.report(text(kind,parameters));}catch{void 0;}};
@@ -79,7 +79,7 @@ export async function awaitCompileAdmissionV1(world:Readonly<{root:string;slots:
  };
  const outcome=await whileClaimParkedV1(world.hold,bounds.parkAfterMilliseconds,wait,{onParked:()=>world.event(Date.now()-started,"claim-parked: "+text("claimParked")),onLost:()=>say("claimLostAfterPark")});
  let served=false;
- if(world.recheck!==undefined&&(Date.now()-started>=bounds.recheckAfterMilliseconds||outcome.claim==="lost")){
+ if(world.recheck!==undefined&&(world.recheckAlways||Date.now()-started>=bounds.recheckAfterMilliseconds||outcome.claim==="lost")){
   served=await world.recheck().catch(()=>false);
   if(served){slot?.release();slot=undefined;say("recheckHit");world.event(Date.now()-started,"recheck-hit: the unit was stored by another machine while this one waited");}
  }

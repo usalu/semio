@@ -30,7 +30,8 @@ async function worker(output: string, base: string, active: boolean, entries: Ma
     return work;
   };
   const get = async (path: string, method = "GET") => await dispatch("fetch", { request: { method, url: new URL(path.split("/").map(encodeURIComponent).join("/"), base).href } }) as Response;
-  return { dispatch, get, told, updates: () => updates };
+  const visit = async (path: string) => await dispatch("fetch", { request: new Proxy(new Request(new URL(path, base)), { get: (request, key) => key === "mode" ? "navigate" : Reflect.get(request, key, request) }) }) as Response | undefined;
+  return { dispatch, get, visit, told, updates: () => updates };
 }
 
 test("a first install keeps the start files, the rest follows and only then is ready, and a changed site is not mixed in", async () => {
@@ -70,6 +71,9 @@ test("a first install keeps the start files, the rest follows and only then is r
     assert.equal(head.status, 200);
     assert.equal(await head.text(), "");
     assert.equal(await (await first.get("a/🖌️font.txt")).text(), fixture.files["a/🖌️font.txt"]);
+    const recovered = (await first.visit("editor/scene?zoom=2"))!;
+    assert.equal(recovered.status, 200);
+    assert.equal(await recovered.text(), await readFile(join(output, "404.html"), "utf8"));
     await once(server.listen(Number(new URL(base).port), "127.0.0.1"), "listening");
 
     const update = new Map<string, Response>();

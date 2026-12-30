@@ -103,7 +103,7 @@ fn every_command() -> Vec<RasterCommand> {
         RasterCommand::ExportJson(semio_s_artifact_raster_raster_editor::commands::export_json::ExportJson {}),
         RasterCommand::TransformLayer(semio_s_artifact_raster_raster_editor::commands::transform_layer::TransformLayer { layer_id: "l1".into(), controls: transform_controls() }),
         RasterCommand::TransformSelection(semio_s_artifact_raster_raster_editor::commands::transform_selection::TransformSelection { layer_id: "l1".into(), target: "pixels".into(), controls: transform_controls(), filter: "bicubic".into() }),
-        RasterCommand::NudgeLayer(semio_s_artifact_raster_raster_editor::commands::nudge_layer::NudgeLayer { dx: 1.0, dy: -10.0 }),
+        RasterCommand::NudgeLayer(semio_s_artifact_raster_raster_editor::commands::nudge_layer::NudgeLayer { layer_id: "paint".into(), dx: 1.0, dy: -10.0 }),
         RasterCommand::ResizeImage(semio_s_artifact_raster_raster_editor::commands::resize_image::ResizeImage { width: 64, height: 48, filter: "lanczos".into(), constrain: true }),
         RasterCommand::ChangeCanvasSize(semio_s_artifact_raster_raster_editor::commands::change_canvas_size::ChangeCanvasSize { width: 64, height: 48, anchor: "center".into(), constrain: false }),
         RasterCommand::CropCanvas(semio_s_artifact_raster_raster_editor::commands::crop_canvas::CropCanvas { x: -1.5, y: 2.0, width: 3, height: 4 }),

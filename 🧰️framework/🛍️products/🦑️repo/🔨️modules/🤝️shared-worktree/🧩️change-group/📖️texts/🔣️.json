@@ -32,16 +32,12 @@
   "de": "Das Zurückhalten von {path} ließ sich nicht festhalten."
  },
  "guardHeld": {
-  "en": "{path} waits: missing {missing}. It and your further edits to it stay on this machine until that is there, at most {minutes} minutes.",
-  "de": "{path} wartet: Es fehlt {missing}. Die Datei und deine weiteren Änderungen an ihr bleiben auf dieser Maschine, bis das vorhanden ist, höchstens {minutes} Minuten."
+  "en": "{count} file(s) wait, with {path}: missing {missing}. They stay on this machine until that is there, or `repo land change release --reason \"…\"`.",
+  "de": "{count} Datei(en) warten, mit {path}: Es fehlt {missing}. Sie bleiben auf dieser Maschine, bis das vorhanden ist, oder `repo land change release --reason \"…\"`."
  },
  "guardCompleted": {
-  "en": "{path} is complete and leaves now.",
-  "de": "{path} ist vollständig und geht jetzt hinaus."
- },
- "guardGaveUp": {
-  "en": "{path} leaves although {missing} is still missing.",
-  "de": "{path} geht hinaus, obwohl {missing} weiter fehlt."
+  "en": "{path} is complete and leaves now, {count} file(s) together.",
+  "de": "{path} ist vollständig und geht jetzt hinaus, {count} Datei(en) gemeinsam."
  },
  "guardFailed": {
   "en": "The guard could not run a turn: {reason}",
@@ -52,32 +48,28 @@
   "de": "Eine andere Änderungsgruppe wird gerade geöffnet (Prozess {pid})."
  },
  "guardWouldHold": {
-  "en": "{path} would wait: missing {missing}.",
-  "de": "{path} würde warten: Es fehlt {missing}."
+  "en": "{count} file(s) would wait, with {path}: missing {missing}.",
+  "de": "{count} Datei(en) würden warten, mit {path}: Es fehlt {missing}."
  },
  "guardWouldComplete": {
   "en": "{path} would leave now, complete.",
   "de": "{path} ginge jetzt vollständig hinaus."
- },
- "guardWouldGiveUp": {
-  "en": "{path} would leave although {missing} is still missing.",
-  "de": "{path} ginge hinaus, obwohl {missing} weiter fehlt."
  },
  "guardSwitched": {
   "en": "{path} leaves: the guard only observes now.",
   "de": "{path} geht hinaus: Der Wächter beobachtet jetzt nur noch."
  },
  "guardDisplaced": {
-  "en": "{path} is no longer held by the guard: another finding is open for it.",
-  "de": "{path} wird nicht mehr vom Wächter gehalten: Für die Datei ist ein anderer Befund offen."
+  "en": "{path} is held and another machine's version arrived; your version is kept under .cache/f/groups.",
+  "de": "{path} wird gehalten und die Fassung eines anderen Rechners ist angekommen; deine Fassung liegt unter .cache/f/groups."
  },
  "waiting": {
   "en": "{count} file(s) wait on this machine, further edits to them stay here: {paths}.",
   "de": "{count} Datei(en) warten auf dieser Maschine, weitere Änderungen an ihnen bleiben hier: {paths}."
  },
  "changeBegun": {
-  "en": "{count} file(s) are yours until `repo land change publish` (at most {minutes} minutes). Deletions are not held.",
-  "de": "{count} Datei(en) gehören dir bis `repo land change publish` (höchstens {minutes} Minuten). Löschungen werden nicht zurückgehalten."
+  "en": "{count} file(s) are yours until `repo land change publish`; after {minutes} minutes a complete change leaves on its own. Deletions are not held.",
+  "de": "{count} Datei(en) gehören dir bis `repo land change publish`; nach {minutes} Minuten geht eine vollständige Änderung von selbst hinaus. Löschungen werden nicht zurückgehalten."
  },
  "changeOpen": {
   "en": "You already have the open change {group}; use `add`, `publish` or `revert`.",
@@ -88,16 +80,16 @@
   "de": "Du hast keine offene Änderung."
  },
  "changeUsage": {
-  "en": "repo land change begin <file>... | add <file>... | publish [anyway] | status | revert",
-  "de": "repo land change begin <Datei>... | add <Datei>... | publish [anyway] | status | revert"
+  "en": "repo land change begin <file>... | add <file>... | publish | release [<set>...] --reason <text> | status | revert",
+  "de": "repo land change begin <Datei>... | add <Datei>... | publish | release [<Satz>...] --reason <Text> | status | revert"
  },
  "changeMissing": {
   "en": "{path}: missing {missing}.",
   "de": "{path}: Es fehlt {missing}."
  },
  "changeStays": {
-  "en": "Nothing left this machine. Complete the change and publish again, or `publish anyway`.",
-  "de": "Nichts hat diese Maschine verlassen. Vervollständige die Änderung und veröffentliche erneut, oder `publish anyway`."
+  "en": "Nothing left this machine. Complete the change and publish again, or `release --reason \"…\"`.",
+  "de": "Nichts hat diese Maschine verlassen. Vervollständige die Änderung und veröffentliche erneut, oder `release --reason \"…\"`."
  },
  "changePublished": {
   "en": "{count} file(s) leave together now.",
@@ -108,11 +100,87 @@
   "de": "{count} Datei(en) sind wie beim Beginn; dein Stand liegt in {folder}."
  },
  "changeListed": {
-  "en": "{group} of {author}, {minutes} min left: {paths}",
-  "de": "{group} von {author}, noch {minutes} min: {paths}"
+  "en": "{group} of {author}, {state} ({reason}), {minutes} min old: {paths}",
+  "de": "{group} von {author}, {state} ({reason}), {minutes} min alt: {paths}"
  },
  "changeEmpty": {
   "en": "Nothing waits on this machine.",
   "de": "Auf dieser Maschine wartet nichts."
+ },
+ "guardStillHeld": {
+  "en": "{path} still waits after 15 minutes: missing {missing}. It does not leave on its own.",
+  "de": "{path} wartet noch nach 15 Minuten: Es fehlt {missing}. Von selbst geht es nicht hinaus."
+ },
+ "guardWouldStillHold": {
+  "en": "{path} would still wait after 15 minutes: missing {missing}.",
+  "de": "{path} würde nach 15 Minuten noch warten: Es fehlt {missing}."
+ },
+ "incomplete": {
+  "en": "The set {group} cannot leave on its own: it lacks or stands on an old version of {missing}. Release it by hand with a reason.",
+  "de": "Der Satz {group} kann nicht von selbst hinaus: Ihm fehlt {missing} oder er steht auf einem alten Stand davon. Gib ihn von Hand mit Begründung frei."
+ },
+ "changeCounted": {
+  "en": "{day}: {passed} passed, {unchecked} unchecked ({share} %), {byHand} by hand.",
+  "de": "{day}: {passed} geprüft, {unchecked} ungeprüft ({share} %), {byHand} von Hand."
+ },
+ "changeReleased": {
+  "en": "{count} file(s) of {group} leave by hand: {reason}",
+  "de": "{count} Datei(en) von {group} gehen von Hand hinaus: {reason}"
+ },
+ "changeMoved": {
+  "en": "{path}: another machine's version arrived meanwhile.",
+  "de": "{path}: Inzwischen ist die Fassung eines anderen Rechners angekommen."
+ },
+ "changeReason": {
+  "en": "Releasing by hand needs a reason: --reason \"…\".",
+  "de": "Die Freigabe von Hand braucht eine Begründung: --reason \"…\"."
+ },
+ "changeWhich": {
+  "en": "No open change of yours; name the set to release (see `status`).",
+  "de": "Du hast keine offene Änderung; nenne den freizugebenden Satz (siehe `status`)."
+ },
+ "changeNotYours": {
+  "en": "{group} is not an open set you may release: it is unknown or of another author.",
+  "de": "{group} ist kein offener Satz, den du freigeben darfst: unbekannt oder von einem anderen Autor."
+ },
+ "guardWouldLeave": {
+  "en": "{count} file(s) would leave now, with {path}.",
+  "de": "{count} Datei(en) gingen jetzt hinaus, mit {path}."
+ },
+ "guardToolHeld": {
+  "en": "{count} file(s) wait, with {path}: the tool check refuses {missing}. They stay on this machine until that is repaired, or `repo land change release --reason \"…\"`.",
+  "de": "{count} Datei(en) warten, mit {path}: Die Werkzeugprüfung lehnt {missing} ab. Sie bleiben auf dieser Maschine, bis das repariert ist, oder `repo land change release --reason \"…\"`."
+ },
+ "guardWouldToolHold": {
+  "en": "{count} file(s) would wait, with {path}: the tool check refuses {missing}.",
+  "de": "{count} Datei(en) würden warten, mit {path}: Die Werkzeugprüfung lehnt {missing} ab."
+ },
+ "guardUnchecked": {
+  "en": "{count} file(s) wait, with {path}: the tool check could not run. It is tried again.",
+  "de": "{count} Datei(en) warten, mit {path}: Die Werkzeugprüfung konnte nicht laufen. Sie wird wiederholt."
+ },
+ "guardWouldUnchecked": {
+  "en": "{count} file(s) would wait, with {path}: the tool check could not run.",
+  "de": "{count} Datei(en) würden warten, mit {path}: Die Werkzeugprüfung konnte nicht laufen."
+ },
+ "changeTool": {
+  "en": "{path}: the tool check says {reason}.",
+  "de": "{path}: Die Werkzeugprüfung meldet {reason}."
+ },
+ "changeUnchecked": {
+  "en": "The tool check could not run: {reason}.",
+  "de": "Die Werkzeugprüfung konnte nicht laufen: {reason}."
+ },
+ "guardNotSent": {
+  "en": "{count} file(s) wait, with {path}: new files are not sent yet: {missing}, since {since}. The courier is on it.",
+  "de": "{count} Datei(en) warten, mit {path}: Neue Dateien sind noch nicht gesendet: {missing}, seit {since}. Der Kurier ist daran."
+ },
+ "guardWouldNotSend": {
+  "en": "{count} file(s) would wait, with {path}: new files are not sent yet: {missing}.",
+  "de": "{count} Datei(en) würden warten, mit {path}: Neue Dateien sind noch nicht gesendet: {missing}."
+ },
+ "guardStillNotSent": {
+  "en": "{path} still waits after 15 minutes: new files are not sent since {since}: {missing}. The courier is on it; it does not leave in part.",
+  "de": "{path} wartet noch nach 15 Minuten: Neue Dateien sind seit {since} nicht gesendet: {missing}. Der Kurier ist daran; in Teilen geht nichts hinaus."
  }
 }

@@ -55,7 +55,8 @@ describe("the shell's document actions", () => {
     expect(await scope.saveDocument()).toBe(start.documentId);
     expect(notices).toEqual(["shell.documentTransfer.document-saved"]);
     expect(written).toEqual([new TextDecoder().decode(encodeDocumentArchiveBytes(archive))]);
-    expect(catalog.current.documents.map((entry) => entry.name)).toEqual(["Untitled"]);
+    expect(catalog.current.documents.map((entry) => entry.name)).toEqual([""]);
+    expect(currentDocumentNameV1(catalog.current.documents, start.documentId, "Unbenannt")).toBe("Unbenannt");
   });
 
   it("renames a kept document", async () => {
@@ -78,10 +79,18 @@ describe("the shell's mounts", () => {
   it("shows the list, the name button and the page title of the open document", () => {
     const host = source("🟦️.tsx");
     expect(host).toMatch(/<LocalDocumentsDialogV1 [^\n]*request=\{documentsView\}/u);
-    expect(host).toMatch(/<CurrentDocumentNameV1 [^\n]*renameCurrentDocument\(\)/u);
+    expect(host).toMatch(/const renameShownDocument = [^\n]*renameCurrentDocument\(\)/u);
+    expect(host).toMatch(/<CurrentDocumentNameV1 [^\n]*onRename=\{renameShownDocument\}/u);
+    expect(host).toMatch(/<ShellMenuBar [^\n]*onSelect: renameShownDocument \}/u);
     expect(host).toContain("const documentName = browserDocumentName ?? currentDocument.name;");
     expect(host).toContain("useDocumentTitleV1(ownsPage, brand?.windowTitle ?? activeAppTitle, documentName)");
     expect(source("🎮️focus-and-input", "🟦️.tsx")).toMatch(/return \{\s*panel, activeAppTitle,/u);
+  });
+
+  it("hands the picker the one name the shell shows, whichever way it was renamed", () => {
+    const host = source("🟦️.tsx");
+    expect(host).toContain("<ShownDocumentContextV1.Provider value={{ name: documentName,");
+    expect(source("🔎️command-bar", "🔶️scope", "🟦️.tsx")).toContain("<ShownDocumentPickerV1");
   });
 
   it("leaves the page title to the one that names the document", () => {

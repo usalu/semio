@@ -1,0 +1,91 @@
+[
+  {
+    "name": "independent branch",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "retained": [
+      "a"
+    ],
+    "graph": {
+      "a": [],
+      "b": []
+    },
+    "safe": [
+      "b"
+    ]
+  },
+  {
+    "name": "foreign needs selected prerequisite",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "retained": [
+      "a"
+    ],
+    "graph": {
+      "a": [
+        "b"
+      ],
+      "b": []
+    },
+    "safe": []
+  },
+  {
+    "name": "unselected owner needs selected prerequisite",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "retained": [],
+    "graph": {
+      "a": [],
+      "b": [],
+      "outside": [
+        "a"
+      ]
+    },
+    "safe": [
+      "b"
+    ]
+  },
+  {
+    "name": "dormant selected safe",
+    "selected": [
+      "a",
+      "b"
+    ],
+    "retained": [
+      "a"
+    ],
+    "graph": {
+      "a": []
+    },
+    "safe": [
+      "b"
+    ]
+  },
+  {
+    "name": "foreign owner protects dormant transitive prerequisites",
+    "selected": [
+      "a",
+      "x",
+      "b"
+    ],
+    "retained": [
+      "a"
+    ],
+    "graph": {
+      "a": [
+        "x"
+      ],
+      "x": [
+        "b"
+      ],
+      "b": []
+    },
+    "safe": []
+  }
+]

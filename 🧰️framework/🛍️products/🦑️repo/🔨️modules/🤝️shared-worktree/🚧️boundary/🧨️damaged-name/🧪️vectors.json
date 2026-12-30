@@ -1,0 +1,35 @@
+{
+ "version": 1,
+ "names": [
+  {
+   "path": "🧰️framework/🎛️commands/🟦️.ts",
+   "damaged": false,
+   "escaped": "🧰️framework/🎛️commands/🟦️.ts"
+  },
+  {
+   "path": "lib/🧪️tests/a.ts",
+   "damaged": false,
+   "escaped": "lib/🧪️tests/a.ts"
+  },
+  {
+   "path": "lib/plain.ts",
+   "damaged": false,
+   "escaped": "lib/plain.ts"
+  },
+  {
+   "path": "lib/�️tests/a.ts",
+   "damaged": true,
+   "escaped": "lib/\\u{FFFD}️tests/a.ts"
+  },
+  {
+   "path": "lib/���️tests/a.ts",
+   "damaged": true,
+   "escaped": "lib/\\u{FFFD}\\u{FFFD}\\u{FFFD}️tests/a.ts"
+  },
+  {
+   "path": "lib/����/a.ts",
+   "damaged": true,
+   "escaped": "lib/\\u{FFFD}\\u{FFFD}\\u{FFFD}\\u{FFFD}/a.ts"
+  }
+ ]
+}

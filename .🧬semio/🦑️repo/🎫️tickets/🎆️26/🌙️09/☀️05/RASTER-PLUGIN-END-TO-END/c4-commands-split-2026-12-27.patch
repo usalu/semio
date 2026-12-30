@@ -1,0 +1,46 @@
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-27 18:32:08
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-27 18:32:08
+@@ -47,10 +47,10 @@
+     pub use semio_s_artifact_raster_raster_editor_view_aids::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
+     pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_canvas, transform_layer, transform_selection};
+     pub use semio_s_artifact_raster_raster_editor_stroke::{stroke_selection, stroke_shape};
+-    pub use semio_s_artifact_raster_raster_editor_commands_3::commands::select_opaque_pixels;
++    pub use semio_s_artifact_raster_raster_editor_commands_3::commands::{import_psd, select_opaque_pixels};
+     pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit, import_cube, layer_style};
+     pub use semio_s_artifact_raster_raster_editor_content::{add_shape_layer, add_text_layer, commit_text_edit, edit_layer_content, rasterize_layer};
+-    pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, import_psd, export_psd, export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
++    pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, export_psd, export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
+ }
+ //#endregion 🪢️TaxonomyMounts
+ 
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs	2026-12-27 18:32:07
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/🦀️.rs	2026-12-27 18:32:08
+@@ -72,8 +72,6 @@
+     #[path = "../📤️export-formats/🦀️.rs"]
+     pub mod export_formats;
+     pub use export_formats::{export_psd, export_bmp, export_gif, export_json, export_pdf, export_svg, export_tiff, export_webp};
+-    #[path = "../📥️import-psd/🦀️.rs"]
+-    pub mod import_psd;
+     #[path = "../📥️import-png/🦀️.rs"]
+     pub mod import_png;
+     #[path = "../🚚️move-layer/🦀️.rs"]
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs	2026-12-27 18:32:07
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs	2026-12-27 18:32:08
+@@ -1,4 +1,4 @@
+-//! 🪜️ Raster editor commands (part 3): the opaque pixel selection.
++//! 🪜️ Raster editor commands (part 3): the opaque pixel selection and the Photoshop import.
+ //!
+ //! 🔗 The session state arrives from its own crate; the root command crate declares the `RasterCommand` rows.
+ 
+@@ -15,6 +15,8 @@
+ 
+ #[path = "."]
+ pub mod commands {
++    #[path = "../📥️import-psd/🦀️.rs"]
++    pub mod import_psd;
+     #[path = "../🫥️select-opaque-pixels/🦀️.rs"]
+     pub mod select_opaque_pixels;
+ }

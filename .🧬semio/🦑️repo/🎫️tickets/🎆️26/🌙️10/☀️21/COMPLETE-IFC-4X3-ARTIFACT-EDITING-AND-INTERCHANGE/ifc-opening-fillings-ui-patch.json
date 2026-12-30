@@ -1,0 +1,64 @@
+{
+  "app": [
+    [
+      "inspectIfc4x3WallOpeningSteps, insertIfc4x3DoorFillingSteps, insertIfc4x3WallOpeningSteps",
+      "inspectIfc4x3WallOpeningSteps, insertIfc4x3DoorFillingSteps, insertIfc4x3WindowFillingSteps, insertIfc4x3WallOpeningSteps"
+    ],
+    [
+      "    doorFill: \"Fill opening with door\",",
+      "    windowFill: \"Fill opening with window\", windowApply: \"Create window\", windowName: \"Window name\", windowDepth: \"Glazing thickness (m)\",\n    fillKind: \"Filling type\", fillDoor: \"Door\", fillWindow: \"Window\",\n    doorFill: \"Fill opening with door\","
+    ],
+    [
+      "    doorFill: \"Tür in Öffnung einsetzen\",",
+      "    windowFill: \"Fenster in Öffnung einsetzen\", windowApply: \"Fenster erstellen\", windowName: \"Fenstername\", windowDepth: \"Glasdicke (m)\",\n    fillKind: \"Einbauteil\", fillDoor: \"Tür\", fillWindow: \"Fenster\",\n    doorFill: \"Tür in Öffnung einsetzen\","
+    ],
+    [
+      "before a door can be added.",
+      "before a filling can be added."
+    ],
+    [
+      "Für eine Tür muss die Öffnung zu einer unterstützten Wand in genau einem Geschoss gehören.",
+      "Für ein Einbauteil muss die Öffnung zu einer unterstützten Wand in genau einem Geschoss gehören."
+    ],
+    [
+      "const openingFillingName = element<HTMLInputElement>(\"opening-filling-name\");",
+      "const openingFillingKind = element<HTMLSelectElement>(\"opening-filling-kind\");\nconst openingFillingName = element<HTMLInputElement>(\"opening-filling-name\");"
+    ],
+    [
+      "  element(\"opening-filling-title\").textContent = text.doorFill;\n  element(\"opening-filling-apply\").textContent = text.doorApply;\n  element(\"opening-filling-name-label\").textContent = text.doorName;\n  element(\"opening-filling-thickness-label\").textContent = text.doorDepth;",
+      "  element(\"opening-filling-kind-label\").textContent = text.fillKind;\n  element(\"opening-filling-kind-door\").textContent = text.fillDoor;\n  element(\"opening-filling-kind-window\").textContent = text.fillWindow;\n  labelOpeningFilling();"
+    ],
+    [
+      "    openingFillingForm.reset();\n    openingFilling.open = false;",
+      "    openingFillingForm.reset();\n    openingFilling.open = false;\n    labelOpeningFilling();"
+    ],
+    [
+      "      else if (failure instanceof Error && failure.message.startsWith(\"door.\")) setStatus(\"doorUnavailable\");",
+      "      else if (failure instanceof Error && (failure.message.startsWith(\"door.\") || failure.message.startsWith(\"window.\"))) setStatus(\"doorUnavailable\");"
+    ],
+    [
+      "    openingFillingThickness.value = String(Math.min(0.05, result.thickness));",
+      "    setDefaultFillingThickness(result.thickness);"
+    ],
+    [
+      "openingFillingForm.onsubmit = event => {",
+      "function labelOpeningFilling(): void {\n  if (!locale) return;\n  const text = labels[locale];\n  const window = openingFillingKind.value === \"window\";\n  element(\"opening-filling-title\").textContent = window ? text.windowFill : text.doorFill;\n  element(\"opening-filling-apply\").textContent = window ? text.windowApply : text.doorApply;\n  element(\"opening-filling-name-label\").textContent = window ? text.windowName : text.doorName;\n  element(\"opening-filling-thickness-label\").textContent = window ? text.windowDepth : text.doorDepth;\n}\n\nfunction setDefaultFillingThickness(maximum: number): void {\n  openingFillingThickness.value = String(Math.min(openingFillingKind.value === \"window\" ? 0.03 : 0.05, maximum));\n}\n\nopeningFillingKind.onchange = () => {\n  labelOpeningFilling();\n  if (openingRead) setDefaultFillingThickness(openingRead.thickness);\n};\n\nopeningFillingForm.onsubmit = event => {"
+    ],
+    [
+      "  if (!name) return;\n  void operate(\"applying\", async control => {\n    const options = editControl(control);\n    const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;\n    const steps = insertIfc4x3DoorFillingSteps(original, {\n      hostId: target.hostId, openingId: BigInt(owner), doorGuid: newIfcGlobalId(), relationGuid: newIfcGlobalId(), name, thickness,\n    });\n    const diff = await runIfcIoSteps(steps, control, \"door-filling\");",
+      "  if (!name) return;\n  const kind = openingFillingKind.value;\n  void operate(\"applying\", async control => {\n    const options = editControl(control);\n    const original = source.history ? await source.history.readSnapshot(options) : source.snapshot;\n    const input = {\n      hostId: target.hostId, openingId: BigInt(owner), relationGuid: newIfcGlobalId(), name, thickness,\n    };\n    const steps = kind === \"window\"\n      ? insertIfc4x3WindowFillingSteps(original, { ...input, windowGuid: newIfcGlobalId() })\n      : insertIfc4x3DoorFillingSteps(original, { ...input, doorGuid: newIfcGlobalId() });\n    const diff = await runIfcIoSteps(steps, control, \"opening-filling\");"
+    ]
+  ],
+  "markup": [
+    [
+      "                  <fieldset id=\"opening-filling-fields\" aria-labelledby=\"opening-filling-title\" disabled>",
+      "                  <fieldset id=\"opening-filling-fields\" aria-labelledby=\"opening-filling-title\" disabled>\n                    <label><span id=\"opening-filling-kind-label\"></span> <select id=\"opening-filling-kind\">\n                      <option id=\"opening-filling-kind-door\" value=\"door\"></option>\n                      <option id=\"opening-filling-kind-window\" value=\"window\"></option>\n                    </select></label>"
+    ]
+  ],
+  "deletion": [
+    [
+      "  if(row.name===\"IFCRELFILLSELEMENT\"&&ifcIsSubtype(entity.name,\"IFCDOOR\")){",
+      "  if(row.name===\"IFCRELFILLSELEMENT\"&&(ifcIsSubtype(entity.name,\"IFCDOOR\")||ifcIsSubtype(entity.name,\"IFCWINDOW\"))){"
+    ]
+  ]
+}

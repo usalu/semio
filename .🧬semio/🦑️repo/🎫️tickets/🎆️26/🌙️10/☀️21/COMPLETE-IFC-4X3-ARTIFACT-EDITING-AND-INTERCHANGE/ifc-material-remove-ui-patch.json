@@ -1,0 +1,64 @@
+{
+  "app": [
+    [
+      "import { createMaterialAssignmentDiff, reassignMaterialDiff } from \"./material-authoring.ts\";",
+      "import { createMaterialAssignmentDiff, reassignMaterialDiff, removeMaterialAssignmentDiff } from \"./material-authoring.ts\";\nimport type { IfcDiff } from \"../🧬️schema/🔺️diff/🟦️.ts\";"
+    ],
+    [
+      "import { createMaterialPanel, type MaterialChoice, type MaterialReplacement } from \"./material-panel.ts\";",
+      "import { createMaterialPanel, type MaterialEdit } from \"./material-panel.ts\";"
+    ],
+    [
+      "  choiceNext: element<HTMLButtonElement>(\"material-choice-next\"), apply: element<HTMLButtonElement>(\"material-create-apply\"),\n}, assignMaterial);",
+      "  choiceNext: element<HTMLButtonElement>(\"material-choice-next\"), apply: element<HTMLButtonElement>(\"material-create-apply\"),\n  remove: element<HTMLButtonElement>(\"material-remove\"),\n}, editMaterial);"
+    ],
+    [
+      "function assignMaterial(material: MaterialChoice, replacement?: MaterialReplacement): void {",
+      "function editMaterial(change: MaterialEdit): void {"
+    ],
+    [
+      "    const diff = replacement\n      ? await reassignMaterialDiff(snapshot, { product: selected.id, ...replacement, material }, control)\n      : await createMaterialAssignmentDiff(snapshot, { product: selected.id, guid: newIfcGlobalId(), material }, control);",
+      "    const assignment = { product: selected.id };\n    let diff: IfcDiff;\n    switch (change.kind) {\n      case \"assign\":\n        diff = await createMaterialAssignmentDiff(snapshot, { ...assignment, guid: newIfcGlobalId(), material: change.material }, control);\n        break;\n      case \"replace\":\n        diff = await reassignMaterialDiff(snapshot, { ...assignment, ...change.replacement, material: change.material }, control);\n        break;\n      case \"remove\":\n        diff = await removeMaterialAssignmentDiff(snapshot, { ...assignment, ...change.replacement }, control);\n        break;\n    }"
+    ]
+  ],
+  "panel": [
+    [
+      "  choicePrevious: HTMLButtonElement; choiceNext: HTMLButtonElement; apply: HTMLButtonElement;",
+      "  choicePrevious: HTMLButtonElement; choiceNext: HTMLButtonElement; apply: HTMLButtonElement; remove: HTMLButtonElement;"
+    ],
+    [
+      "export type MaterialReplacement = NonNullable<IfcMaterialInspection[\"reassignable\"]>;",
+      "type MaterialReplacement = NonNullable<IfcMaterialInspection[\"reassignable\"]>;\nexport type MaterialEdit = { kind: \"assign\"; material: MaterialChoice }\n  | { kind: \"replace\"; replacement: MaterialReplacement; material: MaterialChoice }\n  | { kind: \"remove\"; replacement: MaterialReplacement };"
+    ],
+    [
+      "applyReplacement: \"Apply replacement\",",
+      "applyReplacement: \"Apply replacement\", remove: \"Remove material assignment\","
+    ],
+    [
+      "applyReplacement: \"Ersetzung übernehmen\",",
+      "applyReplacement: \"Ersetzung übernehmen\", remove: \"Materialzuordnung entfernen\","
+    ],
+    [
+      "assign: (choice: MaterialChoice, replacement?: MaterialReplacement) => void",
+      "edit: (change: MaterialEdit) => void"
+    ],
+    [
+      "    elements.apply.disabled = locked;\n",
+      "    elements.apply.disabled = locked;\n    elements.remove.hidden = !inspection?.reassignable;\n    elements.remove.disabled = locked || elements.remove.hidden;\n"
+    ],
+    [
+      "  elements.form.onsubmit = event => {\n    event.preventDefault();\n    if (elements.apply.disabled) return;\n    if (elements.kind.value === \"existing\" && elements.existing.value) {\n      assign({ kind: \"existing\", id: BigInt(elements.existing.value) }, state?.inspection.reassignable);\n    } else {\n      const name = elements.name.value.trim();\n      if (name) assign({ kind: \"new\", name }, state?.inspection.reassignable);\n    }\n  };",
+      "  elements.form.onsubmit = event => {\n    event.preventDefault();\n    if (elements.apply.disabled) return;\n    const material: MaterialChoice = elements.kind.value === \"existing\" && elements.existing.value\n      ? { kind: \"existing\", id: BigInt(elements.existing.value) }\n      : { kind: \"new\", name: elements.name.value.trim() };\n    if (material.kind === \"new\" && !material.name) return;\n    const replacement = state?.inspection.reassignable;\n    edit(replacement ? { kind: \"replace\", replacement, material } : { kind: \"assign\", material });\n  };\n\n  elements.remove.onclick = () => {\n    const replacement = state?.inspection.reassignable;\n    if (!elements.remove.disabled && replacement) edit({ kind: \"remove\", replacement });\n  };"
+    ],
+    [
+      "        elements.choiceNext.textContent = text.next;",
+      "        elements.choiceNext.textContent = text.next;\n        elements.remove.textContent = text.remove;"
+    ]
+  ],
+  "html": [
+    [
+      "                    <button id=\"material-create-apply\" type=\"submit\"></button>",
+      "                    <button id=\"material-create-apply\" type=\"submit\"></button>\n                    <button id=\"material-remove\" type=\"button\" hidden disabled></button>"
+    ]
+  ]
+}

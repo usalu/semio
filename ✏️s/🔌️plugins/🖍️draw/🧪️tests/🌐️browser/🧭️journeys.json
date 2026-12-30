@@ -204,7 +204,12 @@
         "Enter",
         "Escape",
         "Escape"
-      ]
+      ],
+      "followUp": {
+        "tool": "shapeRect",
+        "key": "r",
+        "keys": ["Enter"]
+      }
     },
     {
       "tool": "brush",

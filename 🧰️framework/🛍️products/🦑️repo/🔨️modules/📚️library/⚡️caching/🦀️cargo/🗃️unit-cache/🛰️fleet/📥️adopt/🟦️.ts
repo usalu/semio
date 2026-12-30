@@ -11,7 +11,7 @@ import {uncoveredOutputsV1} from "../../✅️complete/🟦️.ts";
 const fleet=FLEET_POLICY_V1,decoder=new TextDecoder("utf-8",{fatal:true});
 
 /** 📥️ What installing a fleet unit into the local store needs of a unit. */
-export type InstallTargetV1=Readonly<{client:FleetClientV1;root:string;localKey:string;key:string;slot:string;platform:PlatformV1;roots:readonly PortableRootV1[];expected?:readonly string[];run?:boolean;signal?:AbortSignal}>;
+export type InstallTargetV1=Readonly<{client:FleetClientV1;root:string;localKey:string;key:string;slot:string;platform:PlatformV1;roots:readonly PortableRootV1[];expected?:readonly string[];run?:boolean;signal?:AbortSignal;costMs?:number}>;
 
 /** ⚡️ Downloads every blob at once, the largest first so the longest transfer overlaps the others, `fleet.limits.maximumDownloadConcurrency` at a time; `undefined` as soon as one is missing, short or corrupt. The digests come from the action result, so the manifest travels with the outputs and a unit costs one round trip for its result and one for its blobs. */
 export async function downloadBlobsV1(client:FleetClientV1,wanted:ReadonlyMap<string,number>,signal?:AbortSignal):Promise<Map<string,Uint8Array>|undefined>{
@@ -26,7 +26,7 @@ export async function downloadBlobsV1(client:FleetClientV1,wanted:ReadonlyMap<st
 export async function installFleetUnitV1(unit:InstallTargetV1):Promise<"hit"|"miss"|"fault">{
  try{
   if(unit.signal?.aborted)return "fault";
-  const answer=await unit.client.getResult(unit.key,unit.signal);
+  const answer=await unit.client.getResult(unit.key,unit.signal,{costMs:unit.costMs});
   if(unit.signal?.aborted)return "fault";
   if(answer==="miss")return "miss";
   if(typeof answer==="string")return "fault";

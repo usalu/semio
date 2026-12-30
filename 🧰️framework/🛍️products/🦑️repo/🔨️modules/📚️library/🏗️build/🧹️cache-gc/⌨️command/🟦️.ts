@@ -319,7 +319,7 @@ async function testRunsReclaim(root:string,dryRun:boolean,language:CacheLanguage
 }
 
 /** 🧶️ Bounds the Nx toolkit generations of the tools image: the newest few stay, the current activation and every generation a live reader holds always stay, the rest is retired oldest first (a limited number per run) inside the whole-image exclusive scope, which never waits for running commands (a busy image is a plain verdict, the next run asks again); a dry run only plans. */
-async function nxToolingReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,phaseControl:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl,invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,machine:MachinePlanV1|null,selected:boolean):Promise<string>{
+export async function nxToolingReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,phaseControl:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts").ResourceLeaseControl,invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,machine:MachinePlanV1|null,selected:boolean):Promise<string>{
  const{runNxToolingStoreBoundV1,censusNxToolingStoreV1,formatNxToolingStoreBoundV1}=await import("../../../⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/🎚️store-bound/🏃️run/🟦️.ts"),{probeNxToolingHeldV1,probeNxToolingImageIdleV1}=await import("../../../⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/🎚️store-bound/🏃️run/🔌️host/🟦️.ts"),{resolveNxToolingStoreBoundPolicyV1}=await import("../../../⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/🎚️store-bound/🟦️.ts"),opening=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),routing=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
  const area=cacheLedgerV1().areas.find(row=>row.id==="nx-tooling")!,policy=selected?resolveNxToolingStoreBoundPolicyV1(process.env):{...resolveNxToolingStoreBoundPolicyV1({}),idleWaitMs:0},mount=join(root,budgetPolicy.partitions.tools.directory,"m"),leaseDirectory=opening.repositoryLeaseDirectoryV1(root),signal=phaseControl.signal;
  const progress=(stage:string)=>routing.advanceScriptInvocation(invocation,"cache:"+stage,"running"),free=async():Promise<number|null>=>nativeFreeSpaceSyncV1(mount)?.availableBytes??null;
@@ -331,8 +331,10 @@ async function nxToolingReclaim(root:string,dryRun:boolean,language:CacheLanguag
  const retire=async(identities:readonly string[],limit:number,onIdentity:(identity:string,index:number,total:number)=>Promise<void>)=>{
   const{withRepositoryCacheStoreMaintenanceV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts"),{retireQuiescentManagedToolingGenerationsV1}=await import("../../../⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/📥️physical/🟦️.ts"),request={version:1 as const,mode:"count-bound" as const,identities,limit};
   const scope=(store:Parameters<typeof retireQuiescentManagedToolingGenerationsV1>[1],actual:typeof phaseControl)=>retireQuiescentManagedToolingGenerationsV1(root,store,actual,request,onIdentity);
-  try{const result=await withRepositoryCacheStoreMaintenanceV1(root,"tools",invocation,phaseControl,scope);return{retired:result.retired,held:result.held,kept:result.kept};}
-  catch(error){if(String((error as Error).message).includes("quiescent-pre-pin-cache-storage-admission-required"))return "busy" as const;throw error;}
+  const attempt=await routing.withContainedIssuedResourceControlV1(phaseControl,contained=>withRepositoryCacheStoreMaintenanceV1(root,"tools",invocation,contained,scope));
+  if(attempt.status==="failed")throw attempt.error;
+  const answer=attempt.value;
+  return answer.acquired?{retired:answer.value.retired,held:answer.value.held,kept:answer.value.kept}:"busy" as const;
  };
  const ports={signal,now:()=>Date.now(),progress,census:()=>withNativeDirectorySharedReadV1({leaseDirectory,imageDirectory:join(root,budgetPolicy.partitions.tools.directory),signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>censusNxToolingStoreV1(root,mount,{signal,progress})),held:(identity:string)=>probeNxToolingHeldV1(leaseDirectory,identity,signal),pressure:pressed,freeBytes:free,idle:()=>probeNxToolingImageIdleV1(leaseDirectory,join(root,budgetPolicy.partitions.tools.directory),signal),sleep:async(milliseconds:number)=>{await sleepUnlessAborted(milliseconds,signal);signal.throwIfAborted();},...dryRun?{}:{retire}};
  try{return formatNxToolingStoreBoundV1(language,await runNxToolingStoreBoundV1(dryRun,ports,policy)).join("\n");}finally{single.release();}
@@ -417,6 +419,10 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
    for(const row of await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal:invocation.control.signal,...process.env.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:process.env.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun,signal:invocation.control.signal})){const line=orphanStateRootLineV1(row,"both");if(line!==undefined)writeResultLineV1(line);}
   });
  };
+ const giveImageSpaceBack=async(dryRun:boolean):Promise<void>=>{
+  const{reportImageSpaceBackV1}=await import("../🫳️give-back/🟦️.ts");
+  await reportImageSpaceBackV1(root,{signal:invocation.control.signal,dryRun,progress:(partition,done,total)=>routing.advanceScriptInvocation(invocation,"cache:give-back-"+partition+"-"+done+"-"+total,"running")},writeResultLineV1);
+ };
  const retireIdle=async():Promise<void>=>{
   const signal=invocation.control.signal;
   await import("../../🌐️remote-execution/👷️worker/🟦️.ts").then(async module=>writeResultLineV1("Remote execution worker home: "+await module.collectRemoteExecutionForLedgerV1(root,false,signal,"remote-execution-worker",images)),()=>undefined).catch(()=>undefined);
@@ -424,11 +430,16 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
   const registry=await import("../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts"),order=await import("../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts");
   const pruned=await registry.pruneLeaseRegistryIfDueV1(registry.leaseRegistryRootV1(),order.leaseOrderPolicyV1(process.env),Date.now(),signal).catch(()=>undefined);
   if(pruned!==undefined)writeResultLineV1("Lease registry: removed "+pruned.removedFolders+" folders and "+pruned.removedEntries+" rows"+(pruned.more?" (more follow)":"")+" / Lease-Register: "+pruned.removedFolders+" Ordner und "+pruned.removedEntries+" Zeilen entfernt"+(pruned.more?" (weitere folgen)":""));
+  await giveImageSpaceBack(false);
  };
  if(idleOnly){
   const{runIdleCacheCollectionV1}=await import("../🛌️idle/🟦️.ts");
   await runIdleCacheCollectionV1(args.includes("--dry-run"),{
    collectDependencies:dryRun=>collectDependencies(dryRun,true),
+   collectStageTrash:async dryRun=>{
+    const{stageOverlayBasesV1,sweepStageTrashV1}=await import("../🪣️stage-sweep/🟦️.ts");
+    await sweepStageTrashV1({bases:stageOverlayBasesV1(root),dryRun,signal:invocation.control.signal,write:writeResultLineV1,progress:stage=>ports.progress(stage)});
+   },
    retire:retireIdle,
   });
   return;
@@ -444,6 +455,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);}
   await collectSourceCutProductsForArgsV1(args,cacheArgumentsV1,(language,dryRun)=>reclaimSourceCutProductsV1(root,dryRun,language,phaseControl,invocation),writeResultLineV1);
  if(args[0]==="gc")await sweepOrphanState(args.includes("--dry-run"));
+ if(wholeGc)await giveImageSpaceBack(args.includes("--dry-run"));
   if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection(missingBefore);
  });
 }

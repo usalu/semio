@@ -1,4 +1,5 @@
 #!/bin/sh
+export SEMIO_LAND_REMOTE=never SEMIO_LAND_RUST_REMOTE=never SEMIO_REPO_CHANGES=off
 export SEMIO_REPO_SELF_REINSTALL=off
 # Type check and all test files of the switch stage; run from the repository root. A red type check does not skip the tests; the exit code is that of the first failure.
 exec > /private/tmp/claude-501/s/790779856170/scratchpad/switch-run.log 2>&1

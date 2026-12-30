@@ -1,3 +1,6 @@
+import {IFC4_LABEL_MAX_CODE_UNITS,IFC_LABEL_MAX_CODE_UNITS,validatePrivateScalar,type PrivateScalarValue} from "../../../../../🔎️details/✏️edit/private_label.ts";
+import {EarlierPropertySessionGate} from "./earlier-property-gate.ts";
+import type {PropertyQueryResult} from "../../../../../🔎️details/✏️edit/earlier_property_query.ts";
 import { readPart21Header, writePart21, type Part21Value } from "../../../../../../../📇️registry/🧬️contract/📐️part21/🟦️.ts";
 import type { IfcExchangeDiagnostic, IfcTriangleMesh } from "../🚪️io/geometry.ts";
 import { IfcUtf8Error, type IfcIoControl } from "../🚪️io/control.ts";
@@ -9,16 +12,19 @@ export type EarlierIfcEdition = "IFC4" | "IFC2X3";
 export type IfcEdition = EarlierIfcEdition | "IFC4X3_ADD2";
 export type EditionEntity = { id: bigint; globalId?: string; typeName: string; name: string | undefined; editable: boolean; optional: boolean; description?: string; descriptionEditable: boolean; descriptionOptional: boolean; objectType?: string; objectTypeEditable: boolean; tag?: string; tagEditable: boolean; longName?: string; longNameEditable: boolean };
 export type EditionPreview = { entities: EditionEntity[]; meshes: IfcTriangleMesh[]; findings: IfcExchangeDiagnostic[]; limited: boolean; fileName?: string; metresPerUnit?: number };
-export type EditionEdit = { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setObjectType"; id: bigint; value: string | null } | { kind: "setTag"; id: bigint; value: string | null } | { kind: "setLongName"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
+export type EditionEdit = {kind:"setPrivateScalar";product:bigint;set:bigint;relation:bigint;property:bigint;value:PrivateScalarValue} | {kind:"setPrivateLabel";product:bigint;set:bigint;relation:bigint;property:bigint;value:string} | { kind: "set"; id: bigint; value: string | null } | { kind: "setDescription"; id: bigint; value: string | null } | { kind: "setObjectType"; id: bigint; value: string | null } | { kind: "setTag"; id: bigint; value: string | null } | { kind: "setLongName"; id: bigint; value: string | null } | { kind: "setFileName"; value: string } | { kind: "undo" } | { kind: "redo" };
 export type EditionEditState = { revision: string; canUndo: boolean; canRedo: boolean };
-export type EditionChange = { id: bigint; value: string | null; field?: "description" | "objectType" | "tag" | "longName" } | { kind: "header"; field: "fileName"; value: string };
+export type EditionChange = {kind:"property-scalar";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:PrivateScalarValue} | {kind:"property";id:bigint;product:bigint;set:bigint;relation:bigint;property:bigint;slot:number;value:string} | { id: bigint; value: string | null; field?: "description" | "objectType" | "tag" | "longName" } | { kind: "header"; field: "fileName"; value: string };
 export type EditionRequest =
   | { kind: "detect-ready" }
   | { kind: "detect"; source: Blob }
   | { kind: "open"; edition: EarlierIfcEdition; source: Blob; preview: boolean; replay: EditionEdit[] }
   | { kind: "edit"; revision: string; edit: EditionEdit }
   | { kind: "export"; revision: string }
-  | { kind: "spatial"; revision: string };
+  | { kind: "spatial"; revision: string }
+  | {kind:"properties";revision:string;product:bigint;requestId:string}
+  | {kind:"property-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint}
+  | {kind:"property-scalar-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint;expected:"IFCBOOLEAN"|"IFCINTEGER"|"IFCTEXT"};
 export type EditionMessage =
   | { kind: "detect-ready" }
   | { kind: "detected"; edition: IfcEdition }
@@ -28,6 +34,9 @@ export type EditionMessage =
   | { kind: "edited"; change: EditionChange; state: EditionEditState }
   | { kind: "exported"; file: Blob }
   | { kind: "spatial"; index: SpatialIndex }
+  | PropertyQueryResult
+  | {kind:"property-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint;value:string;eligible:true}
+  | {kind:"property-scalar-eligibility";revision:string;requestId:string;product:bigint;set:bigint;relation:bigint;property:bigint;value:PrivateScalarValue;eligible:true}
   | { kind: "error"; message: string; encoding?: boolean };
 type EditionResponse = Exclude<EditionMessage, { kind: "progress" | "error" }>;
 
@@ -67,48 +76,65 @@ export class EditionSession {
   readonly #edits: EditionEdit[] = [];
   #worker: Worker | undefined;
   #state: EditionEditState | undefined;
+  readonly #operations=new EarlierPropertySessionGate(256);
+  #generation = 0;
+  #pending: { worker: Worker; fail: (failure: unknown) => void } | undefined;
 
   constructor(edition: EarlierIfcEdition, original: Blob, replay: readonly EditionEdit[] = []) {
     this.#edition = edition;
     this.#original = original;
-    this.#edits.push(...replay.map(edit => ({ ...edit })));
+    this.#edits.push(...replay.map(edit => edit.kind === "setPrivateScalar" ? {...edit,value:validatePrivateScalar(edit.value)} : ({...edit})));
   }
 
   get canUndo(): boolean { return this.#state?.canUndo ?? false; }
   get canRedo(): boolean { return this.#state?.canRedo ?? false; }
 
-  draftCommands(): EditionEdit[] { return this.#edits.map(edit => ({ ...edit })); }
+  draftCommands(): EditionEdit[] { return this.#edits.map(edit => edit.kind === "setPrivateScalar" ? {...edit,value:validatePrivateScalar(edit.value)} : ({...edit})); }
 
-  close(): void {
-    this.#worker?.terminate();
+  close(): void { this.#operations.cancelAll(); this.#closeWorker(); }
+
+  #closeWorker(): void {
+    const worker = this.#worker;
     this.#worker = undefined;
+    this.#generation++;
+    if (worker) worker.terminate();
+    if (worker && this.#pending?.worker === worker) this.#pending.fail(new Error("IFC edition session closed"));
   }
 
-  async open(control: IfcIoControl): Promise<EditionPreview> {
+  open(control: IfcIoControl): Promise<EditionPreview> { return this.#ordered(control,c=>this.#open(c)); }
+  async #open(control: IfcIoControl): Promise<EditionPreview> {
     const response = await this.#connect(true, control);
     if (!response.preview) throw new Error("Missing IFC preview");
     return response.preview;
   }
 
-  async edit(edit: EditionEdit, control: IfcIoControl): Promise<EditionChange> {
+  edit(edit: EditionEdit, control: IfcIoControl): Promise<EditionChange> { if(edit.kind==="setPrivateLabel"||edit.kind==="setPrivateScalar")return Promise.reject(Error("ifc.label.revision-required")); const captured={...edit}; return this.#ordered(control,c=>this.#edit(captured,c)); }
+  editPrivateScalarAtRevision(revision:string,edit:Extract<EditionEdit,{kind:"setPrivateScalar"}>,control:IfcIoControl):Promise<EditionChange>{if(typeof revision!=="string"||!revision||edit.kind!=="setPrivateScalar")return Promise.reject(Error("ifc.scalar.input"));let value:PrivateScalarValue;try{value=validatePrivateScalar(edit.value);}catch(error){return Promise.reject(error);}const captured={kind:"setPrivateScalar" as const,product:edit.product,set:edit.set,relation:edit.relation,property:edit.property,value};return this.#ordered(control,c=>this.#edit(captured,c,revision));}
+  editPropertyAtRevision(revision:string,edit:Extract<EditionEdit,{kind:"setPrivateLabel"}>,control:IfcIoControl):Promise<EditionChange> { if(typeof revision!=="string"||!revision||edit.kind!=="setPrivateLabel"||typeof edit.value!=="string")return Promise.reject(Error("ifc.label.input"));if(edit.value.length>(this.#edition==="IFC4"?IFC4_LABEL_MAX_CODE_UNITS:IFC_LABEL_MAX_CODE_UNITS))return Promise.reject(Error("ifc.label.length"));const captured={...edit};return this.#ordered(control,c=>this.#edit(captured,c,revision)); }
+  async #edit(edit: EditionEdit, control: IfcIoControl, expectedRevision?:string): Promise<EditionChange> {
     if (this.#edits.length >= 16_384) throw new Error("IFC edit history limit reached");
     await this.#resume(control);
+    if(expectedRevision!==undefined&&this.#state!.revision!==expectedRevision)throw Error("ifc.label.stale");
     const response = await this.#request({ kind: "edit", revision: this.#state!.revision, edit }, control);
     if (response.kind !== "edited") throw new Error("Missing IFC edit acknowledgement");
+    if(edit.kind==="setPrivateLabel"){const change=response.change;if(!("kind" in change)||change.kind!=="property"||change.id!==edit.property||change.property!==edit.property||change.product!==edit.product||change.set!==edit.set||change.relation!==edit.relation||change.value!==edit.value){this.#closeWorker();throw Error("ifc.label.acknowledgement");}}
+    if(edit.kind==="setPrivateScalar"){const change=response.change;if(!("kind" in change)||change.kind!=="property-scalar"||change.id!==edit.property||change.property!==edit.property||change.product!==edit.product||change.set!==edit.set||change.relation!==edit.relation||change.value.kind!==edit.value.kind||change.value.value!==edit.value.value){this.#closeWorker();throw Error("ifc.scalar.acknowledgement");}}
     this.#edits.push(edit);
     this.#state = response.state;
     return response.change;
   }
 
   /** 🗂️ Lazily read revision-fenced hierarchy from the recoverable edition worker. */
-  async readSpatial(control: IfcIoControl): Promise<SpatialIndex> {
+  readSpatial(control: IfcIoControl): Promise<SpatialIndex> { return this.#ordered(control,c=>this.#readSpatial(c)); }
+  async #readSpatial(control: IfcIoControl): Promise<SpatialIndex> {
     await this.#resume(control);
     const response = await this.#request({ kind: "spatial", revision: this.#state!.revision }, control);
     if (response.kind !== "spatial") throw new Error("Missing IFC hierarchy");
     return response.index;
   }
 
-  async save(control: IfcIoControl): Promise<Blob> {
+  save(control: IfcIoControl): Promise<Blob> { return this.#ordered(control,c=>this.#save(c)); }
+  async #save(control: IfcIoControl): Promise<Blob> {
     control.signal?.throwIfAborted();
     if (!this.canUndo) return this.#original;
     await this.#resume(control);
@@ -117,22 +143,44 @@ export class EditionSession {
     return response.file;
   }
 
+  #ordered<T>(control:IfcIoControl,task:(control:IfcIoControl)=>Promise<T>):Promise<T> {
+    const signal=control.signal??new AbortController().signal;
+    return this.#operations.run(signal,owned=>task({...control,signal:owned}));
+  }
+  checkPrivateScalar(revision:string,address:{product:bigint;set:bigint;relation:bigint;property:bigint},requestId:string,expected:"IFCBOOLEAN"|"IFCINTEGER"|"IFCTEXT",control:IfcIoControl){const captured={product:address.product,set:address.set,relation:address.relation,property:address.property};if(typeof revision!=="string"||!revision||typeof requestId!=="string"||!requestId||requestId.length>128||expected!=="IFCBOOLEAN"&&expected!=="IFCINTEGER"&&expected!=="IFCTEXT")return Promise.reject(Error("ifc.scalar.input"));return this.#ordered(control,async owned=>{await this.#resume(owned);if(this.#state!.revision!==revision)throw Error("ifc.label.stale");const response=await this.#request({kind:"property-scalar-eligibility",revision,requestId,...captured,expected},owned);owned.signal?.throwIfAborted();if(response.kind!=="property-scalar-eligibility"||!response.eligible||response.revision!==revision||response.requestId!==requestId||response.product!==captured.product||response.set!==captured.set||response.relation!==captured.relation||response.property!==captured.property)throw Error("ifc.label.stale");const value=validatePrivateScalar(response.value);if(value.kind!==(expected==="IFCBOOLEAN"?"boolean":expected==="IFCTEXT"?"text":"integer"))throw Error("ifc.scalar.type");return {...response,value};});}
+  checkPrivateLabel(revision:string,address:{product:bigint;set:bigint;relation:bigint;property:bigint},requestId:string,control:IfcIoControl){
+    const captured={product:address.product,set:address.set,relation:address.relation,property:address.property};if(typeof revision!=="string"||!revision||typeof requestId!=="string"||!requestId||requestId.length>128)return Promise.reject(Error("ifc.label.input"));
+    return this.#ordered(control,async owned=>{await this.#resume(owned);if(this.#state!.revision!==revision)throw Error("ifc.label.stale");const response=await this.#request({kind:"property-eligibility",revision,requestId,...captured},owned);owned.signal?.throwIfAborted();if(response.kind!=="property-eligibility"||!response.eligible||response.revision!==revision||response.requestId!==requestId||response.product!==captured.product||response.set!==captured.set||response.relation!==captured.relation||response.property!==captured.property||typeof response.value!=="string")throw Error("ifc.label.stale");return response;});
+  }
+  readProperties(product:bigint,requestId:string,control:IfcIoControl):Promise<PropertyQueryResult> {
+    if(typeof product!=="bigint"||product<=0n||product>18446744073709551615n||typeof requestId!=="string"||!requestId)return Promise.reject(Error("IFC property request invalid"));
+    return this.#ordered(control,async owned=>{
+      await this.#resume(owned);
+      const revision=this.#state!.revision;
+      const response=await this.#request({kind:"properties",revision,product,requestId},owned);
+      owned.signal?.throwIfAborted();
+      if(response.kind!=="properties"||response.revision!==revision||response.product!==product||response.requestId!==requestId||response.truncated!==false)throw Error("IFC property response changed");
+      return response;
+    });
+  }
   async #resume(control: IfcIoControl): Promise<void> {
     if (!this.#worker) await this.#connect(false, control);
   }
 
   async #connect(preview: boolean, control: IfcIoControl): Promise<Extract<EditionResponse, { kind: "opened" }>> {
-    this.close();
+    this.#closeWorker();
     const url = new URL("./edition-worker.js", import.meta.url);
     if (typeof IFC_WORKER_VERSION === "string") url.searchParams.set("v", IFC_WORKER_VERSION);
     this.#worker = new Worker(url, { type: "module" });
+    const worker = this.#worker, generation = this.#generation;
     try {
       const response = await this.#request({ kind: "open", edition: this.#edition, source: this.#original, preview, replay: this.#edits }, control);
+      if (worker !== this.#worker || generation !== this.#generation) throw new Error("IFC edition session superseded");
       if (response.kind !== "opened") throw new Error("Invalid IFC worker response");
       this.#state = response.state;
       return response;
     } catch (failure) {
-      this.close();
+      if (worker === this.#worker && generation === this.#generation) this.#closeWorker();
       throw failure;
     }
   }
@@ -140,26 +188,36 @@ export class EditionSession {
   #request(request: EditionRequest, control: IfcIoControl): Promise<EditionResponse> {
     return new Promise((resolve, reject) => {
       control.signal?.throwIfAborted();
-      const worker = this.#worker!;
+      const worker = this.#worker;
+      if (!worker) { reject(new Error("IFC edition session closed")); return; }
+      if (this.#pending) { reject(new Error("IFC edition session busy")); return; }
+      const generation = this.#generation;
+      let settled = false;
       const dispose = () => {
         control.signal?.removeEventListener("abort", cancel);
         worker.onmessage = null;
         worker.onerror = null;
         worker.onmessageerror = null;
+        if (this.#pending?.worker === worker) this.#pending = undefined;
       };
       const fail = (failure: unknown) => {
+        if (settled) return;
+        settled = true;
         dispose();
-        this.close();
+        if (this.#worker === worker && this.#generation === generation) this.#closeWorker();
         reject(failure);
       };
+      this.#pending = { worker, fail };
       const cancel = () => fail(control.signal?.reason);
       control.signal?.addEventListener("abort", cancel, { once: true });
       worker.onmessage = ({ data }: MessageEvent<EditionMessage>) => {
+        if (settled || this.#worker !== worker || this.#generation !== generation) return;
         if (data.kind === "progress") {
           try { control.progress?.(data); }
           catch (failure) { fail(failure); }
           return;
         }
+        settled = true;
         dispose();
         if (data.kind === "error") reject(data.encoding ? new IfcUtf8Error() : new Error(data.message));
         else resolve(data);

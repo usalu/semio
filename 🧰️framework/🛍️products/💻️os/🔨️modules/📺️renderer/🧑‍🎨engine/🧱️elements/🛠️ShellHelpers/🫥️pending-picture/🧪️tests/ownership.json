@@ -1,0 +1,1 @@
+[{"name":"before-header","header":0,"bitmap":0,"close":0,"result":false},{"name":"during-header","header":1,"bitmap":0,"close":0,"result":false},{"name":"during-bitmap","header":1,"bitmap":1,"close":1,"result":false},{"name":"current","header":1,"bitmap":1,"close":0,"result":true}]

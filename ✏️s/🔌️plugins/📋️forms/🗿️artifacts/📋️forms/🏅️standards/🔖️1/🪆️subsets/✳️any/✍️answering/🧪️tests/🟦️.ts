@@ -1,6 +1,12 @@
 /** 🧪️ Fixture cases of the answering core, with fast-json-patch as the independent oracle for answer edits. */
 import { expect, test } from "bun:test";
-import { applyPatch } from "fast-json-patch";
+import Ajv from "ajv";
+import { applyPatch, compare } from "fast-json-patch";
+import windowSchema from "../../✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🎚️config/🧬️schema/🔣️.json";
+import responseSchema from "../../🧬️schema/📨️response/🔣️.json";
+import { FORMS_FILE_MAX_BYTES } from "../../🧬️schema/✅️validation/🟦️.ts";
+import deliveries from "./🧫️fixtures/🔣️delivery.json";
+import limits from "./🧫️fixtures/🔣️file-limit.json";
 import interleaving from "../../✏️editor/🎮️commands/🎯️set-try-value/🧪️tests/🧫️fixtures/🔣️interleaving.json";
 import fixture from "./🧫️fixtures/🔣️.json";
 import type { FormQuestion } from "../../🧬️schema/🧱️form-model/🟦️.ts";
@@ -8,7 +14,7 @@ import availability from "../../🧪️tests/🧫️fixtures/✅️validation/�
 import { stepErrors } from "../../🧬️schema/✅️validation/🟦️.ts";
 import { parseFormsDefinition } from "../../🧬️schema/📝️definition/🟦️.ts";
 import type { DslValue } from "../../🧬️schema/🧱️form-model/🟦️.ts";
-import { applyAnswer, errorText, navigate, pages, phase, type AnswerState, type Change, type Json, type Values } from "../🟦️.ts";
+import { applyAnswer, delivery, errorText, navigate, pages, phase, type AnswerState, type Change, type Json, type Values } from "../🟦️.ts";
 
 /** 🌱️ Lifts the fixture's plain JSON into the tagged value domain the model evaluates; the fixtures use whole numbers only. */
 const lift = (value: unknown): DslValue =>
@@ -100,4 +106,25 @@ test("numeric input retains exact integers and refuses overflow",()=>{
   const result=applyAnswer({kind:"number"},null,{value:row.input});
   expect("value" in result && formsValueJson(parseFormsJsonValue(result.value)),row.input).toBe(row.expected);
  }
+});
+
+test("a sent response leaves no local copy of its answers", () => {
+  const validate = new Ajv({ strict: false }).compile(windowSchema);
+  for (const entry of deliveries.cases) {
+    const config = entry.config as { submittedResponseId?: string; delivered?: boolean };
+    const stands = delivery(config.submittedResponseId !== undefined, config.delivered === true, (entry.responses as string[]).includes(config.submittedResponseId ?? ""));
+    expect([entry.name, stands, validate(config)]).toEqual([entry.name, entry.expect as never, true]);
+    if (!("settled" in entry)) continue;
+    expect(validate(entry.settled)).toBe(true);
+    expect(compare(entry.config, entry.settled as object).map((operation) => `${operation.op} ${operation.path}`).sort()).toEqual(["add /delivered", "remove /answersJson", "remove /seenJson"]);
+  }
+});
+
+test("the largest file answer fits what one answer and one stored operation carry", () => {
+  expect(FORMS_FILE_MAX_BYTES).toBe(limits.maxFileBytes);
+  expect(JSON.stringify(responseSchema)).toContain(`"maximum":${limits.maxFileBytes}`);
+  const answer = JSON.stringify({ name: "\u0001".repeat(limits.maxNameCharacters), mediaType: "\u0001".repeat(limits.maxMediaTypeCharacters), size: limits.maxFileBytes, content: Buffer.alloc(limits.maxFileBytes, 255).toString("base64") });
+  expect(Buffer.byteLength(answer)).toBeLessThanOrEqual(limits.maxAnswerBytes);
+  expect(limits.maxAnswerBytes).toBeLessThanOrEqual(limits.maxAnswersBytes);
+  expect(limits.maxAnswersBytes).toBeLessThan(limits.maxStoredOperationBytes);
 });

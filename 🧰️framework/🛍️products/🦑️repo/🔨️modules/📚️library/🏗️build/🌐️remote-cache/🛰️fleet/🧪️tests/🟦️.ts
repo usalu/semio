@@ -423,7 +423,8 @@ test("the n-th refusal in a row holds longer, never beyond the maximum, and a re
  const call=remoteCacheFetchV1({SEMIO_WORKSPACE_ROOT:root,SEMIO_REMOTE_CACHE_ENDPOINT:"http://10.0.0.5:6090",SEMIO_REMOTE_CACHE_TOKEN:"token-token-token-12"},{root,base}),url="http://10.0.0.5:6090/semio/ac/"+"1".repeat(64);
  expect((await call(url)).status).toBe(401);expect(asked,"refused, the credential is asked for once more and found unchanged, so no second request is sent").toBe(1);
  let now=1000;const holds=createCacheRefusalHoldsV1({root:directory("holds"),policy,now:()=>now});
- const first=holds.refuse("read","a","unknown"),again=holds.refuse("read","a","unknown");expect([first.attempts,again.attempts]).toEqual([1,2]);expect(again.untilMs-now).toBe(10000);
+ const first=holds.refuse("read","a","unknown"),during=holds.refuse("read","a","unknown");expect([first.attempts,during.attempts],"a refusal during the hold belongs to the same round").toEqual([1,1]);
+ now=first.untilMs;const again=holds.refuse("read","a","unknown");expect(again.attempts).toBe(2);expect(again.untilMs-now).toBe(10000);
  expect(holds.refuse("read","b","unknown").attempts,"a refusal with another credential starts over").toBe(1);
  now+=5000;expect(holds.held("read")).toBeUndefined();
 });

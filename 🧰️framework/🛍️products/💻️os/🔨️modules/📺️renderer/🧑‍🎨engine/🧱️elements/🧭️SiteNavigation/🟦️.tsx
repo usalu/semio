@@ -1,3 +1,4 @@
+import { DOCUMENT_TITLED_ATTRIBUTE_V1 } from "../🏛️ShellHost/🗂️local-documents/🟦️.ts";
 import * as React from "../⚛️react-port/🟦️.ts";
 import type { ShellLocale } from "@semio-tech/framework";
 import { detectShellLocale, Icon, Popover, PopoverContent, PopoverTrigger, sharedBorderlessBoxProps, useUiTranslation, type NavbarItem } from "@semio-tech/ui-react";
@@ -52,7 +53,7 @@ export function ShellSiteNavigation({ navigation }: Readonly<{ navigation: Shell
     if (!locale) return;
     document.documentElement.lang = locale;
     if (!current) return;
-    document.title = navigation.editors.length === 1 ? navigation.title[locale] : `${current.name[locale]} – ${navigation.title[locale]}`;
+    if (!document.documentElement.hasAttribute(DOCUMENT_TITLED_ATTRIBUTE_V1)) document.title = navigation.editors.length === 1 ? navigation.title[locale] : `${current.name[locale]} – ${navigation.title[locale]}`;
     document.querySelector('meta[name="description"]')?.setAttribute("content", current.purpose[locale]);
   }, [locale, current, navigation]);
   if (!locale || navigation.editors.length === 1) return null;

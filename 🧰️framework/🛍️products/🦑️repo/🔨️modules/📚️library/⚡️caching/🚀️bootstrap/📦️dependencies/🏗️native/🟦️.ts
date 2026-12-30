@@ -35,6 +35,13 @@ import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
 
 export type DependencyToolRunner=NativeDependencyToolRunnerV1;
 
+/** 🎯️ Requires an installed Rust target offline and provisions a missing target online. */
+export async function prepareRustTargetV1(name:string,offline:boolean,installed:()=>Promise<readonly string[]>,install:()=>Promise<void>):Promise<void>{
+ if((await installed()).includes(name))return;
+ if(offline)throw Error("Offline Rust target is not installed: "+name);
+ await install();
+}
+
 /** 🛠️ Synchronizes one native environment; The build tool schedules every cross-environment prerequisite. */
 export async function prepareDependencies(kind: string, workspace: string, invocation:ScriptInvocation, storage:CargoPreparationStorageV1,phase:NativeCallerPhaseV1,runner: DependencyToolRunner = runNativeDependencyToolV1,environment:NodeJS.ProcessEnv=process.env,goEnvironment:(base:NodeJS.ProcessEnv)=>Promise<Readonly<Record<string,string|undefined>>>=base=>pinnedGoEnvironmentV1(base,repositoryCachePartitionRootV1(workspace,"tools"),systemNativeToolPortV1(workspace,phase.authority.network.offline),phase.leaseControl.signal),uvEnvironment:(base:NodeJS.ProcessEnv)=>Promise<Readonly<Record<string,string|undefined>>>=base=>pinnedUvEnvironmentV1(base,repositoryCachePartitionRootV1(workspace,"tools"),systemNativeToolPortV1(workspace,phase.authority.network.offline),phase.leaseControl.signal),cargoToolsEnvironment:(base:NodeJS.ProcessEnv)=>Promise<Readonly<Record<string,string|undefined>>>=base=>withRepositoryToolingStoreV1(workspace,invocation,phase.leaseControl,async(store,actual)=>{requireNativeStorageReservationV1(store.storage,store.control);await store.recheck();return pinnedCargoToolsEnvironmentV1(base,store.root,ownedNativeToolPortV1(base,actual),actual.signal);}),browserPort:(environment:Readonly<Record<string,string|undefined>>)=>BrowserSystemPortV1=environment=>browserSystemPortV1(environment),interpreters:(series:readonly string[])=>Promise<Readonly<Record<string,string>>>=series=>provisionInterpretersV1(series,repositoryCachePartitionRootV1(workspace,"tools"),systemNativeToolPortV1(workspace,phase.authority.network.offline),phase.leaseControl.signal)): Promise<void> {
   if(!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===kind))throw refuseCachingV1("invalid","bootstrap.unknown-dependency-environment",{kind:String(kind)});requireIssuedResourceControlInvocationV1(phase.leaseControl,invocation);if(phase.authority.original!==invocation.capabilities)throw new Error("Original native dependencies control required");const boundedEnvironment=environment,signal=phase.leaseControl.signal;await phase.advance("native-dependencies:"+kind);
@@ -69,8 +76,7 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
     await mirror();
   };
   const target = async (name: string): Promise<void> => {
-    if (!(await probe("rustup", ["target", "list", "--installed"])).trim().split(/\r?\n/).includes(name))
-      await run("rustup", ["target", "add", name]);
+    await prepareRustTargetV1(name,phase.authority.network.offline,async()=>(await probe("rustup", ["target", "list", "--installed"])).trim().split(/\r?\n/),async()=>{await run("rustup", ["target", "add", name]);});
   };
   const pythonProject = /^python(?:-([a-z0-9-]+))?$/u.exec(kind);
   if (pythonProject) {

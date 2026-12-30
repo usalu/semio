@@ -6,7 +6,7 @@ use super::*;
 //#region 🌳️DocumentTreeReconcile
 /// ⌨️ Resolves the input policy's trigger to the single retained action WGPU dispatches.
 fn input_commit_action(record: &UiNodeRecord, props: &ui_contract::InputProps, controller: &str) -> ActionDescriptor {
-    let trigger = if matches!(props.commit.as_ref().map(|value| value.as_str()), Some("blur" | "blurDecimalQuad" | "blurRetained" | "blurRetainedBody")) { ui_contract::Trigger::Commit } else { ui_contract::Trigger::Change };
+    let trigger = if ui_contract::input_commits_on_blur(props.commit.as_ref().map(|value| value.as_str())) { ui_contract::Trigger::Commit } else { ui_contract::Trigger::Change };
     record_action_or_inert(record, trigger, controller)
 }
 

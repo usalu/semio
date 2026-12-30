@@ -9,7 +9,7 @@ import {dirname,join,relative,resolve} from "node:path";
 import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
 import {renderRepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../../🔏️key/🟦️.ts";
-import {ensureUnitCacheShimV1,unitCacheWrapperV1,unitCacheSealedShimIdV1,unitCacheShimPathV1,sealedUnitCacheV1,UNIT_CACHE_ENTRY_V1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
+import {ensureUnitCacheShimV1,unitCacheWrapperEnvironmentV1,unitCacheSealedShimIdV1,unitCacheShimPathV1,sealedUnitCacheV1,UNIT_CACHE_ENTRY_V1,UNIT_CACHE_SCRIPT_V1} from "../../🚪️launch/🟦️.ts";
 import {leaseSealedV1,sealModulesV1,sealStoreV1,supersedingSealV1} from "../🟦️.ts";
 import ts from "typescript";
 import importCases from "./🧫️fixtures/imports.json" with {type:"json"};
@@ -123,7 +123,7 @@ test("the compiler wrapper stand-in names the sealed copy, never the live toolin
  const root=scratch();
  try{
   const cache=join(root,"u"),shim=ensureUnitCacheShimV1(cache),sealed=sealedUnitCacheV1(cache),script=sealed.entries[0]!;
-  expect(unitCacheWrapperV1(cache)).toBe(shim);expect(script).toBe(sealed.entries[0]!);expect(script.startsWith(join(cache,policy.directory))).toBe(true);expect(script).not.toBe(UNIT_CACHE_SCRIPT_V1);
+  expect(unitCacheWrapperEnvironmentV1(cache,process.env).SEMIO_UNIT_CACHE_WRAPPER).toBe(shim);expect(script).toBe(sealed.entries[0]!);expect(script.startsWith(join(cache,policy.directory))).toBe(true);expect(script).not.toBe(UNIT_CACHE_SCRIPT_V1);
   if(process.platform!=="win32"){const text=readFileSync(shim,"utf8");expect(text).toContain(script);expect(text).not.toContain(UNIT_CACHE_SCRIPT_V1);expect(shim,"the stand-in is named by the rule of the launcher: the sealed digest and the runtime").toBe(unitCacheShimPathV1(cache,process.platform,unitCacheSealedShimIdV1(sealed.digest,process.execPath)));}
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);

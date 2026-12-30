@@ -1,0 +1,30 @@
+{
+ "peer": "g1-m09",
+ "uploadSeconds": 60,
+ "blobs": {"missing": 7, "write": 3},
+ "cases": [
+  {"name": "the observation of the replica fails", "cut": "throws", "expect": {"kind": "local", "reason": "infrastructure", "submitted": false}},
+  {"name": "the replica has published no cut", "cut": "none", "expect": {"kind": "local", "reason": "infrastructure", "submitted": false}},
+  {"name": "the file cannot be read", "digest": "none", "expect": {"kind": "local", "reason": "unreadable-input", "submitted": false}},
+  {"name": "no machine is Ready", "peers": [], "expect": {"kind": "local", "reason": "no-idle-machine", "submitted": false}},
+  {"name": "the session is declined", "session": "no-credential", "expect": {"kind": "local", "reason": "no-credential", "submitted": false}},
+  {"name": "cancelled before the call", "cancel": "before", "expect": {"kind": "local", "reason": "cancelled", "submitted": false}},
+  {"name": "the inputs are declined", "attempts": [{"upload": "declined"}], "expect": {"kind": "local", "reason": "inputs-too-large", "submitted": false}},
+  {"name": "the upload runs out of time while preparing", "attempts": [{"upload": "timeout-prepare"}], "expect": {"kind": "local", "reason": "infrastructure", "submitted": false, "stage": "prepare"}},
+  {"name": "the upload runs out of time while asking what is missing", "attempts": [{"upload": "timeout-missing"}], "expect": {"kind": "local", "reason": "infrastructure", "submitted": false, "stage": "missing"}},
+  {"name": "the upload runs out of time while transferring", "attempts": [{"upload": "timeout-write"}], "expect": {"kind": "local", "reason": "infrastructure", "submitted": false, "stage": "write"}},
+  {"name": "cancelled during the upload", "cancel": "upload", "attempts": [{"upload": "ok"}], "expect": {"kind": "local", "reason": "cancelled", "submitted": false}},
+  {"name": "declined by the scheduler", "attempts": [{"upload": "ok", "execute": "queue-timeout"}], "expect": {"kind": "local", "reason": "queue-timeout", "submitted": true}},
+  {"name": "refused by a worker", "attempts": [{"upload": "ok", "execute": "worker-policy"}], "expect": {"kind": "local", "reason": "worker-policy", "submitted": true}},
+  {"name": "lost after acceptance", "attempts": [{"upload": "ok", "execute": "lost"}], "expect": {"kind": "local", "reason": "infrastructure", "submitted": true}},
+  {"name": "the submission throws", "attempts": [{"upload": "ok", "execute": "throws"}], "expect": {"kind": "local", "reason": "infrastructure", "submitted": true}},
+  {"name": "the outputs cannot be read", "attempts": [{"upload": "ok", "execute": "unreadable"}], "expect": {"kind": "local", "reason": "infrastructure", "submitted": true}},
+  {"name": "the worker ends without a result", "attempts": [{"upload": "ok", "execute": "exit"}], "expect": {"kind": "local", "reason": "remote-failed-local-redo", "submitted": true}},
+  {"name": "a second attempt that cannot upload follows a handed-over one", "attempts": [{"upload": "ok", "execute": "worker-policy"}, {"upload": "timeout-write"}], "expect": {"kind": "local", "reason": "infrastructure", "submitted": true, "stage": "write"}},
+  {"name": "a second attempt whose inputs are declined follows a handed-over one", "attempts": [{"upload": "ok", "execute": "worker-policy"}, {"upload": "declined"}], "expect": {"kind": "local", "reason": "inputs-too-large", "submitted": true}},
+  {"name": "cancelled during the upload of a second attempt", "cancel": "upload", "attempts": [{"upload": "ok", "execute": "worker-policy"}, {"upload": "cancel"}], "expect": {"kind": "local", "reason": "cancelled", "submitted": true}},
+  {"name": "cancelled after the request was handed over", "cancel": "execute", "attempts": [{"upload": "ok", "execute": "cancel"}], "expect": {"kind": "local", "reason": "cancelled", "submitted": true}},
+  {"name": "cancelled while waiting to ask again", "cancel": "pause", "attempts": [{"upload": "ok", "execute": "no-idle-machine"}], "expect": {"kind": "local", "reason": "cancelled", "submitted": true}},
+  {"name": "a result carries no such field", "attempts": [{"upload": "ok", "execute": "done"}], "expect": {"kind": "done"}}
+ ]
+}

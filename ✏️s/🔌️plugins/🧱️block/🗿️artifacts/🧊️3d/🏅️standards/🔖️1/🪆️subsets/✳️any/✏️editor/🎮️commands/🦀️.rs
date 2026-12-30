@@ -31,6 +31,8 @@ pub mod import_snapshot;
 pub mod import_mesh;
 #[path = "🗂️open-import-snapshot/🦀️.rs"]
 pub mod open_import_snapshot;
+#[path = "🗂️open-import-mesh/🦀️.rs"]
+pub mod open_import_mesh;
 #[path = "👋️leave-surface/🦀️.rs"]
 pub mod leave_surface;
 #[path = "🏷️patch-object-kind/🦀️.rs"]
@@ -65,4 +67,32 @@ pub mod set_window_representations;
 pub mod set_window_spacing;
 #[path = "🔀️toggle-window-representation/🦀️.rs"]
 pub mod toggle_window_representation;
+#[path = "✂️selection/🦀️.rs"]
+pub mod selection;
+#[path = "🗑️delete-selection/🦀️.rs"]
+pub mod delete_selection;
+#[path = "🧬️duplicate-selection/🦀️.rs"]
+pub mod duplicate_selection;
+#[path = "🚚️translate-selection/🦀️.rs"]
+pub mod translate_selection;
+#[path = "🩺️patch-vortex/🦀️.rs"]
+pub mod patch_vortex;
+#[path = "🚨️refusal/🦀️.rs"]
+pub mod refusal;
+#[path = "🔄️rotate-selection/🦀️.rs"]
+pub mod rotate_selection;
+#[path = "🧲️drop-vortex/🦀️.rs"]
+pub mod drop_vortex;
+#[path = "🎯️focus-selection/🦀️.rs"]
+pub mod focus_selection;
+#[path = "🧭️standard-view/🦀️.rs"]
+pub mod standard_view;
+#[path = "🗃️metadata/🦀️.rs"]
+pub mod metadata;
+#[path = "🏷️patch-metadata/🦀️.rs"]
+pub mod patch_metadata;
 //#endregion 🪢️Mounts
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod manipulation_tests;

@@ -1,5 +1,4 @@
 import {createHash,randomUUID} from "node:crypto";
-import {casReaderReadsPackedV1} from "../🗜️packed/🎓️reader/🟦️.ts";
 import {constants} from "node:fs";
 import {observeCasVolumeV1,casVolumeTextV1} from "../🧊️volume/🟦️.ts";
 import {chmod,copyFile,link,lstat,mkdir,open,readFile,rename,rm,unlink} from "node:fs/promises";
@@ -7,9 +6,11 @@ import {homedir} from "node:os";
 import {dirname,join} from "node:path";
 import {countEventBatchedV1} from "../../📈️counter-ledger/🟦️.ts";
 import {appendCasAccessV1} from "../📒️ledger/🟦️.ts";
+import {createCasTouchThrottleV1} from "./✋️throttle/🟦️.ts";
+import {requireCasWholeV1,writeCasChunkV1} from "./✍️write/🟦️.ts";
 import {createCasGuardV1,type CasGuardPortsV1,type CasGuardV1} from "../🚦️guard/🟦️.ts";
 import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
-import {casPackedPathV1,casPackedSizeV1,casStoredV1,inflateCasFileV1,packCasFileV1,readCasPackedV1} from "../🗜️packed/🟦️.ts";
+import {casPackedPathV1,casPackedSizeV1,casStoredV1,inflateCasFileV1,readCasPackedV1} from "../🗜️packed/🟦️.ts";
 import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
 import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {casRootV1} from "../📍️root/🟦️.ts";
@@ -42,7 +43,7 @@ export type CasStoreV1=Readonly<{
 /** 📂️ An object as it lies in the store, without unpacking it: the file and the size of the content; a `packed` file is read with {@link inflateCasFileV1}. */
 export type CasOpenedV1=Readonly<{path:string;size:number;packed:boolean}>;
 /** 🛂️ What a checked put demands of the stream before the object is published: its digest, its exact length, a length bound. */
-export type CasExpectationV1=Readonly<{hash?:string;size?:number;maxBytes?:number;transient?:boolean;pack?:boolean}>;
+export type CasExpectationV1=Readonly<{hash?:string;size?:number;maxBytes?:number;transient?:boolean}>;
 /** 🛂️ How a checked put ended; nothing is published unless it is `created` or `exists`. */
 export type CasPutOutcomeV1=Readonly<{outcome:"created"|"exists"|"too-large"|"length-mismatch"|"digest-mismatch"|"aborted";digest?:CasDigestV1}>;
 /** 🧰️ Ports of a store: clock (tests), process id and writer identity, the admission guard (by default the guard of the root, which keeps the cap and the partition watermarks before a write adds to the disk) and `offload` (runs every collection of the host store in a maintenance child instead of this process) and `refuseOverCap`: a store of a cache server refuses a write that stays over the cap after a bounded synchronous collection (its callers carry on without the cache), every other store admits it. */
@@ -63,18 +64,15 @@ export const casCounterDirectoryV1=(root:string):string=>join(root,"v1","counter
 /** 📊️ Where the census of a store lives (`bytes` and `objects` of the whole store, rewritten by every collector scan): the cheap way to read how large the store is, without walking it. */
 export const casCensusPathV1=(root:string):string=>join(root,"v1","census.json");
 
-/** 🗄️ Opens a store; no state is held beyond the throttle of access events, so any number of processes and workspaces share one root. */
+/** 🗄️ Opens a store; no state is held beyond the throttle of access events, so any number of processes and workspaces share one root. An offered object whose digest and size are known and that lies here whole is not written again: a hard link holds it while the offered bytes are only checked, and takes its place back if it left meanwhile. An object of another size than its content is damaged and gives way to the offered one. */
 export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
  const root=options.root??casRootV1();
  if(observeCasVolumeV1(root).root==="other")throw Error(casVolumeTextV1("unsafe-root",{root}));
  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,writer=options.writer??`${pid}-${randomUUID().slice(0,8)}`;
  const guard=options.guard??createCasGuardV1({root,policy,now,...options.refuseOverCap?{refuseOverCap:true}:{},...options.evicting?{evicting:options.evicting}:{},...options.offload?{offload:options.offload}:{}});
- const fan=policy.fanOutHexLength,objectPath=(hash:string):string=>casObjectPathV1(root,hash,fan),shard=(hash:string):string=>hash.slice(0,fan),touched=new Map<string,number>(),counted=casCounterDirectoryV1(root),hit=():void=>countEventBatchedV1(counted,"localHit"),miss=():void=>countEventBatchedV1(counted,"localMiss");
+ const fan=policy.fanOutHexLength,objectPath=(hash:string):string=>casObjectPathV1(root,hash,fan),shard=(hash:string):string=>hash.slice(0,fan),throttle=createCasTouchThrottleV1(policy.touchGranularityMs),counted=casCounterDirectoryV1(root),hit=():void=>countEventBatchedV1(counted,"localHit",Date.now,2000),miss=():void=>countEventBatchedV1(counted,"localMiss",Date.now,2000);
  const touch=async(hash:string):Promise<void>=>{
-  const at=now(),last=touched.get(hash);
-  if(last!==undefined&&at-last<policy.touchGranularityMs)return;
-  if(touched.size>=4096)touched.clear();
-  touched.set(hash,at);
+  const at=now();if(!throttle.admit(hash,at))return;
   try{await appendCasAccessV1(root,shard(hash),writer,hash,at);}catch(error){if(!["ENOSPC","EDQUOT"].includes((error as NodeJS.ErrnoException).code??""))throw error;}
  };
  const exists=(path:string):Promise<boolean>=>lstat(path).then(()=>true,()=>false);
@@ -85,9 +83,9 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
   await guard.admit(size,signal);const temporary=await staged("u");
   try{
    const handle=await open(temporary,"wx",0o600),digest=createHash("sha256");
-   try{for await(const chunk of inflateCasFileV1(packed)){signal?.throwIfAborted();digest.update(chunk);await handle.write(chunk);}}finally{await handle.close();}
+   try{for await(const chunk of inflateCasFileV1(packed)){signal?.throwIfAborted();digest.update(chunk);await writeCasChunkV1(handle,chunk,signal);}}finally{await handle.close();}
    if(digest.digest("hex")!==hash){await unlink(packed).catch(()=>undefined);await unlink(temporary).catch(()=>undefined);return undefined;}
-   await place(temporary,hash);guard.account(size);return size;
+   await requireCasWholeV1(temporary,size);await place(temporary,hash);guard.account(size);return size;
   }catch(error){await unlink(temporary).catch(()=>undefined);if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;guard.relieve(error);throw error;}
  };
  const raw=async(hash:string,signal?:AbortSignal):Promise<number|undefined>=>{
@@ -102,37 +100,40 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
   await chmod(target,0o444).catch(()=>undefined);
  };
 
+ const holds=(path:string,size:number):Promise<boolean>=>lstat(path).then(info=>info.isFile()&&info.size===size,()=>false);
+ const heldAt=async(temporary:string,expect:CasExpectationV1):Promise<boolean>=>{
+  if(expect.hash===undefined||expect.size===undefined||!HASH.test(expect.hash))return false;
+  try{await link(objectPath(expect.hash),temporary);}catch{return false;}
+  if(await holds(temporary,expect.size))return true;
+  await unlink(temporary).catch(()=>undefined);return false;
+ };
+
  const ingest=async(source:CasSourceV1,expect:CasExpectationV1,signal?:AbortSignal):Promise<CasPutOutcomeV1>=>{
-  await guard.admit(expect.size??0,signal,expect.transient===true);
   const directory=join(root,"v1","t");await mkdir(directory,{recursive:true});
-  const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`),hash=createHash("sha256");let size=0,outcome:CasPutOutcomeV1["outcome"]|undefined;
-  const handle=await open(temporary,"wx",0o600);
+  const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`),hash=createHash("sha256");let size=0,outcome:CasPutOutcomeV1["outcome"]|undefined,unwritten=false;
+  const present=await heldAt(temporary,expect);
+  try{await guard.admit(present?0:expect.size??0,signal,expect.transient===true);}catch(error){if(present)await unlink(temporary).catch(()=>undefined);throw error;}
+  const handle=present?undefined:await open(temporary,"wx",0o600);
   try{
    const chunks:AsyncIterable<Uint8Array>|Iterable<Uint8Array>=source instanceof Uint8Array?[source]:source;
    try{
     for await(const chunk of chunks){
      signal?.throwIfAborted();size+=chunk.byteLength;
      if(expect.maxBytes!==undefined&&size>expect.maxBytes){outcome="too-large";break;}
-     hash.update(chunk);await handle.write(chunk);
+     hash.update(chunk);if(handle!==undefined)await writeCasChunkV1(handle,chunk,signal).catch(error=>{unwritten=true;throw error;});
     }
-   }catch(error){if((error as NodeJS.ErrnoException).syscall!==undefined||signal?.aborted)throw error;outcome="aborted";}
-   await handle.close();
-  }catch(error){await handle.close().catch(()=>undefined);await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
+   }catch(error){if(unwritten||(error as NodeJS.ErrnoException).syscall!==undefined||signal?.aborted)throw error;outcome="aborted";}
+   await handle?.close();
+  }catch(error){await handle?.close().catch(()=>undefined);await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
   const digest=hash.digest("hex");
   if(!outcome&&expect.size!==undefined&&size!==expect.size)outcome="length-mismatch";
   if(!outcome&&expect.hash!==undefined&&digest!==expect.hash)outcome="digest-mismatch";
   if(outcome){await unlink(temporary).catch(()=>undefined);return{outcome};}
-  const target=objectPath(digest),packs=expect.pack===true&&casReaderReadsPackedV1(),existed=packs?await casStoredV1(target)!==undefined:await exists(target);
+  const target=objectPath(digest),existed=await holds(target,size);
   if(existed)await unlink(temporary).catch(()=>undefined);
   else{
-   let kept=size;
-   if(packs){
-    const packing=await staged("z");
-    let packed:number|undefined;try{packed=await packCasFileV1(temporary,packing,size,signal);}catch(error){await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
-    if(packed===undefined)await place(temporary,digest);
-    else{kept=packed;await unlink(temporary).catch(()=>undefined);await mkdir(dirname(target),{recursive:true});await rename(packing,casPackedPathV1(target));await chmod(casPackedPathV1(target),0o444).catch(()=>undefined);}
-   }else await place(temporary,digest);
-   guard.account(kept);
+   await requireCasWholeV1(temporary,size).catch(error=>{guard.relieve(error);throw error;});
+   await mkdir(dirname(target),{recursive:true});await rename(temporary,target);await chmod(target,0o444).catch(()=>undefined);guard.account(size);
   }
   await touch(digest);
   return{outcome:existed?"exists":"created",digest:Object.freeze({hash:digest,size})};
@@ -184,7 +185,7 @@ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
     await guard.admit(size,signal);
     const directory=join(root,"v1","t");await mkdir(directory,{recursive:true});
     const temporary=join(directory,`${writer}-${randomUUID().slice(0,12)}`);
-    try{await copyFile(path,temporary,constants.COPYFILE_FICLONE);}catch(error){await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
+    try{await copyFile(path,temporary,constants.COPYFILE_FICLONE);await requireCasWholeV1(temporary,size);}catch(error){await unlink(temporary).catch(()=>undefined);guard.relieve(error);throw error;}
     await place(temporary,digest);guard.account(size);
    }
    await touch(digest);return Object.freeze({hash:digest,size});

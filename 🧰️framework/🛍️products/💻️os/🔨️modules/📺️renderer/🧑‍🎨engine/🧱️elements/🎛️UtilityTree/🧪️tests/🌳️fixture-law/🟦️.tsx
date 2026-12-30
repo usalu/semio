@@ -1,5 +1,8 @@
 /** 🌳️ `UtilityTree`'s pure model replayed from the language-agnostic fixture the wgpu twin replays too: category grouping, ribbon segments, active-path reconciliation, pressed-leaf lookups and deduplication. */
-import { describe, expect, it } from "vitest";
+import { cleanup, render } from "@semio-tech/ui-react/test";
+import { within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { utilityBarNode } from "../../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx";
 import type { UtilityNode } from "@semio-tech/framework";
 import { buildUtilityRibbonSegments, dedupeUtilityNodesById, findPressedUtilityLeafId, findUtilityGroupPath, groupUtilityNodesByCategory, reconcileUtilityPath, UTILITY_CATEGORIES } from "../../🟦️.tsx";
 import fixture from "../🧫️fixtures/🌳️utility-tree/🔣️.json";
@@ -36,5 +39,14 @@ describe("utility tree fixture law", () => {
     for (const row of fixture.reconcile) expect(reconcileUtilityPath(tree, row.path)).toEqual(row.expected);
     expect(findPressedUtilityLeafId(tree)).toBe(fixture.pressed.leafId);
     for (const [target, expected] of Object.entries(fixture.pressed.groupPaths)) expect(findUtilityGroupPath(tree, target)).toEqual(expected);
+  });
+});
+
+describe("window utility bar fixture law", () => {
+  afterEach(() => cleanup());
+
+  it.each(fixture.windowBars)("$name", ({ nodes, expected }) => {
+    const view = render(utilityBarNode(asNodes(nodes), "window", () => {}) as never);
+    expect(within(view.container).getAllByRole("button").map((button) => button.textContent)).toEqual(expected);
   });
 });

@@ -284,6 +284,7 @@ impl<J:InteractiveJob> NativeWorkerAuthorityState<J>{
  }
  fn drive_original_caller(&mut self,cx:&mut StepContext<'_>,site:&'static str,stage:InteractiveStage)->Result<bool,OriginalTurnFailure>{
   if self.step_sequence==u64::MAX{self.fault_pending=true}
+  cx.renew_payload_page_grant();
   if self.fault_pending{return self.publish_original_fault(cx)}
   let job=self.job.original_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback requires its exact producer"))?;
   let terminal=self.payload.drive_original(job,cx,site,stage,&mut self.callback_verdict)?;

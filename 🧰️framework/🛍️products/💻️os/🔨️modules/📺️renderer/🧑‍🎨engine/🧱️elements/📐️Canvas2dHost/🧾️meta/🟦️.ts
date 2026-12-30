@@ -29,6 +29,9 @@ function resolveCanvasInteraction(metas: readonly CanvasMetaV1[]) {
   const enabled = (key: string) => metas.some(record => record[key] === true);
   const utility = value("utility");
   const shape = value("localDrag");
+  const pickDrag = value("pickDrag");
+  const keepsView = value("keepsView");
+  const nudge = value("nudge") as { readonly step?: unknown; readonly large?: unknown } | undefined;
   return {
     utility: typeof utility === "string" ? utility : undefined,
     running: enabled("gesture"),
@@ -40,16 +43,27 @@ function resolveCanvasInteraction(metas: readonly CanvasMetaV1[]) {
     releaseAfterMove: enabled("releaseAfterMove"),
     localDrag: shape === "rectangle" || shape === "lasso" ? shape : null,
     localSelect: enabled("localSelect"),
+    pickDrag: typeof pickDrag === "string" ? pickDrag : null,
+    nudge: typeof nudge?.step === "number" && typeof nudge.large === "number" ? { step: nudge.step, large: nudge.large } : null,
     rulers: enabled("rulers"),
     secondaryPresses: enabled("secondaryPresses"),
     secondaryGesture: enabled("secondaryGesture"),
     contextPick: enabled("contextPick"),
+    keepsView: typeof keepsView === "number" ? keepsView : null,
   } as const;
 }
+
+/** ✋️ The utilities that pick, mark and move: the transform handles a selection brings with it do not take the canvas away from them. */
+const selects = (utility: string) => utility === "transform" || utility.startsWith("select");
 
 const interactions = new WeakMap<readonly CanvasMetaV1[], ReturnType<typeof resolveCanvasInteraction>>();
 
 /** ✍️ The pointer, keyboard, camera and toolbar read one interaction snapshot per picture. */
+/** 📷️ Whether a canvas answers the question for its camera. One that keeps its own view reports none, so it must not count as a camera: an opening would otherwise wait for an answer that never comes. */
+export function answersForCameraV1(cameraSync: boolean, layersJson: string | undefined): boolean {
+  return cameraSync && canvasInteractionV1(layersJson).keepsView === null;
+}
+
 export function canvasInteractionV1(layersJson: string | undefined, activeUtility?: string) {
   const metas = canvasMetaV1(layersJson);
   let interaction = interactions.get(metas);
@@ -58,6 +72,6 @@ export function canvasInteractionV1(layersJson: string | undefined, activeUtilit
     interactions.set(metas, interaction);
   }
   if (activeUtility === undefined || activeUtility === (interaction.utility ?? "select")) return interaction;
-  if (interaction.utility === undefined) return { ...interaction, utility: activeUtility };
-  return { ...interaction, utility: activeUtility, localDrag: null, localSelect: false, leftDragPans: false, releaseAfterMove: false };
+  if (interaction.utility === undefined || (selects(interaction.utility) && selects(activeUtility))) return { ...interaction, utility: activeUtility };
+  return { ...interaction, utility: activeUtility, localDrag: null, localSelect: false, pickDrag: null, nudge: null, leftDragPans: false, releaseAfterMove: false };
 }

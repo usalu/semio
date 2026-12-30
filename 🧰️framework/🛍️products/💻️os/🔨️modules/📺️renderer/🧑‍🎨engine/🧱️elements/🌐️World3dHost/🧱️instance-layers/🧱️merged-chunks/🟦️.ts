@@ -658,7 +658,7 @@ export class WorldMergedChunks {
     if (kind === slot.kind) return;
     slot.kind = kind;
     const attribute = slot.chunk.geometry.getAttribute("world3dTint") as BufferAttribute;
-    const value = worldInstanceTintV1(kind, this.look!.palette, record.element.visuals.geometry!.userData.world3dHeatmap === true, record.element.tint);
+    const value = worldInstanceTintV1(kind, this.look!.palette, record.element.visuals.geometry!.userData.world3dHeatmap === true, record.element.tint, Boolean(record.element.visuals.appearance));
     for (let at = slot.vStart; at < slot.vStart + slot.vCount; at += 1) attribute.array.set(value, at * 4);
     this.stats.tint += touch(attribute, slot.vStart * 4, slot.vCount * 4);
   }

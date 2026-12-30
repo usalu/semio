@@ -1,0 +1,7 @@
+[
+  { "args": ["site"], "folder": "site", "mode": "release" },
+  { "args": ["site", "--firefox-smoke"], "folder": "site", "mode": "firefox-smoke" },
+  { "args": [], "error": true },
+  { "args": ["site", "--unknown"], "error": true },
+  { "args": ["site", "--firefox-smoke", "extra"], "error": true }
+]

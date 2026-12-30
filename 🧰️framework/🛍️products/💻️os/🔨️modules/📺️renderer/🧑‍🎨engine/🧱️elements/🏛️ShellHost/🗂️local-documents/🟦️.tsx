@@ -5,10 +5,10 @@ import { localCatalogBindingV1 } from "../🗂️local-catalog/🟦️.ts";
 import { sharedBrowserFolderV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🗄️indexed-db/🟦️.ts";
 import { folderDocumentChangedAtV1, hostFolderTimestampRouteV1 } from "./🕰️changed-at/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
-import { createTabStoragePortV1, documentNameV1, documentTitleV1, lastDocumentKeyV1, lastDocumentStoresV1, localDocumentRowsV1, localDocumentTextV1, recallLastDocumentV1, rememberLastDocumentV1, startupRecallCandidateV1, watchStartupRecallV1, type LastDocumentV1 } from "./🟦️.ts";
+import { DOCUMENT_TITLED_ATTRIBUTE_V1, createTabStoragePortV1, documentNameV1, documentTitleV1, lastDocumentKeyV1, lastDocumentStoresV1, localDocumentRowsV1, localDocumentTextV1, recallLastDocumentV1, rememberLastDocumentV1, startupRecallCandidateV1, watchStartupRecallV1, type LastDocumentV1 } from "./🟦️.ts";
 
 /** 🔖️ Reopens the captured startup document while the initial owner and intent remain current. */
-export function useStartupRecallV1(input: Readonly<{scope: Parameters<typeof lastDocumentStoresV1>[0]; tabOnly:boolean; owner: Readonly<{pluginId:string;appId:string;instanceId:number}> | null; ready:boolean; locked:boolean; edited:boolean; openIds:readonly string[]; documents:readonly LocalDocument[]; openFile:(document:LocalDocument,signal:AbortSignal)=>Promise<void>}>): void {
+export function useStartupRecallV1(input: Readonly<{scope: Parameters<typeof lastDocumentStoresV1>[0]; tabOnly:boolean; owner: Readonly<{pluginId:string;appId:string;instanceId:number}> | null; ready:boolean; locked:boolean; edited:boolean; openIds:readonly string[]; documents:readonly LocalDocument[]; openFile:(document:LocalDocument,signal:AbortSignal)=>Promise<unknown>}>): void {
   const state = React.useRef<{owner:string;last:LastDocumentV1 | null; controller:AbortController; started:boolean; scheduled:boolean; replayable:boolean; ready:boolean; candidate:LocalDocument | null} | null>(null);
   if (state.current === null && input.owner !== null) {
     const {pluginId,appId,instanceId} = input.owner;
@@ -178,6 +178,8 @@ export function useDocumentTitleV1(ownsPage: boolean, base: string | undefined, 
     pageTitle.current ??= document.title;
     const shown = base || pageTitle.current;
     if (shown) document.title = documentTitleV1(name, shown);
+    document.documentElement.toggleAttribute(DOCUMENT_TITLED_ATTRIBUTE_V1, Boolean(shown && name));
+    return () => { document.documentElement.removeAttribute(DOCUMENT_TITLED_ATTRIBUTE_V1); };
   }, [ownsPage, base, name]);
 }
 

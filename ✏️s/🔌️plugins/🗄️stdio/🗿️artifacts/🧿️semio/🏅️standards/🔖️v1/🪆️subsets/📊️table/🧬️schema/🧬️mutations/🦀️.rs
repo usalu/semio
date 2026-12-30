@@ -51,7 +51,7 @@ pub enum SemioTableMutation {
     ReorderRows(reorder_rows::ReorderRows),
     EditCell(edit_cell::EditCell),
 }
-dsl::original_pack_value_operation_receiving!(SemioTableMutation);
+dsl::original_decoded_operation_receiving!(SemioTableMutation);
 dsl::artifact_persisted_binary_operation!(SemioTableMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioTableMutation` variant, in declaration order — the

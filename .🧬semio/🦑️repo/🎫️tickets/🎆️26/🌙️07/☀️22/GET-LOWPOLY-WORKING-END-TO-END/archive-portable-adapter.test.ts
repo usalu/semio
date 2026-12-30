@@ -1,0 +1,21 @@
+import { expect, mock, test } from "bun:test";
+import { TextEncoder } from "node:util";
+const helperPath = "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🫧️byte-files/🟦️.ts";
+const helpers = await import(helperPath);
+const bytes = new TextEncoder().encode("terrain archive bytes");
+const hash = "979411e4ae460e02805c12d2780aa91820afcb3721fa3395620f3aa8c448dfa7";
+mock.module(helperPath, () => ({ ...helpers, archiveByteFileStoreV1: () => ({ get: async (key: string) => key === hash ? { bytes } : undefined }) }));
+const { stageShellPortableArchiveV1 } = await import("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📦️portable-export/🟦️.ts");
+const { openPortableArchiveBlobV1 } = await import("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts");
+const { BYTE_CONTENT_TREE } = await import("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts");
+test("stages and restores the referenced byte closure", async () => {
+  const task = { signal: new AbortController().signal, progress: () => {} };
+  const canonical = new Uint8Array([1, 2, 3]);
+  const refs = [{root: hash, byteSize: bytes.length}];
+  const archive = await stageShellPortableArchiveV1(canonical, refs, task);
+  const opened = await openPortableArchiveBlobV1(archive, task);
+  expect(opened.archive).toEqual(canonical);
+  const restored = new Map<string, Uint8Array>();
+  await opened.restore(helpers.archiveByteFileRootsV1(refs), BYTE_CONTENT_TREE, { put: async (key: string, value: Uint8Array) => { restored.set(key,value); }, get: async (key: string) => restored.get(key) }, task.signal);
+  expect(restored.get(hash)).toEqual(bytes);
+});

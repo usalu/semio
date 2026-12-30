@@ -2,6 +2,7 @@
  "version": 1,
  "note": "files are materialised below a temporary workspace; publishedAtMs and spool.bound are zeroed",
  "files": {
+  "🧰️framework/🛍️products/🦑️repo/🚪️entry/🟦️.ts": "",
   ".cache/b/g/m/generations/current.json": "{\"version\":1,\"generation\":7,\"manifest\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"parent\":null,\"verified\":{\"atMs\":123456,\"count\":3,\"owners\":\"/wE=\"}}",
   ".cache/b/g/m/generations/m/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json": "{\"version\":1,\"generation\":7,\"parent\":null,\"identity\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"implementation\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"env\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"membership\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"frontier\":null,\"factIndex\":\"4444444444444444444444444444444444444444444444444444444444444444\",\"global\":\"5555555555555555555555555555555555555555555555555555555555555555\",\"owners\":{\"a\":{},\"b\":{},\"c\":{}},\"built\":{\"kind\":\"delta\",\"base\":6,\"dirty\":[\"a\",\"b\"]}}",
   ".cache/b/p/m/bazel/outputs/server/s1/server/server.pid.txt": "not a pid\n",

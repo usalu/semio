@@ -11,6 +11,7 @@ import { notePeerEdits, releaseStoredPeerEdits, type PeerStoredMessageV1 } from 
 import { foldRemoteConfigFacet, seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { pollFolderOnce, watchFolder } from "../📁️folder/🟦️.ts";
 import { documentSocketGrantTestIssue } from "../🔐️hub-session/🟦️.ts";
+import { documentSharingKeyV1 } from "../🪪️sharing-key/🟦️.ts";
 import { connectHub } from "../🔌️hub-connection/🟦️.ts";
 import { restoreFolderOutbox } from "../📮️hub-outbox/🔁️restore/🟦️.ts";
 import { archiveBinding } from "../🚦️document-status/🟦️.ts";
@@ -21,7 +22,7 @@ export function openArtifact(request: ArtifactActorConfig & { readonly clientIns
   const hub = hubBinding(config);
   const runtimeKey = documentRuntimeKeyForConfig(config);
   retireArtifactBeforeReplacement(runtimeKey);
-  const channel = new BroadcastChannel(`semio-doc-${runtimeKey}`);
+  const channel = new BroadcastChannel(`semio-doc-${documentSharingKeyV1(config.bindings, runtimeKey)}`);
   const state = newArtifactState(config, runtimeKey, channel, request.clientInstanceId ?? crypto.randomUUID());
   artifacts.set(runtimeKey, state);
   listenToPeers(state);

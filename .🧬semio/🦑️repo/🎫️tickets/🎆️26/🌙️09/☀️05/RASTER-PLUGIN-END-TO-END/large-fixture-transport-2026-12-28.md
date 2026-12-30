@@ -1,0 +1,7 @@
+# Large-image browser fixture
+
+Flatten and Merge now build the existing 4,000 × 3,000 RGBA pattern with Sharp outside Chromium and serve it to the page through a temporary Playwright route. The 700 × 700 second image uses the same path. The file input, 4 MP reduction offer, saved-state wait, Sharp pixel comparisons, undo, redo and reload assertions remain. Synthetic file-input references are cleared only after their imported layer is visible and the save settles. The route and its retained encoded buffer are released in `finally`.
+
+The off-browser PNG is lossless and uses the same pixel formula as the earlier canvas; JPEG uses Sharp quality 92 and is not claimed byte-identical to the browser's JPEG encoder. Both full-size encodings passed their format, dimension and 16 MiB limit checks. The neutral sample fixture and cancellation check also passed. Bundle run 20261228T021733589Z-58521-biiub3: four tests, ten assertions, approximately five seconds. The browser gate parsed but has not yet been rerun with this route, so the resulting memory reduction and browser behavior remain unmeasured.
+
+The generator temporarily holds 48,000,000 RGBA bytes in the Bun process plus the encoder's working memory. It avoids constructing the large ImageData and canvas in Chromium; Playwright route transport and browser image decoding can still allocate copies. Cancellation is checked between 128-row batches and after encoding, not inside the Sharp encoding operation.

@@ -36,7 +36,7 @@ impl TransformTarget {
 pub enum TransformEdit {
     Layer { layer_id: String, controls: TransformControls },
     Selection { layer_id: String, target: TransformTarget, controls: TransformControls, filter: &'static str },
-    Nudge { dx: f64, dy: f64 },
+    Nudge { layer_id: String, dx: f64, dy: f64 },
     Crop { x: f64, y: f64, width: f64, height: f64 },
 }
 
@@ -485,7 +485,7 @@ impl RasterHost {
         let subject = &session.subjects[0];
         self.transform.edit = Some(match subject.selection {
             Some(target) => TransformEdit::Selection { layer_id: subject.layer_id.clone(), target, controls: translation(dx, dy, [subject.frame.x, subject.frame.y]), filter: "nearest" },
-            None => TransformEdit::Nudge { dx, dy },
+            None => TransformEdit::Nudge { layer_id: subject.layer_id.clone(), dx, dy },
         });
     }
 
@@ -541,7 +541,7 @@ impl RasterHost {
             let subject = &self.transform.session.as_ref()?.subjects[0];
             self.transform.edit = Some(match subject.selection {
                 Some(target) => TransformEdit::Selection { layer_id: subject.layer_id.clone(), target, controls: translation(dx, dy, [subject.frame.x, subject.frame.y]), filter: "nearest" },
-                None => TransformEdit::Nudge { dx, dy },
+                None => TransformEdit::Nudge { layer_id: subject.layer_id.clone(), dx, dy },
             });
             self.transform.session = None;
             self.keyboard.announcement = if german { format!("Verschoben um {dx}, {dy}") } else { format!("Moved by {dx}, {dy}") };

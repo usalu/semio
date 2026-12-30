@@ -1,0 +1,17 @@
+from pathlib import Path
+import subprocess
+ticket=Path(__file__).parent
+p=Path('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📚️workbook-source/workbook-source.rs');s=p.read_text();start=s.index('    pub fn matches(&self,source:');end=s.index('    pub fn current_read',start);method=s[start:end]
+preamble=r'''
+use std::{cell::Cell,sync::Arc};trait ProofSame{fn same(self,other:Self)->bool;}impl ProofSame for &u8{fn same(self,other:Self)->bool{std::ptr::eq(self,other)}}#[derive(Debug)]struct ValueError;struct StepContext;struct WorkbookSource<'a>{admission:u64,proof:&'a u8,owner:&'a Arc<u8>,generation:u64,revision:[u8;32],sheet:usize,name:&'a str,id:&'a str,path:&'a [u8],live:Cell<bool>}
+impl<'a> WorkbookSource<'a>{fn current(&self,_:&StepContext)->Result<(),ValueError>{if self.live.get(){Ok(())}else{Err(ValueError)}}fn entry<'b>(&'b self,_:&StepContext)->Result<Option<(usize,&'b str,&'b str)>,ValueError>{Ok(Some((self.sheet,self.name,self.id)))}fn workbook_path<'b>(&'b self,_:&StepContext)->Result<Option<&'b[u8]>,ValueError>{Ok(Some(self.path))}}
+#[derive(Clone,Copy)]struct WorkbookEntryAuthority<'a>{source:u64,proof:&'a u8,owner:&'a Arc<u8>,generation:u64,revision:[u8;32],sheet:usize,name:(usize,usize),id:(usize,usize),path:(usize,usize),settled:bool}
+impl<'a> WorkbookEntryAuthority<'a>{
+'''.replace('struct StepContext;',"struct StepContext<'a>{_p:std::marker::PhantomData<&'a ()>}").replace('&StepContext)',"&StepContext<'_>)")
+tests=r'''
+}
+#[test]fn moving_source_is_valid_but_changed_entry_or_issuer_is_rejected(){let proof=1u8;let foreign=2u8;let owner=Arc::new(1);let name=String::from("Sheet");let same_name=String::from("Sheet");let id=String::from("rId1");let path=Vec::from(&b"xl/workbook.xml"[..]);let cx=StepContext{_p:std::marker::PhantomData};let mut source=WorkbookSource{admission:41,proof:&proof,owner:&owner,generation:1,revision:[3;32],sheet:0,name:&name,id:&id,path:&path,live:Cell::new(true)};let authority=WorkbookEntryAuthority{source:41,proof:&proof,owner:&owner,generation:1,revision:[3;32],sheet:0,name:(name.as_ptr()as usize,name.len()),id:(id.as_ptr()as usize,id.len()),path:(path.as_ptr()as usize,path.len()),settled:true};assert!(authority.matches(&source,&cx).unwrap());let address=std::ptr::from_ref(&source)as usize;let mut moved=Box::new(source);assert_ne!(address,std::ptr::from_ref(&*moved)as usize);assert!(authority.matches(&moved,&cx).unwrap());moved.sheet=1;assert!(!authority.matches(&moved,&cx).unwrap());moved.sheet=0;moved.name=&same_name;assert!(!authority.matches(&moved,&cx).unwrap());moved.name=&name;moved.proof=&foreign;assert!(!authority.matches(&moved,&cx).unwrap());moved.proof=&proof;moved.admission=42;assert!(!authority.matches(&moved,&cx).unwrap());moved.admission=41;let same_path=path.clone();moved.path=&same_path;assert!(!authority.matches(&moved,&cx).unwrap());moved.path=&path;moved.revision=[4;32];assert!(!authority.matches(&moved,&cx).unwrap());moved.revision=[3;32];moved.live.set(false);assert!(authority.matches(&moved,&cx).is_err());}
+'''
+out=ticket/'🗑️generated/workbook-authority-identity-probe';r=subprocess.run(['rustc','--crate-name','workbook_authority_identity','--edition','2021','--test','-','-o',str(out)],input=preamble+method+tests,text=True,capture_output=True)
+if r.returncode:print(r.stderr);raise SystemExit(r.returncode)
+r=subprocess.run([str(out)],text=True,capture_output=True);print(r.stdout);print(r.stderr);raise SystemExit(r.returncode)

@@ -1,0 +1,98 @@
+{
+  "cases": [
+    {
+      "name": "opening still has pending changes",
+      "entries": [
+        {
+          "awaiting": true,
+          "pending": 1,
+          "bindings": [
+            false
+          ]
+        }
+      ],
+      "expected": "confirm"
+    },
+    {
+      "name": "lost browser writer has pending changes",
+      "entries": [
+        {
+          "awaiting": false,
+          "pending": 2,
+          "bindings": [
+            true
+          ]
+        }
+      ],
+      "expected": "confirm"
+    },
+    {
+      "name": "missing bindings with pending changes",
+      "entries": [
+        {
+          "awaiting": false,
+          "pending": 1,
+          "bindings": []
+        }
+      ],
+      "expected": "confirm"
+    },
+    {
+      "name": "clean opening",
+      "entries": [
+        {
+          "awaiting": true,
+          "pending": 0,
+          "bindings": [
+            false
+          ]
+        }
+      ],
+      "expected": "skip"
+    },
+    {
+      "name": "clean retired browser writer",
+      "entries": [
+        {
+          "awaiting": false,
+          "pending": 0,
+          "bindings": [
+            true
+          ]
+        }
+      ],
+      "expected": "skip"
+    },
+    {
+      "name": "still writable needs persistence",
+      "entries": [
+        {
+          "awaiting": false,
+          "pending": 2,
+          "bindings": [
+            false
+          ]
+        }
+      ],
+      "expected": "persist"
+    },
+    {
+      "name": "mixed owners require persistence",
+      "entries": [
+        {
+          "awaiting": true,
+          "pending": 1,
+          "bindings": []
+        },
+        {
+          "awaiting": false,
+          "pending": 0,
+          "bindings": [
+            false
+          ]
+        }
+      ],
+      "expected": "persist"
+    }
+  ]
+}

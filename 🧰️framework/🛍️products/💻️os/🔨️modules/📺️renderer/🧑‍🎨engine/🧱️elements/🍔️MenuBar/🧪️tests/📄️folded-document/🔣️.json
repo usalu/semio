@@ -1,0 +1,5 @@
+{"cases": [
+  {"locale": "en", "name": "Untitled", "renamable": true, "label": "Rename"},
+  {"locale": "de", "name": "Unbenannt", "renamable": true, "label": "umbenennen"},
+  {"locale": "de", "name": "Entwurf", "renamable": false, "label": "Entwurf"}
+]}

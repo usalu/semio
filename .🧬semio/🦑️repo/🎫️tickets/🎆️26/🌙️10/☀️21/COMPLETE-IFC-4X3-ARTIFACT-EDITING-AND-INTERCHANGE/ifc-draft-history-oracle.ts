@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import Ajv from "ajv/dist/2020.js";
+import {readFile} from "node:fs/promises";
+import {appendDraft,listDrafts,listDocuments,readDraft} from "./ifc-draft-history.ts";
+const cases=JSON.parse(await readFile(new URL("./ifc-draft-history-cases.json",import.meta.url),"utf8"));
+const schema=JSON.parse(await readFile(new URL("./ifc-draft-history.schema.json",import.meta.url),"utf8"));
+const documents=JSON.parse(await readFile(new URL("./ifc-draft-documents-cases.json",import.meta.url),"utf8"));
+const valid=new Ajv({strict:false}).compile(schema);
+for(const row of cases.cases){const match=row.head===row.expected;if(row.conflict)assert(!match,row.id);else if(row.refused)assert.equal(row.head,Number.MAX_SAFE_INTEGER);else assert.equal((row.head??0)+1,row.next,row.id);}
+assert(valid({documentId:"doc_A",revision:2,createdAtMs:5,filename:"wall.ifc",edition:"IFC4"}));
+assert(!valid({documentId:"doc/A",revision:2,createdAtMs:5,filename:"wall.ifc",edition:"IFC4"}));
+const dummy={version:1 as const,edition:"IFC4" as const,source:new Blob(),filename:"a",commands:[]};
+await assert.rejects(appendDraft("bad/id",null,dummy,x=>x,0));
+await assert.rejects(listDrafts("doc",101));
+assert.deepEqual(await listDrafts("doc",10,1),[]);
+await assert.rejects(readDraft("doc",null as unknown as number,x=>x));
+await assert.rejects(listDocuments(101));
+const ordered=[...documents.heads].sort((a,b)=>b.createdAtMs-a.createdAtMs||b.documentId.localeCompare(a.documentId));
+assert.deepEqual(ordered.map(row=>row.documentId),documents.expectedOrder);
+assert.deepEqual(ordered.map(row=>[row.documentId]),documents.pages);
+console.log(`${cases.cases.length} independent CAS vectors, document ordering and actual pre-IDB guards passed; IndexedDB transactions not executed`);

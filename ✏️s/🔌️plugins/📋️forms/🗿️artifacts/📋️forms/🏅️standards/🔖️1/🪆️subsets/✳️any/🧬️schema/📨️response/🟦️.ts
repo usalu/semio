@@ -1,6 +1,6 @@
 import { parseSchemaRecord } from "@semio-tech/framework/schema/record";
 import type { DslValue, FormQuestion } from "../🧱️form-model/🟦️.ts";
-import type { FormsDefinition, FormsSettings } from "../📝️definition/🟦️.ts";
+import { schedule, type FormsDefinition, type FormsSettings } from "../📝️definition/🟦️.ts";
 import { isUnanswered, stepErrors, type FormsAnswerError } from "../✅️validation/🟦️.ts";
 import { effectiveValues, visibleQuestions } from "../🧮️condition/🟦️.ts";
 import{parseFormsValue,formsValueEqual}from"../🌱️value/🟦️.ts";
@@ -47,6 +47,8 @@ export function applyResponseEvent(before: FormsResponse[], event: FormsResponse
     if (event.restore !== true) {
       if (settings?.closed === true) throw new Error("mutation.closed");
       if (settings?.responseLimit !== undefined && before.length >= settings.responseLimit) throw new Error("mutation.limit");
+      const window = schedule(settings, response.submittedAt);
+      if (window !== "open") throw new Error(window === "upcoming" ? "mutation.not-yet-open" : "mutation.ended");
     }
     const next = before.slice();
     next.splice(Math.min(Math.max(0, event.index ?? next.length), next.length), 0, response);

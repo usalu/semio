@@ -1,0 +1,38 @@
+{
+ "created": {
+  "en": "{path} of {origin} is created here and leaves with the next round.",
+  "de": "{path} von {origin} ist hier angelegt und geht mit der nächsten Runde hinaus."
+ },
+ "restored": {
+  "en": "{path}: your newer text is back over the version that arrived.",
+  "de": "{path}: Dein neuerer Text liegt wieder über der angekommenen Fassung."
+ },
+ "otherArrived": {
+  "en": "{path}: a different version of {origin} arrived. Nothing is changed; yours is kept in {kept}.",
+  "de": "{path}: Eine andere Fassung von {origin} ist angekommen. Nichts wird geändert; deine liegt in {kept}."
+ },
+ "deletedMeanwhile": {
+  "en": "{path}: you deleted it after it was announced, and it arrived again from {origin}. Nothing is changed; the announced text is in {kept}.",
+  "de": "{path}: Du hast die Datei nach der Meldung gelöscht, und sie ist von {origin} wieder angekommen. Nichts wird geändert; der gemeldete Text liegt in {kept}."
+ },
+ "failed": {
+  "en": "A turn could not run: {reason}",
+  "de": "Ein Durchlauf konnte nicht laufen: {reason}"
+ },
+ "firstPass": {
+  "en": "first pass done in {milliseconds} ms",
+  "de": "erster Durchlauf in {milliseconds} ms fertig"
+ },
+ "blocked": {
+  "en": "{machine} attests but gives no answer about {count} row(s); they wait.",
+  "de": "{machine} meldet sich, gibt aber zu {count} Zeile(n) keine Antwort; sie warten."
+ },
+ "askAuthor": {
+  "en": "{count} new file(s) of yours were never sent and nothing refers to them, for example {first}. Send them yourself or say that they are to be left.",
+  "de": "{count} neue Datei(en) von dir wurden nie gesendet, und nichts verweist darauf, zum Beispiel {first}. Sende sie selbst oder sag, dass sie liegen bleiben."
+ },
+ "wouldRestore": {
+  "en": "{path}: a version that arrived replaced your newer text. The courier only observes; your text is in {kept}.",
+  "de": "{path}: Eine angekommene Fassung hat deinen neueren Text ersetzt. Der Kurier beobachtet nur; dein Text liegt in {kept}."
+ }
+}

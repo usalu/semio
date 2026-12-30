@@ -173,7 +173,7 @@ export const offloadUnitModeAllowsV1=(mode:OffloadModeV1,unit:Readonly<{linked:b
 /** 🚦️ Eligible finals use the existing distribute placement and fallback rules. */
 export const offloadGateModeV1=(mode:OffloadModeV1):Exclude<OffloadModeV1,"finals">=>mode==="finals"?"distribute":mode;
 /** 🧭️ Why a unit stays here or its offload failed. */
-export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled"|"deadline"|"silent"|"requeue"|"operation-lost"|"breaker-open"|"unreadable-result";
+export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled"|"deadline"|"silent"|"requeue"|"operation-lost"|"breaker-open"|"unreadable-result"|"start-code";
 
 type Environment=Readonly<Record<string,string|undefined>>;
 

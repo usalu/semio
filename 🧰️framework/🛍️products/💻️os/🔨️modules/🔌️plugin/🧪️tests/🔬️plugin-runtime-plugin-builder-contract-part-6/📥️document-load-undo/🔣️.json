@@ -1,5 +1,9 @@
 {
   "loaded": { "count": 42, "label": "example" },
+  "keptByteReferences": [
+    "0000000000000000000000000000000000000000000000000000000000000000:1b",
+    "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a:43b"
+  ],
   "steps": [
     { "verb": "load", "shows": "loaded" },
     { "verb": "undo", "shows": "replaced" },

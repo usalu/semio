@@ -1,0 +1,42 @@
+import Ajv from "ajv";
+import fixture from "./navbar-band.json";
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { useNavbarBandShift } from "../🟦️.tsx";
+
+afterEach(() => { cleanup(); document.body.replaceChildren(); vi.unstubAllGlobals(); });
+
+it("coalesces band geometry and follows changes and host replacement", async () => {
+  expect(new Ajv().validate({ type: "object", required: ["initial", "resized", "replacement"], additionalProperties: { type: "object", required: ["top", "bottom", "shift"], properties: { top: { type: "number" }, bottom: { type: "number" }, shift: { type: "number" } } } }, fixture)).toBe(true);
+  let callback: ResizeObserverCallback = () => {};
+  vi.stubGlobal("ResizeObserver", class { constructor(cb: ResizeObserverCallback) { callback = cb; } observe() {} unobserve() {} disconnect() {} });
+  const frames = new Map<number, FrameRequestCallback>(); let next = 0;
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => { frames.set(++next, cb); return next; });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+  const flush = () => act(() => { const pending = [...frames.values()]; frames.clear(); pending.forEach(cb => cb(0)); });
+  const band = document.createElement("div"), first = document.createElement("div"), second = document.createElement("div"), unrelated = document.createElement("div");
+  band.dataset.layoutBand = "start"; document.body.append(band, first, second, unrelated);
+  let bottom = fixture.initial.bottom, top = fixture.initial.top;
+  const rect = (value: () => number, key: "top" | "bottom") => vi.fn(() => ({ [key]: value() }) as DOMRect);
+  const bandRect = rect(() => bottom, "bottom"), firstRect = rect(() => top, "top"), secondRect = rect(() => fixture.replacement.top, "top");
+  band.getBoundingClientRect = bandRect; first.getBoundingClientRect = firstRect; second.getBoundingClientRect = secondRect;
+  const ref = { current: first as HTMLElement | null };
+  const { result, rerender } = renderHook(() => useNavbarBandShift(ref));
+  flush(); expect(result.current).toBe(fixture.initial.shift);
+  expect(frames.size).toBe(0);
+  const query = vi.spyOn(document, "querySelectorAll");
+  unrelated.append(document.createElement("span"));
+  await act(async () => { await Promise.resolve(); });
+  expect(query).not.toHaveBeenCalled(); expect(frames.size).toBe(0);
+  query.mockRestore();
+  rerender(); rerender();
+  expect(frames.size).toBe(0);
+  expect(firstRect).toHaveBeenCalledTimes(1);
+  bottom = fixture.resized.bottom; act(() => { callback([], {} as ResizeObserver); callback([], {} as ResizeObserver); });
+  flush(); expect(result.current).toBe(fixture.resized.shift); expect(firstRect).toHaveBeenCalledTimes(2);
+  ref.current = second; rerender(); flush(); expect(result.current).toBe(fixture.replacement.shift);
+  top = 70; ref.current = first; rerender(); flush(); expect(result.current).toBe(30);
+  top = 75; act(() => document.dispatchEvent(new Event("scroll"))); flush(); expect(result.current).toBe(25);
+  band.remove(); await act(async () => { await Promise.resolve(); }); flush(); expect(result.current).toBe(0);
+  document.body.prepend(band); await act(async () => { await Promise.resolve(); }); flush(); expect(result.current).toBe(25);
+});

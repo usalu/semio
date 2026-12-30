@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "publication": {"plugin":"stdio","app":"s.stdio.ifc@4x3/*#editor","instance":7,"window":"ifc-inspector-1","revision":"abababababababababababababababababababababababababababababababab","selection":"wall-16","entityId":"16","baseName":"Demo Wall","locale":"en"},
+  "cases": [
+    {"id":"matching","changes":{},"accept":true},
+    {"id":"same-prefix-new-frontier","changes":{"revision":"abababababababababababababababababababababababababababababababac"},"accept":false},
+    {"id":"selection-changed","changes":{"selection":"wall-17"},"accept":false},
+    {"id":"foreign-instance","changes":{"instance":8},"accept":false},
+    {"id":"foreign-window","changes":{"window":"ifc-inspector-2"},"accept":false},
+    {"id":"foreign-plugin","changes":{"plugin":"foreign"},"accept":false},
+    {"id":"foreign-app","changes":{"app":"foreign"},"accept":false},
+    {"id":"locale-changed","changes":{"locale":"de"},"accept":false}
+  ]
+}

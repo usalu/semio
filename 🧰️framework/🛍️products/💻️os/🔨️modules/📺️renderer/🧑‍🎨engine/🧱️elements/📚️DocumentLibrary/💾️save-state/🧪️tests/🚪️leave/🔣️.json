@@ -1,0 +1,15 @@
+{
+  "states": [
+    { "shown": {}, "name": "saved", "asks": false },
+    { "shown": { "unsaved": true }, "name": "saving", "asks": true },
+    { "shown": { "missing": true, "unsaved": true }, "name": "unsaved", "asks": true },
+    { "shown": { "failure": { "code": "write-not-confirmed" } }, "name": "write-not-confirmed", "asks": true },
+    { "shown": { "failure": { "code": "browser-quota" } }, "name": "browser-quota", "asks": true },
+    { "shown": { "failure": { "code": "browser-unavailable" } }, "name": "browser-unavailable", "asks": true },
+    { "shown": { "cut": true }, "name": "cut", "asks": true },
+    { "shown": { "viewer": true }, "name": "browser-follower", "asks": true },
+    { "shown": { "handover": "giving" }, "name": "giving", "asks": true },
+    { "shown": { "handover": "lost" }, "name": "lost", "asks": true },
+    { "shown": { "handover": "busy" }, "name": "busy", "asks": true }
+  ]
+}

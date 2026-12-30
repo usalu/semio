@@ -120,10 +120,10 @@
        ],
        "properties": {
         "en": {
-         "const": "Source-cut products kept: the products image is in use."
+         "const": "Source-cut products passed over: the products image is in use (how much would be freed and who holds it: not known)."
         },
         "de": {
-         "const": "Produkte der Quellschnitte behalten: das Produkt-Image wird benutzt."
+         "const": "Produkte der Quellschnitte übergangen: das Produkt-Image wird benutzt (wie viel frei würde und wer es hält: unbekannt)."
         }
        }
       },

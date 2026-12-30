@@ -1,0 +1,46 @@
+{
+ "changesets": [
+  {
+   "name": "the trampoline",
+   "paths": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts"
+   ],
+   "kept": true
+  },
+  {
+   "name": "a new file of the overlay builder",
+   "paths": [
+    "a/b.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🪟️overlay/🧰️new/🟦️.ts"
+   ],
+   "kept": true
+  },
+  {
+   "name": "the list itself",
+   "paths": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🚫️start-code/🔣️.json"
+   ],
+   "kept": true
+  },
+  {
+   "name": "only a test of the start code",
+   "paths": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/x/🟦️.ts"
+   ],
+   "kept": false
+  },
+  {
+   "name": "anything else",
+   "paths": [
+    "🧰️framework/🔨️modules/🖱️ui/x.ts",
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🔣️.json"
+   ],
+   "kept": false
+  },
+  {
+   "name": "nothing",
+   "paths": [],
+   "kept": false
+  }
+ ]
+}

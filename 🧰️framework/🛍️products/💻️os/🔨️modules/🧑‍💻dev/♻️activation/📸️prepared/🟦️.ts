@@ -47,6 +47,16 @@ export async function publishPreparedPlaygroundActivationV1(workspace:string,inv
  for(const row of receipt.plugins){check();const target=catalog.get(row.pluginId);if(!target)throw Error("Prepared activation catalog entry required");if(target.role==="extension"){if(group)await publishPreparedActivatedExtensionV1(workspace,invocation,target,join(runtime,"extensions"),row.artifactSha256,row.rebuiltAt,group);else await publishActivatedExtension(workspace,invocation,target,join(moduleRoot,target.directoryName),join(runtime,"extensions"),row.artifactSha256,row.rebuiltAt,control.signal);}}
  if(recheck)await recheck();check();return receipt;
  };
+ if(variant==="stdio-gltf"&&profile==="release") {
+  const ids=replaced.map(plugin=>plugin.pluginId);
+  if(!ids.length||new Set(ids).size!==ids.length||ids.some(id=>!selected.has(id)))throw Error("Exact prepared glTF variant selection required");
+  const rows=ids.map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared variant catalog entry required");return {pluginId,cratePath:target.cratePath,directoryName:target.directoryName};});
+  await withPreparedBrowserCompletionsV1(workspace,invocation,control,proof,rows,async(_group,recheck)=>{
+   const receipt=await publish(undefined,recheck);
+   await recheck();check();publishActivationReceipt(receiptRoot,receipt);
+  },"release");
+  return;
+ }
  let receipt;
  if(!sourcing&&!factories.length)receipt=await publish();
  else{const rows=[...selected].map(pluginId=>{const target=catalog.get(pluginId);if(!target)throw Error("Prepared activation catalog entry required");return {pluginId,cratePath:target.cratePath,directoryName:target.directoryName};});receipt=await withPreparedBrowserCompletionsV1(workspace,invocation,control,proof,rows,(group,recheck)=>publish(group,recheck));}

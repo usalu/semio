@@ -50,7 +50,7 @@ pub enum TsvMutation {
     /// ✏️ Patches one cell's value in place.
     SetCell(set_cell::SetCell),
 }
-dsl::original_pack_value_operation_receiving!(TsvMutation);
+dsl::original_decoded_operation_receiving!(TsvMutation);
 dsl::artifact_persisted_binary_operation!(TsvMutation);
 
 /// 🧾️ Kebab-case spelling of every `TsvMutation` variant, in declaration order — the exhaustive

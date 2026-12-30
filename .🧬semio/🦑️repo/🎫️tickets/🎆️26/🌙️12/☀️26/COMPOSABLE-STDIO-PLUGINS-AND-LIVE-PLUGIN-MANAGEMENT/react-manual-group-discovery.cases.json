@@ -1,0 +1,20 @@
+[
+  {
+    "name": "still authorized unlisted metadata",
+    "listed": "/private.wasm",
+    "withdrawn": false,
+    "retain": true
+  },
+  {
+    "name": "source replaced the module",
+    "listed": "/renamed.wasm",
+    "withdrawn": false,
+    "retain": false
+  },
+  {
+    "name": "source withdrew the plugin during discovery",
+    "listed": "/private.wasm",
+    "withdrawn": true,
+    "retain": false
+  }
+]

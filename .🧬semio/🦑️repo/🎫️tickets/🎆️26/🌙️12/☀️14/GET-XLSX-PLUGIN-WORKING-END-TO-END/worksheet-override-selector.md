@@ -1,0 +1,5 @@
+# Retained worksheet override selector
+
+The workbook-selection package now exposes `override_path::ContentTypeOverrideCursor`. On a stable `OpcPackage` and resolved part byte slice, `advance` selects the first physical content-type override whose name is exactly one slash followed by those bytes. It keeps only scalar position state, allocates nothing, and charges each examined record and each matched byte separately. Zero grant performs no work, completion remains stable, and the caller supplies the missing-record fallback. Part and package identity must remain stable throughout the scan.
+
+The language-neutral JSON cases cover unrelated neighbours, leading slashes, duplicate exact names, Unicode, case sensitivity, empty paths, missing records, and a 4096-byte near match. The actual Rust source was compiled in a minimal typed probe; its own resumable cursor law passed. An independent Python oracle matched all seven neutral cases, 100 seeded random cases, and real override ordering from an openpyxl-authored workbook for grants 1, 2, 7, and 128. Cargo and full retained worksheet insertion integration were not run in this slice.

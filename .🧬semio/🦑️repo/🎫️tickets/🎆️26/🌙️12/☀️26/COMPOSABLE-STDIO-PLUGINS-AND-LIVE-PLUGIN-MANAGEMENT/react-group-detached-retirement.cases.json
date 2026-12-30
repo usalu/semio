@@ -1,0 +1,4 @@
+{
+  "settled": {"outcome": "complete", "completed": 2, "claims": 0, "predecessorDisposed": false},
+  "owners": {"a": "2.0.0", "b": "2.0.0"}
+}

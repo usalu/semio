@@ -1,9 +1,9 @@
 import { lstatSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
 
-/** 🛑️ A received graph cannot recreate a lost parent while its original reader may still hold it. */
-export function requireReceivedNxPoolV1(directory: string, expectedRoot: string, receivedRoot: string | undefined): void {
-  if (receivedRoot !== expectedRoot) throw new Error("Original received Nx graph pool binding required");
-  const facts = lstatSync(directory, { throwIfNoEntry: false });
-  if (!facts) throw new Error("Inherited Nx graph pool disappeared; retire the original invocation and its descendants, then retry through repo");
-  if (!facts.isDirectory() || facts.isSymbolicLink()) throw new Error("Original received Nx graph pool directory required");
+/** 🔐️ Requires the received native pool and its declared storage binding to remain owned and present. */
+export function requireReceivedNxPoolV1(pool: string, expected: string, received: string | undefined): void {
+  const fail = () => { throw new Error("Original received Nx pool required; retire the original invocation and its descendants"); };
+  if (!isAbsolute(pool) || !isAbsolute(expected) || !received || !isAbsolute(received) || resolve(received) !== resolve(expected)) return fail();
+  try { if (!lstatSync(pool).isDirectory()) return fail(); } catch { return fail(); }
 }

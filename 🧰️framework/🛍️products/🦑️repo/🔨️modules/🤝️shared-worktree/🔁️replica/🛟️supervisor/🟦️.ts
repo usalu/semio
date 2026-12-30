@@ -2,7 +2,7 @@ import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {copyFileSync,existsSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,writeFileSync,mkdirSync} from "node:fs";
 import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
-import {dirname,join,relative,resolve} from "node:path";
+import {dirname,join,relative,resolve,sep} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {isMainThread,Worker,workerData} from "node:worker_threads";
 
@@ -333,6 +333,7 @@ async function inProcess(args:readonly string[],root:string,module:string,contex
  let first=true,lastResort:(()=>Promise<number>)|undefined;
  for(const snapshot of strict?[]:[undefined,...await snapshotsOf(root,context.signal)]){
   const base=snapshot===undefined?root:join(snapshot.directory,"files");
+  claimSealed(root,base,process.pid);
   if(snapshot!==undefined&&await intact(snapshot.directory,context.signal)===undefined)continue;
   const result=await attempt(args,root,module,base,context,{worktree:snapshot===undefined,force:false,watch:snapshot===undefined?undefined:module});
   if(result.ran){if(snapshot!==undefined)context.notice(`Ran the sealed code ${base} until the worktree code starts again / Der versiegelte Code ${base} lief, bis der Code des Arbeitsverzeichnisses wieder startet`);return result.code;}
@@ -515,6 +516,7 @@ function candidateOnce(args:readonly string[],root:string,environment:Readonly<R
   if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","📣️unpublished-report","🟦️.ts")).href).then((loaded:{createRealUnpublishedEditReporterV1:(input:unknown)=>()=>void})=>{unpublishedReport=loaded.createRealUnpublishedEditReporterV1({root,origin:where.originId,say:notice});}).catch(()=>{});
   if(where!==undefined)void import(pathToFileURL(join(root,...bootModuleRelativeV1.split("/"),"🔁️replica","📣️divergence-report","🟦️.ts")).href).then((loaded:{createRealDivergenceReporterV1:(input:unknown)=>()=>Promise<void>})=>{divergenceReport=loaded.createRealDivergenceReporterV1({root,origin:where.originId,store:where.store,say:notice});}).catch(()=>{});
   const proc=spawn(process.execPath,[fileURLToPath(import.meta.url),"--boot-child",...args],{env:{...environment,SEMIO_FLEET_BOOT_BASE:base,SEMIO_FLEET_BOOT_SOURCE:source,SEMIO_FLEET_BOOT_REASON:reason,SEMIO_FLEET_BOOT_FORCE:force?"1":""} as NodeJS.ProcessEnv,stdio:["inherit","pipe","pipe"],windowsHide:true});
+  claimSealed(root,base,proc.pid);
   let errorTail="";
   const stampedOut=stampingV1(text=>{remember(text);try{process.stdout.write(text);}catch{}}),stampedErr=stampingV1(text=>{remember(text);try{process.stderr.write(text);}catch{}});
   proc.stdout?.on("data",(chunk:Buffer)=>{stampedOut.write(chunk.toString("utf8"));});
@@ -597,6 +599,14 @@ function candidateOnce(args:readonly string[],root:string,environment:Readonly<R
  });
 }
 
+/** 🪧️ Notes that `pid` runs from the sealed snapshot that holds `base` (its `files` folder), so that no prune takes its code away; `base` of the worktree is noted nowhere. Written with built-ins only, in the form of `claimCodeSnapshotV1` of the resilience module, which this file must not need in order to start a fallback.
+ * @see ../../🛡️resilience/🧬️schema/🔣️.json `CodeUse` */
+export function claimSealed(root:string,base:string,pid:number|undefined):void{
+ const parts=relative(join(root,".cache","f","k"),base).split(sep);
+ if(pid===undefined||parts.length!==2||parts[1]!=="files"||!/^[0-9a-f]{12}$/u.test(parts[0]!))return;
+ try{const directory=join(root,".cache","f","k","use");mkdirSync(directory,{recursive:true});writeFileSync(join(directory,`${parts[0]}-${pid}.json`),JSON.stringify({version:1,pid,markedMs:Date.now()}));}catch{}
+}
+
 /** 🔓️ Starts the reclaimer of a stale `.git/index.lock` from the module of the worktree (a dynamic import, so a missing or broken module only means no reclaiming); it runs as long as `signal` is not aborted, whatever the daemon does.
  * @see ../🔓️index-lock/🟦️.ts */
 async function reclaimIndexLock(root:string,module:string,signal:AbortSignal,notice:Sink):Promise<void>{
@@ -673,6 +683,7 @@ const stageSignature=(root:string):string=>join(bootDirectory(root),"stage.json"
 
 /** 🛟️ Runs one replica command against a repository root with explicit sinks: stdout lines and stderr lines; returns the process exit code. This file is the stable entry the service managers run, so it imports nothing but Node built-ins and keeps every other module behind a dynamic import. `run` is supervised: the daemon runs in a child process of the code of the worktree, and when that child ends within `earlyMs` (60 s) of its start or before it was ready (any import, self-check or state-open failure, a crash, a hang) the next code is tried: the newest sealed snapshot below `.cache/f/k/` that is intact and not refused, then a snapshot a healthy daemon published to `<store>/v1/bootstrap/code/` (fetched, hash-verified and sealed locally), and only as a last resort the worktree code that was refused as a revert. A machine on such a fallback code keeps replicating, reports the guard `code-fallback` and switches to the worktree code as soon as that passes the self-check. A watchdog thread in the child writes `.cache/f/boot/beat.json` and records an event loop blocked for `blockMs` as a failure; the supervisor ends a child blocked for `killMs`, forwards `SIGTERM` and kills a child that does not stop within `graceMs`. Every other command runs in this process, from the worktree code or the newest intact sealed snapshot that starts; `self-check` never falls back. */
 export async function runReplicaScriptV1(args:readonly string[],root:string,environment:Readonly<Record<string,string|undefined>>,signal:AbortSignal,write:Sink,notice:Sink,readStdin?:()=>Promise<string>,moduleRoot?:string):Promise<number>{
+ claimSealed(root,resolve(import.meta.dirname,"..","..","..","..","..","..",".."),process.pid);
  const module=moduleRoot??(dirname(import.meta.dirname)===bootDirectory(root)||import.meta.dirname===bootDirectory(root)?join(root,...bootModuleRelativeV1.split("/")):resolve(import.meta.dirname,"..",".."));
  if(args[0]==="run")return supervise(args,root,module,environment,signal,notice);
  return inProcess(args,root,module,{root,environment,signal,write,notice,...readStdin===undefined?{}:{readStdin}});

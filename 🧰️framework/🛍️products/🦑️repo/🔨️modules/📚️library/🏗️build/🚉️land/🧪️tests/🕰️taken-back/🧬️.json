@@ -1,0 +1,123 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "LandTakenBackCasesV1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "version",
+  "leastCharacters",
+  "cases",
+  "generated"
+ ],
+ "properties": {
+  "version": {
+   "const": 1
+  },
+  "leastCharacters": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "cases": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "staged",
+     "live",
+     "records",
+     "expect"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "staged": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "live": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "expect": {
+      "type": "array",
+      "items": {
+       "enum": [
+        "taken-back",
+        "extended"
+       ]
+      }
+     },
+     "records": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "landing",
+        "before"
+       ],
+       "properties": {
+        "landing": {
+         "type": "string"
+        },
+        "before": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "after": {
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "generated": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "contracts",
+    "also",
+    "paths",
+    "expect"
+   ],
+   "properties": {
+    "contracts": {
+     "type": "object"
+    },
+    "also": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "paths": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "expect": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

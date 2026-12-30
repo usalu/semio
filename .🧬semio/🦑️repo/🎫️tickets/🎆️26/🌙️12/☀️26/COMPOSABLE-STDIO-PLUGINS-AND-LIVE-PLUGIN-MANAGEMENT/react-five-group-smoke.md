@@ -1,0 +1,7 @@
+# Five React Play group smoke
+
+The canonical test export proveMountedReactPluginGroupsV1 is in 🌎️hub/🧪️tests/🔄️catalog-live/🌐️play/react.ts; the ticket CLI delegates to it. Its JSON fixture names the five authored group/owner anchors: spreadsheets/stdio-office, video/stdio-video, semio-artifacts/stdio-semio, 3d-artifacts/stdio-cad and stdio/stdio-documents. It requires each Load, Reload and Unload to report completion, reload progress, the exact anchor status, no unexpected retained IDs and the same document without navigation. It accepts a cancellation signal, refuses pre-aborted work and closes the browser on abort.
+
+For the intended s playground with no open document, the generated playground catalog identifies space as primary, outside these groups; the expected retained list is explicitly empty. The authored composition and second Hub selection both contain each anchor. The independent language-agnostic fixture and SQLite owner/tag law failed before the export existed (20261227T142016622Z-7362-gs6fly) and passed 20261227T142056488Z-12372-fbgfaw. A synthetic Chromium UI verified the selectors, all fifteen ordered actions and pre-launch/in-flight cancellation at 20261227T142252971Z-26568-aebm74.
+
+This validates the reusable smoke and its selectors against a synthetic document, not a live managed Play session or actual plugin operations. Those require the managed Hub and Play producers; no heavy build was started here. Inputs: react-five-group-law.ts and react-five-group-selector-proof.ts.

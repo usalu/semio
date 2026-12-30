@@ -19,10 +19,13 @@ pub enum DocumentExport{Svg,Pdf,Json}
 impl DocumentExport{
  /// 📄️ Download name and media type.
  pub fn file(self)->(&'static str,&'static str){match self{Self::Svg=>("image.svg","image/svg+xml"),Self::Pdf=>("image.pdf","application/pdf"),Self::Json=>("image.json","application/json")}}
- fn write(self,document:&RasterSnapshot)->Result<Vec<u8>,ValueError>{
+ fn write(self,document:&RasterSnapshot)->Result<Option<Vec<u8>>,ValueError>{
   use semio_s_artifact_raster_raster_io_formats::export::serializers::artifacts;
-  match self{Self::Svg=>artifacts::svg::v1_1::any::serialize_bytes(document),Self::Pdf=>artifacts::pdf::v1_7::any::serialize_bytes(document),Self::Json=>artifacts::json::v_rfc8259::any::serialize_bytes(document)}.map_err(|_|fault(if self==Self::Json{"raster.asset-owner-unavailable"}else{"raster.export-no-visible-pixels"}))
+  match self{Self::Svg=>artifacts::svg::v1_1::any::serialize_bytes(document).map(Some),Self::Pdf=>artifacts::pdf::v1_7::any::serialize_bytes(document).map(Some),Self::Json=>artifacts::json::v_rfc8259::any::serialize_bytes_bounded(document,crate::commands::import_png::MAX_FILE_BYTES as usize)}.map_err(|_|fault(if self==Self::Json{"raster.asset-owner-unavailable"}else{"raster.export-no-visible-pixels"}))
  }
+}
+pub(super) fn json_export_too_large(kind: DocumentExport, bytes: usize) -> bool {
+    kind == DocumentExport::Json && bytes > crate::commands::import_png::MAX_FILE_BYTES as usize
 }
 fn fault(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,message)}
 /// 🗜️ Filtered bytes one encode step consumes at most.
@@ -35,6 +38,7 @@ const PREPARE_BODY:usize=32768;
 const SCALE_UNITS:u64=1<<14;
 pub(super) fn empty_refusal_ready(phase:u8,band_ready:bool,empty:bool)->bool{phase==2&&band_ready&&empty}
 impl ImageExportWork{
+ pub fn json_refusal_ready(&self)->bool{self.phase==10}
  pub fn empty_refusal_ready(&self)->bool{self.composite.as_ref().as_ref().is_some_and(|composite|empty_refusal_ready(self.phase,composite.band().is_some(),composite.is_empty_stack()))}
  /// 🗂️ Work for an export to `format`.
  pub fn of(format:ImageExportFormat)->Self{let mut work=Self::default();work.format=format;work}
@@ -90,10 +94,12 @@ impl ImageExportWork{
         0 if self.document_kind.is_some() => {
             super::pay_export_work(effect, 1)?;
             let source = self.document_kind.unwrap().write(document)?;
-            if source.len().div_ceil(3) * 4 > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES { return Err(fault("raster.export.too-large").into()); }
+            let too_large = source.as_ref().is_none_or(|source| json_export_too_large(self.document_kind.unwrap(), source.len()));
+            let source = source.unwrap_or_default();
+            if !too_large && source.len().div_ceil(3) * 4 > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES { return Err(fault("raster.export.too-large").into()); }
             self.document = document as *const RasterSnapshot as usize;
             self.source = source;
-            self.phase = 1;
+            self.phase = if too_large { 10 } else { 1 };
         }
         0 => {
             super::pay_export_work(effect, 1)?;
@@ -243,3 +249,18 @@ impl ImageExportWork{
  pub fn terminal_is_empty(&self)->bool{self.composite.is_none()&&self.data.is_none()&&self.retirement.is_empty()}
 }
 impl Drop for ImageExportWork{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"export private roots require funded close");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.composite);ManuallyDrop::drop(&mut self.data)}}}}
+
+#[cfg(test)]
+mod json_limit_tests {
+    use super::*;
+    #[test]
+    fn json_export_uses_the_import_file_limit() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧪️tests/json-limit.json")).unwrap();
+        let limit = crate::commands::import_png::MAX_FILE_BYTES as usize;
+        assert_eq!(limit, fixture["maximumBytes"].as_u64().unwrap() as usize);
+        for row in fixture["cases"].as_array().unwrap() {
+            let kind = if row["kind"] == "json" { DocumentExport::Json } else { DocumentExport::Svg };
+            assert_eq!(json_export_too_large(kind, row["bytes"].as_u64().unwrap() as usize), row["refused"].as_bool().unwrap());
+        }
+    }
+}

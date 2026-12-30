@@ -1,32 +1,7 @@
 [
-  {
-    "shell": "one",
-    "window": "left",
-    "answer": 1,
-    "overtaken": true
-  },
-  {
-    "shell": "one",
-    "window": "left",
-    "answer": 2,
-    "overtaken": false
-  },
-  {
-    "shell": "one",
-    "window": "left",
-    "answer": null,
-    "overtaken": false
-  },
-  {
-    "shell": "one",
-    "window": "right",
-    "answer": 1,
-    "overtaken": false
-  },
-  {
-    "shell": "two",
-    "window": "left",
-    "answer": 1,
-    "overtaken": false
-  }
+  {"shell": "one", "window": "left", "answer": 1, "overtaken": true},
+  {"shell": "one", "window": "right", "answer": 1, "overtaken": false},
+  {"shell": "two", "window": "left", "answer": 1, "overtaken": false},
+  {"shell": "one", "window": "left", "answer": 2, "overtaken": false},
+  {"shell": "one", "window": "left", "answer": null, "overtaken": false}
 ]

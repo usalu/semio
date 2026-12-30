@@ -15,10 +15,10 @@ import{fileURLToPath}from"node:url";
 import{repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandMemoryCappedV1,repositoryCommandPartitionPlanV1}from"../../⌨️command/🧭️selection/🟦️.ts";
 import kernelSchema from"../../⌨️command/🧭️selection/🧬️schema/🔣️.json"with{type:"json"};
 import{ownedPinEnvironmentV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/🟦️.ts";
-import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,partitionServesV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
+import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,pinPartitionCandidateV1,partitionServesV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
 import door from"../../🚪️door/🔣️.json"with{type:"json"};
 import stamps from"../../🧷️format-stamps/🧬️schema/🔣️.json"with{type:"json"};
-import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedDriftSessionV1,sealedExactSourceV1,sealedStageCommandV1,sealedEntryOfV1,sealedExplicitActionV1,publicationSpreadV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
+import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedDriftSessionV1,sealedExactSourceV1,sealedStageCommandV1,sealedRunsStoredV1,sealedStoreOwnerV1,sealedEntryOfV1,sealedExplicitActionV1,publicationSpreadV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
 
 /** 🛂️ Whether an inherited candidate partition may stand in for the live promotion: the pin token named a readable group whose door is this entry and its digest, and the group covers every kernel the command needs; any missing proof refuses.
  * @see ./🧪️tests/custody.json */
@@ -150,10 +150,11 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  const collectorOnly=collectorStoredOnlyV1(argv,environment);let mode:ImplementationModeV1;
  try{mode=implementationModeV1(environment,policy);}catch(error){process.stderr.write((error as Error).message+"\n");process.exitCode=2;return;}
  if(collectorOnly)mode="sealed";
- const storedOnly=collectorOnly||diagnosticStoredOnlyV1(argv,mode,environment);
+ const recoveryStored=collectorOnly||diagnosticStoredOnlyV1(argv,mode,environment);
  const entry=options.entry??repositoryCommandKernelKeyV1(fileURLToPath(new URL("../🚪️entry/🟦️.ts",import.meta.url))),pinRoot=environment.SEMIO_SEALED_PARTITION_PIN?environment.SEMIO_SEALED_PARTITION_ROOT??root:root,store=sealedEntryOfV1(pinRoot,entry,policy),languages=sealedLanguagesV1(environment),promote=options.promote??promoteLiveV1,say=(text:string)=>{try{process.stderr.write(text);}catch{}};
  const kernelArgs=argv[0]==="repo"?argv.slice(1):argv,everyKernel=everyKernelEntryV1(),plan=options.entry||mode==="promote"?undefined:repositoryCommandPartitionPlanV1(kernelArgs,environment),allKernels=options.entry?[]:mode==="promote"?everyKernel:partitionKernelEntriesV1(plan,everyKernel,Boolean(environment.SEMIO_SEALED_PARTITION_PIN));
  const entryKernel=plan===undefined?undefined:repositoryCommandKernelKeyV1(plan.hostEntry??plan.entry);
+ const storedOnly=recoveryStored;
  if(mode==="promote"){
   try{
    const capacity=options.promotionCapacity??(await import("../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1;
@@ -317,12 +318,44 @@ async function startOnceV1(root:string,argv:readonly string[],environment:NodeJS
  }finally{if(pin)releasePartitionPinV1(pinRoot,pin,policy);if(retry)await startOnceV1(root,argv,{...environment,SEMIO_SEALED_START_RETRY:"1"},options);}
 }
 
+/** 🗃️ The start of a copy of a checkout: the front door runs from the stored snapshots of the checkout that owns the store, working on `root`. No branch here promotes, refreshes, retires, withdraws or records a check; a reader pin, removed at the end, is its only write. What the store cannot serve ends the command as not verified. */
+async function startStoredV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,options:TrampolineOptionsV1):Promise<void>{
+ const policy=options.policy??sealedPolicyV1,languages=sealedLanguagesV1(environment,policy),kernelArgs=argv[0]==="repo"?argv.slice(1):argv;
+ const refuse=(what:string):void=>{process.stderr.write(sealedTextV1(languages,"storedRefused",{what},policy)+"\n");process.exitCode=75;};
+ const named=(path:string):string=>path.split("/").slice(-2).join("/");
+ let owner="",pin:string|undefined;
+ try{
+  const plan=options.entry?undefined:repositoryCommandPartitionPlanV1(kernelArgs,environment),entry=options.entry??repositoryCommandKernelKeyV1(fileURLToPath(new URL("../🚪️entry/🟦️.ts",import.meta.url)));
+  const kernels=options.entry?[]:partitionKernelEntriesV1(plan,everyKernelEntryV1(),false),entryKernel=plan===undefined?undefined:repositoryCommandKernelKeyV1(plan.hostEntry??plan.entry);
+  owner=sealedStoreOwnerV1(root,policy);
+  const pointers=[entry,...kernels].map(path=>{const held=readSealedPointerV1(sealedEntryOfV1(owner,path,policy));if(!held)throw Error(named(path));return held;});
+  let pointer=pointers[0]!,pinned:string|undefined;
+  if(kernels.length){
+   let admission:ReturnType<typeof acquirePartitionGroupV1>|undefined;
+   try{admission=acquirePartitionGroupV1(owner,entry,kernels,undefined,policy,owner,entryKernel);}catch{}
+   if(admission?.missing.length){releasePartitionPinV1(owner,admission.token,policy);admission=undefined;}
+   const group=admission?.group??partitionGroupV1(pointer,pointers.slice(1));
+   pin=admission?.token??pinPartitionCandidateV1(owner,group,policy);
+   if(pin===undefined)throw Error(named(entry));
+   pinned=partitionGroupDigestV1(group);pointer=group.door;
+  }
+  const store=sealedEntryOfV1(owner,entry,policy),loader=readSealedLoaderV1(store,pointer);
+  if(loader===undefined)throw Error(named(entry));
+  const launch=capturedLoaderArgumentsV1(loader,[pointer.digest,doorRoleV1,...argv],store.directory);
+  let readsGraph=false;try{readsGraph=repositoryCommandMemoryCappedV1(kernelArgs,environment);}catch{}
+  const code=await runSealedDoorV1({launch,snapshotPath:store.snapshot(pointer.digest),root,environment:{...replacementEnvironmentV1(environment),[policy.modeVariable]:policy.defaultMode,...entryKernel===undefined?{}:{[kernelSchema.properties.door.const.kernelVariable]:entryKernel},...plan?.namedFleetRun?{[kernelSchema.properties.nesting.const.namedFleetRun.fallbackEnvironment]:kernelSchema.properties.nesting.const.namedFleetRun.fallbackOff}:{}},readsGraph,...pin&&pinned?{pin,pinned,pinRoot:owner}:{},startReportMilliseconds:policy.startReportMilliseconds});
+  if(code===undefined)refuse(named(entry));else process.exitCode=code;
+ }catch(error){refuse(sealedErrorTextV1(error,languages).replace(/\s+/gu," ").slice(0,200));}
+ finally{if(pin)releasePartitionPinV1(owner,pin,policy);}
+}
+
 /** 🛰️ Starts the front door and supervises its restarts: this process is the one restart loop of the command, so a worker that yielded to a moved implementation (it ends with the restart exit code and leaves a request) is replaced by the next start of the same command in this process, which promotes the current implementation again, instead of starting a door below the door. The chain stays this process and one worker however often the implementation changes, and the replacement is never a door for a command that already has one.
  * @see ../../🧷️format-stamps/🔄️reexec/🤝️supervision/🟨️.mjs the loop, ../../🧷️format-stamps/🔄️reexec/🟨️.mjs the worker side */
 export async function startImplementationV1(root:string,argv:readonly string[],environment:NodeJS.ProcessEnv,options:TrampolineOptionsV1={}):Promise<void>{
  environment=scopedPinEnvironmentV1(environment) as NodeJS.ProcessEnv;
  const policy=options.policy??sealedPolicyV1;
  const once=async(next:readonly string[],env:NodeJS.ProcessEnv)=>{
+  if(sealedRunsStoredV1(root,env,policy)){await startStoredV1(root,next,env,options);return;}
   if(!automaticReinstallV1(next,env)&&!(env[policy.modeVariable]==="promote"&&backgroundPromotionV1(env))){await startOnceV1(root,next,env,options);return;}
   try{await(options.backgroundAdmission??withBackgroundPromotionCapacityV1)(env,policy.promotion.verify.stageMegabytes,admitted=>startOnceV1(root,next,admitted,{...options,promotionCapacity:options.promotionCapacity??admittedPromotionCapacityV1}));}
   catch(error){process.stderr.write(sealedErrorTextV1(error,sealedLanguagesV1(env,policy))+"\n");process.exitCode=automaticReinstallV1(next,env)?75:1;}

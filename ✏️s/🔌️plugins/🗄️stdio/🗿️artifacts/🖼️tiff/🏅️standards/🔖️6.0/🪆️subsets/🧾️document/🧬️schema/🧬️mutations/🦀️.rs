@@ -26,7 +26,7 @@ pub enum TiffMutation {
     PaintRegion(PaintRegionMutation),
     ReplaceSamples(ReplaceSamplesMutation),
 }
-dsl::original_pack_value_operation_receiving!(TiffMutation);
+dsl::original_decoded_operation_receiving!(TiffMutation);
 dsl::artifact_persisted_binary_operation!(TiffMutation);
 
 //#endregion Aggregate

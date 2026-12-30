@@ -1,45 +1,23 @@
 {
   "commands": [
-    {
-      "id": "command.save",
-      "label": "Save"
-    },
-    {
-      "id": "window-action.line",
-      "label": "Line…"
-    }
+    {"id":"command.fixture.save","commandId":"fixture.save","label":"Save"},
+    {"id":"command.fixture.line","commandId":"fixture.line","label":"Line…"},
+    {"id":"command.fixture.measure","commandId":"fixture.measure","label":"Line"}
   ],
   "states": [
     {
-      "active": false,
-      "entries": [
-        {
-          "id": "curve.line",
-          "label": "Line"
-        }
-      ],
-      "expectedSurface": null,
-      "expectedRows": [
-        "command.save"
-      ],
-      "submit": "none",
-      "repeat": true
+      "active":false, "repeat":true,
+      "entries":[{"id":"curve.line","label":"Line"},{"id":"fixture.line","label":"Linie"}],
+      "expectedRows":["command.fixture.save","command.fixture.measure"],
+      "expectedSurface":null,
+      "submit":"none"
     },
     {
-      "active": true,
-      "entries": [
-        {
-          "id": "option.radius",
-          "label": "Radius",
-          "shortcut": "r"
-        }
-      ],
-      "expectedSurface": "interaction",
-      "expectedRows": [
-        "option.radius"
-      ],
-      "submit": "engagementSubmit",
-      "repeat": true
+      "active":true, "repeat":false,
+      "entries":[{"id":"radius","label":"Radius"}],
+      "expectedRows":["radius"],
+      "expectedSurface":"interaction",
+      "submit":"engagementSubmit"
     }
   ]
 }

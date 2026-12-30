@@ -37,3 +37,20 @@ fn invalid_workbook_namespace_is_refused(){
     let root=element("workbook",&[("xmlns","urn:unrelated")],vec![]);let mut cursor=WorkbookEntriesCursor::default();
     assert!((0..1000).any(|_|cursor.advance(&root,1).is_err()));
 }
+
+
+#[test]
+fn a_retargeted_cursor_finds_the_same_child_as_a_fresh_one(){
+    use super::WorkbookSheetsCursor;
+    let main="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    let root=element("sst",&[("xmlns",main)],vec![element("si",&[],vec![]),element("x",&[],vec![]),element("si",&[],vec![]),element("si",&[],vec![])]);
+    let find=|cursor:&mut WorkbookSheetsCursor,nth:usize|{for _ in 0..10000{if cursor.advance_nth(&root,"si",&[main],nth,1).unwrap().1{return cursor.child_index()}}panic!("unbounded scan")};
+    let mut cursor=WorkbookSheetsCursor::default();
+    assert_eq!(find(&mut cursor,1),Some(2));
+    assert!(!cursor.retarget(1));
+    for (nth,child) in [(2,Some(3)),(0,Some(0)),(3,None),(1,Some(2))] {
+        assert!(cursor.retarget(nth));
+        assert_eq!(find(&mut cursor,nth),child);
+        assert_eq!(find(&mut WorkbookSheetsCursor::default(),nth),child);
+    }
+}

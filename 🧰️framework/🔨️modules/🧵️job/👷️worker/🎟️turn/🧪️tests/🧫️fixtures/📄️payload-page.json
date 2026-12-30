@@ -1,0 +1,6 @@
+{
+  "law": "every worker callback starts its owner pass with a fresh payload page, whatever an earlier pass of the same turn took",
+  "callbacks": 3,
+  "pageTakenBeforeEachCallback": true,
+  "pageSeenByCallback": false
+}

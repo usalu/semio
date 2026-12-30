@@ -1,0 +1,26 @@
+🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/📦️packages/🦀️rust/Cargo.toml	obsolete new crate: live already ships both sources as semio-ui-retained-tree-content (🍃️nodes/🖼️content)
+🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🎨️paint-content/📦️packages/🦀️rust/📋️project.json	obsolete new crate: live already ships both sources as semio-ui-retained-tree-content (🍃️nodes/🖼️content)
+🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧊️canvas-content/📦️packages/🦀️rust/Cargo.toml	obsolete new crate: live already ships both sources as semio-ui-retained-tree-content (🍃️nodes/🖼️content)
+🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🧊️canvas-content/📦️packages/🦀️rust/📋️project.json	obsolete new crate: live already ships both sources as semio-ui-retained-tree-content (🍃️nodes/🖼️content)
+🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🔀️reconcile/🧾️record-routing-and-actions/🦀️.rs	only l2n change is the rename to the obsolete canvas-content/paint-content crates
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🦀️.rs	only l2n change is the rename to the obsolete canvas-content/paint-content crates
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🗃️scene-state/🖱️canvas-gestures-input-kit-and-chrome/🦀️.rs	only l2n change is the rename to the obsolete canvas-content/paint-content crates
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/⚙️EngineCanvas/🧪️tests/🖌️wgpu-paint2d-engine/🚚️image-content-laws/🦀️.rs	only l2n change is the rename to the obsolete canvas-content/paint-content crates
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪜️engine-attach-tests-2/📦️packages/🦀️rust/Cargo.toml	only l2n change is the rename to the obsolete canvas-content/paint-content crates
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎭️scene-state/📦️packages/🦀️rust/Cargo.toml	only l2n change is the rename to the obsolete canvas-content/paint-content crates
+🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔗️engine-attach/📦️packages/🦀️rust/Cargo.toml	only l2n change is the rename to the obsolete canvas-content/paint-content crates
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📇️layout.json	live owns the distribution layout with its own facade rows (distributionSourceName); the l2n distribution-owners patch is the older answer
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts	live solves declared engines through siteEngineEnvironmentV1 and distributionArtifactInputsV1
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🟦️.ts	live names bundled sources with distributionSourceName; the clean l2n lines call installedCoordinate, which live does not have
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧪️cases.json	cases test l2n installedCoordinate, superseded by live distributionSourceName
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🟦️.ts	l2n only adds flow:false for declared engines, solved by live engine omission
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts	frameworkOsDeclaredEngineProductsV1 is superseded by live 🧭️omission
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🧬️schema/🔣️.json	flow:false property only serves the superseded declared-engines answer
+🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🏭️build-owners/🟦️.ts	only re-exports the superseded frameworkOsDeclaredEngineProductsV1
+🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs	live derives inputs and SEMIO_STATIC_SITE from the site contribution and engine selection
+🧰️framework/🛍️products/💻️os/🧪️tests/🧪️folder-read-back/🟦️.ts	live folder persistence (suspend/resume/recover, see renderer live-wins) covers the hold; the l2n laws expect the old rejection
+🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts	live already holds the resolution (l2n change solved or moved elsewhere)
+🧰️framework/🔨️modules/🖱️ui/🌳️retained/🌳️tree/🍃️nodes/🦀️.rs	live already holds the resolution (l2n change solved or moved elsewhere)
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	live already holds the resolution (l2n change solved or moved elsewhere)
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts	live already holds the resolution (l2n change solved or moved elsewhere)
+🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🏔️terrain-overlay/🦀️.rs	live is newer (reports stroke_limited); l2n only copied the earlier live version

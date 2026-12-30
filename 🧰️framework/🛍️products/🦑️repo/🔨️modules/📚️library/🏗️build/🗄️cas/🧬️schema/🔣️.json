@@ -35,7 +35,7 @@
           "roles": [
             {"id": "worker", "sharePercent": 3, "freePercent": 0, "releases": 0, "server": false, "reservePercent": 4, "reserveFloorBytes": 8589934592},
             {"id": "builder", "sharePercent": 6, "freePercent": 0, "releases": 1, "server": false, "reservePercent": 6, "reserveFloorBytes": 17179869184},
-            {"id": "cache-host", "sharePercent": 6, "freePercent": 70, "releases": 2, "server": true, "reservePercent": 3, "reserveFloorBytes": 25769803776}
+            {"id": "cache-host", "sharePercent": 6, "freePercent": 70, "releases": 2, "server": true, "reservePercent": 3, "reserveFloorBytes": 25769803776, "keepFreeBytes": 30064771072}
           ]
         },
         "enforceTickMilliseconds": 30000,
@@ -76,7 +76,7 @@
         "walkConcurrency": 8,
         "walkBuffer": 8192,
         "fanOutHexLength": 2,
-      "sliceMilliseconds": 240000, "sliceShards": 8, "sliceConcurrency": 4, "sliceCooldownMs": 60000,
+      "sliceMilliseconds": 240000, "sliceShards": 8, "sliceConcurrency": 4, "sliceCooldownMs": 60000, "sliceBackoffMaxMs": 600000, "sliceBackoffGrowthBytes": 4294967296, "sliceCensusMaximumMs": 21600000,
         "areas": [
           {
             "id": "graph-memo",
@@ -300,6 +300,11 @@
           "en": "No census yet: the next sweep of the store writes it (status never walks the store).",
           "de": "Noch keine Zählung: der nächste Durchgang des Speichers schreibt sie (der Status durchläuft den Speicher nie)."
         },
+        "sliceHeld": {"en": "The store stays at {usedGib} GiB, above the {aimGib} GiB a pass aims for ({passes} in a row). Held: {serverGib} GiB by the pins of the cache server, {pinsGib} GiB by other pins, {heldGib} GiB by unit caches, {leasedGib} GiB leased, {linkedGib} GiB linked, {youngGib} GiB young. The next pass waits longer each time, at most {maxMinutes} minutes.", "de": "Der Speicher bleibt bei {usedGib} GiB, über den {aimGib} GiB, die ein Durchgang anstrebt ({passes} in Folge). Gehalten: {serverGib} GiB von den Pins des Cache-Servers, {pinsGib} GiB von anderen Pins, {heldGib} GiB von Unit-Caches, {leasedGib} GiB geleast, {linkedGib} GiB verlinkt, {youngGib} GiB jung. Der nächste Durchgang wartet jedes Mal länger, höchstens {maxMinutes} Minuten."},
+        "takeUpCut": {"en": "The last collection of the store was cut short; this server takes it up ({usedGib} GiB held, {arrivingGib} GiB arriving).", "de": "Die letzte Sammlung des Speichers wurde abgebrochen; dieser Server nimmt sie wieder auf ({usedGib} GiB belegt, {arrivingGib} GiB im Anflug)."},
+        "takeUpMark": {"en": "The store is past a mark at the takeover; this server starts a collection ({usedGib} GiB held).", "de": "Der Speicher liegt bei der Übernahme über einer Marke; dieser Server startet eine Sammlung ({usedGib} GiB belegt)."},
+        "takeUpPredecessorStays": {"en": "The previous server still runs after {seconds} s; the regular clean-up takes over.", "de": "Der vorige Server läuft nach {seconds} s noch; das regelmäßige Aufräumen übernimmt."},
+        "sliceHeldUnknown": {"en": "The store stays at {usedGib} GiB, above the {aimGib} GiB a pass aims for ({passes} in a row); who holds the rest is not counted yet. The next pass waits longer each time, at most {maxMinutes} minutes.", "de": "Der Speicher bleibt bei {usedGib} GiB, über den {aimGib} GiB, die ein Durchgang anstrebt ({passes} in Folge); wer den Rest hält, ist noch nicht gezählt. Der nächste Durchgang wartet jedes Mal länger, höchstens {maxMinutes} Minuten."},
         "statusNoCollection": {
           "en": "No finished collection recorded.",
           "de": "Keine abgeschlossene Sammlung verzeichnet."
@@ -335,6 +340,10 @@
         "capRefusedDetail": {
           "en": "The partition has {freeGib} GiB free with a hard reserve of {reserveGib} GiB. The {role} store holds {usedGib} GiB of its {capGib} GiB cap in force. Its largest holders are {holders}.",
           "de": "Auf der Partition sind {freeGib} GiB frei bei einer harten Reserve von {reserveGib} GiB. Der Speicher der Rolle {role} hält {usedGib} GiB seiner wirksamen Grenze von {capGib} GiB. Die größten Halter sind {holders}."
+        },
+        "statusKeepFree": {
+          "en": "The limit of the store also keeps {keepGib} GiB free: collections work towards it. Writes are refused only above {refusalGib} GiB or into the reserve.",
+          "de": "Die Grenze des Speichers hält außerdem {keepGib} GiB frei: Bereinigungen arbeiten darauf hin. Schreiben wird erst oberhalb von {refusalGib} GiB oder in die Reserve hinein abgelehnt."
         },
         "statusReserve": {
           "en": "Hard free-space reserve {reserveGib} GiB for role {role} (largest of {percent}% of the partition, the {floorGib} GiB floor scaled to the volume and the machine's host free floor): {freeGib} GiB free, {distanceGib} GiB above it; the store never grows into it.",

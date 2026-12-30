@@ -1,3 +1,4 @@
+import { pointerPressButtonV1, selectionToggleModifierV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import { Surface } from "@semio-tech/ui-react";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { ownWheel } from "../../🛞️own-wheel/🟦️.ts";
@@ -139,7 +140,7 @@ export function WasmGraphSurface({
           if (!session?.pointerDownScreen) return;
           const client = { x: event.clientX, y: event.clientY };
           pickInteraction.onCanvasPointerDown(client);
-          session.pointerDownScreen(event.clientX - rect.left, event.clientY - rect.top, event.button, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey);
+          session.pointerDownScreen(event.clientX - rect.left, event.clientY - rect.top, pointerPressButtonV1(event), event.shiftKey, selectionToggleModifierV1(event), event.altKey);
           session.renderFrame();
           paintOverlays();
         }}
@@ -161,7 +162,7 @@ export function WasmGraphSurface({
           if (!session?.pointerMoveScreen) return;
           const client = { x: event.clientX, y: event.clientY };
           pickInteraction.onCanvasPointerMove(client);
-          session.pointerMoveScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey);
+          session.pointerMoveScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, selectionToggleModifierV1(event), event.altKey);
           session.renderFrame();
           paintOverlays();
         }}
@@ -176,8 +177,8 @@ export function WasmGraphSurface({
           if (!session?.pointerUpScreen) return;
           const rect = event.currentTarget.getBoundingClientRect();
           const client = { x: event.clientX, y: event.clientY };
-          pickInteraction.onCanvasPointerUp(client, { shift: event.shiftKey, ctrlOrMeta: event.metaKey || event.ctrlKey, alt: event.altKey });
-          session.pointerUpScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, event.metaKey || event.ctrlKey, event.altKey);
+          pickInteraction.onCanvasPointerUp(client, { shift: event.shiftKey, ctrlOrMeta: selectionToggleModifierV1(event), alt: event.altKey });
+          session.pointerUpScreen(event.clientX - rect.left, event.clientY - rect.top, event.shiftKey, selectionToggleModifierV1(event), event.altKey);
           session.renderFrame();
           emitInteractionState();
           dispatchGraphEdits();

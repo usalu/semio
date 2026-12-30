@@ -1,0 +1,22 @@
+{
+  "canvas": {
+    "width": 512,
+    "height": 512
+  },
+  "image": {
+    "width": 128,
+    "height": 128
+  },
+  "trim": {
+    "right": 220,
+    "bottom": 220,
+    "keyStep": 10
+  },
+  "crop": {
+    "left": 0,
+    "top": 0,
+    "width": 292,
+    "height": 292
+  },
+  "pointerDelta": 12
+}

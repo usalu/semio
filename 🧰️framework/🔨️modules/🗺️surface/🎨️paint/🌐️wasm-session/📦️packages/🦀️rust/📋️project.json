@@ -1,0 +1,7 @@
+{
+  "name": "semio-framework-surface-paint-wasm-session",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

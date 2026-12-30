@@ -320,7 +320,10 @@ describe("UIDialog accessibility", () => {
     expect(footer.hasAttribute("data-shared-border-cells")).toBe(true);
     expect(footer.className).not.toMatch(/\b(gap|mb|mt|my)-/);
     expect(footer.querySelectorAll(':scope > [data-shared-border-frame], :scope > [data-shared-border-cells]').length).toBeGreaterThanOrEqual(2);
-    expect(footer.previousElementSibling).toBe(args);
+    const body = content.querySelector<HTMLElement>('[data-slot="ui-dialog-body"]')!;
+    expect(body.lastElementChild).toBe(args);
+    expect(footer.parentElement?.previousElementSibling).toBe(body);
+    expect(footer.parentElement?.getAttribute("data-shared-border-edges")).toBe("top");
     view.unmount();
   });
 });

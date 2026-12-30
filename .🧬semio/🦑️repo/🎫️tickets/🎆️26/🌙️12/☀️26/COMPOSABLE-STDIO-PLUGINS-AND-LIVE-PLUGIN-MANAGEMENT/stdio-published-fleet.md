@@ -1,0 +1,5 @@
+# Complete stdio publication roster
+
+After the per-owner JSON and Pack pairs pass admission, the existing publication verifier now checks the full app and activation roster against the neutral editor catalogue used by the shipped Rust fleet tests. That catalogue defines 90 editors, their 90 matching viewers, and 37 artifact formats. Each published owner must stay under the 40-app bound, activate exactly the formats its apps open, and own its formats exclusively. App IDs must agree with the descriptor's role and artifact kind. Every family must depend on exactly the shared stdio base. Existing package identity, tag and concrete route checks still run.
+
+The focused verifier test loaded the actual neutral catalogue. It checked the complete roster and five rejection cases for absent editors, absent viewers, duplicate applications, split format ownership and a missing activation. SQLite independently checked roster equality, unique owner counts and exact activation pairs. All six cases passed. The real canonical gate still rejects the on-disk files before reaching this roster check. Current results are in [verification runs](verification-runs.md).

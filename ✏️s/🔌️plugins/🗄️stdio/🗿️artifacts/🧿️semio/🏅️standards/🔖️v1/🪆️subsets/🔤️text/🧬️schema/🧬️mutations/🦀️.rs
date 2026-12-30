@@ -48,7 +48,7 @@ pub enum SemioTextMutation {
     AddMark(add_mark::AddMark),
     RemoveMark(remove_mark::RemoveMark),
 }
-dsl::original_pack_value_operation_receiving!(SemioTextMutation);
+dsl::original_decoded_operation_receiving!(SemioTextMutation);
 dsl::artifact_persisted_binary_operation!(SemioTextMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioTextMutation` variant, in declaration order — the

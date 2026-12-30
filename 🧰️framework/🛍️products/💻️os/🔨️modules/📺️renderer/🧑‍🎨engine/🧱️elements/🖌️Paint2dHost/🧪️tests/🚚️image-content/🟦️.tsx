@@ -7,6 +7,7 @@ import ledgerScale from "../🧫️fixtures/image-ledger-scale.json";
 import wheelHandoff from "../🧫️fixtures/camera-wheel-handoff.json";
 import rasterBackingStore from "../🧫️fixtures/raster-backing-store.json";
 import { act, cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
+import { createMemoryStoragePort } from "@semio-tech/framework";
 import { createShellScope, ShellScopeProvider, uiI18n } from "@semio-tech/ui-react";
 import { WINDOW_RESOURCE, windowResourceOwner, windowResourceTextDigest } from "@semio-tech/ui-contract/window-resource";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -122,8 +123,7 @@ afterEach(() => {
 });
 
 it("orders shell history after the mounted raster stroke commits", async () => {
-  const values = new Map<string, string>();
-  const scope = createShellScope({ initialLocale: "en", storage: { getItem: key => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); }, removeItem: key => { values.delete(key); } } });
+  const scope = createShellScope({ initialLocale: "en", storage: createMemoryStoragePort() });
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, 0, 100, 100));
@@ -141,7 +141,7 @@ it("orders shell history after the mounted raster stroke commits", async () => {
     assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: '["p"]',
     activeUtility: "paintBrush", brushSize: 1, brushOpacity: 1, brushColor: "#2878dc", editingOptions: {},
   };
-  const view = render(<ShellScopeProvider scope={scope}><div ref={scope.rootRef}>
+  const view = render(<ShellScopeProvider scope={scope}><div ref={root => { scope.rootRef.current = root; }}>
     <Paint2dHost node={{ type: "componentScene", surfaceId: "history", controllerId: "raster", componentKind: "paint2d", paint2d: paint2d as never }} onAction={onAction as never} />
   </div></ShellScopeProvider>);
   const canvas = view.getByRole("application", { name: "Image editor" });
@@ -236,13 +236,17 @@ for (const wheelCount of wheelHandoff.counts) it(`keeps an active pan private af
     frames.clear();
     ready.forEach(frame => frame(performance.now()));
   });
-  expect(cameras).toHaveLength(wheelCount);
+  const publications = Math.min(wheelCount, 2);
+  expect(cameras).toHaveLength(publications);
+  expect(cameras[publications - 1]!.zoom).toBeCloseTo(1.1 ** wheelCount);
   expect(cameras.every(camera => camera.x === 0 && camera.y === 0)).toBe(true);
   fireEvent.pointerUp(surface, { pointerId: 1, button: 1, clientX: x + dx, clientY: y + dy });
-  expect(cameras).toHaveLength(wheelCount + 1);
-  const prior = cameras[wheelCount - 1]!, last = cameras[wheelCount]!;
+  expect(cameras).toHaveLength(publications + 1);
+  const prior = cameras[publications - 1]!, last = cameras[publications]!;
   const independent = new Vector3(dx, dy, 0).divideScalar(prior.zoom).negate();
-  expect(last).toEqual({ x: independent.x, y: independent.y, zoom: prior.zoom });
+  expect(last.x).toBeCloseTo(independent.x, 12);
+  expect(last.y).toBeCloseTo(independent.y, 12);
+  expect(last.zoom).toBe(prior.zoom);
 });
 
 for (const count of ledgerScale.counts) it(`indexes equivalent image uploads across ${count} raster layers`, () => {

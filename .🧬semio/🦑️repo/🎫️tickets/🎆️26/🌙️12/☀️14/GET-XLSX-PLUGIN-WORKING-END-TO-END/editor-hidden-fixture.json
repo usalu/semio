@@ -1,0 +1,31 @@
+{
+  "file": "HiddenEditor.xlsx",
+  "sheet": "Visible",
+  "freeze": "C3",
+  "hiddenRow": 2,
+  "hiddenColumn": "B",
+  "cells": {
+    "A1": "visible A1",
+    "B1": "hidden B1",
+    "C1": "visible C1",
+    "A2": "hidden A2",
+    "B2": "hidden B2",
+    "C2": "hidden C2",
+    "A3": "visible A3",
+    "B3": "hidden B3",
+    "C3": "visible C3",
+    "C40": "visible C40"
+  },
+  "offscreen": "C40",
+  "hiddenTarget": "B2",
+  "locales": {
+    "en": {
+      "goTo": "Go to cell, e.g. A1",
+      "hidden": "The cell is hidden."
+    },
+    "de": {
+      "goTo": "Gehe zu Zelle, z. B. A1",
+      "hidden": "Die Zelle ist ausgeblendet."
+    }
+  }
+}

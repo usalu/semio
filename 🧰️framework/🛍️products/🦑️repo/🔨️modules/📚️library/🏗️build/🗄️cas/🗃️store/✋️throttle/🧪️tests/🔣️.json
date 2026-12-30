@@ -1,0 +1,149 @@
+{
+ "version": 1,
+ "description": "Which reads are admitted: window and maximum in milliseconds and objects, then reads as [key, time, admitted].",
+ "cases": [
+  {
+   "id": "window",
+   "windowMs": 60000,
+   "maximum": 4,
+   "reads": [
+    [
+     "a",
+     0,
+     true
+    ],
+    [
+     "a",
+     1,
+     false
+    ],
+    [
+     "a",
+     59999,
+     false
+    ],
+    [
+     "a",
+     60000,
+     true
+    ],
+    [
+     "a",
+     60001,
+     false
+    ],
+    [
+     "a",
+     119999,
+     false
+    ],
+    [
+     "a",
+     120000,
+     true
+    ]
+   ]
+  },
+  {
+   "id": "a full generation forgets only the oldest",
+   "windowMs": 60000,
+   "maximum": 2,
+   "reads": [
+    [
+     "a",
+     0,
+     true
+    ],
+    [
+     "b",
+     1,
+     true
+    ],
+    [
+     "c",
+     2,
+     true
+    ],
+    [
+     "a",
+     3,
+     false
+    ],
+    [
+     "b",
+     4,
+     false
+    ],
+    [
+     "d",
+     5,
+     true
+    ],
+    [
+     "c",
+     6,
+     false
+    ],
+    [
+     "e",
+     7,
+     true
+    ],
+    [
+     "a",
+     8,
+     true
+    ],
+    [
+     "d",
+     9,
+     false
+    ]
+   ]
+  },
+  {
+   "id": "no window writes every read",
+   "windowMs": 0,
+   "maximum": 4,
+   "reads": [
+    [
+     "a",
+     5,
+     true
+    ],
+    [
+     "a",
+     5,
+     true
+    ],
+    [
+     "a",
+     6,
+     true
+    ]
+   ]
+  },
+  {
+   "id": "a clock that goes back admits nothing twice",
+   "windowMs": 1000,
+   "maximum": 4,
+   "reads": [
+    [
+     "a",
+     5000,
+     true
+    ],
+    [
+     "a",
+     4000,
+     false
+    ],
+    [
+     "a",
+     6000,
+     true
+    ]
+   ]
+  }
+ ]
+}

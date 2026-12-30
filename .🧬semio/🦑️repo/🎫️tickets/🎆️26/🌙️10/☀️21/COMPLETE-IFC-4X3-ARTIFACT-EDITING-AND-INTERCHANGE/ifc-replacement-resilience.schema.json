@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entity",
+    "original",
+    "first",
+    "newer",
+    "conflict",
+    "scenarios"
+  ],
+  "properties": {
+    "entity": {
+      "type": "string",
+      "minLength": 1
+    },
+    "original": {
+      "type": "string",
+      "minLength": 1
+    },
+    "first": {
+      "type": "string",
+      "minLength": 1
+    },
+    "newer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "conflict": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "undo-to-original",
+          "malformed-import",
+          "stale-draft-cas"
+        ]
+      }
+    }
+  }
+}

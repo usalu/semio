@@ -283,14 +283,14 @@ export type CargoProvenanceV1 = Readonly<{
 export function cargoDepInfoResolvedSourcesV1(dep: Pick<CargoDepInfoV1, "baseDirectory" | "sources">): readonly string[] {
   if (dep.baseDirectory === null) throw refuseNativeBuildV1("failed","receipt.cargo-dep-info-has-no-base-directory");
   const base = dep.baseDirectory;
-  return [...new Set(dep.sources.map((source) => resolve(base, source)))].sort();
+  return [...new Set(dep.sources.map((source) => authoredCargoSourceV1(resolve(base, source))))].sort();
 }
 
 /** 🔏️ The consumed-byte checksums a dep-info record carries, with their paths resolved against its base directory. */
 export function cargoDepInfoResolvedChecksumsV1(dep: Pick<CargoDepInfoV1, "baseDirectory" | "checksums">): readonly CargoDepInfoChecksumV1[] {
   if (dep.baseDirectory === null) throw refuseNativeBuildV1("failed","receipt.cargo-dep-info-has-no-base-directory");
   const base = dep.baseDirectory;
-  return dep.checksums.map((row) => ({ path: resolve(base, row.path), blake3: row.blake3, length: row.length }));
+  return dep.checksums.map((row) => ({ path: authoredCargoSourceV1(resolve(base, row.path)), blake3: row.blake3, length: row.length }));
 }
 
 /** 🧩️ Selects rustc's unit records when Cargo also provides a transitive uplift. */

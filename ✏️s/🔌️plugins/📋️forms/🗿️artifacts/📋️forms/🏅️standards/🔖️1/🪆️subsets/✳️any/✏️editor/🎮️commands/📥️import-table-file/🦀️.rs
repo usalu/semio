@@ -4,7 +4,7 @@ use crate::forms_config::{FormsConfig, FormsConfigMutation};
 use crate::mutations::question_edit_mutations;
 use crate::{op::FormMutation, FormStep, FormsSnapshot};
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, ViewModel};
-use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::{import_file, is_delimited_table, DelimitedTableReader, Merged, TableIssue};
+use semio_s_artifact_forms_forms_archive_codecs::standards::v1::subsets::any::io::tables::{import_file, is_delimited_table, DelimitedTableReader, Merged, TableIssue, TableMerge};
 
 #[derive(Clone, Debug, Default, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "import-table-file")]
@@ -33,9 +33,11 @@ pub fn opened_file_bytes(payload: &str) -> Result<Vec<u8>, Fault> {
 /// 📏️ One retained input-copy or base64-decoding work grant.
 pub const TABLE_IMPORT_DECODE_SLICE: usize = 64 * 1024;
 
-/// 🧮️ Bounds input decoding, delimited parsing and staging, merge and publication turns.
-pub fn work_items(name: &str, payload_bytes: usize) -> usize {
-    let decoding = (payload_bytes / TABLE_IMPORT_DECODE_SLICE + 1).saturating_mul(4).saturating_add(9);
+/// 🧮️ Bounds input decoding, delimited parsing and staging, merge and publication turns; a merge turn ends only between rows
+/// or held responses, so their count bounds the merge.
+pub fn work_items(name: &str, payload_bytes: usize, held_responses: usize) -> usize {
+    let merging = payload_bytes.saturating_mul(2).saturating_add(held_responses).saturating_add(32);
+    let decoding = (payload_bytes / TABLE_IMPORT_DECODE_SLICE + 1).saturating_mul(4).saturating_add(9).saturating_add(merging);
     if is_delimited_table(name) {
         decoding.saturating_add(payload_bytes.saturating_mul(5).saturating_add(8) / TABLE_IMPORT_DECODE_SLICE).saturating_add(2)
     } else {
@@ -48,9 +50,14 @@ pub fn delimited_reader(name: &str, bytes: Vec<u8>) -> Result<DelimitedTableRead
     DelimitedTableReader::new(name, bytes).map_err(|issue| fault(issue.en))
 }
 
-/// 🧮️ Finishes the staged table using the existing merge rules.
-pub fn finish_delimited(reader: DelimitedTableReader, snapshot: &FormsSnapshot) -> Result<Merged, Fault> {
-    reader.finish(snapshot).map_err(|issue| fault(issue.en))
+/// 🧺️ Starts the merge of the staged table rows.
+pub fn delimited_merge(reader: DelimitedTableReader) -> Result<TableMerge, Fault> {
+    reader.finish().map_err(|issue| fault(issue.en))
+}
+
+/// 📖️ Reads a whole-document format in one turn and starts its merge.
+pub fn read_merge(name: &str, bytes: &[u8]) -> Result<TableMerge, Fault> {
+    TableMerge::read(name, bytes).map_err(|issue| fault(issue.en))
 }
 
 enum OpenedFileStage {

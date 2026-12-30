@@ -4,10 +4,11 @@ import { Ints, Pairs, Radix } from "../🧺️flat-lists/🟦️.ts";
 export type LineClass = "section" | "outline" | "visible" | "hidden";
 export type Point2 = [number, number];
 
-/** 🎛️ Lengths in projected pixels below which runs heal and isolated fragments vanish. */
+/** 🎛️ Sizes in projected pixels below which runs heal and isolated fragments vanish. */
 export interface CleanupOptions {
   readonly healingLength: number;
-  readonly minimumLength: number;
+  /** 🫧️ Diagonal of the bounding box below which connected lines are one dot that says nothing, however long they wind. */
+  readonly minimumExtent: number;
   /** 👻️ Whether hidden lines are drawn; otherwise only those near enough to heal other lines are cleaned. */
   readonly hidden?: boolean;
 }
@@ -278,7 +279,8 @@ export class Cleanup {
   private readonly hitKeys: number[] = [];
   private readonly hitVertices: number[] = [];
   private parents = new Int32Array(0);
-  private lengths = new Float64Array(0);
+  /** 📦️ Lowest and highest x and y of every vertex, then of everything connected to its root. */
+  private boxes = new Int32Array(0);
   private adjacency = new Csr(0, 0);
   private partner = new Int32Array(0);
   private walk = new Walk(0);
@@ -364,7 +366,9 @@ export class Cleanup {
         if (this.phaseIsNot("unique")) {
           this.parents = new Int32Array(this.xs.length);
           for (let vertex = 0; vertex < this.parents.length; vertex++) this.parents[vertex] = vertex;
-          this.lengths = new Float64Array(this.xs.length);
+          const xs = this.xs.data, ys = this.ys.data;
+          this.boxes = new Int32Array(4 * this.xs.length);
+          for (let vertex = 0; vertex < this.xs.length; vertex++) this.boxes.set([xs[vertex]!, ys[vertex]!, xs[vertex]!, ys[vertex]!], 4 * vertex);
         }
         break;
       }
@@ -375,13 +379,13 @@ export class Cleanup {
         });
         break;
       case "measure":
-        this.each(this.edges.length / 4, (edge) => (this.lengths[this.root(this.edges.data[4 * edge]!)]! += this.length(edge)));
+        this.each(this.xs.length, (vertex) => this.enclose(this.root(vertex), vertex));
         if (this.phaseIsNot("measure")) this.pieces.length = 0;
         break;
       case "compact": {
         const { edges, pieces } = this;
         this.each(edges.length / 4, (edge) => {
-          if (this.lengths[this.root(edges.data[4 * edge]!)]! >= this.options.minimumLength) for (let entry = 0; entry < 4; entry++) pieces.push(edges.data[4 * edge + entry]!);
+          if (this.extent(this.root(edges.data[4 * edge]!)) >= this.options.minimumExtent) for (let entry = 0; entry < 4; entry++) pieces.push(edges.data[4 * edge + entry]!);
         });
         if (this.phaseIsNot("compact")) {
           this.edges = pieces;
@@ -459,7 +463,7 @@ export class Cleanup {
     this.edges.release();
     this.chainKeys.release();
     this.parents = new Int32Array(0);
-    this.lengths = new Float64Array(0);
+    this.boxes = new Int32Array(0);
     this.adjacency = new Csr(0, 0);
     this.partner = new Int32Array(0);
     this.walk = new Walk(0);
@@ -600,6 +604,19 @@ export class Cleanup {
     const parents = this.parents;
     while (parents[vertex] !== vertex) vertex = parents[vertex] = parents[parents[vertex]!]!;
     return vertex;
+  }
+
+  private enclose(root: number, vertex: number): void {
+    const boxes = this.boxes, into = 4 * root, from = 4 * vertex;
+    boxes[into] = Math.min(boxes[into]!, boxes[from]!);
+    boxes[into + 1] = Math.min(boxes[into + 1]!, boxes[from + 1]!);
+    boxes[into + 2] = Math.max(boxes[into + 2]!, boxes[from + 2]!);
+    boxes[into + 3] = Math.max(boxes[into + 3]!, boxes[from + 3]!);
+  }
+
+  private extent(root: number): number {
+    const boxes = this.boxes, at = 4 * root;
+    return Math.hypot(boxes[at + 2]! - boxes[at]!, boxes[at + 3]! - boxes[at + 1]!) / SCALE;
   }
 
   private length(edge: number): number {

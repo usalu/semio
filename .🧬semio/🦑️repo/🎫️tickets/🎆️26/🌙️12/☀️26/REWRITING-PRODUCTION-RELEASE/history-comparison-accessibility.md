@@ -1,0 +1,7 @@
+# History and comparison accessibility audit
+
+## Proven: remapped history shortcuts are announced as defaults
+
+The shared History panel hardcodes `Control+Z Meta+Z` on Undo and `Control+Shift+Z Control+Y Meta+Shift+Z` on Redo in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/🪟️panel/🛬️lifted/🎮️command/🦀️.rs:75` and passes those constants to the buttons at lines 173–174. The interpreter copies the resulting accessibility shortcut to `aria-keyshortcuts` in `📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/📐️layout-accessibility/🟦️.tsx:145`. Meanwhile `🏛️ShellHost/⌨️window-scope/🟦️.ts:186` resolves the user's action-ID override, and `historyVerbForChordV1` at line 197 dispatches from that effective binding. Source-level reproduction: set the Undo override to a non-default chord in Settings → Hotkeys and open History; keyboard dispatch follows the override while the Undo button still exposes default shortcuts to assistive technology. Empty override likewise unbinds dispatch but leaves the announced defaults. The History panel is shared with Rewriting; this is a shared framework issue. No browser run was performed, so this is a source-path reproduction rather than a live accessibility-tree observation.
+
+The shared DiffView comparison progress, cancellation, retry and refusal messages use `useLabel` and the progress control has a localized accessible label (`🔺️DiffViewHost/🟦️.tsx:132`). This bounded inspection did not establish a separate comparison-status defect. No production source, build or release was changed.

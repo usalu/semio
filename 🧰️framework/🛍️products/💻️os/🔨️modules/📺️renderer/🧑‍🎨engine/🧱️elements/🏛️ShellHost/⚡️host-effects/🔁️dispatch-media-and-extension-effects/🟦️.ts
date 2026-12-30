@@ -2,6 +2,7 @@
  *
  * 🧱️ Child module of {@link ../🟦️.ts | useApplyHostEffects}: each function is one effect arm of the `applyHostEffects` pass, moved verbatim. */
 import { SemioFaultError, resolveWindowActions, type Effect } from "@semio-tech/framework";
+import { documentLoadCancelledV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import { DOCUMENT_LOADING_CODE_V1, dispatchAfterDocumentLoadV1 } from "../../⏳️document-load-gate/🟦️.ts";
 import { runFollowUpUntilSettledV1, startedTypedOperationV1 } from "../../🏁️operation-settle/🟦️.ts";
 import { TIME_TRAVEL_VERBS } from "../../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
@@ -108,6 +109,10 @@ export async function applyRequestMediaFramesEffect({ loadedPlugins, isCurrentEf
       const outcome = await runMediaFramesV1({ frameAction, doneAction, fallbackAction, sampleStride: sampleStride ?? 0, maxFrames: maxFrames ?? 0, maxLongEdgePx: maxLongEdgePx ?? 0, fpsHint: fpsHint ?? 0, args: args as Record<string, unknown> | undefined }, source, dispatchOne, baseSession.app, task.signal, task.progress, undefined, notify);
       if (outcome === "cancelled") core.documentTransferRef.current.notifyDocumentTransfer("import-cancelled", source.name, "info");
     } catch (error) {
+      if (documentLoadCancelledV1(error, task.signal)) {
+        core.documentTransferRef.current.notifyDocumentTransfer("import-cancelled", source.name, "info");
+        return;
+      }
       console.error(`[os-shell] video import of "${source.name}" stopped`, error);
       notify({ code: "interrupted", file: source.name });
     } finally {

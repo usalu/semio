@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "locale": "en-US",
+      "file": "File",
+      "action": "Export PNG",
+      "notice": "There is nothing to export. Show at least one layer with pixels."
+    },
+    {
+      "locale": "de-DE",
+      "file": "Datei",
+      "action": "PNG exportieren",
+      "notice": "Es gibt nichts zu exportieren. Mindestens eine Ebene mit Pixeln einblenden."
+    }
+  ]
+}

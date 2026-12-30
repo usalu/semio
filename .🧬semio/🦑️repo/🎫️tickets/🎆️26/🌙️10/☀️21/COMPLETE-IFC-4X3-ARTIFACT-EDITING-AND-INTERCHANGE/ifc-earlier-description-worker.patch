@@ -1,0 +1,139 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts
+@@ -8,6 +8,7 @@
+ import { projectControlled as projectIfc2x3 } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📐️geometry/🟦️.ts";
+ import { projectEarlierIfcSpatial } from "./edition-spatial.ts";
+ import { exportEarlierIfcSource } from "./edition-source.ts";
++import { writeIfcStepValue } from "../🚪️io/step-values.ts";
+ import type { IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
+ import type { SpatialIndex } from "./spatial-index.ts";
+ import type { EditionChange, EditionEdit, EditionEditState, EditionEntity, EditionMessage, EditionPreview, EditionRequest } from "./edition.ts";
+@@ -23,6 +24,7 @@
+     readonly canUndo: boolean;
+     readonly canRedo: boolean;
+     setName(revision: string, id: bigint, value: string | null): EditionChange;
++    setDescription(revision: string, id: bigint, value: string | null): EditionChange;
+     setFileName(revision: string, value: string): EditionChange;
+     undo(revision: string): EditionChange;
+     redo(revision: string): EditionChange;
+@@ -50,6 +52,14 @@
+ 
+ function change(owner: Editor["owner"], revision: string, edit: EditionEdit): EditionChange {
+   if (edit.kind === "set") return owner.setName(revision, edit.id, edit.value);
++  if (edit.kind === "setDescription") {
++    if (edit.value !== null) {
++      if (typeof edit.value !== "string" || edit.value.length > 32767) throw new Error("ifc.description.exchange-length");
++      const encoded = writeIfcStepValue({kind:"string",value:edit.value});
++      if (new TextEncoder().encode(encoded.slice(1, -1)).byteLength > 32767) throw new Error("ifc.description.exchange-length");
++    }
++    return owner.setDescription(revision, edit.id, edit.value);
++  }
+   if (edit.kind === "setFileName") return owner.setFileName(revision, edit.value);
+   return edit.kind === "undo" ? owner.undo(revision) : owner.redo(revision);
+ }
+@@ -65,19 +75,26 @@
+ 
+ function sourceSlots(count: number, rowAt: (index: number) => { id: bigint; typeName: string } | undefined,
+   attributes: (typeName: string) => readonly { name: string; derived: boolean }[] | undefined,
+-  changes: ReadonlyMap<bigint, string | null>): Map<bigint, Map<number, IfcValue>> {
+-  const slots = new Map<bigint, Map<number, IfcValue>>();
+-  if (!changes.size) return slots;
++  names: ReadonlyMap<bigint, string | null>, descriptions: ReadonlyMap<bigint, string | null>): Map<bigint, Map<number, IfcValue>> {
++  const slots = new Map<bigint, Map<number, IfcValue>>(), seen = new Set<bigint>();
++  if (!names.size && !descriptions.size) return slots;
+   for (let index = 0; index < count; index++) {
+     if (index % 1024 === 0) progress("edition-source-plan", index, count);
+-    const row = rowAt(index); if (!row || !changes.has(row.id)) continue;
+-    if (slots.has(row.id)) throw new Error("edition.source-identity");
+-    const names = (attributes(row.typeName) ?? []).map((field, index) => ({ field, index })).filter(row => row.field.name.toUpperCase() === "NAME" && !row.field.derived);
+-    if (names.length !== 1) throw new Error("edition.source-name");
+-    const value = changes.get(row.id)!;
+-    slots.set(row.id, new Map([[names[0]!.index, value === null ? { kind: "unset" } : { kind: "string", value }]]));
+-  }
+-  if (slots.size !== changes.size) throw new Error("edition.source-identity");
++    const row = rowAt(index); if (!row || (!names.has(row.id) && !descriptions.has(row.id))) continue;
++    if (seen.has(row.id)) throw new Error("edition.source-identity");
++    seen.add(row.id);
++    const fields = attributes(row.typeName) ?? [], values = new Map<number, IfcValue>();
++    for (const [field, changes] of [["NAME", names], ["DESCRIPTION", descriptions]] as const) {
++      if (!changes.has(row.id)) continue;
++      const found = fields.map((item, index) => ({ item, index })).filter(item => item.item.name.toUpperCase() === field && !item.item.derived);
++      if (found.length !== 1) throw new Error("edition.source-field");
++      const value = changes.get(row.id)!;
++      values.set(found[0]!.index, value === null ? { kind: "unset" } : { kind: "string", value });
++    }
++    slots.set(row.id, values);
++  }
++  for (const id of names.keys()) if (!seen.has(id)) throw new Error("edition.source-identity");
++  for (const id of descriptions.keys()) if (!seen.has(id)) throw new Error("edition.source-identity");
+   return slots;
+ }
+ 
+@@ -86,10 +103,11 @@
+   const source = typeof request.source === "string" ? request.source : await request.source.text();
+   if (await request.original.text() !== source) throw new Error("edition.source-mismatch");
+   const nameChanges = new Map<bigint, string | null>();
++  const descriptionChanges = new Map<bigint, string | null>();
+   let fileNameChange: string | undefined;
+   const record = (applied: EditionChange) => {
+     if ("kind" in applied) fileNameChange = applied.value;
+-    else nameChanges.set(applied.id, applied.value);
++    else (applied.field === "description" ? descriptionChanges : nameChanges).set(applied.id, applied.value);
+   };
+   const outputControl = { progress: ({ phase, completed, total }: { phase: string; completed: number; total: number }) => progress(phase, completed, total) };
+   const entities: EditionEntity[] = [];
+@@ -108,7 +126,7 @@
+     const owner = new Ifc4NameOwner(model);
+     opened = { owner, record,
+       export: () => exportEarlierIfcSource(request.original, source,
+-        sourceSlots(model.entities.length, index => { const entity = model.entities[index]!; return entity.complex?.length ? undefined : { id: entity.id, typeName: entity.name }; }, ifc4AttributeDeclarations, nameChanges),
++        sourceSlots(model.entities.length, index => { const entity = model.entities[index]!; return entity.complex?.length ? undefined : { id: entity.id, typeName: entity.name }; }, ifc4AttributeDeclarations, nameChanges, descriptionChanges),
+         fileNameChange, outputControl),
+       spatial: () => projectEarlierIfcSpatial("IFC4", model, progress) };
+     if (request.preview) {
+@@ -120,9 +138,13 @@
+         const globalId = !entity.complex?.length && guid?.kind === "string" && /^[0-3][0-9A-Za-z_$]{21}$/u.test(guid.value) ? guid.value : undefined;
+         const index = attributes.findIndex(attribute => attribute.name.toUpperCase() === "NAME" && !attribute.derived);
+         const value = entity.args[index], optional = attributes[index]?.optional ?? false;
++        const ds = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "Description" && !row.item.derived);
++        const desc = ds.length === 1 ? ds[0] : undefined, dv = desc && entity.args[desc.slot];
+         if (index >= 0) entities.push({
+           id: entity.id, globalId, typeName: entity.name, name: value?.kind === "string" ? value.value : undefined,
+           editable: !entity.complex?.length && (value?.kind === "string" || (value?.kind === "unset" && optional)), optional,
++          description: dv?.kind === "string" ? dv.value : undefined, descriptionOptional: desc?.item.optional ?? false,
++          descriptionEditable: !entity.complex?.length && !!desc && (dv?.kind === "string" || (dv?.kind === "unset" && desc.item.optional)),
+         });
+       }
+       scene = projectIfc4(model, undefined, projectProgress);
+@@ -134,7 +156,7 @@
+     const owner = new Ifc2x3NameOwner(model);
+     opened = { owner, record,
+       export: () => exportEarlierIfcSource(request.original, source,
+-        sourceSlots(model.document.instances.length, index => { const instance = model.document.instances[index]!; return instance.entities.length === 1 ? { id: instance.id, typeName: instance.entities[0]!.typeName } : undefined; }, ifc2x3AttributeDeclarations, nameChanges),
++        sourceSlots(model.document.instances.length, index => { const instance = model.document.instances[index]!; return instance.entities.length === 1 ? { id: instance.id, typeName: instance.entities[0]!.typeName } : undefined; }, ifc2x3AttributeDeclarations, nameChanges, descriptionChanges),
+         fileNameChange, outputControl),
+       spatial: () => projectEarlierIfcSpatial("IFC2X3", model, progress) };
+     if (request.preview) {
+@@ -148,9 +170,13 @@
+         const globalId = guid?.kind === "str" && /^[0-3][0-9A-Za-z_$]{21}$/u.test(guid.value) ? guid.value : undefined;
+         const index = attributes.findIndex(attribute => attribute.name.toUpperCase() === "NAME" && !attribute.derived);
+         const value = entity.arguments[index], optional = attributes[index]?.optional ?? false;
++        const ds = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "Description" && !row.item.derived);
++        const desc = ds.length === 1 ? ds[0] : undefined, dv = desc && entity.arguments[desc.slot];
+         if (index >= 0) entities.push({
+           id: instance.id, globalId, typeName: entity.typeName, name: value?.kind === "str" ? value.value : undefined,
+           editable: value?.kind === "str" || (value?.kind === "unset" && optional), optional,
++          description: dv?.kind === "str" ? dv.value : undefined, descriptionOptional: desc?.item.optional ?? false,
++          descriptionEditable: !!desc && (dv?.kind === "str" || (dv?.kind === "unset" && desc.item.optional)),
+         });
+       }
+       scene = projectIfc2x3(model, undefined, projectProgress);
+@@ -164,7 +190,7 @@
+       fileName = applied.value;
+     } else {
+       const row = rows.get(applied.id);
+-      if (row) row.name = applied.value ?? undefined;
++      if (row) { if (applied.field === "description") row.description = applied.value ?? undefined; else row.name = applied.value ?? undefined; }
+     }
+     progress("edition-replay", index + 1, request.replay.length);
+   }

@@ -3,13 +3,17 @@
   "host": "image.semio-tech.com",
   "engines": [
     "surface",
-    "editor",
-    "graph"
+    "editor"
   ],
   "languages": [
     "en",
     "de"
   ],
   "staticLocalStorage": true,
-  "staticBuild": "1"
+  "staticBuild": "1",
+  "hostEngines": [
+    "surface",
+    "editor",
+    "graph"
+  ]
 }

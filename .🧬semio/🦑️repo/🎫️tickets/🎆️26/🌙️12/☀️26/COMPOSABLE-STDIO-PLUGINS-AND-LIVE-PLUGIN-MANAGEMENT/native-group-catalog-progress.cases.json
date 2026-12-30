@@ -1,0 +1,70 @@
+[
+  {
+    "name": "scan unknown",
+    "total": null,
+    "completed": 0,
+    "current": true,
+    "cancelled": false,
+    "progress": null
+  },
+  {
+    "name": "known empty",
+    "total": 0,
+    "completed": 0,
+    "current": true,
+    "cancelled": false,
+    "progress": [
+      0,
+      0
+    ]
+  },
+  {
+    "name": "started",
+    "total": 3,
+    "completed": 0,
+    "current": true,
+    "cancelled": false,
+    "progress": [
+      0,
+      3
+    ]
+  },
+  {
+    "name": "success or failure completes",
+    "total": 3,
+    "completed": 2,
+    "current": true,
+    "cancelled": false,
+    "progress": [
+      2,
+      3
+    ]
+  },
+  {
+    "name": "complete",
+    "total": 3,
+    "completed": 3,
+    "current": true,
+    "cancelled": false,
+    "progress": [
+      3,
+      3
+    ]
+  },
+  {
+    "name": "superseded",
+    "total": 3,
+    "completed": 2,
+    "current": false,
+    "cancelled": false,
+    "progress": null
+  },
+  {
+    "name": "cancelled",
+    "total": 3,
+    "completed": 2,
+    "current": true,
+    "cancelled": true,
+    "progress": null
+  }
+]

@@ -28,3 +28,20 @@ fn typed_snapshot_and_catalog_history_enumerate_roots() {
         assert_eq!(output[0].byte_size, size);
     }
 }
+
+#[test]
+fn staged_catalog_reports_its_published_root() {
+    let (manifest, _, _) = crate::editor::puzzle5d::session::geometry::geometry_bundle_fixture(1);
+    let url = format!("semio-blob:{}:1440388b", "a".repeat(64));
+    let assets = format!(r#"{{"1":"{url}"}}"#);
+    let catalog = crate::editor::puzzle5d::session::geometry::prepare_staged_block5d_geometry_catalog(&manifest, &assets).unwrap();
+    let mutation = crate::standards::v1::subsets::any::schema::mutations::replace_kind_catalogs::<Puzzle5dMutation>(Some(catalog));
+    let mut output = [semio_os_kernel::ByteReference { root: [0; 32], byte_size: 0 }; 8];
+    assert_eq!(Puzzle5dPlayApp::mutation_byte_references(&mutation, &mut output, &mut |_| true), Some(1));
+    assert_eq!(output[0].byte_size, 1440388);
+    let mut snapshot = crate::Puzzle5dSnapshot::default();
+    crate::standards::v1::subsets::any::schema::mutations::apply_puzzle5d_mutation(&mut snapshot, &mutation).unwrap();
+    let snapshot = Puzzle5dPlaySnapshot::from_typed(snapshot);
+    assert_eq!(Puzzle5dPlayApp::snapshot_byte_references(&snapshot, &mut output, &mut |_| true), Some(1));
+    assert_eq!(output[0].byte_size, 1440388);
+}

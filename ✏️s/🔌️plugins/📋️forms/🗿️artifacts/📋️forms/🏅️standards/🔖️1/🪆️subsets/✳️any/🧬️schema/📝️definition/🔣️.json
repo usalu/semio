@@ -122,6 +122,34 @@
             "group": "content",
             "order": 20
           }
+        },
+        "linkLabel": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Link label",
+              "de": "Linktext"
+            },
+            "group": "content",
+            "order": 30
+          }
+        },
+        "linkUrl": {
+          "type": "string",
+          "pattern": "^https://",
+          "maxLength": 2048,
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Link address (https)",
+              "de": "Linkadresse (https)"
+            },
+            "group": "content",
+            "order": 40
+          }
         }
       },
       "x-semio-ui": {
@@ -230,6 +258,76 @@
             },
             "group": "behavior",
             "order": 60
+          }
+        },
+        "opensAt": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Opens at (UTC)",
+              "de": "Öffnet am (UTC)"
+            },
+            "description": {
+              "en": "Answers are accepted from this time on.",
+              "de": "Ab diesem Zeitpunkt werden Antworten angenommen."
+            },
+            "group": "behavior",
+            "order": 70
+          }
+        },
+        "closesAt": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+          "x-semio-ui": {
+            "widget": "text",
+            "role": "value",
+            "label": {
+              "en": "Closes at (UTC)",
+              "de": "Schließt am (UTC)"
+            },
+            "description": {
+              "en": "No answers are accepted from this time on.",
+              "de": "Ab diesem Zeitpunkt werden keine Antworten mehr angenommen."
+            },
+            "group": "behavior",
+            "order": 80
+          }
+        },
+        "shuffleQuestions": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Shuffle questions",
+              "de": "Fragen mischen"
+            },
+            "description": {
+              "en": "Each respondent sees the questions of a page in their own order.",
+              "de": "Jede Person sieht die Fragen einer Seite in eigener Reihenfolge."
+            },
+            "group": "behavior",
+            "order": 90
+          }
+        },
+        "shuffleOptions": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "widget": "toggle",
+            "role": "value",
+            "label": {
+              "en": "Shuffle choices",
+              "de": "Auswahlmöglichkeiten mischen"
+            },
+            "description": {
+              "en": "Each respondent sees the choices in their own order.",
+              "de": "Jede Person sieht die Auswahlmöglichkeiten in eigener Reihenfolge."
+            },
+            "group": "behavior",
+            "order": 100
           }
         }
       },

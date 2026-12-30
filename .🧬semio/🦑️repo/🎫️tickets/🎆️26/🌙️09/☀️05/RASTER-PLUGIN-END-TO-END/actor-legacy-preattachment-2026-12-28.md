@@ -1,0 +1,7 @@
+# Pre-attachment legacy send handoff
+
+The real TypeScript worker send route now records each accepted client-owned handler in a bounded per-artifact pending ledger, including when there is no actor reservation. At the real actor slot assignment, the newly created reservation synchronously inherits holds for pending handlers under the original client identity. A changed client, handler failure, or capacity overflow invalidates readiness; overflow never drops the underlying send. Existing folder-close admission and late-send behavior remain in place.
+
+The ledger covers only a handler that is still in flight when the reservation attaches and ends when `handleLocalMsg` settles. It does not prove that earlier completed work is represented in the actor snapshot, or that detached relay/durability work, peer/hub ingress and renderer-side effects have finished. The previously added folder revalidation ledger is separate. No ready endpoint is exposed.
+
+Red 20261228T162856122Z-91001-aq8hdb reproduced premature readiness with the actual worker send and actual reservation slot using a controlled lease/guest. Final 20261228T163013592Z-93061-voaolr passed 26 tests and 71 assertions across pre-attachment send, client replacement, failure, overflow/no-drop, watcher handoff and existing folder-close tests. The neutral fixture and existing SQLite independent outstanding-work oracle remain in use. No mounted native actor, browser, production build or full typecheck was run.

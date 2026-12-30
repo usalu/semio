@@ -37,7 +37,7 @@
    "const": {
     "directory": [".cache", "f", "k"],
     "keyCharacters": 12,
-    "prefixCharacters": 30,
+    "prefixCharacters": 30, "useDirectory": "use",
     "obsoleteDirectories": [[".cache", "f", "code"]]
    }
   },
@@ -152,6 +152,7 @@
     }
    }
   },
+  "CodeUse": {"description": "EN: a process that runs from a sealed code snapshot, noted by its launcher in `.cache/f/k/use/<key>-<pid>.json`; the snapshot is kept while that process lives, and also when it cannot be told. DE: ein Prozess, der aus einem versiegelten Codeschnappschuss läuft, vom Starter notiert; der Schnappschuss bleibt, solange der Prozess lebt, und auch wenn es sich nicht feststellen lässt.", "type": "object", "additionalProperties": false, "required": ["version", "pid", "markedMs"], "properties": {"version": {"const": 1}, "pid": {"type": "integer", "minimum": 1}, "markedMs": {"type": "number"}}},
   "SealedCode": {
    "type": "object",
    "additionalProperties": false,

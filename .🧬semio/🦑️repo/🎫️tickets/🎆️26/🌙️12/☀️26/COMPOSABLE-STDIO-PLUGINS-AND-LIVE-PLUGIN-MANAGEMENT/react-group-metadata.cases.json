@@ -1,0 +1,6 @@
+[
+  {"moduleUrl": "/extensions/one/index.js", "discovered": {}, "tags": ["video"], "dependencies": [{"pluginId": "base", "version": "=1.0.0"}]},
+  {"moduleUrl": "/extensions/two/index.js", "discovered": {}, "tags": null, "dependencies": null},
+  {"moduleUrl": "/extensions/one/index.js", "discovered": {"tags": [], "dependencies": []}, "tags": [], "dependencies": []},
+  {"moduleUrl": "/extensions/one/index.js", "discovered": {"tags": ["spreadsheets"]}, "tags": ["spreadsheets"], "dependencies": [{"pluginId": "base", "version": "=1.0.0"}]}
+]

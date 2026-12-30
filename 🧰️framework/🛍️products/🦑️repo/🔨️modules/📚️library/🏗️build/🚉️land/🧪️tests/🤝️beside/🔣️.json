@@ -1,0 +1,223 @@
+{
+ "cases": [
+  {
+   "name": "a changed JSON line beside an added busy line",
+   "path": "lib/health.json",
+   "base": "{\n  \"startLoadPerCore\": 0.4,\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [\"admission-tempfail\"]},\n  \"yieldPolls\": 3\n}\n",
+   "ours": "{\n  \"startLoadPerCore\": 0.4,\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [], \"machine\": {\"codes\": [75]}},\n  \"yieldPolls\": 3\n}\n",
+   "theirs": "{\n  \"startLoadPerCore\": 0.4,\n  \"busy\": {\"priority\": \"interactive\", \"compilers\": [\"cargo\"]},\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [\"admission-tempfail\"]},\n  \"yieldPolls\": 3\n}\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "an added import beside a changed import",
+   "path": "lib/command.ts",
+   "base": "import {formatHlcV1} from \"../../journal.ts\";\nimport {installBootStageV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n",
+   "ours": "import {formatHlcV1} from \"../../journal.ts\";\nimport {installBootStageV1,rotateServiceLogsV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n",
+   "theirs": "import {formatHlcV1} from \"../../journal.ts\";\nimport {readOpenSetV1,releaseSetV1} from \"../change-sets.ts\";\nimport {installBootStageV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n",
+   "original": "present",
+   "verdict": "beside",
+   "content": "import {formatHlcV1} from \"../../journal.ts\";\nimport {readOpenSetV1,releaseSetV1} from \"../change-sets.ts\";\nimport {installBootStageV1,rotateServiceLogsV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n"
+  },
+  {
+   "name": "the staged side adds and the live side changes",
+   "path": "lib/command.ts",
+   "base": "import {formatHlcV1} from \"../../journal.ts\";\nimport {installBootStageV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n",
+   "ours": "import {formatHlcV1} from \"../../journal.ts\";\nimport {readOpenSetV1,releaseSetV1} from \"../change-sets.ts\";\nimport {installBootStageV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n",
+   "theirs": "import {formatHlcV1} from \"../../journal.ts\";\nimport {installBootStageV1,rotateServiceLogsV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n",
+   "original": "present",
+   "verdict": "beside",
+   "content": "import {formatHlcV1} from \"../../journal.ts\";\nimport {readOpenSetV1,releaseSetV1} from \"../change-sets.ts\";\nimport {installBootStageV1,rotateServiceLogsV1,selfCheckV1} from \"../../resilience.ts\";\nimport type {LatencyReportV1} from \"../../tiers.ts\";\nimport {refreshKitV1} from \"../../kit.ts\";\n"
+  },
+  {
+   "name": "a line added after the changed line",
+   "path": "lib/a.txt",
+   "base": "a\nx\nz\n",
+   "ours": "a\nX\nz\n",
+   "theirs": "a\nx\nmore\nz\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "both sides changed the same line",
+   "path": "lib/a.txt",
+   "base": "a\nx\nz\n",
+   "ours": "a\nmine\nz\n",
+   "theirs": "a\ntheirs\nz\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "a base line appears twice in the conflict",
+   "path": "lib/a.txt",
+   "base": "a\nq\nq\nz\n",
+   "ours": "a\nQ\nR\nz\n",
+   "theirs": "a\nq\nadded\nq\nz\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "the other side changed two lines into one",
+   "path": "lib/a.txt",
+   "base": "a\nx\ny\nz\n",
+   "ours": "a\nXY\nz\n",
+   "theirs": "a\nx\nadded\ny\nz\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "the resolved JSON does not parse",
+   "path": "lib/a.json",
+   "base": "{\n  \"a\": 1\n}\n",
+   "ours": "{\n  \"a\": 2\n}\n",
+   "theirs": "{\n  \"a\": 1\n  \"b\": 3\n}\n",
+   "original": "present",
+   "verdict": "conflict",
+   "asked": true
+  },
+  {
+   "name": "CRLF lines",
+   "path": "lib/command.ts",
+   "base": "import {formatHlcV1} from \"../../journal.ts\";\r\nimport {installBootStageV1,selfCheckV1} from \"../../resilience.ts\";\r\nimport type {LatencyReportV1} from \"../../tiers.ts\";\r\nimport {refreshKitV1} from \"../../kit.ts\";\r\n",
+   "ours": "import {formatHlcV1} from \"../../journal.ts\";\r\nimport {installBootStageV1,rotateServiceLogsV1,selfCheckV1} from \"../../resilience.ts\";\r\nimport type {LatencyReportV1} from \"../../tiers.ts\";\r\nimport {refreshKitV1} from \"../../kit.ts\";\r\n",
+   "theirs": "import {formatHlcV1} from \"../../journal.ts\";\r\nimport {readOpenSetV1,releaseSetV1} from \"../change-sets.ts\";\r\nimport {installBootStageV1,selfCheckV1} from \"../../resilience.ts\";\r\nimport type {LatencyReportV1} from \"../../tiers.ts\";\r\nimport {refreshKitV1} from \"../../kit.ts\";\r\n",
+   "original": "present",
+   "verdict": "beside",
+   "content": "import {formatHlcV1} from \"../../journal.ts\";\r\nimport {readOpenSetV1,releaseSetV1} from \"../change-sets.ts\";\r\nimport {installBootStageV1,rotateServiceLogsV1,selfCheckV1} from \"../../resilience.ts\";\r\nimport type {LatencyReportV1} from \"../../tiers.ts\";\r\nimport {refreshKitV1} from \"../../kit.ts\";\r\n"
+  },
+  {
+   "name": "no newline at the end of any version",
+   "path": "lib/a.txt",
+   "base": "a\nx",
+   "ours": "a\nX",
+   "theirs": "a\nadded\nx",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "only one version lacks the final newline",
+   "path": "lib/a.txt",
+   "base": "a\nx\n",
+   "ours": "a\nX",
+   "theirs": "a\nadded\nx\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "edits of separate regions merge without the rule",
+   "path": "lib/a.txt",
+   "base": "a\nb\nc\nd\ne\n",
+   "ours": "A\nb\nc\nd\ne\n",
+   "theirs": "a\nb\nc\nd\nE\n",
+   "original": "present",
+   "verdict": "merged",
+   "content": "A\nb\nc\nd\nE\n"
+  },
+  {
+   "name": "the original is not in the stage",
+   "path": "lib/a.txt",
+   "base": "a\nx\n",
+   "ours": "a\nX\n",
+   "theirs": "a\nx\nmore\n",
+   "original": "missing",
+   "verdict": "original"
+  },
+  {
+   "name": "the original has another digest",
+   "path": "lib/a.txt",
+   "base": "a\nx\n",
+   "ours": "a\nX\n",
+   "theirs": "a\nx\nmore\n",
+   "original": "wrong",
+   "verdict": "original"
+  },
+  {
+   "name": "the same JSON conflict is resolved when the person asks",
+   "path": "lib/health.json",
+   "base": "{\n  \"startLoadPerCore\": 0.4,\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [\"admission-tempfail\"]},\n  \"yieldPolls\": 3\n}\n",
+   "ours": "{\n  \"startLoadPerCore\": 0.4,\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [], \"machine\": {\"codes\": [75]}},\n  \"yieldPolls\": 3\n}\n",
+   "theirs": "{\n  \"startLoadPerCore\": 0.4,\n  \"busy\": {\"priority\": \"interactive\", \"compilers\": [\"cargo\"]},\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [\"admission-tempfail\"]},\n  \"yieldPolls\": 3\n}\n",
+   "original": "present",
+   "verdict": "beside",
+   "asked": true,
+   "content": "{\n  \"startLoadPerCore\": 0.4,\n  \"busy\": {\"priority\": \"interactive\", \"compilers\": [\"cargo\"]},\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [], \"machine\": {\"codes\": [75]}},\n  \"yieldPolls\": 3\n}\n"
+  },
+  {
+   "name": "in a table the order of members means nothing, so it is resolved",
+   "path": "lib/📖️texts/🔣️.json",
+   "base": "{\n  \"startLoadPerCore\": 0.4,\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [\"admission-tempfail\"]},\n  \"yieldPolls\": 3\n}\n",
+   "ours": "{\n  \"startLoadPerCore\": 0.4,\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [], \"machine\": {\"codes\": [75]}},\n  \"yieldPolls\": 3\n}\n",
+   "theirs": "{\n  \"startLoadPerCore\": 0.4,\n  \"busy\": {\"priority\": \"interactive\", \"compilers\": [\"cargo\"]},\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [\"admission-tempfail\"]},\n  \"yieldPolls\": 3\n}\n",
+   "original": "present",
+   "verdict": "beside",
+   "content": "{\n  \"startLoadPerCore\": 0.4,\n  \"busy\": {\"priority\": \"interactive\", \"compilers\": [\"cargo\"]},\n  \"failures\": {\"blockAfter\": 3, \"retryable\": [], \"machine\": {\"codes\": [75]}},\n  \"yieldPolls\": 3\n}\n"
+  },
+  {
+   "name": "the same text conflict is resolved when the person asks",
+   "path": "lib/a.txt",
+   "base": "a\nx\nz\n",
+   "ours": "a\nX\nz\n",
+   "theirs": "a\nx\nmore\nz\n",
+   "original": "present",
+   "verdict": "beside",
+   "asked": true,
+   "content": "a\nX\nmore\nz\n"
+  },
+  {
+   "name": "without final newlines, asked",
+   "path": "lib/a.txt",
+   "base": "a\nx",
+   "ours": "a\nX",
+   "theirs": "a\nadded\nx",
+   "original": "present",
+   "verdict": "beside",
+   "asked": true,
+   "content": "a\nadded\nX"
+  },
+  {
+   "name": "a changed statement beside an added one in a program",
+   "path": "lib/command.ts",
+   "base": "run(1);\n",
+   "ours": "run(2);\n",
+   "theirs": "prepare();\nrun(1);\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "a side-effect import is not resolved, its order counts",
+   "path": "lib/command.ts",
+   "base": "import \"./a.ts\";\n",
+   "ours": "import \"./b.ts\";\n",
+   "theirs": "import \"./setup.ts\";\nimport \"./a.ts\";\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "a table that would hold a key twice is not resolved",
+   "path": "lib/📖️texts/🔣️.json",
+   "base": "{\n \"a\": \"one\",\n \"z\": \"end\"\n}\n",
+   "ours": "{\n \"a\": \"two\",\n \"z\": \"end\"\n}\n",
+   "theirs": "{\n \"a\": \"three\",\n \"a\": \"one\",\n \"z\": \"end\"\n}\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "a table that would lose a key of one side is not resolved",
+   "path": "lib/📖️texts/🔣️.json",
+   "base": "{\n \"x\": \"one\",\n \"z\": \"end\"\n}\n",
+   "ours": "{\n \"y\": \"one\",\n \"z\": \"end\"\n}\n",
+   "theirs": "{\n \"w\": \"new\",\n \"x\": \"one\",\n \"z\": \"end\"\n}\n",
+   "original": "present",
+   "verdict": "conflict"
+  },
+  {
+   "name": "array elements in a table are not resolved, their order counts",
+   "path": "lib/📖️texts/🔣️.json",
+   "base": "{\n \"list\": [\n  \"x\",\n  \"end\"\n ]\n}\n",
+   "ours": "{\n \"list\": [\n  \"X\",\n  \"end\"\n ]\n}\n",
+   "theirs": "{\n \"list\": [\n  \"added\",\n  \"x\",\n  \"end\"\n ]\n}\n",
+   "original": "present",
+   "verdict": "conflict"
+  }
+ ]
+}

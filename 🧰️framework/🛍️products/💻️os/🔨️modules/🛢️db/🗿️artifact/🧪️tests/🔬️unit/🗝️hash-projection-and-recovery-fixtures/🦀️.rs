@@ -290,7 +290,7 @@ impl protocol::OpBinary for HashMutation {
     }
 }
 
-semio_os_kernel::original_pack_value_operation_receiving!(HashMutation);
+semio_os_kernel::original_decoded_operation_receiving!(HashMutation);
 
 /// 📦️ The fixture catalog donates the framework's own owned and shared retirement factories.
 impl store::os_store::document_store_owners::MemberStoreProducer<HashProjection,HashMutation> for HashMemberStoreProducer {

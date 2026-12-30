@@ -1,51 +1,28 @@
 {
   "tabs": [
-    {
-      "id": "other",
-      "name": "Other",
-      "order": 1
-    },
-    {
-      "id": "command",
-      "name": "Command",
-      "order": 0,
-      "children": [
-        {
-          "id": "view",
-          "name": "View",
-          "order": 1
-        },
-        {
-          "id": "transfer",
-          "name": "Transfer",
-          "order": 0
-        }
-      ]
-    }
+    { "id": "inspect", "name": "Inspect", "order": 2 },
+    { "id": "command", "name": "Command", "order": 1, "children": [
+      { "id": "view", "name": "View", "order": 2 },
+      { "id": "transfer", "name": "Transfer", "order": 1 }
+    ] }
   ],
-  "initial": [
-    "command",
-    "transfer"
+  "initial": ["command", "transfer"],
+  "memory": { "command": "view" },
+  "remembered": ["command", "view"],
+  "pageFocus": [
+    { "prior": "shell.panel.page.mobile.1.3", "depth": 1, "start": 3, "after": "shell.panel.tab.mobile.transfer" },
+    { "prior": "shell.panel.page.mobile.0.3", "depth": 1, "start": 3, "after": "shell.panel.page.mobile.0.3" },
+    { "prior": "shell.panel.page.mobile.1.6", "depth": 1, "start": 3, "after": "shell.panel.page.mobile.1.6" }
+  ],
+  "pages": [
+    { "width": 320, "unit": 40, "tabs": 5, "active": 3, "start": 0, "count": 5, "next": null },
+    { "width": 160, "unit": 40, "tabs": 8, "active": 4, "start": 3, "count": 3, "next": 6 },
+    { "width": 160, "unit": 40, "tabs": 8, "active": 7, "start": 6, "count": 2, "next": 0 },
+    { "width": 64, "unit": 40, "tabs": 3, "active": 1, "start": 1, "count": 1, "next": 2 }
   ],
   "steps": [
-    [
-      "view",
-      "view"
-    ],
-    [
-      "other",
-      "other"
-    ],
-    [
-      "command",
-      "view"
-    ]
-  ],
-  "remembered": [
-    "command",
-    "view"
-  ],
-  "memory": {
-    "command": "view"
-  }
+    ["view", "view"],
+    ["inspect", "inspect"],
+    ["command", "view"]
+  ]
 }

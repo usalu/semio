@@ -1,6 +1,7 @@
 """📋️ Baseline of whole Cargo runs in a window: every `repo fleet run ... cargo check|build|carried` of this machine by outcome, worker and job. A verdict is a run in which Cargo ran to its end (exit 0, or a compile or test error); one job is the same command within 15 minutes without its worker, memory and time options.
 Usage, from the checkout root: python3 fleet-cargo-outcomes.py [end as YYYYMMDDTHHMMSS UTC, default now] [hours, default 24]"""
 import json,os,re,sys,time,calendar,collections
+os.environ["SEMIO_REPO_SELF_REINSTALL"] = "off"
 stamp=lambda s:calendar.timegm(time.strptime(s[:15].replace("T",""),"%Y%m%d%H%M%S"))
 end=stamp(sys.argv[1]) if len(sys.argv)>1 else time.time();hours=float(sys.argv[2]) if len(sys.argv)>2 else 24
 RULES=(("no cargo capability",r"no ready checkout candidate for \S+: cargo\b"),("stage-held",r"candidate for \S+: stage-held"),("working in a stage",r"candidate for \S+: working"),("replica catching up",r"candidate for \S+: replica-catching-up"),("promoting",r"promot"),("not registered",r"no registration"),("not serving",r"not-serving"),("replica behind",r"replica-behind"),("memory",r"by memory|by physical|memory-low|no headroom: memory"),("time limit",r"exceeded its timeout"),("disk full on the worker",r"GiB frei"),("operation catalogue differs",r"catalogue differs"),("upload timeout",r"upload[^\n]*(?:too long|timed out|timeout)"),("cache 503",r"\b503\b"),("cancelled",r"cancelled"),("source not accepted",r"the source (?:holds|exceeds)|argument is not allowed"),("replica cut",r"no-cut|consistent cut|cut "))

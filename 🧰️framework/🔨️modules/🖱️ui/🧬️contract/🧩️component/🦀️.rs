@@ -47,6 +47,11 @@ pub use slider_geometry_and_key_handling::{
 /// 🔢️ Transports a number input’s authored text in its change intent.
 pub const UI_NUMBER_TEXT_COMMIT: &str = "numberText";
 
+/// ⏎️ Whether an input's commit convention holds a draft until Enter or blur, so its value arrives as `Trigger::Commit` and never as `Trigger::Change` — the twin of `uiInputCommitsOnBlur`.
+pub fn input_commits_on_blur(commit: Option<&str>) -> bool {
+    matches!(commit, Some("blur" | "blurDecimalQuad" | "blurRetained" | "blurRetainedBody"))
+}
+
 /// 🪜️ Identifies the drag payload for reordering a row within a tree.
 pub const TREE_ROW_REORDER_MIME: &str = "application/x-semio-tree-row-reorder";
 

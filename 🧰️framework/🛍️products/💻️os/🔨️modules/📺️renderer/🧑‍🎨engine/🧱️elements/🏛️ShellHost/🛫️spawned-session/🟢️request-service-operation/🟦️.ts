@@ -1,5 +1,5 @@
 import { browserMediaInvocationV1 } from "../../📨️program-invocation/download-negotiation.ts";
-import { publishAcknowledgedInputV1 } from "./publication.ts";
+import { publishAcknowledgedInputV1, type ShellPublicationV1 } from "./publication.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 /** 🟢️ The request service operation phase of useSpawnedSession. */
 import { DOCUMENT_SERVICE_TOPIC_V1 } from "@semio-tech/framework/inference/service";
@@ -22,10 +22,6 @@ import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.
 import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, SignedOriginalMediaInput, BrowserActorNaturalSourceStepV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { ShellCoreAfterContributionsAndRefresh } from "../../🔁️contributions-refresh/🟦️.ts";
 import type { useDocumentServicesState } from "../🔶️document-services/🟦️.ts";
-
-/** 📰️ Whether a guest result reached the shell whole: every history patch taken, every effect done and its view update
- * scheduled. Anything deferred or dropped is `unavailable`, so nobody acknowledges it as applied. */
-export type ShellPublicationV1 = "applied" | "unavailable";
 
 /** 🔵 Builds requestServiceOperation, directBrowserActorForSession, dispatchDirectBrowserActorCommand of useSpawnedSession. */
 export function useRequestServiceOperationState({ documentServices, loadedPluginsRef, inferencePortOwnerRef, inferencePortOpeningRef, openDocumentSessionsRef, verifiedSessionAuthorityRef, identityRef, retiredSessionDocumentOwnersRef, inferencePortEpochRef, ensureBackboneWorker, inferencePortAuthorityRef, dispatch, browserActorUiByRuntimeKeyRef, shellStateRef, applyHistoryPatch, core }: Pick<ReturnType<typeof useDocumentServicesState>, "documentServices" | "loadedPluginsRef" | "inferencePortOwnerRef" | "inferencePortOpeningRef" | "openDocumentSessionsRef" | "verifiedSessionAuthorityRef" | "identityRef" | "retiredSessionDocumentOwnersRef" | "inferencePortEpochRef" | "ensureBackboneWorker" | "inferencePortAuthorityRef" | "dispatch" | "browserActorUiByRuntimeKeyRef" | "shellStateRef" | "applyHistoryPatch"> & { readonly core: ShellCoreAfterContributionsAndRefresh }) {

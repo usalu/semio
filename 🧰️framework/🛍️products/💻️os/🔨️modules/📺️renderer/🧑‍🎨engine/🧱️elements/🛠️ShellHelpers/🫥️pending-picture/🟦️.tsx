@@ -19,7 +19,7 @@ export function showPendingImportV1(input: Target & Readonly<{ name: string; pre
   const { store, key } = pictureSlot(input);
   const handle = store.begin({ owner: key, name: input.name, preview: input.preview || undefined, current: input.current, cancel: input.cancel, width: 0, height: 0, image: null });
   if (!input.current()) handle.drop();
-  else if (input.file) void decodePendingPictureV1(input.file).then(decoded => {
+  else if (input.file) void decodePendingPictureV1(input.file, handle.current).then(decoded => {
     if (!decoded) return;
     const size = fittedPictureSizeV1(decoded.width, decoded.height, input.maximumPixels ?? decoded.width * decoded.height);
     handle.attach(decoded.image, size.width, size.height);
@@ -42,7 +42,7 @@ export function ImportProgressV1({ pictures, locale }: { pictures: readonly Pict
   if (!pictures.length) return null;
   const cancel = localizedLabelTextV1({ en: "Cancel import", de: "Import abbrechen" }, locale);
   return (
-    <SharedBorderRow data-paint2d-pending-import="" data-surface-control="" orientation="vertical" edges={["top"]} className="absolute inset-x-0 bottom-0 z-50 max-h-[50%] min-w-0 overflow-y-auto overscroll-contain bg-background">
+    <SharedBorderRow data-paint2d-pending-import="" data-surface-control="" orientation="vertical" edges={["top"]} scrollable={{ frameClassName: "absolute inset-x-0 bottom-0 z-50 max-h-[50%] bg-background" }}>
       {pictures.map(picture => {
         const name = `${cancel} · ${picture.name}`;
         return (

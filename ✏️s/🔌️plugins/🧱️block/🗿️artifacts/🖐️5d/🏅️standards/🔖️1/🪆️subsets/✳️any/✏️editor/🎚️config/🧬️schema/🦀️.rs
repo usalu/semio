@@ -1,5 +1,6 @@
 //! 🧬️ schema leaf
 use ::semio_framework_schema::ArtifactSchema;
+use semio_s_plugin_block::BlockCamera3d;
 
 #[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, ArtifactSchema)]
 #[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
@@ -7,6 +8,8 @@ use ::semio_framework_schema::ArtifactSchema;
 #[cfg_attr(test, serde(rename_all = "camelCase"))]
 #[artifact_schema(id = "s.block.5d.config")]
 pub struct Block5dConfig {
+    #[state(config)]
+    pub camera: Option<BlockCamera3d>,
 }
 
 //region 📎 App-schema descriptor

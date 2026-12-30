@@ -1,0 +1,11 @@
+{
+  "link": {"target": {"artifactId": "station-1", "dialect": {"artifactKind": "s.stdio.epw", "standard": "energyplus", "subset": "*"}}, "pin": {"kind": "checkpoint", "id": "revision-1"}, "role": "weather"},
+  "source": "LOCATION,Zürich,ZH,CHE,TMY,06670,47.38,8.53,1,408\r\n",
+  "cases": [
+    {"name": "pinned selection", "selection": "same", "capture": true, "usable": true},
+    {"name": "no selection", "selection": "none", "capture": true, "usable": false},
+    {"name": "no captured source", "selection": "same", "capture": false, "usable": false},
+    {"name": "different checkpoint", "selection": "different", "capture": true, "usable": false},
+    {"name": "head selector", "selection": "head", "capture": true, "usable": false}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "before": [
+    {
+      "id": 1,
+      "value": 10
+    },
+    {
+      "id": 2,
+      "value": 20
+    },
+    {
+      "id": 3,
+      "value": 30
+    }
+  ],
+  "updates": [
+    {
+      "rank": 0,
+      "value": 11
+    },
+    {
+      "rank": 2,
+      "value": 31
+    }
+  ],
+  "after": [
+    {
+      "id": 1,
+      "value": 11
+    },
+    {
+      "id": 2,
+      "value": 20
+    },
+    {
+      "id": 3,
+      "value": 31
+    }
+  ]
+}

@@ -513,6 +513,14 @@ Object.assign(journeys, Object.fromEntries(fixture.drawingTools.map(tool => [`ke
   await draw.keyboardReady(tool.tool);
   await press(draw, tool.keys);
   await draw.counts(1);
+  if (tool.followUp) {
+    await activate(draw, tool.followUp);
+    await draw.keyboardReady(tool.followUp.tool);
+    await press(draw, tool.followUp.keys);
+    await draw.counts(2);
+    await draw.key(`${mod}+z`);
+    await draw.counts(1);
+  }
   await draw.key(`${mod}+z`);
   await draw.counts(0);
 }])));

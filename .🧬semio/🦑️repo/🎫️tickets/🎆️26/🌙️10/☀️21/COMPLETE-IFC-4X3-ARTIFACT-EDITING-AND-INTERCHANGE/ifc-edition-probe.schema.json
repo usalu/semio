@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "editions",
+    "commentBytes",
+    "invalid"
+  ],
+  "properties": {
+    "editions": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "enum": [
+          "IFC4",
+          "IFC2X3",
+          "IFC4X3_ADD2"
+        ]
+      }
+    },
+    "commentBytes": {
+      "type": "integer",
+      "minimum": 100000
+    },
+    "invalid": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "missing-schema",
+          "ambiguous-schema",
+          "unterminated-comment",
+          "malformed-string"
+        ]
+      }
+    }
+  }
+}

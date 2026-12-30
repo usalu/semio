@@ -4,6 +4,7 @@
 //! `🧪️tests/🧫️fixtures`.
 
 use semio_framework_pixels_tiles::{blob_links, image_link, unwrap_blob, wrap_blob, TileBlobKind, TileEncoding, TileLink, TiledImageRef};
+use semio_framework_replication_mutation::{byte_link, byte_links, ByteTreeLink};
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_os_spr::{BlobAddress, BlobEncoding, BlobReply, BlobRequest, ImageReference, MutationEnvelope, StoredReference, BLOB_GET_MAXIMUM, BLOB_QUERY_MAXIMUM, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -82,6 +83,29 @@ pub fn envelope_image_links<'a>(envelopes: impl IntoIterator<Item = &'a Mutation
     Ok(links)
 }
 
+/// 🔗️ An authenticated image or byte-file tree link awaiting upload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum UploadLink { Image(TileLink), Bytes(ByteTreeLink) }
+
+impl UploadLink {
+    /// 🏷️ The content address named by this link.
+    pub fn hash(self) -> BlobAddress { match self { Self::Image(link) => link.hash, Self::Bytes(link) => link.hash } }
+}
+
+/// 🌳️ Every stored root named by the envelopes, refusing malformed references.
+pub fn envelope_upload_links<'a>(envelopes: impl IntoIterator<Item = &'a MutationEnvelope>) -> Result<Vec<UploadLink>, BlobTransferFault> {
+    let mut links = Vec::new();
+    for envelope in envelopes {
+        for reference in envelope.stored_references().ok_or(BlobTransferFault::Unreadable)? {
+            links.push(match reference {
+                StoredReference::Image(image) => UploadLink::Image(image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })),
+                StoredReference::Bytes(file) => UploadLink::Bytes(byte_link(&file).map_err(|_| BlobTransferFault::Unreadable)?),
+            });
+        }
+    }
+    Ok(links)
+}
+
 /// 🌲️ The link a blob nobody described stands for when it is the root of an image: its bytes name the extent, so the whole
 /// tree behind it can be fetched at once.
 fn root_link(hash: BlobAddress, bytes: &[u8]) -> Option<TileLink> {
@@ -94,8 +118,8 @@ fn root_link(hash: BlobAddress, bytes: &[u8]) -> Option<TileLink> {
 /// 📤️ Brings the blobs behind the added roots to the hub.
 #[derive(Debug, Default)]
 pub struct BlobUpload {
-    walk: Vec<TileLink>,
-    seen: HashSet<TileLink>,
+    walk: Vec<UploadLink>,
+    seen: HashSet<UploadLink>,
     named: HashSet<BlobAddress>,
     unasked: VecDeque<BlobAddress>,
     asked: Option<(u64, Vec<BlobAddress>)>,
@@ -110,15 +134,20 @@ impl BlobUpload {
     /// ➕️ Names images. A finished upload that hears of a new one forgets what it did, so the hub is asked again;
     /// naming only known ones again changes nothing.
     pub fn add(&mut self, links: impl IntoIterator<Item = TileLink>) {
-        let links: Vec<TileLink> = links.into_iter().collect();
-        if self.complete() && links.iter().any(|link| !self.seen.contains(link)) {
-            self.reset();
-        }
-        for link in links {
-            if self.seen.insert(link) {
-                self.walk.push(link);
-            }
-        }
+        self.add_stored(links.into_iter().map(UploadLink::Image));
+    }
+
+    /// 📦️ Adds byte-file roots to the same acknowledgement gate.
+    #[cfg(test)]
+    fn add_bytes(&mut self, links: impl IntoIterator<Item = ByteTreeLink>) {
+        self.add_stored(links.into_iter().map(UploadLink::Bytes));
+    }
+
+    /// 🌳️ Adds typed roots to the acknowledgement gate.
+    pub fn add_stored(&mut self, links: impl IntoIterator<Item = UploadLink>) {
+        let links: Vec<_> = links.into_iter().collect();
+        if self.complete() && links.iter().any(|link| !self.seen.contains(link)) { self.reset(); }
+        for link in links { if self.seen.insert(link) { self.walk.push(link); } }
     }
 
     /// 🧹️ Forgets everything but the request counter.
@@ -145,17 +174,20 @@ impl BlobUpload {
     pub fn advance(&mut self, load: &mut dyn FnMut(&BlobAddress) -> Option<Vec<u8>>) -> Result<Vec<BlobRequest>, BlobTransferFault> {
         for _ in 0..BLOB_WALK_TURN {
             let Some(link) = self.walk.last().copied() else { break };
-            let children = match link.kind {
-                TileBlobKind::Tile { .. } => Vec::new(),
-                _ => {
-                    let bytes = load(&link.hash).ok_or(BlobTransferFault::Missing(link.hash))?;
-                    blob_links(&link, &bytes).map_err(|_| BlobTransferFault::Malformed(link.hash))?
+            let hash = link.hash();
+            let children: Vec<UploadLink> = match link {
+                UploadLink::Image(link) if matches!(link.kind, TileBlobKind::Tile { .. }) => Vec::new(),
+                UploadLink::Image(link) => {
+                    let bytes = load(&hash).ok_or(BlobTransferFault::Missing(hash))?;
+                    blob_links(&link, &bytes).map_err(|_| BlobTransferFault::Malformed(hash))?.into_iter().map(UploadLink::Image).collect()
+                }
+                UploadLink::Bytes(link) => {
+                    let bytes = load(&hash).ok_or(BlobTransferFault::Missing(hash))?;
+                    byte_links(&link, &bytes).map_err(|_| BlobTransferFault::Malformed(hash))?.into_iter().map(UploadLink::Bytes).collect()
                 }
             };
             self.walk.pop();
-            if self.named.insert(link.hash) {
-                self.unasked.push_back(link.hash);
-            }
+            if self.named.insert(hash) { self.unasked.push_back(hash); }
             for child in children {
                 if self.seen.insert(child) {
                     self.walk.push(child);
@@ -232,18 +264,21 @@ impl BlobUpload {
 /// 📥️ Brings the blobs behind the added roots to this device.
 #[derive(Debug, Default)]
 pub struct BlobFetch {
-    queue: VecDeque<(BlobAddress, Option<TileLink>)>,
-    seen: HashSet<(BlobAddress, Option<TileLink>)>,
-    flying: HashMap<BlobAddress, Vec<Option<TileLink>>>,
+    queue: VecDeque<(BlobAddress, Option<UploadLink>)>,
+    seen: HashSet<(BlobAddress, Option<UploadLink>)>,
+    flying: HashMap<BlobAddress, Vec<Option<UploadLink>>>,
     absent: usize,
 }
 
 impl BlobFetch {
     /// ➕️ Names images to hold.
     pub fn add(&mut self, links: impl IntoIterator<Item = TileLink>) {
-        for link in links {
-            self.push(link.hash, Some(link));
-        }
+        self.add_stored(links.into_iter().map(UploadLink::Image));
+    }
+
+    /// 🌳️ Names typed roots to hold and validate.
+    pub fn add_stored(&mut self, links: impl IntoIterator<Item = UploadLink>) {
+        for link in links { self.push(link.hash(), Some(link)); }
     }
 
     /// ➕️ Names single blobs a guest asked for and nobody described.
@@ -254,7 +289,7 @@ impl BlobFetch {
         }
     }
 
-    fn push(&mut self, hash: BlobAddress, link: Option<TileLink>) {
+    fn push(&mut self, hash: BlobAddress, link: Option<UploadLink>) {
         if self.seen.insert((hash, link)) {
             self.queue.push_back((hash, link));
         }
@@ -279,12 +314,16 @@ impl BlobFetch {
         self.absent
     }
 
-    fn expand(&mut self, link: Option<TileLink>, hash: BlobAddress, bytes: &[u8]) -> Result<(), BlobTransferFault> {
-        if let Some(link) = link.or_else(|| root_link(hash, bytes)) {
-            for child in blob_links(&link, bytes).map_err(|_| BlobTransferFault::Malformed(hash))? {
-                self.push(child.hash, Some(child));
-            }
+    fn children(link: Option<UploadLink>, hash: BlobAddress, bytes: &[u8]) -> Result<Vec<UploadLink>, BlobTransferFault> {
+        match link.or_else(|| root_link(hash, bytes).map(UploadLink::Image)) {
+            Some(UploadLink::Image(link)) => Ok(blob_links(&link, bytes).map_err(|_| BlobTransferFault::Malformed(hash))?.into_iter().map(UploadLink::Image).collect()),
+            Some(UploadLink::Bytes(link)) => Ok(byte_links(&link, bytes).map_err(|_| BlobTransferFault::Malformed(hash))?.into_iter().map(UploadLink::Bytes).collect()),
+            None => Ok(Vec::new()),
         }
+    }
+
+    fn expand(&mut self, link: Option<UploadLink>, hash: BlobAddress, bytes: &[u8]) -> Result<(), BlobTransferFault> {
+        for child in Self::children(link, hash, bytes)? { self.push(child.hash(), Some(child)); }
         Ok(())
     }
 
@@ -324,10 +363,9 @@ impl BlobFetch {
                     BlobEncoding::Deflate => TileEncoding::Deflate,
                 };
                 let raw = unwrap_blob(encoding, bytes, hash).map_err(|_| BlobTransferFault::Malformed(*hash))?;
+                let children = links.into_iter().map(|link| Self::children(link, *hash, &raw)).collect::<Result<Vec<_>, _>>()?;
                 store(hash, &raw);
-                for link in links {
-                    self.expand(link, *hash, &raw)?;
-                }
+                for child in children.into_iter().flatten() { self.push(child.hash(), Some(child)); }
             }
             BlobReply::Absent { hash } => {
                 if self.flying.remove(hash).is_some() {

@@ -1,0 +1,89 @@
+{
+  "baseline": "ifc-slab-multicut-source R106 0.proposed and 8.proposed",
+  "targets": {
+    "app": "app.ts",
+    "html": "index.html"
+  },
+  "changes": [
+    {
+      "file": "app",
+      "oldText": "import { loadIfcDraft, saveIfcDraft, type StoredIfcDraft } from \"./draft-store.ts\";",
+      "newText": "import { captureIfcDraft, ifcDraftStorageEncoding, type StoredIfcDraft } from \"./draft-store.ts\";\nimport { appendDraft, listDocuments, listDrafts, readDraft, DraftConflict, type Metadata, type DocumentCursor } from \"./draft-history.ts\";"
+    },
+    {
+      "file": "app",
+      "oldText": "  original: Blob; filename: string;\n};\ntype OpenInput = { text: string; original?: Blob; filename?: string; draft?: StoredIfcDraft };",
+      "newText": "  original: Blob; filename: string; binding: DraftBinding;\n};\ntype DraftBinding = { documentId: string; expectedHead: number | null; loadedRevision: number | null };\ntype OpenInput = { text: string; original?: Blob; filename?: string; draft?: StoredIfcDraft; binding?: DraftBinding };"
+    },
+    {
+      "file": "app",
+      "oldText": "    const filename = input.filename ?? \"model.ifc\";",
+      "newText": "    const filename = input.filename ?? \"model.ifc\";\n    const binding = input.binding ?? { documentId: crypto.randomUUID(), expectedHead: null, loadedRevision: null };"
+    },
+    {
+      "file": "app",
+      "oldText": "productMeshes: products, original, filename });",
+      "newText": "productMeshes: products, original, filename, binding });"
+    },
+    {
+      "file": "app",
+      "oldText": "productMeshes: products, prismStoreys, original, filename });",
+      "newText": "productMeshes: products, prismStoreys, original, filename, binding });"
+    },
+    {
+      "file": "html",
+      "oldText": "            <span id=\"draft-status\" role=\"status\"></span>",
+      "newText": "            <button id=\"draft-copy\" type=\"button\" disabled hidden></button>\n            <span id=\"draft-status\" role=\"status\"></span>\n            <dialog id=\"draft-chooser\" aria-labelledby=\"draft-chooser-title\">\n              <h2 id=\"draft-chooser-title\"></h2>\n              <p id=\"draft-chooser-status\" role=\"status\" aria-live=\"polite\"></p>\n              <label><span id=\"draft-documents-label\"></span><select id=\"draft-documents\" size=\"5\"></select></label>\n              <button id=\"draft-documents-previous\" type=\"button\"></button>\n              <button id=\"draft-documents-next\" type=\"button\"></button>\n              <label><span id=\"draft-revisions-label\"></span><select id=\"draft-revisions\" size=\"5\"></select></label>\n              <button id=\"draft-revisions-previous\" type=\"button\"></button>\n              <button id=\"draft-revisions-next\" type=\"button\"></button>\n              <button id=\"draft-open\" type=\"button\"></button>\n              <div id=\"draft-replace-confirmation\" hidden>\n                <p id=\"draft-replace-message\"></p>\n                <button id=\"draft-replace-accept\" type=\"button\"></button>\n                <button id=\"draft-replace-cancel\" type=\"button\"></button>\n              </div>\n              <button id=\"draft-close\" type=\"button\"></button>\n            </dialog>"
+    },
+    {
+      "file": "app",
+      "oldText": "const draftStatus = element(\"draft-status\");",
+      "newText": "const draftStatus = element(\"draft-status\");\nconst draftCopy = element<HTMLButtonElement>(\"draft-copy\");\nconst draftChooser = element<HTMLDialogElement>(\"draft-chooser\");\nconst draftDocuments = element<HTMLSelectElement>(\"draft-documents\");\nconst draftRevisions = element<HTMLSelectElement>(\"draft-revisions\");\nconst draftDocumentsNext = element<HTMLButtonElement>(\"draft-documents-next\");\nconst draftRevisionsNext = element<HTMLButtonElement>(\"draft-revisions-next\");\nconst draftOpen = element<HTMLButtonElement>(\"draft-open\");\nconst draftClose = element<HTMLButtonElement>(\"draft-close\");\nconst draftChooserStatus = element(\"draft-chooser-status\");\nconst draftDocumentsPrevious = element<HTMLButtonElement>(\"draft-documents-previous\");\nconst draftRevisionsPrevious = element<HTMLButtonElement>(\"draft-revisions-previous\");\nconst draftReplaceConfirmation = element(\"draft-replace-confirmation\");\nconst draftReplaceAccept = element<HTMLButtonElement>(\"draft-replace-accept\");\nconst draftReplaceCancel = element<HTMLButtonElement>(\"draft-replace-cancel\");"
+    },
+    {
+      "file": "app",
+      "oldText": "  draftResume.disabled = locked;",
+      "newText": "  draftResume.disabled = locked;\n  draftCopy.disabled = locked || opening || !model;"
+    },
+    {
+      "file": "app",
+      "oldText": "  draftResume.textContent = text.draftResume;",
+      "newText": "  draftResume.textContent = text.draftResume;\n  draftCopy.textContent = text.draftCopy;\n  element(\"draft-chooser-title\").textContent = text.draftChooser;\n  element(\"draft-documents-label\").textContent = text.draftDocuments;\n  element(\"draft-revisions-label\").textContent = text.draftRevisions;\n  draftDocumentsNext.textContent = text.draftNextDocuments;\n  draftRevisionsNext.textContent = text.draftNextRevisions;\n  draftOpen.textContent = text.draftOpen;\n  draftClose.textContent = text.draftClose;\n  draftDocumentsPrevious.textContent = text.draftPreviousDocuments;\n  draftRevisionsPrevious.textContent = text.draftPreviousRevisions;\n  element(\"draft-replace-message\").textContent = text.draftReplace;\n  draftReplaceAccept.textContent = text.draftReplaceAccept;\n  draftReplaceCancel.textContent = text.draftReplaceCancel;"
+    },
+    {
+      "file": "app",
+      "oldText": "    draftSave: \"Save local draft\",",
+      "newText": "    draftPreviousDocuments: \"Previous documents\", draftPreviousRevisions: \"Newer revisions\", draftReplaceAccept: \"Replace open model\", draftReplaceCancel: \"Keep open model\", draftBrowsing: \"Loading local drafts\", draftCopy: \"Save as separate local copy\", draftChooser: \"Local draft history\", draftDocuments: \"Documents\", draftRevisions: \"Revisions\", draftNextDocuments: \"Next documents\", draftNextRevisions: \"Older revisions\", draftOpen: \"Open selected revision\", draftClose: \"Close\", draftEmpty: \"No local drafts\", draftSelect: \"Choose a document and revision\", draftLoading: \"Loading local drafts\", draftConflict: \"Draft changed in another tab. Your edits remain open; reopen history or save a separate copy.\", draftReplace: \"Replace the current open model? Unsaved edits will be lost.\", draftOrigin: \"Restored revision\", draftPending: \"Save to create a new revision\",\n    draftSave: \"Save local draft\","
+    },
+    {
+      "file": "app",
+      "oldText": "    draftSave: \"Entwurf lokal speichern\",",
+      "newText": "    draftPreviousDocuments: \"Vorherige Dokumente\", draftPreviousRevisions: \"Neuere Revisionen\", draftReplaceAccept: \"Geöffnetes Modell ersetzen\", draftReplaceCancel: \"Geöffnetes Modell behalten\", draftBrowsing: \"Lokale Entwürfe werden geladen\", draftCopy: \"Als separate lokale Kopie speichern\", draftChooser: \"Lokaler Entwurfsverlauf\", draftDocuments: \"Dokumente\", draftRevisions: \"Revisionen\", draftNextDocuments: \"Nächste Dokumente\", draftNextRevisions: \"Ältere Revisionen\", draftOpen: \"Gewählte Revision öffnen\", draftClose: \"Schließen\", draftEmpty: \"Keine lokalen Entwürfe\", draftSelect: \"Dokument und Revision auswählen\", draftLoading: \"Lokale Entwürfe werden geladen\", draftConflict: \"Der Entwurf wurde in einem anderen Tab geändert. Deine Änderungen bleiben geöffnet; öffne den Verlauf erneut oder speichere eine separate Kopie.\", draftReplace: \"Das geöffnete Modell ersetzen? Ungespeicherte Änderungen gehen verloren.\", draftOrigin: \"Wiederhergestellte Revision\", draftPending: \"Speichern erstellt eine neue Revision\",\n    draftSave: \"Entwurf lokal speichern\","
+    },
+    {
+      "file": "app",
+      "oldText": "| \"draftSaving\";",
+      "newText": "| \"draftSaving\" | \"draftBrowsing\";"
+    },
+    {
+      "file": "app",
+      "oldText": "type DraftStatus = \"draftSaved\" | \"draftRestored\" | \"draftMissing\";",
+      "newText": "type DraftStatus = \"draftSaved\" | \"draftRestored\" | \"draftMissing\" | \"draftConflict\";"
+    },
+    {
+      "file": "app",
+      "oldText": "  draftStatus.textContent = locale && message ? labels[locale][message] : \"\";",
+      "newText": "  draftCopy.hidden = message !== \"draftConflict\";\n  draftStatus.textContent = locale && message ? labels[locale][message] + (message === \"draftRestored\" && model?.binding.loadedRevision != null ? \" · \" + labels[locale].draftOrigin + \" \" + model.binding.loadedRevision + \" · \" + labels[locale].draftPending : \"\") : \"\";"
+    },
+    {
+      "file": "app",
+      "oldText": "draftResume.onclick = () => void openSource(async control => {\n  showDraft();\n  const draft = await loadIfcDraft(control.signal);\n  if (!draft) {\n    showDraft(\"draftMissing\");\n    return undefined;\n  }\n  const text = await readIfcUtf8(draft.source.stream(), draft.source.size, control);\n  return { text, original: draft.source, filename: draft.filename, draft };\n});\ndraftSave.onclick = () => {\n  const current = model;\n  if (!current) return;\n  void operate(\"draftSaving\", async control => {\n    showDraft();\n    const source = current.source;\n    const commands = source.edition === \"IFC4X3_ADD2\"\n      ? commandsFromIfcHistory(await source.history?.readEvents(editControl(control)) ?? [])\n      : source.session.draftCommands();\n    await saveIfcDraft({ version: 1, edition: source.edition, source: current.original, filename: current.filename, commands }, control.signal,\n      (completed, total) => control.progress?.({ phase: \"draft-storage\", completed, total }));\n    showDraft(\"draftSaved\");\n  });\n};\n",
+      "newText": "const draftPageSize = 20;\nlet documentPage: Metadata[] = [];\nlet documentNext: DocumentCursor | null = null;\nlet selectedDocument: Metadata | undefined;\nlet revisionPage: Metadata[] = [];\nlet chooserBusy = false;\nlet documentCursors: (DocumentCursor | null)[] = [null];\nlet revisionCursors: (number | null)[] = [null];\nfunction chooserControls(): void {\n  const confirming = !draftReplaceConfirmation.hidden;\n  draftDocuments.disabled = chooserBusy || confirming;\n  draftDocumentsPrevious.disabled = chooserBusy || confirming || documentCursors.length === 1;\n  draftRevisionsPrevious.disabled = chooserBusy || confirming || revisionCursors.length === 1;\n  draftRevisions.disabled = chooserBusy || confirming || !selectedDocument;\n  draftDocumentsNext.disabled = chooserBusy || confirming || !documentNext;\n  draftRevisionsNext.disabled = chooserBusy || confirming || revisionPage.length < draftPageSize || revisionPage.at(-1)?.revision === 1;\n  draftOpen.disabled = chooserBusy || confirming || !selectedDocument || !draftRevisions.value;\n}\nfunction draftOptions(select: HTMLSelectElement, rows: Metadata[]): void {\n  select.replaceChildren();\n  for (const row of rows) {\n    const option = document.createElement(\"option\");\n    option.value = select === draftDocuments ? row.documentId : String(row.revision);\n    option.textContent = row.filename + \" · \" + row.edition + \" · #\" + row.revision + \" · \" + new Date(row.createdAtMs).toLocaleString(locale);\n    select.append(option);\n  }\n  select.selectedIndex = -1;\n}\nfunction browse(task: (control: OperationControl) => Promise<void>): void {\n  if (!locale || chooserBusy || operation) return;\n  chooserBusy = true;\n  chooserControls();\n  draftChooserStatus.textContent = labels[locale].draftLoading;\n  void operate(\"draftBrowsing\", async control => {\n    try {\n      await task(control);\n      control.signal.throwIfAborted();\n      draftChooserStatus.textContent = labels[locale!][documentPage.length ? \"draftSelect\" : \"draftEmpty\"];\n    } catch (error) {\n      if (!control.signal.aborted) draftChooserStatus.textContent = error instanceof Error ? error.message : String(error);\n      throw error;\n    } finally {\n      chooserBusy = false;\n      chooserControls();\n    }\n  });\n}\nfunction documentsPage(cursors: (DocumentCursor | null)[]): void {\n  const before = cursors.at(-1)!;\n  browse(async control => {\n    const page = await listDocuments(draftPageSize, before, control.signal);\n    control.signal.throwIfAborted();\n    documentCursors = cursors;\n    revisionCursors = [null];\n    documentPage = page.documents;\n    documentNext = page.next;\n    selectedDocument = undefined;\n    revisionPage = [];\n    draftOptions(draftDocuments, documentPage);\n    draftOptions(draftRevisions, revisionPage);\n  });\n}\nfunction revisionsPage(cursors: (number | null)[]): void {\n  const before = cursors.at(-1)!;\n  const document = selectedDocument;\n  if (!document) return;\n  browse(async control => {\n    const rows = await listDrafts(document.documentId, draftPageSize, before, control.signal);\n    control.signal.throwIfAborted();\n    if (selectedDocument !== document) return;\n    revisionCursors = cursors;\n    revisionPage = rows;\n    draftOptions(draftRevisions, rows);\n  });\n}\ndraftResume.onclick = () => {\n  if (!locale) return;\n  draftChooser.showModal();\n  draftReplaceConfirmation.hidden = true;\n  documentCursors = [null];\n  revisionCursors = [null];\n  documentsPage([null]);\n};\ndraftDocuments.onchange = () => {\n  selectedDocument = documentPage.find(row => row.documentId === draftDocuments.value);\n  revisionPage = [];\n  draftOptions(draftRevisions, revisionPage);\n  chooserControls();\n  revisionCursors = [null];\n  revisionsPage([null]);\n};\ndraftRevisions.onchange = chooserControls;\ndraftDocumentsPrevious.onclick = () => documentsPage(documentCursors.slice(0, -1));\ndraftDocumentsNext.onclick = () => { if (documentNext) documentsPage([...documentCursors, documentNext]); };\ndraftRevisionsPrevious.onclick = () => revisionsPage(revisionCursors.slice(0, -1));\ndraftRevisionsNext.onclick = () => { const last = revisionPage.at(-1); if (last) revisionsPage([...revisionCursors, last.revision]); };\ndraftClose.onclick = () => draftChooser.close();\ndraftChooser.addEventListener(\"close\", () => {\n  if (operation?.kind === \"draftBrowsing\") operation.controller.abort();\n  draftResume.focus();\n});\nfunction openSelectedDraft(): void {\n  const document = selectedDocument;\n  const revision = Number(draftRevisions.value);\n  if (!document || !revision || !locale) return;\n\n  const binding: DraftBinding = { documentId: document.documentId, expectedHead: document.revision, loadedRevision: revision };\n  draftChooser.close();\n  void openSource(async control => {\n    const draft = await readDraft(binding.documentId, revision, captureIfcDraft, control.signal, ifcDraftStorageEncoding);\n    if (!draft) throw new Error(\"Missing local draft revision\");\n    const text = await readIfcUtf8(draft.source.stream(), draft.source.size, control);\n    return { text, original: draft.source, filename: draft.filename, draft, binding };\n  });\n}\ndraftOpen.onclick = () => {\n  if (!model) { openSelectedDraft(); return; }\n  draftReplaceConfirmation.hidden = false;\n  chooserControls();\n  draftReplaceAccept.focus();\n};\ndraftReplaceCancel.onclick = () => { draftReplaceConfirmation.hidden = true; chooserControls(); draftOpen.focus(); };\ndraftReplaceAccept.onclick = openSelectedDraft;\nfunction saveLocalDraft(copy: boolean): void {\n  const current = model;\n  if (!current) return;\n  const originalBinding = current.binding;\n  const binding = copy ? { documentId: crypto.randomUUID(), expectedHead: null, loadedRevision: null } : originalBinding;\n  void operate(\"draftSaving\", async control => {\n    showDraft();\n    const source = current.source;\n    const commands = source.edition === \"IFC4X3_ADD2\"\n      ? commandsFromIfcHistory(await source.history?.readEvents(editControl(control)) ?? [])\n      : source.session.draftCommands();\n    try {\n      const saved = await appendDraft(binding.documentId, binding.expectedHead, { version: 1, edition: source.edition, source: current.original, filename: current.filename, commands }, captureIfcDraft, Date.now(), control.signal, ifcDraftStorageEncoding,\n        (completed, total) => control.progress?.({ phase: \"draft-storage\", completed, total }));\n      if (model === current && current.binding === originalBinding) {\n        current.binding = { documentId: saved.documentId, expectedHead: saved.revision, loadedRevision: saved.revision };\n        showDraft(\"draftSaved\");\n      }\n    } catch (error) {\n      if (error instanceof DraftConflict) { showDraft(\"draftConflict\"); return; }\n      throw error;\n    }\n  });\n}\ndraftSave.onclick = () => saveLocalDraft(false);\ndraftCopy.onclick = () => saveLocalDraft(true);\n"
+    },
+    {
+      "file": "html",
+      "oldText": "        #draft-status:empty { display: none; }",
+      "newText": "        #draft-status:empty { display: none; }\n        #draft-chooser { box-sizing: border-box; width: min(36rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; }\n        #draft-chooser label, #draft-chooser select { display: block; width: 100%; min-width: 0; max-width: 100%; }\n        #draft-chooser option { overflow: hidden; text-overflow: ellipsis; }"
+    }
+  ]
+}

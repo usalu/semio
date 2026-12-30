@@ -778,6 +778,9 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         let idle = input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none();
+        let focused = self.windows.active_window_id.as_deref();
+        let kind = focused.and_then(|id| self.dock.dock.window_kind_id(id));
+        let app_binding = self.docs.match_app_keybinding(focused, kind, &self.plugins, &action, modifiers, &self.chrome);
         debug_log(&format!(
             "[TRACE] wgpu-shell chord gate action={action:?} idle={idle} focused={:?} overlay={:?} syncCard={} dockDrag={} menu={} window={:?} session={:?} editVerb={:?} appBinding={:?} reserved={} docked={}",
             input.focused_id,
@@ -788,7 +791,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             self.windows.active_window_id,
             self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map(|session| session.app.controller_id.clone()),
             shell_edit_verb_for(&action, modifiers).map(ShellEditVerb::action_id),
-            self.docs.match_app_keybinding(self.windows.active_window_id.as_deref(), &self.plugins, &action, modifiers, &self.chrome).map(|descriptor| descriptor.action),
+            app_binding.as_ref().map(|descriptor| &descriptor.action),
             is_reserved_shell_chord_in(&self.chrome.shortcut_table_for(self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers),
             self.dock.dock.window_instances().len()
         ));
@@ -840,7 +843,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         }
         if idle {
             if let Some(shortcut) = shell_shortcut_for_in(&self.chrome.shortcut_table_for(self.docs.input_session(self.windows.active_window_id.as_deref(), &self.plugins).map_or(&[][..], |session| session.app.keybindings.as_slice())), &action, modifiers) {
-                if shortcut.is_async() && !(shortcut.yields_to_app() && self.docs.match_app_keybinding(self.windows.active_window_id.as_deref(), &self.plugins, &action, modifiers, &self.chrome).is_some()) && self.apply_async_shell_shortcut(shortcut).await? {
+                if shortcut.is_async() && !(shortcut.yields_to_app() && app_binding.is_some()) && self.apply_async_shell_shortcut(shortcut).await? {
                     return Ok(());
                 }
             }
@@ -926,7 +929,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             return Ok(());
         }
         if idle && self.input.context_menu.is_none() && self.as_session().retained_keyboard_focus().is_some() {
-            if let Some(descriptor) = self.docs.match_app_keybinding(self.windows.active_window_id.as_deref(), &self.plugins, &action, modifiers, &self.chrome) {
+            if let Some(descriptor) = app_binding.clone() {
                 if matches!(semio_framework::manifest::shortcuts::app_find(&descriptor.action, descriptor.args.as_ref()), Some(semio_framework::manifest::shortcuts::AppFind::Tool { .. }))
                     && self.dispatch_app_keybinding(descriptor).await? {
                     self.as_actions().drain_gesture_bound_work().await;
@@ -967,7 +970,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             semio_ui_wgpu_input::KeyAction::ArrowDown => Some("ArrowDown"),
             _ => None,
         };
-        if let Some(key) = navigation_key.filter(|_| idle && !modifiers.ctrl && !modifiers.meta && !modifiers.alt && self.docs.match_app_keybinding(self.windows.active_window_id.as_deref(), &self.plugins, &action, modifiers, &self.chrome).is_none()) {
+        if let Some(key) = navigation_key.filter(|_| idle && !modifiers.ctrl && !modifiers.meta && !modifiers.alt && app_binding.is_none()) {
             let focused = self.windows.active_window_id.as_deref();
             if let Some(state) = self.surfaces.world3d_states.values_mut().find(|state| focused.is_some() && state.session.window_instance_id.as_deref() == focused) {
                 let bounds = state.session.bounds;
@@ -981,7 +984,8 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
         }
         if idle && action == semio_ui_wgpu_input::KeyAction::Escape {
             if let Some(window_id) = self.windows.active_window_id.clone() {
-                if self.windows.active_utility_by_window.remove(&window_id).is_some() {
+                if self.windows.active_utility_for_window(&window_id).is_some() {
+                    self.windows.set_active_utility(&window_id, None, &mut self.chrome, &mut self.docs);
                     self.as_window_actions().refresh_ui(UiDirtyScope::Full).await?;
                     return Ok(());
                 }
@@ -1007,7 +1011,7 @@ impl<'ctx> PointerKeyboard for PointerCtx<'ctx> {
             }
         }
         if idle {
-            if let Some(descriptor) = self.docs.match_app_keybinding(self.windows.active_window_id.as_deref(), &self.plugins, &action, modifiers, &self.chrome) {
+            if let Some(descriptor) = app_binding {
                 if self.dispatch_app_keybinding(descriptor).await? {
                     self.as_actions().drain_gesture_bound_work().await;
                     self.settle.owe_settle();

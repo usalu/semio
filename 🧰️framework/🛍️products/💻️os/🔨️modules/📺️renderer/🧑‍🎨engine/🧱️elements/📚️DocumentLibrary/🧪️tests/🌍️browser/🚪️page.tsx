@@ -20,9 +20,9 @@ Object.assign(window, { harness: {
     for (let number = (await library.list()).length; number < count; number++) {
       const id = await library.create(name.replace("{number}", String(number)), "drawing");
       await store.write(id, new TextEncoder().encode(`bytes ${number}`), null);
-      await store.setThumbnail(id, thumbnail);
+      await store.setThumbnailForHead(id, (await store.savedSnapshot(id))!.head, thumbnail);
     }
-    createRoot(document.body.appendChild(document.createElement("main"))).render(createElement(DocumentLibraryV1, {
+    createRoot(document.body.appendChild(document.createElement("main"))).render(createElement(DocumentLibraryV1, { openArchive: async () => {},
       library, locale, activeId: null,
       open: async (entry) => { log.push(`open ${entry.name}`); },
       create: async () => { log.push("create"); },

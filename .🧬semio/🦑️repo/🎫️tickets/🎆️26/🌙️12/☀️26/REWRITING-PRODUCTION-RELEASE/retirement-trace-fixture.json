@@ -1,0 +1,24 @@
+[
+  {
+    "flags": {},
+    "expected": 0
+  },
+  {
+    "flags": {
+      "SEMIO_RUNTIME_DIAGNOSTICS": "1"
+    },
+    "expected": 1
+  },
+  {
+    "flags": {
+      "SEMIO_RUNTIME_DIAGNOSTICS_INSTANCE_RETIREMENT": "1"
+    },
+    "expected": 1
+  },
+  {
+    "flags": {
+      "SEMIO_RUNTIME_DIAGNOSTICS": "0"
+    },
+    "expected": 0
+  }
+]

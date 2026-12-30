@@ -1,4 +1,4 @@
-/** 🧰️ The tool check of a change set: whether the builder of the repo tools can still take the tree with the set on top. Only the members it reaches are walked, and from them only files that are new to the last good tools. All findings come at once. Every rule about references, parsing, loading and exports is the builder's own, behind `ToolPortsV1`.
+/** 🧰️ The tool check of a change set: whether the builder of the repo tools can still take the tree with the set on top. Only the members it reaches are walked, and from them only files that are new to the last good tools. All findings come at once. Every rule about references, parsing, loading, exports and schema definitions is the builder's own; what a load would throw on is evaluated (`🧮️members`), all behind `ToolPortsV1`.
  * @see ./🧬️schema/🔣️.json
  * @see ./🏃️run/🟦️.ts `runToolCheckV1`, the call for other code */
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
@@ -6,8 +6,8 @@ import texts from "./📖️texts/🔣️.json" with {type:"json"};
 
 /** 📏️ The policy of the tool check: it never expires into `unchecked`. */
 export const TOOL_CHECK_POLICY_V1=Object.freeze(schema.definitions.Policy.const);
-/** 🏷️ What the builder would refuse. */
-export type ToolKindV1="missing-target"|"unloadable-kind"|"parse"|"missing-export"|"undeclared-site";
+/** 🏷️ What the builder would refuse, or what would throw while the tools load. */
+export type ToolKindV1="missing-target"|"unloadable-kind"|"parse"|"missing-export"|"missing-definition"|"missing-member"|"undeclared-site";
 /** 🐛️ A fault as the walk meets it: the file to repair, its line and what it points at. */
 export type ToolFaultV1=Readonly<{kind:ToolKindV1;path:string;line:number;target:string|null;reason:string}>;
 /** 🐞️ One finding, with whether its importer and its target are among the given members, the chain of references from a given member to it, its length, and the newly followed or unloadable file it lies behind. */
@@ -32,6 +32,9 @@ export type ToolPortsV1=Readonly<{
  syntax(files:readonly ToolSourceV1[]):readonly ToolRowV1[];
  compile(files:readonly ToolSourceV1[]):Promise<readonly ToolRowV1[]>;
  exports(files:readonly ToolSourceV1[],checked:readonly ToolSourceV1[]):readonly ToolRowV1[];
+ schemas(files:readonly ToolSourceV1[],checked:readonly ToolSourceV1[]):readonly ToolRowV1[];
+ stars(path:string,text:string):readonly string[];
+ members(checked:readonly ToolSourceV1[],target:(path:string,specifier:string)=>string|undefined,signal?:AbortSignal):readonly (ToolFaultV1&Readonly<{name:string|null}>)[];
 }>;
 
 /** 🗣️ One text of the tool check with its placeholders filled. */
@@ -45,9 +48,9 @@ export function toolVerdictV1(findings:number,release:string|null=null):Readonly
  return release!==null&&release.trim()!==""?{kind:"passed",reason:"byHand"}:{kind:"red",reason:"red"};
 }
 
-/** 🪞️ Marks what the tree without the set already has: a finding of `onLive` with the same kind, file and target (and, for a missing export, the same text), whatever its line. */
+/** 🪞️ Marks what the tree without the set already has: a finding of `onLive` with the same kind, file and target (and, for a missing export, definition or member, the same text), whatever its line. */
 export function toolAlreadyOnLiveV1<T extends ToolFaultV1>(findings:readonly T[],onLive:readonly ToolFaultV1[]):readonly (T&Readonly<{alreadyOnLive:boolean}>)[]{
- const key=(row:ToolFaultV1):string=>[row.kind,row.path,row.target??"",row.kind==="missing-export"?row.reason:""].join("\0"),known=new Set(onLive.map(key));
+ const key=(row:ToolFaultV1):string=>[row.kind,row.path,row.target??"",row.kind.startsWith("missing-")&&row.kind!=="missing-target"?row.reason:""].join("\0"),known=new Set(onLive.map(key));
  return findings.map(row=>({...row,alreadyOnLive:known.has(key(row))}));
 }
 
@@ -106,19 +109,31 @@ export async function toolCheckV1(members:readonly string[],view:ToolViewV1,reac
   findings.push({kind:"unloadable-kind",path:from?.path??row.path,line:from?.line??row.line,target:from===undefined?null:row.path,reason:row.message});
  }
  const checked=new Map(sources),files=new Map(sources),add=(into:Map<string,ToolSourceV1>,path:string):void=>{const source=into.get(path)??files.get(path)??sourceOf(path);if(source!==undefined)into.set(path,source);};
- for(const member of own)for(const importer of reach.importers(member)){
-  signal?.throwIfAborted();
-  if(checked.has(importer))continue;
-  add(checked,importer);
-  const source=checked.get(importer);
-  if(source===undefined)continue;
-  files.set(importer,source);
-  try{for(const reference of ports.references(importer,source.bytes().toString("utf8"))){const target=await ports.resolve(reference,importer);if(target.kind==="file")remember(importer,reference.specifier,target.path);}}catch{}
+ const followed=[...own],climbed=new Set(followed);
+ while(followed.length){
+  const member=followed.shift()!;
+  for(const importer of reach.importers(member)){
+   signal?.throwIfAborted();
+   if(!checked.has(importer)){
+    add(checked,importer);
+    const source=checked.get(importer);
+    if(source===undefined)continue;
+    files.set(importer,source);
+    try{for(const reference of ports.references(importer,source.bytes().toString("utf8"))){const target=await ports.resolve(reference,importer);if(target.kind==="file")remember(importer,reference.specifier,target.path);}}catch{}
+   }
+   const barrel=checked.get(importer)!;
+   if(!climbed.has(importer)&&ports.stars(importer,barrel.bytes().toString("utf8")).some(specifier=>named.get(importer)?.some(item=>item.specifier===specifier&&item.target===member))){climbed.add(importer);followed.push(importer);}
+  }
  }
  for(const path of checked.keys())for(const row of named.get(path)??[])add(files,row.target);
- for(const row of ports.exports([...files.values()],[...checked.values()])){
-  const of=(named.get(row.path)??[]).filter(item=>row.message.includes(item.specifier)).sort((left,right)=>right.specifier.length-left.specifier.length)[0];
-  findings.push({kind:"missing-export",path:row.path,line:row.line,target:of?.target??null,reason:row.message});
+ const targetOf=(row:ToolRowV1,text:string):string|null=>(named.get(row.path)??[]).filter(item=>row.message.includes(item[text==="target"?"target":"specifier"])).sort((left,right)=>right.specifier.length-left.specifier.length)[0]?.target??null;
+ const exported=ports.exports([...files.values()],[...checked.values()]);
+ for(const row of exported)findings.push({kind:"missing-export",path:row.path,line:row.line,target:targetOf(row,"specifier"),reason:row.message});
+ const evaluated=ports.members([...checked.values()].filter(source=>!parsed.has(source.path)),(path,specifier)=>named.get(path)?.find(item=>item.specifier===specifier)?.target,signal);
+ for(const {name,...row} of evaluated)if(row.kind!=="missing-export"||!exported.some(other=>other.path===row.path&&targetOf(other,"specifier")===row.target&&new RegExp(`(?<![\\w$])${name!.replace(/\$/gu,"\\$")}(?![\\w$])`,"u").test(other.message.replaceAll(row.target!,""))))findings.push(row);
+ for(const row of ports.schemas([...files.values()],[...checked.values()])){
+  const target=targetOf(row,"target");
+  if(!evaluated.some(other=>other.kind==="missing-member"&&other.path===row.path&&other.line===row.line&&other.target===target))findings.push({kind:"missing-definition",path:row.path,line:row.line,target,reason:row.message});
  }
  const outside=(path:string):boolean=>!given.has(path)&&(!reach.has(path)||refused.has(path));
  const placed=(row:ToolFaultV1):ToolFindingV1=>{

@@ -1,0 +1,40 @@
+{
+  "positions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "normals": [],
+  "indices": [
+    0,
+    1,
+    2
+  ],
+  "encoded": {
+    "positions": {
+      "f32": "AACAPwAAAEAAAEBA"
+    },
+    "normals": [],
+    "indices": {
+      "u32": "AAAAAAEAAAACAAAA"
+    }
+  },
+  "decoded": {
+    "positions": [
+      1,
+      2,
+      3
+    ],
+    "indices": [
+      0,
+      1,
+      2
+    ]
+  }
+}

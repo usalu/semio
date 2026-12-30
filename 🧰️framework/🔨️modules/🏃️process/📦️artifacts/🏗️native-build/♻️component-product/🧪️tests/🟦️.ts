@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {componentScansV1,describeComponentProductV1,keepComponentProductV1,lookupComponentProductV1,type ComponentBuildV1} from "../🟦️.ts";
 import {cargoProvenanceMerkleRootV1,cargoProvenanceRowsDigestV1} from "../../🧾️receipt/🟦️.ts";
+import {componentProvenanceFromClosureV1} from "../../🧩️component-pass/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 
@@ -80,4 +81,22 @@ test("the stored provenance is accepted by an independent schema validator",()=>
  const {store}=await stored(folder),value=JSON.parse(readFileSync(join(entryOf(store),"receipt.json"),"utf8"));
  const validate=new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/Meta"});
  expect(validate(value.meta)).toBe(true);
+}));
+
+const closureOf=(reused:readonly string[])=>{
+ const {compiled}=corpus.closure,rows=(paths:readonly string[])=>paths.map(path=>[path,sha(tree[path]!)] as const);
+ const units=[compiled.unit,corpus.closure.reused.unit];
+ return componentProvenanceFromClosureV1(new Set(units),new Map(units.map(unit=>[unit,sha(unit)])),new Map([[compiled.unit,rows(compiled.sources)],[corpus.closure.reused.unit,rows(reused)]]));
+};
+
+test("a closure with a reused unit that names no source has no provenance",()=>{
+ expect(()=>closureOf([])).toThrow(corpus.closure.reused.unit);
+});
+
+test("a change of a source of a reused unit is a miss",()=>scratch(async folder=>{
+ const first=join(folder,"cut-a"),second=join(folder,"cut-b"),store=join(folder,"store");
+ write(first,tree);write(folder,{"out/draw.wasm":"component bytes"});write(second,{...tree,...corpus.closure.changed});
+ expect((await keepComponentProductV1(store,first,{...build,units:units(first)},join(folder,"out/draw.wasm"),closureOf(corpus.closure.reused.sources),await scansOf(first,folder,""))).kept).toBe(true);
+ expect((await lookupComponentProductV1(store,first,{...build,units:units(first)})).hit).toBe(true);
+ expect(await lookupComponentProductV1(store,second,{...build,units:units(second)})).toEqual({hit:false,reason:"changed",name:Object.keys(corpus.closure.changed)[0]!});
 }));

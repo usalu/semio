@@ -1,0 +1,18 @@
+{
+  "address": {
+    "scope": {
+      "spaceId": "s",
+      "documentId": "d"
+    },
+    "clientInstanceId": "29e2ed17-f23f-43fc-90ea-98dfa2215eac",
+    "activationGeneration": "2",
+    "requestId": "11111111111111111111111111111111"
+  },
+  "revision": "18446744073709551615",
+  "missing": [
+    "actorAction",
+    "legacySend",
+    "childFollowup",
+    "cancellation"
+  ]
+}

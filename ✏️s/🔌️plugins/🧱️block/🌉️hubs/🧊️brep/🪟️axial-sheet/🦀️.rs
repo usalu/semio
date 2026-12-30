@@ -51,8 +51,8 @@ pub(super) fn plan_axial_sheet(snapshot: &SemioBrepSnapshot) -> Result<IndexedAx
             radius.is_finite() && *radius > 0.0 && finite_point([origin.x, origin.y, origin.z])
                 && valid_axis([axis.x, axis.y, axis.z])
         }
-        BrepSurface::Cone { origin, axis, half_angle } => {
-            *half_angle > 0.0 && *half_angle < std::f64::consts::FRAC_PI_2 && finite_point([origin.x, origin.y, origin.z])
+        BrepSurface::Cone { origin, axis, radius, half_angle } => {
+            radius.is_finite() && *radius >= 0.0 && *half_angle > 0.0 && *half_angle < std::f64::consts::FRAC_PI_2 && finite_point([origin.x, origin.y, origin.z])
                 && valid_axis([axis.x, axis.y, axis.z])
         }
         BrepSurface::Sphere { center, radius } => {

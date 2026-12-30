@@ -1,0 +1,866 @@
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/📂️file/🦀️.rs	2026-12-27 12:35:06
+@@ -10,6 +10,9 @@
+ 
+ type App = EditorApp<RasterPlayApp>;
+ const TOOL: &str = "importPngFile";
++/// ⛽️ The work one import step may perform: the turn's item and byte grants and the step's deadline
++/// bound its time, this only keeps one step from being cut to a few hundred samples.
++const IMPORT_WORK_UNITS: u64 = 1 << 24;
+ pub(crate) const RAW_BYTES: usize = MAX_PAYLOAD_BYTES + 65_536;
+ const OUTPUT_BYTES: usize = 16_777_216 * 52 + 65_536;
+ const WORK_ITEMS: usize = semio_plugin::retained_command::ArtifactRetainedWorkCapacity::for_invertible_items(2).work_items();
+@@ -31,7 +34,7 @@
+         artifact_schema: "raster.document",
+         factory: "RasterPngFileJobFactory",
+         factory_type: RasterPngFileJobFactory,
+-        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1) }
++        tools: { "importPngFile" => ToolExecutionContract::resumable(RAW_BYTES, 4096, IMPORT_WORK_UNITS, OUTPUT_BYTES, 7500, 64, 1) }
+     }
+ }
+ 
+@@ -59,7 +62,7 @@
+         InteractiveJobClassification::Migrated
+     }
+     fn execution_contract(&self) -> ToolExecutionContract {
+-        ToolExecutionContract::resumable(RAW_BYTES, 4096, 4096, OUTPUT_BYTES, 7500, 64, 1)
++        ToolExecutionContract::resumable(RAW_BYTES, 4096, IMPORT_WORK_UNITS, OUTPUT_BYTES, 7500, 64, 1)
+     }
+     semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: RAW_BYTES, checkpoint_resume: false);
+ }
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️reserved-import/🪜️base64/🦀️.rs	2026-12-27 12:34:50
+@@ -406,9 +406,10 @@
+   grant.maximum_items=grant.maximum_items.min(if done||demand.capacity_bytes!=0{1}else{256});
+   if demand.capacity_bytes==0{grant.maximum_capacity_bytes=0;}
+   if done{return self.take_foreign(grant,cx)}
++  let cancel=cx.borrowed_original_cancel_token()?;let now=cx.clock_source();let deadline=cx.deadline_us();
+   let(jpeg,gif,still)=(&mut self.jpeg,&mut self.gif,still_machine_mut(&mut self.bmp,&mut self.tiff,&mut self.webp));
+   let Some((result,performed))=cx.with_original_source_effect(grant,|_,effect|match(jpeg,still){
+-   (Some(job),_)=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
++   (Some(job),_)=>job.advance_while(effect,&mut||!cancel.is_cancelled_now()&&now().is_some_and(|instant|instant<deadline)).map(|(_,receipt)|receipt).map_err(|error|(jpeg_error(error),job.last_turn_progress())),
+    (None,Some(job))=>job.advance(effect).map(|(_,receipt)|receipt).map_err(|error|(decode_error(error),RetainedCloneProgress::default())),
+    (None,None)=>gif.as_mut().unwrap().advance(effect).map(|(_,receipt)|receipt).map_err(|error|(gif_error(error),RetainedCloneProgress::default())),
+   })? else{return Ok(false)};
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🌈️apply-filter/🦀️.rs	2026-12-27 12:34:50
+@@ -44,6 +44,16 @@
+     DslValue::Object(entries)
+ }
+ 
++/// 🫥️ Whether the leaf's amount is the one that leaves every pixel as it is.
++pub fn changes_nothing(leaf: &ApplyFilterLeaf) -> bool {
++    let neutral = match leaf.filter.as_str() {
++        "brightness" | "contrast" | "saturation" | "sharpen" | "blur" => 0.0,
++        "gamma" => 1.0,
++        _ => return false,
++    };
++    semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount(leaf) == Some(neutral)
++}
++
+ /// 🧱️ The one leaf a menu filter means on `document` under the session `config`, refused (zero trace) when the session
+ /// paints the mask, when the layer cannot take it — no such layer, a hidden or locked one, a layer without pixels — or when
+ /// the filter or its parameters are not ones the leaf admits.
+@@ -60,6 +70,7 @@
+     let params = with_noise_seed(&resolved.filter, resolved.params, &entropy);
+     let leaf = ApplyFilterLeaf { layer_id: resolved.layer_id, filter: resolved.filter, params, selection: selected };
+     invariant(&leaf).map_err(|(field, message)| Fault::new(FaultOrigin::App, FaultCode::new("raster.filter.invalid"), format!("{field}: {message}")))?;
++    if changes_nothing(&leaf) { return Err(Fault::from("raster.filter.unchanged")); }
+     Ok(RasterMutation::ApplyFilter(leaf))
+ }
+ 
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-filter-parameter/🦀️.rs	2026-12-27 12:34:50
+@@ -8,7 +8,8 @@
+ use semio_s_artifact_raster_raster_editor_controls::{parameter_of, parameter_value};
+ 
+ /// 🎚️ One parameter of the chosen filter's draft: `amount`, a parameter of its adjustment kind, or one entry of a list
+-/// parameter (`midtones.1`, `points.2.0`). An absent value drops it; an absent value without a name drops the whole draft.
++/// parameter (`midtones.1`, `points.2.0`). An amount beyond the filter's range is
++/// staged as the nearest limit, so the field shows what Apply will use. An absent value drops it; an absent value without a name drops the whole draft.
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "filter-parameter")]
+ pub struct SetFilterParameter { pub name: String, pub value: DslValue }
+@@ -22,12 +23,32 @@
+         if let Some(index) = index { entries.remove(index); }
+         return Some(DslValue::Object(entries));
+     }
+-    let value = parameter_value(filter, index.map(|index| &entries[index].1), &payload.name, payload.value.clone())?;
++    let mut value = parameter_value(filter, index.map(|index| &entries[index].1), &payload.name, payload.value.clone())?;
++    if let (true, Some(Some((minimum, maximum))), Some(typed)) = (name == "amount", crate::config::filter_range(filter), value.as_f64()) {
++        if typed < minimum || typed > maximum { value = DslValue::float(typed.clamp(minimum, maximum)); }
++    }
+     match index {
+         Some(index) => entries[index].1 = value,
+         None => entries.push((name.to_string(), value)),
+     }
+     Some(DslValue::Object(entries))
++}
++
++/// 📣️ What to tell the person whose typed amount lay beyond the filter's range, in their language.
++pub fn limit_notice(payload: &SetFilterParameter, filter: &str, locale: &str) -> Option<String> {
++    if parameter_of(&payload.name) != "amount" { return None; }
++    let typed = parameter_value(filter, None, &payload.name, payload.value.clone())?.as_f64()?;
++    let (minimum, maximum) = crate::config::filter_range(filter)??;
++    if !(typed < minimum || typed > maximum) { return None; }
++    let limit = typed.clamp(minimum, maximum);
++    Some(if locale.starts_with("de") { format!("Die Stärke liegt zwischen {minimum} und {maximum}. Sie wurde auf {limit} gesetzt.") } else { format!("The amount lies between {minimum} and {maximum}. It was set to {limit}.") })
++}
++
++/// 🗣️ [`handle`], telling the person when their amount was set to a limit.
++pub fn handle_localized(payload: &SetFilterParameter, doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, locale: &str) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
++    let mut emit = handle(payload, doc, cfg)?;
++    emit.effects.extend(limit_notice(payload, &cfg.snapshot.filter_kind, locale).map(|message| semio_plugin::Effect::Notify { message }));
++    Ok(emit)
+ }
+ 
+ pub fn handle(payload: &SetFilterParameter, _doc: &ArtifactView<'_, RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/filter-amount-limits.json	2026-12-27 12:34:50
+@@ -0,0 +1,17 @@
++{
++  "cases": [
++    { "filter": "brightness", "typed": 40, "staged": 1 },
++    { "filter": "contrast", "typed": -40, "staged": -1 },
++    { "filter": "blur", "typed": 100, "staged": 16 },
++    { "filter": "gamma", "typed": 0, "staged": 0.01 },
++    { "filter": "brightness", "typed": 0.4, "staged": 0.4 }
++  ],
++  "neutral": [
++    { "filter": "brightness", "amount": 0, "unchanged": true },
++    { "filter": "contrast", "amount": 0.1, "unchanged": false },
++    { "filter": "gamma", "amount": 1, "unchanged": true },
++    { "filter": "gamma", "amount": 0.5, "unchanged": false },
++    { "filter": "blur", "amount": 0, "unchanged": true },
++    { "filter": "sharpen", "amount": 1, "unchanged": false }
++  ]
++}
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔄️transform-image/🧪️tests/🦀️.rs	2026-12-27 12:34:50
+@@ -174,3 +174,40 @@
+     retire(restored);
+     retire(document);
+ }
++
++/// 🎚️ A typed amount beyond the filter's range stages the nearest limit instead of being dropped.
++#[test]
++fn a_filter_amount_beyond_its_range_stages_the_nearest_limit() {
++    use semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::{handle, SetFilterParameter};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("filter-amount-limits.json")).unwrap();
++    let document = document(false);
++    let history = HistoryView::empty();
++    let doc = ArtifactView::new(&document, &history);
++    for row in fixture["cases"].as_array().unwrap() {
++        let filter = row["filter"].as_str().unwrap();
++        let mut config = RasterConfig::default();
++        config.filter_kind = filter.into(); config.filter_params = Some(semio_s_artifact_raster_raster_editor::config::initial_filter_params(filter));
++        let amount = SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(row["typed"].as_f64().unwrap()) };
++        let emit = handle(&amount, &doc, &ConfigView { snapshot: &config, window: None }).unwrap();
++        let [semio_s_artifact_raster_raster_editor::config::RasterConfigMutation::SetFilterOptions(options)] = emit.config_mutations.as_slice() else { panic!("filter amount mutation: {row}") };
++        assert_eq!(options.params.get("amount").and_then(semio_framework_value::DslValue::as_f64), row["staged"].as_f64(), "{row}");
++    }
++    retire(document);
++}
++
++/// 🫥️ Apply at the neutral amount is refused, so no history entry changes nothing; a limited amount is said in both languages.
++#[test]
++fn a_neutral_amount_is_refused_and_a_limited_one_is_announced() {
++    use semio_s_artifact_raster_raster_editor::commands::apply_filter::changes_nothing;
++    use semio_s_artifact_raster_raster_editor::commands::set_filter_parameter::{limit_notice, SetFilterParameter};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("filter-amount-limits.json")).unwrap();
++    for row in fixture["neutral"].as_array().unwrap() {
++        let leaf = semio_s_artifact_raster_raster_mutations_pixels::apply_filter::ApplyFilter { layer_id: "ink".into(), filter: row["filter"].as_str().unwrap().into(), params: semio_s_artifact_raster_raster_mutations_pixels::apply_filter::amount_params(row["amount"].as_f64().unwrap()), selection: None };
++        assert_eq!(changes_nothing(&leaf), row["unchanged"].as_bool().unwrap(), "{row}");
++    }
++    let typed = |value: f64| SetFilterParameter { name: "amount".into(), value: semio_framework_value::DslValue::float(value) };
++    assert_eq!(limit_notice(&typed(40.0), "brightness", "en-GB").as_deref(), Some("The amount lies between -1 and 1. It was set to 1."));
++    assert_eq!(limit_notice(&typed(40.0), "brightness", "de-DE").as_deref(), Some("Die Stärke liegt zwischen -1 und 1. Sie wurde auf 1 gesetzt."));
++    assert_eq!(limit_notice(&typed(0.4), "brightness", "en"), None);
++}
++
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖼️pixel-edit/🦀️.rs	2026-12-27 12:34:50
+@@ -62,7 +62,7 @@
+    1=>{if let Some((source,p))=RasterPixelSourceWork::begin(snapshot,self.request()?.layer(),self.target(config),grant)?{self.source=Some(source);self.stage=2;posted(cx,p)?;}},
+    2=>{let(step,descriptor)={let source=self.source.as_mut().unwrap();let step=source.advance_geometry(snapshot,grant)?;let descriptor=if matches!(step,RetainedCloneStep::Complete(_)){let descriptor=source.descriptor()?;Some((descriptor.protected,descriptor.visible,descriptor.width,descriptor.height))}else{None};(step,descriptor)};posted(cx,step.progress())?;if let Some((protected,visible,width,height))=descriptor{if protected{return Err(invalid("raster-layer-locked").into())}if !visible{return Err(invalid("raster.paint.layer-hidden").into())}let crop=matches!(self.request()?,Request::Transform(value) if value.operation=="cropToSelection");if self.clipped()||crop{let selection=config.pixel_selection.as_ref().filter(|selection|selection.layer_id==self.request().unwrap().layer()&&selection.target==config.paint_target);if crop&&selection.is_none(){return Err(invalid("raster.selection.empty").into())}if let Some(selection)=selection{selection.validate_fields().map_err(invalid)?;if(selection.width,selection.height)!=(width,height){return Err(invalid("raster.selection.extent-changed").into())}}}self.stage=if crop{10}else{3};}},
+    10=>{let selection=config.pixel_selection.as_ref().ok_or_else(||invalid("raster.selection.empty"))?;if self.span_index<selection.spans.len(){let(span,work)=selection.spans.get_with_work(self.span_index);let span=span.ok_or_else(||invalid("Raster crop span is absent"))?;transform_image::accumulate_selection_bounds(&mut self.bounds,selection.width,span.start,span.length,span.coverage).map_err(invalid)?;self.span_index+=1;cx.consume_fuel(work);posted(cx,fixed(size_of::<semio_s_artifact_raster_raster_model::RasterSelectionSpan>()))?;}else{let(x,y,right,bottom)=self.bounds.ok_or_else(||invalid("raster.selection.empty"))?;let Some(Request::Transform(value))=self.owned.as_mut().unwrap().request.as_mut()else{unreachable!()};value.operation.truncate(4);value.x=x;value.y=y;value.width=right-x;value.height=bottom-y;value.bilinear=false;self.stage=3;cx.consume_fuel(1);posted(cx,fixed(size_of::<Request>()))?;}},
+-   3=>{let p=self.build(config,seed)?;posted(cx,p)?;let leaf=self.data()?.leaf.as_ref().unwrap();let valid=match leaf{RasterMutation::ApplyFilter(value)=>filter_leaf::invalid_field(value).is_none(),RasterMutation::TransformImage(value)=>transform_leaf::invalid_field(value).is_none(),_=>true};if !valid{return Err(invalid(if self.route==Route::Filter{"raster.filter.invalid"}else{"raster.transform.invalid"}).into())}self.stage=if self.route==Route::Fill&&!seed.is_empty(){4}else{7};},
++   3=>{let p=self.build(config,seed)?;posted(cx,p)?;let leaf=self.data()?.leaf.as_ref().unwrap();let valid=match leaf{RasterMutation::ApplyFilter(value)=>filter_leaf::invalid_field(value).is_none(),RasterMutation::TransformImage(value)=>transform_leaf::invalid_field(value).is_none(),_=>true};if !valid{return Err(invalid(if self.route==Route::Filter{"raster.filter.invalid"}else{"raster.transform.invalid"}).into())}if matches!(leaf,RasterMutation::ApplyFilter(value) if apply_filter::changes_nothing(value)){return Err(invalid("raster.filter.unchanged").into())}self.stage=if self.route==Route::Fill&&!seed.is_empty(){4}else{7};},
+    4=>{let turn=protocol::ActorId::admit_seed(seed,grant);let result=turn.result.map(|value|{if let Some((actor,p))=value{self.owned.as_mut().unwrap().actor=Some(actor);self.stage=5;RetainedCloneStep::Progress(p)}else{RetainedCloneStep::Progress(Default::default())}});receive_original_retained_work(cx,RetainedWorkOutcome{result,work:turn.work})?;},
+    5=>{let now=cx.now_us().ok_or_else(||invalid("original fill clock is unavailable"))?;let data=self.owned.as_mut().unwrap();data.clock=Some(protocol::HybridLogicalTimestamp{actor:0,physical_ms:now/1000,logical:0});data.tool=Some(exact(fill_region::RASTER_FILL_TOOL_ID));self.stage=6;posted(cx,RetainedCloneProgress{retained_capacity_bytes:data.tool.as_ref().unwrap().capacity(),..fixed(d.copy_bytes)})?;},
+    6=>{let data=self.owned.as_mut().unwrap();let tool=data.tool.take().unwrap();match protocol::TransactionRef::mint_original(data.actor.as_ref().unwrap(),data.clock.as_ref().unwrap(),tool,grant){Ok((transaction,p))=>{data.transaction=Some(transaction);self.stage=7;posted(cx,p)?;},Err((error,tool))=>{data.tool=Some(tool);receive_original_retained_work(cx,RetainedWorkOutcome::<RetainedCloneStep>{result:Err(error),work:0})?;}}},
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs	2026-12-27 12:35:06
+@@ -14,7 +14,7 @@
+ /// 📣️ The en/de notices of the raster tool refusals (design §20.12): strokes, fills, filters, transforms and the retained route.
+ pub fn raster_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+     use semio_ui_locale::LocalizedLabel;
+-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 25]> = std::sync::LazyLock::new(|| {
++    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 26]> = std::sync::LazyLock::new(|| {
+         [
+             ("raster.paint.stroke-too-long", LocalizedLabel::native("The stroke grew past 131072 points and was discarded. Draw it in shorter strokes.", "Der Strich wurde länger als 131072 Punkte und deshalb verworfen. In kürzeren Strichen zeichnen.")),
+             ("raster.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
+@@ -30,6 +30,7 @@
+             ("raster.fill.invalid", LocalizedLabel::native("The selection cannot be filled.", "Die Auswahl lässt sich nicht füllen.")),
+             ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255.", "Die Farbtoleranz muss zwischen 0 und 255 liegen.")),
+             ("raster.filter.invalid", LocalizedLabel::native("This filter or one of its parameters is not valid.", "Dieser Filter oder einer seiner Parameter ist ungültig.")),
++            ("raster.filter.unchanged", LocalizedLabel::native("Nothing to change: this amount leaves the pixels as they are.", "Nichts zu ändern: Diese Stärke lässt die Pixel unverändert.")),
+             ("raster.gradient.invalid", LocalizedLabel::native("A gradient needs two different points.", "Ein Verlauf braucht zwei verschiedene Punkte.")),
+             ("raster.paint-tool.invalid", LocalizedLabel::native("This tool setting is not valid.", "Diese Werkzeugeinstellung ist ungültig.")),
+             ("raster.retouch.invalid", LocalizedLabel::native("This retouch stroke is not valid.", "Dieser Retuschestrich ist ungültig.")),
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧪️tests/execution.json	2026-12-27 12:34:50
+@@ -5,7 +5,7 @@
+   ],
+   "maximumRawBytes": 65536,
+   "maximumChunkBytes": 4096,
+-  "maximumWorkUnitsPerStep": 1024,
++  "maximumWorkUnitsPerStep": 65536,
+   "maximumOutputBytes": 372842496,
+   "maximumStepMicros": 7500,
+   "maximumDepth": 64,
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧬️schema/🔣️.json	2026-12-27 12:34:50
+@@ -3,7 +3,7 @@
+   "title": "Flatten Raster Layers",
+   "description": "Replaces all original layers with one pixel layer containing the visible composite at the same world position. Hidden layers are removed; undo restores the complete original layer tree and assets.",
+   "type": "object",
+-  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":1024,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
++  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":65536,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
+   "required": [
+     "name"
+   ],
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🫳️merge-down/🧬️schema/🔣️.json	2026-12-27 12:34:50
+@@ -3,7 +3,7 @@
+   "title": "Merge Raster Layer Down",
+   "description": "Merges a visible layer and the preceding visible normal-blend sibling into one pixel layer at their original parent position. Other layers and shared assets remain editable. Backdrop-dependent blend modes and adjustment siblings are refused. Undo restores both source layers.",
+   "type": "object",
+-  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":1024,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
++  "x-semio-execution": {"shape":"resumable","maximumRawBytes":65536,"maximumWorkUnitsPerStep":65536,"maximumOutputBytes":372842496,"maximumSelectedLayerNodes":1024,"maximumLayerNodes":4096,"publicationLane":"artifact"},
+   "required": [
+     "layerId"
+   ],
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-27 12:34:50
+@@ -55,7 +55,10 @@
+ }
+ pub const RASTER_LAYER_BAKE_TOOL_IDS:&[&str]=&["flattenLayers","mergeDown","mergeLayers","addTextLayer","addShapeLayer","editLayerContent","rasterizeLayer","commitTextEdit"];
+ pub const RASTER_LAYER_BAKE_OUTPUT_BYTES:usize=16_777_216*4*4+4096*(4096*6+512)+64*(4096*6+128)+65_536;
+-pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,1024,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
++/// ⛽️ The work one step of a whole-picture pixel tool may perform: about one unit per pixel, so a turn moves a
++/// block of 256 × 256 pixels and is still ended by its time grant; fewer leaves a 12 MP action running for minutes.
++pub const RASTER_PIXEL_TURN_WORK_UNITS:u64=1<<16;
++pub fn raster_layer_bake_contract()->ToolExecutionContract{ToolExecutionContract::resumable(RASTER_RETAINED_RAW_BYTES,4096,RASTER_PIXEL_TURN_WORK_UNITS,RASTER_LAYER_BAKE_OUTPUT_BYTES,7500,64,1)}
+ 
+ pub(super) const RASTER_RETAINED_WORK_ITEMS: usize = 4_096;
+ 
+@@ -124,6 +127,11 @@
+             RasterCommand::DeselectPixels(_) => deselect_pixels::on_layer(layer, &session),
+             _ => invert_pixel_selection::on_layer(layer, &session),
+         };
++    }
++
++    if let RasterCommand::SetFilterParameter(payload) = command {
++        let locale = context.and_then(|context| context.view_state.as_deref()).map_or("en", |view| view.locale.as_str());
++        return semio_s_artifact_raster_raster_editor_commands::commands::set_filter_parameter::handle_localized(payload, &ArtifactView::with_operation(snapshot, history, operation.clone()), &ConfigView { snapshot: config, window: None }, locale);
+     }
+ 
+     if let Some((layer_ids, arrangement)) = layer_arrangement(command, interaction, context) {
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🧵️work/🦀️.rs	2026-12-27 12:34:50
+@@ -5,7 +5,7 @@
+ use std::mem::ManuallyDrop;
+ 
+ /// ⏱️ Most compositing units one turn requests; the turn grant and fuel bound it further.
+-const COMPOSITE_TURN_UNITS:usize=1<<16;
++const COMPOSITE_TURN_UNITS:usize=1<<14;
+ 
+ /// 🧩️ Job, private retirement and output are separate roots, so each close admission fits one bounded copy grant.
+ pub struct RasterCompositeWork{document:usize,preparing:ManuallyDrop<Option<RasterStackPreparationWork>>,job:ManuallyDrop<Option<RasterStackJob>>,retired:ManuallyDrop<Option<RasterStackRetirement>>,output:ManuallyDrop<Option<RasterStackResult>>,phase:u8,retirement:RetainedCloneClose,banded:bool,grid:Option<[f64;2]>,frame:Option<([f64;2],[u32;2])>,closing:bool,failed:bool}
+diff -ruN base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs
+--- base/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-27 12:34:50
++++ new/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📢️fault-notices/🦀️.rs	2026-12-27 12:34:50
+@@ -99,6 +99,7 @@
+             ("raster.fill.invalid", LocalizedLabel::native("This selection cannot be filled. Select an area on the layer and try again.", "Diese Auswahl lässt sich nicht füllen. Einen Bereich der Ebene auswählen und erneut versuchen.")),
+             ("raster.fill.tolerance-invalid", LocalizedLabel::native("The colour tolerance must lie between 0 and 255. Enter a value in that range.", "Die Farbtoleranz muss zwischen 0 und 255 liegen. Einen Wert in diesem Bereich eingeben.")),
+             ("raster.filter.invalid", LocalizedLabel::native("This filter or its amount is not valid. Choose another filter or amount.", "Dieser Filter oder seine Stärke ist ungültig. Anderen Filter oder andere Stärke wählen.")),
++            ("raster.filter.unchanged", LocalizedLabel::native("Nothing to change: this amount leaves the pixels as they are.", "Nichts zu ändern: Diese Stärke lässt die Pixel unverändert.")),
+             ("raster.filter.pixels-only", LocalizedLabel::native("Filters change pixels only. Switch from painting the mask to the pixels.", "Filter ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+             ("raster.transform.invalid", LocalizedLabel::native("This rotation, size or crop does not fit the image. Keep each side between 1 and 16384 pixels and the crop inside the image.", "Diese Drehung, Größe oder dieser Zuschnitt passt nicht zum Bild. Jede Seite zwischen 1 und 16384 Pixeln halten und den Zuschnitt innerhalb des Bildes wählen.")),
+             ("raster.transform.pixels-only", LocalizedLabel::native("Transforms change pixels only. Switch from painting the mask to the pixels.", "Transformationen ändern nur Pixel. Vom Malen der Maske zu den Pixeln wechseln.")),
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🏃️batch/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🏃️batch/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🏃️batch/🦀️.rs	2026-12-27 12:34:50
++++ new/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🏃️batch/🦀️.rs	2026-12-27 12:34:50
+@@ -1,9 +1,13 @@
+-//! 🏃️ Batched hot actions of the PNG decoder. A batch performs many steps of one kind in one tight
+-//! loop and charges exactly what the same steps cost one at a time, so grants, receipts, progress,
+-//! cancellation and output do not depend on whether a step ran alone or in a batch. See [`super`].
++//! 🏃️ The hot actions of the PNG decoder. One action moves a run of at most [`RUN`] bytes or pixels,
++//! less when the turn's work runs short; a turn performs as many as its grant and time allow. See
++//! [`super`].
+ 
+ use super::*;
+ 
++/// 📏️ The most bytes or pixels one action moves: a few microseconds, so the actions a turn grants
++/// move whole images and the time between two cancellation checks stays short.
++const RUN: usize = 32_768;
++
+ /// 🧾️ What one batch performed; `copy_bytes` and `work` are the sums over its actions.
+ #[derive(Default)]
+ pub(super) struct Batch {
+@@ -13,22 +17,6 @@
+     pub(super) failure: Option<PngDecodeError>,
+ }
+ 
+-impl Batch {
+-    fn uniform(items: usize, copy_bytes: usize, work: u64) -> Self {
+-        Self { items, copy_bytes: items * copy_bytes, work: items as u64 * work, failure: None }
+-    }
+-}
+-
+-/// 🎫️ The most equal actions that fit the turn, asking `continue_work` once for each.
+-fn admitted(limit: usize, copy_bytes: usize, work: u64, left: &InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> usize {
+-    let limit = limit.min(left.actions).min(left.copy_bytes / copy_bytes).min(usize::try_from(left.work / work).unwrap_or(usize::MAX));
+-    let mut count = 0;
+-    while count < limit && continue_work() {
+-        count += 1;
+-    }
+-    count
+-}
+-
+ impl<S: ByteReadSource + RetireOwned> PngDecodeJob<S> {
+     /// ⏩️ Runs the current step as a batch where it is a hot one; `None` leaves it to the single step.
+     pub(super) fn batch(&mut self, left: InflateRunBudget, maximum_depth: usize, continue_work: &mut dyn FnMut() -> bool) -> Result<Option<Batch>, PngDecodeError> {
+@@ -45,28 +33,40 @@
+     }
+ 
+     fn checksum_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
+-        let Some(chunk) = self.chunk.as_mut() else { return Batch::default() };
+-        let Some(fragment) = (chunk.at < chunk.end).then(|| self.source.contiguous_fragment(chunk.at)).flatten() else { return Batch::default() };
+-        let (copy_bytes, work) = (32 + size_of::<Chunk>(), 1 + self.source_work);
+-        let count = admitted(fragment.len().min(chunk.end - chunk.at), copy_bytes, work, &left, continue_work);
+-        chunk.crc = crc32_update(chunk.crc, &fragment[..count]);
+-        chunk.at += count;
+-        if count != 0 {
++        let mut batch = Batch::default();
++        let Some(chunk) = self.chunk.as_mut() else { return batch };
++        let (copy_bytes, price) = (32 + size_of::<Chunk>(), 1 + self.source_work);
++        while chunk.at < chunk.end && batch.items < left.actions && copy_bytes <= left.copy_bytes - batch.copy_bytes {
++            let Some(fragment) = self.source.contiguous_fragment(chunk.at) else { break };
++            let count = fragment.len().min(chunk.end - chunk.at).min(RUN).min(usize::try_from((left.work - batch.work) / price).unwrap_or(usize::MAX));
++            if count == 0 || !continue_work() {
++                break;
++            }
++            chunk.crc = crc32_update(chunk.crc, &fragment[..count]);
++            chunk.at += count;
+             self.bytes = chunk.at;
++            batch.items += 1;
++            batch.copy_bytes += copy_bytes;
++            batch.work += count as u64 * price;
+         }
+-        Batch::uniform(count, copy_bytes, work)
++        batch
+     }
+ 
+     fn pixel_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
+-        let count = admitted(self.pass_width - self.column, 32, 1, &left, continue_work);
+-        if count == 0 {
+-            return Batch::default();
++        let mut batch = Batch::default();
++        while self.phase == "pixels" && batch.items < left.actions && 32 <= left.copy_bytes - batch.copy_bytes {
++            let count = (self.pass_width - self.column).min(RUN).min(usize::try_from(left.work - batch.work).unwrap_or(usize::MAX));
++            if count == 0 || !continue_work() {
++                break;
++            }
++            batch.items += 1;
++            batch.copy_bytes += 32;
++            batch.work += count as u64;
++            if let Err((_, error)) = self.pixel_span(count) {
++                batch.failure = Some(error);
++                break;
++            }
+         }
+-        let mut batch = Batch::uniform(count, 32, 1);
+-        if let Err((failed, error)) = self.pixel_span(count) {
+-            batch = Batch::uniform(failed + 1, 32, 1);
+-            batch.failure = Some(error);
+-        }
+         batch
+     }
+ 
+@@ -104,41 +104,64 @@
+         if !raster_ready {
+             return if dense { self.clear_batch(left, continue_work) } else { Batch::default() };
+         }
+-        let Some(row_at) = self.row_at else { return Batch::default() };
+-        if self.current.len() < self.stride || self.previous.len() < self.stride || self.z_header_length < 2 || self.stream_done || self.pass_width == 0 {
++        if self.current.len() < self.stride || self.previous.len() < self.stride || self.z_header_length < 2 || self.pass_width == 0 {
+             return Batch::default();
+         }
+-        let Some(inflater) = self.inflater.as_mut() else { return Batch::default() };
+-        if inflater.next_retained_allocation_bytes().is_some() {
+-            return Batch::default();
++        let mut batch = Batch::default();
++        while self.phase == "inflating" && !self.stream_done && batch.items < left.actions {
++            let Some(row_at) = self.row_at else { break };
++            let Some(inflater) = self.inflater.as_mut() else { break };
++            if inflater.next_retained_allocation_bytes().is_some() {
++                break;
++            }
++            let Some(&(_, end)) = self.ranges.get(self.range) else { break };
++            let copy_bytes = 32 + inflater.0.next_advance_copy_byte_demand();
++            if copy_bytes > left.copy_bytes - batch.copy_bytes || !continue_work() {
++                break;
++            }
++            let compressed = self.z_length - 4 - self.z_at;
++            let available = compressed.min(end - self.range_at);
++            let fragment = if available == 0 { &[] as &[u8] } else { self.source.contiguous_fragment(self.range_at).map_or(&[] as &[u8], |bytes| &bytes[..bytes.len().min(available)]) };
++            let read_work = self.source_work + self.ranges.get_source_work_demand(self.range).unwrap_or(0) + self.ranges.get_source_work_demand(self.range + 1).unwrap_or(0);
++            let output = &mut self.current[row_at..self.row_bytes.min(row_at + RUN)];
++            let budget = InflateRunBudget { actions: usize::MAX, copy_bytes: usize::MAX, copy_overhead: 0, work: left.work - batch.work, read_work };
++            let (run, result) = inflater.0.advance_run(&mut self.pending, fragment, fragment.len() == compressed, output, budget, &mut || true);
++            if run.actions == 0 {
++                break;
++            }
++            self.range_at += run.read;
++            self.z_at += run.read;
++            batch.items += 1;
++            batch.copy_bytes += copy_bytes;
++            batch.work += run.work;
++            if run.written != 0 {
++                self.row_arrived(run.written);
++            }
++            if result.is_err() {
++                batch.failure = Some(invalid("Invalid PNG DEFLATE stream"));
++                break;
++            } else if run.done {
++                batch.failure = self.finish_stream().err();
++                break;
++            }
+         }
+-        let Some(&(_, end)) = self.ranges.get(self.range) else { return Batch::default() };
+-        let compressed = self.z_length - 4 - self.z_at;
+-        let available = compressed.min(end - self.range_at);
+-        let fragment = if available == 0 { &[] as &[u8] } else { self.source.contiguous_fragment(self.range_at).map_or(&[] as &[u8], |bytes| &bytes[..bytes.len().min(available)]) };
+-        let read_work = self.source_work + self.ranges.get_source_work_demand(self.range).unwrap_or(0) + self.ranges.get_source_work_demand(self.range + 1).unwrap_or(0);
+-        let output = &mut self.current[row_at..self.row_bytes];
+-        let (run, result) = inflater.0.advance_run(&mut self.pending, fragment, fragment.len() == compressed, output, InflateRunBudget { read_work, ..left }, continue_work);
+-        self.range_at += run.read;
+-        self.z_at += run.read;
+-        let mut batch = Batch { items: run.actions, copy_bytes: run.copy_bytes, work: run.work, failure: None };
+-        if run.written != 0 {
+-            self.row_arrived(run.written);
+-        }
+-        if result.is_err() {
+-            batch.failure = Some(invalid("Invalid PNG DEFLATE stream"));
+-        } else if run.done {
+-            batch.failure = self.finish_stream().err();
+-        }
+         batch
+     }
+ 
+-    /// 🧽️ Clears the dense output in the 32-byte pieces of the single step.
++    /// 🧽️ Clears the dense output in runs.
+     fn clear_batch(&mut self, left: InflateRunBudget, continue_work: &mut dyn FnMut() -> bool) -> Batch {
+-        let missing = self.total_pixels * 4 - self.output.pixels.len();
+-        let count = admitted(missing / 32, 64, 33, &left, continue_work);
+-        self.output.pixels.resize(self.output.pixels.len() + count * 32, 0);
+-        Batch::uniform(count, 64, 33)
++        let mut batch = Batch::default();
++        while self.output.pixels.len() < self.total_pixels * 4 && batch.items < left.actions && 64 <= left.copy_bytes - batch.copy_bytes {
++            let count = (self.total_pixels * 4 - self.output.pixels.len()).min(RUN).min(usize::try_from((left.work - batch.work).saturating_sub(1)).unwrap_or(usize::MAX));
++            if count == 0 || !continue_work() {
++                break;
++            }
++            self.output.pixels.resize(self.output.pixels.len() + count, 0);
++            batch.items += 1;
++            batch.copy_bytes += 64;
++            batch.work += count as u64 + 1;
++        }
++        batch
+     }
+ 
+     /// 🧵️ Takes `count` bytes just written at the row cursor into the checksum and, when the row is
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs	2026-12-27 12:34:50
++++ new/🧰️framework/🔨️modules/🔲️pixels/📷️png/📥️decode/🧪️tests/🦀️.rs	2026-12-27 12:34:50
+@@ -276,3 +276,23 @@
+  for _ in 0..200000{let quote=grant(&decoder);if !denied&&decoder.progress().phase=="inflating"&&decoder.progress().pixels>0&&quote.maximum_capacity_bytes==0&&quote.maximum_copy_bytes<=law["maximumSteadyCopyBytes"].as_u64().unwrap() as usize{let before=decoder.progress();let refusal=RetainedCloneGrant{maximum_copy_bytes:quote.maximum_copy_bytes-1,..quote};let(progress,receipt)=advance_with(&mut decoder,refusal).unwrap();assert_eq!(progress,before);assert_eq!(receipt,Default::default());denied=true;}let(progress,receipt)=advance_with(&mut decoder,quote).unwrap();assert!(receipt.fits(quote));copied+=receipt.copied_bytes;assert!(copied<=law["maximumCopyBytes"].as_u64().unwrap() as usize);if progress.done{break;}}
+  assert!(denied&&decoder.progress().done);let image=output(&mut decoder);assert_eq!(image.pixels,reference.pixels);drain(decoder);drain(image);
+ }
++
++/// ⚖️ A photo-sized PNG takes a handful of turns under the grant a browser turn lends (4,096 actions,
++/// 256 KiB of copy): one action moves a run, not a byte or a pixel. The third-party encoder writes
++/// the input and the output equals its pixels.
++#[test] fn png_turns_stay_few_under_the_browser_turn_grant(){
++    for(width,height,most)in [(500u32,500u32,4u32),(1000,1000,6),(4000,3000,24)]{
++        let pixels:Vec<u8>=(0..width*height).flat_map(|at|[at as u8,(at/width)as u8,(at%251)as u8,255]).collect();
++        let mut data=Vec::new();{let mut encoder=png::Encoder::new(&mut data,width,height);encoder.set_color(png::ColorType::Rgba);encoder.set_depth(png::BitDepth::Eight);encoder.write_header().unwrap().write_image_data(&pixels).unwrap();}
++        let mut decoder=job(PngDecodeInput{data,max_pixels:1<<26,max_bytes:1<<27,max_chunks:1<<20});
++        let mut turns=0;
++        loop{
++            turns+=1;assert!(turns<=most,"{width}x{height} takes more than {most} turns");
++            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<18,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:64};
++            let done=effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect).unwrap().0.done);
++            if done{break}
++        }
++        assert_eq!(output(&mut decoder).pixels,pixels,"{width}x{height}");
++        drain(decoder);
++    }
++}
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs	2026-12-27 12:34:50
++++ new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🏃️batch/🦀️.rs	2026-12-27 12:34:50
+@@ -1,8 +1,12 @@
+-//! 🏃️ Batched hot actions of the JPEG decoder. A batch performs many actions of one kind in one
+-//! tight loop and charges exactly what the same actions cost one at a time. See [`super`].
++//! 🏃️ The hot actions of the JPEG decoder. One action is a run of at most [`RUN_WORK`] work units,
++//! less when the turn's work runs short, so the actions a turn grants move whole images while the
++//! time between two cancellation checks stays well under a millisecond. See [`super`].
+ 
+ use super::*;
+ 
++/// 📏️ The most work units one action performs.
++const RUN_WORK:u64=32_768;
++
+ /// 🎫️ What the turn may still spend.
+ #[derive(Clone,Copy)]
+ pub(super) struct Left{pub(super) items:usize,pub(super) copy_bytes:usize,pub(super) work:u64}
+@@ -18,39 +22,61 @@
+ }
+ 
+ impl JpegDecodeJob{
+- /// ⏩️ Runs the hot phase as far as the turn allows; an empty batch leaves the next action to the single step.
+- pub(super) fn batch(&mut self,left:Left)->Batch{
++ /// ⏩️ Runs the hot phase as far as the grant and `continue_work` allow; an empty batch leaves the next action to the single step.
++ pub(super) fn batch(&mut self,left:Left,continue_work:&mut dyn FnMut()->bool)->Batch{
+   let mut batch=Batch::default();
+   match self.phase{
+-   "entropy"=>self.entropy_batch(left,&mut batch),
+-   "transform"=>self.transform_batch(left,&mut batch),
+-   "pixels" if self.paged_output.is_none()=>self.pixel_batch(left,&mut batch),
++   "initialize"=>self.initialize_batch(left,&mut batch,continue_work),
++   "entropy"=>self.entropy_batch(left,&mut batch,continue_work),
++   "transform"=>self.transform_batch(left,&mut batch,continue_work),
++   "pixels" if self.paged_output.is_none()=>self.pixel_batch(left,&mut batch,continue_work),
+    _=>{}
+   }
+   batch
+  }
+- fn entropy_batch(&mut self,left:Left,batch:&mut Batch){
+-  while self.phase=="entropy"&&batch.affords(left,1,256,64)==1&&!self.pending_source_window(){
+-   self.entropy_turn_work=0;let result=self.entropy_cursor_step();let performed=self.entropy_turn_work.saturating_add(1);
+-   batch.items+=1;batch.copy_bytes+=256;batch.work+=performed;
+-   batch.failure=if performed>64{Some(invalid("JPEG action exceeded its original grant"))}else{result.err()};
++ fn initialize_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
++  while self.phase=="initialize"&&batch.affords(left,1,256,256)==1&&continue_work(){
++   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
++   while self.phase=="initialize"&&run+256<=room{run+=self.initialize_step();}
++   batch.add(1,256,run);
++  }
++ }
++ fn entropy_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
++  while self.phase=="entropy"&&batch.affords(left,1,256,64)==1&&!self.pending_source_window()&&continue_work(){
++   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
++   while run+64<=room&&self.phase=="entropy"&&!self.pending_source_window(){
++    self.entropy_turn_work=0;let result=self.entropy_cursor_step();let performed=self.entropy_turn_work.saturating_add(1);
++    run+=performed;
++    batch.failure=if performed>64{Some(invalid("JPEG action exceeded its original grant"))}else{result.err()};
++    if batch.failure.is_some(){break}
++   }
++   batch.add(1,256,run);
+    if batch.failure.is_some(){return}
+   }
+  }
+- fn transform_batch(&mut self,left:Left,batch:&mut Batch){
+-  while self.transform_component<self.component_count&&self.components[self.transform_component].bands[0]!=-1{
+-   let work=if self.transform_stage==0{1}else{self.points as u64};let count=batch.affords(left,usize::MAX,64,work);
+-   if count==0{return}
+-   let done=self.transform_span(count);batch.add(done,64,work);
++ fn transform_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
++  while self.transform_ready()&&batch.affords(left,1,64,self.points as u64)==1&&continue_work(){
++   let room=RUN_WORK.min(left.work-batch.work);let mut run=0;
++   while self.transform_ready(){
++    let cost=if self.transform_stage==0{1}else{self.points as u64};let count=(room-run)/cost;
++    if count==0{break}
++    run+=self.transform_span(usize::try_from(count).unwrap_or(usize::MAX))as u64*cost;
++   }
++   batch.add(1,64,run);
+   }
+  }
+- fn pixel_batch(&mut self,left:Left,batch:&mut Batch){
++ /// 🧮️ Whether a block still waits for its inverse transform.
++ fn transform_ready(&self)->bool{self.transform_component<self.component_count&&self.components[self.transform_component].bands[0]!=-1&&self.transform_stage<=2}
++ fn pixel_batch(&mut self,left:Left,batch:&mut Batch,continue_work:&mut dyn FnMut()->bool){
+   let width=self.output_width();
+-  while self.pixels<self.output_pixels(){
+-   let count=batch.affords(left,width-self.pixels%width,4,1);
+-   if count==0{return}
+-   let mut output=std::mem::take(&mut self.image.pixels);self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);self.image.pixels=output;
+-   self.pixels+=count;batch.add(count,4,1);
++  while self.pixels<self.output_pixels()&&batch.affords(left,1,4,1)==1&&continue_work(){
++   let room=usize::try_from(RUN_WORK.min(left.work-batch.work)).unwrap_or(usize::MAX);let from=self.pixels;
++   let mut output=std::mem::take(&mut self.image.pixels);
++   while self.pixels<self.output_pixels()&&self.pixels-from<room{
++    let count=(width-self.pixels%width).min(room-(self.pixels-from));
++    self.convert_span(self.pixels,&mut output[self.pixels*4..(self.pixels+count)*4]);self.pixels+=count;
++   }
++   self.image.pixels=output;batch.add(1,4,(self.pixels-from)as u64);
+   }
+  }
+ }
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs	2026-12-27 12:34:50
++++ new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🦀️.rs	2026-12-27 12:34:50
+@@ -96,11 +96,14 @@
+   }
+  }
+  /// ⛽️ Checks the bound before each action and records its actual work on the original receipt.
+- pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
++ pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{self.advance_while(effect,&mut||true)}
++ /// ⏱️ Advances while the grant lasts and `continue_work` holds, asked between actions; a turn always performs one.
++ pub fn advance_while(&mut self,effect:&mut RetainedAllocationEffect<'_>,continue_work:&mut dyn FnMut()->bool)->Result<(JpegDecodeProgress,RetainedCloneProgress),JpegDecodeError>{
++  let mut asked=false;let continue_work=&mut||{let go=!asked||continue_work();asked=true;go};
+   self.last_items=0;self.last_copy=0;self.last_capacity=0;self.check()?;let grant=effect.grant();
+   while self.last_items<grant.maximum_items{
+-   if matches!(self.phase,"complete"|"transferred"){break;}
+-   if grant.maximum_depth>=self.next_depth_demand(){let left=batch::Left{items:grant.maximum_items-self.last_items,copy_bytes:grant.maximum_copy_bytes.saturating_sub(self.last_copy),work:effect.remaining_work_units().unwrap_or(0)};let done=self.batch(left);if done.items>0{self.last_items+=done.items;self.last_copy+=done.copy_bytes;self.work+=done.work;if let Err(error)=Self::record(effect,done.work){self.failure=Some(error);return Err(error);}if let Some(error)=done.failure{self.failure=Some(error);return Err(error);}continue;}}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();let work=self.next_work_unit_demand();
++   if matches!(self.phase,"complete"|"transferred")||self.last_items!=0&&!continue_work(){break;}
++   if grant.maximum_depth>=self.next_depth_demand(){let left=batch::Left{items:grant.maximum_items-self.last_items,copy_bytes:grant.maximum_copy_bytes.saturating_sub(self.last_copy),work:effect.remaining_work_units().unwrap_or(0)};let done=self.batch(left,continue_work);if done.items>0{self.last_items+=done.items;self.last_copy+=done.copy_bytes;self.work+=done.work;if let Err(error)=Self::record(effect,done.work){self.failure=Some(error);return Err(error);}if let Some(error)=done.failure{self.failure=Some(error);return Err(error);}continue;}}let copy=self.next_copy_byte_demand();let capacity=self.next_capacity_byte_demand();let work=self.next_work_unit_demand();
+    if grant.maximum_depth<self.next_depth_demand()||copy>grant.maximum_copy_bytes.saturating_sub(self.last_copy)||capacity>grant.maximum_capacity_bytes.saturating_sub(self.last_capacity){break;}
+    if effect.remaining_work_units().unwrap_or(0)<work{break;}
+    if self.pending_source_window(){if let Err(error)=self.source_window_turn(effect){self.failure=Some(error);return Err(error)}return Ok((self.progress(),self.last_turn_progress()))}
+diff -ruN base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs
+--- base/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs	2026-12-27 12:34:50
++++ new/🧰️framework/🔨️modules/🔲️pixels/📸️jpeg/📥️decode/🧪️tests/🦀️.rs	2026-12-27 12:34:50
+@@ -87,3 +87,43 @@
+ #[test] fn paged_progressive_jpeg_decodes_one_byte_pages_under_64_work(){
+  use semio_framework_value::{PagedList,paged::PagedBytes,retirement::controlled::ControlledRetirement};let fixture=fixture();let row=fixture["cases"].as_array().unwrap().iter().find(|row|row["name"]=="color-progressive").unwrap();let input=request(row);let reference=image::load_from_memory_with_format(&input.data,image::ImageFormat::Jpeg).unwrap().into_rgba8();let mut list=PagedList::<u8,{64*1024*1024}>::with_page_items(1);for &byte in &input.data{list.try_push(byte).unwrap()}let pages=PagedBytes::from_retained_bytes(list);let depth=pages.byte_read_depth(0).unwrap();let mut donor=ControlledRetirement::new(pages).ok().unwrap();let limits=JpegPagedLimits{max_pixels:input.max_pixels,max_bytes:input.max_bytes,max_segments:input.max_segments,max_working_bytes:input.max_working_bytes};let demand=JpegDecodeJob::paged_birth_demand();let funded=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:demand.copy_bytes,maximum_depth:demand.depth.max(depth),..Default::default()};let(mut decoder,_)=effect::with_effect(funded,64,&mut None,|e|JpegDecodeJob::admit_paged(&mut donor,limits,e)).unwrap().unwrap();for _ in 0..1000000{if decoder.progress().done{break}let mut funded=grant(&decoder);funded.maximum_depth=decoder.next_depth_demand();assert!(decoder.next_work_unit_demand()<=64);let before=decoder.progress();let(after,receipt)=effect::with_effect(funded,64,&mut None,|e|decoder.advance(e)).unwrap();assert!(receipt.fits(funded));assert_ne!(after,before,"funded JPEG made no progress");}assert!(decoder.progress().done);let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:size_of::<crate::PagedRaster>(),maximum_depth:1,..Default::default()};let(image,_)=effect::with_effect(grant,64,&mut None,|e|decoder.take_paged_result(e)).unwrap().unwrap();assert_eq!(image.samples.len()*4,reference.as_raw().len());let tolerance=row["oracleTolerance"].as_u64().unwrap() as u8;for(actual,expected)in image.samples.iter().flat_map(|p|p.iter()).zip(reference.as_raw()){assert!(actual.abs_diff(*expected)<=tolerance)}drain(decoder);drain(image);
+ }
++
++/// ⚖️ Decoding 1, 6 and 12 megapixels takes a handful of turns under the grant a browser turn lends
++/// (4,096 actions, 256 KiB of copy). The input is a flat grayscale baseline stream built here.
++#[test] fn jpeg_turns_stay_few_under_the_browser_turn_grant(){
++    fn flat(width:u16,height:u16)->Vec<u8>{
++        let segment=|out:&mut Vec<u8>,marker:u8,body:&[u8]|{out.extend([255,marker]);out.extend((body.len()as u16+2).to_be_bytes());out.extend(body);};
++        let mut out=vec![255,216];
++        let mut quant=vec![0];quant.extend([1;64]);segment(&mut out,219,&quant);
++        let mut frame=vec![8];frame.extend(height.to_be_bytes());frame.extend(width.to_be_bytes());frame.extend([1,1,17,0]);segment(&mut out,192,&frame);
++        for class in [0,16]{let mut table=vec![class,1];table.extend([0;15]);table.push(0);segment(&mut out,196,&table);}
++        segment(&mut out,218,&[1,1,0,0,63,0]);
++        let bits=(usize::from(width).div_ceil(8))*(usize::from(height).div_ceil(8))*2;
++        out.extend(std::iter::repeat_n(0,bits/8));
++        if bits%8!=0{out.push(255>>(bits%8));}
++        out.extend([255,217]);out
++    }
++    for(width,height,most)in [(1000u16,1000u16,4u32),(3000,2000,12),(4000,3000,24)]{
++        let mut decoder=job(JpegDecodeInput{data:flat(width,height),max_pixels:1<<26,max_bytes:1<<26,max_segments:64,max_working_bytes:1<<29});
++        let mut turns=0;
++        loop{
++            turns+=1;assert!(turns<=most,"{width}x{height} takes more than {most} turns");
++            let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<18,maximum_capacity_bytes:decoder.next_capacity_byte_demand(),maximum_release_bytes:0,maximum_depth:1};
++            let result=effect::with_effect(funded,1<<30,&mut None,|effect|decoder.advance(effect));
++            if result.unwrap().0.done{break}
++        }
++        drain(decoder);
++    }
++}
++
++/// ⏱️ A turn whose time is over performs one action and yields; the next turn continues.
++#[test] fn jpeg_turn_stops_when_its_time_is_over(){
++    let fixture=fixture();let mut decoder=job(request(&fixture["cases"][0]));
++    for _ in 0..1000000{
++        let funded=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<24,maximum_capacity_bytes:1<<29,maximum_release_bytes:0,maximum_depth:1};
++        let result=effect::with_effect(funded,1<<20,&mut None,|effect|decoder.advance_while(effect,&mut||false));
++        assert!(decoder.last_turn_progress().copied_items<=1);
++        if result.unwrap().0.done{break}
++    }
++    assert!(decoder.progress().done);drain(decoder);
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs	2026-12-27 12:37:48
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs	2026-12-27 12:38:22
+@@ -175,6 +175,14 @@
+     })
+     .await
+ }
++/// 💾️ The `(pack, spr)` of [`plugin_document_pack`] without the text op log ([`PluginApp::document_pair`]).
++pub async fn plugin_document_pair<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<(Vec<u8>, Vec<u8>), Fault> {
++    with_instances_mut(runtime, |list| {
++        let instance = find_instance(list, instance_id)?;
++        ::semio_framework_async::poll::resolve_ready(instance.app.document_pair())
++    })
++    .await
++}
+ /// 🏗️ Whether instance `instance_id` still owes store constructor turns the reactor drives before any command.
+ pub async fn plugin_store_constructor_pending<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<bool, Fault> {
+     with_instances_mut(runtime, |list| Ok(find_instance(list, instance_id)?.app.store_constructor_is_pending())).await
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs	2026-12-27 12:37:48
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs	2026-12-27 12:38:22
+@@ -74,13 +74,13 @@
+ }
+ 
+ /// 📸️ Builds the checkpoint pack for every currently-open instance in this actor. `document_pack`
+-/// is `store::os_store::serialization::encode_document_pack_bytes(files.pack, files.spr)` — a whole document as one binary
+-/// blob; `files.ops` (a derived text mirror, never authoritative) is not carried.
++/// is `store::os_store::serialization::encode_document_pack_bytes(pack, spr)` — a whole document as one binary
++/// blob; the text op log (a derived mirror, never authoritative) is not even printed.
+ pub async fn checkpoint<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, instance_ids: &[(u32, String)], timers: Vec<u64>, pending_requests: Vec<u64>, task_restarts: Vec<TaskRestart>) -> Result<Vec<u8>, Fault> {
+     let mut instances = Vec::with_capacity(instance_ids.len());
+     for (id, app_id) in instance_ids {
+-        let files = semio_plugin_runtime_ops::ops_document::plugin_document_pack(runtime, *id).await?;
+-        let document_pack = store::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await;
++        let (pack, spr) = semio_plugin_runtime_ops::ops_document::plugin_document_pair(runtime, *id).await?;
++        let document_pack = store::os_store::serialization::encode_document_pack_bytes(&pack, &spr).await;
+         let actor = semio_plugin_runtime_instances::inst_wire_frames::instance_actor(runtime, *id).await?;
+         instances.push(InstanceCheckpoint { id: *id, app_id: app_id.clone(), actor, document_pack });
+     }
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs	2026-12-27 12:37:48
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs	2026-12-27 12:38:22
+@@ -633,6 +633,9 @@
+     /// {@link store::os_store::serialization::ArtifactPackFiles} (pack-encoded initial snapshot plus the same `ops` op-log
+     /// text — the op grammar is format-invariant) via `store::os_store::text_format::print_document_pack`.
+     async fn document_pack(&self) -> Result<store::os_store::serialization::ArtifactPackFiles, Fault>;
++    /// 💾️ The `(pack, spr)` of [`Self::document_pack`] without its text op log, which names every image of the history as text
++    /// and is as large as all of them in one buffer; for every caller that only stores or restores the document.
++    async fn document_pair(&self) -> Result<(Vec<u8>, Vec<u8>), Fault>;
+     async fn attach_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault>;
+     async fn attach_hot_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault>;
+     async fn tick_backbone(&mut self, identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault>;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs	2026-12-27 12:37:48
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️app-typed-command-full-operation/🚫️cancellation-publication-boundaries/🦀️.rs	2026-12-27 12:38:22
+@@ -160,6 +160,39 @@
+     scope.retire();
+ }
+ 
++/// 🖱️ An emission that edits nothing and says nothing ephemeral, such as a selection or a tool switch made while another edit landed, still publishes.
++pub(super) async fn retained_edit_free_emission_after_document_edit<A: ArtifactApp<Presence = PublicationPresence, PresenceMutation = PublicationPresenceMutation> + Default>(mutation: fn() -> A::Mutation) {
++    let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../🧪️tests/🧫️fixtures/🖱️edit-free-emission.json")).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let mut scope = artifact_app_laws::OriginalFixtureScope::admit();
++        let policy = artifact_app_laws::fixture_mounted_policy();
++        let mut identity = artifact_app_laws::fixture_identity();
++        let mut app = artifact_app_laws::new_app::<A>(protocol::ActorId("fixture".into()), policy, &mut identity).await;
++        app.bind_instance_id(7).await;
++        artifact_app_laws::ensure_fixture_cancellation_issuer(&mut app, scope.cx()).unwrap();
++        let mut mounted = mount_presence_operation(&mut app, scope.cx());
++        if case["documentEdited"].as_bool().unwrap() {
++            app.stores.store.dispatch(ArtifactCommand::Apply { mutations: vec![mutation()], transaction: None }, &mut identity).await.expect("the intervening document edit lands");
++        }
++        for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
++            publish_mounted_fixture_unit(&mut app, &mut mounted, policy.maintenance, scope.cx());
++            if mounted.stage == MountedTypedCommandFullOperationStage::AwaitingAck { break; }
++        }
++        let mut page = present_mounted_page(&mut mounted, policy.preparation, scope.cx()).expect("the completion presents its page");
++        assert_eq!(page.lane == TypedOperationResultLane::Fault, case["refused"].as_bool().unwrap(), "{case}");
++        let token = artifact_app_laws::close_fixture_result_page(&mut page, policy.close, scope.cx()).expect("original page closes");
++        assert!(mounted.acknowledge_result_page(token).unwrap());
++        for _ in 0..artifact_app_laws::OriginalFixtureCaller::maximum_turns() {
++            if !mounted.result_page_retirement_pending() { break; }
++            scope.cx().with_retained_loan(policy.close, |same| mounted.advance_acknowledged_result_page(same)).expect("original page retirement");
++        }
++        close_mounted(&mut mounted, &app.tools.tool_cancellations, "edit-free emission freshness", policy.close, scope.cx());
++        assert!(mounted.terminal_is_empty());
++        close_app(&mut app, "edit-free emission freshness", scope.cx());
++        scope.retire();
++    }
++}
++
+ pub(super) async fn retained_stale_window_publication<A: ArtifactApp, W: semio_plugin_window_config::WindowConfigOwner>(view: semio_framework::ViewModel, mutation: fn() -> W::Mutation) {
+     use semio_plugin_window_config::WindowConfigMutation;
+     let fixture: Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../🧪️tests/🧫️fixtures/🥇️tool-latest-wins.json")).unwrap();
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs	2026-12-27 12:37:48
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-6-x/🦀️.rs	2026-12-27 12:38:22
+@@ -406,6 +406,8 @@
+     reactor_native_lifecycle_ack(&runtime, turn_state.as_ref(), captured, &mut host).await;
+     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.expect("admitted native actor"), actor);
+     let document = semio_plugin_runtime_ops::ops_document::plugin_document_pack(&runtime, 23).await.expect("native stored document");
++    let pair = semio_plugin_runtime_ops::ops_document::plugin_document_pair(&runtime, 23).await.expect("native stored pair");
++    assert_eq!((&pair.0, &pair.1), (&document.pack, &document.spr), "a checkpoint stores the same binary pair as the document read");
+     semio_plugin_testing_laws::artifact_app_laws::plugin_load_document(&runtime, 23, &document, &mut semio_plugin_testing_laws::artifact_app_laws::fixture_identity(), cx).await.expect("native bounded document reload");
+     assert_eq!(semio_plugin_runtime_instances::inst_wire_frames::instance_actor(&runtime, 23).await.expect("native actor after reload"), actor);
+     reactor_native_lifecycle_finish(&runtime, turn_state.as_ref(), lifetime, 3, &mut host).await;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs	2026-12-27 12:38:33
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-7/🆔️request-context-serializer-and-shared-job/🦀️.rs	2026-12-27 12:38:33
+@@ -197,6 +197,7 @@
+     #[semio_framework_async_macros::async_test]
+     async fn retained_ephemeral_completion_rejects_an_intervening_document_edit() {
+         semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_retained_ephemeral_after_document_edit::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(store::cold_mutation_apply_preparation_factory::<TestSnapshot, TestMutation>(), || TestMutation::SetCount(SetCount { value: 42 })).await;
++        semio_plugin_tests_01::retained_command_test_hosts::retained_command_unit_1::test_retained_edit_free_emission_after_document_edit::<TestApp<false, TEST_APP_TOOLS_FACTORIES>>(|| TestMutation::SetCount(SetCount { value: 42 })).await;
+     }
+ 
+     #[test]
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️edit-free-emission.json new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️edit-free-emission.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️edit-free-emission.json	1970-01-01 01:00:00
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧫️fixtures/🖱️edit-free-emission.json	2026-12-27 12:38:33
+@@ -0,0 +1,6 @@
++{
++  "cases": [
++    { "documentEdited": false, "refused": false },
++    { "documentEdited": true, "refused": false }
++  ]
++}
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-27 12:37:48
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs	2026-12-27 12:38:22
+@@ -1235,6 +1235,10 @@
+         store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())
+     }
+ 
++    async fn document_pair(&self) -> Result<(Vec<u8>, Vec<u8>), Fault> {
++        store::os_store::text_format::print_document_pair_sealed(self.stores.store.envelope(), None).await.map_err(|error| error.into_fault())
++    }
++
+     async fn attach_backbone(&mut self, backbone: store::os_store::backbone::Backbones) -> Result<(), Fault> {
+         self.stores.store.attach_backbone(backbone).await.map_err(|error| error.into_fault())?;
+         self.history.invalidate_cache();
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-27 12:37:48
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs	2026-12-27 12:38:22
+@@ -165,6 +165,13 @@
+             self.stores.window_config_store.borrow(&authority.window_kind_id, &authority.window_id)
+                 .is_none_or(|live| !authority.matches_committed(&live))
+         });
++        let edits_nothing = matches!(mounted.publication.as_ref(), Some(ArtifactToolCompletionValue::Emit(Ok(emit), ephemeral)) if !emit.has_artifact_mutations() && emit.child_emits.is_empty() && emit.owned_child_emits.is_empty() && emit.child_preparations.is_empty() && emit.transaction.is_none() && ephemeral.presence.is_empty() && ephemeral.transient.is_empty() && ephemeral.window_transient.is_empty());
++        if edits_nothing && mounted.pending_artifact_publication.is_none() && mounted.pending_stream_abort.is_none() && (mounted.artifact_generation != live_generation || mounted.canonical_revision != live_revision) {
++            mounted.artifact_generation = live_generation;
++            mounted.canonical_revision = live_revision;
++            mounted.operation.base_revision = semio_framework_job::RevisionId(u64::from_be_bytes(live_revision[..8].try_into().expect("revision lane width")));
++            mounted.operation.generation = semio_framework_job::Generation(live_generation);
++        }
+         if !typed_operation_document_is_fresh(&mounted.operation, mounted.canonical_revision, live_revision, live_generation) || stale_window_config {
+             let message = if stale_window_config {
+                 "typed-operation pending publication rejected a stale window configuration root"
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs	2026-12-27 12:38:33
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪝️mounts/👥️wp3-owners/🧪️test-hosts/🧵️retained-command/🦀️.rs	2026-12-27 12:38:33
+@@ -720,6 +720,10 @@
+     ) {
+         typed_command_full_operation_tests::retained_ephemeral_after_document_edit::<A>(factory, mutation).await;
+     }
++    #[doc(hidden)]
++    pub async fn test_retained_edit_free_emission_after_document_edit<A: ArtifactApp<Presence = semio_plugin_testing_fixtures_publication::publication_fixture::presence::PublicationPresence, PresenceMutation = semio_plugin_testing_fixtures_publication::publication_fixture::presence::mutations::PublicationPresenceMutation> + Default>(mutation: fn() -> A::Mutation) {
++        typed_command_full_operation_tests::retained_edit_free_emission_after_document_edit::<A>(mutation).await;
++    }
+     include!("../../../../🧪️tests/🔬️app-typed-command-full-operation/🦀️.rs");
+ }
+ 

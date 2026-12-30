@@ -50,6 +50,7 @@ fn definition_declares_a_canvas2d_preview_window() {
 
 #[test]
 fn welcome_shows_the_title_description_and_start_button() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = every_kind();
     let json = shown(&document, 0, 0, Locale::En);
     for text in ["Survey", "About this form.", "Welcome aboard", "Read this first.", "Begin", "goToViewPage"] { assert!(json.contains(text), "{text}"); }
@@ -58,6 +59,7 @@ fn welcome_shows_the_title_description_and_start_button() {
 
 #[test]
 fn every_question_kind_is_drawn_without_answer_actions_in_both_languages() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = every_kind();
     for locale in [Locale::En, Locale::De] {
         let all = [parts(&document, 1, locale), parts(&document, 2, locale)].concat();
@@ -71,6 +73,7 @@ fn every_question_kind_is_drawn_without_answer_actions_in_both_languages() {
 
 #[test]
 fn conditions_and_empty_questions_are_explained_in_words() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = every_kind();
     let (english, german) = (parts(&document, 2, Locale::En), parts(&document, 2, Locale::De));
     assert!(english.contains("Page shown only when: “Label boolean” is Yes."));
@@ -83,6 +86,7 @@ fn conditions_and_empty_questions_are_explained_in_words() {
 
 #[test]
 fn the_thank_you_page_ends_the_walk() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = every_kind();
     for screen in [3, 99] {
         let json = shown(&document, screen, 0, Locale::En);
@@ -92,6 +96,7 @@ fn the_thank_you_page_ends_the_walk() {
 
 #[test]
 fn long_lists_are_complete_and_every_part_fits_one_document() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut document = every_kind();
     let options: Vec<Value> = (0..70).map(|index| serde_json::json!({ "value": format!("v{index}"), "label": format!("Choice {index}") })).collect();
     let steps = serde_json::json!({ "steps": [{ "id": "s", "title": "Long", "blocks": [
@@ -109,6 +114,7 @@ fn long_lists_are_complete_and_every_part_fits_one_document() {
 
 #[test]
 fn wide_matrix_columns_are_visible_in_both_languages_with_bounded_parts() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let rows: Vec<Value> = (0..33).map(|index| serde_json::json!({"value":format!("r{index}"),"label":format!("Row {index}")})).collect();
     let columns: Vec<Value> = (0..61).map(|index| serde_json::json!({"value":format!("c{index}"),"label":format!("Column {index}")})).collect();
     let raw = serde_json::json!({"steps":[{"id":"s","title":"Page","blocks":[{"id":"q","kind":"matrix","label":"Table","rows":rows,"options":columns}]}]});
@@ -135,6 +141,7 @@ fn a_form_without_pages_says_so() {
 
 #[test]
 fn preview_image_uses_owned_resource_pages() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let recipe = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/🖼️resource.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let source = format!("{}{}{}", recipe.get("prefix").unwrap().as_str().unwrap(), "x".repeat(recipe.get("repeat").unwrap().as_u64().unwrap() as usize), recipe.get("suffix").unwrap().as_str().unwrap());
     let raw = serde_json::json!({"steps":[{"id":"s","title":"Page","blocks":[{"id":"picture","kind":"image","label":"Picture","src":source}]}]});

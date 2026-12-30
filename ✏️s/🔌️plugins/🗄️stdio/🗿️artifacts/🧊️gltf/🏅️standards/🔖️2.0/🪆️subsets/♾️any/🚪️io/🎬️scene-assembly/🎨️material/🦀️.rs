@@ -8,22 +8,35 @@ use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAlphaMode, Gltf
 pub(super) enum ImageAvailability {
     Missing,
     Webp,
+    Ktx2,
     Other,
 }
 
-/// 🖼️ Chooses the verified WebP extension before the readable core image.
-pub(super) fn choose_texture<T>(document: &GltfDocument, texture: usize, mut load: impl FnMut(usize) -> Option<T>, is_webp: impl Fn(&T) -> bool) -> Option<(usize, T)> {
+/// 🧱️ The extension whose source is a KTX2 texture.
+pub(super) const BASISU: &str = "KHR_texture_basisu";
+/// 🕸️ The extension whose source is a WebP picture.
+pub(super) const WEBP: &str = "EXT_texture_webp";
+
+/// 🖼️ Chooses the source of a texture extension whose image is readable as that extension promises, else the core image.
+pub(super) fn choose_texture<T>(document: &GltfDocument, texture: usize, mut load: impl FnMut(usize) -> Option<T>, promised: impl Fn(&T) -> Option<&'static str>) -> Option<(usize, T)> {
     let texture = document.textures.get(texture)?;
-    let webp = json_member(texture.extensions.as_ref(), "EXT_texture_webp");
-    if let Some(index) = json_index(json_member(webp, "source")) {
-        if let Some(value) = load(index) { if is_webp(&value) || texture.source == Some(index) { return Some((index, value)); } }
+    for extension in [BASISU, WEBP] {
+        if let Some(index) = json_index(json_member(json_member(texture.extensions.as_ref(), extension), "source")) {
+            if let Some(value) = load(index) { if promised(&value) == Some(extension) || texture.source == Some(index) { return Some((index, value)); } }
+        }
     }
     let index = texture.source?;
     load(index).map(|value| (index, value))
 }
 
 fn texture_image(document: &GltfDocument, texture: usize, images: &[ImageAvailability]) -> Option<usize> {
-    choose_texture(document, texture, |index| images.get(index).copied().filter(|kind| *kind != ImageAvailability::Missing), |kind| *kind == ImageAvailability::Webp).map(|(index, _)| index)
+    let load = |index| images.get(index).copied().filter(|kind| *kind != ImageAvailability::Missing);
+    let promised = |kind: &ImageAvailability| match kind {
+        ImageAvailability::Ktx2 => Some(BASISU),
+        ImageAvailability::Webp => Some(WEBP),
+        ImageAvailability::Missing | ImageAvailability::Other => None,
+    };
+    choose_texture(document, texture, load, promised).map(|(index, _)| index)
 }
 
 fn pair(json: Option<&GltfJson>, default: f64) -> [f64; 2] {

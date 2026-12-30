@@ -1,0 +1,6 @@
+import assert from "node:assert/strict";
+import {Database} from "bun:sqlite";
+import {ManualPluginSuppression} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/manual-suppression.ts";
+import cases from "./wgpu-source-intent.cases.json" with {type:"json"};
+const db=new Database(":memory:");db.run("create table intent(authority text,id text,primary key(authority,id))");
+for(const c of cases){db.run("delete from intent");db.run("insert into intent values (?,?)",[c.retire,"id"]);const model=new ManualPluginSuppression();model.retiredFromHub(c.retire,"id");const actual=model.suppressedFromHub(c.query,"id");const expected=!!db.query("select 1 from intent where authority=? and id=?").get(c.query,"id");assert.equal(actual,c.suppressed,c.name);assert.equal(actual,expected,c.name);model.committedFromHub(c.retire,"id");assert.equal(model.suppressedFromHub(c.retire,"id"),false)}const preserved=new ManualPluginSuppression();preserved.retired("id");preserved.retiredFromHub("a".repeat(32),"id");preserved.committedFromHub("a".repeat(32),"id");assert.equal(preserved.contains("id"),true);db.close();console.log("PASS source-scoped suppression against SQLite");

@@ -115,7 +115,7 @@ pub enum XmlValidMutation {
     /// ✍️ Replaces the literal character data of the `Text` node at `path`.
     SetText(set_text::SetText),
 }
-dsl::original_pack_value_operation_receiving!(XmlValidMutation);
+dsl::original_decoded_operation_receiving!(XmlValidMutation);
 dsl::artifact_persisted_binary_operation!(XmlValidMutation);
 
 /// 📇️ Kebab-case spelling of every `XmlValidMutation` variant, in declaration order — the exact

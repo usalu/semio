@@ -40,7 +40,7 @@ describe("🧷️ a body refresh never remounts an input that is being edited (l
     const view = render(createElement(Fragment, null, config.emptyState));
     return { ...view, refresh: (leading: number) => act(() => store.loadSnapshot(builtNodeToSnapshot("panel:framework.panel.history", inputsBody(leading)))) };
   };
-  const readoutEditor = (container: HTMLElement) => container.querySelector<HTMLInputElement>('[data-slot="slider-content"] input[type="number"]');
+  const readoutEditor = (container: HTMLElement) => container.querySelector<HTMLInputElement>('[data-slot="slider-content"] input[inputmode="decimal"]');
   const control = (container: HTMLElement, key: string) => container.querySelector<HTMLElement>(`[id$="/framework.history.editor.input.${key}"]`);
 
   it("keeps an open slider readout editor — its typed text, its focus — and then refuses the typed value naming the bound", async () => {

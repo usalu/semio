@@ -54,7 +54,7 @@ pub fn definition() -> Result<semio_plugin::ArtifactDefinition, semio_plugin::Ar
         ("s.block.block2d.grammar.5", "grammar", "2d.spr", &[("grammar", "2d.spr")], None),
         ("s.block.block2d.codec.document-1", "codec", "block.2d:block2d", &[("codec", "block.2d"), ("codec-extension", "8:block.2d:block2d")], None),
         ("s.block.block2d.localization.en", "localization", "2D Block", &[], Some(("en", "2D Block"))),
-        ("s.block.block2d.localization.de", "localization", "2D-Baustein", &[], Some(("de", "2D-Baustein"))),
+        ("s.block.block2d.localization.de", "localization", "2D-Block", &[], Some(("de", "2D-Block"))),
     ];
     let mut definition = ArtifactDefinition::new(ArtifactIdentity::parse("s.block.block2d")?);
     for (identity, kind, descriptor, claims, localization) in rows {

@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createVitePhaseTrace } from "./vite-phase-trace.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(join(resolve(process.argv[2] ?? process.cwd()), "package.json"));
+const { build } = await import(pathToFileURL(require.resolve("vite")).href);
+const generated = resolve(here, "../🗑️generated");
+mkdirSync(generated, { recursive: true });
+const out = mkdtempSync(join(generated, "vite-phase-fixture-"));
+const events = [];
+let priorStarts = 0;
+const prior = () => [{ name: "prior-worker-plugin", buildStart() { priorStarts++; } }];
+const baseline = join(out, "baseline"), measured = join(out, "measured");
+const files = dir => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => { const name = join(entry.parentPath, entry.name).slice(dir.length + 1); return [name, readFileSync(join(dir, name), "utf8")]; }));
+try {
+  const trace = createVitePhaseTrace(event => events.push(event));
+  const base = { root: join(here, "vite-phase-fixture"), configFile: false, logLevel: "silent" };
+  await build({ ...base, build: { outDir: baseline }, worker: { format: "es", plugins: prior } });
+  assert.equal(priorStarts, 2);
+  await build({ ...base, build: { outDir: measured }, worker: { format: "es", plugins: trace.workers(prior) }, plugins: [trace.parent] });
+  assert.equal(priorStarts, 4);
+  assert.deepEqual(files(measured), files(baseline));
+  const starts = events.filter(event => event.phase === "worker-start");
+  const ends = events.filter(event => event.phase === "worker-close");
+  assert.equal(starts.length, 2);
+  assert.equal(ends.length, 2);
+  assert.equal(new Set(starts.map(event => event.worker)).size, 2);
+  assert.deepEqual(starts.map(event => event.worker).sort(), ends.map(event => event.worker).sort());
+  assert.ok(events.some(event => event.phase === "parent-end"));
+  assert.equal(ends.at(-1).workersActive, 0);
+  const assets = readdirSync(join(measured, "assets"));
+  const contents = assets.map(file => readFileSync(join(measured, "assets", file), "utf8"));
+  assert.ok(contents.some(s => s.includes('postMessage("a")')));
+  assert.ok(contents.some(s => s.includes('postMessage("b")')));
+  assert.ok(contents.some(s => s.includes("new Worker(")));
+  console.log("PASS: two worker graphs recorded; output matches uninstrumented Vite and existing worker plugin runs");
+} finally { rmSync(out, { recursive: true, force: true }); }

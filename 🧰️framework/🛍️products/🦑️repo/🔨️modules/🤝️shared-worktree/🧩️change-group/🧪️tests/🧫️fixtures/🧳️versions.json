@@ -1,0 +1,112 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "received-pool 05:29: one change on two machines in two versions is judged by who published it and never mixed",
+   "puts": [
+    {
+     "origin": "g1-m11",
+     "path": "pool/importer.ts",
+     "sha256": "1ff278824f67d3a2f10e53a59f29fd055725d6541a12e1643d79397bb1d4f511"
+    },
+    {
+     "origin": "g1-m11",
+     "path": "pool/tests/🟦️.test.ts",
+     "sha256": "4f7b60018570caf24664fe0fc9b3b6033f018dabfb025ea691523f46c6fba59d"
+    }
+   ],
+   "machines": [
+    {
+     "origin": "g1-m08",
+     "files": {
+      "pool/importer.ts": "import {requireReceived} from \"./🔐️received-pool.ts\";\nexport const use=requireReceived;\n",
+      "pool/tests/🟦️.test.ts": "import {requireReceived} from \"../🔐️received-pool.ts\";\nimport cases from \"./🔣️pool.json\";\nimport shape from \"./🔣️pool.schema.json\";\n",
+      "pool/🔐️received-pool.ts": "export const requireReceived=2;\n",
+      "pool/tests/🔣️pool.json": "{\"cases\":[]}\n",
+      "pool/tests/🔣️pool.schema.json": "{\"type\":\"object\"}\n"
+     },
+     "edits": [
+      {
+       "path": "pool/importer.ts",
+       "sha256": "1ff278824f67d3a2f10e53a59f29fd055725d6541a12e1643d79397bb1d4f511"
+      },
+      {
+       "path": "pool/tests/🟦️.test.ts",
+       "sha256": "4f7b60018570caf24664fe0fc9b3b6033f018dabfb025ea691523f46c6fba59d"
+      },
+      {
+       "path": "pool/🔐️received-pool.ts",
+       "sha256": "93be5fb57a86dadb2a82aa2cdabfceb098460406d24f2e915cb977f9a0f1856c"
+      },
+      {
+       "path": "pool/tests/🔣️pool.json",
+       "sha256": "84d8b3c73e49869e9b3024a6be127c95e45a47e9b9eb7d17ac4b40025634bd74"
+      },
+      {
+       "path": "pool/tests/🔣️pool.schema.json",
+       "sha256": "9091a8164f97eaca182b3d06d0e5a59e923c880ebc0148056c453c651f5b46cb"
+      }
+     ]
+    },
+    {
+     "origin": "g1-m11",
+     "files": {
+      "pool/importer.ts": "import {requireReceived} from \"./🔐️received-pool.ts\";\nexport const use=requireReceived;\n",
+      "pool/tests/🟦️.test.ts": "import {requireReceived} from \"../🔐️received-pool.ts\";\nimport cases from \"./🔣️pool.json\";\nimport shape from \"./🔣️pool.schema.json\";\n",
+      "pool/🔐️received-pool.ts": "export const requireReceived=1;\n",
+      "pool/tests/🔣️pool.json": "{}\n",
+      "pool/tests/🔣️pool.schema.json": "{}\n"
+     },
+     "edits": [
+      {
+       "path": "pool/importer.ts",
+       "sha256": "1ff278824f67d3a2f10e53a59f29fd055725d6541a12e1643d79397bb1d4f511"
+      },
+      {
+       "path": "pool/tests/🟦️.test.ts",
+       "sha256": "4f7b60018570caf24664fe0fc9b3b6033f018dabfb025ea691523f46c6fba59d"
+      },
+      {
+       "path": "pool/🔐️received-pool.ts",
+       "sha256": "f1a0d003101c62a3195e0cf19427c10270e713f82981a25ee38c80c31fc5e63d"
+      },
+      {
+       "path": "pool/tests/🔣️pool.json",
+       "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+      },
+      {
+       "path": "pool/tests/🔣️pool.schema.json",
+       "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "sets": [
+     {
+      "origin": "g1-m11",
+      "members": [
+       "pool/tests/🔣️pool.json",
+       "pool/tests/🔣️pool.schema.json",
+       "pool/🔐️received-pool.ts",
+       "pool/importer.ts",
+       "pool/tests/🟦️.test.ts"
+      ],
+      "missing": []
+     }
+    ],
+    "rivals": [
+     {
+      "origin": "g1-m08",
+      "against": "g1-m11",
+      "members": [
+       "pool/tests/🔣️pool.json",
+       "pool/tests/🔣️pool.schema.json",
+       "pool/🔐️received-pool.ts"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

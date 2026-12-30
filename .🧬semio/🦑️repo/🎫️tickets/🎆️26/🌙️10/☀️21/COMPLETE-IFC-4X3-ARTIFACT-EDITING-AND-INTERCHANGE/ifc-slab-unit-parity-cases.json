@@ -1,0 +1,78 @@
+[
+  {
+    "name": "millimetre",
+    "variant": "si",
+    "accepted": true,
+    "radius": 0.05,
+    "depth": 0.2
+  },
+  {
+    "name": "nested conversion",
+    "variant": "nested",
+    "accepted": true,
+    "radius": 0.05,
+    "depth": 0.2
+  },
+  {
+    "name": "ambiguous lengths",
+    "variant": "ambiguous",
+    "accepted": false
+  },
+  {
+    "name": "missing factor",
+    "variant": "missing-factor",
+    "accepted": false
+  },
+  {
+    "name": "bad dimensions",
+    "variant": "bad-dimensions",
+    "accepted": false
+  },
+  {
+    "name": "cyclic conversion",
+    "variant": "cycle",
+    "accepted": false
+  },
+  {
+    "name": "many unrelated rows",
+    "variant": "many",
+    "accepted": true,
+    "radius": 0.05,
+    "depth": 0.2
+  },
+  {
+    "name": "invalid unrelated identity",
+    "variant": "bad-id",
+    "accepted": false
+  },
+  {
+    "name": "missing-unit",
+    "variant": "missing-unit",
+    "accepted": false
+  },
+  {
+    "name": "missing-dimensions",
+    "variant": "missing-dimensions",
+    "accepted": false
+  },
+  {
+    "name": "unsupported-factor",
+    "variant": "unsupported-factor",
+    "accepted": false
+  },
+  {
+    "name": "unsupported-unit",
+    "variant": "unsupported-unit",
+    "accepted": false
+  },
+  {
+    "name": "duplicate-assignment",
+    "variant": "duplicate-assignment",
+    "accepted": false
+  },
+  {
+    "name": "repeated distinct missing references",
+    "variant": "many-missing",
+    "accepted": false
+  }
+]

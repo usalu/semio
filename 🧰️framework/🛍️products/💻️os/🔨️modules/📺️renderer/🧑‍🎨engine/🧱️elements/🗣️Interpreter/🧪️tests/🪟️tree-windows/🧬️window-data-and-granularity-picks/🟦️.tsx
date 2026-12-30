@@ -30,6 +30,22 @@ export function registerWindowDataAndGranularityPickTests(kit: TreeWindowsTestKi
     expect(leafData.window).toBeUndefined();
     expect(leafData.windowKey).toBe("objects.7");
   });
+  it("puts a row's nested tree below the row and leaves plain controls in its value cell", () => {
+    const store = new UiDocumentStore(SURFACE);
+    store.loadSnapshot({
+      surface: SURFACE,
+      revision: 1,
+      root: 1,
+      nodes: [
+        treeItem(1, "document", "Document", {}, [2]), node(2, "controls", { type: "container" }, [3]), node(3, "add", { type: "treeSection", label: "Add", defaultOpen: true }, []),
+        treeItem(4, "scenes", "Scenes", {}, [5]), node(5, "buttons", { type: "container" }, [6]), node(6, "create", { type: "text", value: "Create" }),
+      ],
+    });
+    const state = store.getState();
+    const data = (id: number) => { const record = state.nodes.get(id); return treeItemToTreeData(store, state, { record, props: record.component }, { store, onAction: () => {}, onIntent: () => {} }, { byKey: new Map() }); };
+    expect([Boolean(data(1).content), Boolean(data(1).control)]).toEqual([true, false]);
+    expect([Boolean(data(4).content), Boolean(data(4).control)]).toEqual([false, true]);
+  });
   it("uses authored accessible names for interpreted tree rows and preserves the visible-label fallback", () => {
     const labelled = (record: any, label: string) => ({ ...record, accessibility: { ...record.accessibility, label } });
     const probe = new UiDocumentStore(SURFACE);

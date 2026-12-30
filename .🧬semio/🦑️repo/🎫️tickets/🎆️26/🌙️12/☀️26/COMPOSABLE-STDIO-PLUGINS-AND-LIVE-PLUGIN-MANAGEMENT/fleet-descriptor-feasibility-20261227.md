@@ -1,0 +1,7 @@
+# Descriptor and native validation placement
+
+Read-only snapshot: the existing exact 13-component descriptor session 94454 is still open without new output; `🗑️generated/descriptors-capacity-retry.log` ends at host capacity waiting, with no runtime started. Earlier `20261227T043113749Z-28465-34mt7e` is a terminal exit 1, not a current publication receipt. Do not duplicate the live request.
+
+Fleet host telemetry advertised g1-m08, m14, m16 and m20 as free, but that is not proof of eligible execution or an authoritative current source cut. `repo fleet why-not-ready` returned exit 2, fleet store could not be read; fleet source metadata reports reader timeouts, storage unavailable and CAS policy mismatch. No verified remote operation route can be claimed from this snapshot. Sealed metadata reports eight blocked captures with a NodeGraph parse error and no fresh source proof; this is reported state, not a diagnosis of the current file.
+
+Local capacity sample: 3,289 MiB available, 2,457 MiB floor, -745 MiB admission headroom, warden guard, 29 waits. The scheduler reports the existing `semio_renderer_wgpu_shell_actions` native Rust test as running for approximately 10.3 hours; this alone does not establish that the current selected-preflight edits were compiled. A resumed old compiler unit may have captured prior source, so only its actual compilation and receipt for the latest source can establish typechecking. No new builds, publication or changes to resource ownership were made.

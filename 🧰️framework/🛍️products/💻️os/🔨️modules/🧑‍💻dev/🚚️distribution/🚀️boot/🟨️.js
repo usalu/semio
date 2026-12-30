@@ -231,9 +231,7 @@ const announce = ({ kind, version }) => {
     }
     const width = Math.min(360, innerWidth - 16), base = footer ? footer.top - 6 : innerHeight - 40;
     Object.assign(note.style, { top: "auto", left: "auto", right: "8px", bottom: innerHeight - base + "px", width: width + "px", visibility: "visible" });
-    const height = note.offsetHeight, taken = [...boxes('[data-slot="panel"], [data-slot="utility-bar-overlay"], [data-slot="navbar"], [data-slot="footer"]'), ...(panel.isConnected ? [panel.getBoundingClientRect()] : [])];
-    const surface = boxes('[data-surface-role="editor"]')[0];
-    if (surface) taken.push({ left: surface.left + surface.width / 2, right: surface.left + surface.width / 2 + 1, top: surface.top + surface.height / 2, bottom: surface.top + surface.height / 2 + 1 });
+    const height = note.offsetHeight, taken = [...noticeObstaclesV1(document), ...(panel.isConnected ? [panel.getBoundingClientRect()] : [])];
     const free = [innerWidth - 8, ...taken.map(box => box.left - 6)]
       .flatMap(x => [base, ...taken.map(box => box.top - 6)].map(y => ({ x, y })))
       .filter(({ x, y }) => x <= innerWidth && y <= innerHeight && x - width >= 0 && y - height >= innerHeight / 2 && !taken.some(box => x - width < box.right && x > box.left && y - height < box.bottom && y > box.top))

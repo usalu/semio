@@ -1,10 +1,10 @@
-/** 🌳️ Contract: the `worktree-cache` class keeps everything while the host has its free-space reserve, and below the reclaim trigger it empties a runaway file by its apparent size and removes the idle, unheld folders no ledger area declares (biggest first below the hard floor), reporting every item and every kept entry with its reason; a dry run lists the same items and changes nothing. The cases are the language-agnostic fixture of the mesh collector, which Python decides independently.
+/** 🌳️ Contract: the `worktree-cache` class keeps everything while the host has its free-space reserve, and below the reclaim trigger it empties a runaway file by its apparent size and never removes a folder the ledger does not name, however old it is and however little room there is, reporting every item and every kept entry with its reason; a dry run lists the same items and changes nothing. The cases are the language-agnostic fixture of the mesh collector, which Python decides independently.
  * @see ../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🧹️worktree-cache.json */
 import{afterEach,expect,test}from"bun:test";
 import{existsSync,lstatSync,mkdirSync,mkdtempSync,rmSync,truncateSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
-import{collectWorktreeCacheV1,WORKTREE_CACHE_POLICY_V1}from"../../🌳️worktree-cache/🟦️.ts";
+import{collectWorktreeCacheV1,unknownCacheEntriesV1,unknownCacheLineV1,UNKNOWN_CACHE_WALK_ENTRIES_V1,WORKTREE_CACHE_POLICY_V1}from"../../🌳️worktree-cache/🟦️.ts";
 import{FLEET_COLLECT_CLASSES_V1,FLEET_COLLECT_POLICY_V1}from"../../🟦️.ts";
 import{meshPolicyV1}from"../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs";
 import fixture from"../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🧹️worktree-cache.json"with{type:"json"};
@@ -37,18 +37,30 @@ test("above the reclaim trigger nothing is taken",async()=>{
  expect(outcome.bytes).toBe(0);expect(outcome.kept).toEqual([{reason:"cache-above-trigger",count:1,bytes:0}]);expect(existsSync(join(w.root,".cache","old"))).toBe(true);
 });
 
-for(const row of fixture.cases.filter(item=>item.emergency&&item.targetBytes===null))test(`below the hard floor: ${row.name}`,async()=>{
- const w=world(row.entries),outcome=await run(w,1,false);
- expect(outcome.items!.map(item=>item.path.replace("undeclared-cache/","")).sort()).toEqual([...row.expect.removed].sort());
- expect(outcome.items!.every(item=>item.reason==="cache-undeclared")).toBe(true);
- expect(outcome.bytes).toBe(outcome.items!.reduce((sum,item)=>sum+item.bytes,0));
- for(const name of row.expect.removed)expect(existsSync(join(w.root,".cache",name))).toBe(false);
+const unknown=[{name:"old",bytes:5000,idleMinutes:600_000},{name:"live-tree",bytes:9000,idleMinutes:60_000}];
+test("below the hard floor a person's folder stays and is named with its size and age",async()=>{
+ const w=world(unknown),lines:string[]=[],outcome=await collectWorktreeCacheV1(w.root,{free:()=>1,emergency:w.reach as never},{dryRun:false,signal:new AbortController().signal,nowMs:w.now,directory:w.directory,policy,report:line=>{lines.push(line);}});
+ expect(outcome.items).toEqual([]);expect(outcome.bytes).toBe(0);
+ expect(outcome.keptItems!.map(item=>[item.path,item.reason]).sort()).toEqual([["unknown-folder/live-tree","cache-unknown"],["unknown-folder/old","cache-unknown"]]);
+ for(const row of unknown){expect(existsSync(join(w.root,".cache",row.name,"data"))).toBe(true);const line=lines.find(line=>line.includes(`unknown-folder/${row.name} (`))!;expect(line).toContain(`last used ${Math.floor(row.idleMinutes/1440)} days ago`);expect(line).toContain(`zuletzt vor ${Math.floor(row.idleMinutes/1440)} Tagen`);}
 });
 
-test("a dry run lists the same items and changes nothing",async()=>{
- const row=fixture.cases[2]!,wet=world(row.entries),dry=world(row.entries),listed=await run(dry,1,true),done=await run(wet,1,false);
- expect(listed.items!.map(item=>item.path).sort()).toEqual(done.items!.map(item=>item.path).sort());
- for(const entry of row.entries)expect(existsSync(join(dry.root,".cache",entry.name))).toBe(true);
+test("a naming that throws still reports what was freed, and one that ran out of time says not measured",async()=>{
+ const w=world(unknown,104_857_600),lines:string[]=[],options={dryRun:false,signal:new AbortController().signal,nowMs:w.now,directory:w.directory,policy,report:(line:string)=>{lines.push(line);}};
+ const outcome=await collectWorktreeCacheV1(w.root,{free:()=>1,emergency:w.reach as never,unknown:async()=>{throw Error("no room left");}},options);
+ expect(outcome.items!.map(item=>item.reason)).toEqual(["cache-runaway-file"]);expect(lstatSync(w.journal).size).toBe(0);
+ expect(lines.some(line=>line.includes("no room left")&&line.includes("ließen sich nicht auflisten"))).toBe(true);
+ const late=await unknownCacheEntriesV1(w.root,policy.cacheLedger,options.signal,w.now,0);
+ expect(late.map(entry=>unknownCacheLineV1(entry)).every(line=>line.includes("size and age not measured")&&line.includes("Größe und Alter nicht gemessen"))).toBe(true);
+ mkdirSync(join(w.root,".cache","wide"));for(let index=0;index<=UNKNOWN_CACHE_WALK_ENTRIES_V1;index++)writeFileSync(join(w.root,".cache","wide",String(index)),"x");
+ const wide=(await unknownCacheEntriesV1(w.root,policy.cacheLedger,options.signal,w.now)).find(entry=>entry.name==="wide")!;
+ expect(unknownCacheLineV1(wide)).toContain("at least ");expect(wide.complete).toBe(false);
+});
+
+test("a dry run names the same entries and changes nothing",async()=>{
+ const wet=world(unknown),dry=world(unknown),listed=await run(dry,1,true),done=await run(wet,1,false);
+ expect(listed.keptItems!.map(item=>item.path).sort()).toEqual(done.keptItems!.map(item=>item.path).sort());
+ for(const entry of unknown)expect(existsSync(join(dry.root,".cache",entry.name))).toBe(true);
 });
 
 test("a sparse runaway journal that holds no allocated block is emptied by its apparent size",async()=>{
@@ -71,6 +83,6 @@ test("the worktree sweep preserves both declared graph serving generations",asyn
  const serving=join(w.root,".cache","b","g","serving");mkdirSync(serving,{recursive:true});
  for(const name of ["current","previous"])writeFileSync(join(serving,name),name);
  const outcome=await run(w,1,false);
- expect(outcome.items!.some(item=>item.path.includes("old"))).toBe(true);
+ expect(outcome.items).toEqual([]);expect(existsSync(join(w.root,".cache","old"))).toBe(true);
  for(const name of ["current","previous"])expect(existsSync(join(serving,name))).toBe(true);
 });

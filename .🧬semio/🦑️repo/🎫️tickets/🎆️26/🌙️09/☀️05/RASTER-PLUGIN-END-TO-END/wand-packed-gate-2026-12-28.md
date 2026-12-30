@@ -1,0 +1,7 @@
+# Mandatory packed Wand selection gate
+
+The default release scenario plan now includes “Wand contiguous and global selection” exactly once. It imports a neutral two-island PNG through the real file chooser, verifies every imported pixel via Sharp, uses the real Wand utility and trusted Contiguous toggle and center seed clicks, waits for the published selection to be ready, deletes it, and compares every exported RGBA byte with an independent Sharp dest-out oracle. It checks Undo restores the original before repeating with global selection and requires sampling from the selected layer. The fixture makes the two selections measurably different.
+
+The fixture and independent direct byte-loop comparison of both Sharp oracle outputs pass; the default mandatory-plan test also passes (20261228T181142256Z-63446-1wapbe, 2/2). The gate has not run in a browser: it requires the new native component and its matching scene contract, which are still blocked. Control accessibility, center placement, readiness transitions, and exact exports therefore remain packed-runtime assertions, not claims of successful acceptance. Do not run this new mandatory plan against pinned B’s incompatible component.
+
+Ticket files: site/raster-wand.fixture.json, site/raster-wand-gate.ts, site/raster-wand-gate.test.ts, site/raster-release-browser.ts, site/raster-mandatory-browser.json. Run a focused compatible packed candidate with RASTER_SCENARIOS='^Wand contiguous and global selection$' SEMIO_LANGUAGE=en and the existing site/raster-release-browser.ts driver and packed site argument.

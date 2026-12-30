@@ -1,0 +1,14 @@
+1890b1fd 677b6c0b96be recomputed, unlike the hub at 12:10:37 only in: ️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts
+35950a5c 6124bfaea437 recomputed, unlike the hub at 12:22:15 only in: modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts, cts/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🔣️.json
+421345db 7673b524346b recomputed, unlike the hub at 12:22:36 only in: modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts, cts/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🔣️.json
+5053d919 482a1fa80ede recomputed, unlike the hub at 12:10:30 only in: ️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts
+76cfc9ae 2546483aad00 recomputed, unlike the hub at 12:10:42 only in: ️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts
+8b5fa916 e19c627a8ceb recomputed, unlike the hub at 12:23:11 only in: modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts, cts/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🔣️.json
+a5bdbc72 3bfc9fad76fb recomputed, unlike the hub at 12:21:45 only in: modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts, cts/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🔣️.json
+ac9ddcc0 75bcfd398036 recomputed, unlike the hub at 12:23:31 only in: modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts, cts/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🔣️.json
+b5e4440b 6e68a50e1f2c recomputed, unlike the hub at 12:10:48 only in: ️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🟦️.ts
+f4f42a1b c65a52048c20 known to the hub
+g1-m16 2026-12-29 12:18:58 EXPLAINED
+python3 -I "$D/publication-proof.py" explain "$L/alarm-g1-m16.json"  2.17s user 0.75s system 14% cpu 20.658 total
+exit 0
+12:24:06

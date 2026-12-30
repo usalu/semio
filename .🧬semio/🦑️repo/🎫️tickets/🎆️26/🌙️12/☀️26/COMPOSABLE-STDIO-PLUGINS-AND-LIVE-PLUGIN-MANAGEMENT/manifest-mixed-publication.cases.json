@@ -1,0 +1,6 @@
+[
+  {"phase": "mixed", "foreign": null, "publish": true, "swap": "new", "withdraw": null},
+  {"phase": "withdrawal-changed", "foreign": "withdraw", "publish": false, "swap": "old", "withdraw": "foreign"},
+  {"phase": "predecessor-changed", "foreign": "swap", "publish": false, "swap": "foreign", "withdraw": "old"},
+  {"phase": "duplicate-target", "foreign": null, "duplicate": true, "publish": false, "swap": "old", "withdraw": "old"}
+]

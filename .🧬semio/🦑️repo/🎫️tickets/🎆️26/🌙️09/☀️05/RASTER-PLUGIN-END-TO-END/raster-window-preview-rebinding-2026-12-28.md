@@ -1,0 +1,9 @@
+# Import preview through window and document changes
+
+The shared window-bound import path had lost the preview decode ownership predicate. It also tried to read progress through a missing store method. The signed-shell progress strip now reads its displayed document’s slots from the real store. Each picture verifies the exact transfer before the header read, before native bitmap decode and before attaching the image. Moving to a different document stops work on the old preview. A native decode already in flight may finish, and its bitmap is then closed. Two simultaneous imports in the same window stay independent.
+
+The bounded resize request accounts for both possible orientations. The exact Cancel button always aborts its own transfer. The host checks ownership before announcing cancellation, so cancellation of an older transfer can retire that work without sending a notice into a subsequent document.
+
+The reopened ownership and size cases reproduced five actual decode failures (`20261228T163332126Z-97938-7cfgtr`). With the mounted test retaining real store exports, separate failures confirmed the missing progress method and missing slot check (`20261228T163348840Z-98298-zeqaad`). A document-replacement case failed independently (`20261228T163447944Z-99605-1klwnu`). After repair, all 23 live cases passed (`20261228T163520523Z-685-7cx8l7`), including scoped thumbnail cleanup, simultaneous transfers, both localized cancel buttons and the replacement dialog. The isolated successor uses the earlier preview store with its own narrow ownership fix. This check did not run an actual browser bitmap decoder.
+
+The inline Cancel control also stays out of the canvas press queue during a tool transition. Its mounted pointer-down was prevented before the ownership marker (`20261228T164131516Z-10295-cdclog`). The full navigator and editor host suite passed 34 cases afterward (`20261228T164150004Z-10769-onv9ij`).

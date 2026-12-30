@@ -1,0 +1,12 @@
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs	live caps replay by mutation count and saves via print_document_pair_sealed (its own no-text-log save); l2n delta is that older duplicate
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/🦀️.rs	live keeps salvage and already exports print_document_pair_sealed; l2n only adds duplicate print_document_save
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/📥️mutation/🦀️.rs	live has its own batched receiving (widened grants, batch floors) and retired counter; l2n RECEIVING_PAGE_BYTES variant drops it
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧾️document/📜️history/💧️hydration/🧬️hydration-types-constructors-and-drive/🦀️.rs	live has retirement_unfunded/awaits_new_turn and archived_parent_id that clean-merged files use; l2n only renames retired to retired_turns
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs	every l2n hunk is absent from all patches: it removes live refusal handling; turn-identity exchange part nets to nothing
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs	all hunks are pre-fork leftovers that remove live stall credit and history limits
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs	law for print_document_save, which live replaces by print_document_pair_sealed
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs	live wins: print_document_save does not exist, live snapshot path kept
+🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📝️text/📦️document-spr-pack-and-history-composition/🦀️.rs	print_document_save duplicates live print_document_pair_sealed (no callers left)
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs	removes live exports (ARTIFACT_OUTPUT_METADATA_BYTES, declare_natural_open_extensions, DocumentExtent)
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🧭️interaction/🦀️.rs	removes live named-node topology publishing
+🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📨️event-dispatch/🦀️.rs	live already grants guest memory after the quota and has the newer intent-origin test path; the only l2n delta duplicates the grant

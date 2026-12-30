@@ -105,7 +105,7 @@ pub enum PptxStrictMutation {
     InsertAlternateContent(insert_alternate_content::InsertAlternateContent),
     RemoveAlternateContent(remove_alternate_content::RemoveAlternateContent),
 }
-dsl::original_pack_value_operation_receiving!(PptxStrictMutation);
+dsl::original_decoded_operation_receiving!(PptxStrictMutation);
 dsl::artifact_persisted_binary_operation!(PptxStrictMutation);
 
 /// 🧾️ Kebab-case spelling of every `PptxStrictMutation` variant, in declaration order — the exhaustive

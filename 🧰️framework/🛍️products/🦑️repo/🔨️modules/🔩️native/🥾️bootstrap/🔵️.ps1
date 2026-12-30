@@ -23,7 +23,8 @@ param(
     [switch]$SkipGlobalCliInstall,
     [switch]$SkipPlaywrightInstall,
     [switch]$SkipRepoBootstrap,
-    [switch]$StopRepoPython
+    [switch]$StopRepoPython,
+    [switch]$InstallDespiteHold
 )
 
 Set-StrictMode -Version Latest
@@ -999,6 +1000,10 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
     Refresh-CurrentProcessPath
     Remove-DanglingDependencyLinks -RepoRoot $repoRoot
     $nodePath = Get-CommandPathOrThrow -Label "Node.js" -Candidates @("node.exe")
+    $nativeHold = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\📚️library\🏗️build\✋️holds\📤️publication\⌨️command\🟦️.ts"
+    $byHand = @(if ($InstallDespiteHold) { "--install-despite-hold" })
+    & $nodePath $nativeHold $repoRoot @byHand
+    if ($LASTEXITCODE -ne 0) { throw "The native repository command is not installed on this machine (see the line above). / Der native Repository-Befehl wird auf diesem Rechner nicht installiert (siehe die Zeile darüber)." }
     $verifier = Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\💻️client\🔌️mcp\📥️installation\✅️verification\🟨️.mjs"
     $bootstrapRepo = & $nodePath $verifier
     if ($LASTEXITCODE -ne 0) { $bootstrapRepo = $null }
@@ -1040,7 +1045,18 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
             Refresh-CurrentProcessPath
         }
         Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList @("dependencies", "ensure") -WorkingDirectory $repoRoot
-        Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList @("run", "repo-mcp:install") -WorkingDirectory $repoRoot
+        if ($InstallDespiteHold) {
+            Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList @("run", "repo-mcp:build", "--configuration=release") -WorkingDirectory $repoRoot
+            $previousMode = $env:SEMIO_BUILD_MODE
+            try {
+                $env:SEMIO_BUILD_MODE = "release"
+                Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList (@((Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\💻️client\🔌️mcp\📜️script.ts"), "install") + $byHand) -WorkingDirectory $repoRoot
+            } finally {
+                $env:SEMIO_BUILD_MODE = $previousMode
+            }
+        } else {
+            Invoke-RepoCommand -FilePath $bootstrapRepo -ArgumentList @("run", "repo-mcp:install") -WorkingDirectory $repoRoot
+        }
     } finally {
         if ($seedDirectory) {
             $env:Path = $previousPath

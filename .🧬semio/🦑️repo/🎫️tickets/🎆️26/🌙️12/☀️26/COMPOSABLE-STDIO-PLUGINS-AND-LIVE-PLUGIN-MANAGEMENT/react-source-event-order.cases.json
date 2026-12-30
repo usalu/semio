@@ -1,0 +1,211 @@
+[
+  {
+    "name": "withdraws during acquisition",
+    "events": [
+      [
+        "built",
+        "video",
+        1
+      ],
+      [
+        "removed",
+        "video",
+        null
+      ]
+    ],
+    "last": [
+      "removed",
+      "video",
+      null
+    ],
+    "expected": [
+      "install:video:1",
+      "retire:video"
+    ],
+    "resident": null
+  },
+  {
+    "name": "forgets pending withdrawn install",
+    "events": [
+      [
+        "built",
+        "text",
+        1
+      ],
+      [
+        "built",
+        "video",
+        1
+      ],
+      [
+        "removed",
+        "video",
+        null
+      ]
+    ],
+    "last": [
+      "removed",
+      "video",
+      null
+    ],
+    "expected": [
+      "install:text:1",
+      "retire:video"
+    ],
+    "resident": null
+  },
+  {
+    "name": "new generation waits for own worker",
+    "events": [
+      [
+        "built",
+        "video",
+        1
+      ],
+      [
+        "built",
+        "video",
+        2
+      ]
+    ],
+    "last": [
+      "built",
+      "video",
+      2
+    ],
+    "expected": [
+      "install:video:1",
+      "install:video:2"
+    ],
+    "resident": 2
+  },
+  {
+    "name": "removal then restoration uses the latest event",
+    "events": [
+      [
+        "built",
+        "video",
+        1
+      ],
+      [
+        "removed",
+        "video",
+        null
+      ],
+      [
+        "built",
+        "video",
+        3
+      ]
+    ],
+    "last": [
+      "built",
+      "video",
+      3
+    ],
+    "expected": [
+      "install:video:1",
+      "install:video:3"
+    ],
+    "resident": 3
+  },
+  {
+    "name": "duplicate same revision keeps current work",
+    "events": [
+      [
+        "built",
+        "video",
+        1
+      ],
+      [
+        "built",
+        "video",
+        1
+      ]
+    ],
+    "last": [
+      "built",
+      "video",
+      1
+    ],
+    "expected": [
+      "install:video:1"
+    ],
+    "resident": 1
+  },
+  {
+    "name": "old snapshot cannot replace a queued newer build",
+    "events": [
+      [
+        "built",
+        "text",
+        1
+      ],
+      [
+        "built",
+        "video",
+        3
+      ],
+      [
+        "built",
+        "video",
+        2
+      ]
+    ],
+    "last": [
+      "built",
+      "video",
+      3
+    ],
+    "expected": [
+      "install:text:1",
+      "install:video:3"
+    ],
+    "resident": 3
+  },
+  {
+    "name": "source event waits for the current manual owner",
+    "events": [
+      [
+        "built",
+        "video",
+        1
+      ]
+    ],
+    "last": [
+      "built",
+      "video",
+      1
+    ],
+    "expected": [
+      "install:video:1"
+    ],
+    "resident": 1,
+    "heldByManual": true
+  },
+  {
+    "name": "replaced source drops its in-flight and queued work",
+    "events": [
+      [
+        "built",
+        "text",
+        1
+      ],
+      [
+        "built",
+        "video",
+        1
+      ]
+    ],
+    "last": [
+      "built",
+      "video",
+      1
+    ],
+    "expected": [
+      "install:text:1"
+    ],
+    "resident": null,
+    "closeBeforeRelease": true
+  }
+]

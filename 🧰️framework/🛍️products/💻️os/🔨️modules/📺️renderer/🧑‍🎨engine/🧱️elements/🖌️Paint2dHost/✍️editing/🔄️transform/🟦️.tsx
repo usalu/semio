@@ -166,11 +166,19 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   }, [pixelSelectionJson]);
   const incoming = useMemo<readonly string[]>(() => { try { return JSON.parse(selectionJson) as string[]; } catch { return []; } }, [selectionJson]);
   const [pending, setPending] = useState<PendingSelection | null>(null);
-  const resolved = resolveSelection(pending, incoming);
+  const pendingOwner = useRef<PendingSelection | null>(null);
+  const activePick = useRef<PendingSelection | null>(null);
+  const pumpPick = useRef<() => void>(() => {});
+  const queuedMove = useRef<{ owner: PendingSelection; layerId: string; dx: number; dy: number } | null>(null);
+  const alive = useRef(true);
+  const deliverMove = useRef<(layerId: string, dx: number, dy: number) => void>(() => {});
+  const resolved = pendingOwner.current && pending ? { ids: pending.ids, pending } : resolveSelection(pending, incoming);
   const resolvedKey = JSON.stringify(resolved.ids);
   const selectedIds = useMemo(() => JSON.parse(resolvedKey) as string[], [resolvedKey]);
   const picking = useRef(false);
-  useEffect(() => { if (pending && !resolved.pending) setPending(null); });
+  useEffect(() => { if (!pendingOwner.current && pending && !resolved.pending) setPending(null); });
+  useEffect(() => { alive.current = true; return () => { alive.current = false; pendingOwner.current = null; activePick.current = null; queuedMove.current = null; }; }, []);
+
   const subjects = useMemo(() => transformSubjects(documentJson, assetExtentsJson, selectedIds, tool, paintTarget, selection), [documentJson, assetExtentsJson, selectedIds, tool, paintTarget, selection]);
   const page = useMemo(() => documentCanvas(documentJson), [documentJson]);
   const bounds = tool === "transformCrop" ? page : null;
@@ -202,7 +210,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
   const punchedSubject = moved ? subjects.find(subject => subject.selection === "pixels") : undefined;
   const selectionSource = punchedSubject ? pixelSelectionJson : undefined;
   const png = selectionSource && resources.current?.remainders.get(`selection:${selectionSource}`);
-  const previewKey = JSON.stringify([documentJson.length, hidden, png ? punchedSubject.layerId : null, pixelSelectionJson?.length]);
+  const previewKey = JSON.stringify([documentJson.length, hidden, png && punchedSubject ? punchedSubject.layerId : null, pixelSelectionJson?.length]);
   useEffect(() => { onPreview({ hidden, punched: png && punchedSubject ? { layerId: punchedSubject.layerId, png } : null }); }, [previewKey, documentJson, png]);
   useEffect(() => () => onPreview({ hidden: [], punched: null }), []);
   useEffect(() => {
@@ -295,6 +303,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
 
   if (!text || !locale) return null;
   const cancel = () => {
+    queuedMove.current = null;
     gesture.current = null;
     change({ state: subjects[0] ? initialState(subjects[0].frame) : null, crop: bounds, committed: false });
     setFocus(0);
@@ -314,9 +323,13 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     const next = subject && now.state && keyStep(subject.frame, now.state, focus, key, { shift: false, alt: false });
     if (next) { change({ state: next, committed: false }); setAnnouncement(describe(locale, subject.frame, next)); }
   };
+  deliverMove.current = (layerId, dx, dy) => send("nudgeLayer", { layerId, dx, dy });
   const offset = (subject: Subject, dx: number, dy: number) => {
     if (subject.selection) send("transformSelection", { layerId: subject.layerId, target: subject.selection, controls: translation(dx, dy, [subject.frame.x, subject.frame.y]), filter: "nearest" });
-    else send("nudgeLayer", { dx, dy });
+    else if (pendingOwner.current) {
+      const owner = pendingOwner.current, queued = queuedMove.current;
+      queuedMove.current = queued?.owner === owner && queued.layerId === subject.layerId ? { ...queued, dx: queued.dx + dx, dy: queued.dy + dy } : { owner, layerId: subject.layerId, dx, dy };
+    } else send("nudgeLayer", { layerId: subject.layerId, dx, dy });
   };
   const commit = () => {
     const now = latest.current;
@@ -330,9 +343,30 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     else send("transformLayer", { layerId: subject.layerId, controls: value });
   };
 
+  pumpPick.current = () => {
+    const owner = pendingOwner.current;
+    if (!owner || activePick.current) return;
+    activePick.current = owner;
+    const settled = (ok: boolean) => {
+      if (!alive.current || activePick.current !== owner) return;
+      activePick.current = null;
+      if (pendingOwner.current !== owner) { pumpPick.current(); return; }
+      pendingOwner.current = null; setPending(null);
+      if (!ok) { queuedMove.current = null; gesture.current = null; picking.current = false; setAnnouncement(text.refused); return; }
+      const queued = queuedMove.current; queuedMove.current = null;
+      if (queued?.owner === owner) deliverMove.current(queued.layerId, queued.dx, queued.dy);
+    };
+    try {
+      void Promise.resolve(dispatch("interactionSelect", world3dSelectionActionArgs("layers", "layer", owner.ids, "replace"))).then(result => {
+        const kind = result && typeof result === "object" && "kind" in result ? result.kind : undefined;
+        settled(kind !== "refused" && kind !== "superseded");
+      }, () => settled(false));
+    } catch { settled(false); }
+  };
   const select = (ids: string[]) => {
-    setPending({ previous: pending?.previous ?? incoming, ids });
-    void dispatch("interactionSelect", world3dSelectionActionArgs("layers", "layer", ids, "replace"));
+    const owner = { previous: pendingOwner.current?.previous ?? incoming, ids };
+    if (queuedMove.current) { queuedMove.current = null; setAnnouncement(text.refused); }
+    pendingOwner.current = owner; setPending(owner); pumpPick.current();
   };
   const down = (event: PointerEvent<HTMLDivElement>) => {
     const screen = view();
@@ -403,7 +437,7 @@ export function TransformOverlay({ tool, documentJson, assetsJson, assetExtentsJ
     const handled = () => { event.preventDefault(); event.stopPropagation(); };
     const now = latest.current, subject = subjects[0];
     if (key === "Escape") {
-      const idle = tool === "transformCrop" ? !gesture.current && JSON.stringify(now.crop) === JSON.stringify(bounds) : (!now.state || isIdentity(now.state)) && focus === 0 && !gesture.current;
+      const idle = tool === "transformCrop" ? !gesture.current && JSON.stringify(now.crop) === JSON.stringify(bounds) : (!now.state || isIdentity(now.state)) && focus === 0 && !gesture.current && !queuedMove.current;
       tabReleased.current = true;
       if (idle) return;
       handled(); cancel(); setAnnouncement(text.cancelled);

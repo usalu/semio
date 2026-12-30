@@ -1,0 +1,7 @@
+# Managed release capacity check
+
+Read-only repo capacity and fleet status after prioritization: exact waiter 4e399d819850be975d0850229fa9afd8 (PID 58178, 512 MB) is queue position 2, behind stage:catalog PID 24576 (1792 MB). A fresh sample reported 3921 MB available, 2457 MB floor, only 4 MB admitted headroom, 14 running grants and 31 waiters; later evaluation estimated the release 422 MB short and catalog 1702 MB short. These are changing samples. The reported 450-second grant-end estimate is a scheduler estimate, not a confirmed completion.
+
+Capacity status reports no idle grants and no deadlock. Active reservations are predominantly interactive MCP services plus graph-service and another live orchestrator; the evidence does not establish that any is abandoned or safe to terminate. The 121-file sealed tooling digest 8f8afc0f0832820f30200c25989751981e98281227f94db07d17c44e7d4e0ad4 exists, but status records 257 drifted inputs and the newer promotion attempt was blocked, so it is not evidence of a current reusable release prerequisite.
+
+Fleet host view reports several hosts free, but free host telemetry does not establish a matching source cut, artifact receipt or capability to take over this local waiter. No supported no-duplicate handoff or verified matching release artifact was established. Existing prioritized waiter remains the sound managed route; no intervention was performed.

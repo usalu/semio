@@ -438,7 +438,7 @@ where
             (request, loan, None)
         };
         let (history, genesis_request) = if diagnostic.is_none() {
-            match MemberHistoryVerification::new(request, limits) {
+            match if request.strict_history { MemberHistoryVerification::strict(request, limits) } else { MemberHistoryVerification::new(request, limits) } {
                 Ok(history) => (Some(history), None),
                 Err(rejected) => { diagnostic = Some(rejected.diagnostic); (None, Some(rejected.request)) },
             }

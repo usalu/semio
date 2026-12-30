@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GlobalId inspector cases",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "stepValue",
+      "display"
+    ],
+    "properties": {
+      "id": {
+        "type": "integer"
+      },
+      "stepValue": {
+        "type": "string"
+      },
+      "display": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -16,7 +16,8 @@ import { gunzipSync } from "node:zlib";
 import { fillReleaseV1 } from "../../🪣️fill/🟨️.js";
 import { PREVIEW_CHROME_STYLE_V1 } from "../../🚀️boot/🩺️support/🟨️.js";
 import { promoteSiteV1, SITE_MANIFEST } from "../../../🌐️site/📤️publication/🟦️.ts";
-import { releaseNotFoundPageV1, releaseReadmeV1, releasePageV1, releaseSiteV1, stageReleaseV1 } from "../🟦️.ts";
+import { notFoundAppPageV1 } from "../../🧭️recovery/🟦️.ts";
+import { releaseReadmeV1, releasePageV1, releaseSiteV1, stageReleaseV1 } from "../🟦️.ts";
 import schema from "../../🪪️site/🧬️schema/🔣️.json" with { type: "json" };
 import sites from "../../🪪️site/🔣️.json" with { type: "json" };
 import fixture from "./🔣️.json" with { type: "json" };
@@ -57,25 +58,44 @@ test("every declared site satisfies the schema and names no default language", (
   assert.throws(() => releaseSiteV1("unknown"), /unknown/);
 });
 
-test("a site gives the page its own title and description and may bring its own page for a missing address", async () => {
+test("a site brings its title, pictures and install manifest, and a missing address recovers into the application", async () => {
   const site = releaseSiteV1("stdio-gltf"), page = releasePageV1(fixture.page, "semio-boot.js", site);
   const read = (html: string) => new JSDOM(html).window.document;
   assert.equal(read(page.html).title, site.name);
   assert.equal(read(page.html).querySelector('meta[property="og:image"]')!.getAttribute("content"), `https://${site.host}/${site.social!.image}`);
   assert.equal(read(releasePageV1(fixture.page, "semio-boot.js", releaseSiteV1("draw")).html).querySelector('meta[property="og:image"]'), null);
   assert.equal(read(page.html).querySelector('meta[name="description"]')!.getAttribute("content"), `${site.text.en.summary} / ${site.text.de.summary}`);
-  const missing = read(releaseNotFoundPageV1(site));
-  assert.deepEqual([...missing.querySelectorAll("section[lang]")].map(one => [one.getAttribute("lang"), one.querySelector("h1")!.textContent]), [["en", site.notFound!.en.title], ["de", site.notFound!.de.title]]);
-  assert.equal(missing.querySelectorAll('a[href="/"]').length, 2);
-  assert.equal(missing.querySelector("script"), null);
   const root = await mkdtemp(join(process.env.SEMIO_TICKET_DIR ?? tmpdir(), "release-site-"));
   try {
     const source = join(root, "distribution"), output = join(root, "release");
     await mkdir(join(source, "b"), { recursive: true });
-    for (const [path, bytes] of [["index.html", fixture.page], ["404.html", fixture.page], [fixture.entry, "export {};"]] as const) await writeFile(join(source, path), bytes);
+    for (const [path, bytes] of [["index.html", fixture.page], ["404.html", "other"], [fixture.entry, "export {};"], ...fixture.development.map(path => [path, "development"])] as const) {
+      await mkdir(dirname(join(source, path)), { recursive: true });
+      await writeFile(join(source, path), bytes);
+    }
     const release = await stageReleaseV1({ source, output, site });
-    assert.equal(await readFile(join(output, "404.html"), "utf8"), releaseNotFoundPageV1(site));
+    const index = await readFile(join(output, "index.html"), "utf8"), recovery = read(await readFile(join(output, "404.html"), "utf8"));
+    assert.equal(recovery.querySelector("base")?.getAttribute("href"), "/");
+    assert.equal(recovery.querySelector('meta[name="robots"]')?.getAttribute("content"), "noindex");
+    assert.equal(recovery.querySelector('script[type="module"]')?.getAttribute("src"), read(index).querySelector('script[type="module"]')?.getAttribute("src"));
+    assert.equal(read(index).querySelector('link[rel="manifest"]')?.getAttribute("href"), "/manifest.webmanifest");
+    const manifest = JSON.parse(await readFile(join(output, "manifest.webmanifest"), "utf8"));
+    assert.deepEqual(manifest.icons.map((icon: { src: string }) => icon.src), site.icons!.map(icon => `icon-${icon.size}.png`));
+    const images = [[site.social!.image, site.social!.source, site.social!.width, site.social!.height] as const, ...site.icons!.map(icon => [`icon-${icon.size}.png`, icon.source, icon.size, icon.size] as const)];
+    for (const [name, from, width, height] of images) {
+      const bytes = await readFile(join(output, name));
+      assert.deepEqual(bytes, await readFile(from));
+      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [width, height]);
+      assert.ok(release.files.some(file => file.path === name), name);
+    }
+    for (const path of fixture.development) assert.ok(!(await readFile(join(output, path)).then(() => true, () => false)), path);
     assert.ok(release.files.some(file => file.path === "404.html"));
+    const checkout = join(root, "checkout");
+    await mkdir(checkout);
+    await writeFile(join(checkout, "CNAME"), site.host + "\n");
+    await promoteSiteV1({ candidate: output, receiptSha256: sha256(await readFile(join(output, SITE_MANIFEST))), destination: checkout });
+    assert.equal(await readFile(join(checkout, "social.png")).then(sha256), sha256(await readFile(site.social!.source)));
+    assert.equal(await readFile(join(checkout, "CNAME"), "utf8"), site.host + "\n");
     assert.equal(await readFile(join(output, "README.md"), "utf8"), releaseReadmeV1(site));
     assert.ok(!release.files.some(file => file.path === "README.md"));
     const boot = await readFile(join(output, (await readdir(output)).find(name => name.startsWith("semio-boot-"))!), "utf8");
@@ -146,7 +166,7 @@ test("stages hashed gzip cores and fills a store from both kinds of server, resu
     assert.deepEqual(await readdir(destination), ["CNAME"]);
     await promoteSiteV1({ candidate: output, receiptSha256, destination });
     assert.equal(await readFile(join(destination, "semio-offline.js"), "utf8"), worker);
-    assert.equal(await readFile(join(destination, "404.html"), "utf8"), await readFile(join(destination, "index.html"), "utf8"));
+    assert.equal(await readFile(join(destination, "404.html"), "utf8"), notFoundAppPageV1(await readFile(join(destination, "index.html"), "utf8")));
     assert.equal(await readFile(join(destination, "CNAME"), "utf8"), site.host + "\n");
     assert.equal(await readFile(join(destination, ".nojekyll"), "utf8"), "");
     const productionPin = sha256(await readFile(join(production, SITE_MANIFEST)));

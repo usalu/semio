@@ -178,6 +178,7 @@ export const BROWSER_DOCUMENT_LABELS_V1 = {
   removeFailed: { en: "The document could not be deleted.", de: "Das Dokument konnte nicht gelöscht werden." },
   downloadFailed: { en: "The backup could not be downloaded.", de: "Die Sicherung konnte nicht heruntergeladen werden." },
   region: { en: "Documents in this browser", de: "Dokumente in diesem Browser" },
+  menu: { en: "Document actions", de: "Dokumentaktionen" },
   list: { en: "Saved documents ({count})", de: "Gespeicherte Dokumente ({count})" },
   create: { en: "New document", de: "Neues Dokument" },
   backup: { en: "Download backup", de: "Sicherung herunterladen" },

@@ -1,0 +1,7 @@
+# Image ledger scaling and idle placeholders
+
+Each incoming image of a Raster surface used to copy and search the complete uploaded-key map for an equivalent image. The session now keeps the reverse mapping by digest, updates it under successful uploads and shares, and retires it with the key. It continues to share known equal content, forget unheld keys after cancellation, and preserves the existing fallback for content that must be uploaded again.
+
+The neutral 32, 128 and 512 layer cases counted 496, 8,128 and 130,816 visited map entries before the change (`20261228T145007147Z-25475-q8gfwq`). The updated ledger performed no full-map scans to look up equivalent images for these distinct uploads. The same cases exercise digest reuse, key retirement and cancellation recovery. They passed alongside the Sharp-verified existing image fixtures in the combined mounted suites (178 each).
+
+The placeholder camera subscription now exists only while at least one layer needs a placeholder. The mounted regression observed a subscription while no image was missing before the fix (`20261228T145136188Z-30076-0jmzmj`). It passes after the fix, preserving the existing no-flicker delay and camera projection. Both 178-case suites passed in `20261228T145211344Z-32750-nzhul8` and `20261228T145211338Z-32749-3me81p`. This measures image-lookup work and subscription ownership, with no browser throughput or memory estimate.

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "waiting": "warn",
+  "refusal": "warn",
+  "minimumSamples": 2,
+  "maximumWaitMilliseconds": 1800000,
+  "keepFreeBytes": 4294967296,
+  "consumerMilliseconds": 2000,
+  "recordFile": "disk-booking-verdicts.jsonl",
+  "recordKeep": 200
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "sheet": "Speed",
+    "row": 0,
+    "column": 3,
+    "before": "2",
+    "after": "49500",
+    "decoy": "123",
+    "badge": "Calculated result"
+  },
+  {
+    "sheet": "Größe",
+    "row": 2,
+    "column": 1,
+    "before": "7",
+    "after": "21",
+    "decoy": "100",
+    "badge": "Formelergebnis"
+  }
+]

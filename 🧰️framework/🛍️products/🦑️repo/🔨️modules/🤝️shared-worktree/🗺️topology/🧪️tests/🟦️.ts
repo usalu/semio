@@ -119,7 +119,7 @@ test("unresolved peer hosts are left out of the macOS exports before nfsd checke
  expect(provisionShell).toContain('"SEMIO_WORKSPACE_ROOT=$WORKTREE"');
  expect(provisionPowerShell).toContain("$env:SEMIO_WORKSPACE_ROOT = $Worktree");
  const runner=provisionShell.slice(provisionShell.indexOf("run_as() {"),provisionShell.indexOf("\nfleet() {"));
- const rooted=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nWORKER_USER=root\nWORKER_HOME=/tmp\nLANGUAGE_CHOICE=en\nWORKTREE=/tmp/fleet-root\n${runner}\nrun_as /usr/bin/printenv SEMIO_WORKSPACE_ROOT`],{stdout:"pipe",stderr:"pipe"});
+ const rooted=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nWORKER_USER=root\nWORKER_HOME=/tmp\nLANGUAGE_CHOICE=en\nWORKTREE=/tmp/fleet-root\nsudo(){ return 97; }\n${runner}\nrun_as /usr/bin/printenv SEMIO_WORKSPACE_ROOT`],{stdout:"pipe",stderr:"pipe"});
  expect(rooted.exitCode,rooted.stderr.toString()).toBe(0);
  expect(rooted.stdout.toString().trim()).toBe("/tmp/fleet-root");
  const guardBody=provisionShell.slice(provisionShell.indexOf("skew_message() {"),provisionShell.indexOf("\nfleet() {")),fleetBody=guardBody+provisionShell.slice(provisionShell.indexOf("\nfleet() {"),provisionShell.indexOf("\nreplica() {"));
@@ -632,7 +632,7 @@ test("an installed replica service names the old worktree, a different path mean
   const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\n${block}\nPLATFORM=macos\ndetect_installed_worktree`],{env:{...process.env,WORKER_HOME:folder},stdout:"pipe",stderr:"pipe"});
   expect(run.stdout.toString().trim()).toBe(`/Users/old & me/semio/${modules}/🤝️shared-worktree/🔁️replica`);
   const loaded=provisionShell.slice(provisionShell.indexOf("agent_domain() {"),provisionShell.indexOf("load_daemon() {"));
-  const drive=(present:boolean,domain:string="gui/501")=>Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nWORKER_UID=501; WORKER_USER=builder\nlaunchctl(){ case "$1" in print) if [ "$2" = ${domain} ]; then return ${present?0:1}; fi; return 1;; *) printf 'LAUNCHCTL %s\\n' "$*";; esac; }\nensure_daemon_logs(){ :; }\n${loaded}\nload_agent /x/tech.semio.fleet.replica.plist\nretire_system_daemon tech.semio.fleet.replica`],{stdout:"pipe",stderr:"pipe"}).stdout.toString();
+  const drive=(present:boolean,domain:string="gui/501")=>Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf 'SAY %s\\n' "$*"; }\nWORKER_UID=501; WORKER_USER=builder\nlaunchctl(){ case "$1" in print) if [ "$2" = ${domain} ]; then return ${present?0:1}; fi; return 1;; *) printf 'LAUNCHCTL %s\\n' "$*";; esac; }\nensure_daemon_logs(){ :; }\nsystemctl(){ :; }\n${loaded}\nload_agent /x/tech.semio.fleet.replica.plist\nretire_system_daemon tech.semio.fleet.replica`],{stdout:"pipe",stderr:"pipe"}).stdout.toString();
   expect(drive(true)).toContain("LAUNCHCTL bootstrap gui/501 /x/tech.semio.fleet.replica.plist");
   expect(drive(true)).not.toContain("bootstrap system");
   expect(drive(true,"user/501")).toContain("LAUNCHCTL bootstrap user/501 /x/tech.semio.fleet.replica.plist");
@@ -866,7 +866,7 @@ function shellBlock(from:string,to:string,body:string,tools:readonly string[],ex
  mkdirSync(bin,{recursive:true});
  for(const tool of tools)writeFileSync(join(bin,tool),tool==="timedatectl"?extra:"#!/bin/sh\n:\n",{mode:0o755});
  const block=provisionShell.slice(provisionShell.indexOf(from),provisionShell.indexOf(to));
- const run=Bun.spawnSync([bash!,"-c",`say(){ printf '%s\\n' "$*"; }; fail(){ printf 'FAIL %s\\n' "$*"; exit 3; }; ${block}\n${body}`],{env:{PATH:bin,ROOT:root}});
+ const run=Bun.spawnSync([bash!,"-c",`say(){ printf '%s\\n' "$*"; }; fail(){ printf 'FAIL %s\\n' "$*"; exit 3; }; systemctl(){ :; }; ${block}\n${body}`],{env:{PATH:bin,ROOT:root}});
  rmSync(root,{recursive:true,force:true});
  return {out:run.stdout.toString()+run.stderr.toString(),code:run.exitCode};
 }
@@ -958,7 +958,7 @@ const nativeStep=(options:{repoExit:number;needed?:number;toolchain?:boolean;lau
  if(options.profile)writeFileSync(join(home,".profile"),options.profile);
  writeFileSync(script,`#!/usr/bin/env bash\nset -euo pipefail\ntouch "${posix(root)}/ran"\necho "[semio] cache ${"${SEMIO_REMOTE_CACHE_ENDPOINT:-}"} ${"${SEMIO_REMOTE_CACHE_ACCESS:-}"} ${"${SEMIO_REMOTE_CACHE_INSTANCE:-}"} token=${"${SEMIO_REMOTE_CACHE_TOKEN:-none}"}"\necho "[semio] workspace:setup..."\nrepo run workspace:setup\n`);
  const toolchain=options.toolchain??true?"check_toolchain(){ return 0; }":'check_toolchain(){ TOOLCHAIN_PROBLEM="missing build tools: cc: install them as root first (apt-get install -y build-essential)"; return 1; }';
- const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf '%s\\n' "$*"; }\n${constants}\nWORKTREE=${posix(tree)}; WORKER_HOME=${posix(home)}; WORKER_USER=builder; ORIGIN_ID=a1-m01; GROUP_ID=a1; EXIT_NATIVE_PENDING=3; NEEDS_NATIVE=${options.needed??1}; PLATFORM=linux\nrun_as(){ "$@"; }\n${provisionShell.slice(provisionShell.indexOf("BOOTSTRAP_MARKER="),provisionShell.indexOf("check_time_sync() {"))}\n${toolchain}\nnative_bootstrap\necho reached-the-end`],{env:{...Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith("SEMIO_"))),ENVIRONMENT:options.environment??"",PATH:`${bin}:${process.env["PATH"]}`}});
+ const run=Bun.spawnSync([bash!,"-c",`set -euo pipefail\nsay(){ printf '%s\\n' "$*"; }\n${constants}\nWORKTREE=${posix(tree)}; WORKER_HOME=${posix(home)}; WORKER_USER=builder; ORIGIN_ID=a1-m01; GROUP_ID=a1; EXIT_NATIVE_PENDING=3; NEEDS_NATIVE=${options.needed??1}; PLATFORM=linux\nrun_as(){ "$@"; }\nsudo(){ return 1; }\nsystemctl(){ :; }\n${provisionShell.slice(provisionShell.indexOf("BOOTSTRAP_MARKER="),provisionShell.indexOf("check_time_sync() {"))}\n${toolchain}\nnative_bootstrap\necho reached-the-end`],{env:{...Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith("SEMIO_"))),ENVIRONMENT:options.environment??"",PATH:`${bin}:${process.env["PATH"]}`}});
  const log=join(tree,".cache/f/native-bootstrap.log"),result={out:run.stdout.toString()+run.stderr.toString(),code:run.exitCode,marker:existsSync(join(tree,".cache/f/native-bootstrap.done")),log:existsSync(log)?readFileSync(log,"utf8"):undefined,ran:existsSync(join(root,"ran")),left:existsSync(join(tree,".cache/f/native-environment"))};
  rmSync(root,{recursive:true,force:true});
  return result;

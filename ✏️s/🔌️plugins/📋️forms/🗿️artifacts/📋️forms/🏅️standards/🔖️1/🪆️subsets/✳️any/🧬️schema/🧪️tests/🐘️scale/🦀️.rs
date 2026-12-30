@@ -88,7 +88,7 @@ fn editing_one_page_hashes_only_that_page() {
     let fixture = fixture();
     let base = snapshot(large_form(at(&fixture, "form"), count(&fixture, "form.pages")));
     let patch = FormsStepPatch { title: Some("Renamed".into()), ..Default::default() };
-    let diff = FormsDiff { steps: Some(FormsStepsDelta::modification("page-50".into(), patch)), ..Default::default() };
+    let diff = FormsDiff { steps: Some(FormsStepsDelta::modification("page-50", patch)), ..Default::default() };
     let after = applied(&diff, &base);
     assert_eq!(after.structure, forms_structure_child(&after.definition.steps), "the incremental identity equals the full one");
     let mut sentinel = base.clone();

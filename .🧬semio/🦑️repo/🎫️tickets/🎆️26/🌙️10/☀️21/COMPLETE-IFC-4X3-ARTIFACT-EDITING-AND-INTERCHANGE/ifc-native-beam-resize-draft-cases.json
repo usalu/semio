@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "input": "5",
+      "value": 5
+    },
+    {
+      "locale": "en",
+      "input": "  0.5 ",
+      "value": 0.5
+    },
+    {
+      "locale": "de",
+      "input": "0,8",
+      "value": 0.8
+    },
+    {
+      "locale": "de",
+      "input": "5.25",
+      "value": 5.25
+    },
+    {
+      "locale": "de",
+      "input": "1,25e-1",
+      "value": 0.125
+    },
+    {
+      "locale": "en",
+      "input": "0,8",
+      "value": null
+    },
+    {
+      "locale": "de",
+      "input": "1.000,25",
+      "value": null
+    },
+    {
+      "locale": "de",
+      "input": "1,25,5",
+      "value": null
+    },
+    {
+      "locale": "en",
+      "input": "0",
+      "value": null
+    },
+    {
+      "locale": "en",
+      "input": "-1",
+      "value": null
+    },
+    {
+      "locale": "de",
+      "input": "NaN",
+      "value": null
+    },
+    {
+      "locale": "en",
+      "input": "1e400",
+      "value": null
+    },
+    {
+      "locale": "en",
+      "input": "",
+      "value": null
+    },
+    {
+      "locale": "en",
+      "input": "                                                                5",
+      "value": null
+    },
+    {
+      "locale": "de",
+      "input": "1,",
+      "value": null
+    },
+    {
+      "locale": "en",
+      "input": "1.e0",
+      "value": null
+    }
+  ]
+}

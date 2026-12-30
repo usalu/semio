@@ -1,0 +1,260 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio:build:disk-booking:v1",
+  "title": "Disk Booking",
+  "description": "What a heavy build books of the host volume beside its memory: whether it may start now, given the free bytes, the hard watermark, its own need and what the builds before it still take.",
+  "definitions": {
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "freeGiB",
+        "hardGiB",
+        "needGiB",
+        "aheadGiB",
+        "holdsCapacity",
+        "starts"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "freeGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hardGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "needGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aheadGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "holdsCapacity": {
+          "type": "boolean"
+        },
+        "starts": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Protocol": {
+      "const": {
+        "environment": "SEMIO_HOST_CAPACITY_DISK_RESERVATION",
+        "expectedEnvironment": "SEMIO_BUILD_EXPECTED_DISK_BYTES",
+        "grantEnvironment": "SEMIO_HOST_CAPACITY_GRANT"
+      }
+    },
+    "Messages": {
+      "const": {
+        "version": 1,
+        "id": "disk-booking",
+        "languages": [
+          "en",
+          "de"
+        ],
+        "messages": {
+          "waiting": {
+            "en": "[disk] {free} free on {partition}: {rows} build(s) before this one still take up to {ahead}, this one needs {need} and {hard} stay free; waiting for them, {seconds}s so far.",
+            "de": "[disk] {free} frei auf {partition}: {rows} Build(s) vor diesem brauchen noch bis zu {ahead}, dieser braucht {need} und {hard} bleiben frei; es wird auf sie gewartet, bisher {seconds}s."
+          },
+          "waited": {
+            "en": "[disk] there is room for this build now: {free} free on {partition}.",
+            "de": "[disk] für diesen Build ist jetzt Platz: {free} frei auf {partition}."
+          },
+          "waitedMaximum": {
+            "en": "[disk] waited {seconds}s for the builds before this one, the most a build waits; it starts now with {free} free on {partition}.",
+            "de": "[disk] {seconds}s auf die Builds vor diesem gewartet, länger wartet kein Build; er startet jetzt mit {free} frei auf {partition}."
+          },
+          "unbooked": {"en": "[disk] the disk need of this build is not booked ({reason}); the build goes on, builds beside it do not see it.", "de": "[disk] der Plattenbedarf dieses Builds ist nicht gebucht ({reason}); der Build läuft weiter, Builds neben ihm sehen ihn nicht."},
+          "guess": {
+            "en": "[disk] {free} free on {partition}, this build may write about {need}. That is an estimate ({samples} measured run(s) of exactly this build here), so it starts. It can be freed here: {consumers}.",
+            "de": "[disk] {free} frei auf {partition}, dieser Build schreibt vielleicht etwa {need}. Das ist eine Schätzung ({samples} gemessene Läufe genau dieses Builds hier), darum startet er. Hier lässt sich freigeben: {consumers}."
+          },
+          "refused": {
+            "en": "[disk] this build writes at least {need} on {partition}, {free} are free and {keep} have to stay free. Measured from the last {samples} successful runs of the same package, profile and target on this machine. It can be freed here: {consumers}. To build in spite of it, set {variable}=0.",
+            "de": "[disk] dieser Build schreibt mindestens {need} auf {partition}, frei sind {free}, und {keep} müssen frei bleiben. Gemessen an den letzten {samples} erfolgreichen Läufen mit demselben Paket, Profil und Ziel auf dieser Maschine. Hier lässt sich freigeben: {consumers}. Um trotzdem zu bauen, {variable}=0 setzen."
+          },
+          "wouldRefuse": {
+            "en": "[disk] warning only for now: this build writes at least {need} on {partition}, {free} are free and {keep} have to stay free. Measured from the last {samples} successful runs of the same package, profile and target on this machine. It can be freed here: {consumers}. To build in spite of it, set {variable}=0.",
+            "de": "[disk] vorerst nur eine Warnung: dieser Build schreibt mindestens {need} auf {partition}, frei sind {free}, und {keep} müssen frei bleiben. Gemessen an den letzten {samples} erfolgreichen Läufen mit demselben Paket, Profil und Ziel auf dieser Maschine. Hier lässt sich freigeben: {consumers}. Um trotzdem zu bauen, {variable}=0 setzen."
+          },
+          "wouldWait": {
+            "en": "[disk] warning only for now: this build would have waited. {free} free on {partition}, {rows} build(s) before it still take up to {ahead}, this one needs {need} and {hard} should stay free.",
+            "de": "[disk] vorerst nur eine Warnung: dieser Build hätte gewartet. {free} frei auf {partition}, {rows} Build(s) vor ihm brauchen noch bis zu {ahead}, dieser braucht {need}, und {hard} sollen frei bleiben."
+          }
+        }
+      }
+    },
+    "Policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "waiting",
+        "refusal",
+        "minimumSamples",
+        "maximumWaitMilliseconds",
+        "keepFreeBytes",
+        "consumerMilliseconds",
+        "recordFile",
+        "recordKeep"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "refusal": {
+          "enum": [
+            "warn",
+            "refuse"
+          ]
+        },
+        "minimumSamples": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "maximumWaitMilliseconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "keepFreeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "consumerMilliseconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "recordFile": {
+          "type": "string",
+          "pattern": "\\.jsonl$"
+        },
+        "recordKeep": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "waiting": {
+          "enum": [
+            "warn",
+            "wait"
+          ]
+        }
+      }
+    },
+    "Record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "atMs",
+        "key",
+        "verdict",
+        "mode",
+        "needBytes",
+        "samples",
+        "freeBytes",
+        "succeeded"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "atMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "key": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "wait",
+            "warn",
+            "refuse"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "warn",
+            "refuse"
+          ]
+        },
+        "needBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samples": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "freeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "succeeded": {
+          "type": "boolean"
+        },
+        "grownBytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "VerdictCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "freeGiB",
+        "keepGiB",
+        "samplesGiB",
+        "guessGiB",
+        "verdict",
+        "needGiB"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "freeGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "keepGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "samplesGiB": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "guessGiB": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verdict": {
+          "enum": [
+            "admit",
+            "warn",
+            "refuse"
+          ]
+        },
+        "needGiB": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

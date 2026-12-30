@@ -1,0 +1,6 @@
+[
+  { "name": "centred beam", "length": 4, "width": 0.4, "height": 0.6, "x": 1, "y": 2, "accepted": true },
+  { "name": "zero length", "length": 0, "width": 0.4, "height": 0.6, "x": 1, "y": 2, "accepted": false },
+  { "name": "negative section", "length": 4, "width": -0.4, "height": 0.6, "x": 1, "y": 2, "accepted": false },
+  { "name": "unrepresentable span", "length": 1, "width": 0.4, "height": 0.6, "x": 1e30, "y": 2, "accepted": false }
+]

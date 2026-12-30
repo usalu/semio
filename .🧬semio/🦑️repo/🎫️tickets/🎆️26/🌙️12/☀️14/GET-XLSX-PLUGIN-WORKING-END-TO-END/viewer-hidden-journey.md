@@ -1,0 +1,11 @@
+# Viewer hidden worksheet rows and columns
+
+`viewer-hidden-journey.ts` is an additive receipt-pinned English/German viewer smoke. Openpyxl independently authors and reopens a Transitional workbook with hidden physical row 2 and column B, an authored C3 freeze split and unique visible and hidden cell values. The journey opens the workbook, switches to the actual viewer and asserts the compact cells carry A1/C1/A3/C3's values, headers are A/C, and row keys retain physical rows 1/3. It checks hidden values are absent from both the viewer grid DOM and visible page text, and that hidden row 2 and column B are not rendered. It checks the fixed first visible row/column and non-fixed next visible row/column through current table sticky styles, and checks the viewer is read-only. It rechecks the served receipt after each locale.
+
+```sh
+repo tools exec --light bun -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️14/GET-XLSX-PLUGIN-WORKING-END-TO-END/viewer-hidden-journey.ts en de --url=http://127.0.0.1:6290/ --receipt-sha256="$RECEIPT_SHA256"
+```
+
+The fixture supports Transitional and wildcard Base (`XLSX_DIALECT=base`), not Strict. Set `XLSX_ORACLE_PYTHON` to an interpreter containing openpyxl. Outputs and verdicts are under `🗑️generated/viewer-hidden-journey`. Editor hidden-coordinate behavior is outside this viewer-only case. Physical addresses are checked independently through each read-only value node’s `aria-describedby` reference to a unique, local visually hidden address, as well as header labels and physical row keys. Value assertions read direct text nodes so the accessible description is not conflated with the displayed value. This assertion targets the in-progress shared read-only text description implementation and remains unverified until the candidate is built and exercised.
+
+Light verification passed: Node syntax, discovery and receipt guard; openpyxl 3.1.5 input validation and negative cases for revealing the row, revealing the column, changing the split and changing a cell. Viewer source and React table rendering were inspected for compact coordinates, physical row keys, column labels and sticky bands. The browser case has not been run: actual visible values, hidden exclusion and freeze geometry remain pending receipt-pinned candidate execution. No runtime source, managed build or release was changed.

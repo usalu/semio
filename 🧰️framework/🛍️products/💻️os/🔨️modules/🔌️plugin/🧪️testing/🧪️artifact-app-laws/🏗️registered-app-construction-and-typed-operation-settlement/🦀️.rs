@@ -365,10 +365,12 @@ pub async fn advance_registered_typed_operation_within<P: PluginApp>(app: &mut P
     let mut turns=0;
     let mut census=std::env::var_os("SEMIO_PDF_INSTITUTION_CENSUS").map(|_|FixtureWorkerCensus{turns:[0;6],work:[0;6],copied:[0;6],regressions:0});
     let mut receipt = TypedOperationFixtureReceipt { downloads: Vec::new(), ownership_receipts: Vec::new(), lanes: Vec::new(), witness_pages: Vec::new(), effects: Vec::new(), events: Vec::new(), ui_scope: None, ui_scopes: Vec::new(), completions: 0, completion_operations: Vec::new(), revisions: Vec::new(), history_patches: Vec::new(), resume_outcomes: Vec::new(), composed: Vec::new(), turn_costs: Vec::new() };
-    let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.retained_grant());let(mut idle,maximum_idle)=(0usize,OriginalFixtureCaller::maximum_idle_turns());
+    let (fresh_fuel,(fresh_grant,_))=(OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling());let(mut idle,maximum_idle)=(0usize,OriginalFixtureCaller::maximum_idle_turns());
     crate::artifact_app_laws::ensure_fixture_cancellation_issuer(app,cx)?;
     retain_registered_ownership_receipts(app, mounted_policy, &mut receipt)?;
     while app.has_pending_typed_operations() || !app.maintenance_quiescent_under_live_preview() {
+        crate::artifact_app_laws::fixture_end_turn(cx)?;
+        if semio_framework_job::testkit::return_budget_is_bound(cx){crate::artifact_app_laws::fixture_succeed_event_stock(cx,OriginalFixtureCaller::event_stock())?}
         fixture_renew_turn(cx,fresh_fuel,fresh_grant)?;
         if cx.should_yield() || turns >= maximum_turns {
             return Ok((receipt, turns, false));

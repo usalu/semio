@@ -1,0 +1,17 @@
+# Browser WGPU extension ownership
+
+The actual worker loader reproduced a fresh install replacing a live activation owner. A separate direct test reproduced the extension door retiring the previous extension on a candidate identity error. Fresh worker publication now requires an absent activation entry. An ordinary install request can reuse the handle already resident in its own worker roster.
+
+Dynamic extensions now prepare a candidate through the same worker loader as group reload. The worker hands the Rust shell an unpublished bridge and keeps the previous extension running. The Rust bridge decodes and checks that candidate before calling the synchronous commit. Commit uses the exact owned predecessor or requires registry absence, then replaces the worker and shell registrations. Rejection, retirement and a superseding request dispose their own candidate. Mutations of the same extension are serialized through publication or disposal, and unrelated extension owners can proceed independently.
+
+The shell retains the old projected record and program after a failed update. It rejects an extension that collides with an already resident ordinary plugin. Browser refresh retires worker-owned extensions removed from the store before clearing their shell rows.
+
+The repository extension fixture passed all 17 Vitest cases. Five portable custody cases passed against SQLite, along with retirement during preparation, retirement before shell publication and superseding an unpublished bridge. The actual loader transaction proof also passed its new ordinary ownership case. The paired Rust modules passed tree-sitter syntax and source-order checks. The complete declared JavaScript renderer produced eight artifacts from 592 modules, and Chrome executed the frame-worker bundle with SHA-256 `e2535446539e2e0bdab97ecdf124abb6a430a0d438a3a76d1506016afb6e9f38`. A compiled Rust shell and an actual packaged extension mounted through Play remain unverified.
+
+The exact fleet Wasm attempt `20261227T073702715Z-1477-2ibmej` ended exit 2. Local tooling waited 300 seconds for a 2048 MiB reservation, fell back to the last sealed implementation and found the live replica cut stale by admission time. The native Browser WGPU and descriptor jobs remain live at repository capacity gates.
+
+## Executed browser worker with served descriptors
+
+Chrome loaded the exact declared frame-worker bundle and exercised the real extension door, package descriptor parser, canonical receipt parser and activation transaction. It rejected actor open on an unpublished bridge, refused a version-mismatched candidate, cancelled a second candidate, replaced the admitted extension only on commit and retired it while a further candidate waited for approval. Actor-free identity queries confirmed the initial handle still existed after both the mismatch and cancellation. The old handle became unavailable after the valid replacement, and the replacement became unavailable after explicit retirement.
+
+The fixture serves bounded canonical receipts and fixture descriptors. The server received only descriptor and receipt requests for plugin traffic. No guest program or Rust renderer Wasm executed. The managed descriptor and JavaScript producers remained in capacity admission, the local Wasm job reached a memory-capacity request, `repo serve list` reported no active product serves, and the fleet readiness reader exited 2 because its fleet store was unavailable.

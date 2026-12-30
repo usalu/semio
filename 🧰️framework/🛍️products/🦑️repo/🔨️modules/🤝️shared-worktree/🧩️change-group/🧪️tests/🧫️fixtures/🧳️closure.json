@@ -1,0 +1,466 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "codec 16:54: a new module leaves before its importer, an unrelated edit leaves alone",
+   "files": {
+    "os/owner-checkpoint/🟦️.ts": "import {encode} from \"./🗜️codec/🟦️.ts\";\nexport const write=encode;\n",
+    "os/owner-checkpoint/🗜️codec/🟦️.ts": "export const encode=1;\n",
+    "ui/a.ts": "export const a=1;\n"
+   },
+   "edits": [
+    {
+     "path": "os/owner-checkpoint/🟦️.ts"
+    },
+    {
+     "path": "os/owner-checkpoint/🗜️codec/🟦️.ts",
+     "created": true
+    },
+    {
+     "path": "ui/a.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "os/owner-checkpoint/🗜️codec/🟦️.ts",
+      "os/owner-checkpoint/🟦️.ts"
+     ],
+     "missing": []
+    },
+    {
+     "members": [
+      "ui/a.ts"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "codec 16:54: the importer alone lacks the codec",
+   "files": {
+    "os/owner-checkpoint/🟦️.ts": "import {encode} from \"./🗜️codec/🟦️.ts\";\nexport const write=encode;\n"
+   },
+   "edits": [
+    {
+     "path": "os/owner-checkpoint/🟦️.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "os/owner-checkpoint/🟦️.ts"
+     ],
+     "missing": [
+      "os/owner-checkpoint/🗜️codec/🟦️.ts"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "documents 20:25: a workspace member and every file of its new package are one set",
+   "files": {
+    "hub/Cargo.toml": "[workspace]\nmembers = [\"core\", \"stdio/extensions/documents\"]\n",
+    "hub/core/Cargo.toml": "[package]\nname = \"core\"\n",
+    "hub/stdio/extensions/documents/Cargo.toml": "[package]\nname = \"documents\"\nversion = \"0.1.0\"\n[lib]\npath = \"lib.rs\"\n",
+    "hub/stdio/extensions/documents/lib.rs": "#[path = \"read.rs\"]\nmod read;\n#[path = \"write.rs\"]\nmod write;\n",
+    "hub/stdio/extensions/documents/read.rs": "const S: &str = include_str!(\"schema.json\");\n",
+    "hub/stdio/extensions/documents/write.rs": "fn write() {}\n",
+    "hub/stdio/extensions/documents/schema.json": "{}\n"
+   },
+   "edits": [
+    {
+     "path": "hub/Cargo.toml",
+     "before": "[workspace]\nmembers = [\"core\"]\n"
+    },
+    {
+     "path": "hub/stdio/extensions/documents/Cargo.toml",
+     "created": true
+    },
+    {
+     "path": "hub/stdio/extensions/documents/lib.rs",
+     "created": true
+    },
+    {
+     "path": "hub/stdio/extensions/documents/read.rs",
+     "created": true
+    },
+    {
+     "path": "hub/stdio/extensions/documents/write.rs",
+     "created": true
+    },
+    {
+     "path": "hub/stdio/extensions/documents/schema.json",
+     "created": true
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "hub/stdio/extensions/documents/schema.json",
+      "hub/stdio/extensions/documents/read.rs",
+      "hub/stdio/extensions/documents/write.rs",
+      "hub/stdio/extensions/documents/lib.rs",
+      "hub/stdio/extensions/documents/Cargo.toml",
+      "hub/Cargo.toml"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "documents 20:25: the member alone lacks the package and an old member stays out of it",
+   "files": {
+    "hub/Cargo.toml": "[workspace]\nmembers = [\"core\", \"stdio/extensions/documents\"]\n",
+    "hub/core/Cargo.toml": "[package]\nname = \"core\"\n"
+   },
+   "edits": [
+    {
+     "path": "hub/Cargo.toml",
+     "before": "[workspace]\nmembers = [\"core\"]\n"
+    },
+    {
+     "path": "hub/core/Cargo.toml"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "hub/Cargo.toml"
+     ],
+     "missing": [
+      "hub/stdio/extensions/documents/Cargo.toml"
+     ]
+    },
+    {
+     "members": [
+      "hub/core/Cargo.toml"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "shelf-reservation 21:14: the mount waits for the three files",
+   "files": {
+    "ui/typography/🦀️.rs": "#[path = \"component/shelf-reservation/🦀️.rs\"]\npub mod shelf_reservation;\n"
+   },
+   "edits": [
+    {
+     "path": "ui/typography/🦀️.rs",
+     "before": ""
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "ui/typography/🦀️.rs"
+     ],
+     "missing": [
+      "ui/typography/component/shelf-reservation/🦀️.rs"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shelf-reservation 21:14: with its files the mount leaves last",
+   "files": {
+    "ui/typography/🦀️.rs": "#[path = \"component/shelf-reservation/🦀️.rs\"]\npub mod shelf_reservation;\n",
+    "ui/typography/component/shelf-reservation/🦀️.rs": "const S: &str = include_str!(\"schema.json\");\nconst V: &str = include_str!(\"vectors.json\");\n",
+    "ui/typography/component/shelf-reservation/schema.json": "{}\n",
+    "ui/typography/component/shelf-reservation/vectors.json": "[]\n"
+   },
+   "edits": [
+    {
+     "path": "ui/typography/🦀️.rs",
+     "before": ""
+    },
+    {
+     "path": "ui/typography/component/shelf-reservation/🦀️.rs",
+     "created": true
+    },
+    {
+     "path": "ui/typography/component/shelf-reservation/schema.json",
+     "created": true
+    },
+    {
+     "path": "ui/typography/component/shelf-reservation/vectors.json",
+     "created": true
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "ui/typography/component/shelf-reservation/schema.json",
+      "ui/typography/component/shelf-reservation/vectors.json",
+      "ui/typography/component/shelf-reservation/🦀️.rs",
+      "ui/typography/🦀️.rs"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "service-requester.json 22:47: the test lacks its vectors",
+   "files": {
+    "host-capacity/tests/root-command/🟦️.ts": "export const run = async () => await import(\"./🔣️service-requester.json\");\n"
+   },
+   "edits": [
+    {
+     "path": "host-capacity/tests/root-command/🟦️.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "host-capacity/tests/root-command/🟦️.ts"
+     ],
+     "missing": [
+      "host-capacity/tests/root-command/🔣️service-requester.json"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "service-requester.json 22:47: with the vectors they leave together",
+   "files": {
+    "host-capacity/tests/root-command/🟦️.ts": "export const run = async () => await import(\"./🔣️service-requester.json\");\n",
+    "host-capacity/tests/root-command/🔣️service-requester.json": "{}\n"
+   },
+   "edits": [
+    {
+     "path": "host-capacity/tests/root-command/🟦️.ts"
+    },
+    {
+     "path": "host-capacity/tests/root-command/🔣️service-requester.json",
+     "created": true
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "host-capacity/tests/root-command/🔣️service-requester.json",
+      "host-capacity/tests/root-command/🟦️.ts"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "two importers of one absent file wait together",
+   "files": {
+    "a.ts": "import \"./gone.ts\";\n",
+    "b.ts": "import \"./gone.ts\";\n",
+    "c.ts": "export {};\n"
+   },
+   "edits": [
+    {
+     "path": "a.ts"
+    },
+    {
+     "path": "b.ts"
+    },
+    {
+     "path": "c.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "a.ts",
+      "b.ts"
+     ],
+     "missing": [
+      "gone.ts"
+     ]
+    },
+    {
+     "members": [
+      "c.ts"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "a removed module leaves with the importer that stopped naming it",
+   "files": {
+    "i.ts": "import \"./new.ts\";\n",
+    "new.ts": "export {};\n"
+   },
+   "edits": [
+    {
+     "path": "i.ts",
+     "before": "import \"./old.ts\";\n"
+    },
+    {
+     "path": "new.ts",
+     "created": true
+    },
+    {
+     "path": "old.ts",
+     "deleted": true
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "new.ts",
+      "old.ts",
+      "i.ts"
+     ],
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "a cycle is one part",
+   "files": {
+    "a.ts": "import \"./b.ts\";\n",
+    "b.ts": "import \"./a.ts\";\n",
+    "c.ts": "import \"./a.ts\";\n"
+   },
+   "edits": [
+    {
+     "path": "a.ts"
+    },
+    {
+     "path": "b.ts"
+    },
+    {
+     "path": "c.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "a.ts",
+      "b.ts"
+     ],
+     "missing": []
+    },
+    {
+     "members": [
+      "c.ts"
+     ],
+     "missing": []
+    }
+   ],
+   "maximum": 2
+  },
+  {
+   "name": "a cycle above the maximum stays one part and says so",
+   "files": {
+    "a.ts": "import \"./b.ts\";\n",
+    "b.ts": "import \"./c.ts\";\n",
+    "c.ts": "import \"./a.ts\";\n"
+   },
+   "edits": [
+    {
+     "path": "a.ts"
+    },
+    {
+     "path": "b.ts"
+    },
+    {
+     "path": "c.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "a.ts",
+      "b.ts",
+      "c.ts"
+     ],
+     "missing": [
+      "a.ts"
+     ]
+    }
+   ],
+   "maximum": 2
+  },
+  {
+   "name": "a part waits for an earlier part that lacks a file",
+   "files": {
+    "a.ts": "import \"./gone.ts\";\n",
+    "b.ts": "import \"./a.ts\";\n",
+    "c.ts": "import \"./b.ts\";\n"
+   },
+   "edits": [
+    {
+     "path": "a.ts"
+    },
+    {
+     "path": "b.ts"
+    },
+    {
+     "path": "c.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "a.ts"
+     ],
+     "missing": [
+      "gone.ts"
+     ]
+    },
+    {
+     "members": [
+      "b.ts"
+     ],
+     "missing": [
+      "a.ts"
+     ]
+    },
+    {
+     "members": [
+      "c.ts"
+     ],
+     "missing": [
+      "b.ts"
+     ]
+    }
+   ],
+   "maximum": 1
+  },
+  {
+   "name": "a new package goes with the library file cargo builds without being told",
+   "files": {
+    "p/Cargo.toml": "[package]\nname = \"p\"\n",
+    "p/src/lib.rs": "\n",
+    "q.ts": "export {};\n"
+   },
+   "edits": [
+    {
+     "path": "p/Cargo.toml",
+     "created": true
+    },
+    {
+     "path": "p/src/lib.rs",
+     "created": true
+    },
+    {
+     "path": "q.ts"
+    }
+   ],
+   "expected": [
+    {
+     "members": [
+      "p/src/lib.rs",
+      "p/Cargo.toml"
+     ],
+     "missing": []
+    },
+    {
+     "members": [
+      "q.ts"
+     ],
+     "missing": []
+    }
+   ]
+  }
+ ]
+}

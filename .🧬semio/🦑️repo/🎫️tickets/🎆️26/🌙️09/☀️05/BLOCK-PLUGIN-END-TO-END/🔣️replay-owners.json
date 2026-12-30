@@ -1,0 +1,11 @@
+{
+  "roots": ["✏️s", "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration"],
+  "traitDefaults": [
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/👁️artifact-viewer-trait/🦀️.rs"
+  ],
+  "replayAuthorities": ["cold_replay_document_store_owners", "with_shared_semantic_preparation", "with_semantic_preparations", "with_replay_preparation"],
+  "forwarders": ["V::build_document_store_owners(grant)", "E::build_document_store_owners(grant)", "A::build_document_store_owners(grant)"],
+  "editless": ["✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/♻️retirement/🦀️.rs"]
+}

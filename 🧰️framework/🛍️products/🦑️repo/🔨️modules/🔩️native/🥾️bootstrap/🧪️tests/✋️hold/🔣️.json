@@ -1,0 +1,58 @@
+{
+ "runs": [
+  {
+   "name": "held",
+   "origin": "g1-m08",
+   "holds": "held",
+   "starts": false
+  },
+  {
+   "name": "hold file missing",
+   "origin": "g1-m08",
+   "holds": "missing",
+   "starts": false
+  },
+  {
+   "name": "hold file unreadable",
+   "origin": "g1-m08",
+   "holds": "broken",
+   "starts": false
+  },
+  {
+   "name": "only one of the two holds released",
+   "origin": "g1-m08",
+   "holds": "half",
+   "starts": false
+  },
+  {
+   "name": "released for another machine",
+   "origin": "g1-m08",
+   "holds": "other",
+   "starts": false
+  },
+  {
+   "name": "machine record unreadable",
+   "origin": "?",
+   "holds": "released",
+   "starts": false
+  },
+  {
+   "name": "hold check itself missing",
+   "origin": "g1-m08",
+   "holds": "no-check",
+   "starts": false
+  },
+  {
+   "name": "released for this machine",
+   "origin": "g1-m08",
+   "holds": "released",
+   "starts": true
+  },
+  {
+   "name": "no fleet machine",
+   "origin": null,
+   "holds": "held",
+   "starts": true
+  }
+ ]
+}

@@ -1,0 +1,197 @@
+--- ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/🏗️authoring/wall.ts
++++ ✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧬️schema/🏗️authoring/wall.ts
+@@ -4,6 +4,8 @@
+ import { ifcAttributeDeclarations, ifcIsSubtype } from "../📚️catalog/🟦️.ts";
+ import { ifcReal } from "../../🚪️io/step.ts";
+ import type { IfcIoSteps } from "../../🚪️io/control.ts";
++import { LengthUnitWork } from "../../../../../../📐️geometry/📏️units/🟦️.ts";
++import { Ifc4GeometryGraph } from "../../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
+ 
+ export type Ifc4x3PrismKind = "wall" | "slab" | "column";
+ interface WallDimensions { name: string; length: number; thickness: number; height: number; kind?: Ifc4x3PrismKind }
+@@ -20,6 +22,7 @@
+   position: WallPosition;
+   guid: string;
+   containmentGuid?: string;
++  storeyId?: bigint;
+ }
+ 
+ const lastId = 18446744073709551615n;
+@@ -162,63 +165,53 @@
+   "IFCUNITASSIGNMENT", "IFCSIUNIT", "IFCCONVERSIONBASEDUNIT", "IFCCONVERSIONBASEDUNITWITHOFFSET", "IFCCONTEXTDEPENDENTUNIT",
+   "IFCRELAGGREGATES", "IFCRELCONTAINEDINSPATIALSTRUCTURE"]);
+ 
+-type WallTarget = { placement: bigint; context: bigint; storey: bigint; containment?: IfcEntity; nextId: bigint };
+-
+-function* wallTarget(snapshot: IfcSnapshot, newGuids?: ReadonlySet<string>): IfcIoSteps<WallTarget | undefined> {
+-  if (!isIfc4x3(snapshot) || !snapshot.entities.length) return;
++type WallTarget = { placement: bigint; context: bigint; storey: bigint; name: string | undefined; containment?: IfcEntity; nextId: bigint; metresPerUnit: number };
++
++function* wallTargets(snapshot: IfcSnapshot, newGuids?: ReadonlySet<string>): IfcIoSteps<WallTarget[]> {
++  if (!isIfc4x3(snapshot) || !snapshot.entities.length) return [];
+   const records = new Map<bigint, IfcEntity>();
+   const aggregates: IfcEntity[] = [], containments: IfcEntity[] = [];
+-  let project: IfcEntity | undefined, storey: IfcEntity | undefined, maximum = 0n;
++  let project: IfcEntity | undefined, maximum = 0n;
++  const storeys: IfcEntity[] = [];
+   for (const entity of snapshot.entities) {
+     yield;
+     if (entity.id > maximum) maximum = entity.id;
+     if (newGuids && entity.args[0]?.kind === "string" && newGuids.has(entity.args[0].value) && ifcIsSubtype(entity.name, "IFCROOT")) throw Error("wall.duplicate-guid");
+     if (entity.name === "IFCPROJECT") {
+-      if (project) return;
++      if (project) return [];
+       project = entity;
+     }
+     if (entity.name === "IFCBUILDINGSTOREY") {
+-      if (storey) return;
+-      storey = entity;
++      storeys.push(entity);
+     }
+     if (entity.name === "IFCRELAGGREGATES") aggregates.push(entity);
+     if (entity.name === "IFCRELCONTAINEDINSPATIALSTRUCTURE") containments.push(entity);
+     if (retained.has(entity.name)) records.set(entity.id, entity);
+   }
+-  if (!project || !storey) return;
++  if (!project || !storeys.length) return [];
+   const linked = (value: IfcValue | undefined) => {
+     const id = reference(value);
+     return id === undefined ? undefined : records.get(id);
+   };
+-  const placement = linked(attribute(storey, "ObjectPlacement"));
+-  if (placement?.name !== "IFCLOCALPLACEMENT") return;
+-
+   const contexts = attribute(project, "RepresentationContexts");
+-  const assignment = linked(attribute(project, "UnitsInContext"));
+-  const units = assignment && attribute(assignment, "Units");
+-  if (contexts?.kind !== "aggregate" || assignment?.name !== "IFCUNITASSIGNMENT" || units?.kind !== "aggregate") return;
+-  let context: IfcEntity | undefined, lengthUnit: IfcEntity | undefined;
++  if (contexts?.kind !== "aggregate") return [];
++  let context: IfcEntity | undefined;
+   for (const candidate of contexts.value) {
+     yield;
+     const entity = linked(candidate);
+     if (entity?.name !== "IFCGEOMETRICREPRESENTATIONCONTEXT") continue;
+     const type = attribute(entity, "ContextType"), dimension = attribute(entity, "CoordinateSpaceDimension");
+     if (type?.kind !== "string" || type.value !== "Model" || dimension?.kind !== "integer" || dimension.value !== 3n) continue;
+-    if (context) return;
++    if (context) return [];
+     context = entity;
+   }
+-  for (const candidate of units.value) {
+-    yield;
+-    const entity = linked(candidate);
+-    if (!entity) continue;
+-    const type = attribute(entity, "UnitType");
+-    if (type?.kind !== "enum" || type.value !== "LENGTHUNIT") continue;
+-    if (lengthUnit) return;
+-    lengthUnit = entity;
+-  }
+-  if (!context || lengthUnit?.name !== "IFCSIUNIT") return;
+-  const unitName = attribute(lengthUnit, "Name");
+-  if (unitName?.kind !== "enum" || unitName.value !== "METRE" || attribute(lengthUnit, "Prefix")?.kind !== "unset") return;
++  if (!context) return [];
++  const graph = new Ifc4GeometryGraph(snapshot), unitWork = new LengthUnitWork(project.id, 0n);
++  let result = unitWork.advance(graph, 0n, 1);
++  while (result.status === "pending") { yield; result = unitWork.advance(graph, 0n, 1); }
++  while (!unitWork.close(1)) yield;
++  if (result.status !== "resolved") return [];
++  const metresPerUnit = result.metresPerUnit;
+ 
+   const parents = new Map<bigint, bigint | null>();
+   for (const relation of aggregates) {
+@@ -234,44 +227,69 @@
+       }
+     }
+   }
+-  let parent = parents.get(storey.id);
+-  const visited = new Set<bigint>([storey.id]);
+-  while (parent != null && parent !== project.id) {
+-    yield;
+-    if (visited.has(parent)) return;
+-    visited.add(parent);
+-    parent = parents.get(parent);
+-  }
+-  if (parent !== project.id) return;
+-  let containment: IfcEntity | undefined;
++  const byStorey = new Map<bigint, IfcEntity[]>();
+   for (const relation of containments) {
+     yield;
+-    if (reference(attribute(relation, "RelatingStructure")) !== storey.id) continue;
+-    if (containment) return;
+-    containment = relation;
+-  }
+-  if (containment && attribute(containment, "RelatedElements")?.kind !== "aggregate") return;
+-  if (maximum + (containment ? 11n : 12n) > lastId) return;
+-  return { placement: placement.id, context: context.id, storey: storey.id, containment, nextId: maximum + 1n };
+-}
+-
+-/** 🗺️ Find one unambiguous metre storey that can receive authored walls. */
++    const id = reference(attribute(relation, "RelatingStructure"));
++    if (id === undefined) continue;
++    const rows = byStorey.get(id);
++    if (rows) rows.push(relation); else byStorey.set(id, [relation]);
++  }
++  const targets: WallTarget[] = [];
++  for (const storey of storeys) {
++    yield;
++    const placement = linked(attribute(storey, "ObjectPlacement"));
++    if (placement?.name !== "IFCLOCALPLACEMENT") continue;
++    let parent = parents.get(storey.id);
++    const visited = new Set<bigint>([storey.id]);
++    while (parent != null && parent !== project.id) {
++      yield;
++      if (visited.has(parent)) { parent = null; break; }
++      visited.add(parent);
++      parent = parents.get(parent);
++    }
++    if (parent !== project.id) continue;
++    const relations = byStorey.get(storey.id) ?? [];
++    if (relations.length > 1) continue;
++    const containment = relations[0];
++    if (containment && attribute(containment, "RelatedElements")?.kind !== "aggregate") continue;
++    if (maximum + (containment ? 11n : 12n) > lastId) continue;
++    const nameValue = attribute(storey, "Name");
++    targets.push({ placement: placement.id, context: context.id, storey: storey.id, name: nameValue?.kind === "string" ? nameValue.value : undefined, containment, nextId: maximum + 1n, metresPerUnit });
++  }
++  return targets;
++}
++
++/** 🗺️ List eligible storeys without inventing a default destination. */
++export function* listIfc4x3PrismStoreysSteps(snapshot: IfcSnapshot): IfcIoSteps<readonly { id: bigint; name: string | undefined }[]> {
++  return (yield* wallTargets(snapshot)).map(target => ({ id: target.storey, name: target.name }));
++}
++
++/** 🗺️ Find whether the document can receive authored prisms. */
+ export function* canAuthorIfc4x3WallSteps(snapshot: IfcSnapshot): IfcIoSteps<boolean> {
+   if (snapshot.entities.length === 0) return isIfc4x3(snapshot);
+-  return !!(yield* wallTarget(snapshot));
++  return (yield* wallTargets(snapshot)).length > 0;
+ }
+ 
+ /** ➕️ Append a wall and put it in its storey in the same revision. */
+ export function* insertIfc4x3WallSteps(snapshot: IfcSnapshot, input: Ifc4x3WallInsertion): IfcIoSteps<IfcDiff> {
+-  const hasContainmentGuid = Object.hasOwn(input, "containmentGuid");
+-  if (!plain(input, ["name", "length", "thickness", "height", "position", "guid", ...(hasContainmentGuid ? ["containmentGuid"] : []), ...(Object.hasOwn(input, "kind") ? ["kind"] : [])]) ||
++  const hasContainmentGuid = Object.hasOwn(input, "containmentGuid"), hasStoreyId = Object.hasOwn(input, "storeyId");
++  if (!plain(input, ["name", "length", "thickness", "height", "position", "guid", ...(hasContainmentGuid ? ["containmentGuid"] : []), ...(hasStoreyId ? ["storeyId"] : []), ...(Object.hasOwn(input, "kind") ? ["kind"] : [])]) ||
++      (hasStoreyId && (typeof input.storeyId !== "bigint" || input.storeyId < 1n)) ||
+       typeof input.guid !== "string" || !guidShape.test(input.guid)) throw Error("wall.input");
+   const containmentGuid = input.containmentGuid;
+   if (hasContainmentGuid && (typeof containmentGuid !== "string" || !guidShape.test(containmentGuid) || containmentGuid === input.guid)) throw Error("wall.guid");
+   checkDimensions(input, input.position);
+-  const wallInput = { ...input, position: { ...input.position } };
+-  const target = yield* wallTarget(snapshot, new Set(containmentGuid ? [wallInput.guid, containmentGuid] : [wallInput.guid]));
++  const targets = yield* wallTargets(snapshot, new Set(containmentGuid ? [input.guid, containmentGuid] : [input.guid]));
++  const target = hasStoreyId ? targets.find(candidate => candidate.storey === input.storeyId) : targets.length === 1 ? targets[0] : undefined;
+   if (!target) throw Error("wall.unsupported-storey");
++  const sourceUnit = (value: number) => {
++    const converted = value / target.metresPerUnit;
++    if (!Number.isFinite(converted) || (value !== 0 && converted === 0)) throw Error("wall.unit-conversion");
++    return converted;
++  };
++  const wallInput = { ...input, length: sourceUnit(input.length), thickness: sourceUnit(input.thickness), height: sourceUnit(input.height),
++    position: { x: sourceUnit(input.position.x), y: sourceUnit(input.position.y) } };
+ 
+   const { add, added } = entityBuilder(target.nextId, snapshot.entities.length);
+   const axis = positionedAxis(add, wallInput.position);

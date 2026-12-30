@@ -23,7 +23,7 @@ use semio_plugin::{ArtifactInstanceOperationOwnerHandle,EditorApp,Emit};
 type App=EditorApp<GltfAnyEditor>;
 const CLOSE_PAGE:usize=4096;
 const DOCUMENT_LIMITS:JsonReadLimits=JsonReadLimits{maximum_bytes:1u64<<30,maximum_allocation_bytes:1usize<<30,maximum_depth:128,maximum_items:1u64<<30};
-const PREVIEW:&[u8]=br#"{"en":"Importing files. You can cancel at any time.","de":"Dateien werden importiert. Abbrechen ist jederzeit möglich."}"#;
+const PREVIEW:&[u8]=r#"{"en":"Importing files. You can cancel at any time.","de":"Dateien werden importiert. Abbrechen ist jederzeit möglich."}"#.as_bytes();
 fn unsupported(message:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::UnsupportedOwner,message)}
 
 /// 🧺️ The original file-command work; final package assembly remains a distinct next boundary.

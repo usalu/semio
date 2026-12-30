@@ -1,4 +1,4 @@
-import { isAbsolute, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 
 type Package = Readonly<{name:string; manifest:string}>;
 type Pass = Readonly<{manifest:string; target:string; profile:string; packages:readonly Package[]}>;
@@ -16,4 +16,9 @@ export function substituteVariantPlanV1<T extends Readonly<{passes:readonly Pass
   if (packages.filter(row => row.name === component.productionPackage).length !== 1 || packages.some(row => row.name === component.alternatePackage || row.manifest === manifest)) throw Error("Unique original variant package required");
   const passes = plan.passes.map(pass => ({...pass, packages: pass.packages.map(row => row.name === component.productionPackage ? {name:component.alternatePackage,manifest} : row)}));
   return {...plan,passes} as T;
+}
+
+/** 🧩️ Replaces each selected variant package in the captured plan. */
+export function substituteVariantPlansV1<T extends Readonly<{passes:readonly Pass[]}>>(plan:T, components:readonly (Selection & Readonly<{manifest:string}>)[], workspace:string):T {
+  return components.reduce((current, component) => substituteVariantPlanV1(current, component, join(workspace, component.manifest)), plan);
 }

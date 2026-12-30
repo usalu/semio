@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "rules": {
+  "closureManifest": "cli/📦️packages/🦀️rust/Cargo.toml",
+  "closureExtra": [
+   "cli",
+   "client"
+  ],
+  "closureMaximumManifestBytes": 262144
+ },
+ "tree": {
+  "cli/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"cli\"\n[lib]\npath = \"../../🦀️.rs\"\n[dependencies]\ndep = { path = \"../../../dep/📦️packages/🦀️rust\" }\n",
+  "cli/🦀️.rs": "const C:&str=include_str!(\"../shared/🔣️.json\");\nconst D:&str=include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"),\"/../../../shared/manifest.txt\"));\n",
+  "cli/notes.md": "n",
+  "cli/🧪️tests/🦀️.rs": "const T:&str=include_str!(\"../../shared/test-only.json\");\n",
+  "dep/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"dep\"\n",
+  "dep/🦀️.rs": "#[path = \"../shared/mounted.rs\"]\nmod mounted;\n",
+  "client/loader.ts": "l",
+  "other/🦀️.rs": "o",
+  "other/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"other\"\n",
+  "shared/🔣️.json": "{}",
+  "shared/manifest.txt": "m",
+  "shared/mounted.rs": "",
+  "shared/unused.json": "{}",
+  "shared/test-only.json": "{}"
+ },
+ "cases": [
+  {
+   "name": "a source and a manifest of the closure",
+   "changed": [
+    "cli/🦀️.rs",
+    "dep/📦️packages/🦀️rust/Cargo.toml"
+   ],
+   "staged": {},
+   "built": [
+    "cli/🦀️.rs",
+    "dep/📦️packages/🦀️rust/Cargo.toml"
+   ]
+  },
+  {
+   "name": "included, concatenated and mounted files",
+   "changed": [
+    "shared/🔣️.json",
+    "shared/manifest.txt",
+    "shared/mounted.rs",
+    "shared/unused.json"
+   ],
+   "staged": {},
+   "built": [
+    "shared/manifest.txt",
+    "shared/mounted.rs",
+    "shared/🔣️.json"
+   ]
+  },
+  {
+   "name": "an extra folder of the policy, without its documents",
+   "changed": [
+    "client/loader.ts",
+    "cli/notes.md"
+   ],
+   "staged": {},
+   "built": [
+    "client/loader.ts"
+   ]
+  },
+  {
+   "name": "tests and crates outside the closure are not built",
+   "changed": [
+    "cli/🧪️tests/🦀️.rs",
+    "shared/test-only.json",
+    "other/🦀️.rs"
+   ],
+   "staged": {},
+   "built": []
+  },
+  {
+   "name": "a dependency the stage adds",
+   "changed": [
+    "cli/📦️packages/🦀️rust/Cargo.toml",
+    "other/🦀️.rs"
+   ],
+   "staged": {
+    "cli/📦️packages/🦀️rust/Cargo.toml": "[package]\nname=\"cli\"\n[dependencies]\nother = { path = \"../../../other/📦️packages/🦀️rust\" }\n"
+   },
+   "built": [
+    "cli/📦️packages/🦀️rust/Cargo.toml",
+    "other/🦀️.rs"
+   ]
+  }
+ ]
+}

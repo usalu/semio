@@ -10,7 +10,7 @@ import {eventVersionV1} from "../📒️journal/🟦️.ts";
 import {importClosureV1,missingStaticImportsV1,moduleSourcesV1,roleClosureV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1,type RoleClosureV1,type SealHoleV1} from "./🧱️attestation-support/🟦️.ts";
 import type {SidecarStateV1} from "../🔁️replica/🧷️sidecars/🟦️.ts";
 import type {TrustV1} from "../🔏️trust/🟦️.ts";
-import {processHolderAliveV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+import {PROCESS_IDENTITY_POLICY_V1,processHolderAliveV1,readProcessStartV1,type ProcessStartReaderV1,type ProcessStartReadV1} from "../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 
 /** 🧾️ The report of the self-check: whether every module of the replica loaded and every embedded schema and text catalogue is well formed, how many of each were checked, the digest of the checked code (filled in by the command) and the first error. */
 export type SelfCheckV1=Readonly<{version:1;ok:boolean;digest:string|null;modules:number;schemas:number;texts:number;error:string|null;skipped?:readonly string[]}>;
@@ -191,10 +191,46 @@ export async function listCodeSnapshotsV1(root:string):Promise<CodeSnapshotV1[]>
  return found.sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
 }
 
-/** ✂️ Keeps the newest `keep` sealed snapshots and removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests. */
-export async function pruneCodeSnapshotsV1(root:string,keep:number,now:number=Date.now()):Promise<string[]>{
+/** 🪧️ Where the processes that run from a sealed snapshot are noted (`<key>-<pid>.json`), beside the snapshots so that a rebuild of one keeps the notes. */
+export const codeUseDirectoryV1=(root:string):string=>join(codeDirectoryV1(root),CODE_SNAPSHOT_LAYOUT_V1.useDirectory);
+
+/** ✍️ Notes that the process `pid`, alive now, runs from the sealed snapshot of `digest`. Its launcher writes this before the process loads a file of it; `markedMs` is the clock while the process lives, so whoever gets the pid later started after it. Schema `CodeUse`. */
+export async function claimCodeSnapshotV1(root:string,digest:string,pid:number=process.pid,now:number=Date.now()):Promise<void>{
+ const directory=codeUseDirectoryV1(root);
+ await mkdir(directory,{recursive:true});
+ await writeFile(join(directory,`${codeSnapshotKeyV1(digest)}-${pid}.json`),JSON.stringify({version:1,pid,markedMs:now}));
+}
+
+/** ⚖️ Whether a note still holds its snapshot, from what reading its pid found: free only when the process is gone or one that started after the note was written; anything not known holds. */
+export function codeUseHoldsV1(markedMs:number|undefined,seen:ProcessStartReadV1,toleranceMs:number=PROCESS_IDENTITY_POLICY_V1.toleranceMilliseconds):boolean{
+ if(seen==="gone")return false;
+ return seen==="unknown"||markedMs===undefined||seen<=markedMs+toleranceMs;
+}
+
+/** 🔒️ Whether a living process runs from the sealed snapshot of `digest`, as far as the notes say; notes that hold nothing any more are removed, and notes that cannot be listed count as use. */
+export async function codeSnapshotUsedV1(root:string,digest:string,read:ProcessStartReaderV1=readProcessStartV1):Promise<boolean>{
+ const directory=codeUseDirectoryV1(root),key=codeSnapshotKeyV1(digest);
+ let names:string[];
+ try{names=await readdir(directory);}catch(error){return (error as NodeJS.ErrnoException).code!=="ENOENT";}
+ let used=false;
+ for(const name of names){
+  const pid=name.startsWith(`${key}-`)&&name.endsWith(".json")?Number(name.slice(key.length+1,-5)):Number.NaN;
+  if(!Number.isSafeInteger(pid)||pid<1)continue;
+  let markedMs:number|undefined;
+  try{const found=(JSON.parse(await readFile(join(directory,name),"utf8")) as {markedMs?:unknown}).markedMs;if(typeof found==="number")markedMs=found;}catch{}
+  if(codeUseHoldsV1(markedMs,read(pid,process.platform)))used=true;
+  else await rm(join(directory,name),{force:true});
+ }
+ return used;
+}
+
+/** ✂️ Keeps the newest `keep` sealed snapshots and every one a living process runs from, and removes the others and every unfinished `.tmp-` directory older than an hour; returns the removed digests. */
+export async function pruneCodeSnapshotsV1(root:string,keep:number,now:number=Date.now(),read:ProcessStartReaderV1=readProcessStartV1):Promise<string[]>{
  const removed:string[]=[],base=codeDirectoryV1(root);
- for(const snapshot of (await listCodeSnapshotsV1(root)).slice(Math.max(0,keep))){await rm(snapshot.directory,{recursive:true,force:true});removed.push(snapshot.digest);}
+ for(const snapshot of (await listCodeSnapshotsV1(root)).slice(Math.max(0,keep))){
+  if(await codeSnapshotUsedV1(root,snapshot.digest,read))continue;
+  await rm(snapshot.directory,{recursive:true,force:true});removed.push(snapshot.digest);
+ }
  for(const name of await readdir(base).catch(()=>[] as string[])){
   if(!name.startsWith(".tmp-"))continue;
   const info=await stat(join(base,name)).catch(()=>undefined);

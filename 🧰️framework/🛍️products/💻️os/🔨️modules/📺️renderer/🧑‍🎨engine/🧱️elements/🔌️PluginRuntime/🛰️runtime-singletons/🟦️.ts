@@ -1,6 +1,6 @@
 import { PACKED_LOAD_SCOPE_PREFIX } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 import { createOpeningLossRegistry } from "./opening-loss.ts";
-import { elementsSurfaceDeviceForWidth } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
+import { elementsSurfaceDeviceForViewport } from "../../../../../../../../🔨️modules/🖱️ui/📱️device/🟦️.ts";
 import { createActorTrapRegistryV1 } from "./actor-trap.ts";
 import { createDeadActorRouterV1 } from "./dead-actor.ts";
 /** 🛰️ The process-wide actor-runtime singletons: shared shard client and activation registry, shard-loss recovery records, the boot shard-lost fault and the isolated-job drive store.
@@ -327,7 +327,7 @@ export function getShardClient(): ShardClient {
  * consumer of this singleton, exactly what `autoStartMetricsPublisher` exists to prevent. */
 let sharedActivationRegistry: ActivationRegistry | null = null;
 export function getActivationRegistry(): ActivationRegistry {
-  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: () => elementsSurfaceDeviceForWidth(globalThis.screen?.width ?? Number.NaN) });
+  sharedActivationRegistry ??= new ActivationRegistry({ shardClient: getShardClient(), defaultBudget: DEFAULT_SHARD_BUDGET, memoryDevice: () => elementsSurfaceDeviceForViewport({ width: globalThis.screen?.width ?? Number.NaN, height: globalThis.screen?.height ?? Number.NaN }) });
   return sharedActivationRegistry;
 }
 

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "empty-and-localized",
+      "steps": [
+        "Choose English and open local draft history",
+        "Close the empty chooser",
+        "Choose German and reopen"
+      ],
+      "expected": [
+        "Accessible empty status is announced in each language",
+        "Focus returns to the history button"
+      ]
+    },
+    {
+      "id": "older-revision",
+      "steps": [
+        "Open and save a document twice",
+        "Select the document and explicitly open revision 1",
+        "Save the restored document"
+      ],
+      "expected": [
+        "The restored model and origin revision are visible",
+        "A third revision is appended against observed head 2",
+        "Revisions 1 and 2 remain unchanged"
+      ]
+    },
+    {
+      "id": "concurrent-conflict",
+      "steps": [
+        "Two tabs observe document head 2",
+        "First tab appends revision 3",
+        "Second tab opens revision 1 and saves",
+        "Second tab saves as a separate local copy"
+      ],
+      "expected": [
+        "The second tab reports conflict without losing edits",
+        "No revision is appended by the conflicting save",
+        "Copy has a distinct UUID and original history is unchanged"
+      ]
+    },
+    {
+      "id": "cancel-and-replace",
+      "steps": [
+        "Begin listing and close the chooser",
+        "Decline replacement of an open model",
+        "Cancel while reading a selected revision"
+      ],
+      "expected": [
+        "Pending operations are cancelled",
+        "The existing model and binding remain intact",
+        "No partial revision is committed"
+      ]
+    },
+    {
+      "id": "bounded-page-navigation",
+      "steps": [
+        "Open a history with more than one document page",
+        "Navigate forward and then back",
+        "Select a document with more than one revision page",
+        "Navigate older and then newer"
+      ],
+      "expected": [
+        "Both lists return to the previously viewed page",
+        "Changing documents resets revision navigation",
+        "Pages remain bounded and no revision is implicitly selected"
+      ]
+    }
+  ]
+}

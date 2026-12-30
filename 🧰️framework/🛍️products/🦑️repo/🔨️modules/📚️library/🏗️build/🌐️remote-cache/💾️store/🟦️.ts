@@ -11,6 +11,7 @@ import {judgeRemoteCacheVersionsV1,type RemoteCacheVersionRowV1,type RemoteCache
 import {RemoteCacheDroppedKeysV1} from "../🪦️dropped-keys/🟦️.ts";
 import {readCasPinsV1} from "../../🗄️cas/📌️pins/🟦️.ts";
 import {casStoredV1,readCasPackedV1} from "../../🗄️cas/🗜️packed/🟦️.ts";
+import {requireCasWholeV1,writeCasChunkV1} from "../../🗄️cas/🗃️store/✍️write/🟦️.ts";
 import {type RemoteCacheUploadDemandV1,foldPinFingerprintV1,planRemoteCachePinsV1,remoteCacheOwnHolderV1,remoteCachePinPassDueV1,REMOTE_CACHE_PIN_FINGERPRINT_SEED_V1,type RemoteCachePinSourceV1} from "../⚖️pin-budget/🟦️.ts";
 import {createCasSlicerV1,sortSlicedV1,type CasSlicerV1} from "../../🗄️cas/⏳️slices/🟦️.ts";
 import {readCasHeldCachedV1} from "../../🗄️cas/🫂️holders/🟦️.ts";
@@ -836,7 +837,7 @@ export class RemoteCacheStoreV1{
     return "capacity";
    }
    let result;
-   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,pack:true,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},signal));}
+   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{hash:key,maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared}),...(input.transient===true?{transient:true}:{})},signal));}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve(declared??0,input.transient===true);return hostPutFailureV1(error);}
    if(result.outcome==="created"){this.admitted+=result.digest?.size??declared??0;this.ledger?.volume(result.digest?.size??declared??0);if(input.transient!==true&&remoteCacheOrphanTrackedV1(this.created.size))this.created.set(key,Date.now());this.sizeTrigger();}
    void this.releaseOrphans().catch(()=>undefined);
@@ -848,7 +849,7 @@ export class RemoteCacheStoreV1{
    if(declared!==undefined&&declared>this.options.maximumEntryBytes)return "too-large";
    let result;
    await this.awaitRelief();
-   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{maxBytes:this.options.maximumEntryBytes,pack:true,...(declared===undefined?{}:{size:declared})},signal));}
+   try{result=await this.write(signal=>this.options.host!.putChecked(body??[],{maxBytes:this.options.maximumEntryBytes,...(declared===undefined?{}:{size:declared})},signal));}
    catch(error){if(this.options.signal?.aborted)throw error;if(error instanceof CasCapRefusalV1)this.relieve(declared??0,false);return hostPutFailureV1(error);}
    if(!result.digest)return result.outcome as RemoteCachePutOutcomeV1;
    if(result.outcome==="created")this.admitted+=result.digest.size;
@@ -870,20 +871,21 @@ export class RemoteCacheStoreV1{
    if(declared!==undefined&&!await reserve(declared))return "capacity";
    handle=await open(temporary,"wx");
    if(body){
-    let outcome:RemoteCachePutOutcomeV1|undefined;
+    let outcome:RemoteCachePutOutcomeV1|undefined,unwritten=false;
     try{
      for await(const chunk of body){
       this.checkpoint();written+=chunk.byteLength;
       if(written>this.options.maximumEntryBytes){outcome="too-large";break;}
       if(written>held&&!await reserve(written-held)){outcome="capacity";break;}
-      hash?.update(chunk);await handle.write(chunk);
+      hash?.update(chunk);await writeCasChunkV1(handle,chunk,this.options.signal).catch(error=>{unwritten=true;throw error;});
      }
-    }catch(error){if((error as NodeJS.ErrnoException).syscall!==undefined)throw error;outcome="aborted";}
+    }catch(error){if(unwritten||(error as NodeJS.ErrnoException).syscall!==undefined)throw error;outcome="aborted";}
     if(outcome)return outcome;
    }
    await handle.close();handle=undefined;
    if(declared!==undefined&&written!==declared)return "length-mismatch";
    if(hash&&hash.digest("hex")!==key)return "digest-mismatch";
+   await requireCasWholeV1(temporary,written);
    await mkdir(this.path(`${namespace}/${kind}/${key.slice(0,2)}`),{recursive:true});
    const final=this.path(relative);
    if(input.mode==="keep"){try{await link(temporary,final);}catch(error){if((error as NodeJS.ErrnoException).code==="EEXIST")return "exists";throw error;}}

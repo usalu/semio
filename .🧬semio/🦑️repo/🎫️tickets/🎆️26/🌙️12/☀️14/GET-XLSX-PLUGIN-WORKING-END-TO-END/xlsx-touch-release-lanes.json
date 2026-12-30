@@ -1,0 +1,26 @@
+{
+  "locales": [
+    "en",
+    "de"
+  ],
+  "desktop": [
+    "site-lifecycle-en",
+    "site-lifecycle-de"
+  ],
+  "touch": [
+    "site-lifecycle-touch-en",
+    "site-lifecycle-touch-de"
+  ],
+  "menus": [
+    "find-goto",
+    "file-menu",
+    "freeze-menu",
+    "worksheet-lifecycle",
+    "structure-protection",
+    "cell-protection",
+    "viewer-hidden",
+    "editor-hidden",
+    "viewer-rich",
+    "profile-smoke"
+  ]
+}

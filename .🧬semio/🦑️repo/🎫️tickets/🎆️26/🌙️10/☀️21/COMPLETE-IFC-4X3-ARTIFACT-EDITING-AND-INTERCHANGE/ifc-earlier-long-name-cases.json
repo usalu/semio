@@ -1,0 +1,85 @@
+{
+  "field": "LongName",
+  "scenarios": [
+    {
+      "edition": "IFC4",
+      "kind": "set",
+      "expected": "accept"
+    },
+    {
+      "edition": "IFC2X3",
+      "kind": "clear",
+      "expected": "accept"
+    },
+    {
+      "edition": "IFC4",
+      "kind": "length-255",
+      "expected": "accept"
+    },
+    {
+      "edition": "IFC4",
+      "kind": "length-256",
+      "expected": "reject"
+    },
+    {
+      "edition": "IFC2X3",
+      "kind": "length-256",
+      "expected": "accept"
+    },
+    {
+      "edition": "IFC2X3",
+      "kind": "exchange-32767",
+      "expected": "accept"
+    },
+    {
+      "edition": "IFC2X3",
+      "kind": "exchange-32768",
+      "expected": "reject"
+    },
+    {
+      "edition": "IFC4",
+      "kind": "surrogate",
+      "expected": "reject"
+    },
+    {
+      "edition": "IFC4",
+      "kind": "product",
+      "expected": "reject"
+    },
+    {
+      "edition": "IFC2X3",
+      "kind": "product",
+      "expected": "reject"
+    },
+    {
+      "edition": "IFC4",
+      "kind": "complex",
+      "expected": "reject"
+    },
+    {
+      "edition": "IFC2X3",
+      "kind": "stale",
+      "expected": "reject"
+    }
+  ],
+  "fixtures": [
+    {
+      "edition": "IFC4",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏛️official/polygonal-face-tessellation.ifc",
+      "entityId": "3048",
+      "beforeLine": "#3048= IFCBUILDING('2tMIBeIVfClPSrbOosOJDI',#3054,'Grasshopper Building','GH Building',$,#3047,$,'GH Building',$,0.0,0.0,$);",
+      "afterLine": "#3048= IFCBUILDING('2tMIBeIVfClPSrbOosOJDI',#3054,'Grasshopper Building','GH Building',$,#3047,$,'R\\X2\\00E4\\X0\\um 42',$,0.0,0.0,$);",
+      "original": "GH Building",
+      "value": "Räum 42"
+    },
+    {
+      "edition": "IFC2X3",
+      "fixture": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc",
+      "entityId": "25",
+      "beforeLine": "#25=IFCBUILDING('0c$N1CTon2BB2Sp89385G8',#1,'Single-family house','The main building structure, providing shelter and space.','house',#31,$,'house - building',.ELEMENT.,$,$,$);",
+      "afterLine": "#25=IFCBUILDING('0c$N1CTon2BB2Sp89385G8',#1,'Single-family house','The main building structure, providing shelter and space.','house',#31,$,'R\\X2\\00E4\\X0\\um 42',.ELEMENT.,$,$,$);",
+      "original": "house - building",
+      "value": "Räum 42"
+    }
+  ]
+}

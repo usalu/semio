@@ -13,7 +13,7 @@ use semio_s_artifact_forms_forms_commands_try::editor::forms::commands::{next_st
 use crate::forms_config::{FormsConfig, FormsConfigMutation};
 use crate::editor::forms::modes::{blueprint, fill, responses};
 use crate::editor::forms::commands::{export_responses, discard_response, show_responses, import_form, apply_import, cancel_import};
-use crate::editor::forms::commands::{export_table, import_table_file, import_table_request, open_fill};
+use crate::editor::forms::commands::{export_table, import_table_file, import_table_request, open_fill, open_thanks_link};
 use crate::editor::forms::modes::blueprint::windows::{builder, try_wizard as try_window};
 use crate::editor::forms::panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel};
 use crate::editor::forms::terminology::{forms_play_labels, FormsLabels};
@@ -151,6 +151,7 @@ semio_plugin::app_commands! {
         "exportTable" as "export-table" => export_table::ExportTable,
         "importTableRequest" as "import-table-request" => import_table_request::ImportTableRequest,
         "openFill" as "open-fill" => open_fill::OpenFill,
+        "openThanksLink" as "open-thanks-link" => open_thanks_link::OpenThanksLink,
         "importTableFile" as "import-table-file" => import_table_file::ImportTableFile,
         "openSharedLink" as "open-shared-link" => open_shared_link::OpenSharedLink,
         "showResponses" as "show-responses" => show_responses::ShowResponses,

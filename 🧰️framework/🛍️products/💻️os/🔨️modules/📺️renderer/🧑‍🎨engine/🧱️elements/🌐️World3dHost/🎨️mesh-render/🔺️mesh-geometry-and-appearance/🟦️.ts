@@ -301,6 +301,9 @@ export function emptyMeshVisuals(record: WorldMeshRecord, fault?: string): MeshV
   return { record, geometry: null, border: null, vertexPick: null, edge: null, appearance: null, fault, closed: false };
 }
 
+/** 📐️ The least angle between two faces of an authored surface that its outline draws, so a selection marks the shape without covering the material in triangle edges. */
+const AUTHORED_CREASE_DEGREES = 30;
+
 /** 🧊️ Builds authored visuals at the existing retained record boundary. `previous` hands over its vertex buffers when the body's are unchanged. */
 export function buildMeshVisuals(record:WorldMeshRecord,images:WorldImageSources=NO_IMAGES,previous?:MeshVisuals,store:WorldImageStore=WORLD_IMAGE_STORE):MeshVisuals {
   const data=record.data;
@@ -322,7 +325,7 @@ export function buildMeshVisuals(record:WorldMeshRecord,images:WorldImageSources
   lease.refs+=1;
   const visuals:MeshVisuals={
     record,geometry:lease.geometry,edge:lease.edge,appearance,fault,images:worldMeshImageSignature(record,images),closed:false,
-    get border(){ if(visuals.closed)return null; return (lease.border ??= new EdgesGeometry(lease.geometry)); },
+    get border(){ if(visuals.closed)return null; return (lease.border ??= new EdgesGeometry(lease.geometry,appearance?AUTHORED_CREASE_DEGREES:undefined)); },
     get vertexPick(){ if(visuals.closed)return null; return lease.vertexPick === undefined ? (lease.vertexPick = buildVertexPickData(data)) : lease.vertexPick; },
   };
   LEASES.set(visuals,lease);

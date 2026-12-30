@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Which gates of a landing run, which are skipped and why, and what the landing's result is",
+  "type": "object", "additionalProperties": false, "required": ["version", "cases", "order", "ends"],
+  "properties": {
+    "version": {"const": 1},
+    "ends": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["row", "thrown", "expected"], "properties": {"row": {"type": "object"}, "thrown": {"type": "boolean"}, "expected": {"type": "boolean"}}}},
+    "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "cheap", "gates", "expected"], "properties": {
+      "name": {"type": "string"},
+      "cheap": {"type": "array", "items": {"enum": ["debug-lines", "dangling-imports"]}},
+      "tight": {"type": "boolean"},
+      "cancel": {"enum": ["typecheck"]},
+      "gates": {"type": "object", "additionalProperties": false, "required": ["typecheck", "rust", "tests"], "properties": {"typecheck": {"$ref": "#/definitions/Gate"}, "rust": {"$ref": "#/definitions/Gate"}, "tests": {"$ref": "#/definitions/Gate"}}},
+      "expected": {"type": "object", "additionalProperties": false, "required": ["result"], "properties": {
+        "result": {"enum": ["passed", "failed", "retry-later", "cancelled"]},
+        "started": {"type": "array", "items": {"type": "string"}},
+        "rows": {"type": "object", "additionalProperties": {"enum": ["passed", "failed", "skipped", "unverified"]}},
+        "reasons": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "required": ["kind", "gates"], "properties": {"kind": {"enum": ["not-run", "cancelled"]}, "gates": {"type": "array", "items": {"type": "string"}}}}}
+      }}
+    }}},
+    "order": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["files", "first", "expected"], "properties": {"files": {"$ref": "#/definitions/Files"}, "first": {"$ref": "#/definitions/Files"}, "expected": {"$ref": "#/definitions/Files"}}}}
+  },
+  "definitions": {
+    "Files": {"type": "array", "items": {"type": "string"}},
+    "Gate": {"type": "object", "additionalProperties": false, "required": ["step", "ends"], "properties": {"step": {"type": "integer", "minimum": 1}, "ends": {"enum": ["passed", "live-red", "caused", "unnamed", "thrown", "unverified"]}}}
+  }
+}

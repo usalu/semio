@@ -1,0 +1,47 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const web = require('./🗑️generated/web-ifc-proof/web-ifc-api-node.js');
+const root = process.cwd();
+const base = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any';
+(async () => {
+  const api = new web.IfcAPI();
+  await api.Init();
+  const open = file => api.OpenModel(new Uint8Array(fs.readFileSync(path.join(root, base, file))));
+  const wall = open('🧪️fixtures/official/wall-extruded-solid.ifc');
+  const get = (model, id) => api.GetLine(model, id);
+  assert.equal(get(wall, 305).RelatingMaterial.value, 304);
+  assert.equal(get(wall, 304).ForLayerSet.value, 210);
+  assert.deepEqual(get(wall, 210).MaterialLayers.map(x => x.value), [204, 206, 208]);
+  assert.deepEqual([204, 206, 208].map(id => get(wall, id).LayerThickness.value), [110, 50, 110]);
+  assert.equal(get(wall, 206).Material, null);
+  assert.equal(get(wall, 211).RelatingMaterial.value, 210);
+  const column = open('🧪️fixtures/official/column-extruded-solid.ifc');
+  assert.equal(get(column, 220).RelatingMaterial.value, 219);
+  assert.equal(get(column, 219).ForProfileSet.value, 205);
+  assert.equal(get(column, 219).CardinalPoint.value, 5);
+  assert.equal(get(column, 205).MaterialProfiles[0].value, 203);
+  assert.equal(get(column, 203).Material.value, 200);
+  assert.equal(get(column, 203).Profile.value, 202);
+  const authored = open('🧪️prototype/material-constituents.ifc');
+  assert.deepEqual(get(authored, 5).MaterialConstituents.map(x => x.value), [3, 4]);
+  assert.equal(get(authored, 3).Fraction.value, 0.25);
+  assert.equal(get(authored, 4).Fraction, null);
+  assert.equal(get(authored, 9).RelatingMaterial.value, 5);
+  const browser = api.OpenModel(new Uint8Array(fs.readFileSync(path.join(__dirname, '🗑️generated/ifc-material-authoring-browser.ifc'))));
+  assert.equal(get(browser, 16).Name.value, 'Demo Wall');
+  assert.equal(get(browser, 17).Name.value, 'Architectural concrete');
+  assert.deepEqual(get(browser, 18).RelatedObjects.map(x => x.value), [16]);
+  assert.equal(get(browser, 18).RelatingMaterial.value, 17);
+  const sharedPath = path.join(__dirname, '🗑️generated/ifc-material-existing-browser.ifc');
+  if (fs.existsSync(sharedPath)) {
+    const shared = api.OpenModel(new Uint8Array(fs.readFileSync(sharedPath)));
+    const associations = api.GetLineIDsWithType(shared, web.IFCRELASSOCIATESMATERIAL);
+    const rows = Array.from({ length: associations.size() }, (_, i) => get(shared, associations.get(i)));
+    assert.equal(get(shared, 21).Name.value, 'Architectural concrete');
+    assert.ok(rows.some(row => row.RelatingMaterial.value === 21 && row.RelatedObjects.some(item => item.value === 16)));
+    assert.ok(rows.some(row => row.RelatingMaterial.value === 21 && row.RelatedObjects.some(item => item.value === 20)));
+    assert.equal(api.GetLineIDsWithType(shared, web.IFCMATERIAL).size(), 1);
+  }
+  console.log('web-ifc 0.0.81: source vectors and browser-authored association passed' + (fs.existsSync(sharedPath) ? ', including shared existing material' : ''));
+})().catch(error => { console.error(error); process.exitCode = 1; });

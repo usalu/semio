@@ -1,0 +1,10 @@
+{
+  "schema": "s.block.block2d/1",
+  "cases": [
+    { "name": "an untouched example leaves no entry behind", "born": "Flowers", "origin": "flowers", "renamed": null, "writes": 0, "edits": 0, "kept": false },
+    { "name": "an edited example stays", "born": "Flowers", "origin": "flowers", "renamed": null, "writes": 1, "edits": 1, "kept": true },
+    { "name": "a renamed example stays", "born": "Flowers", "origin": "flowers", "renamed": "House", "writes": 0, "edits": 0, "kept": true },
+    { "name": "an example written to since its birth stays", "born": "Flowers", "origin": "flowers", "renamed": null, "writes": 1, "edits": 0, "kept": true },
+    { "name": "a document that is no example stays", "born": "House", "origin": null, "renamed": null, "writes": 0, "edits": 0, "kept": true }
+  ]
+}

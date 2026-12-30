@@ -6,7 +6,7 @@
 // #endregion 🧲️Header
 
 import * as React from "react";
-import { revealScrollFocus } from "../📜️Scrollable/focus.ts";
+import { revealScrollTarget } from "../📜️Scrollable/focus.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
 import type { UiLabel } from "../🎗️UiLabel/🟦️.tsx";
 import type { IconSource } from "../🔣️Icons/🟦️.tsx";
@@ -68,6 +68,12 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({ items, children, title
 
 let nextWindowFocusOwner = 0;
 
+/** 📏️ How far beside a finger a menu opens, so that it does not lie under the press that asked for it. */
+export const CONTEXT_MENU_TOUCH_GUARD_PX = 24;
+
+let pressedByTouch = false;
+if (typeof window !== "undefined") window.addEventListener("pointerdown", (event) => { pressedByTouch = event.pointerType === "touch"; }, true);
+
 export interface ContextMenuControllerProps {
   open: boolean;
   position: { x: number; y: number } | null;
@@ -113,6 +119,19 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
   const [wingPlacements, setWingPlacements] = reactHostPort.useState<ReadonlyMap<string, ContextMenuWingPlacement>>(() => new Map());
   const itemsRef = reactHostPort.useRef(items);
   itemsRef.current = items;
+  /** 👆️ The release of the press that opened the menu (a long press, a held button) raises a click on whatever row lies there; only a press that began on the open menu chooses. */
+  const pressedOnMenu = reactHostPort.useRef(false);
+  reactHostPort.useLayoutEffect(() => { pressedOnMenu.current = false; }, [open, position?.x, position?.y]);
+  /** ⌨️ Those compatibility events arrive with no pointer press of their own; their `mousedown` must not take the focus out of the menu. */
+  reactHostPort.useEffect(() => {
+    if (!open) return undefined;
+    let pressed = false;
+    const bindings = createDOMEventBinding();
+    bindings.listen(window, "pointerdown", () => { pressed = true; }, true);
+    bindings.listen(window, "mousedown", (event: MouseEvent) => { if (!pressed) event.preventDefault(); }, true);
+    return () => bindings.dispose();
+  }, [open, position?.x, position?.y]);
+  const accepts = reactHostPort.useCallback((event: MouseEvent) => isControlActivationClick(event) && (event.detail === 0 || pressedOnMenu.current), []);
   const visible = open && !!position && items.length > 0;
   const [selection, setSelection] = reactHostPort.useState(() => ({ items, visible, path: visible ? findContextMenuCheckedPath(items) ?? [] : [], collapsed: false }));
   if (selection.items !== items || selection.visible !== visible) {
@@ -178,7 +197,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     });
     const reveal = () => {
       if (node.ownerDocument.activeElement !== node) return;
-      for (const { row, view } of levels) revealScrollFocus(view, row);
+      for (const { row, view } of levels) revealScrollTarget(view, row);
     };
     reveal();
     if (typeof ResizeObserver === "undefined") return;
@@ -224,8 +243,11 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
       armed = true;
     }, 0);
     const handlePointerDown = (event: PointerEvent): void => {
+      if (isContextMenuPointerTarget(event.target)) {
+        pressedOnMenu.current = true;
+        return;
+      }
       if (!armed) return;
-      if (isContextMenuPointerTarget(event.target)) return;
       onOpenChange(false);
     };
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -328,8 +350,10 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
       return { key, node: portalRef.current?.querySelector<HTMLElement>(`[data-context-menu-submenu-of="${key}"]`) };
     });
     const measure = (): void => {
-      chrome.style.left = `${position.x}px`;
+      const guard = pressedByTouch && !under ? CONTEXT_MENU_TOUCH_GUARD_PX : 0;
+      chrome.style.left = `${position.x + guard}px`;
       chrome.style.top = top(position.y);
+      if (guard && chrome.getBoundingClientRect().right > window.innerWidth) chrome.style.left = `${position.x - guard - chrome.getBoundingClientRect().width}px`;
       const rect = chrome.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         chrome.style.left = `${Math.min(Math.max(rect.left, 0), Math.max(0, window.innerWidth - rect.width))}px`;
@@ -386,6 +410,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
     endPreview,
     onClose: closeOnSelect ? close : () => undefined,
     registerRow,
+    accepts,
   };
   return renderPortalInto(
     <div
@@ -400,7 +425,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
         if (event.key === " " && isPlainActivationKey(event) && event.target instanceof Element && event.target.closest("[data-context-menu-path]")) event.preventDefault();
       }}
       onClickCapture={(event) => {
-        if (isControlActivationClick(event)) return;
+        if (accepts(event.nativeEvent)) return;
         event.preventDefault();
         event.stopPropagation();
       }}

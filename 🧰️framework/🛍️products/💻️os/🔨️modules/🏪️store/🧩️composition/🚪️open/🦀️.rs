@@ -169,6 +169,7 @@ pub struct MemberOpenRequest {
     framed: Option<MemberOpenFrame>,
     pub rejected: Option<MemberOpenDiagnostic>,
     pub admitted: bool,
+    pub strict_history: bool,
     pub closing: bool,
     pub detached: bool,
 }
@@ -213,10 +214,14 @@ impl MemberOpenRequest {
             framed: None,
             rejected: None,
             admitted: false,
+            strict_history: false,
             closing: false,
             detached: false,
         }
     }
+
+    /// 🔒️ Binds this exact member input to a complete-history inspection.
+    pub fn for_inspection(mut self) -> Self { self.strict_history = true; self }
 
     pub fn expected(&self) -> &ArtifactRef {
         self.expected.as_ref().expect("open request identity remains retained")

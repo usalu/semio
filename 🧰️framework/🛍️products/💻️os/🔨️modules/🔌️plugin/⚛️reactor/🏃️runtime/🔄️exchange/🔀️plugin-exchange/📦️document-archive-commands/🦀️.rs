@@ -12,16 +12,19 @@ pub(super) async fn arm_load_document_archive<PA: PluginApp>(
     admission:&mut semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission,
     cx:&mut semio_framework_job::StepContext<'_>,
 ) -> Result<bool, semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
-    let (seq, archive, copy) = match command {
-        protocol::AppCommand::LoadDocumentArchive { seq, archive } => (*seq, archive, false),
-        protocol::AppCommand::CopyDocumentArchive { seq, archive } => (*seq, archive, true),
+    let (seq, archive, mode) = match command {
+        protocol::AppCommand::LoadDocumentArchive { seq, archive } => (*seq, archive, 0),
+        protocol::AppCommand::CopyDocumentArchive { seq, archive } => (*seq, archive, 1),
+        protocol::AppCommand::InspectDocumentArchive { seq, archive } => (*seq, archive, 2),
         _ => unreachable!("archive loading is dispatched only for its own commands"),
     };
     let parent_bytes = parent.as_ref().map_or(archive.parent_pack.len() + archive.parent_spr.len(), |pages| pages.pack.len() + pages.spr.len());
     protocol::record_document_archive_extent(archive.members.iter().fold(parent_bytes, |total, member| total.saturating_add(member.envelope_pack.len())));
     let admitted = with_instances_original_mut(runtime, |list| {
         let mut instance = find_instance(list, instance_id)?;
-        let admitted = if copy {
+        let admitted = if mode == 2 {
+            instance.app.begin_document_archive_inspection(seq, archive, parent, admission, cx)?
+        } else if mode == 1 {
             instance.app.begin_document_archive_copy(seq, archive, parent, admission, cx)?
         } else {
             match parent {

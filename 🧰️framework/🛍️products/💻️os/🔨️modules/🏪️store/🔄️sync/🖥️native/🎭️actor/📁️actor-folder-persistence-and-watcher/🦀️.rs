@@ -32,7 +32,7 @@ impl ArtifactActor {
             FolderProbe::Foreign => { self.diverge_folder().await; return false; }
             FolderProbe::Held | FolderProbe::Absent => {}
         }
-        let secured = self.secure_images();
+        let secured = self.secure_references();
         let Some(folder) = self.folder.as_ref() else { return true };
         let stored = if secured { folder.write_archive(archive).await.ok() } else { None };
         let written = stored.is_some();
@@ -243,6 +243,11 @@ impl ArtifactActor {
         let Some((_, spr)) = self.working_pack_spr().await else { return };
         let Ok(log) = spr_history(&spr).await else { return };
         let fitting = received_that_fit(&log, &self.known_op_ids, envelopes, self.history_limit);
+        let Some(references) = envelopes[..fitting].iter().map(MutationEnvelope::stored_references).collect::<Option<Vec<_>>>() else {
+            self.block_folder("blob.references-unreadable", "the received changes name references that cannot be read".into()).await;
+            return;
+        };
+        self.unsecured_references.extend(references.into_iter().flatten());
         self.persist_operations(&envelopes[..fitting]).await;
     }
 
@@ -389,66 +394,107 @@ pub(super) fn install_watcher(watch_path: &Path, pool: Arc<semio_framework_async
 }
 
 impl ArtifactActor {
-    //#region 🔖️Images
-    /// 🚪️ Admits operations this replica authored: the images they name are remembered, so that a folder binding runs
-    /// [`Self::secure_images`] before its log names them. A batch whose reference line cannot be read is refused and
-    /// withdrawn: nothing of it is written or sent.
-    pub(super) async fn admit_authored_images(&mut self, envelopes: &[MutationEnvelope]) -> bool {
-        let Some(images) = envelopes.iter().map(MutationEnvelope::image_references).collect::<Option<Vec<_>>>() else {
-            self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, "the change names images that cannot be read", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), ..CommandRejectionDetail::default() }));
-            if let Some(refusal) = self.withdraw_refused(envelopes, "local.backbone-malformed").await {
-                self.emit(ArtifactEvent::Conflict(refusal));
-            }
+    /// 🗂️ Retains every canonical authored reference until folder persistence secures it.
+    pub(super) async fn admit_authored_references(&mut self, envelopes: &[MutationEnvelope]) -> bool {
+        let Some(references) = envelopes.iter().map(MutationEnvelope::stored_references).collect::<Option<Vec<_>>>() else {
+            self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, "the change names references that cannot be read", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), ..CommandRejectionDetail::default() }));
+            if let Some(refusal) = self.withdraw_refused(envelopes, "local.backbone-malformed").await { self.emit(ArtifactEvent::Conflict(refusal)); }
             return false;
         };
-        if self.folder.is_some() {
-            self.unsecured_images.extend(images.into_iter().flatten());
-        }
+        if self.folder.is_some() { self.unsecured_references.extend(references.into_iter().flatten()); }
         true
     }
 
-    /// 🗃️ Remembers the images a whole document archive names. A line that cannot be read is reported and answers
-    /// `false`: that archive is not written.
-    pub(super) async fn remember_archive_images(&mut self, lines: &[String]) -> bool {
-        match parse_image_reference_lines(lines) {
-            Ok(images) => {
-                if self.folder.is_some() {
-                    self.unsecured_images.extend(images);
-                }
+    /// 📦️ Retains the canonical references of an archive until its folder write is durable.
+    pub(super) async fn remember_archive_references(&mut self, lines: &[String]) -> bool {
+        let references = lines.iter().try_fold(Vec::new(), |mut all, line| {
+            all.extend(semio_framework_replication_mutation::StoredReference::parse(line)?);
+            Some(all)
+        });
+        match references {
+            Some(references) => {
+                if self.folder.is_some() { self.unsecured_references.extend(references); }
                 true
             }
-            Err(fault) => {
+            None => {
                 self.folder_write_failures = self.folder_write_failures.saturating_add(1);
-                self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, fault.code(), "the archive names images that cannot be read; it is not written"));
+                self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "blob.references-unreadable", "the archive names references that cannot be read; it is not written"));
                 self.emit_status_if_changed().await;
                 false
             }
         }
     }
 
-    /// 🔐️ Makes the trees of the remembered images durable in the folder's blob directory, copied from the guest staging
-    /// folder. `false` keeps them remembered and the log unwritten; the folder retry asks again. It is not cancellable, like
-    /// the archive write it precedes: closing a document must not drop an edit.
-    fn secure_images(&mut self) -> bool {
-        if self.unsecured_images.is_empty() {
-            return true;
-        }
-        let Some(blobs) = self.blobs.as_ref() else { return true };
-        let roots: Vec<_> = self.unsecured_images.iter().map(|image| image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })).map(|link| (link.hash, link.kind)).collect();
-        let children = |hash, kind, bytes: &[u8]| blob_links(&TileLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());
+    /// 🔐️ Secures all named trees before the folder log or archive may name them.
+    fn secure_references(&mut self) -> bool {
+        if self.unsecured_references.is_empty() { return true; }
+        let Some(blobs) = self.blobs.as_ref() else { return false; };
         let sources: Vec<_> = self.blob_staging.iter().collect();
-        match blobs.secure(&sources, &roots, &children, &|| false, &mut |_| {}, &mut self.secured_blobs) {
-            Ok(()) => {
-                self.unsecured_images.clear();
-                true
-            }
+        match secure_folder_references(blobs, &sources, &self.unsecured_references, &mut self.secured_blobs, &mut self.secured_byte_blobs) {
+            Ok(()) => { self.unsecured_references.clear(); true }
             Err(error) => {
-                if self.folder_write_failures == 0 {
-                    self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "folderBlobRefused", error.to_string()));
-                }
+                if self.folder_write_failures == 0 { self.emit(self.folder_conflict(semio_framework_diagnostic::Severity::Error, "folderBlobRefused", error.to_string())); }
                 false
             }
         }
     }
-    //#endregion 🔖️Images
+
+}
+
+fn secure_folder_references(
+    folder: &semio_framework_blob_folder::BlobFolder, sources: &[&semio_framework_blob_folder::BlobFolder],
+    references: &[semio_framework_replication_mutation::StoredReference],
+    images: &mut HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_pixels_tiles::TileBlobKind)>,
+    files: &mut HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_replication_mutation::ByteTreeKind)>,
+) -> Result<(), semio_framework_blob_folder::BlobError> {
+    use semio_framework_replication_mutation::{byte_link, byte_links, ByteTreeLink, StoredReference};
+    let mut image_roots = Vec::new();
+    let mut file_roots = Vec::new();
+    for reference in references {
+        match reference {
+            StoredReference::Image(image) => { let link = image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root }); image_roots.push((link.hash, link.kind)); }
+            StoredReference::Bytes(file) => { let link = byte_link(file).map_err(|_| semio_framework_blob_folder::BlobError::Malformed(file.root))?; file_roots.push((link.hash, link.kind)); }
+        }
+    }
+    let image_children = |hash, kind, bytes: &[u8]| blob_links(&TileLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());
+    let file_children = |hash, kind, bytes: &[u8]| byte_links(&ByteTreeLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());
+    folder.secure(sources, &image_roots, &image_children, &|| false, &mut |_| {}, images)?;
+    folder.secure(sources, &file_roots, &file_children, &|| false, &mut |_| {}, files)
+}
+
+#[cfg(test)]
+mod byte_folder_tests {
+    use super::*;
+    use semio_framework_replication_mutation::{ByteTreeReader, ByteTreeWriter, StoredReference};
+
+    #[test]
+    fn byte_trees_are_secured_before_folder_publication_and_reopen() {
+        let root = std::env::temp_dir().join(format!("semio-actor-byte-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+        let staging = semio_framework_blob_folder::BlobFolder::at(root.join("staging"));
+        let document = semio_framework_blob_folder::BlobFolder::at(root.join("document"));
+        let bytes = vec![37; 144_038];
+        let mut writer = ByteTreeWriter::default();
+        let mut chunks = Vec::new();
+        let mut write = |hash: [u8; 32], bytes: Vec<u8>| { staging.write_content(&bytes).unwrap(); chunks.push((hash, bytes)); };
+        writer.push(&bytes, &mut write).unwrap();
+        let reference = writer.finish(&mut write).unwrap();
+        let mut images = HashSet::new();
+        let mut files = HashSet::new();
+        let missing = semio_framework_replication_mutation::ByteReference { root: [9; 32], byte_size: 1 };
+        assert!(secure_folder_references(&document, &[&staging], &[StoredReference::Bytes(missing)], &mut images, &mut files).is_err());
+        assert!(files.is_empty());
+        std::fs::remove_file(staging.path(&chunks[0].0)).unwrap();
+        assert!(secure_folder_references(&document, &[&staging], &[StoredReference::Bytes(reference)], &mut images, &mut files).is_err());
+        assert!(files.is_empty());
+        staging.write_content(&chunks[0].1).unwrap();
+        secure_folder_references(&document, &[&staging], &[StoredReference::Bytes(reference)], &mut images, &mut files).unwrap();
+        let reopened = semio_framework_blob_folder::BlobFolder::at(root.join("document"));
+        let mut reader = ByteTreeReader::new(&reference).unwrap();
+        while let Some(link) = reader.next() {
+            let data = semio_framework_blob_folder::BlobFolder::read_content(&[&reopened], &link.hash).unwrap();
+            reader.accept(&data).unwrap();
+        }
+        assert_eq!(reader.into_bytes().unwrap(), bytes);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 }

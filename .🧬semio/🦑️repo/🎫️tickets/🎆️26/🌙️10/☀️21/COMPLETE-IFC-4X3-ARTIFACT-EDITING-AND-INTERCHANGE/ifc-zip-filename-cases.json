@@ -1,0 +1,52 @@
+{
+  "schema": "ifc-zip-filename-v1",
+  "cases": [
+    {
+      "id": "cp437-cafe",
+      "centralHex": "636166822e696663",
+      "utf8": false,
+      "accepted": true,
+      "name": "café.ifc"
+    },
+    {
+      "id": "utf8-cafe",
+      "centralHex": "636166c3a92e696663",
+      "utf8": true,
+      "accepted": true,
+      "name": "café.ifc"
+    },
+    {
+      "id": "invalid-utf8",
+      "centralHex": "636166822e696663",
+      "utf8": true,
+      "accepted": false
+    },
+    {
+      "id": "nested-root",
+      "centralHex": "6469722f6d6f64656c2e696663",
+      "utf8": false,
+      "accepted": false
+    },
+    {
+      "id": "local-central-mismatch",
+      "centralHex": "6d6f64656c2e696663",
+      "localHex": "6e6f64656c2e696663",
+      "utf8": false,
+      "accepted": false
+    },
+    {
+      "id": "cp437-all-high-bytes",
+      "centralHex": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff2e696663",
+      "utf8": false,
+      "accepted": true,
+      "name": "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ .ifc"
+    },
+    {
+      "id": "cp437-valid-utf8-bytes",
+      "centralHex": "636166c3a92e696663",
+      "utf8": false,
+      "accepted": true,
+      "name": "caf├⌐.ifc"
+    }
+  ]
+}

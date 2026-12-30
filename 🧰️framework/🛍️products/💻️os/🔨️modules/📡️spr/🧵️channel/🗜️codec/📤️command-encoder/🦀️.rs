@@ -202,13 +202,14 @@ pub async fn encode_app_command(command: &AppCommand) -> Result<PagedCommand, se
             out.varint(*seq)?;
             out.bytes(&protocol::encode_local_interaction_query_command(command))?;
         }
-        AppCommand::LoadDocumentArchive { seq, archive } | AppCommand::MergeDocumentArchive { seq, archive } | AppCommand::CopyDocumentArchive { seq, archive } => {
+        AppCommand::LoadDocumentArchive { seq, archive } | AppCommand::MergeDocumentArchive { seq, archive } | AppCommand::CopyDocumentArchive { seq, archive } | AppCommand::InspectDocumentArchive { seq, archive } => {
             if archive.members.len() > DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS {
                 return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.document-archive-members"), "document archive exceeds its fixed 1024-member authority"));
             }
             out.byte(match command {
                 AppCommand::MergeDocumentArchive { .. } => 43,
                 AppCommand::CopyDocumentArchive { .. } => 52,
+                AppCommand::InspectDocumentArchive { .. } => 53,
                 _ => 32,
             })?;
             out.varint(*seq)?;

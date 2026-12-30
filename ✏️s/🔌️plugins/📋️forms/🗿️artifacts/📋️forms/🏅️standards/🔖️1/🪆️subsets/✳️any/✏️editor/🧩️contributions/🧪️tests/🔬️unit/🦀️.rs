@@ -1,9 +1,8 @@
 use super::*;
 use crate::editor::forms::terminology::forms_play_labels;
-use semio_framework_test_fixtures::fixture_text;
 
 fn vectors() -> serde_json::Value {
-    serde_json::from_str(fixture_text!("../../../../🧩️extensions/🧪️tests/🧫️fixtures/🔣️registry.json")).unwrap()
+    serde_json::from_str(include_str!("../../../../🧩️extensions/🧪️tests/🧫️fixtures/🔣️registry.json")).unwrap()
 }
 
 fn view(locale: semio_ui_locale::Locale) -> semio_plugin::ViewModel {

@@ -8,7 +8,7 @@ use crate::playbook::PlaybookValues;
 pub mod pattern;
 
 pub const FORMS_TEXT_MAX_LENGTH: u32 = 100_000;
-pub const FORMS_FILE_MAX_BYTES: usize = 4_194_304;
+pub const FORMS_FILE_MAX_BYTES: usize = 655_360;
 pub const FORMS_FILE_NAME_MAX_LENGTH: usize = 255;
 pub const FORMS_MEDIA_TYPE_MAX_LENGTH: usize = 127;
 pub const FORMS_SIGNATURE_MAX_EXTENT: i64 = 4096;

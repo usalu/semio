@@ -15,6 +15,12 @@ export type SchedulerDrainV1=Readonly<{origin:string;reason:string;setBy:string;
 /** 🗺️ The marks that hold at `nowMs`, by the worker's origin. */
 export type SchedulerDrainsV1=(nowMs:number)=>ReadonlyMap<string,SchedulerDrainV1>;
 
+/** 🧷️ The name under which a mark holds back a class of actions from every worker (`class.test-file`); `undefined` for a class no mark can name. */
+export const schedulerHeldClassV1=(klass:string|undefined):string|undefined=>klass!==undefined&&(SCHEDULER_DRAIN_POLICY_V1.classes as readonly string[]).includes(klass)?SCHEDULER_DRAIN_POLICY_V1.classPrefix+klass:undefined;
+
+/** 🏷️ The class a mark holds back, `undefined` for the mark of a machine. */
+export const schedulerClassOfMarkV1=(origin:string):string|undefined=>SCHEDULER_DRAIN_POLICY_V1.classes.find(klass=>SCHEDULER_DRAIN_POLICY_V1.classPrefix+klass===origin);
+
 /** 📁️ Where the marks of a checkout lie: beside the state of its scheduler sidecar. */
 export const schedulerDrainPathV1=(root:string):string=>join(machinePathV1(root,".cache","f","sidecars"),SCHEDULER_DRAIN_POLICY_V1.file);
 

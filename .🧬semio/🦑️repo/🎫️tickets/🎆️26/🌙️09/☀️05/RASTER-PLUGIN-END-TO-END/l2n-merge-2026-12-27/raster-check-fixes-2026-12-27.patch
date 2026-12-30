@@ -1,0 +1,146 @@
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🦀️.rs	2026-12-27 17:51:56
+@@ -9,8 +9,7 @@
+     match tool {
+         "paintBrush" | "paintEraser" => vec![brush::measure(config, labels, tool == "paintEraser"), paint_tools::presets(config, labels), target::measure(config, labels)],
+         "paintBucket" => vec![fill::measure(config, labels, true, false), target::measure(config, labels)],
+-        "paintMagicEraser" => vec![fill::measure(config, labels, false, false), target::measure(config, labels)],
+-        "paintMagicEraser" => vec![fill::measure(config, labels, false), paint_tools::magic_eraser(config, labels), target::measure(config, labels)],
++        "paintMagicEraser" => vec![fill::measure(config, labels, false, false), paint_tools::magic_eraser(config, labels), target::measure(config, labels)],
+         "selectWand" => vec![fill::measure(config, labels, false, true), selection::measure(config, labels), target::measure(config, labels)],
+         "selectMarquee" | "selectEllipse" | "selectLasso" => vec![selection::measure(config, labels), target::measure(config, labels)],
+         "sampleColor" => vec![paint_tools::eyedropper(config, labels), target::measure(config, labels)],
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣️bucket/🦀️.rs	2026-12-27 17:51:56
+@@ -33,11 +33,9 @@
+     ];
+     if bucket {
+         children.push(super::brush::foreground_measure(config, labels, "raster-paintBucket-color"));
+-    } else {
++    } else if wand {
+         children.push(switch("raster-wand-contiguous", "magicContiguous", labels.wand_contiguous.as_str(), config.paint_tools.magic_contiguous));
+-        if wand {
+-            children.push(switch("raster-wand-sample-all", "sampleAllLayers", labels.wand_sample_all.as_str(), config.paint_tools.sample_all_layers));
+-        }
++        children.push(switch("raster-wand-sample-all", "sampleAllLayers", labels.wand_sample_all.as_str(), config.paint_tools.sample_all_layers));
+     }
+     WindowMeasure::Group {
+         id: "raster-tool-options-fill".into(),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️paint-commands/🦀️.rs	2026-12-27 17:51:56
+@@ -23,8 +23,6 @@
+     pub mod set_filter_parameter;
+     #[path = "../🌈️paint-gradient/🦀️.rs"]
+     pub mod paint_gradient;
+-    #[path = "../🧽️magic-erase/🦀️.rs"]
+-    pub mod magic_erase;
+     #[path = "../🖌️retouch-stroke/🦀️.rs"]
+     pub mod retouch_stroke;
+     #[path = "../🔷️set-shape-kind/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🖌️set-paint-tool/🦀️.rs	2026-12-27 17:51:56
+@@ -74,7 +74,6 @@
+         "gradientShape" => tools.gradient_shape = payload.value.as_str()?.to_string(),
+         "gradientDither" => tools.gradient_dither = switch(&payload.value)?,
+         "magicContiguous" => tools.magic_contiguous = switch(&payload.value)?,
+-        "magicContiguous" => tools.magic_contiguous = payload.value.as_bool()?,
+         "sampleAllLayers" => tools.sample_all_layers = payload.value.as_bool()?,
+         "eyedropperSampleAll" => tools.eyedropper_sample_all = payload.value.as_bool()?,
+         "eyedropperSampleSize" => tools.eyedropper_sample_size = payload.value.as_f64().or_else(|| payload.value.as_str()?.parse().ok()).filter(|size| [1.0, 3.0, 5.0].contains(size))? as u32,
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚫️paint-refusal/🦀️.rs	2026-12-27 17:51:56
+@@ -14,7 +14,7 @@
+ /// 📣️ The en/de notices of the raster tool refusals (design §20.12): strokes, fills, filters, transforms and the retained route.
+ pub fn raster_fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+     use semio_ui_locale::LocalizedLabel;
+-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 28]> = std::sync::LazyLock::new(|| {
++    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 27]> = std::sync::LazyLock::new(|| {
+         [
+             ("raster.paint.stroke-too-long", LocalizedLabel::native("The stroke grew past 131072 points and was discarded. Draw it in shorter strokes.", "Der Strich wurde länger als 131072 Punkte und deshalb verworfen. In kürzeren Strichen zeichnen.")),
+             ("raster.stroke.phase-invalid", LocalizedLabel::native("This stroke step is not known.", "Dieser Strichschritt ist unbekannt.")),
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-27 17:51:56
+@@ -47,8 +47,8 @@
+     pub use semio_s_artifact_raster_raster_editor_view_aids::commands::{add_guide, clear_guides, move_guide, remove_guide, set_view_aid};
+     pub use semio_s_artifact_raster_raster_editor_geometry::{change_canvas_size, controls as geometry_controls, crop_canvas, nudge_layer, resize_image, set_size_option, transform_canvas, transform_layer, transform_selection};
+     pub use semio_s_artifact_raster_raster_editor_stroke::{stroke_selection, stroke_shape};
+-    pub use semio_s_artifact_raster_raster_editor_commands_3::commands::{edit_layer_style, toggle_drop_shadow, toggle_outline, select_opaque_pixels};
+-    pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{magic_erase, paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit, import_cube, layer_style};
++    pub use semio_s_artifact_raster_raster_editor_commands_3::commands::select_opaque_pixels;
++    pub use semio_s_artifact_raster_raster_editor_commands_paint::commands::{paint_gradient, retouch_stroke, set_filter_kind, set_filter_parameter, set_paint_tool, set_shape_kind, begin_text_edit, cancel_text_edit, import_cube, layer_style};
+     pub use semio_s_artifact_raster_raster_editor_content::{add_shape_layer, add_text_layer, commit_text_edit, edit_layer_content, rasterize_layer};
+     pub use semio_s_artifact_raster_raster_editor_commands_2::commands::{arrange_layers, merge_layers, delete_selection, duplicate_selection, select_all_pixels, deselect_pixels, invert_pixel_selection, increase_brush_size, decrease_brush_size, swap_colors, set_secondary_color, add_layer, camera, delete_layer, drop_layer_kind, duplicate_layer, export_png, export_jpeg, export_formats, export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json, import_png, move_layer, patch_layer, patch_layers, recenter_composite, set_active_example, set_brush_hardness, set_brush_size, set_layer_visible, set_paint_target, toggle_layer_visible};
+ }
+@@ -176,7 +176,7 @@
+ // 🧷️ `app_commands!` addresses each payload module by a single identifier, so every `🎮️commands/*`
+ // payload module is imported here under its own flat name.
+ use crate::commands::{set_active_example, export_png, export_jpeg, set_paint_target, set_mask_value, set_fill_tolerance};
+-use crate::commands::{set_filter_kind, set_filter_parameter, magic_erase, paint_gradient, retouch_stroke, set_paint_tool};
++use crate::commands::{set_filter_kind, set_filter_parameter, paint_gradient, retouch_stroke, set_paint_tool};
+ use crate::commands::{add_shape_layer, add_text_layer, begin_text_edit, cancel_text_edit, commit_text_edit, edit_layer_content, rasterize_layer, set_shape_kind};
+ use crate::commands::set_image_grid;
+ use crate::commands::{select_pixels, set_selection_merge, set_selection_radius, recenter_composite};
+@@ -197,7 +197,7 @@
+ use crate::commands::{export_bmp, export_tiff, export_gif, export_webp, export_svg, export_pdf, export_json};
+ use crate::commands::{change_canvas_size, crop_canvas, nudge_layer, resize_image, set_size_option, transform_canvas, transform_layer, transform_selection};
+ use crate::commands::{stroke_selection, stroke_shape};
+-use crate::commands::{edit_layer_style, toggle_drop_shadow, toggle_outline, select_opaque_pixels};
++use crate::commands::select_opaque_pixels;
+ use crate::commands::arrange_layers::{group_layers, ungroup_layers, raise_layers, lower_layers, layers_to_top, layers_to_bottom, select_layer_above, select_layer_below, extend_layers_above, extend_layers_below};
+ 
+ //#endregion 🔖️Commands
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-3/🦀️.rs	2026-12-27 17:51:56
+@@ -1,4 +1,4 @@
+-//! 🪜️ Raster editor commands (part 3): layer styles and the opaque pixel selection.
++//! 🪜️ Raster editor commands (part 3): the opaque pixel selection.
+ //!
+ //! 🔗 The session state arrives from its own crate; the root command crate declares the `RasterCommand` rows.
+ 
+@@ -15,9 +15,6 @@
+ 
+ #[path = "."]
+ pub mod commands {
+-    #[path = "../💄️layer-style/🦀️.rs"]
+-    pub mod layer_style;
+     #[path = "../🫥️select-opaque-pixels/🦀️.rs"]
+     pub mod select_opaque_pixels;
+-    pub use layer_style::{edit_layer_style, toggle_drop_shadow, toggle_outline};
+ }
+diff -ruN a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs	2026-12-27 17:51:56
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🔨️modules/🏠️host/🧰️owned/🔲️pixel-compute/🦀️.rs	2026-12-27 17:51:56
+@@ -298,7 +298,7 @@
+                 }
+                 else if kernel_intent(operation).is_some(){self.phase=Phase::AdmitKernel;}
+                 else if matches!(operation,RasterMutation::ApplyFilter(value) if apply_filter::reads_neighbours(value)){self.phase=Phase::AdmitNeighbourhood;}
+-                else{let editing=match operation{RasterMutation::PaintStroke(value)=>paint_stroke::operation_with_points(value,std::mem::take(&mut data.points)),RasterMutation::ApplyFilter(value)=>apply_filter::operation(value).need("filter operation missing")?,RasterMutation::TransformImage(value)=>{let image=data.before.as_ref().need("transform source missing")?;if value.operation=="crop"&&(u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height)){return Err(compute_error("crop lies outside image"))}transform_image::operation(value)},RasterMutation::FillSelection(value)=>fill_region::fill_operation(&value.target,&value.color),_=>return Err(compute_error("pixel operation missing"))};data.operation=Some(editing);self.phase=if matches!(operation,RasterMutation::PaintStroke(_)){Phase::ScratchStroke}else{Phase::AdmitEdit};}
++                else{let editing=match operation{RasterMutation::PaintStroke(value)=>paint_stroke::operation_with_points(value,std::mem::take(&mut data.points),self.chunk),RasterMutation::ApplyFilter(value)=>apply_filter::operation(value).need("filter operation missing")?,RasterMutation::TransformImage(value)=>{let image=data.before.as_ref().need("transform source missing")?;if value.operation=="crop"&&(u64::from(value.x)+u64::from(value.width)>u64::from(image.width)||u64::from(value.y)+u64::from(value.height)>u64::from(image.height)){return Err(compute_error("crop lies outside image"))}transform_image::operation(value)},RasterMutation::FillSelection(value)=>fill_region::fill_operation(&value.target,&value.color),_=>return Err(compute_error("pixel operation missing"))};data.operation=Some(editing);self.phase=if matches!(operation,RasterMutation::PaintStroke(_)){Phase::ScratchStroke}else{Phase::AdmitEdit};}
+             }
+             Phase::StartFlood=>{
+                 let (x,y,tolerance)=flood_seed(operation).need("flood operation missing")?;
+@@ -333,7 +333,7 @@
+             Phase::AdmitEdit=>{let edit=PixelEditJob::admit(&mut data.before,&mut data.operation,&mut data.selection).map_err(|_|compute_error("pixel edit admission failed"))?;receipt.retained_capacity_bytes=edit.output.pixels.capacity();data.edit=Some(edit);self.phase=Phase::Scratch;}
+             Phase::Scratch=>{receipt.retained_capacity_bytes=data.edit.as_mut().need("pixel edit owner missing")?.reserve_scratch().map_err(|_|compute_error("pixel scratch reservation failed"))?;self.phase=Phase::Edit;self.cursor=0;}
+             Phase::Edit=>{let edit=data.edit.as_mut().need("pixel edit owner missing")?;let progress=edit.advance_controlled(edit_budget.unwrap(),demand.copy_bytes,work_budget.min(65536),&mut should_stop).map_err(|_|compute_error("pixel edit failed"))?;self.work_units=edit.last_work_units();receipt.copied_items=usize::from(self.work_units>0);receipt.copied_bytes=edit.last_write_bytes();self.cursor=progress.completed;if progress.done{self.phase=Phase::EndEdit;}}
+-            Phase::EndEdit=>{let storage=data.edit.take().need("pixel edit owner missing")?.into_storage();data.before=Some(storage.source);data.after=Some(storage.output);data.selection=storage.selection;data.points=storage.points;data.segments=storage.scratch;self.phase=self.finished_phase(snapshot,operation);}
++            Phase::EndEdit=>{let storage=data.edit.take().need("pixel edit owner missing")?.into_storage();data.before=Some(storage.source);data.after=Some(storage.output);data.selection=storage.selection;data.points=storage.points;data.segments=storage.scratch;self.phase=Self::finished_phase(alpha_locked,&mut self.cursor);}
+             Phase::ScratchStroke=>{
+                 let RasterMutation::PaintStroke(value)=operation else{return Err(compute_error("stroke missing"))};
+                 data.segments.clear();let prior=data.segments.capacity();
+@@ -361,7 +361,7 @@
+                 let RasterMutation::PaintStroke(value)=operation else{return Err(compute_error("stroke missing"))};
+                 data.points=data.operation.take().need("pixel operation missing")?.into_stroke_points().need("stroke missing")?;self.sweep=None;
+                 let end=value.points.len().min(self.chunk+paint_stroke::RASTER_STROKE_MAXIMUM_POINTS);
+-                if end<value.points.len(){data.points.clear();self.chunk=end-1;self.phase=Phase::Points;}else{data.after=data.before.take();self.stroke_changed=Some(self.seeded||self.merged);self.phase=self.finished_phase(snapshot,operation);}
++                if end<value.points.len(){data.points.clear();self.chunk=end-1;self.phase=Phase::Points;}else{data.after=data.before.take();self.stroke_changed=Some(self.seeded||self.merged);self.phase=Self::finished_phase(alpha_locked,&mut self.cursor);}
+             }
+             Phase::ReserveWrite=>{let image=data.before.as_ref().need("write source missing")?;let mut pixels=Vec::new();pixels.try_reserve_exact(image.pixels.len()).map_err(|_|compute_error("write output reservation failed"))?;receipt.retained_capacity_bytes=pixels.capacity();data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Write;}
+             Phase::ReserveErase=>{let image=data.before.as_ref().need("pixel input missing")?;let mut pixels=Vec::new();pixels.try_reserve_exact(image.pixels.len()).map_err(|_|compute_error("erase output reservation failed"))?;receipt.retained_capacity_bytes=pixels.capacity();data.after=Some(RasterImage{width:image.width,height:image.height,pixels});self.phase=Phase::Erase;}

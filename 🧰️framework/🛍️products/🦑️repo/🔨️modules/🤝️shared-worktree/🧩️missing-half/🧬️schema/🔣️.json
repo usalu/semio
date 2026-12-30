@@ -434,6 +434,7 @@
         }
       }
     },
+    "ReferenceFixture": {"description": "EN: Rust sources and the files they name by `include!`, `include_str!`, `include_bytes!` and `#[path]`, sorted; the text of strings and comments names nothing. DE: Rust-Quellen und die Dateien, die sie nennen, sortiert; Text in Zeichenketten und Kommentaren nennt nichts.", "type": "object", "additionalProperties": false, "required": ["version", "cases"], "properties": {"version": {"const": 1}, "cases": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "text", "references"], "properties": {"name": {"type": "string"}, "text": {"type": "string"}, "references": {"type": "array", "items": {"type": "string", "minLength": 1}}}}}}},
     "Entry": {
       "type": "object",
       "additionalProperties": false,

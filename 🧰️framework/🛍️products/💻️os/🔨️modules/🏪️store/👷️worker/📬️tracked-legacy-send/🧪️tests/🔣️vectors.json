@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "pending success",
+      "confirmed": true,
+      "client": "a",
+      "current": "a",
+      "ready": true
+    },
+    {
+      "name": "unconfirmed",
+      "confirmed": false,
+      "client": "a",
+      "current": "a",
+      "ready": false
+    },
+    {
+      "name": "wrong client",
+      "confirmed": true,
+      "client": "a",
+      "current": "b",
+      "ready": false
+    }
+  ]
+}

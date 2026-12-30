@@ -1,0 +1,45 @@
+[
+  { "name": "two sessions share one copy", "steps": [
+    { "do": "take", "session": "a", "model": "one", "copies": ["one"] },
+    { "do": "take", "session": "b", "model": "one", "copies": ["one"] },
+    { "do": "end", "session": "a", "copies": ["one"] },
+    { "do": "end", "session": "b", "copies": [] }
+  ] },
+  { "name": "a session that dies leaves its copy to the next", "steps": [
+    { "do": "take", "session": "a", "model": "one", "copies": ["one"] },
+    { "do": "die", "session": "a", "copies": ["one"] },
+    { "do": "take", "session": "b", "model": "one", "copies": ["one"] },
+    { "do": "end", "session": "b", "copies": [] }
+  ] },
+  { "name": "the next start removes what only the dead owned", "steps": [
+    { "do": "take", "session": "a", "model": "one", "copies": ["one"] },
+    { "do": "die", "session": "a", "copies": ["one"] },
+    { "do": "take", "session": "b", "model": "two", "copies": ["two"] }
+  ] },
+  { "name": "a model published again is taken and one superseded admission stays", "steps": [
+    { "do": "take", "session": "a", "model": "one", "copies": ["one"] },
+    { "do": "take", "session": "a", "model": "two", "copies": ["one", "two"] },
+    { "do": "end", "session": "a", "copies": ["one", "two"] },
+    { "do": "take", "session": "a", "model": "three", "copies": ["one", "three", "two"] },
+    { "do": "end", "session": "a", "copies": ["three", "two"] },
+    { "do": "end", "session": "a", "copies": [] }
+  ] },
+  { "name": "a changed byte in a copy nobody holds is copied again", "steps": [
+    { "do": "take", "session": "a", "model": "one", "copies": ["one"] },
+    { "do": "die", "session": "a", "copies": ["one"] },
+    { "do": "change", "model": "one", "copies": ["one"] },
+    { "do": "take", "session": "b", "model": "one", "copies": ["one"] }
+  ] },
+  { "name": "a changed byte in a held copy keeps the image for the newcomer", "steps": [
+    { "do": "take", "session": "a", "model": "one", "copies": ["one"] },
+    { "do": "change", "model": "one", "copies": ["one"] },
+    { "do": "take", "session": "b", "model": "one", "refused": true, "copies": ["one"] }
+  ] },
+  { "name": "no room keeps the image and leaves nothing behind", "steps": [
+    { "do": "take", "session": "a", "model": "one", "free": 0, "refused": true, "copies": [] }
+  ] },
+  { "name": "a copy that exists needs no room", "steps": [
+    { "do": "take", "session": "a", "model": "one", "copies": ["one"] },
+    { "do": "take", "session": "b", "model": "one", "free": 0, "copies": ["one"] }
+  ] }
+]

@@ -1,0 +1,207 @@
+{
+ "cases": [
+  {
+   "name": "a file goes with what it refers to, fetched from its machine",
+   "live": {
+    "use.ts": "import \"./a/i.ts\";\n"
+   },
+   "announced": {
+    "a/i.ts": "import \"./m\";\n"
+   },
+   "worker": {
+    "a/m.ts": "export {};\n"
+   },
+   "waiting": [],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "a/i.ts",
+      "a/m.ts"
+     ],
+     "verdict": "take",
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "a target that is nowhere keeps the whole group back",
+   "live": {
+    "use.ts": "import \"./a/i.ts\";\n"
+   },
+   "announced": {
+    "a/i.ts": "import \"./m.ts\";\nimport \"./gone.ts\";\n",
+    "a/m.ts": "export {};\n"
+   },
+   "worker": {},
+   "waiting": [],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "a/i.ts",
+      "a/m.ts"
+     ],
+     "verdict": "half",
+     "missing": [
+      "a/gone.ts"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a body of work nothing refers to waits for its author",
+   "live": {},
+   "announced": {
+    "a/i.ts": "import \"./m.ts\";\n",
+    "a/m.ts": "export {};\n"
+   },
+   "worker": {},
+   "waiting": [],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "a/i.ts",
+      "a/m.ts"
+     ],
+     "verdict": "ask-author",
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "a changed file of the same machine that refers to it is enough",
+   "live": {},
+   "announced": {
+    "a/i.ts": "export {};\n"
+   },
+   "worker": {},
+   "waiting": [
+    "a/i.ts"
+   ],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "a/i.ts"
+     ],
+     "verdict": "take",
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "tests beside a live source that only test it go",
+   "live": {
+    "a/x.ts": "export {};\n"
+   },
+   "announced": {
+    "a/🧪️tests/t.test.ts": "import \"../x.ts\";\n"
+   },
+   "worker": {},
+   "waiting": [],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "a/🧪️tests/t.test.ts"
+     ],
+     "verdict": "take",
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "data in a folder like its sibling folders goes",
+   "live": {
+    "cat/one/meta.json": "{}\n",
+    "cat/two/meta.json": "{}\n"
+   },
+   "announced": {
+    "cat/three/meta.json": "{}\n"
+   },
+   "worker": {},
+   "waiting": [],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "cat/three/meta.json"
+     ],
+     "verdict": "take",
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "data in a folder unlike its siblings waits for its author, one group a folder",
+   "live": {
+    "cat/one/meta.json": "{}\n"
+   },
+   "announced": {
+    "cat/odd/other.json": "{}\n",
+    "cat/odd/more.json": "{}\n"
+   },
+   "worker": {},
+   "waiting": [],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "cat/odd/more.json",
+      "cat/odd/other.json"
+     ],
+     "verdict": "ask-author",
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "a group above its limit goes nowhere",
+   "live": {
+    "use.ts": "import \"./a/i.ts\";\n"
+   },
+   "announced": {
+    "a/i.ts": "import \"./m.ts\";\n"
+   },
+   "worker": {
+    "a/m.ts": "export {};\n"
+   },
+   "waiting": [],
+   "limit": 1,
+   "expected": [
+    {
+     "files": [
+      "a/i.ts"
+     ],
+     "verdict": "half",
+     "missing": []
+    }
+   ]
+  },
+  {
+   "name": "data that only few sibling folders have waits for its author",
+   "live": {
+    "cat/one/meta.json": "{}\n",
+    "cat/two/other.json": "{}\n",
+    "cat/four/other.json": "{}\n"
+   },
+   "announced": {
+    "cat/three/meta.json": "{}\n"
+   },
+   "worker": {},
+   "waiting": [],
+   "limit": 200,
+   "expected": [
+    {
+     "files": [
+      "cat/three/meta.json"
+     ],
+     "verdict": "ask-author",
+     "missing": []
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 8,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "edition",
+      "id",
+      "repeat",
+      "suffix",
+      "outcome"
+    ],
+    "properties": {
+      "edition": {
+        "enum": [
+          "IFC4",
+          "IFC2X3"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "repeat": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "suffix": {
+        "type": "string"
+      },
+      "outcome": {
+        "enum": [
+          "accepted",
+          "refused"
+        ]
+      }
+    }
+  }
+}

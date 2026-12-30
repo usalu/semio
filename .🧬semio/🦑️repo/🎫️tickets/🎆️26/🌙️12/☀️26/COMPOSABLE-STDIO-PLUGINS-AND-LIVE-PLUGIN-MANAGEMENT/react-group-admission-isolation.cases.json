@@ -1,0 +1,5 @@
+[
+  {"mode":"selected-owner-busy","selected":["a","b","c"],"blocked":["a","b"],"updated":["c"]},
+  {"mode":"new-dependency-busy","selected":["a","c"],"blocked":["a"],"updated":["c"]},
+  {"mode":"new-dependency-suppressed","selected":["a","c"],"blocked":["a"],"updated":["c"]}
+]

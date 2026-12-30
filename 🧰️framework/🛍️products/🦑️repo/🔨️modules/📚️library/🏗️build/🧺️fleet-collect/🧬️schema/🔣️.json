@@ -441,6 +441,8 @@
       "de": "der erzeugende Prozess lebt"
      },
      "reason.foreign": {"en": "not made by the tool", "de": "nicht vom Werkzeug angelegt"},
+     "reason.land-rule": {"en": "a stage overlay: it goes only by the rule of land-overlays (older than 3 days beyond the 2 newest, hand edits rescued first, not while the base is locked)", "de": "ein Stufen-Overlay: es geht nur nach der Regel von land-overlays (älter als 3 Tage jenseits der 2 neuesten, Handänderungen werden vorher gerettet, nicht solange die Basis gesperrt ist)"},
+     "reason.land-rule-preview": {"en": "what the rule of land-overlays would free over all checkouts, by size; it names no overlay", "de": "was die Regel von land-overlays über alle Checkouts der Größe nach freigeben würde; sie nennt kein Overlay"},
      "item.age": {"en": ", {hours} h old", "de": ", {hours} h alt"},
      "reason.young": {
       "en": "younger than its age limit",
@@ -507,7 +509,7 @@
       "de": "das Ticket hat kein lesbares Manifest"
      },
      "reason.cache-runaway-file": {"en": "a file of a declared cache area that alone exceeds the budget of its area by its apparent size, such as a file journal that a recorder keeps appending to, emptied in place", "de": "eine Datei eines deklarierten Cache-Bereichs, die allein das Budget ihres Bereichs nach ihrer scheinbaren Größe überschreitet, etwa ein Dateijournal, an das ein Aufzeichner weiter anhängt, an Ort und Stelle geleert"},
-    "reason.cache-undeclared": {"en": "a folder of the cache root that no ledger area declares, idle for the age limit, held by no process and no mount point", "de": "ein Ordner der Cache-Wurzel, den kein Ledger-Bereich deklariert, seit der Altersgrenze ruhend, von keinem Prozess gehalten und kein Einhängepunkt"},
+    "reason.cache-unknown": {"en": "a folder of the cache root that the cache ledger does not name: no program deletes it, a person decides", "de": "ein Ordner der Cache-Wurzel, den das Cache-Ledger nicht nennt: kein Programm löscht ihn, ein Mensch entscheidet"},
     "reason.cache-aged": {"en": "an entry of a declared cache area that nothing wrote to for the declared age and that no live process holds", "de": "ein Eintrag eines deklarierten Cache-Bereichs, in den seit dem deklarierten Alter nichts geschrieben wurde und den kein lebender Prozess hält"},
     "reason.cache-idle": {"en": "something inside was written more recently than the age limit allows", "de": "darin wurde jünger geschrieben, als die Altersgrenze erlaubt"},
     "reason.cache-held": {"en": "a live process holds files inside", "de": "ein lebender Prozess hält Dateien darin"},
@@ -726,6 +728,10 @@
       "en": "Kept {path}: {bytes} ({reason}).",
       "de": "{path} behalten: {bytes} ({reason})."
      },
+     "item.unknown": {"en": "kept, the cache ledger does not name it: {path} ({bytes}, last used {days} days ago); no program deletes it, a person decides", "de": "behalten, das Cache-Ledger nennt es nicht: {path} ({bytes}, zuletzt vor {days} Tagen benutzt); kein Programm löscht es, ein Mensch entscheidet"},
+     "item.unknown-least": {"en": "kept, the cache ledger does not name it: {path} (at least {bytes}, age not measured); no program deletes it, a person decides", "de": "behalten, das Cache-Ledger nennt es nicht: {path} (mindestens {bytes}, Alter nicht gemessen); kein Programm löscht es, ein Mensch entscheidet"},
+     "item.unknown-unmeasured": {"en": "kept, the cache ledger does not name it: {path} (size and age not measured); no program deletes it, a person decides", "de": "behalten, das Cache-Ledger nennt es nicht: {path} (Größe und Alter nicht gemessen); kein Programm löscht es, ein Mensch entscheidet"},
+     "item.unknown-failed": {"en": "The entries that the cache ledger does not name could not be listed: {message}. Nothing of them is deleted.", "de": "Die Einträge, die das Cache-Ledger nicht nennt, ließen sich nicht auflisten: {message}. Nichts davon wird gelöscht."},
      "item.kept-more": {
       "en": "{count} more kept items are not listed; the counts above are complete.",
       "de": "{count} weitere behaltene Einträge sind nicht aufgelistet; die Zahlen oben sind vollständig."
@@ -762,10 +768,8 @@
       "en": "The cache collection left {free} free and found less than {step}: it starts again when free space falls by {step} or below {step}, the floor changes, or after {hours} h.",
       "de": "Die Cache-Sammlung ließ {free} frei und fand weniger als {step}: sie startet erneut, wenn der freie Platz um {step} oder unter {step} fällt, die Untergrenze sich ändert oder nach {hours} h."
      },
-     "item.cache-images-done": {
-      "en": "The cache collection of the images ended; the host volume gained {bytes}.",
-      "de": "Die Cache-Sammlung der Images ist beendet; das Hostvolume gewann {bytes}."
-     },
+     "item.cache-images-done": {"en": "The cache collection of the images ended: {own} given back by its own count; the free space of the host volume changed by {bytes}, others write too.", "de": "Die Cache-Bereinigung der Images ist beendet: {own} nach eigener Zählung zurückgegeben; der freie Platz des Hostvolumes änderte sich um {bytes}, auch andere schreiben."},
+     "item.host-free": {"en": "Host volume free space, measured (others write too): {path}.", "de": "Freier Platz des Hostvolumes, gemessen (auch andere schreiben): {path}."},
      "item.cache-images-evidence": {
       "en": "Cache images: host free {before} before, {after} after; retired {retired}; {held} retired image(s) still attached or held open.",
       "de": "Cache-Images: Host frei {before} vorher, {after} nachher; entfernt {retired}; {held} entfernte(s) Image(s) weiterhin eingehängt oder offen gehalten."
@@ -774,10 +778,17 @@
       "en": "the image is still larger than its limit after the collection: it was not retired (a holder, a live link or a journal that admits no retirement)",
       "de": "das Image ist nach der Sammlung weiterhin über seinem Limit: es wurde nicht entfernt (ein Halter, ein lebender Link oder ein Journal ohne Entfernung)"
      },
-     "reason.host-free-measured": {
-      "en": "the host free bytes before and after the collection",
-      "de": "die freien Host-Bytes vor und nach der Sammlung"
-     },
+     "reason.host-free-measured": {"en": "the free bytes of the host volume before and after; others write too, so this is not what the class gave back", "de": "die freien Bytes des Hostvolumes vorher und nachher; auch andere schreiben, deshalb ist das nicht, was die Klasse zurückgegeben hat"},
+     "reason.nothing-due": {"en": "no image was due: nothing to retire and nothing to give back", "de": "kein Image war fällig: nichts zu verwerfen und nichts zurückzugeben"},
+     "reason.content-store-total": {"en": "everything in the content store of this machine, as its last collection counted it", "de": "alles im Inhaltsspeicher dieser Maschine, wie seine letzte Bereinigung es gezählt hat"},
+     "reason.content-store-pinned": {"en": "pinned in the content store: stays until the pin is released", "de": "im Inhaltsspeicher angepinnt: bleibt, bis der Pin freigegeben wird"},
+     "reason.content-store-held": {"en": "held by live entries of the unit cache: goes only when the store is above its own cap", "de": "von lebenden Einträgen des Unit-Caches gehalten: geht nur, wenn der Speicher über seiner eigenen Grenze liegt"},
+     "reason.content-store-leased": {"en": "inputs of running actions: stays while they run", "de": "Eingaben laufender Aktionen: bleiben, solange diese laufen"},
+     "reason.content-store-linked": {"en": "linked from outside the store: stays", "de": "von außerhalb des Speichers verlinkt: bleibt"},
+     "reason.content-store-free": {"en": "nothing holds it: a collection may take it, and it is made again when needed", "de": "nichts hält es: eine Bereinigung darf es nehmen, bei Bedarf wird es neu erzeugt"},
+     "reason.content-store-holder": {"en": "one of the largest holders of the content store", "de": "einer der größten Halter des Inhaltsspeichers"},
+     "reason.image-given-back": {"en": "freed blocks of a mounted image went back to the host", "de": "freie Blöcke eines eingehängten Images gingen an den Host zurück"},
+     "reason.image-passed-over": {"en": "an image the give-back passed over; its line says why", "de": "ein Image, das die Rückgabe übergangen hat; seine Zeile nennt den Grund"},
      "reason.retirement-deferred": {
       "en": "the reason the cache collection gave for not retiring the image",
       "de": "der Grund, den die Cache-Sammlung für das nicht entfernte Image nannte"

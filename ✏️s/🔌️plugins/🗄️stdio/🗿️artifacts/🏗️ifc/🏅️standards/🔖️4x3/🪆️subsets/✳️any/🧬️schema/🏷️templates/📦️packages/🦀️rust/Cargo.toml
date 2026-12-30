@@ -16,7 +16,12 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-value = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-stdio-ifc-4-model = { workspace = true }
+semio-s-artifact-stdio-ifc-4-mutations = { workspace = true }
 semio-s-artifact-stdio-ifc4x3-express = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-s-artifact-stdio-ifc-details-wire = { workspace = true }
 semio-s-artifact-stdio-ifc-json-pack = { workspace = true }
 
 [dev-dependencies]

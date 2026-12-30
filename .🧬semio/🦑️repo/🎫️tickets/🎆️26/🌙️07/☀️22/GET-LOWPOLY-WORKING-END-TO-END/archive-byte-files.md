@@ -1,0 +1,9 @@
+# Portable archive byte files
+
+The ShellHost archive integration now consumes the guest's bounded `archive-byte-references-v1` projection and uses the existing byte-reference and browser blob-store owners. Export verifies each tree and builds immutable logical file Blobs in canonical reference order. Import requires the exact authorized reference set, recomputes every file's byte-tree root and size before any pin, then re-reads in bounded write windows to pin. Failed or cancelled staging releases the temporary holder. The portable envelope owner uses the same `{reference, bytes: Blob}` contract.
+
+The neutral fixture includes the two canonical attachment records required by the existing guest-recovery tests. The Ajv-backed focused Bun suite passes three tests and 16 assertions, covering missing, corrupt and unreferenced data, cancellation, multi-chunk roundtrip and failed-pin cleanup. The guest-recovery browser integration and full build have not been run here.
+
+The current scope uses the canonical streamed portable archive. `archiveByteFileRootsV1` converts guest references to validated closure roots, and `restoreArchiveByteFilesV1` adapts its temporary holder to the portable content store, acknowledging on failure. The reference adapter retains the decoder. The two existing custody and authorization test files now exercise the canonical browser stage/open and restore route; the superseded collect and stage helpers have been removed after a live caller search.
+
+Focused Bun verification passes six tests and 40 assertions across four files. The tests retain independent Noble BLAKE3 checks, IndexedDB custody across store instances, rollback after truncation without disturbing another holder, reference validation, unauthorized, missing and corrupt content, and cancellation. The full guest-recovery integration and build remain unverified.

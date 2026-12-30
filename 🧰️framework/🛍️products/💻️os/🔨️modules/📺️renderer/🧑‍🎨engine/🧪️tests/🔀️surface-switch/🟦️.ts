@@ -42,7 +42,7 @@ import {
   quiesceSessionWorkV1,
   resolveBootPrimaryAppV1,
   roleButtonDisabledV1,
-  roleSwitchTargetV1,
+  roleSwitchRequestV1,
   runSessionAppSwitchV1,
   sealedInstanceDropTextV1,
   sealedInstanceDropV1,
@@ -73,7 +73,7 @@ type SurfaceSwitchFixture = {
   readonly manifests: Readonly<Record<string, readonly { readonly id: string; readonly role: AppRole; readonly dialect?: string }[]>>;
   readonly boot: readonly { readonly id: string; readonly manifest: string; readonly search: string; readonly envRole: AppRole | null; readonly defaultAppId: string | null; readonly pinnedAppId: string | null; readonly expectedRole: AppRole | null; readonly expectedAppId: string | null }[];
   readonly group: readonly { readonly id: string; readonly manifest: string; readonly dialect: string | null; readonly expected: { readonly editor: string; readonly viewer: string } | null }[];
-  readonly roleTargets: readonly { readonly id: string; readonly manifest: string; readonly dialect: string; readonly currentRole: AppRole; readonly requested: AppRole; readonly expected: string | null }[];
+  readonly roleTargets: readonly { readonly id: string; readonly manifest: string; readonly dialect: string; readonly currentRole: AppRole; readonly requested: AppRole; readonly outcome: "none" | "switch" | "unavailable"; readonly expected: string | null }[];
   readonly switch: readonly {
     readonly id: string;
     readonly manifest: string;
@@ -305,7 +305,7 @@ function nodeTwin(): readonly TwinRow[] {
   const wanted = new Set([
     "surfaceRoleAppsV1",
     "resolveBootPrimaryAppV1",
-    "roleSwitchTargetV1",
+    "roleSwitchRequestV1",
     "stepModeIdV1",
     "SURFACE_ROLE_ORDER",
     "sessionInstanceKeyV1",
@@ -342,8 +342,8 @@ for (const row of fixture.group) {
   rows.push({ id: row.id, appId: pair ? pair.editor.id : null, roles: pair ? Array.from(exports.SURFACE_ROLE_ORDER) : [] });
 }
 for (const row of fixture.roleTargets) {
-  const target = exports.roleSwitchTargetV1(appsOf(row.manifest), dialectOf(row.dialect), row.currentRole, row.requested);
-  rows.push({ id: row.id, appId: target ? target.id : null, roles: [] });
+  const asked = exports.roleSwitchRequestV1(appsOf(row.manifest), dialectOf(row.dialect), row.currentRole, row.requested);
+  rows.push({ id: row.id, appId: asked.kind === "switch" ? asked.app.id : null, roles: [asked.kind] });
 }
 for (const row of fixture.modeSteps) rows.push({ id: row.id, appId: exports.stepModeIdV1(row.modeIds, row.activeModeId, row.step), roles: [] });
 const ledger = exports.createSealedInstanceLedgerV1(fixture.sealed.slots);
@@ -376,7 +376,9 @@ export async function testSurfaceSwitch(): Promise<void> {
   }
 
   for (const row of fixture.roleTargets) {
-    assert.equal(roleSwitchTargetV1(appsOf(row.manifest), dialectOf(row.dialect), row.currentRole, row.requested)?.id ?? null, row.expected, `${row.id}: target`);
+    const asked = roleSwitchRequestV1(appsOf(row.manifest), dialectOf(row.dialect), row.currentRole, row.requested);
+    assert.equal(asked.kind, row.outcome, `${row.id}: outcome`);
+    assert.equal(asked.kind === "switch" ? asked.app.id : null, row.expected, `${row.id}: target`);
   }
 
   for (const row of fixture.switch) {
@@ -513,7 +515,8 @@ export async function testSurfaceSwitch(): Promise<void> {
     const dispatches = row.dispatches;
     if (dispatches === null) continue;
     const apps = appsOf("procedural");
-    const target = roleSwitchTargetV1(apps, dialectOf("generation3d"), dispatches.currentRole, dispatches.requested);
+    const asked = roleSwitchRequestV1(apps, dialectOf("generation3d"), dispatches.currentRole, dispatches.requested);
+    const target = asked.kind === "switch" ? asked.app : null;
     assert.equal(target?.id ?? null, dispatches.expectedAppId, `${row.controlId}: dispatch target`);
     const mountedId = surfaceRoleAppsV1(apps, dialectOf("generation3d"))?.[dispatches.currentRole].id;
     assert.ok(mountedId, `${row.controlId}: fixture must declare the mounted surface`);
@@ -538,7 +541,7 @@ export async function testSurfaceSwitch(): Promise<void> {
   const expectedTwin: readonly TwinRow[] = [
     ...fixture.boot.map((row) => ({ id: row.id, appId: row.expectedAppId, roles: [row.expectedRole] })),
     ...fixture.group.map((row) => ({ id: row.id, appId: row.expected === null ? null : row.expected.editor, roles: row.expected === null ? [] : [...SURFACE_ROLE_ORDER] })),
-    ...fixture.roleTargets.map((row) => ({ id: row.id, appId: row.expected, roles: [] })),
+    ...fixture.roleTargets.map((row) => ({ id: row.id, appId: row.expected, roles: [row.outcome] })),
     ...fixture.modeSteps.map((row) => ({ id: row.id, appId: row.expected, roles: [] })),
     ...fixture.sealed.expectedSealed.map(([pluginId, instanceId, expected]) => ({ id: `sealed:${sessionInstanceKeyV1(pluginId, instanceId)}`, appId: expected ? "sealed" : null, roles: [] })),
     { id: "sealed-drop", appId: fixture.sealed.drop.text, roles: [] },

@@ -1,0 +1,71 @@
+[
+  {
+    "name": "Store and Hub",
+    "candidates": [
+      {
+        "id": "a",
+        "source": "store",
+        "generation": "hash-a"
+      },
+      {
+        "id": "b",
+        "source": "hub",
+        "generation": "hub-1"
+      }
+    ],
+    "accept": true
+  },
+  {
+    "name": "two Store packages",
+    "candidates": [
+      {
+        "id": "a",
+        "source": "store",
+        "generation": "hash-a"
+      },
+      {
+        "id": "b",
+        "source": "store",
+        "generation": "hash-b"
+      }
+    ],
+    "accept": true
+  },
+  {
+    "name": "Hub changes across Store",
+    "candidates": [
+      {
+        "id": "a",
+        "source": "hub",
+        "generation": "hub-1"
+      },
+      {
+        "id": "b",
+        "source": "store",
+        "generation": "hash-b"
+      },
+      {
+        "id": "c",
+        "source": "hub",
+        "generation": "hub-2"
+      }
+    ],
+    "accept": false
+  },
+  {
+    "name": "Store and local catalog",
+    "candidates": [
+      {
+        "id": "a",
+        "source": "store",
+        "generation": "hash-a"
+      },
+      {
+        "id": "b",
+        "source": "local",
+        "generation": "local-url"
+      }
+    ],
+    "accept": true
+  }
+]

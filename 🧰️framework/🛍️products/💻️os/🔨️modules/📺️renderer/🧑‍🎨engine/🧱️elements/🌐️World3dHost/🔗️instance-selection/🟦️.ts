@@ -1,3 +1,4 @@
+import { pointerPressButtonV1 } from "@semio-tech/ui/modules/keybinding-text-interpretation";
 import type { InteractionTarget } from "@semio-tech/framework";
 /** 🔗️ Instance, selection and leftover-overlay parsing and residency, interaction and LOD parsing, context-menu targets, raycast helpers and the world interaction domain.
  *
@@ -624,6 +625,20 @@ export function world3dLeftPressOrbits(press: { readonly pointerType?: string; r
   return !(world3dSelectionUtility(state.activeUtility) || state.activeUtility === "fill" || state.activeUtility === "worldRelocate" || worldInstancePickBlocked(state.activeUtility ?? undefined));
 }
 
+/** 🌪️ The markers a marquee takes: those that declare themselves a target of the interaction domain (`interactionId`) and whose point `covers`, once each. */
+export function world3dMarqueeMarkerTargetsV1(markers: readonly { readonly fullId: string; readonly interactionId?: string; readonly interactionGranularityId?: string; readonly position: readonly [number, number, number] }[], covers: (point: readonly [number, number, number]) => boolean): readonly { readonly granularity: string; readonly id: string }[] {
+  const taken = new Map<string, { readonly granularity: string; readonly id: string }>();
+  for (const marker of markers) if (marker.interactionId !== undefined && !taken.has(marker.interactionId) && covers(marker.position)) taken.set(marker.interactionId, world3dMarkerInteractionTarget("vortex", marker.fullId, marker));
+  return [...taken.values()];
+}
+
+/** 👻️ The markers a running marquee would take, painted as selected. */
+export function worldMarkersWithMarqueeV1<Marker extends { readonly interactionId?: string; readonly selected?: boolean }>(markers: readonly Marker[], targets: readonly { readonly id: string }[]): readonly Marker[] {
+  if (!targets.length) return markers;
+  const taken = new Set(targets.map((target) => target.id));
+  return markers.map((marker) => (marker.interactionId !== undefined && taken.has(marker.interactionId) ? { ...marker, selected: true } : marker));
+}
+
 /** 🔲️ The utility ids that own the left button as a selection drag: `select` and `selectMarquee` draw a rectangle, `selectLasso` a free polygon.
  * @see ../../🛠️ShellHelpers/🪟️window-panes/🪛️utility-bar-options/🟦️.tsx */
 export const WORLD3D_SELECTION_UTILITY_METHODS = { select: "rectangle", selectMarquee: "rectangle", selectLasso: "lasso" } as const;
@@ -688,6 +703,14 @@ export function worldVortexHitProxy(radius?: number): { readonly visible: true; 
   const published = radius ?? WORLD_VORTEX_DEFAULT_RADIUS;
   return { visible: true, radius: Math.max(published, WORLD_VORTEX_DEFAULT_RADIUS) };
 }
+
+/** 🎯️ Whether a press or click the drawn part received is the part's: not one of a secondary button, and no marker's press target lies on the same ray. A part that takes neither leaves the event to travel on to that marker. */
+export function world3dPressIsForPartV1(event: { readonly button?: number; readonly ctrlKey?: boolean; readonly nativeEvent?: object; readonly intersections?: readonly { readonly object?: { readonly userData?: Record<string, unknown> } }[] }): boolean {
+  return pointerPressButtonV1({ button: event.button ?? (event.nativeEvent as { readonly button?: number } | undefined)?.button, ctrlKey: event.ctrlKey }) <= 0 && !event.intersections?.some((hit) => hit.object?.userData?.world3dMarkerPress === true);
+}
+
+/** 🌪️ Pointer releases a connection-point marker answered: the host's padded instance pick must not replace that selection. */
+export const world3dMarkerReleases = new WeakSet<Event>();
 
 /** 🖱️ In brush mode or vertex selection mode, pointer-down on a vortex selects immediately; otherwise a click selects and a drag starts connect. */
 export function resolveVortexPointerDownIntent(brushMode: boolean, selectionMode?: string): "select" | "click-or-drag" {

@@ -1,0 +1,9 @@
+{
+  "description": "A unit of a repository package outside the built workspace: Cargo compiles it in its package folder, and its dependency file spells each source from there, here through the closed workspace mirror or directly.",
+  "package": "modules/value/rust",
+  "source": "pub struct Value;\n",
+  "cases": [
+    { "name": "through the closed workspace mirror", "spelled": "../../../.cache/w/0123456789/modules/value/rust/lib.rs" },
+    { "name": "from the package folder", "spelled": "lib.rs" }
+  ]
+}

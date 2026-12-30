@@ -1,0 +1,34 @@
+{
+  "geometry": [
+    [
+      "  const visitedItems=new Set<bigint>();",
+      "  const visitedItems=new Set<bigint>(),validatedTriangulatedSources=new Set<bigint>();"
+    ],
+    [
+      "          let mesh:Pick<IfcTriangleMesh,'positions'|'indices'|'normals'|'normalIndices'>;",
+      "          const requireSolid = !validatedTriangulatedSources.has(item.id);\n          let mesh:Pick<IfcTriangleMesh,'positions'|'indices'|'normals'|'normalIndices'>;"
+    ],
+    [
+      "await runIfcIoSteps(writer.validation(),control,'triangulation-validation');",
+      "await runIfcIoSteps(writer.validation(requireSolid),control,'triangulation-validation');"
+    ],
+    [
+      "await runIfcIoSteps(work.validationSteps(),control,'triangulation-validation');",
+      "await runIfcIoSteps(work.validationSteps(requireSolid),control,'triangulation-validation');"
+    ],
+    [
+      "          const color=await runIfcIoSteps(ifcIndexedFaceColoursSteps(",
+      "          validatedTriangulatedSources.add(item.id);\n          const color=await runIfcIoSteps(ifcIndexedFaceColoursSteps("
+    ]
+  ],
+  "triangulated": [
+    [
+      "*validationSteps():IfcIoSteps<void>{yield* this.topologySteps(this.indices.length/3,(at,corner)=>this.indices[at*3+corner]!,index=>this.positions[index]!);}",
+      "*validationSteps(requireSolid=true):IfcIoSteps<void>{yield* this.topologySteps(this.indices.length/3,(at,corner)=>this.indices[at*3+corner]!,index=>this.positions[index]!,requireSolid);}"
+    ],
+    [
+      "validation:()=>stage(4,()=>work.topologySteps(work.triangles.length,(at,corner)=>work.ordinal(ifcAggregate(work.triangles[at])[corner]),index=>work.point(index))),",
+      "validation:(requireSolid=true)=>stage(4,()=>work.topologySteps(work.triangles.length,(at,corner)=>work.ordinal(ifcAggregate(work.triangles[at])[corner]),index=>work.point(index),requireSolid)),"
+    ]
+  ]
+}

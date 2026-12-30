@@ -5,11 +5,10 @@ use crate::editor::shooting::modes::edit::windows::scene::options;
 use crate::editor::shooting::ui_helpers_and_io::{gumball_pivot, standard_view_args, CAMERA_POSED, SHOOTING_ASSET_GRANULARITY, SHOOTING_INTERACTION_DOMAIN};
 use crate::editor::shooting::terminology::ShootingLabels;
 use crate::editor::shooting::transient::{layers_token, ShootingModelLayers, ShootingTransient};
-use crate::is_transparent_shooting_background;
+use crate::standards::v1::subsets::any::io::text::snapshot::{shooting_asset_mesh_id, shooting_environment_json, shooting_frame_json, shooting_model_framing_revision, shooting_scene_camera_json};
 use crate::{shooting_asset_scale, ShootingAsset, ShootingShot, ShootingSnapshot};
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::{parse, Value};
-use semio_plugin::world3d_mesh_id_from_url;
 use semio_plugin::world3d_scene;
 use semio_plugin::world3d_selection_json;
 use semio_plugin::{World3dModellingOptions, World3dSection, World3dTone};
@@ -183,32 +182,6 @@ fn section_options(shot: &ShootingShot) -> Option<World3dModellingOptions> {
     Some(World3dModellingOptions { section: Some(World3dSection::new(section.origin, section.normal).capped(World3dTone::Neutral)), ..Default::default() })
 }
 
-/// 🎥️ The camera as both World3d hosts read it: a whole projection spec, and `preserveCamera` so no projection pane reframes it.
-fn camera_json(camera: &crate::ShootingCamera) -> String {
-    let mode = match camera.projection.as_deref() {
-        Some("orthographic") => json!({ "kind": "orthographic" }),
-        _ => json!({ "kind": "threePoint", "fov": camera.fov }),
-    };
-    let mut value = json!({
-        "position": vec3(camera.position),
-        "target": vec3(camera.target),
-        "fov": camera.fov,
-        "zoom": camera.zoom,
-        "projection": { "mode": mode, "orientation": { "type": "free" } },
-        "projectionFrame": "preserveCamera",
-    });
-    if let (Some(object), Some(up)) = (value.as_object_mut(), camera.up) {
-        object.insert("up", vec3(up));
-    }
-    value.to_string()
-}
-
-pub fn asset_mesh_id(asset: &ShootingAsset) -> String {
-    if asset.url.is_empty() { SHOOTING_FALLBACK_MESH_KIND.into() }
-    else if asset.url.starts_with("data:") { format!("mesh:shooting:{}", asset.id) }
-    else { world3d_mesh_id_from_url(&asset.url) }
-}
-
 /// 👁️ The assets the scene shows: the active one, which the drawing shows, and with it the picked ones. Every other
 /// asset is left out, so that the fit of the scene and the drawing frame the same model.
 pub fn shown_assets<'a>(snapshot: &'a ShootingSnapshot, selected: &[String]) -> Vec<&'a ShootingAsset> {
@@ -222,7 +195,7 @@ fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> Str
         .into_iter()
         .map(|asset| {
             let marked = selected.contains(&asset.id);
-            let mesh_id = asset_mesh_id(asset);
+            let mesh_id = shooting_asset_mesh_id(asset);
             json!({
                 "id": asset.id.as_str(),
                 "meshId": mesh_id,
@@ -244,12 +217,12 @@ fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> Str
 }
 
 /// 🗂️ A model entry carries `layersToken` while the transient does not hold its source layers, which asks the scene host to report them once.
-fn world_meshes_json(snapshot: &ShootingSnapshot, selected: &[String], transient: &ShootingTransient) -> String {
+pub fn world_meshes_json(snapshot: &ShootingSnapshot, selected: &[String], transient: &ShootingTransient) -> String {
     let mut meshes = vec![json!({"id": SHOOTING_FALLBACK_MESH_KIND, "kind": SHOOTING_FALLBACK_MESH_KIND})];
     let mut seen = HashSet::new();
     for asset in shown_assets(snapshot, selected) {
         if asset.url.is_empty() { continue; }
-        let id = asset_mesh_id(asset);
+        let id = shooting_asset_mesh_id(asset);
         if seen.insert(id.clone()) {
             let mut mesh = json!({"id": id, "url": asset.url.as_str()});
             if transient.model(&asset.url).is_none() {
@@ -266,7 +239,7 @@ fn world_meshes_json(snapshot: &ShootingSnapshot, selected: &[String], transient
 /// 🕹️ The transform handles show while assets are picked and a transform utility is active; picks and hover go
 /// directly to the `"assets"` domain. The payload answers with the picked ids, which retires the host's own cover over a
 /// pick, so that a cleared selection clears and the handles stay where this payload puts them.
-pub(crate) fn world_selection_json(snapshot: &ShootingSnapshot, active_utility: &str, selected: &[String], models: &[ShootingModelLayers]) -> String {
+pub fn world_selection_json(snapshot: &ShootingSnapshot, active_utility: &str, selected: &[String], models: &[ShootingModelLayers]) -> String {
     let pivot = gumball_pivot(snapshot, selected, models).filter(|_| matches!(active_utility, "move" | "rotate" | "scale"));
     let picked: Vec<String> = snapshot.assets.iter().map(|asset| asset.id.clone()).filter(|id| selected.contains(id)).collect();
     let mut value: Value = parse(&world3d_selection_json("pick", &picked, None), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| json!({}));
@@ -281,31 +254,10 @@ pub(crate) fn world_selection_json(snapshot: &ShootingSnapshot, active_utility: 
     value.to_string()
 }
 
-fn shooting_environment_json(snapshot: &ShootingSnapshot) -> String {
-    let scene = &snapshot.scene;
-    let mut value = json!({
-        "ambient": { "intensity": scene.ambient.intensity, "color": scene.ambient.color.as_str() },
-        "sun": { "enabled": scene.sun.enabled, "azimuth": scene.sun.azimuth, "elevation": scene.sun.elevation, "intensity": scene.sun.intensity, "color": scene.sun.color.as_str() },
-        "shadow": { "enabled": scene.shadow.enabled, "opacity": scene.shadow.opacity, "softness": scene.shadow.softness },
-        "material": { "color": scene.material.color.as_str(), "metalness": scene.material.metalness, "roughness": scene.material.roughness, "emissive": scene.material.emissive.as_str(), "emissiveIntensity": scene.material.emissive_intensity, "stroke": scene.material.stroke.as_str() },
-    });
-    if let Some(object) = value.as_object_mut() {
-        if !is_transparent_shooting_background(&scene.background) {
-            object.insert("background", json!(scene.background.as_str()));
-        }
-    }
-    value.to_string()
-}
-
-fn shooting_frame_json(shot: &ShootingShot) -> String {
-    json!({ "width": shot.width, "height": shot.height, "shape": shot.shape.as_str(), "badge": true }).to_string()
-}
-
 /// 🔑️ The framing the scene window owes: it changes with the active model, so opening a document or activating an
 /// asset frames it, and with every explicit request; unrelated edits and the user's own camera moves keep it.
 fn framing_revision(snapshot: &ShootingSnapshot, cfg: &ShootingConfig) -> u32 {
-    let model = crate::active_asset(snapshot).into_iter().flat_map(|asset| asset.id.bytes().chain(asset.url.bytes()));
-    model.fold(0x811c_9dc5_u32, |digest, byte| (digest ^ u32::from(byte)).wrapping_mul(0x0100_0193)).wrapping_add(cfg.fit_revision & !CAMERA_POSED)
+    shooting_model_framing_revision(snapshot).wrapping_add(cfg.fit_revision & !CAMERA_POSED)
 }
 
 fn shooting_fit_json(snapshot: &ShootingSnapshot, cfg: &ShootingConfig) -> String {
@@ -323,7 +275,7 @@ pub fn render(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, active_utility:
             domain_id: Some(SHOOTING_INTERACTION_DOMAIN.into()),
             domain_granularity_id: Some(SHOOTING_ASSET_GRANULARITY.into()),
             modelling_options: crate::active_shot(snapshot).and_then(section_options),
-            ..world3d_scene(camera_json(&cfg.camera), world_meshes_json(snapshot, selected_assets, transient), world_instances_json(snapshot, selected_assets), world_selection_json(snapshot, active_utility, selected_assets, &transient.models), &WorldSunConfig::default())
+            ..world3d_scene(shooting_scene_camera_json(&cfg.camera), world_meshes_json(snapshot, selected_assets, transient), world_instances_json(snapshot, selected_assets), world_selection_json(snapshot, active_utility, selected_assets, &transient.models), &WorldSunConfig::default())
         },
         semio_plugin::surface_name(locale, "Scene", "Szene"),
         None,

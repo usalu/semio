@@ -1,0 +1,7 @@
+# EXIF-oriented PNG release acceptance
+
+The full release runner now opens the real Raster file chooser and imports an asymmetric PNG with EXIF orientation 6. The scenario waits for the committed image layer and compares the entire exported 512 × 512 RGBA canvas against the independently oriented Sharp result, including the transparent surroundings. The original shared native fixture stores a 3 × 2 image. The scenario doubles it with nearest-neighbor sampling before attaching its original CRC-protected eXIf chunk, to place the resulting 4 × 6 image exactly on integer pixel coordinates in an even canvas.
+
+The fixture builder verified the original neutral row against Sharp, generated the 146-byte enlarged PNG and decoded a 4 × 6 RGBA result in the shared repo (`20261228T163126590Z-94958-mso4nf`) and isolated successor (`20261228T163126563Z-94959-w7cwmd`). The gate is registered in both runners. The packed file chooser and the new native orientation route remain unverified. No Pages files were updated.
+
+The release plan also requires a separate orientation-2 mirror chooser case for the new native in-place route. Sharp independently checked both 146-byte inputs and decoded the mirror as 6 × 4 and the rotation as 4 × 6 (`20261228T164242695Z-12530-fxqes4`). The plan failed without the mirror case (`20261228T164219560Z-11914-so7kjp`) and passed after registration in the live (`20261228T164242697Z-12528-nesmmm`) and isolated (`20261228T164242695Z-12529-vz79oe`) runners. Packed chooser acceptance remains outstanding.

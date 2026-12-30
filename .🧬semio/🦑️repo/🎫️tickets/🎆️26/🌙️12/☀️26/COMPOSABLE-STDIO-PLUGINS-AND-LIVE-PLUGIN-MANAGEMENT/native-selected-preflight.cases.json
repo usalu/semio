@@ -1,0 +1,7 @@
+[
+  {"name":"load selected prerequisite closure","operation":"load","selected":["office"],"source":{"office":["base"],"base":[],"video":["base"]},"resident":{},"store":["base","office","video"],"expected":["base","office"]},
+  {"name":"load keeps a resident root and follows its current graph","operation":"load","selected":["office"],"source":{"office":["new"],"old":[],"new":[]},"resident":{"office":["old"]},"store":["office","old","new"],"expected":["old"]},
+  {"name":"reload replaces the selected root and keeps unrelated residents","operation":"reload","selected":["office"],"source":{"office":["base"],"base":["new"],"new":[],"video":[]},"resident":{"office":[],"base":[]},"store":["base","office","new","video"],"expected":["office"]},
+  {"name":"direct install compiles a dormant prerequisite","operation":"direct","selected":["office"],"source":{"office":["base"],"base":[],"video":[]},"resident":{"office":[]},"store":["base","office","video"],"expected":["base","office"]},
+  {"name":"unload compiles no candidates","operation":"unload","selected":["office"],"source":{"office":["base"],"base":[]},"resident":{"office":[]},"store":["base","office"],"expected":[]}
+]

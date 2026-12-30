@@ -1,6 +1,5 @@
 //! 🏗️ Each source coordinate, merge comparison, selected scalar and carrier has an explicit planning frontier.
-use super::super::receive::{fixed, invalid};
-use super::super::*;
+use super::*;
 use semio_framework_value::{RetirementDemand, ValueError};
 use std::mem::size_of;
 
@@ -27,7 +26,7 @@ enum Phase {
     Attach,
     Done,
 }
-pub(crate) struct Planner {
+pub struct Planner {
     pub application: Option<IfcTemplateApplication>,
     pub mutations: Option<Vec<IfcMutation>>,
     pub order: Option<Vec<usize>>,
@@ -156,9 +155,6 @@ fn unit(form: &IfcTemplateForm) -> Option<u64> {
         IfcTemplateForm::Enumerated { unit, .. } => *unit,
         _ => None,
     }
-}
-pub(super) fn guid(value: &str) -> bool {
-    value.len() == 22 && matches!(value.as_bytes()[0], b'0'..=b'3') && value.as_bytes()[1..].iter().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'$'))
 }
 impl Planner {
     fn entry_declaration(&self) -> &'static str {
@@ -588,7 +584,7 @@ impl Planner {
             return Err(error("identityUnexpected", "Retain GlobalId exactly for rooted planned carriers"));
         }
         if let Some(value) = &identity.guid {
-            if !guid(value) {
+            if !valid_template_guid(value) {
                 return Err(error("invalidDomain", "GlobalId requires canonical IFC encoding"));
             }
             if self.app().identities[..self.index].iter().any(|other| other.guid.as_deref() == Some(value)) {

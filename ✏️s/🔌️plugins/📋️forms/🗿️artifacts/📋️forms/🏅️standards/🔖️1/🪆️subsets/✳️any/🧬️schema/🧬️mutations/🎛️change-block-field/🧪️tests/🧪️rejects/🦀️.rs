@@ -77,8 +77,13 @@ async fn inverse_restores_before() {
     assert_eq!(snapshot, base, "change-block-field/rejects-a-field-of-a-question-the-scene-does-not-hold: inverse did not restore the before-snapshot");
 }
 
-/// ⚖️ The inverse diffs sum to the negative of the forward diff: `Σ.apply(after) == before` and `canon(Σ) == canon(d.inverse(before))`.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_diffs_sum_to_the_negative_diff() {
-    protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation(), &before()).await;
+    let base = before();
+    let mutation = mutation();
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "change-block-field/rejects-a-field-of-a-question-the-scene-does-not-hold: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "change-block-field/rejects-a-field-of-a-question-the-scene-does-not-hold: a mutation that changes nothing has no inverse, got {inverse:?}");
 }

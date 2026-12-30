@@ -5,6 +5,9 @@ use semio_framework_value::{RetirementDemand,RetainedCloneGrant,RetainedClonePro
 use std::mem::size_of;
 struct EmptyInteraction;
 impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for EmptyInteraction{
+    fn projection_view_funded<'a>(&'a self,path:&[usize],effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_dsl_record::native_encoding::FieldProjectionView<'a>>,semio_framework_value::ValueError>{if !semio_framework_dsl_record::native_encoding::pay_projection_work(<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_work_demand(self,path)?,effect)?{return Ok(None)}<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_view(self,path).map(Some)}
+    fn projection_key_view_funded<'a>(&'a self,path:&[usize],index:usize,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->Result<Option<semio_framework_dsl_record::native_encoding::TextReadView<'a>>,semio_framework_value::ValueError>{if !semio_framework_dsl_record::native_encoding::pay_projection_work(<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_key_work_demand(self,path,index)?,effect)?{return Ok(None)}<Self as semio_framework_dsl_record::native_encoding::FieldProjectionSource>::projection_key_view(self,path,index).map(Some)}
+
  fn projection_work_demand(&self,_path:&[usize])->Result<u64,ValueError>{Ok(1)}
  fn projection_key_work_demand(&self,_path:&[usize],_index:usize)->Result<u64,ValueError>{Ok(1)}
  fn projection_view(&self,path:&[usize])->Result<semio_framework_dsl_record::native_encoding::FieldProjectionView<'_>,ValueError>{use semio_framework_dsl_record::native_encoding::FieldProjectionView as V;match path{[]=>Ok(V::Record(&[1])),[0]=>Ok(V::IntrinsicObject(4)),[0,index]if *index<4=>Ok(V::IntrinsicObject(0)),_=>Err(ValueError::literal(ValueRefusalKind::InvalidValue,"empty native interaction genesis path differs"))}}
@@ -41,4 +44,21 @@ mod projection_work_tests {
   assert!(source.projection_view(&[usize::MAX,0,1]).is_err());
   assert!(source.projection_key(&[0],usize::MAX).is_err());
  }
+ #[test]
+ fn funded_projection_admits_exact_work_and_denies_before_invalid_paths(){
+  use semio_framework_value::retained_clone::RetainedCloneGrant;
+  use semio_framework_value::testkit::AuthoringWallet;
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:0,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1};
+  let mut wallet=AuthoringWallet::new(grant,1024);
+  let source=EmptyInteraction;
+  for key in [false,true]{
+   let denied=wallet.run(grant,1-1,|effect|if key{source.projection_key_view_funded(&[1],0,effect).map(|view|view.is_some())}else{source.projection_view_funded(&[1],effect).map(|view|view.is_some())}).unwrap().unwrap();
+   assert!(!denied.output.unwrap());assert_eq!(denied.performed,0);
+   let ready=wallet.run(grant,1,|effect|if key{source.projection_key_view_funded(&[0],0,effect).map(|view|view.is_some())}else{source.projection_view_funded(&[0],effect).map(|view|view.is_some())}).unwrap().unwrap();
+   assert!(ready.output.unwrap());assert_eq!(ready.performed,1 as u128);
+   let refused=wallet.run(grant,1,|effect|if key{source.projection_key_view_funded(&[1],0,effect).map(|view|view.is_some())}else{source.projection_view_funded(&[1],effect).map(|view|view.is_some())}).unwrap().unwrap();
+   assert_eq!(refused.output.unwrap_err().kind,ValueRefusalKind::InvalidValue);assert_eq!(refused.performed,1 as u128);
+  }
+ }
+
 }

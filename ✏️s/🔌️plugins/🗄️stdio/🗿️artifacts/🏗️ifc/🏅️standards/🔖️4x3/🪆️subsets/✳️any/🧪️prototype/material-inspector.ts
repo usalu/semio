@@ -7,7 +7,15 @@ import { ifcIsSubtype } from "../🧬️schema/📚️catalog/🟦️.ts";
 export type IfcMaterialAttribute = { name: string; value: string; unit?: string };
 export type IfcMaterialNode = { id?: bigint; className: string; name?: string; description?: string; attributes: IfcMaterialAttribute[]; children: IfcMaterialNode[] };
 export type IfcMaterialAssignment = { scope: "occurrence" | "type"; relationId: bigint; typeId?: bigint; typeRelationId?: bigint; material: IfcMaterialNode };
-export type IfcMaterialInspection = { assignments: IfcMaterialAssignment[]; diagnostics: string[]; assignable?: boolean; materialChoices?: readonly { id: bigint; name: string }[]; materialChoicesTruncated?: boolean };
+export type IfcMaterialInspection = { assignments: IfcMaterialAssignment[]; diagnostics: string[]; assignable?: boolean; reassignable?: { relation: bigint; expectedMaterial: bigint }; materialChoices?: readonly { id: bigint; name: string }[]; materialChoicesTruncated?: boolean };
+export const isMaterialOccurrence = (entity?: IfcEntity) => !!entity && !entity.complex?.length && ifcIsSubtype(entity.name, "IFCELEMENT") && !ifcIsSubtype(entity.name, "IFCFEATUREELEMENT");
+export const isBareMaterial = (entity?: IfcEntity) => !!entity && !entity.complex?.length && entity.name === "IFCMATERIAL";
+export function validMaterialName(name: unknown): name is string {
+  if (typeof name !== "string" || !name.trim()) return false;
+  let count = 0;
+  for (const char of name) { const code = char.codePointAt(0)!; if (++count > 255 || code >= 0xd800 && code <= 0xdfff) return false; }
+  return true;
+}
 
 const scalarFields: Record<string, string[]> = {
   IFCMATERIAL: ["CATEGORY"],
@@ -47,7 +55,7 @@ export async function inspectMaterials(snapshot: IfcSnapshot, product: bigint, c
     records.set(entity.id, entity);
     if (entity.name === "IFCMATERIAL" && !entity.complex?.length) {
       const name = stringValue(declaredField(entity, "NAME").value);
-      if (name?.trim()) {
+      if (validMaterialName(name)) {
         if (materialChoices.length < 10000) materialChoices.push({ id: entity.id, name });
         else materialChoicesTruncated = true;
       }
@@ -122,6 +130,12 @@ export async function inspectMaterials(snapshot: IfcSnapshot, product: bigint, c
   }
   control.signal?.throwIfAborted();
   const selected = records.get(product);
-  const assignable = !!selected && !selected.complex?.length && ifcIsSubtype(selected.name, "IFCELEMENT") && !ifcIsSubtype(selected.name, "IFCFEATUREELEMENT") && !assignments.length && !diagnostics.length;
-  return { assignments, diagnostics, assignable, materialChoices, materialChoicesTruncated };
+  const assignable = isMaterialOccurrence(selected) && !assignments.length && !diagnostics.length;
+  let reassignable: IfcMaterialInspection["reassignable"];
+  if (isMaterialOccurrence(selected) && !diagnostics.length && assignments.length === 1) {
+    const assignment = assignments[0]!, relation = records.get(assignment.relationId), material = assignment.material.id;
+    const related = relation && declaredField(relation, "RELATEDOBJECTS").value;
+    if (assignment.scope === "occurrence" && material !== undefined && isBareMaterial(records.get(material)) && !relation?.complex?.length && related?.kind === "aggregate" && related.value.length === 1 && related.value[0]?.kind === "reference" && related.value[0].value === product) reassignable = { relation: assignment.relationId, expectedMaterial: material };
+  }
+  return { assignments, diagnostics, assignable, reassignable, materialChoices: reassignable ? materialChoices.filter(choice => choice.id !== reassignable!.expectedMaterial) : materialChoices, materialChoicesTruncated };
 }

@@ -1,0 +1,5 @@
+# Browser group cancellation and discovery snapshot
+
+Both detached Browser WGPU reload failure branches previously discarded the current Hub discovery snapshot even when the user explicitly cancelled. The unchanged, still-authorized group rows disappeared and a fresh discovery was required before retry. Those branches now preserve the matching snapshot for cancellation and keep the existing conservative invalidation on non-cancel errors. The independently delivered host scope-change event still clears the snapshot and cancels scoped work before the reload poll; a later source operation also revalidates the host authority.
+
+The portable fixture covers cancellation, non-cancel failure, and cancellation concurrent with scope withdrawal. Its source/pump ordering proof failed before the change and passed after it; the repository validator, Ajv, and an independent SQLite oracle agree. A Rust unit test uses the same fixture; it has not been compiled or run. The three touched outcome-related Rust files parse with tree-sitter, the earlier outcome source proof remains green, and scoped `repo limits` passed. No mounted browser or new compiler job was started.

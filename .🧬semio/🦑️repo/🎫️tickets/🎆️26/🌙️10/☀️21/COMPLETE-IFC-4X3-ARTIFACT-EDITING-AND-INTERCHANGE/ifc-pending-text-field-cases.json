@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "drafts": [
+    {
+      "intent": "sample",
+      "decision": "keep",
+      "field": "entityText"
+    },
+    {
+      "intent": "file",
+      "decision": "replace",
+      "field": "entityText"
+    },
+    {
+      "intent": "drop",
+      "decision": "escape",
+      "field": "entityText"
+    },
+    {
+      "intent": "new",
+      "decision": "replace",
+      "field": "entityText"
+    },
+    {
+      "intent": "sample",
+      "decision": "keep",
+      "field": "documentName"
+    },
+    {
+      "intent": "file",
+      "decision": "replace",
+      "field": "documentName"
+    }
+  ]
+}

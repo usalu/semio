@@ -60,5 +60,63 @@
         "evidence"
       ]
     }
+  ],
+  "chain": [
+    {
+      "stage": "proof",
+      "distribution": "dist",
+      "pages": "image site",
+      "expected": [
+        "dist",
+        "image site",
+        "--proof-only"
+      ]
+    },
+    {
+      "stage": "release",
+      "distribution": "dist",
+      "pages": "image site",
+      "expected": [
+        "dist",
+        "image site"
+      ]
+    },
+    {
+      "stage": "proof",
+      "distribution": "dist",
+      "pages": "image site",
+      "baseline": "baseline.json",
+      "expected": [
+        "dist",
+        "image site",
+        "--proof-only"
+      ]
+    },
+    {
+      "stage": "release",
+      "distribution": "dist",
+      "pages": "image site",
+      "baseline": "baseline.json",
+      "expected": [
+        "dist",
+        "image site",
+        "--baseline=baseline.json"
+      ]
+    },
+    {
+      "stage": "release",
+      "distribution": "dist"
+    },
+    {
+      "stage": "proof",
+      "distribution": "dist",
+      "pages": "--proof-only"
+    },
+    {
+      "stage": "release",
+      "distribution": "dist",
+      "pages": "image site",
+      "baseline": ""
+    }
   ]
 }

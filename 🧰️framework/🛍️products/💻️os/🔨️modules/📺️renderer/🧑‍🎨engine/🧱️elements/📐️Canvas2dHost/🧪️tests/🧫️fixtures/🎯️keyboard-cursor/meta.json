@@ -1,11 +1,41 @@
 {
   "layers": [
-    {"role":"content","utility":"other","keyboardCursor":{"mode":"drag"}},
-    {"role":"meta","emptyState":{"title":"Empty"}},
-    {"role":"meta","utility":"pen","gesture":true,"leftDragPans":true},
-    {"role":"meta","gestureCycle":true,"localDrag":"rectangle","hover":false,"keyboardCursor":{"mode":"click"}}
+    {
+      "role": "meta",
+      "utility": "brush",
+      "keyboardCursor": {
+        "mode": "click",
+        "finish": "finish"
+      }
+    },
+    {
+      "role": "meta",
+      "gesture": true,
+      "gestureCycle": true,
+      "hover": false,
+      "localDrag": "lasso",
+      "localSelect": true
+    }
   ],
-  "interaction": {"leftDragPans":true,"localDrag":"rectangle","hover":false},
-  "cleared": {"leftDragPans":false,"localDrag":null,"hover":true},
-  "expected":{"utility":"pen","running":true,"cycle":true,"mode":"click"}
+  "interaction": {
+    "utility": "brush",
+    "running": true,
+    "cycle": true,
+    "hover": false,
+    "localDrag": "lasso",
+    "localSelect": true
+  },
+  "cleared": {
+    "running": false,
+    "cycle": false,
+    "hover": true,
+    "localDrag": null,
+    "localSelect": false
+  },
+  "expected": {
+    "utility": "brush",
+    "mode": "click",
+    "running": true,
+    "cycle": true
+  }
 }

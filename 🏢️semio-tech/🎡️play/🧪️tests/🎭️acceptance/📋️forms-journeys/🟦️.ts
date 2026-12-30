@@ -2,10 +2,12 @@
  * profile, with a picture per step and no console error. Selectors live in `🧰️driver`, texts and data in the fixture. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import commandStall from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏱️command-stall/🔣️.json" with { type: "json" };
 import { largeForm } from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🐘️scale/🏭️generator/🟦️.ts";
 import windowImage from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🧪️tests/🧫️fixtures/🖼️resource.json" with { type: "json" };
 import answerValidation from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/✅️validation/🔣️answers.json" with { type: "json" };
 import choiceSearch from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🧪️tests/🧫️fixtures/🔣️choice-search.json" with { type: "json" };
+import choiceReferences from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🔣️references.json" with { type: "json" };
 import matrixColumns from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✍️answering/🧪️tests/🧫️fixtures/🔣️matrix-columns.json" with { type: "json" };
 import tableImportFeedback from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-table-file/🧪️tests/🔬️unit/🔣️feedback.json" with { type: "json" };
 import { responseReport } from "../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📨️response/📊️report/🟦️.ts";
@@ -15,6 +17,8 @@ import { backup, calculationForm, everyKindForm, expect, Forms, test, journeyFor
 
 const JOURNEY_TIMEOUT_MS = 240_000;
 const TALL = { width: 1440, height: 2600 };
+const MAX_FILE_BYTES = 640 * 1024;
+const BULK_RESPONSES = 500;
 const sorted = (values: readonly string[]) => [...values].sort();
 
 for (const { browser: locale, language } of journeys.locales as { browser: string; language: Language }[]) test.describe(`forms ${locale} journeys`, () => {
@@ -265,6 +269,7 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
       await expect(forms.textbox("forms-play-inspector.title.control")).toHaveValue(expected.title);
       await expect(forms.builder).toContainText(expected.definition.steps[0]!.title);
       await expect(forms.respondent).toContainText(expected.title);
+      await forms.uncovered();
     });
   });
 
@@ -307,7 +312,10 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
       await forms.mode("design");
       const order = () => forms.ids(forms.blocks, "data-block-id"), before = await order();
       const row = forms.block(before[0]!).locator("[data-bl-focus]").first();
-      await forms.tabTo(row);
+      await forms.tabTo(forms.builder.locator('[data-bl-focus][tabindex="0"]'));
+      await page.keyboard.press("Home");
+      await page.keyboard.press("ArrowDown");
+      await expect(row).toBeFocused();
       await page.keyboard.press("Alt+ArrowDown");
       await expect.poll(order).toEqual([before[1], before[0], ...before.slice(2)]);
       await page.keyboard.press("ControlOrMeta+z");
@@ -383,7 +391,7 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     await forms.step("stored twice", async () => expect(await forms.storedResponses()).toHaveLength(2));
   });
 
-  test("unfinished answers survive a reload", async ({ page }, info) => {
+  test("unfinished answers survive a reload and sent ones do not come back", async ({ page }, info) => {
     const forms = new Forms(page, language, info), form = journeyForm(language);
     const [about, animal] = form.definition.steps as [Step, Step];
     await forms.step("open", () => forms.open());
@@ -407,6 +415,26 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
       expect(await forms.storedResponses()).toHaveLength(0);
       await expect(forms.node("forms-responses").getByRole("button", { name: forms.label("fillForm"), exact: true })).toBeVisible();
     });
+    await forms.step("submit the kept answers", async () => {
+      await forms.mode("fill");
+      await forms.press("next");
+      await expect(forms.answer("pet-name")).toHaveValue("Momo");
+      await forms.press("next");
+      await forms.choice("stars", "4 ★").click();
+      await forms.press("next");
+      await forms.press("submit");
+      await expect(forms.node("forms-try.thanks.title")).toBeVisible();
+    });
+    await forms.step("the next fill starts empty", async () => {
+      await forms.reload();
+      await forms.mode("fill");
+      await expect(forms.node("forms-try.respond-again").or(forms.node("forms-try.start")).first()).toBeVisible();
+      if (await forms.node("forms-try.respond-again").isVisible()) await forms.press("respond-again");
+      await forms.press("start");
+      await expect(forms.answer("name")).toHaveValue("");
+      await forms.expectQuiet();
+    });
+    await forms.step("exactly one response", async () => expect(await forms.storedResponses()).toHaveLength(1));
   });
 
   test("a closed form takes no answers", async ({ page }, info) => {
@@ -1102,6 +1130,46 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     });
   });
 
+  test("submit distinct imported choices with matching long prefixes", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Importierte Auswahl" : "Imported choices";
+    const option = (item: string, label: string) => ({
+      value: choiceReferences.cases.find(entry => entry.label === item)!.value,
+      label,
+    });
+    const first = option("ascii-long-a", language === "de" ? "Blau" : "Blue");
+    const second = option("ascii-long-b", language === "de" ? "Grün" : "Green");
+    const options = [first, second];
+    const menu = forms.node("forms-try.color.select");
+    const check = (name: string) => forms.respondent.getByRole("checkbox", { name, exact: true });
+
+    await forms.step("open", () => forms.open());
+    await forms.step("load the imported choices", async () => {
+      await forms.restore(backup("long-choice-values", title, { steps: [{ id: "page", title, blocks: [
+        { id: "color", kind: "single", label: language === "de" ? "Eine Farbe" : "One color", options },
+        { id: "colors", kind: "multi", label: language === "de" ? "Mehrere Farben" : "Several colors", options },
+      ] }] }));
+      await forms.mode("fill");
+    });
+    await forms.step("choose one menu item and select both checkboxes by keyboard", async () => {
+      await forms.choose(menu, second.label);
+      await expect(menu).toContainText(second.label);
+      for (const { label } of options) {
+        await check(label).focus();
+        await check(label).press("Space");
+        await expect(check(label)).toBeChecked();
+      }
+    });
+    await forms.step("submit the exact values", async () => {
+      await forms.press("submit");
+      const responses = await forms.storedResponses();
+      expect(responses).toHaveLength(1);
+      const answers = responses[0]!.answers;
+      expect(answers.find(answer => answer.questionId === "color")?.value).toBe(second.value);
+      expect(answers.find(answer => answer.questionId === "colors")?.value).toEqual([first.value, second.value]);
+    });
+  });
+
   test("answer and reopen imported question IDs containing a hash", async ({ page }, info) => {
     const forms = new Forms(page, language, info);
     const title = language === "de" ? "Importierte Fragen" : "Imported questions";
@@ -1248,8 +1316,243 @@ for (const { browser: locale, language } of journeys.locales as { browser: strin
     const own = new URL(page.url()).host;
     expect(requested.filter(url => /^(https?|wss?):/.test(url) && new URL(url).host !== own)).toEqual([]);
   });
+
+  test("move choices and matrix rows by keyboard, stopped at the ends and undone", async ({ page }, info) => {
+    await page.setViewportSize(TALL);
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Reihenfolge" : "Order";
+    const entries = (values: readonly string[]) => values.map(value => ({ value, label: `${language === "de" ? "Eintrag" : "Entry"} ${value}` }));
+    const options = entries(["a", "b", "c"]), rows = entries(["x", "y", "z"]);
+    await forms.step("open", () => forms.open());
+    await forms.step("load", () => forms.restore(backup("movable", title, { steps: [{ id: "page", title, blocks: [
+      { id: "drink", kind: "single", label: `${title} 1`, appearance: "buttons", options },
+      { id: "grid", kind: "matrix", label: `${title} 2`, rows, options: entries(["low", "high"]) },
+    ] }] })));
+    for (const { question, field, prefix, items } of [
+      { question: "drink", field: "optionLines", prefix: "forms-play-inspector.option", items: options },
+      { question: "grid", field: "rowLines", prefix: "forms-play-inspector.row", items: rows },
+    ]) await forms.step(`move ${field}`, async () => {
+      const [first, second, third] = items as [Entry, Entry, Entry];
+      const lines = `forms-play-inspector.question.${field}.control`;
+      const reads = async (order: readonly Entry[]) => {
+        await forms.reveal(await forms.panel("inspection"), lines);
+        await expect(forms.textbox(lines)).toHaveValue(order.map(item => item.label).join("\n"));
+      };
+      const button = async (item: Entry, direction: "up" | "down") => {
+        await forms.expand(`${prefix}.${item.value}`);
+        const found = await forms.reveal(await forms.panel("inspection"), `${prefix}.${item.value}.${direction}`);
+        await expect(found).toHaveAccessibleName(forms.label(direction === "up" ? "moveUp" : "moveDown"));
+        return found;
+      };
+      const press = async (item: Entry, direction: "up" | "down") => {
+        const found = await button(item, direction);
+        await found.focus();
+        await found.press("Enter");
+      };
+      await forms.select(forms.block(question));
+      await reads(items);
+      await expect(await button(first, "up")).toBeDisabled();
+      await expect(await button(third, "down")).toBeDisabled();
+      await press(first, "down");
+      await reads([second, first, third]);
+      await press(third, "up");
+      await reads([second, third, first]);
+      await forms.history("undo");
+      await reads([second, first, third]);
+      await forms.history("undo");
+      await reads(items);
+    });
+  });
+
+  test("a pasted list of choices drops empty and repeated lines", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Getränk" : "Drink";
+    const names = language === "de" ? ["Tee", "Kaffee", "Wasser"] : ["Tea", "Coffee", "Water"];
+    const [tea, coffee, water] = names as [string, string, string];
+    const lines = "forms-play-inspector.question.optionLines.control";
+    await forms.step("open", () => forms.open());
+    await forms.step("paste", async () => {
+      await forms.restore(backup("pasted", title, { steps: [{ id: "page", title, blocks: [{ id: "drink", kind: "single", label: title, appearance: "buttons", options: [{ value: "old", label: title }] }] }] }));
+      await forms.select(forms.block("drink"));
+      await forms.reveal(await forms.panel("inspection"), lines);
+      await forms.clearClipboard();
+      await page.evaluate(text => navigator.clipboard.writeText(text), [tea, "", coffee, tea, "   ", water].join("\n"));
+      await forms.textbox(lines).click();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.press("ControlOrMeta+v");
+      await page.keyboard.press("Tab");
+      await expect(forms.textbox(lines)).toHaveValue(names.join("\n"));
+    });
+    await forms.step("three choices are offered", async () => {
+      await forms.mode("fill");
+      await expect(forms.node("forms-try.drink.select").getByRole("radio")).toHaveText(names);
+    });
+  });
+
+  test("a file above the limit is refused and a small one is submitted", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Anhang" : "Attachment";
+    const large = "large.txt", small = "small.txt";
+    const input = forms.node("forms-try.attachment.input");
+    const limit = `${MAX_FILE_BYTES / 1024} KiB`;
+    await forms.step("open", () => forms.open());
+    await forms.step("load", async () => {
+      await forms.restore(backup("upload", title, { steps: [{ id: "page", title, blocks: [{ id: "attachment", kind: "file", label: title, required: true }] }] }));
+      await forms.mode("fill");
+      await expect(input).toHaveAccessibleName(title);
+    });
+    await forms.step("too large", async () => {
+      await input.setInputFiles({ name: large, mimeType: "text/plain", buffer: Buffer.alloc(MAX_FILE_BYTES + 1, "x") });
+      await expect(forms.respondent.getByRole("alert")).toHaveText(forms.label("fileTooLarge").replace("{{name}}", large).replace("{{size}}", `${MAX_FILE_BYTES / 1024 + 1} KiB`).replace("{{limit}}", limit));
+    });
+    await forms.step("small", async () => {
+      await input.setInputFiles({ name: small, mimeType: "text/plain", buffer: Buffer.from("Ada") });
+      await expect(forms.respondent.getByText(forms.label("fileAdded").replace("{{name}}", small), { exact: true })).toBeVisible();
+      await expect(forms.respondent.getByRole("button", { name: forms.label("fileRemove").replace("{{name}}", small), exact: true })).toBeVisible();
+      await expect(forms.respondent.getByRole("alert")).toHaveCount(0);
+    });
+    await forms.step("submit", async () => {
+      await forms.press("submit");
+      const responses = await forms.storedResponses();
+      expect(responses).toHaveLength(1);
+      expect(responses[0]!.answers.find(answer => answer.questionId === "attachment")?.value).toMatchObject({ name: small });
+      await forms.view("single");
+      await expect(forms.node("forms-responses")).toContainText(small);
+    });
+  });
+
+  test("sort responses by a question beyond the thirtieth", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Vierzig Fragen" : "Forty questions";
+    const label = (number: number) => `${language === "de" ? "Frage" : "Question"} ${number}`;
+    const blocks = Array.from({ length: 40 }, (_, index) => ({ id: `q-${index + 1}`, kind: index ? "number" : "text", label: label(index + 1) }));
+    const responses = ([["Ada", 20], ["Grace", 100], ["Linus", 3]] as const).map(([name, number], index) => ({
+      id: `response-${index + 1}`, submittedAt: 1_700_000_000_000 + index * 60_000, definitionVersion: "1",
+      answers: [{ questionId: "q-1", label: label(1), kind: "text", value: name }, { questionId: "q-35", label: label(35), kind: "number", value: number }],
+    }));
+    const results = forms.node("forms-responses");
+    const table = results.getByRole("grid");
+    const rows = table.locator("[data-table-row-index]");
+    await forms.step("open", () => forms.open());
+    await forms.step("load", async () => {
+      await forms.restore(backup("forty", title, { steps: [{ id: "page", title, blocks }] }, responses));
+      await forms.mode("responses");
+      await forms.view("table");
+      await expect(rows).toContainText(["Linus", "Grace", "Ada"]);
+    });
+    await forms.step("sort by question 35", async () => {
+      const sort = forms.node("forms-responses.sort");
+      await expect(sort).toHaveAccessibleName(forms.label("sortBy"));
+      await results.getByRole("button", { name: forms.label("laterSortChoices"), exact: true }).click();
+      await forms.choose(sort, label(35));
+      await expect(rows).toContainText(["Grace", "Ada", "Linus"]);
+    });
+    await forms.step("reverse", async () => {
+      await forms.node("forms-responses.direction").click();
+      await expect(rows).toContainText(["Linus", "Ada", "Grace"]);
+    });
+    await forms.step("show the sorted column", async () => {
+      for (const first of [9, 17, 25, 33]) {
+        await results.getByRole("button", { name: forms.label("nextQuestions"), exact: true }).click();
+        await expect(table.getByRole("columnheader", { name: label(first), exact: true })).toBeVisible();
+      }
+      await expect(table.getByRole("columnheader", { name: label(35), exact: true })).toBeVisible();
+    });
+  });
+
+  test("import several hundred responses from a table", async ({ page }, info) => {
+    const forms = new Forms(page, language, info), form = journeyForm(language);
+    const table = [
+      ["responseId", "submittedAt", "definitionVersion", "answer:name", "answer:pet", "answer:stars"],
+      ...Array.from({ length: BULK_RESPONSES }, (_, index) => [`bulk-${index + 1}`, String(1_700_000_000_000 + index * 1_000), "1", `Person ${index + 1}`, "no", "4"]),
+    ].map(row => row.join(",")).join("\n");
+    await forms.step("open", () => forms.open());
+    await forms.step("load form", () => forms.restore(form));
+    await forms.step("import with visible progress", async () => {
+      await forms.mode("responses");
+      await page.evaluate(() => {
+        const state = window as unknown as { importProgress: boolean };
+        state.importProgress = false;
+        new MutationObserver((_, observer) => {
+          if (!document.querySelector("[data-semio-command-stall]")) return;
+          state.importProgress = true;
+          observer.disconnect();
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      const started = performance.now();
+      await forms.importAnswers(Buffer.from(table), "form.responses.csv");
+      await expect(page.locator("[data-semio-transient-notice]").filter({ hasText: tableImportFeedback.complete[language] })).toBeVisible({ timeout: 150_000 });
+      const elapsed = performance.now() - started, shown = await page.evaluate(() => (window as unknown as { importProgress: boolean }).importProgress);
+      info.annotations.push({ type: "bulk import", description: `${elapsed.toFixed(1)} ms, progress ${shown ? "shown" : "not shown"}` });
+      if (elapsed > 2 * commandStall.stallBoundMs) expect(shown, "a long import shows progress").toBe(true);
+    });
+    await forms.step("every response is there", async () => {
+      await forms.view("single");
+      await expect(forms.node("forms-responses.position")).toContainText(`1 / ${BULK_RESPONSES}`);
+    });
+  });
+
+  test("a form outside its opening times says so", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const notice = (key: "closedAt" | "opensAt", year: number) => forms.label(key).replace("{day}", language === "de" ? `01.01.${year}` : `${year}-01-01`).replace("{clock}", "00:00");
+    const schedule = async (field: "closesAt" | "opensAt", year: number) => {
+      await forms.restore(journeyForm(language));
+      const key = `forms-play-inspector.form.${field}.control`;
+      await forms.section("settings", key);
+      await forms.property(key, `${year}-01-01T00:00`);
+      await forms.mode("fill");
+    };
+    const refused = async (text: string) => {
+      await expect(forms.node("forms-try.schedule")).toHaveText(text);
+      for (const button of ["start", "next", "submit"]) await expect(forms.node(`forms-try.${button}`)).toHaveCount(0);
+    };
+    await forms.step("open", () => forms.open());
+    await forms.step("closing date in the past", async () => { await schedule("closesAt", 2000); await refused(notice("closedAt", 2000)); });
+    await forms.step("still closed after reload", async () => { await forms.reload(); await forms.mode("fill"); await refused(notice("closedAt", 2000)); });
+    await forms.step("opening date in the future", async () => {
+      await forms.mode("design");
+      await schedule("opensAt", 2999);
+      await refused(notice("opensAt", 2999));
+    });
+  });
+
+  test("shuffled choices keep their order across pages and a reload", async ({ page }, info) => {
+    const forms = new Forms(page, language, info);
+    const title = language === "de" ? "Gemischt" : "Shuffled";
+    const authored = Array.from({ length: 8 }, (_, index) => `${language === "de" ? "Wahl" : "Choice"} ${index + 1}`);
+    const radios = forms.node("forms-try.pick.select").getByRole("radio");
+    const shown = async () => (await radios.allTextContents()).map(text => text.trim());
+    let order: string[] = [];
+    await forms.step("open", () => forms.open());
+    await forms.step("shuffle choices", async () => {
+      await forms.restore(backup("shuffled", title, { steps: [
+        { id: "first", title, blocks: [{ id: "pick", kind: "single", label: title, appearance: "buttons", options: authored.map((label, index) => ({ value: `c${index}`, label })) }] },
+        { id: "second", title: `${title} 2`, blocks: [{ id: "comment", kind: "text", label: `${title} 2` }] },
+      ] }));
+      const toggle = "forms-play-inspector.form.shuffleOptions.control";
+      await (await forms.section("settings", toggle)).click();
+      await expect(forms.node(toggle)).toHaveAttribute("aria-pressed", "true");
+      await forms.mode("fill");
+      await expect(radios).toHaveCount(authored.length);
+      await expect.poll(shown).not.toEqual(authored);
+      order = await shown();
+      expect(sorted(order)).toEqual(sorted(authored));
+    });
+    await forms.step("another page and back", async () => {
+      await forms.press("next");
+      await expect(forms.answer("comment")).toBeVisible();
+      await forms.press("back");
+      await expect(radios).toHaveText(order);
+    });
+    await forms.step("after a reload", async () => {
+      await forms.reload();
+      await forms.mode("fill");
+      await expect(radios).toHaveText(order);
+    });
+  });
 });
 
+type Entry = { value: string; label: string };
 type Step = ReturnType<typeof journeyForm>["definition"]["steps"][number];
 
 /** 🐾️ The journey form answered along its shortest path. */

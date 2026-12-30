@@ -1,0 +1,7 @@
+# Per-sheet eligibility orchestration
+
+`SheetInertOwner` parks the existing path, detached target and sheet scan without retaining the external source, read or workbook gate. It authenticates their original entry, source admission, read lease, snapshot and issuer. Each turn advances one child; source roster advancement remains the caller's responsibility. Retirement closes scan, target, path and frame in reverse order, including after cancellation or source staleness.
+
+The workbook gate now receives an overflow-safe paid admission identity. Its private `record_detached_once` writes both coverage and a gate-bound receipt in the same original effect. A retry verifies that the same gate is settled and cannot count the same worksheet again; a denied effect returns Waiting even if the host reports work. This does not register a Store action or shortcut.
+
+`sheet-orchestration-probe.py` passed two Rust native tests with the actual per-sheet owner, path and detached target plus mocked scan, gate, Store and part/XML interfaces. It covers moving owners, one handoff, replay, replaced gate, denied retirement and cancellation at partial and completed stages. `workbook-inert-once-probe.py` compiled the actual workbook gate and worksheet scan with mocked Store/target interfaces against nine independently generated openpyxl roster cases in three modes. Repo light run `20261227T132303593Z-84140-mfuz5s` passed, including effect denial, duplicate receipt and substituted gate refusal. This is not a single integrated Store test; full Cargo remains pending.

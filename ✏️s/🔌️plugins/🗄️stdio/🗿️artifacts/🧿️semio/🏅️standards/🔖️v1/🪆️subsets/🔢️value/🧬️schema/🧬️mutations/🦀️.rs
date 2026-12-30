@@ -64,7 +64,7 @@ pub enum SemioValueMutation {
     /// ➖️ Removes graph node `id`, if present.
     RemoveNode(remove_node::RemoveNode),
 }
-dsl::original_pack_value_operation_receiving!(SemioValueMutation);
+dsl::original_decoded_operation_receiving!(SemioValueMutation);
 dsl::artifact_persisted_binary_operation!(SemioValueMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioValueMutation` variant, in declaration order — the

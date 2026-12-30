@@ -1,0 +1,7 @@
+[
+  {"total":500,"offset":0,"viewport":12,"budget":64,"expectedOffset":0,"expectedRows":12,"first":0,"last":11},
+  {"total":500,"offset":490,"viewport":12,"budget":64,"expectedOffset":490,"expectedRows":10,"first":490,"last":499},
+  {"total":500,"offset":0,"viewport":120,"budget":64,"expectedOffset":0,"expectedRows":64,"first":0,"last":63},
+  {"total":500,"offset":900,"viewport":12,"budget":64,"expectedOffset":499,"expectedRows":1,"first":499,"last":499},
+  {"total":0,"offset":0,"viewport":12,"budget":64,"expectedOffset":0,"expectedRows":0,"first":null,"last":null}
+]

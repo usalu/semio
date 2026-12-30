@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {"id":"exhausted-transition-then-retry","turns":["complete-denied","deny","grant","take"],"cursorTransfers":1,"published":1,"retired":0},
+    {"id":"cancel-after-completion","turns":["complete-denied","cancel","grant","take"],"cursorTransfers":1,"published":0,"retired":1},
+    {"id":"multiple-denials","turns":["complete-denied","deny","deny","grant","take"],"cursorTransfers":1,"published":1,"retired":0},
+    {"id":"cancel-before-completion","turns":["cancel","complete-denied","grant","take"],"cursorTransfers":0,"published":0,"retired":0}
+  ]
+}

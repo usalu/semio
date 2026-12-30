@@ -4,9 +4,12 @@ import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../../�
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
 import {STAGE_RUN_PROTOCOL_V1,stageTestV1,stageTypecheckV1,type StageRunCommandV1,type StageRunLanguageV1,type StageRunResultV1} from "../🟦️.ts";
 import {stageLockV1} from "../🔒️lock/🟦️.ts";
+import {landBrakeV1} from "../../🧯️brake/🟦️.ts";
 import {stageCargoV1,type StageCargoPortsV1} from "../🦀️cargo/🟦️.ts";
 import {stageQuickCheckV1} from "../⚡️quickcheck/🟦️.ts";
 import {refuseStageRunV1,stageRunTextV1} from "../📖️texts/🟦️.ts";
+import {landCancelV1} from "../../✂️child/🟦️.ts";
+import {landTextV1} from "../../📖️texts/🟦️.ts";
 
 /** 🔌️ What the command touches besides the checkout; tests replace them. */
 export type StageCommandPortsV1=Readonly<{directory?:string;notice?:(line:string)=>void;run?:StageCargoPortsV1}>;
@@ -46,22 +49,23 @@ export function stageArgumentsV1(args:readonly string[]):Readonly<{command:Stage
 /** 🖨️ Renders a result: the lines of the gate and the verdict. */
 export const renderStageResultV1=(result:StageRunResultV1,language:StageRunLanguageV1):string=>[...result.lines,stageRunTextV1(language,`verdict.${result.status}` as "verdict.passed",{command:result.command,seconds:result.seconds})].join("\n");
 
-/** ▶️ Runs `repo stage test|typecheck|lock|cargo|quickcheck <stage>`; it keeps the class of its parent and only the compilers it spawns run in the build class (`🪜️priority`); Ctrl-C and SIGTERM cancel between files. Exit code: 0 passed, 1 failed, 2 refused, 3 not verified, 130 cancelled. */
+/** ▶️ Runs `repo stage test|typecheck|lock|cargo|quickcheck <stage>`; it keeps the class of its parent and only the compilers it spawns run in the build class (`🪜️priority`); Ctrl-C and SIGTERM cancel as a landing does (`landCancelV1`): the running test and its own process tree end (a process that left the tree is never signalled), a second signal or the grace ends the command at once. Exit code: 0 passed, 1 failed, 2 refused, 3 not verified, 130 cancelled. */
 export async function runStageCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:StageCommandPortsV1={}):Promise<number>{
- const language=resolveLanguageV1(["en","de"] as const,args,environment).language as StageRunLanguageV1,notice=ports.notice??writeDiagnosticLineV1,controller=new AbortController(),abort=():void=>controller.abort();
+ const language=resolveLanguageV1(["en","de"] as const,args,environment).language as StageRunLanguageV1,notice=ports.notice??writeDiagnosticLineV1;
+ const brake=landBrakeV1(root,environment);environment=brake.environment;
  try{
   const options=stageArgumentsV1(args),shown=options.language??language;
-  process.once("SIGINT",abort);process.once("SIGTERM",abort);
+  const cancel=landCancelV1((key,values)=>notice(landTextV1(shown,key,values)));
   let result:StageRunResultV1;
   try{
-   const request={root,directory:resolve(ports.directory??process.cwd(),options.stage),files:options.files,language:shown,environment,cwd:ports.directory??process.cwd(),notice,signal:controller.signal,resync:options.resync,...options.stale?{stale:options.stale}:{},...options.store===undefined?{}:{store:options.store},...options.configuration===undefined?{}:{configuration:options.configuration}};
+   const request={root,directory:resolve(ports.directory??process.cwd(),options.stage),files:options.files,language:shown,environment,cwd:ports.directory??process.cwd(),notice,signal:cancel.signal,resync:options.resync,...options.stale?{stale:options.stale}:{},...options.store===undefined?{}:{store:options.store},...options.configuration===undefined?{}:{configuration:options.configuration}};
    result=await ({test:stageTestV1,typecheck:stageTypecheckV1,lock:stageLockV1,cargo:stageCargoV1,quickcheck:(input:Parameters<typeof stageQuickCheckV1>[0])=>stageQuickCheckV1(input)})[options.command](request,ports.run);
-  }finally{process.off("SIGINT",abort);process.off("SIGTERM",abort);}
+  }finally{cancel.close();}
   write(options.json?JSON.stringify(result,null,2):renderStageResultV1(result,shown));
   return result.status==="passed"?0:result.status==="failed"?1:result.status==="unverified"?3:result.status==="banned"?5:130;
  }catch(error){
   if(!isRepoErrorV1(error))throw error;
   notice(renderRepoErrorV1(error,language));
   return error.code==="cancelled"?130:2;
- }
+ }finally{brake.release();}
 }

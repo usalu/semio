@@ -1,0 +1,9 @@
+# Raster contrast preview trace
+
+Read-only source review; no browser, build or source edit. The proof selects a neutral brightness/contrast adjustment, enters 25 and requires a changed canvas before blur, then commits, compares PNG with Sharp and undoes.
+
+The inspector `🎛️parameters/🦀️.rs` uses a number input with `Trigger::Change` for live controls, `patchLayers`, selected layer IDs and `contrast.percent`. The action bridge decodes the wire; the patch command constructs `ChangeLayerAdjustmentParameter` and `parameter_value` normalizes 25 to 0.25 for brightnessContrast. The registered publication lane is Artifact.
+
+Raster explicitly uses `NoTransient` for its general transient store. Its render request receives `doc.snapshot`, and the composite passes that document through `raster_spine` to `document_sync_json`, which encodes the layer forest including adjustment params. A stroke preview or filter draft can override the snapshot when present. Source pixel asset content is unchanged by an adjustment; unchanged image asset content keys are expected. The scene document JSON must change when a folded document contains the new parameter. This trace does not establish whether the framework supplied that folded snapshot or delivered its new scene to the renderer in the failing run. Unchanged R7 descriptor is consistent with an implementation-only correction, but does not prove that the loaded component or delivered surface is correct.
+
+Suggested small law: start from one visible pixel layer and a selected neutral adjustment; issue a continuous `patchLayers` contrast.percent=25, inspect the composite scene before commit and require params.contrast 0.25 while asset references remain stable. Cancel must restore 0 with no history entry; repeat and commit once, then undo must restore 0. Independently compare resulting composited pixels with Sharp and ensure the renderer receives the newer scene publication.

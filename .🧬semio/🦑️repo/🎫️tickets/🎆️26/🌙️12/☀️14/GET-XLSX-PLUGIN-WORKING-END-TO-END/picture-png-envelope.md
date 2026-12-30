@@ -1,0 +1,5 @@
+# PNG preview envelope
+
+The embedded viewer now checks the declared PNG header format and the bounded chunk envelope before publishing a retained Image. It requires a valid header order, a palette for indexed images, consecutive data chunks with payload, a terminal empty IEND and no bytes outside this single PNG file. It leaves compressed pixel validation and ordinary chunk CRC checks to the existing renderer decoders. This is a fixed-memory pass over at most 64 KiB. [PNG specification](https://www.w3.org/TR/png/)
+
+A complete IHDR with no image data reproduced the incorrect preview in `20261227T162546526Z-44872-7tg8is`. Seven Pillow-created or independently verified rasters and eleven invalid envelopes passed against actual Rust source in `20261227T162833017Z-73160-xqkjes`. The two packaged PNG regression fixtures passed in `20261227T162731341Z-63459-5justp`. The mounted viewer law now also asserts the localized unavailable caption for a packaged PNG truncated to the header. Its long-resource fixture uses a real text chunk independently validated by Pillow. Managed Cargo and browser qualification remain pending.

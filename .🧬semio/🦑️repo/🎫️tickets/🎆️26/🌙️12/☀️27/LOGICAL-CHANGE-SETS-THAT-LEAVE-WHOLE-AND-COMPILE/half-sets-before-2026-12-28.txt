@@ -1,0 +1,10 @@
+window 27 20:00 to 28 20:00: 6741 source puts judged, 0 contents gone, 503 left half
+    86 up to 10 s
+    24 up to 1 min
+    64 up to 5 min
+    82 up to 15 min
+   103 up to 1 h
+   118 later than 1 h
+    26 still open
+longer than 1 min: 393 puts, 310 different sets, 612.4 h of half state in total
+ended by: {'open': 26, 'arrived': 317, 'replaced': 160} by machine: [('g1-m21', 192), ('g1-m18', 89), ('g1-m11', 24), ('g1-m16', 24), ('g1-m03', 21), ('g1-m07', 19), ('g1-m15', 7), ('g1-m10', 7), ('g1-m22', 6), ('g1-server', 4)]

@@ -1,0 +1,37 @@
+[
+  {
+    "intent": "sample",
+    "decision": "keep",
+    "protected": true
+  },
+  {
+    "intent": "file",
+    "decision": "escape",
+    "protected": true
+  },
+  {
+    "intent": "drop",
+    "decision": "keep",
+    "protected": true
+  },
+  {
+    "intent": "new",
+    "decision": "replace",
+    "protected": true
+  },
+  {
+    "intent": "file",
+    "decision": "replace",
+    "protected": true
+  },
+  {
+    "intent": "sample",
+    "decision": "proceed-clean",
+    "protected": false
+  },
+  {
+    "intent": "file",
+    "decision": "proceed-saved",
+    "protected": false
+  }
+]

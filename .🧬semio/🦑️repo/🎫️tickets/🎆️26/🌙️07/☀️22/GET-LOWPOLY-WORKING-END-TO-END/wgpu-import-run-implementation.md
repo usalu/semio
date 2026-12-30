@@ -1,0 +1,9 @@
+# WGPU file-import staging
+
+Document multipart transfers receive per-file run identities from a checked process-wide issuer and ordinal. The task-row counter is not the wire issuer. The drain awaits begin under the picker-captured plugin and instance before any bytes; it advances progress only for payload dispatches, clears the active reservation after a successful final dispatch, and cancels that exact owner/run on failure or user cancellation. A one-page file has no reservation. Final delivery failures and failed cleanup are reported as import-unconfirmed. Remodel importAbort stays separate and is queued only after a guest action or video frame was delivered. Media-frame transfers use their captured owner.
+
+The issuer never wraps in one live process or WASM module. Its scope assumes that destroying that process or module also retires its mounted actor instance; no cross-process durable identity has been asserted.
+
+Validation: the lightweight Rust harness extracted the actual queue, run-control builder, checked issuer and pointer method and passed seven tests with stub dispatch: same-name files use different identities; begin precedes bytes; failures clean the exact run; a final failure remains unconfirmed; single pages do not reserve; separate OpeningState instances cannot reuse the issuer. Four changed production/test source files passed parse-only. The transport audit by the other worker established that reserved controls await actual receiver replies on native and browser WGPU. No full native or browser typecheck or integration run was started.
+
+Follow-up: failed begin with failed exact cleanup is unconfirmed; the pointer peeks only at metadata and never clones a payload. A failed video after delivered frames invokes the same owner-checked, declaration-checked guest-abort helper used by user cancellation. The extracted pointer test uses a stub for that session helper; actual native session integration remains unbuilt.

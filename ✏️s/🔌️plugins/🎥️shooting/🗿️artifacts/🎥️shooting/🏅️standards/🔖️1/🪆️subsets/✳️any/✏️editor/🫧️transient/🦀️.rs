@@ -1,5 +1,6 @@
-//! 🫧️ The shooting editor's local-only transient: the source layers a scene host read out of each model it decoded.
-//! Derived from the asset bytes, never persisted or shared; a restarted guest asks the host again.
+//! 🫧️ The shooting editor's local-only transient: the source layers a scene host read out of each model it decoded and
+//! the size of the scene viewport. Derived from the asset bytes and the window, never persisted or shared; a restarted
+//! guest is told again.
 //! Schema of record: `🧬️schema/🔣️.json`.
 
 use semio_framework_value_derive::{FromValue, ToValue};
@@ -19,12 +20,15 @@ pub fn layers_token(url: &str) -> String {
     format!("{:016x}", url.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |digest, byte| (digest ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)))
 }
 
-/// 🫧️ The layers of the models whose scenes have been decoded, oldest report first.
+/// 🫧️ The layers of the models whose scenes have been decoded, oldest report first, and the width and height of the
+/// scene viewport, empty until a host reports them.
 #[derive(Default, Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::CanonicalJsonTree, semio_framework_value::SnapshotProjection)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[value(rename_all = "camelCase")]
 pub struct ShootingTransient {
     pub models: Vec<ShootingModelLayers>,
+    #[value(default)]
+    pub viewport: Vec<f64>,
 }
 
 /// 🏷️ The source layers of one model, sorted by name; the empty name is the unnamed layer.
@@ -57,7 +61,13 @@ impl ShootingTransient {
         let mut models: Vec<ShootingModelLayers> = self.models.iter().filter(|model| model.token != token).cloned().collect();
         models.push(ShootingModelLayers { token: token.to_owned(), layers: names, truncated, bounds });
         models.drain(..models.len().saturating_sub(SHOOTING_LAYER_MODELS_MAXIMUM));
-        Self { models }
+        Self { models, viewport: self.viewport.clone() }
+    }
+
+    /// 🔲️ This transient with a newly reported viewport, `None` when the report is no size or changes nothing.
+    pub fn with_viewport(&self, viewport: &[f64]) -> Option<Self> {
+        let sized = viewport.len() == 2 && viewport.iter().all(|side| side.is_finite() && *side > 0.0);
+        (sized && self.viewport != viewport).then(|| Self { models: self.models.clone(), viewport: viewport.to_vec() })
     }
 }
 //#endregion 🔖️State
@@ -74,10 +84,10 @@ semio_plugin::transient_root! {
     envelope: "shooting.transient",
     extension: "shootingtransient",
     retained: true,
-    fields: { models: Vec<ShootingModelLayers> },
+    fields: { models: Vec<ShootingModelLayers>, viewport: Vec<f64> },
 }
 
-semio_os_kernel::original_pack_value_operation_receiving!(ShootingTransientMutation);
+semio_os_kernel::original_decoded_operation_receiving!(ShootingTransientMutation);
 
 impl semio_framework_pack_json::ArtifactCanonicalJsonTree for ShootingTransientMutation {
     fn canonical_tree_node(&self) -> Result<semio_framework_pack_json::ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {

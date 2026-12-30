@@ -24,6 +24,7 @@ impl<J: InteractiveJob + 'static> MountedWorkerJobSession<J> {
     pub fn pump_one_for_interactive_turn(&mut self,cx:&mut StepContext<'_>)->Result<WorkerJobPoll,OriginalTurnFailure>{
         if self.ticket.take().is_some(){if let Some(owner)=self.checked_out.as_mut(){return Ok(owner.reissue_refused_turn(cx.retained_grant()))}}
         if self.checked_out.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original worker outcome must be returned before another callback").into())}
+        cx.relieve_original_stock()?;
         let lent=cx.loan_deadline_us.map(|_|u128::from(cx.original_turn_fuel_remaining()));
         let (work,reserved)=(cx.original_work_units_spent(),cx.reserved_return_work());
         let before=cx.retained_progress();let held=cx.reserved_return_progress();
@@ -40,6 +41,9 @@ impl<J: InteractiveJob + 'static> MountedWorkerJobSession<J> {
         }
         Ok(poll)
     }
+
+    /// 🔁️ Whether a refused turn still holds its outcome for the next [`Self::pump_one_for_interactive_turn`] to offer again.
+    pub fn refused_turn_pending(&self)->bool{self.ticket.is_some()&&self.checked_out.is_some()}
 
     /// ⚖️ Refuses a turn whose receipt differs from its issued authority or whose callback outspent its lent work.
     fn accept_original_turn(&self,cx:&StepContext<'_>,granted:RetainedCloneGrant,before:RetainedCloneProgress,held:RetainedCloneProgress,overspent:bool)->Result<(),ValueError>{

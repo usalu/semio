@@ -1,0 +1,66 @@
+{
+  "app": [
+    [
+      "import { createMaterialAssignmentDiff } from \"./material-authoring.ts\";",
+      "import { createMaterialAssignmentDiff, reassignMaterialDiff } from \"./material-authoring.ts\";"
+    ],
+    [
+      "import { createMaterialPanel, type MaterialChoice } from \"./material-panel.ts\";",
+      "import { createMaterialPanel, type MaterialChoice, type MaterialReplacement } from \"./material-panel.ts\";"
+    ],
+    [
+      "function assignMaterial(material: MaterialChoice): void {",
+      "function assignMaterial(material: MaterialChoice, replacement?: MaterialReplacement): void {"
+    ],
+    [
+      "    const diff = await createMaterialAssignmentDiff(snapshot, { product: selected.id, guid: newIfcGlobalId(), material }, control);",
+      "    const diff = replacement\n      ? await reassignMaterialDiff(snapshot, { product: selected.id, ...replacement, material }, control)\n      : await createMaterialAssignmentDiff(snapshot, { product: selected.id, guid: newIfcGlobalId(), material }, control);"
+    ],
+    [
+      "      !event.diff.entities?.modified?.length;\n    const metadataOnly",
+      "      (event.diff.entities?.modified ?? []).every(change => current.entities.get(String(change.id))?.typeName === \"IFCRELASSOCIATESMATERIAL\");\n    const metadataOnly"
+    ]
+  ],
+  "panel": [
+    [
+      "export type MaterialChoice = { kind: \"new\"; name: string } | { kind: \"existing\"; id: bigint };",
+      "export type MaterialChoice = { kind: \"new\"; name: string } | { kind: \"existing\"; id: bigint };\nexport type MaterialReplacement = NonNullable<IfcMaterialInspection[\"reassignable\"]>;"
+    ],
+    [
+      "    name: \"Material name\", apply: \"Apply assignment\",",
+      "    name: \"Material name\", apply: \"Apply assignment\", replace: \"Replace material\", applyReplacement: \"Apply replacement\","
+    ],
+    [
+      "    name: \"Materialname\", apply: \"Zuordnung übernehmen\",",
+      "    name: \"Materialname\", apply: \"Zuordnung übernehmen\", replace: \"Material ersetzen\", applyReplacement: \"Ersetzung übernehmen\","
+    ],
+    [
+      "assign: (choice: MaterialChoice) => void",
+      "assign: (choice: MaterialChoice, replacement?: MaterialReplacement) => void"
+    ],
+    [
+      "    const choices = state?.inspection.materialChoices ?? [];\n    const hidden = !state?.inspection.assignable || !!state.path.length;",
+      "    const inspection = state?.inspection;\n    const choices = inspection?.materialChoices ?? [];\n    const hidden = (!inspection?.assignable && !inspection?.reassignable) || !!state?.path.length;"
+    ],
+    [
+      "    elements.authoring.hidden = hidden;\n    elements.kind.disabled",
+      "    elements.authoring.hidden = hidden;\n    if (context.language) {\n      const text = labels[context.language];\n      elements.formTitle.textContent = inspection?.reassignable ? text.replace : text.assign;\n      elements.apply.textContent = inspection?.reassignable ? text.applyReplacement : text.apply;\n    }\n    elements.kind.disabled"
+    ],
+    [
+      "      assign({ kind: \"existing\", id: BigInt(elements.existing.value) });",
+      "      assign({ kind: \"existing\", id: BigInt(elements.existing.value) }, state?.inspection.reassignable);"
+    ],
+    [
+      "      if (name) assign({ kind: \"new\", name });",
+      "      if (name) assign({ kind: \"new\", name }, state?.inspection.reassignable);"
+    ],
+    [
+      "        elements.formTitle.textContent = text.assign;\n",
+      ""
+    ],
+    [
+      "        elements.apply.textContent = text.apply;\n",
+      ""
+    ]
+  ]
+}

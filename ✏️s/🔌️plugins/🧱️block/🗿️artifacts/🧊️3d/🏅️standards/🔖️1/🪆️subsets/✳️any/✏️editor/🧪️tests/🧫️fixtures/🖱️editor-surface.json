@@ -1,0 +1,21 @@
+{
+  "withheld": { "actions": ["openImportBrep"], "dropTypes": [".sbrep"] },
+  "vortices": ["v0", "v1"],
+  "exportFormats": ["glb", "gltf", "obj", "stl", "ply", "png", "json", "zip", "txt", "sbrep"],
+  "menuRows": 9,
+  "deleteOne": { "vortex": { "en": "Delete vortex", "de": "Wirbel löschen" }, "surface": { "en": "Delete representation", "de": "Darstellung löschen" } },
+  "moreFormats": { "en": "More formats", "de": "Weitere Formate" },
+  "menus": [
+    { "name": "empty space offers to add, import and export", "hit": null, "present": ["addVortex", "addVortexKind", "addRepresentation", "openImportSnapshot", "exportSnapshot"], "absent": ["deleteSelection", "duplicateSelection", "focusSelection"] },
+    { "name": "a connection point offers focus, duplicate, flip, kind and delete", "hit": "vortex:v0", "present": ["focusSelection", "duplicateSelection", "patchVortex", "deleteSelection"], "absent": ["addVortex", "exportSnapshot"] },
+    { "name": "a surface offers duplicate and delete only", "hit": "surface:r0", "present": ["duplicateSelection", "deleteSelection"], "absent": ["patchVortex", "focusSelection"] }
+  ],
+  "inspector": [
+    { "name": "no selection has no selection rows", "selected": [], "present": ["block3d-play-inspector.name"], "absent": ["block3d-play-inspector.x", "block3d-play-inspector.representation-name"] },
+    { "name": "one connection point edits its position and direction", "selected": ["vortex:v0"], "present": ["block3d-play-inspector.x", "block3d-play-inspector.direction-z", "block3d-play-inspector.radius", "block3d-play-inspector.kind"], "absent": ["block3d-play-inspector.representation-name"] },
+    { "name": "two connection points share only kind and radius", "selected": ["vortex:v0", "vortex:v1"], "present": ["block3d-play-inspector.radius", "block3d-play-inspector.kind"], "absent": ["block3d-play-inspector.x", "block3d-play-inspector.vortex-label"] },
+    { "name": "a surface edits its representation", "selected": ["surface:r0"], "present": ["block3d-play-inspector.representation-name", "block3d-play-inspector.representation-lod"], "absent": ["block3d-play-inspector.x"] }
+  ],
+  "listed": ["deleteSelection", "duplicateSelection", "focusSelection", "standardView", "addVortex", "exportSnapshot"],
+  "cameraFallback": { "target": [2, 1, 0], "position": [6, -3, 3] }
+}

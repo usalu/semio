@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "composition",
+    "component",
+    "excluded",
+    "preserved",
+    "formatOwner",
+    "profile",
+    "componentType"
+  ],
+  "properties": {
+    "composition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "component": {
+      "type": "string",
+      "minLength": 1
+    },
+    "excluded": {
+      "type": "string",
+      "minLength": 1
+    },
+    "preserved": {
+      "type": "string",
+      "minLength": 1
+    },
+    "formatOwner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "componentType": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -173,7 +173,7 @@ async function verifyBrowserIoContributions(stage: string, files: readonly SiteF
     if (parts.length !== 3 || !MODULE_ROUTES.has(parts[0]!) || parts[2] !== "🔣️.json") continue;
     try {
       signal?.throwIfAborted();
-      const stream = Readable.toWeb(createReadStream(join(stage, path), { signal })) as ReadableStream<Uint8Array>;
+      const stream = Readable.toWeb(createReadStream(join(stage, path), { signal })) as unknown as ReadableStream<Uint8Array>;
       const source = await readDescriptorText(new Response(stream), () => {}, PLUGIN_DESCRIPTOR_TEXT_POLICY, signal);
       const descriptor = JSON.parse(source) as { readonly contributions?: { readonly ioEntries?: unknown } };
       parseIoEntryDescriptors(descriptor.contributions?.ioEntries);
@@ -190,13 +190,16 @@ function hash(bytes: Buffer): string {
 }
 
 /** 🔍️ Resolves an existing regular file without following a link within the destination. */
-async function existingFile(root: string, path: string): Promise<string | undefined> {
+type SiteStatV1 = Readonly<{ isSymbolicLink(): boolean; isFile(): boolean; isDirectory(): boolean }>;
+export type SiteStatReaderV1 = (path: string) => Promise<SiteStatV1>;
+
+async function existingFile(root: string, path: string, statFile: SiteStatReaderV1 = lstat): Promise<string | undefined> {
   let current = root;
   const parts = path.split("/");
   for (const [index, part] of parts.entries()) {
     current = join(current, part);
     let stat;
-    try { stat = await lstat(current); } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined; throw error; }
+    try { stat = await statFile(current); } catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined; throw error; }
     if (stat.isSymbolicLink() || (index === parts.length - 1 ? !stat.isFile() : !stat.isDirectory())) throw new Error(`Destination holds something else at: ${path}`);
   }
   return current;
@@ -240,7 +243,7 @@ function parseManifest(bytes: Buffer): SiteReceipt {
 
 /** 🔗️ Refuses a page that refers to anything but a file of the site itself. */
 function checkReferences(page: string, html: string, files: ReadonlySet<string>): void {
-  const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2>)/gu, "$1$3");
+  const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2>)/gu, "$1$3").replace(/<link\s[^>]*\brel="canonical"[^>]*>/giu, "");
   for (const [, , double, single] of markup.matchAll(/<[a-z][^>]*?\s(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/giu)) {
     const reference = double ?? single!;
     if (reference.startsWith("data:") || reference.startsWith("#")) continue;
@@ -265,14 +268,33 @@ export function sitePromotionReceiptTextV1(files: readonly Readonly<ManifestEntr
 
 const releasePath = (release: string): string => `r/${release}/`;
 
+function assertSiteDeclarationV1(site: PlaygroundSiteV1, customPack = false): void {
+  if (validateJsonSchemaSubset(schema, site).length) throw new Error("Invalid site declaration");
+  if (site.staticLocalStorage && (site.releaseAssets || customPack)) throw new Error("Static local storage cannot use release assets or a custom packer");
+  if (new Set(site.editors.map(editor => editor.variant)).size !== site.editors.length) throw new Error("A site declares each editor once");
+}
+
+async function sitePictureFileV1(root: string, name: string, stat?: SiteStatReaderV1): Promise<string> {
+  const file = await existingFile(resolve(root), sitePath(name), stat);
+  if (!file) throw new Error(`Missing site picture: ${name}`);
+  return file;
+}
+
+/** 🔎️ Validates an authored declaration and its links through an observable filesystem. */
+export async function validateSiteDeclarationV1(request: Readonly<{ site: PlaygroundSiteV1; siteRoot: string; stat?: SiteStatReaderV1; signal?: AbortSignal }>): Promise<void> {
+  assertSiteDeclarationV1(request.site);
+  for (const name of [request.site.icon, ...request.site.editors.map(editor => editor.picture)]) {
+    request.signal?.throwIfAborted();
+    await sitePictureFileV1(request.siteRoot, name, request.stat);
+  }
+}
+
 type SiteRequestV1 = Readonly<{ buildOutput: string; siteRoot: string; site: PlaygroundSiteV1; destination: string; assetRoot?: string; deployedRelease?: string; dryRun?: boolean; pack?: SitePackingV1; limits?: SiteLimitsV1; signal?: AbortSignal; packingProgress?: (path: string, completed: number, total: number) => void; progress?: (path: string, completed: number, total: number) => void }>;
 
 export async function publishSiteV1(request: SiteRequestV1): Promise<SitePublicationReportV1> {
   const { site, signal } = request;
   const limits = request.limits ?? schema["x-semio-host-limits"];
-  if (validateJsonSchemaSubset(schema, site).length) throw new Error("Invalid site declaration");
-  if (site.staticLocalStorage && (site.releaseAssets || request.pack)) throw new Error("Static local storage cannot use release assets or a custom packer");
-  if (new Set(site.editors.map((editor) => editor.variant)).size !== site.editors.length) throw new Error("A site declares each editor once");
+  assertSiteDeclarationV1(site, Boolean(request.pack));
   const [buildOutput, destination] = await Promise.all([realpath(request.buildOutput), canonicalStaticSiteTargetV1(request.destination)]);
   if (contains(buildOutput, destination) || contains(destination, buildOutput)) throw new Error("The destination and the build output must not contain each other");
   const stage = await stageBuild(buildOutput, signal);
@@ -322,9 +344,7 @@ async function writeSite(request: SiteRequestV1, limits: SiteLimitsV1, stage: st
   const fontPath = built.map((file) => file.path).find((path) => /anta/iu.test(path) && /latin(?!-ext)/iu.test(path) && path.endsWith(".woff2"));
   const shell = await readFile(join(stage, "index.html"), "utf8");
   const picture = async (path: string, name: string): Promise<void> => {
-    const bytes = await existing(resolve(request.siteRoot), sitePath(name));
-    if (!bytes) throw new Error(`Missing site picture: ${name}`);
-    await generated(path, bytes);
+    await generated(path, await readFile(await sitePictureFileV1(request.siteRoot, name)));
   };
   const packed = built.some((file) => file.path === PACKED_SITE_POLICY_V1.manifestFile) ? (JSON.parse(await readFile(join(stage, PACKED_SITE_POLICY_V1.manifestFile), "utf8")) as { files: { encodedBytes: number }[] }).files : [];
   const localManifest = site.staticLocalStorage ? JSON.parse(await readFile(join(stage, "semio-site.json"), "utf8")) as { files: { parts: { path: string; bytes: number }[] }[] } : undefined;

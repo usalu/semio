@@ -1,0 +1,5 @@
+# WGPU Store group projection
+
+The Store serves a separate groups query containing one exact durable roster and one descriptor-derived outcome per owner. The projection verifies immutable JSON/Pack and receipt evidence and reports bounded individual failures instead of inventing empty metadata. A missing descriptor can be reported in this query while the existing roster query retains its prior strict refusal. The WGPU page host admits only an exact owner/hash partition, validates tags and pins, and forwards cancellation into its bounded fetch.
+
+The Store suite passed 12 tests and 76 assertions including corrupt and missing descriptor handling, unchanged strict roster behavior and an independent Ajv schema check. The ticket portable owner-partition and cancellation proof passed. A real TCP loopback exercised the actual Store middleware and page host for valid metadata and descriptor refusal. The local browser host signal bridge and Rust group consumer are owned separately. A semantic TypeScript compiler and mounted application execution have not been verified.

@@ -219,6 +219,12 @@ pub trait ArtifactEditor: Default + Send + 'static {
     fn config_follows_document_edit(_verb: &str) -> bool {
         false
     }
+    /// 🧲️ Config rows published beside every document edit, computed from the document and config it edits: state that
+    /// addresses the document by position follows the edit's mutations here, for every verb at once. A declaring verb of
+    /// [`Self::config_follows_document_edit`] has them taken back and applied again by undo and redo.
+    fn config_following_edit<'a>(_snapshot: &Self::Snapshot, _mutations: &mut dyn Iterator<Item = &'a Self::Mutation>, _config: &Self::Config, _document_id: &str) -> Vec<Self::ConfigMutation> {
+        Vec::new()
+    }
     /// 🪶️ Whether `verb` computes everything it publishes without reading the document, so a document edit that lands before
     /// its publication cannot make it wrong. Every other verb is refused `interactive-job.stale`, which its host answers by
     /// running it again on the edited document. No verb declares it unless the app says so.
@@ -286,14 +292,16 @@ pub trait ArtifactEditor: Default + Send + 'static {
 
     /// 🔐️ Framework-owned owner catalogs, paired with this trait's default disposers below — the
     /// adapter forwards these answers to `ArtifactApp`, so the defaults live on both traits.
-    fn document_store_owners_source_demands()->Result<RetirementDemand,ValueError>{store::os_store::document_store_owners::bounded_artifact_store_owners_source_demands::<Self::Snapshot,Self::Mutation>()}
+    /// The document and config catalogs carry the cold replay producer: every live press, typing run and history preview
+    /// folds its provisional leaves through it, so an editor without it would refuse every command after its first live tick.
+    fn document_store_owners_source_demands()->Result<RetirementDemand,ValueError>{store::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<Self::Snapshot,Self::Mutation,store::ColdMutationApplyFactory<Self::Snapshot,Self::Mutation>>(semio_framework_value::retained_clone::RetainedCloneBirthDemand{capacity_bytes:0,depth:0},0)}
     fn build_document_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Snapshot, Self::Mutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Snapshot, Self::Mutation>>> {
-        Some(store::os_store::document_store_owners::bounded_artifact_store_owners::<Self::Snapshot, Self::Mutation>(grant))
+        Some(store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(grant, semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, store::ColdMutationApplyFactory::<Self::Snapshot, Self::Mutation>::default))
     }
 
-    fn config_store_owners_source_demands()->Result<RetirementDemand,ValueError>{store::os_store::document_store_owners::bounded_artifact_store_owners_source_demands::<Self::Config,Self::ConfigMutation>()}
+    fn config_store_owners_source_demands()->Result<RetirementDemand,ValueError>{store::os_store::document_store_owners::bounded_artifact_store_owners_shared_semantic_source_demands::<Self::Config,Self::ConfigMutation,store::ColdMutationApplyFactory<Self::Config,Self::ConfigMutation>>(semio_framework_value::retained_clone::RetainedCloneBirthDemand{capacity_bytes:0,depth:0},0)}
     fn build_config_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store::os_store::document_store_owners::DocumentStoreOwners<Self::Config, Self::ConfigMutation>, RetainedCloneProgress), store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<Self::Config, Self::ConfigMutation>>> {
-        Some(store::os_store::document_store_owners::bounded_artifact_store_owners::<Self::Config, Self::ConfigMutation>(grant))
+        Some(store::os_store::document_store_owners::bounded_artifact_store_owners_with_shared_semantic_preparation(grant, semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: 0, depth: 0 }, 0, store::ColdMutationApplyFactory::<Self::Config, Self::ConfigMutation>::default))
     }
 
     /// 📝️ Grants exact draft retirement ownership to this editor adapter.

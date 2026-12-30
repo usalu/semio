@@ -1,4 +1,14 @@
 {
+  "discovery": [
+    { "id": "library", "role": "library", "package": true, "declaration": null, "authority": false, "error": null },
+    { "id": "empty", "role": null, "package": false, "declaration": null, "authority": false, "error": null },
+    { "id": "artifact", "role": "artifact", "package": true, "declaration": null, "authority": false, "error": "no declared composition contribution" },
+    { "id": "unknown-role", "role": null, "package": true, "declaration": null, "authority": false, "error": "no declared composition contribution" },
+    { "id": "library-with-manifest", "role": "library", "package": true, "declaration": "🧩️composition/🔣️.json", "authority": false, "error": "no declared composition contribution" },
+    { "id": "library-with-definition", "role": "library", "package": true, "declaration": "📜️artifact-definition.json", "authority": false, "error": "no declared composition contribution" },
+    { "id": "library-with-invalid-authority", "role": "library", "package": true, "declaration": null, "authority": true, "error": "no declared composition contribution" },
+    { "id": "manifest-without-package", "role": null, "package": false, "declaration": "🧩️composition/🔣️.json", "authority": false, "error": "no Cargo owner" }
+  ],
   "cases": [
     {
       "id": "examples-absent",

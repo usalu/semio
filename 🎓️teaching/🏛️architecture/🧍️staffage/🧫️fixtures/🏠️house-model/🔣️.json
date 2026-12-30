@@ -1,0 +1,2006 @@
+{
+ "description": "Vectors of the house model rules: a two-storey house of boxes (`min` and `max` are [x, height, y of the plan] in metres) with its layout, stair and ground floor plan; each vector drops and adds solids, openings or drawn walls; a top at least 0.6 m wide within 1.0 m of walkable ground or floor is walked onto, furniture of the layout is not; `expectCodes` are exactly the model codes it must give.",
+ "house": {
+  "storeys": [
+   {
+    "id": "ground-floor",
+    "floorLevelM": 0,
+    "heightM": 2.7,
+    "layout": {
+     "rooms": [
+      {
+       "id": "hall",
+       "title": {
+        "en": "hall",
+        "de": "hall"
+       },
+       "use": "entrance",
+       "outline": [
+        [
+         0,
+         0
+        ],
+        [
+         6,
+         0
+        ],
+        [
+         6,
+         4
+        ],
+        [
+         0,
+         4
+        ]
+       ],
+       "areaM2": 0
+      }
+     ],
+     "fixtures": [],
+     "openings": [
+      {
+       "id": "front-door",
+       "kind": "door",
+       "between": [
+        "hall",
+        "outside"
+       ],
+       "line": [
+        [
+         1,
+         -0.15
+        ],
+        [
+         2,
+         -0.15
+        ]
+       ],
+       "headM": 2.2,
+       "sillM": 0
+      },
+      {
+       "id": "window-east",
+       "kind": "window",
+       "between": [
+        "hall",
+        "outside"
+       ],
+       "line": [
+        [
+         6.15,
+         1
+        ],
+        [
+         6.15,
+         2.5
+        ]
+       ],
+       "headM": 2.2,
+       "sillM": 0.9
+      }
+     ]
+    }
+   },
+   {
+    "id": "upper-floor",
+    "floorLevelM": 3,
+    "heightM": 2.7,
+    "layout": {
+     "rooms": [
+      {
+       "id": "bedroom",
+       "title": {
+        "en": "bedroom",
+        "de": "bedroom"
+       },
+       "use": "bedroom",
+       "outline": [
+        [
+         0,
+         0
+        ],
+        [
+         6,
+         0
+        ],
+        [
+         6,
+         4
+        ],
+        [
+         0,
+         4
+        ]
+       ],
+       "areaM2": 0
+      },
+      {
+       "id": "loggia",
+       "title": {
+        "en": "loggia",
+        "de": "loggia"
+       },
+       "use": "loggia",
+       "outline": [
+        [
+         6.3,
+         0
+        ],
+        [
+         8,
+         0
+        ],
+        [
+         8,
+         4
+        ],
+        [
+         6.3,
+         4
+        ]
+       ],
+       "areaM2": 0
+      }
+     ],
+     "fixtures": [
+     {"id": "armchair", "kind": "armchair", "room": "loggia", "outline": [[7.18, 1.6], [7.98, 1.6], [7.98, 2.4], [7.18, 2.4]]}
+    ],
+     "openings": [
+      {
+       "id": "slider",
+       "kind": "sliding",
+       "between": [
+        "bedroom",
+        "loggia"
+       ],
+       "line": [
+        [
+         6.15,
+         1
+        ],
+        [
+         6.15,
+         3
+        ]
+       ],
+       "headM": 2.3,
+       "sillM": 0
+      }
+     ]
+    }
+   }
+  ],
+  "stairs": [
+   {
+    "id": "stair",
+    "from": {
+     "storey": "ground-floor",
+     "room": "hall"
+    },
+    "to": {
+     "storey": "upper-floor",
+     "room": "bedroom"
+    },
+    "outline": [
+     [
+      1.02,
+      3
+     ],
+     [
+      5.5,
+      3
+     ],
+     [
+      5.5,
+      4
+     ],
+     [
+      1.02,
+      4
+     ]
+    ],
+    "well": [
+     [
+      1.02,
+      3
+     ],
+     [
+      5.5,
+      3
+     ],
+     [
+      5.5,
+      4
+     ],
+     [
+      1.02,
+      4
+     ]
+    ],
+    "widthM": 1,
+    "risers": 17,
+    "riseM": 0.1765,
+    "goingM": 0.28
+   }
+  ],
+  "pipes": [],
+  "plans": [
+   {
+    "id": "ground-floor-plan",
+    "storey": "ground-floor",
+    "cutM": 1,
+    "walls": [
+     [
+      [
+       -0.3,
+       -0.3
+      ],
+      [
+       1,
+       -0.3
+      ],
+      [
+       1,
+       0
+      ],
+      [
+       -0.3,
+       0
+      ]
+     ],
+     [
+      [
+       2,
+       -0.3
+      ],
+      [
+       6.3,
+       -0.3
+      ],
+      [
+       6.3,
+       0
+      ],
+      [
+       2,
+       0
+      ]
+     ],
+     [
+      [
+       -0.3,
+       4
+      ],
+      [
+       6.3,
+       4
+      ],
+      [
+       6.3,
+       4.3
+      ],
+      [
+       -0.3,
+       4.3
+      ]
+     ],
+     [
+      [
+       -0.3,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       4
+      ],
+      [
+       -0.3,
+       4
+      ]
+     ],
+     [
+      [
+       6,
+       0
+      ],
+      [
+       6.3,
+       0
+      ],
+      [
+       6.3,
+       1
+      ],
+      [
+       6,
+       1
+      ]
+     ],
+     [
+      [
+       6,
+       2.5
+      ],
+      [
+       6.3,
+       2.5
+      ],
+      [
+       6.3,
+       4
+      ],
+      [
+       6,
+       4
+      ]
+     ]
+    ],
+    "panes": [
+     {
+      "id": "window-pane",
+      "ring": [
+       [
+        6.1,
+        1
+       ],
+       [
+        6.14,
+        1
+       ],
+       [
+        6.14,
+        2.5
+       ],
+       [
+        6.1,
+        2.5
+       ]
+      ],
+      "cut": true
+     }
+    ]
+   }
+  ]
+ },
+ "solids": [
+  {
+   "id": "terrain",
+   "material": "soil",
+   "role": "ground",
+   "min": [
+    -3,
+    -1,
+    -3
+   ],
+   "max": [
+    11,
+    -0.3,
+    7
+   ]
+  },
+  {
+   "id": "ground-slab",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    -0.3,
+    -0.3,
+    -0.3
+   ],
+   "max": [
+    6.3,
+    0,
+    4.3
+   ]
+  },
+  {
+   "id": "south-west",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    -0.3,
+    0,
+    -0.3
+   ],
+   "max": [
+    1,
+    5.7,
+    0
+   ]
+  },
+  {
+   "id": "south-east",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    2,
+    0,
+    -0.3
+   ],
+   "max": [
+    6.3,
+    5.7,
+    0
+   ]
+  },
+  {
+   "id": "south-lintel",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    1,
+    2.2,
+    -0.3
+   ],
+   "max": [
+    2,
+    5.7,
+    0
+   ]
+  },
+  {
+   "id": "front-door-leaf",
+   "material": "oak",
+   "role": "body",
+   "min": [
+    1,
+    0,
+    -0.2
+   ],
+   "max": [
+    2,
+    2.2,
+    -0.15
+   ]
+  },
+  {
+   "id": "north",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    -0.3,
+    0,
+    4
+   ],
+   "max": [
+    6.3,
+    5.7,
+    4.3
+   ]
+  },
+  {
+   "id": "west",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    -0.3,
+    0,
+    0
+   ],
+   "max": [
+    0,
+    5.7,
+    4
+   ]
+  },
+  {
+   "id": "east-south",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    6,
+    0,
+    0
+   ],
+   "max": [
+    6.3,
+    5.7,
+    1
+   ]
+  },
+  {
+   "id": "east-north",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    6,
+    0,
+    3
+   ],
+   "max": [
+    6.3,
+    5.7,
+    4
+   ]
+  },
+  {
+   "id": "east-sill",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    6,
+    0,
+    1
+   ],
+   "max": [
+    6.3,
+    0.9,
+    2.5
+   ]
+  },
+  {
+   "id": "east-head",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    6,
+    2.2,
+    1
+   ],
+   "max": [
+    6.3,
+    3,
+    2.5
+   ]
+  },
+  {
+   "id": "east-pier",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    6,
+    0,
+    2.5
+   ],
+   "max": [
+    6.3,
+    3,
+    3
+   ]
+  },
+  {
+   "id": "east-top",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    6,
+    5.3,
+    1
+   ],
+   "max": [
+    6.3,
+    5.7,
+    3
+   ]
+  },
+  {
+   "id": "window-pane",
+   "material": "glass",
+   "role": "glazing",
+   "min": [
+    6.1,
+    0.9,
+    1
+   ],
+   "max": [
+    6.14,
+    2.2,
+    2.5
+   ]
+  },
+  {
+   "id": "slider-pane",
+   "material": "glass",
+   "role": "glazing",
+   "min": [
+    6.12,
+    3,
+    1
+   ],
+   "max": [
+    6.16,
+    5.3,
+    3
+   ]
+  },
+  {
+   "id": "floor-south",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    0,
+    2.7,
+    0
+   ],
+   "max": [
+    6,
+    3,
+    3
+   ]
+  },
+  {
+   "id": "floor-west",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    0,
+    2.7,
+    3
+   ],
+   "max": [
+    1.02,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "floor-east",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    5.5,
+    2.7,
+    3
+   ],
+   "max": [
+    6,
+    3,
+    4
+   ]
+  },
+  {
+   "id": "roof",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    -0.3,
+    5.7,
+    -0.3
+   ],
+   "max": [
+    6.3,
+    6,
+    4.3
+   ]
+  },
+  {
+   "id": "loggia-slab",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    6.3,
+    2.7,
+    -0.3
+   ],
+   "max": [
+    8,
+    3,
+    4.3
+   ]
+  },
+  {
+   "id": "loggia-guard-south",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    6.3,
+    3,
+    -0.02
+   ],
+   "max": [
+    8,
+    4.05,
+    0
+   ]
+  },
+  {
+   "id": "loggia-guard-north",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    6.3,
+    3,
+    4
+   ],
+   "max": [
+    8,
+    4.05,
+    4.02
+   ]
+  },
+  {
+   "id": "loggia-guard-east",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    7.98,
+    3,
+    0
+   ],
+   "max": [
+    8,
+    4.05,
+    4
+   ]
+  },
+  {
+   "id": "well-guard-south",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    1.02,
+    3,
+    2.98
+   ],
+   "max": [
+    5.5,
+    4.05,
+    3
+   ]
+  },
+  {
+   "id": "well-guard-east",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    5.5,
+    3,
+    3
+   ],
+   "max": [
+    5.52,
+    4.05,
+    4
+   ]
+  },
+  {
+   "id": "tread-1",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    5.22,
+    0,
+    3
+   ],
+   "max": [
+    5.5,
+    0.1765,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-1",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    5.22,
+    0.1765,
+    2.98
+   ],
+   "max": [
+    5.5,
+    1.2265,
+    3
+   ]
+  },
+  {
+   "id": "tread-2",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    4.94,
+    0,
+    3
+   ],
+   "max": [
+    5.22,
+    0.3529,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-2",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    4.94,
+    0.3529,
+    2.98
+   ],
+   "max": [
+    5.22,
+    1.4029,
+    3
+   ]
+  },
+  {
+   "id": "tread-3",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    4.66,
+    0,
+    3
+   ],
+   "max": [
+    4.94,
+    0.5294,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-3",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    4.66,
+    0.5294,
+    2.98
+   ],
+   "max": [
+    4.94,
+    1.5794,
+    3
+   ]
+  },
+  {
+   "id": "tread-4",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    4.38,
+    0,
+    3
+   ],
+   "max": [
+    4.66,
+    0.7059,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-4",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    4.38,
+    0.7059,
+    2.98
+   ],
+   "max": [
+    4.66,
+    1.7559,
+    3
+   ]
+  },
+  {
+   "id": "tread-5",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    4.1,
+    0,
+    3
+   ],
+   "max": [
+    4.38,
+    0.8824,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-5",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    4.1,
+    0.8824,
+    2.98
+   ],
+   "max": [
+    4.38,
+    1.9324,
+    3
+   ]
+  },
+  {
+   "id": "tread-6",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    3.82,
+    0,
+    3
+   ],
+   "max": [
+    4.1,
+    1.0588,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-6",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    3.82,
+    1.0588,
+    2.98
+   ],
+   "max": [
+    4.1,
+    2.1088,
+    3
+   ]
+  },
+  {
+   "id": "tread-7",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    3.54,
+    0,
+    3
+   ],
+   "max": [
+    3.82,
+    1.2353,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-7",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    3.54,
+    1.2353,
+    2.98
+   ],
+   "max": [
+    3.82,
+    2.2853,
+    3
+   ]
+  },
+  {
+   "id": "tread-8",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    3.26,
+    0,
+    3
+   ],
+   "max": [
+    3.54,
+    1.4118,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-8",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    3.26,
+    1.4118,
+    2.98
+   ],
+   "max": [
+    3.54,
+    2.4618,
+    3
+   ]
+  },
+  {
+   "id": "tread-9",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    2.98,
+    0,
+    3
+   ],
+   "max": [
+    3.26,
+    1.5882,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-9",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    2.98,
+    1.5882,
+    2.98
+   ],
+   "max": [
+    3.26,
+    2.6382,
+    3
+   ]
+  },
+  {
+   "id": "tread-10",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    2.7,
+    0,
+    3
+   ],
+   "max": [
+    2.98,
+    1.7647,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-10",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    2.7,
+    1.7647,
+    2.98
+   ],
+   "max": [
+    2.98,
+    2.8147,
+    3
+   ]
+  },
+  {
+   "id": "tread-11",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    2.42,
+    0,
+    3
+   ],
+   "max": [
+    2.7,
+    1.9412,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-11",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    2.42,
+    1.9412,
+    2.98
+   ],
+   "max": [
+    2.7,
+    2.9912,
+    3
+   ]
+  },
+  {
+   "id": "tread-12",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    2.14,
+    0,
+    3
+   ],
+   "max": [
+    2.42,
+    2.1176,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-12",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    2.14,
+    2.1176,
+    2.98
+   ],
+   "max": [
+    2.42,
+    3.1676,
+    3
+   ]
+  },
+  {
+   "id": "tread-13",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    1.86,
+    0,
+    3
+   ],
+   "max": [
+    2.14,
+    2.2941,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-13",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    1.86,
+    2.2941,
+    2.98
+   ],
+   "max": [
+    2.14,
+    3.3441,
+    3
+   ]
+  },
+  {
+   "id": "tread-14",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    1.58,
+    0,
+    3
+   ],
+   "max": [
+    1.86,
+    2.4706,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-14",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    1.58,
+    2.4706,
+    2.98
+   ],
+   "max": [
+    1.86,
+    3.5206,
+    3
+   ]
+  },
+  {
+   "id": "tread-15",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    1.3,
+    0,
+    3
+   ],
+   "max": [
+    1.58,
+    2.6471,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-15",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    1.3,
+    2.6471,
+    2.98
+   ],
+   "max": [
+    1.58,
+    3.6971,
+    3
+   ]
+  },
+  {
+   "id": "tread-16",
+   "material": "concrete",
+   "role": "body",
+   "min": [
+    1.02,
+    0,
+    3
+   ],
+   "max": [
+    1.3,
+    2.8235,
+    4
+   ]
+  },
+  {
+   "id": "stair-guard-16",
+   "material": "safety-glass",
+   "role": "glazing",
+   "min": [
+    1.02,
+    2.8235,
+    2.98
+   ],
+   "max": [
+    1.3,
+    3.8735,
+    3
+   ]
+  }
+ ],
+ "vectors": [
+  {
+   "name": "good",
+   "drop": [],
+   "add": [],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": []
+  },
+  {
+   "name": "window-walled-up",
+   "drop": [],
+   "add": [
+    {
+     "id": "blind",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      6,
+      0.9,
+      1
+     ],
+     "max": [
+      6.3,
+      2.2,
+      2.5
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-opening"
+   ]
+  },
+  {
+   "name": "window-missing-from-layout",
+   "drop": [],
+   "add": [],
+   "dropOpenings": [
+    "window-east"
+   ],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-drawing",
+    "house-model-wall"
+   ]
+  },
+  {
+   "name": "floor-hole",
+   "drop": [
+    "ground-slab"
+   ],
+   "add": [
+    {
+     "id": "slab-a",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      -0.3,
+      -0.3,
+      -0.3
+     ],
+     "max": [
+      1,
+      0,
+      4.3
+     ]
+    },
+    {
+     "id": "slab-b",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      3,
+      -0.3,
+      -0.3
+     ],
+     "max": [
+      6.3,
+      0,
+      4.3
+     ]
+    },
+    {
+     "id": "slab-c",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      -0.3,
+      -0.3
+     ],
+     "max": [
+      3,
+      0,
+      1
+     ]
+    },
+    {
+     "id": "slab-d",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      -0.3,
+      2.5
+     ],
+     "max": [
+      3,
+      0,
+      4.3
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-floor"
+   ]
+  },
+  {
+   "name": "roof-hole",
+   "drop": [
+    "roof"
+   ],
+   "add": [
+    {
+     "id": "roof-a",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      -0.3,
+      5.7,
+      -0.3
+     ],
+     "max": [
+      1,
+      6,
+      4.3
+     ]
+    },
+    {
+     "id": "roof-b",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      3,
+      5.7,
+      -0.3
+     ],
+     "max": [
+      6.3,
+      6,
+      4.3
+     ]
+    },
+    {
+     "id": "roof-c",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      5.7,
+      -0.3
+     ],
+     "max": [
+      3,
+      6,
+      1
+     ]
+    },
+    {
+     "id": "roof-d",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      5.7,
+      2.5
+     ],
+     "max": [
+      3,
+      6,
+      4.3
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-ceiling"
+   ]
+  },
+  {
+   "name": "tread-missing",
+   "drop": [
+    "tread-3",
+    "stair-guard-3"
+   ],
+   "add": [],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-stair"
+   ]
+  },
+  {
+   "name": "beam-over-stair",
+   "drop": [],
+   "add": [
+    {
+     "id": "beam",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      3,
+      2.3,
+      3
+     ],
+     "max": [
+      3.2,
+      2.5,
+      4
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-stair"
+   ]
+  },
+  {
+   "name": "guard-missing",
+   "drop": [
+    "loggia-guard-east"
+   ],
+   "add": [],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-guard"
+   ]
+  },
+  {
+   "name": "guard-low",
+   "drop": [
+    "loggia-guard-east"
+   ],
+   "add": [
+    {
+     "id": "low",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      7.98,
+      3,
+      0
+     ],
+     "max": [
+      8,
+      3.7,
+      4
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-guard"
+   ]
+  },
+  {
+   "name": "guard-gap",
+   "drop": [
+    "loggia-guard-east"
+   ],
+   "add": [
+    {
+     "id": "raised",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      7.98,
+      3.3,
+      0
+     ],
+     "max": [
+      8,
+      4.05,
+      4
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-guard"
+   ]
+  },
+  {
+   "name": "floating-box",
+   "drop": [],
+   "add": [
+    {
+     "id": "shelf",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      3,
+      1,
+      1
+     ],
+     "max": [
+      4,
+      1.2,
+      2
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-support"
+   ]
+  },
+  {
+   "name": "plan-wall-across-door",
+   "drop": [],
+   "add": [],
+   "dropOpenings": [],
+   "addWalls": [
+    [
+     [
+      0.9,
+      -0.3
+     ],
+     [
+      2.1,
+      -0.3
+     ],
+     [
+      2.1,
+      0
+     ],
+     [
+      0.9,
+      0
+     ]
+    ]
+   ],
+   "expectCodes": [
+    "house-model-drawing"
+   ]
+  },
+  {
+   "name": "roof-from-ground",
+   "drop": [],
+   "add": [
+    {
+     "id": "step",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      -0.3,
+      5
+     ],
+     "max": [
+      2,
+      0.6,
+      6.2
+     ]
+    },
+    {
+     "id": "shed",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      2,
+      -0.3,
+      5
+     ],
+     "max": [
+      3.5,
+      1.5,
+      6.2
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-guard"
+   ]
+  },
+  {
+   "name": "roof-from-ground-guarded",
+   "drop": [],
+   "add": [
+    {
+     "id": "step",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      -0.3,
+      5
+     ],
+     "max": [
+      2,
+      0.6,
+      6.2
+     ]
+    },
+    {
+     "id": "shed",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      2,
+      -0.3,
+      5
+     ],
+     "max": [
+      3.5,
+      1.5,
+      6.2
+     ]
+    },
+    {
+     "id": "shed-guard-south",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      2,
+      1.5,
+      5
+     ],
+     "max": [
+      3.5,
+      2.55,
+      5.02
+     ]
+    },
+    {
+     "id": "shed-guard-north",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      2,
+      1.5,
+      6.18
+     ],
+     "max": [
+      3.5,
+      2.55,
+      6.2
+     ]
+    },
+    {
+     "id": "shed-guard-east",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      3.48,
+      1.5,
+      5.02
+     ],
+     "max": [
+      3.5,
+      2.55,
+      6.18
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": []
+  },
+  {
+   "name": "roof-from-ground-guard-low",
+   "drop": [],
+   "add": [
+    {
+     "id": "step",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      -0.3,
+      5
+     ],
+     "max": [
+      2,
+      0.6,
+      6.2
+     ]
+    },
+    {
+     "id": "shed",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      2,
+      -0.3,
+      5
+     ],
+     "max": [
+      3.5,
+      1.5,
+      6.2
+     ]
+    },
+    {
+     "id": "shed-guard-south",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      2,
+      1.5,
+      5
+     ],
+     "max": [
+      3.5,
+      2.2,
+      5.02
+     ]
+    },
+    {
+     "id": "shed-guard-north",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      2,
+      1.5,
+      6.18
+     ],
+     "max": [
+      3.5,
+      2.2,
+      6.2
+     ]
+    },
+    {
+     "id": "shed-guard-east",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      3.48,
+      1.5,
+      5.02
+     ],
+     "max": [
+      3.5,
+      2.2,
+      6.18
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-guard"
+   ]
+  },
+  {
+   "name": "roof-from-ground-fenced-off",
+   "drop": [],
+   "add": [
+    {
+     "id": "step",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      -0.3,
+      5
+     ],
+     "max": [
+      2,
+      0.6,
+      6.2
+     ]
+    },
+    {
+     "id": "shed",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      2,
+      -0.3,
+      5
+     ],
+     "max": [
+      3.5,
+      1.5,
+      6.2
+     ]
+    },
+    {
+     "id": "fence-south",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      0.98,
+      -0.3,
+      4.98
+     ],
+     "max": [
+      2,
+      0.9,
+      5
+     ]
+    },
+    {
+     "id": "fence-north",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      0.98,
+      -0.3,
+      6.2
+     ],
+     "max": [
+      2,
+      0.9,
+      6.22
+     ]
+    },
+    {
+     "id": "fence-west",
+     "material": "safety-glass",
+     "role": "glazing",
+     "min": [
+      0.98,
+      -0.3,
+      5
+     ],
+     "max": [
+      1,
+      0.9,
+      6.2
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": []
+  },
+  {
+   "name": "roof-too-high-to-step-onto",
+   "drop": [],
+   "add": [
+    {
+     "id": "shed",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      2,
+      -0.3,
+      5
+     ],
+     "max": [
+      3.5,
+      1.5,
+      6.2
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": []
+  },
+  {
+   "name": "narrow-wall-top-from-ground",
+   "drop": [],
+   "add": [
+    {
+     "id": "step",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      1,
+      -0.3,
+      5
+     ],
+     "max": [
+      2,
+      0.6,
+      6.2
+     ]
+    },
+    {
+     "id": "shed",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      2,
+      -0.3,
+      5
+     ],
+     "max": [
+      2.4,
+      1.5,
+      6.2
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": []
+  },
+  {
+   "name": "armchair-by-loggia-guard",
+   "drop": [],
+   "add": [
+    {
+     "id": "armchair-seat",
+     "material": "fabric",
+     "role": "body",
+     "min": [
+      7.18,
+      3,
+      1.6
+     ],
+     "max": [
+      7.98,
+      3.45,
+      2.4
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": []
+  },
+  {
+   "name": "plinth-by-loggia-guard",
+   "drop": [],
+   "add": [
+    {
+     "id": "plinth",
+     "material": "concrete",
+     "role": "body",
+     "min": [
+      7.18,
+      3,
+      0.3
+     ],
+     "max": [
+      7.98,
+      3.45,
+      1.1
+     ]
+    }
+   ],
+   "dropOpenings": [],
+   "addWalls": [],
+   "expectCodes": [
+    "house-model-guard"
+   ]
+  }
+ ]
+}

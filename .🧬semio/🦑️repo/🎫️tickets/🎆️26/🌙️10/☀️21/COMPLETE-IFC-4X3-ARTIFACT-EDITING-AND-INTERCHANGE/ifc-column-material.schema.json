@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "relationGuid",
+    "materialName",
+    "refusals"
+  ],
+  "properties": {
+    "relationGuid": {
+      "type": "string",
+      "pattern": "^[0-3][0-9A-Za-z_$]{21}$"
+    },
+    "materialName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "refusals": {
+      "type": "array",
+      "minItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "duplicate",
+          "wrong-slot",
+          "layer",
+          "type",
+          "complex",
+          "profile",
+          "duplicate-member",
+          "shared-target",
+          "dangling",
+          "missing-name",
+          "owner",
+          "bad-guid"
+        ]
+      }
+    }
+  }
+}

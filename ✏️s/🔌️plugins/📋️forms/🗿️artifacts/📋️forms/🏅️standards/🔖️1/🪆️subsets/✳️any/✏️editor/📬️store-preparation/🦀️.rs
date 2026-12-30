@@ -65,6 +65,7 @@ struct FormsStorePreparation<P: 'static, M: protocol::Mutation<P> + 'static> {
     pub(super) retained_bytes: usize,
     pub(super) checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint,
     cancelled: bool,
+    last_work: u64,
 }
 
 impl<P, M> store::os_store::one_item_publication::ArtifactStoreOneItemPreparationFactory<P, M> for FormsStorePreparationFactory<P, M>
@@ -84,6 +85,13 @@ where
 
     fn begin_demand(&self, _mutation: &M, _lane: store::os_store::store_schema::HistoryLane) -> Result<semio_framework_value::retained_clone::RetainedCloneBirthDemand, semio_framework_value::ValueError> {
         Ok(semio_framework_value::retained_clone::RetainedCloneBirthDemand { capacity_bytes: size_of::<FormsStorePreparation<P, M>>(), depth: 1 })
+    }
+
+    fn begin_copy_byte_demand(&self, mutation: &M, lane: store::os_store::store_schema::HistoryLane) -> Result<usize, semio_framework_value::ValueError> {
+        let demand = self.begin_demand(mutation, lane)?;
+        size_of::<store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<P, M, M>>()
+            .checked_add(demand.capacity_bytes)
+            .ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit, "forms preparation header quote overflow"))
     }
 
     fn begin(&self, request: store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<P, M, M>, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<(Box<dyn store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<P, M>>, semio_framework_value::retained_clone::RetainedCloneProgress), (semio_framework_value::ValueError, store::os_store::one_item_publication::ArtifactStoreOneItemPreparationRequest<P, M, M>)> {
@@ -106,38 +114,19 @@ where
             retained_bytes,
             checkpoint: store::os_store::one_item::ArtifactStoreOneItemCheckpoint::default(),
             cancelled: false,
+            last_work: 0,
         }), progress))
     }
 }
 
-impl<P: 'static, M: protocol::Mutation<P> + 'static> FormsStorePreparation<P, M> {
-    /// 👣️ Parks the next unit and reports this one.
-    fn turned(&mut self, cursor: u32, next: FormsStorePhase<P, M>) -> store::os_store::one_item::ArtifactStoreOneItemPreparationStep {
-        self.phase = next;
-        self.checkpoint = store::os_store::one_item::ArtifactStoreOneItemCheckpoint { cursor, ..self.checkpoint };
-        store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Progress(self.checkpoint, semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, ..Default::default() })
-    }
-}
-
-impl<P, M> store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<P, M> for FormsStorePreparation<P, M>
+impl<P, M> FormsStorePreparation<P, M>
 where
     P: Clone + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static,
     M: protocol::Mutation<P> + protocol::OpBinary + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static,
     M::Diff: Send,
 {
-    fn advance(&mut self, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
-        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
-            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
-        }
-        if self.owners.refused.is_some() {
-            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal"));
-        }
-        if self.owners.prepared.is_some() {
-            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
-        }
-        if grant.maximum_copy_bytes < self.retained_bytes {
-            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
-        }
+    /// 🪜️ Runs the parked unit under the original owners.
+    fn advance_owned(&mut self) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::ValueError> {
         let base = self.owners.base.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "forms-store-base-owner-missing"))?;
         let mutation = self.owners.mutation.as_ref().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "forms-store-mutation-owner-missing"))?;
         let refused = || semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "forms-store-preparation-refused");
@@ -170,15 +159,56 @@ where
         Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, copied_bytes: self.retained_bytes, ..Default::default() }))
     }
 
+    /// 👣️ Parks the next unit and reports this one.
+    fn turned(&mut self, cursor: u32, next: FormsStorePhase<P, M>) -> store::os_store::one_item::ArtifactStoreOneItemPreparationStep {
+        self.phase = next;
+        self.checkpoint = store::os_store::one_item::ArtifactStoreOneItemCheckpoint { cursor, ..self.checkpoint };
+        store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Progress(self.checkpoint, semio_framework_value::retained_clone::RetainedCloneProgress { copied_items: 1, ..Default::default() })
+    }
+}
+
+impl<P, M> store::os_store::one_item_publication::ArtifactStoreOneItemPreparation<P, M> for FormsStorePreparation<P, M>
+where
+    P: Clone + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static,
+    M: protocol::Mutation<P> + protocol::OpBinary + semio_framework_value::retirement::RetireOwned + Send + Sync + 'static,
+    M::Diff: Send,
+{
+    fn advance(&mut self, _body: usize, grant: store::os_store::one_item::ArtifactStoreOneItemGrant, receiving: &mut store::MemberNativeDecodeControl<'_>) -> Result<store::os_store::one_item::ArtifactStoreOneItemPreparationStep, semio_framework_value::OriginalReceivingPrimary> {
+        self.last_work = 0;
+        if !grant.permits_one() || self.cancelled || self.owners.is_closing() {
+            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        if self.owners.refused.is_some() {
+            return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "preparation retains its original semantic refusal").into());
+        }
+        if self.owners.prepared.is_some() {
+            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Prepared(self.checkpoint, Default::default()));
+        }
+        if grant.maximum_copy_bytes < self.retained_bytes || !receiving.prepare_work(1)? {
+            return Ok(store::os_store::one_item::ArtifactStoreOneItemPreparationStep::Blocked);
+        }
+        self.last_work = 1;
+        let outcome = self.advance_owned();
+        receiving.commit_work(u128::from(self.last_work))?;
+        outcome.map_err(Into::into)
+    }
+
     fn checkpoint(&self) -> store::os_store::one_item::ArtifactStoreOneItemCheckpoint { self.checkpoint }
     fn prepared(&self) -> Option<&store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<P, M>> { self.owners.prepared.as_ref() }
     fn take_prepared(&mut self) -> Option<store::os_store::one_item_publication::ArtifactStoreOneItemPrepared<P, M>> { self.owners.prepared.take() }
+    fn last_turn_work(&self) -> u64 { self.last_work }
+    fn has_pending_receiving_recovery(&self) -> bool { false }
+    fn pending_receiving_demand(&self) -> Option<semio_framework_value::RetirementDemand> { None }
+    fn pending_receiving_recovery(&mut self) -> Option<semio_framework_value::native_decoding::construction::NativeRecoveryLoan<'_>> { None }
+    fn finish_receiving_recovery(&mut self, _body: usize, _control: &mut semio_framework_value::native_decoding::NativeRetirementDecodeControl<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<semio_framework_value::retained_clone::RetainedCloneProgress, semio_framework_value::OriginalReceivingPrimary> {
+        semio_framework_value::RetainedWorkOutcome { result: Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "forms preparation has no pending receiving recovery").into()), work: 0 }
+    }
     fn cancel(&mut self) { self.cancelled = true; }
     fn begin_close(&mut self) {
         std::mem::replace(&mut self.phase, FormsStorePhase::Inverse).retire_cold();
         self.owners.begin_close();
     }
-    fn close_step(&mut self, grant: store::os_store::one_item::ArtifactStoreOneItemGrant) -> Result<semio_framework_value::retained_clone::RetainedCloneStep, semio_framework_value::ValueError> { self.owners.close_step(grant.retained_grant()) }
+    fn close_step(&mut self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> semio_framework_value::OriginalRetirementPoll { self.owners.close_step(effect) }
     fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.copy_bytes) }
     fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(maximum_copy_bytes)?.capacity_bytes) }
     fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> { Ok(self.owners.close_demands(0)?.release_bytes) }

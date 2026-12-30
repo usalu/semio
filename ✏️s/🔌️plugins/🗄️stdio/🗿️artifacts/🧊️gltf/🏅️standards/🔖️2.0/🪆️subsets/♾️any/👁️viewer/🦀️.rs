@@ -9,6 +9,7 @@ use crate::viewer::gltf::modes::view as view_mode;
 use crate::viewer::gltf::modes::view::windows::main;
 use crate::viewer::gltf::surface::config::GltfViewConfig;
 use crate::viewer::gltf::surface::config::GltfViewConfigMutation;
+use crate::viewer::gltf::surface::faults::refuse;
 use crate::viewer::gltf::surface::view::{self, VIEW_COMMANDS};
 use crate::viewer::gltf::surface::{cache, panels, viewport, DOMAIN};
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::GltfMutation;
@@ -68,10 +69,11 @@ impl protocol::OpBinary for GltfAnyViewCommand {
 //#endregion 🔖️Command
 
 //#region 🔖️RetainedCommands
-const GLTF_ANY_VIEW_TOOL_IDS: &[&str] = &["gltfToggleHidden", "gltfShowAll", "gltfToggleFold", "gltfCollapseAll", "gltfExpandAll", "gltfSetViewOption", "gltfSearch", "gltfFrameSelection", "gltfViewPreset", "gltfExportPicture", "setCamera"];
+const GLTF_ANY_VIEW_TOOL_IDS: &[&str] = &["gltfToggleHidden", "gltfShowAll", "gltfToggleIsolate", "gltfToggleFold", "gltfCollapseAll", "gltfExpandAll", "gltfSetViewOption", "gltfSearch", "gltfFrameSelection", "gltfViewPreset", "gltfExportPicture", "setCamera"];
 const GLTF_ANY_VIEW_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     ArtifactToolPublicationContract { tool_id: "gltfToggleHidden", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "gltfShowAll", lanes: &[ArtifactToolPublicationLane::Config] },
+    ArtifactToolPublicationContract { tool_id: "gltfToggleIsolate", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "gltfToggleFold", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "gltfCollapseAll", lanes: &[ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "gltfExpandAll", lanes: &[ArtifactToolPublicationLane::Config] },
@@ -98,7 +100,7 @@ fn gltf_any_view_extent(_command: &GltfAnyViewCommand, _snapshot: &GltfSnapshot,
 }
 
 fn gltf_any_view_plan(command: &GltfAnyViewCommand, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Result<Vec<GltfViewConfigMutation>, Fault> {
-    view::plan(&command.tool, &command.args, snapshot, config, selected, document_id).unwrap_or_else(|| Err(Fault::from("stdio.gltf.command: unknown command")))
+    view::plan(&command.tool, &command.args, snapshot, config, selected, document_id).unwrap_or_else(|| Err(refuse("unknown command")))
 }
 
 fn gltf_any_view_reduce(
@@ -190,6 +192,10 @@ impl ArtifactViewer for GltfAnyViewer {
         crate::viewer::gltf::surface::faults::notices()
     }
 
+    fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
+        Ok(view::topology(&doc.snapshot.document))
+    }
+
     fn command_id(command: &Self::Command) -> &'static str {
         gltf_any_view_command_id(command)
     }
@@ -199,7 +205,7 @@ impl ArtifactViewer for GltfAnyViewer {
             return Err(fault);
         }
         if !GLTF_ANY_VIEW_TOOL_IDS.contains(&action) {
-            return Err(Fault::from(format!("action '{action}' is not a glTF viewer command")));
+            return Err(refuse("unknown command"));
         }
         Ok(GltfAnyViewCommand { tool: action.to_string(), args: args.clone().unwrap_or(semio_framework_value::DslValue::Null) })
     }
@@ -236,9 +242,9 @@ impl ArtifactViewer for GltfAnyViewer {
 fn gltf_any_viewer_render(body_key: &str, doc: &ArtifactView<'_, GltfSnapshot>, config: &GltfViewConfig, view_state: &semio_plugin::ViewModel, selected: &[String], hovered: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     match body_key {
-        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, None, view_state, main::SURFACE_ID, main::BODY_KEY),
+        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, None, false, view_state, main::SURFACE_ID, main::BODY_KEY),
         main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, selected, &windows, view_state.locale, "s.stdio.gltf@2.0/*#viewer", false),
-        main::FINDINGS_BODY_KEY => panels::findings(doc.snapshot, cache::revision(doc), &windows, view_state.locale),
+        main::FINDINGS_BODY_KEY => panels::findings(doc.snapshot, cache::revision(doc), &windows, view_state.locale, "s.stdio.gltf@2.0/*#viewer"),
         _ => return semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
     }
     .map(semio_plugin::built_to_component_tree)

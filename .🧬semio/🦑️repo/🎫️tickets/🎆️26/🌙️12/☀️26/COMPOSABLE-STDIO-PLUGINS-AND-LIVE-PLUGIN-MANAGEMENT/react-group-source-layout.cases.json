@@ -1,0 +1,8 @@
+[
+  {
+    "tag": "source-layout",
+    "pluginId": "layout-member",
+    "availableBefore": true,
+    "availableAfter": false
+  }
+]

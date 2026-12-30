@@ -199,6 +199,7 @@
             "test-evidence",
             "dashboard",
             "run-record",
+            "stage-rescue",
             "graph",
             "remote-cache",
             "remote-execution"

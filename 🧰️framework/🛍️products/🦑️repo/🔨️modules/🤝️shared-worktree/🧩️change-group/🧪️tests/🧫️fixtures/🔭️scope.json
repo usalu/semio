@@ -1,0 +1,126 @@
+{
+ "version": 1,
+ "ignore": "📤️dist\ngenerated\ndist\n**/🤖️generated/\n!/kept/🤖️generated/\n.🧬semio/🌐hub/\n",
+ "cases": [
+  {
+   "name": "a build output that is not there is nothing a change can bring",
+   "files": {
+    "a/i.ts": "import \"./📤️dist/out.js\";\nimport \"../dist/b.js\";\nimport \"./🤖️generated/c.ts\";\n"
+   },
+   "changed": [
+    "a/i.ts"
+   ],
+   "expected": []
+  },
+  {
+   "name": "the one generated folder that is checked in still counts",
+   "files": {
+    "kept/i.ts": "import \"./🤖️generated/c.ts\";\n"
+   },
+   "changed": [
+    "kept/i.ts"
+   ],
+   "expected": [
+    [
+     "kept/i.ts",
+     [
+      "kept/🤖️generated/c.ts"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a backup tree, a ticket and a fixture are no shared source",
+   "files": {
+    ".🧬semio/🌐hub/w3-backup/x/i.ts": "import \"./gone.ts\";\n",
+    ".🧬semio/repo/🎫️tickets/t/i.ts": "import \"./gone.ts\";\n",
+    "m/🧫️fixtures/i.ts": "import \"./gone.ts\";\n",
+    "m/i.ts": "import \"./gone.ts\";\n"
+   },
+   "changed": [
+    ".🧬semio/🌐hub/w3-backup/x/i.ts",
+    ".🧬semio/repo/🎫️tickets/t/i.ts",
+    "m/🧫️fixtures/i.ts",
+    "m/i.ts"
+   ],
+   "expected": [
+    [
+     "m/i.ts",
+     [
+      "m/gone.ts"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a Rust include of generated output",
+   "files": {
+    "r/lib.rs": "const A:&str=include_str!(\"🤖️generated/a.json\");\nconst B:&str=include_str!(\"b.json\");\n"
+   },
+   "changed": [
+    "r/lib.rs"
+   ],
+   "expected": [
+    [
+     "r/lib.rs",
+     [
+      "r/b.json"
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "a received file is not looked at",
+   "files": {
+    "a/i.ts": "import \"./gone.ts\";\n",
+    "a/j.ts": "import \"./gone.ts\";\n"
+   },
+   "changed": [
+    "a/i.ts",
+    "a/j.ts"
+   ],
+   "received": {
+    "a/i.ts": true
+   },
+   "expected": [
+    [
+     "a/j.ts",
+     [
+      "a/gone.ts"
+     ]
+    ]
+   ],
+   "counts": {
+    "received": 1,
+    "unindexed": 0
+   }
+  },
+  {
+   "name": "with an index that is not complete an unknown file is looked at and counted",
+   "files": {
+    "a/i.ts": "import \"./gone.ts\";\n",
+    "a/j.ts": "export {};\n"
+   },
+   "changed": [
+    "a/i.ts",
+    "a/j.ts"
+   ],
+   "received": {
+    "a/i.ts": null,
+    "a/j.ts": null
+   },
+   "expected": [
+    [
+     "a/i.ts",
+     [
+      "a/gone.ts"
+     ]
+    ]
+   ],
+   "counts": {
+    "received": 0,
+    "unindexed": 2
+   }
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+# Scoped roster tag-bound audit
+
+A descriptor can validly contain 129 distinct tags, but the normal WGPU Play scope roster rejects it. Package descriptor, runtime catalog, Store groups and extension snapshot tag arrays each allow up to 256 unique tags of up to 256 characters. `📇️registry/🎮️playground/🧭️session/📇️live-catalog/🧬️schema/🔣️.json` instead limits a roster member to 128 tags. In run `20261227T143837240Z-45571-qr4ye6`, independent Ajv accepted 129 distinct short tags against the actual descriptor tags schema and rejected the same array against the roster schema. The production `scopedPluginRosterV1` also refused the exact fixture with “invalid scoped plugin roster” in `20261227T143848433Z-46985-9zvumj`.
+
+The normal WGPU serve path initially calls `liveWgpuScopeReaderV1`, which reads the retained live session and projects that roster; retained-cut scope follows the same projection. If the read throws and the phase is not cancelled, `🌐️server/📜️script.ts:108–118` falls back to static serving without the issued Hub scope. Thus this valid metadata can remove the scoped Hub discovery surface for the whole Play session. This is demonstrated by the actual projection plus source tracing; no mounted browser or compiled Rust execution was run.
+
+The scopes have distinct bounds and payloads:
+
+- The full local roster carries sorted tags and dependencies, accepts up to 512 plugins and is capped at 131072 encoded bytes. The watch/broker uses that roster contract. A per-owner limit increase does not waive the aggregate limit.
+- The WGPU issued HTTP scope carries revision, plugin IDs and Hub origin, not tag arrays. Its policy caps response bytes at 32768 and Hub scope accepts at most 128 IDs. Its separate member count means a 512-owner roster is not necessarily a valid WGPU issued scope.
+- Browser-host discovery reattaches descriptor-derived metadata and checks the full snapshot against 131072 encoded bytes and at most 128 plugins. Rust bridge checks at most 128 plugins. Even a single maximum 256-by-256-character tag list approaches 66 KiB before wrapper fields; two such owners exceed the aggregate 128 KiB budget.
+
+The narrow correction for the reproduced short-tag case is to align the roster member tag cap with the descriptor contract at 256, preserving duplicate/order and aggregate byte guards. Verify the actual production projector and an independent schema oracle at 128, 129 and 256, plus a short-tag WGPU scope/discovery path and aggregate overflow refusal. Do not claim that increasing this one count supports all maximum-sized combinations: full arbitrary-max support requires a coordinated bounded paged/chunked contract or a deliberate common aggregate limit across roster, broker, discovery snapshot and Rust.
+
+Relevant source inspections: `20261227T143823272Z-43923-1gy39o`, `20261227T143829477Z-44500-kgewco`, `20261227T143909463Z-49669-97bdew`, `20261227T143922922Z-51274-u9x0f8`, `20261227T143950739Z-54996-dy8f07`. No production files were edited and no heavy builds were started.

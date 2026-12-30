@@ -1,0 +1,25 @@
+{
+  "slab": { "id": "r0", "interactionId": "surface:r0", "interactionGranularityId": "surface", "positions": [-2, -2, 0, 2, -2, 0, 2, 2, 0, -2, 2, 0], "indices": [0, 1, 2, 0, 2, 3] },
+  "scenes": [
+    { "domain": "vortex", "granularity": "vortex", "markers": [
+      { "fullId": "r0:v0", "id": "vortex:v0", "position": [-1.2, -1.2, 0.5] },
+      { "fullId": "r0:v1", "id": "vortex:v1", "position": [1.2, 1.2, 0.5] },
+      { "fullId": "r0:v2", "id": "vortex:v2", "position": [0, 0, -0.2] }
+    ] },
+    { "domain": "vortex", "granularity": "vortex", "markers": [] },
+    { "domain": null, "granularity": "vortex", "markers": [] },
+    { "domain": "grip", "granularity": "grip", "markers": [{ "fullId": "part:north", "id": "grip:north", "position": [-1.2, -1.2, 0.5] }] }
+  ],
+  "cases": [
+    { "name": "a marker in front of the slab", "scene": 0, "at": [-1.2, -1.2, 0.5], "selected": [], "hit": ["vortex", "vortex:v0"], "action": "interactionSelect", "held": ["vortex:v0"] },
+    { "name": "a marker partly behind the slab", "scene": 0, "at": [0, 0, -0.2], "selected": ["surface:r0"], "hit": ["vortex", "vortex:v2"], "action": "interactionSelect", "held": ["vortex:v2"] },
+    { "name": "one of several selected markers", "scene": 0, "at": [1.2, 1.2, 0.5], "selected": ["vortex:v0", "vortex:v1"], "hit": ["vortex", "vortex:v1"], "action": null, "held": ["vortex:v0", "vortex:v1"] },
+    { "name": "another marker than the selected ones", "scene": 0, "at": [0, 0, -0.2], "selected": ["vortex:v0", "vortex:v1"], "hit": ["vortex", "vortex:v2"], "action": "interactionSelect", "held": ["vortex:v2"] },
+    { "name": "the part beside its markers", "scene": 0, "at": [1.3, -1.3, 0], "selected": ["vortex:v0"], "hit": ["object", "r0"], "action": "interactionSelect", "held": ["r0"] },
+    { "name": "empty space", "scene": 0, "at": [6, 6, 0], "selected": ["vortex:v0"], "hit": null, "action": "clearSelection", "held": [] },
+    { "name": "empty space in a part without connection points", "scene": 1, "at": [6, 6, 0], "selected": ["r0"], "hit": null, "action": "clearSelection", "held": [] },
+    { "name": "empty space with nothing selected", "scene": 0, "at": [6, 6, 0], "selected": [], "hit": null, "action": null, "held": [] },
+    { "name": "empty space in a scene without selection", "scene": 2, "at": [6, 6, 0], "selected": ["r0"], "hit": null, "action": null, "held": ["r0"] },
+    { "name": "a grip", "scene": 3, "at": [-1.2, -1.2, 0.5], "selected": [], "hit": ["vortex", "grip:north"], "action": "interactionSelect", "held": ["grip:north"] }
+  ]
+}

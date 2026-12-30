@@ -1,0 +1,7 @@
+# Raster support fixture diagnosis — 2026-12-28
+
+The static contribution test incorrectly equated two separately authored rosters: current Raster contribution selects `surface, editor` for build input; the static hosting registry independently declares `surface, editor, graph`. The focused fixture now asserts each actual contract separately. This establishes no production defect by itself; the actual published engine roster still requires its release-generation proof.
+
+Store’s present Cargo.toml caps source bytes at 262,144, so effective policy correctly takes the minimum with its higher unit-specific authorization of 270,336. The former fixture’s 266,061-byte observation was historical and cannot prove the live closure is admitted. The test now verifies that historical synthetic observation is refused by the current declaration and accepted only under an explicitly higher declaration, and checks that its 12 currently listed files total 259,793 bytes against the current cap. That list is not proof of the complete compiler-discovered closure; the managed build must establish that separately. No production cap was changed.
+
+Focused Bun run `20261228T211141812Z-61214-mxlt5r`: two tests passed, 22 assertions. The broad suite’s missing `RASTER_FROZEN_ROOT` belongs to `site/cache-cold-gate.test.ts`, a deliberate old-vs-live comparison requiring an explicit historical baseline; an old snapshot does not establish current release behavior. It remains outside these two fixture changes. No production code, old baseline, native build, or network was touched.

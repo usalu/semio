@@ -54,7 +54,7 @@ export function inspectEncodedAppCommand(events: readonly Uint8Array[]): { actio
   try {
     const command = decodeAppCommand(events[0]!);
     if (events.length === 1 && "MediaIn" in command) return { actionId: null, seq: null, lane: "Interactive", mediaIn: true, operation: "media-in" };
-    if (events.length === 1 && ("LoadDocumentArchive" in command || "MergeDocumentArchive" in command || "CopyDocumentArchive" in command || "ReadDocumentArchive" in command ||
+    if (events.length === 1 && ("LoadDocumentArchive" in command || "MergeDocumentArchive" in command || "CopyDocumentArchive" in command || "InspectDocumentArchive" in command || "ReadDocumentArchive" in command ||
         "PollDocumentArchiveLoad" in command || "CancelDocumentArchiveLoad" in command || "AcknowledgeDocumentArchiveLoad" in command)) {
       return { actionId: null, seq: null, lane: "Interactive", operation: Object.keys(command)[0]!, adoptsTypedOperation: false };
     }

@@ -297,3 +297,48 @@ async fn retained_spr_verification_rejects_hostile_frames_without_publication() 
     }
     eprintln!("retained SPR: 26 hostile header/frame/commit/limit denials and 10 compressed grammar cases at 3 grants; cancellation at all 256 byte boundaries; no input authority or semantic publication");
 }
+
+#[semio_framework_async_macros::async_test]
+async fn strict_completion_rejects_every_uncommitted_prefix_and_trailing_byte() {
+    let fixture = fixture();
+    let bytes = actual_bytes(&fixture).await;
+    let mut cancelled = RetainedSprVerification::new(bytes.len() as u64, RetainedSprLimits::default()).unwrap();
+    assert_eq!(cancelled.finish_complete(), Err(RetainedSprDiagnostic::State));
+    cancelled.cancel();
+    assert_eq!(cancelled.finish_complete(), Err(RetainedSprDiagnostic::Cancelled));
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/complete-stream.json")).unwrap();
+    for row in law["cases"].as_array().unwrap() {
+        let end = row["end"].as_u64().unwrap() as usize;
+        let committed = fixture["commits"].as_array().unwrap().iter().any(|entry| entry["end"].as_u64().unwrap() == end as u64);
+        assert_eq!(committed, row["complete"].as_bool().unwrap(), "{}", row["name"]);
+    }
+    for grant in [1, 7, 4096] {
+        for end in 32..=bytes.len() {
+            let mut reader = RetainedSprVerification::new(end as u64, RetainedSprLimits::default()).unwrap();
+            while reader.consumed() < end as u64 {
+                let mut fuel = grant;
+                let start = reader.consumed() as usize;
+                reader.push(&bytes[start..end], &mut fuel).unwrap();
+            }
+            let complete = fixture["commits"].as_array().unwrap().iter().any(|row| row["end"].as_u64().unwrap() == end as u64);
+            let result = reader.finish_complete();
+            if complete {
+                let span = result.unwrap();
+                assert_eq!(span.end(), end as u64);
+                assert_eq!(span.tail(), 0);
+                assert!(span.sequence() > 0);
+            } else {
+                assert_eq!(result, Err(RetainedSprDiagnostic::Commit), "prefix {end}");
+            }
+        }
+        let mut trailing = bytes.clone();
+        trailing.push(0x80);
+        let mut reader = RetainedSprVerification::new(trailing.len() as u64, RetainedSprLimits::default()).unwrap();
+        while reader.consumed() < trailing.len() as u64 {
+            let mut fuel = grant;
+            let start = reader.consumed() as usize;
+            reader.push(&trailing[start..], &mut fuel).unwrap();
+        }
+        assert_eq!(reader.finish_complete(), Err(RetainedSprDiagnostic::Commit));
+    }
+}

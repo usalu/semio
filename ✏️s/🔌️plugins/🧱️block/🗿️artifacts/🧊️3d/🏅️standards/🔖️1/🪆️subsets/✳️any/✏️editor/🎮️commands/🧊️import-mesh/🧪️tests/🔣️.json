@@ -1,0 +1,105 @@
+{
+  "limits": {
+    "fileBytes": 67108864,
+    "inlineBytes": 524288
+  },
+  "extensions": [
+    ".glb",
+    ".gltf",
+    ".obj",
+    ".stl",
+    ".ply"
+  ],
+  "rows": [
+    {
+      "id": "inline-obj",
+      "name": "triangle.obj",
+      "payload": "data:text/plain;base64,diAwIDAgMAp2IDEgMCAwCnYgMCAxIDAKZiAxIDIgMwo=",
+      "representation": {
+        "name": "triangle",
+        "urlPrefix": "data:model/gltf-binary;base64,",
+        "stored": false
+      }
+    },
+    {
+      "id": "stored-glb",
+      "name": "tower.glb",
+      "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:900001b",
+      "representation": {
+        "name": "tower",
+        "urlPrefix": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:900001b",
+        "stored": true
+      }
+    },
+    {
+      "id": "stored-obj-keeps-picked-name",
+      "name": "Site Model.OBJ",
+      "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:900001b",
+      "representation": {
+        "name": "Site Model",
+        "urlPrefix": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:900001b",
+        "stored": true
+      }
+    },
+    {
+      "id": "host-unsupported",
+      "name": "part.glb",
+      "payload": "semio-refused:unsupported",
+      "refusal": "MeshUnsupported"
+    },
+    {
+      "id": "host-damaged-line",
+      "name": "part.obj",
+      "payload": "semio-refused:malformed:12",
+      "refusal": "MeshDamaged"
+    },
+    {
+      "id": "host-external",
+      "name": "part.gltf",
+      "payload": "semio-refused:external:part.bin",
+      "refusal": "MeshNeedsFile"
+    },
+    {
+      "id": "host-empty",
+      "name": "part.stl",
+      "payload": "semio-refused:empty",
+      "refusal": "MeshEmpty"
+    },
+    {
+      "id": "host-too-large",
+      "name": "part.ply",
+      "payload": "semio-refused:too-large",
+      "refusal": "MeshTooLarge"
+    },
+    {
+      "id": "stored-above-limit",
+      "name": "part.glb",
+      "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:67108865b",
+      "refusal": "MeshTooLarge"
+    },
+    {
+      "id": "malformed-reference",
+      "name": "part.glb",
+      "payload": "semio-blob:nope",
+      "refusal": "Unreadable"
+    },
+    {
+      "id": "uppercase-reference",
+      "name": "part.glb",
+      "payload": "semio-blob:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA:3b",
+      "refusal": "Unreadable"
+    },
+    {
+      "id": "not-a-mesh",
+      "name": "document.zip",
+      "payload": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:900001b",
+      "refusal": "MeshUnsupported"
+    },
+    {
+      "id": "damaged-inline",
+      "name": "part.obj",
+      "payload": "data:text/plain;base64,bm90IGEgbWVzaAo=",
+      "refusal": "Unreadable"
+    }
+  ]
+}

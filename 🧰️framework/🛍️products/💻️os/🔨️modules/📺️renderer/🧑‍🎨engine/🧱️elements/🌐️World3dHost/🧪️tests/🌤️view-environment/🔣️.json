@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "distance": 0,
+      "near": 0.01
+    },
+    {
+      "distance": 100,
+      "near": 0.01
+    },
+    {
+      "distance": 100000,
+      "near": 1
+    }
+  ]
+}

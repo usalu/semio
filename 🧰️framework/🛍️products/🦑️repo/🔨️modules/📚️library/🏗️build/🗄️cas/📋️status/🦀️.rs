@@ -24,6 +24,7 @@ struct Policy {
     high_watermark: f64,
     low_watermark: f64,
     increment_bytes: u64,
+    slice_backoff_max_ms: u64,
     transient_lease_ms: u64,
     requester_lease_ms: u64,
 }
@@ -49,6 +50,8 @@ struct Role {
     server: bool,
     reserve_percent: u64,
     reserve_floor_bytes: u64,
+    #[serde(default)]
+    keep_free_bytes: u64,
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -153,8 +156,13 @@ fn reserve(role: &Role, total: u64) -> u64 {
     (total / 2).min(percent(total, role.reserve_percent).max(reserve_floor(role, total)).max(cache::machine_host_floor(Some(total))))
 }
 
+fn keep_free(role: &Role, total: u64) -> u64 {
+    role.keep_free_bytes.min(percent(total, POLICY.sizing.reserve_floor_max_percent))
+}
+
 struct Limits {
     budget: u64,
+    refusal: u64,
     effective: u64,
     held: u64,
     partition: Watermarks,
@@ -162,7 +170,7 @@ struct Limits {
 
 fn limits(partition: Option<&Partition>, usage: Option<Usage>, role: &Role) -> Limits {
     let policy = &*POLICY;
-    let mut result = Limits {budget:policy.cap_bytes,effective:policy.cap_bytes,held:policy.cap_bytes,partition:policy.partition};
+    let mut result = Limits {budget:policy.cap_bytes,refusal:policy.cap_bytes,effective:policy.cap_bytes,held:policy.cap_bytes,partition:policy.partition};
     let Some(partition) = partition else { return result; };
     let total = partition.total_bytes;
     let step = cache::machine_alignment();
@@ -186,10 +194,12 @@ fn limits(partition: Option<&Partition>, usage: Option<Usage>, role: &Role) -> L
     let wanted = percent(total, role.share_percent).max(role_floor).max(claim).min(room.unwrap_or(u64::MAX));
     let aligned = |bytes: u64| (bytes / step * step).max(policy.minimum_cap_bytes);
     let proportional = result.budget.min(aligned(wanted));
-    result.effective = usage.map_or(proportional, |usage| {
-        let hard = (usage.bytes as i128 + partition.free_bytes as i128 - reserve(role, total) as i128).max(0) as u64;
+    let leaving = |untouched: u64| usage.map_or(proportional, |usage| {
+        let hard = (usage.bytes as i128 + partition.free_bytes as i128 - untouched as i128).max(0) as u64;
         proportional.min(aligned(hard))
     });
+    result.effective = leaving(reserve(role, total).max(keep_free(role, total)));
+    result.refusal = leaving(reserve(role, total));
     result.held = if result.effective == policy.cap_bytes || !role.server || !usage.is_some_and(|usage| usage.bytes as i128 > result.effective as i128) {
         proportional
     } else {

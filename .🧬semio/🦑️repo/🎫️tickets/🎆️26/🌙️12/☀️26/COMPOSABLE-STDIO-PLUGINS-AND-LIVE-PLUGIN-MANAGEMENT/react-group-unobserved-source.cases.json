@@ -1,0 +1,11 @@
+[
+  {"id":"selected-module-changed","event":"built","announced":"a","candidate":"a","outcome":"refused"},
+  {"id":"prerequisite-module-changed","event":"built","announced":"b","candidate":"b","outcome":"refused"},
+  {"id":"unrelated-module-changed","event":"built","announced":"b","candidate":"a","outcome":"complete"},
+  {"id":"unrelated-module-removed","event":"removed","announced":"b","candidate":"a","outcome":"complete"},
+  {"id":"prerequisite-module-removed","event":"removed","announced":"b","candidate":"b","outcome":"refused"},
+  {"id":"selected-module-removed","event":"removed","announced":"a","candidate":"a","outcome":"refused"},
+  {"id":"announcement-matches-selected-acquisition","event":"built","announced":"a","candidate":"a","acquiredUrl":"/a-different.wasm","tags":["pending-source"],"outcome":"complete"},
+  {"id":"announcement-conflicts-with-selected-acquisition","event":"built","announced":"a","candidate":"a","acquiredUrl":"/a-superseded.wasm","tags":["pending-source"],"outcome":"refused"},
+  {"id":"acquisition-no-longer-declares-group-tag","event":"built","announced":"a","candidate":"a","acquiredUrl":"/a-different.wasm","tags":[],"outcome":"refused"}
+]

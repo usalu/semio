@@ -1,0 +1,65 @@
+[
+  {
+    "name": "disjoint shallow",
+    "x": 1,
+    "y": 0,
+    "length": 1,
+    "width": 1,
+    "depth": 0.1,
+    "accepted": true
+  },
+  {
+    "name": "overlap",
+    "x": -1,
+    "y": 0,
+    "length": 1,
+    "width": 1,
+    "depth": 0.1,
+    "accepted": false
+  },
+  {
+    "name": "touch",
+    "x": 0,
+    "y": 0,
+    "length": 1,
+    "width": 1,
+    "depth": 0.1,
+    "accepted": false
+  },
+  {
+    "name": "outside",
+    "x": 2,
+    "y": 0,
+    "length": 1,
+    "width": 1,
+    "depth": 0.1,
+    "accepted": false
+  },
+  {
+    "name": "zero depth",
+    "x": 1,
+    "y": 0,
+    "length": 1,
+    "width": 1,
+    "depth": 0,
+    "accepted": false
+  },
+  {
+    "name": "full depth",
+    "x": 1,
+    "y": 0,
+    "length": 1,
+    "width": 1,
+    "depth": 0.2,
+    "accepted": false
+  },
+  {
+    "name": "excess depth",
+    "x": 1,
+    "y": 0,
+    "length": 1,
+    "width": 1,
+    "depth": 0.3,
+    "accepted": false
+  }
+]

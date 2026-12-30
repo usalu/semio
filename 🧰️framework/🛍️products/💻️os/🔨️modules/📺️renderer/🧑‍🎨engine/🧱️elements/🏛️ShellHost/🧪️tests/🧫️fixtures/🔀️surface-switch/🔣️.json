@@ -247,6 +247,7 @@
       "dialect": "generation3d",
       "currentRole": "editor",
       "requested": "viewer",
+      "outcome": "switch",
       "expected": "s.procedural.generation3d@1/*#viewer"
     },
     {
@@ -255,6 +256,7 @@
       "dialect": "generation3d",
       "currentRole": "viewer",
       "requested": "editor",
+      "outcome": "switch",
       "expected": "s.procedural.generation3d@1/*#editor"
     },
     {
@@ -263,6 +265,7 @@
       "dialect": "generation3d",
       "currentRole": "editor",
       "requested": "editor",
+      "outcome": "none",
       "expected": null
     },
     {
@@ -271,6 +274,7 @@
       "dialect": "generation2d",
       "currentRole": "editor",
       "requested": "viewer",
+      "outcome": "unavailable",
       "expected": null
     }
   ],

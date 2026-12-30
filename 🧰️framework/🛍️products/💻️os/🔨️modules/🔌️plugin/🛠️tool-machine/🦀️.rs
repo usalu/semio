@@ -36,7 +36,7 @@ use semio_plugin_decl_app::tool_contract::ArtifactOwnedToolJobFactory;
 use pack::snapshot::ArtifactPack;
 use std::collections::BTreeMap;
 use semio_plugin_window_config::WindowConfigSnapshot;
-use semio_plugin_decl_emission::{ChildEmit, Emit, HostEvent, ProvisionalChildLeaf};
+use semio_plugin_decl_emission::{ChildEmit, Emit, HostEvent, ProvisionalChildLeaf, TransactionPhase};
 use semio_framework_value::{DslValue, ValueError};
 use semio_framework::{Fault, FaultFrom};
 use semio_framework_value_derive::{FromValue, ToValue};

@@ -1,6 +1,8 @@
 /** 📬️ Hands a finished image export batch out: one file as it is, several as one ZIP, `.pdf` items as the pages of one
- * document, and clipboard items as PNG image and SVG text. A cancelled batch hands out nothing. */
+ * document, `.dxf` items as one CAD drawing each, and clipboard items as PNG image and SVG text. A cancelled batch hands out nothing. */
+import { localeLanguageV1 } from "../../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { writeZip } from "../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
+import { writeIconDxf } from "../📐️dxf/🟦️.ts";
 import { iconPdfPage, writeIconPdf, type IconPdfPage } from "../📕️pdf/🟦️.ts";
 import { iconExportText, runIconExportBatch, type IconExportOutcome } from "../🟦️.ts";
 
@@ -32,7 +34,7 @@ export function dataUrlBytes(dataUrl: string): Readonly<{ mimeType: string; byte
 /** 🎁️ The one file a batch of files and pages downloads as, `null` for none. */
 export function bundleIconExports(artifacts: readonly IconExportArtifact[], locale: string): IconExportFile | null {
   iconExportText("done", locale);
-  const stem = BUNDLE_STEMS[locale as keyof typeof BUNDLE_STEMS];
+  const stem = BUNDLE_STEMS[localeLanguageV1(locale) as keyof typeof BUNDLE_STEMS];
   const pages = artifacts.flatMap((artifact) => (artifact.kind === "page" ? [artifact] : []));
   const files: IconExportFile[] = artifacts.flatMap((artifact) => (artifact.kind === "file" ? [{ filename: artifact.filename, mimeType: artifact.mimeType, bytes: artifact.bytes }] : []));
   if (pages.length > 0) files.push({ filename: pages.length === 1 ? pages[0]!.filename : `${stem}.pdf`, mimeType: "application/pdf", bytes: writeIconPdf(pages.map((entry) => entry.page)) });
@@ -52,6 +54,7 @@ export async function renderIconExport(filename: string, request: Request, rende
     return { kind: "clipboard", svg, png: dataUrlBytes((await render({ ...request, format: "png" })).dataUrl).bytes };
   }
   if (filename.toLowerCase().endsWith(".pdf")) return { kind: "page", filename, page: iconPdfPage(await vector()) };
+  if (filename.toLowerCase().endsWith(".dxf")) return { kind: "file", filename, mimeType: "image/vnd.dxf", bytes: writeIconDxf(await vector()) };
   return { kind: "file", filename, ...dataUrlBytes((await render(request)).dataUrl) };
 }
 

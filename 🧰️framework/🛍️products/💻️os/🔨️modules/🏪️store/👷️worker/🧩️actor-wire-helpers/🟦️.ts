@@ -12,6 +12,13 @@ import type { PackValue } from "../../../../🟦️";
 import { parseBrowserActorMountedDownloadReceiptV1, type BrowserActorMountedDownloadReceiptV1, type BrowserActorMountedDownloadRequestV1, type BrowserActorActionRequestV1, type BrowserActorActionCommitReceiptV1, type BrowserActorActionResultV1, type BrowserActorOperationStartV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { EXECUTION_TARGET_DIAGNOSTIC_MAX_BYTES } from "../⚙️constants/🟦️.ts";
 
+/** 🪪️ What the tabs of one machine share of an open document: a browser library entry is its own, since a copy carries its original's
+ * document id; a hub document, shared across machines, and every other one go by their runtime key. */
+export function documentSharingKey(config: ArtifactActorConfig, runtimeKey: string): string {
+  const entry = hubBinding(config) === null ? config.bindings.find((binding) => binding.kind === "browser")?.key : undefined;
+  return entry === undefined ? runtimeKey : `${runtimeKey}:entry:${entry}`;
+}
+
 export function documentRuntimeKeyForConfig(config: ArtifactActorConfig): string {
   const hub = hubBinding(config);
   return hub === null ? documentRuntimeKeyV1({ kind: "local", documentId: config.documentId }) : documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", spaceId: hub.spaceId, documentId: config.documentId });

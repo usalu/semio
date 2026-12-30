@@ -6,7 +6,7 @@ import {
   noteAuthorUtilityIntentV1, noteAuthorUtilityV1, utilityAnswerIsOvertakenV1,
 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️requested-utility/🙋️author-choice/🟦️.ts";
 import {
-  nextCanvasInputOrderV1, noteCanvasReleaseV1,
+  nextCanvasInputOrderV1, toolChoiceForShellV1,
 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 
 const oracle = new Database(":memory:");
@@ -25,7 +25,7 @@ for (const row of fixture) test(row.name, () => {
   const choice = noteAuthorUtilityIntentV1(shell, window);
   if (row.inputSequence !== null) noteAuthorUtilityV1(shell, window, row.inputSequence, choice);
   const release = row.release === "after" ? nextCanvasInputOrderV1() : before;
-  if (release !== null && row.answerSequence !== null) noteCanvasReleaseV1(shell, row.answerSequence, release);
+  if (release !== null && row.answerSequence !== null) toolChoiceForShellV1(shell).delivers(row.answerSequence, release);
   expect(Boolean(decide.get(row.answerSequence, release, row.inputSequence ?? -1, choice)?.overtaken)).toBe(row.overtaken);
   expect(utilityAnswerIsOvertakenV1(shell, window, row.answerSequence)).toBe(row.overtaken);
   expect(utilityAnswerIsOvertakenV1(shell, "unrelated-window", row.answerSequence)).toBe(false);

@@ -110,6 +110,20 @@ fn every_command() -> Vec<Block5dCommand> {
         Block5dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {}),
         Block5dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
         Block5dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: None }),
+        Block5dCommand::PatchEntity(patch_entity::PatchEntity { entity: "grip".into(), id: "g0".into(), ids: Vec::new(), field: "angle".into(), value: "90".into() }),
+        Block5dCommand::RemoveEntity(remove_entity::RemoveEntity { entity: "grip".into(), id: "g0".into() }),
+        Block5dCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["grip:g0".into()] }),
+        Block5dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection { entity: "rule".into(), id: "rule-0".into(), ids: Vec::new() }),
+        Block5dCommand::AddRepresentation(add_representation::AddRepresentation {}),
+        Block5dCommand::AddCompatibilityRule(add_compatibility_rule::AddCompatibilityRule {}),
+        Block5dCommand::AddAttribute(add_attribute::AddAttribute {}),
+        Block5dCommand::AddAuthor(add_author::AddAuthor {}),
+        Block5dCommand::SetCamera(set_camera::SetCamera { camera: Some(semio_s_plugin_block::BlockCamera3d { position: [1.0, 2.0, 3.0], target: [0.0, 0.0, 0.0], zoom: 2.0 }), board: None }),
+        Block5dCommand::TranslateSelection(translate_selection::TranslateSelection { mode: "grip".into(), ids: vec!["grip:g0".into()], dx: 1.0, dy: 2.0, dz: 3.0 }),
+        Block5dCommand::RotateSelection(rotate_selection::RotateSelection { mode: "grip".into(), ids: vec!["grip:g0".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 0.5 }),
+        Block5dCommand::FocusSelection(focus_selection::FocusSelection { ids: vec!["grip:g0".into()] }),
+        Block5dCommand::OpenImportMesh(open_import_mesh::OpenImportMesh {}),
+        Block5dCommand::ImportMesh(import_mesh::ImportMesh { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
     ]
 }
 
@@ -149,6 +163,55 @@ async fn command_from_action_covers_every_declared_action_and_rejects_unknown_on
     semio_plugin::artifact_app_laws::assert_declared_actions_bridge_to_commands::<EditorApp<Block5dPlayApp>>(crate::unit_tests::context::block5d_app_manifest_for_tests).await;
     assert!(<Block5dPlayApp as ArtifactEditor>::command_from_action("noSuchAction", &mut None, &mut None).is_err());
 }
+/// 🎥️ The shell's own restore path: the bytes one board window saved enter a fresh instance through
+/// `advance_window_config_load`; damaged bytes and another vocabulary's bytes are ignored.
+#[semio_framework_async_macros::async_test]
+async fn a_saved_board_view_is_restored_into_its_window_only() {
+    use semio_plugin::plugin_app_close_prelude::semio_plugin_window_config::WindowConfigPackSource;
+    let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.window_instances = ["board-a", "board-b"].map(|id| semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: board::BLOCK5D_WINDOW_BOARD.into() }).into();
+    let (first, second) = (view.for_window_instance("board-a").expect("first board"), view.for_window_instance("board-b").expect("second board"));
+    async fn render(app: &mut Block5dAppFixture, view: &semio_plugin::ViewModel) -> String {
+        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, board::BLOCK5D_BODY_BOARD, view, app.1.cx()).await.expect("render board")
+    }
+    fn restore(app: &mut Block5dAppFixture, window_kind_id: &str, envelope_pack: Vec<u8>) -> bool {
+        let mut entry = protocol::WindowConfigPackEntry { window_id: "board-a".into(), window_kind_id: window_kind_id.into(), envelope_pack };
+        let mut load = Default::default();
+        for _ in 0..1_000_000 {
+            match app.0.advance_window_config_load(&mut load, &mut entry, app.1.cx()) {
+                Ok(true) => return true,
+                Ok(false) => {}
+                Err(_) => return false,
+            }
+        }
+        panic!("the window config load never ended")
+    }
+    let mut source = new_app().await;
+    let meta = semio_plugin::ActionMeta { view_state: Some(std::sync::Arc::new(first.clone())), ..semio_plugin::artifact_app_laws::meta("local") };
+    let command = Block5dCommand::SetCamera(set_camera::SetCamera { camera: None, board: Some(crate::board_view::BlockBoardView { x: -12.5, y: 30.0, zoom: 3.5, revision: 0, fitted: false }) });
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut source.0, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("keep the view");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut source.0, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("publish the view");
+    let kept = render(&mut source, &first).await;
+    let saved = source.window_config_packs().await.expect("window packs").into_iter().find(|pack| pack.window_id == "board-a").expect("the board window saved its view");
+    let bytes = match saved.source {
+        WindowConfigPackSource::Pair(files) => semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await,
+        WindowConfigPackSource::Framed(bytes) => bytes,
+    };
+    let mut reopened = new_app().await;
+    let (fitted, other) = (render(&mut reopened, &first).await, render(&mut reopened, &second).await);
+    assert_ne!(kept, fitted, "the kept view is what the source window shows");
+    let document = source.document_pack().await.expect("document");
+    let foreign = semio_os_kernel::os_store::serialization::encode_document_pack_bytes(&document.pack, &document.spr).await;
+    let mut flipped = bytes.clone();
+    flipped[0] ^= 0xff;
+    for (window_kind_id, damaged) in [(board::BLOCK5D_WINDOW_BOARD, bytes[..bytes.len() / 2].to_vec()), (board::BLOCK5D_WINDOW_BOARD, flipped), (board::BLOCK5D_WINDOW_BOARD, Vec::new()), (board::BLOCK5D_WINDOW_BOARD, foreign), ("block-other-window", bytes.clone())] {
+        assert!(!restore(&mut reopened, window_kind_id, damaged), "a damaged or foreign setting is refused");
+        assert_eq!(render(&mut reopened, &first).await, fitted, "a refused setting changes nothing");
+    }
+    assert!(restore(&mut reopened, board::BLOCK5D_WINDOW_BOARD, bytes), "the saved setting is admitted");
+    assert_eq!(render(&mut reopened, &first).await, kept);
+    assert_eq!(render(&mut reopened, &second).await, other, "another window keeps its own view");
+}
 //#endregion 🔖️CommandSurface
 
 //#region 🔖️Manifest
@@ -169,7 +232,7 @@ async fn the_manifest_stitches_every_taxonomy_node() {
 async fn declares_the_grip_interaction_domain_scoped_to_both_windows() {
     let definition = create_block5d_app();
     let interaction = definition.interactions.iter().find(|def| def.id == BLOCK5D_INTERACTION_GRIP).expect("grip domain declared");
-    assert_eq!(interaction.granularities.iter().map(|granularity| granularity.id.as_str()).collect::<Vec<_>>(), vec![BLOCK5D_GRANULARITY_GRIP, BLOCK5D_GRANULARITY_GRIP_KIND]);
+    assert_eq!(interaction.granularities.iter().map(|granularity| granularity.id.as_str()).collect::<Vec<_>>(), vec![BLOCK5D_GRANULARITY_GRIP, BLOCK5D_GRANULARITY_GRIP_KIND, BLOCK5D_GRANULARITY_REPRESENTATION]);
     assert!(matches!(interaction.hierarchy, HierarchyProvider::Topology));
     for window_id in [board::BLOCK5D_WINDOW_BOARD, world::BLOCK5D_WINDOW_WORLD] {
         let window = definition.window_kinds.iter().find(|window| window.id == window_id).unwrap_or_else(|| panic!("window {window_id} declared"));
@@ -219,7 +282,7 @@ async fn an_unknown_body_key_falls_back_to_a_text_node() {
 async fn renders_document_tree_board_and_world() {
     let mut app = new_app().await;
     assert!(crate::unit_tests::context::render(&mut app, document_panel::BLOCK5D_BODY_ARTIFACT).await.contains("Grip Kinds"));
-    assert!(crate::unit_tests::context::render(&mut app, board::BLOCK5D_BODY_BOARD).await.contains("2d grips"));
+    assert!(crate::unit_tests::context::render(&mut app, board::BLOCK5D_BODY_BOARD).await.contains("grip:"));
     assert!(crate::unit_tests::context::render(&mut app, world::BLOCK5D_BODY_WORLD).await.contains("mesh:"));
 }
 
@@ -258,7 +321,8 @@ async fn set_active_example_loads_forest_left_fixture() {
     crate::unit_tests::context::load_example(&mut app, set_active_example::BLOCK5D_EXAMPLE_FOREST_LEFT).await;
     let projection = app.snapshot().expect("snapshot");
     assert_eq!(projection.part_kind.id, "Hexagonal Cut Concrete Forest Left");
-    assert_eq!(projection.grips.len(), 1);
+    let grips: Vec<_> = projection.grips.iter().map(|grip| grip.id.clone()).collect();
+    assert_eq!(grips, (0..11).map(|index| format!("g{index}")).collect::<Vec<_>>());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -353,7 +417,7 @@ async fn example_swaps_publish_and_keep_live_maintenance_within_its_contract() {
 }
 //#endregion 🔖️LiveMaintenance
 
-semio_plugin::history_edit_acceptance_law!("block", crate::Block5dPlayApp, || semio_plugin::App { definition: crate::create_block5d_app(), examples: Vec::new() }, "../..");
+semio_plugin::history_edit_acceptance_law!("block", crate::Block5dPlayApp, || semio_plugin::App { definition: crate::create_block5d_app(), examples: Vec::new() }, "../../..");
 
 /// 🗃️ An example switch and a JSON edit answer a whole-document `LoadDocument` effect, never mutation rows: no diff, no history row.
 #[test]
@@ -393,7 +457,7 @@ async fn set_active_example_empty_id_loads_the_empty_document() {
 fn surface_import_command_creates_a_representation() {
     let input = import_snapshot::ImportSnapshot { name: "triangle.obj".into(), payload: "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".into() };
     let result = import_snapshot::import_emit(&input, &Block5dSnapshot::default()).expect("surface import");
-    assert_eq!(result.mutations.len(), 1);
+    assert_eq!(result.artifact_mutations.len(), 1);
 }
 
 #[path = "../../../../../../../../../🔨️modules/🔀️exchange/🎒️catalog-bundles/🦀️.rs"]
@@ -417,4 +481,95 @@ fn exact_geometry_media_uses_intrinsic_zip_when_mesh_exceeds_json_budget() {
     assert_eq!(schema, PUZZLE5D_BUNDLE_SCHEMA);
     let restored = catalog_bundle_fixture::CatalogBundle::decode(&bytes, 16 * 1024).unwrap();
     assert_eq!(restored.meshes[&1], mesh.as_slice());
+}
+
+/// 💾️ What a user saves reopens in a fresh app with the same document and the same composed members: every example and every example after an edit.
+#[semio_framework_async_macros::async_test]
+async fn every_saved_document_reopens_in_a_fresh_app() {
+    let mut operation = 0;
+    for example in [None, Some(set_active_example::BLOCK5D_EXAMPLE_FOREST_LEFT), Some(set_active_example::BLOCK5D_EXAMPLE_CAPSULE)] {
+        for edited in [false, true] {
+            operation += 1;
+            let mut source = crate::unit_tests::context::new_app().await;
+            if let Some(id) = example {
+                crate::unit_tests::context::load_example(&mut source, id).await;
+            }
+            let loaded = source.snapshot().expect("loaded snapshot");
+            if edited {
+                for command in [Block5dCommand::PatchPartKind(patch_part_kind::PatchPartKind { field: "name".into(), value: "Saved".into() }), Block5dCommand::AddGripKind(add_grip_kind::AddGripKind {}), Block5dCommand::AddGrip(add_grip::AddGrip {})] {
+                    crate::unit_tests::context::dispatch(&mut source, command).await;
+                }
+                assert!(source.snapshot().expect("edited snapshot") != loaded, "the edit must change {example:?}");
+            }
+            let snapshot = source.snapshot().expect("saved snapshot");
+            let archive = PluginApp::document_archive(&source.0).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} saves: {fault:?}"));
+            let members: Vec<_> = archive.members.iter().map(|member| (member.reference.artifact_id.clone(), member.owner.slot.clone(), member.owner.child_id.clone())).collect();
+            let mut reopened = crate::unit_tests::context::new_app().await;
+            semio_plugin::artifact_app_laws::admit_document_archive_load(&mut reopened.0, operation, archive, reopened.1.cx()).unwrap_or_else(|failure| panic!("{example:?} edited={edited} is admitted: {failure:?}"));
+            semio_plugin::artifact_app_laws::settle_document_archive_load(&mut reopened.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.unwrap_or_else(|failure| panic!("{example:?} edited={edited} reopens: {failure:?}"));
+            assert!(reopened.snapshot().expect("reopened snapshot") == snapshot, "{example:?} edited={edited} reopens with another document");
+            let query: &[u8] = if members.is_empty() { br#"{"part":"archive-byte-references-v1"}"# } else { br#"{"part":"archive-byte-references-v2"}"# };
+            PluginApp::read_state(&mut reopened.0, query).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} names its byte files: {fault:?}"));
+            let again = PluginApp::document_archive(&reopened.0).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} saves again: {fault:?}"));
+            assert_eq!(again.members.iter().map(|member| (member.reference.artifact_id.clone(), member.owner.slot.clone(), member.owner.child_id.clone())).collect::<Vec<_>>(), members, "{example:?} edited={edited} keeps its members");
+        }
+    }
+    operation += 1;
+    let probe = inline_mesh_command(256);
+    let per_triangle = inline_mesh_url(&probe).len() / 256;
+    let large = inline_mesh_command(670_000 / per_triangle);
+    let url = inline_mesh_url(&large);
+    assert!((600_000..=semio_s_plugin_block_exchange::MESH_INLINE_BYTES.div_ceil(3) * 4 + 64).contains(&url.len()), "the mesh must be close to the inline limit: {}", url.len());
+    let mut source = crate::unit_tests::context::new_app().await;
+    let before = source.snapshot().expect("snapshot").representations.len();
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "name": large.name.as_str(), "payload": large.payload.as_str() }));
+    let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_block5d_app().id }, command_id: "importMesh".into() };
+    semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut source.0, &address, Some(args), None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx(), policy.maintenance).await.expect("the picked file's command");
+    semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut source.0, semio_plugin::artifact_app_laws::meta("local").instance_id, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), source.1.cx()).await.expect("the import publishes");
+    let snapshot = source.snapshot().expect("saved snapshot");
+    assert_eq!(snapshot.representations.len(), before + 1, "the inline mesh is one representation");
+    assert_eq!(snapshot.representations.last().and_then(|representation| representation.mesh_url.as_deref()), Some(url.as_str()));
+    let archive = PluginApp::document_archive(&source.0).await.unwrap_or_else(|fault| panic!("the large mesh saves: {fault:?}"));
+    let mut reopened = crate::unit_tests::context::new_app().await;
+    semio_plugin::artifact_app_laws::admit_document_archive_load(&mut reopened.0, operation, archive, reopened.1.cx()).unwrap_or_else(|failure| panic!("the large mesh is admitted: {failure:?}"));
+    semio_plugin::artifact_app_laws::settle_document_archive_load(&mut reopened.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.unwrap_or_else(|failure| panic!("the large mesh reopens: {failure:?}"));
+    assert!(reopened.snapshot().expect("reopened snapshot") == snapshot, "the large mesh reopens with another document");
+    let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut reopened.0, "undo", None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx(), policy.maintenance).await.expect("undo admission");
+    semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut reopened.0, admitted, reopened.1.cx()).await.expect("undo settles");
+    assert_eq!(reopened.snapshot().expect("undone snapshot").representations.len(), before, "undo after reopening removes the mesh");
+}
+
+/// 🧊️ One import command whose OBJ file holds `triangles` separate triangles.
+fn inline_mesh_command(triangles: usize) -> import_mesh::ImportMesh {
+    let mut obj = String::new();
+    for index in 0..triangles {
+        obj.push_str(&format!("v {index} 0 0\nv {index} 1 0\nv {index} 0 1\nf {} {} {}\n", 3 * index + 1, 3 * index + 2, 3 * index + 3));
+    }
+    import_mesh::ImportMesh { name: "large.obj".into(), payload: format!("data:text/plain;base64,{}", semio_framework_io_base64::base64_standard_encode(obj.as_bytes())) }
+}
+
+/// 🌐️ The `data:` URL the import keeps inside the document.
+fn inline_mesh_url(command: &import_mesh::ImportMesh) -> String {
+    semio_s_plugin_block_exchange::mesh_reference::picked_mesh(&command.name, &command.payload, &[]).expect("an inline mesh").mesh_url.expect("an inline url")
+}
+
+/// ↩️ Choosing another example over an edited document keeps the edit one undo away.
+#[semio_framework_async_macros::async_test]
+async fn switching_the_example_over_an_edit_keeps_the_edit_one_undo_away() {
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_action, dispatch_original_fixture_command, fixture_identity, load_published_documents, meta, settle_framework_reserved_admission, settle_registered_typed_operation};
+    let mut app = crate::unit_tests::context::new_app().await;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    crate::unit_tests::context::dispatch(&mut app, Block5dCommand::PatchPartKind(patch_part_kind::PatchPartKind { field: "name".into(), value: "My edited block".into() })).await;
+    assert_eq!(app.snapshot().expect("snapshot").part_kind.name, "My edited block");
+    let switch = Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id: set_active_example::BLOCK5D_EXAMPLE_CAPSULE.into() });
+    let mut effects = dispatch_original_fixture_command(&mut app.0, &switch, &meta("local"), policy, &mut fixture_identity(), app.1.cx()).await.expect("switch").requested_effects;
+    effects.extend(settle_registered_typed_operation(&mut app.0, meta("local").instance_id, policy, &mut fixture_identity(), app.1.cx()).await.expect("switch publication").effects);
+    assert_eq!(load_published_documents(&mut app.0, &effects, &mut fixture_identity(), app.1.cx()).await.expect("the example loads"), 1);
+    assert_ne!(app.snapshot().expect("snapshot").part_kind.name, "My edited block");
+    let admitted = dispatch_fixture_action(&mut app.0, "undo", None, &meta("local"), &mut fixture_identity(), app.1.cx(), policy.maintenance).await.expect("undo admission");
+    let mut undone = settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("undo commit").requested_effects;
+    undone.extend(settle_registered_typed_operation(&mut app.0, meta("local").instance_id, policy, &mut fixture_identity(), app.1.cx()).await.expect("undo publication").effects);
+    assert_eq!(load_published_documents(&mut app.0, &undone, &mut fixture_identity(), app.1.cx()).await.expect("the kept document loads"), 1, "undo publishes one whole-document load");
+    assert_eq!(app.snapshot().expect("snapshot").part_kind.name, "My edited block");
 }

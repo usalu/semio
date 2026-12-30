@@ -1,0 +1,102 @@
+{
+  "app": [
+    [
+      "import { inspectSpatialIndex, type SpatialIndex } from \"./spatial-index.ts\";",
+      "import { inspectSpatialIndex, type SpatialIndex } from \"./spatial-index.ts\";\nimport { inspectIfc4x3SlabOpening, type SlabOpeningInspection } from \"./slab-opening.ts\";"
+    ],
+    [
+      "    openingStale: \"The selection changed while the edit was being prepared. Inspect the opening again.\",",
+      "    openingStale: \"The selection changed while the edit was being prepared. Inspect the opening again.\",\n    slabOpeningInspect: \"Inspect slab opening\", slabOpeningUnsupported: \"This slab opening has unsupported or ambiguous geometry.\",\n    slabHost: \"Slab\", slabRelation: \"Void relationship\", slabProfile: \"Profile\", slabType: \"Opening type\",\n    slabCircle: \"Circular\", slabRectangle: \"Rectangular\", slabRecess: \"Recess\", slabOpening: \"Opening\", slabUnspecified: \"Unspecified\",\n    slabPlacement: \"Placement\", slabIndependent: \"Independently placed\", slabHostRelative: \"Relative to the slab\",\n    slabRadius: \"Radius (m)\", slabProfileX: \"Profile X (m)\", slabHeight: \"Profile Y (m)\", slabDepth: \"Extrusion depth (m)\","
+    ],
+    [
+      "    openingStale: \"Die Auswahl hat sich während der Vorbereitung geändert. Prüfen Sie die Öffnung erneut.\",",
+      "    openingStale: \"Die Auswahl hat sich während der Vorbereitung geändert. Prüfen Sie die Öffnung erneut.\",\n    slabOpeningInspect: \"Deckenöffnung prüfen\", slabOpeningUnsupported: \"Die Geometrie dieser Deckenöffnung wird nicht unterstützt oder ist nicht eindeutig.\",\n    slabHost: \"Decke\", slabRelation: \"Öffnungsbeziehung\", slabProfile: \"Profil\", slabType: \"Öffnungstyp\",\n    slabCircle: \"Kreisförmig\", slabRectangle: \"Rechteckig\", slabRecess: \"Aussparung\", slabOpening: \"Öffnung\", slabUnspecified: \"Nicht angegeben\",\n    slabPlacement: \"Platzierung\", slabIndependent: \"Unabhängig platziert\", slabHostRelative: \"Relativ zur Decke\",\n    slabRadius: \"Radius (m)\", slabProfileX: \"Profil X (m)\", slabHeight: \"Profil Y (m)\", slabDepth: \"Extrusionstiefe (m)\","
+    ],
+    [
+      "  entities: Map<string, EntitySlot>; entityOrder: string[]; hasTextureMaps: boolean; fileName?: IfcValue[]; prismStoreys?: readonly PrismStorey[];",
+      "  entities: Map<string, EntitySlot>; entityOrder: string[]; hasTextureMaps: boolean; fileName?: IfcValue[]; prismStoreys?: readonly PrismStorey[];\n  openingHosts?: ReadonlyMap<string, string | null>;"
+    ],
+    [
+      "let openingMode: \"create\" | \"edit\" | undefined;",
+      "let openingMode: \"create\" | \"edit\" | \"slab\" | undefined;"
+    ],
+    [
+      "let openingRead: OpeningInspection | null | undefined;",
+      "let openingRead: OpeningInspection | null | undefined;\nconst slabOpeningPreview = element(\"slab-opening-preview\");\nlet slabOpeningRead: SlabOpeningInspection | null | undefined;\nlet shownSlabOpening: SlabOpeningInspection | undefined;\nlet shownSlabLocale: Locale | undefined;"
+    ],
+    [
+      "Promise<Pick<Model, \"entities\" | \"entityOrder\" | \"hasTextureMaps\">> {",
+      "Promise<Pick<Model, \"entities\" | \"entityOrder\" | \"hasTextureMaps\" | \"openingHosts\">> {"
+    ],
+    [
+      "  let hasTextureMaps = false;",
+      "  let hasTextureMaps = false;\n  const openingHosts = new Map<string, string | null>();"
+    ],
+    [
+      "    if (item.name === \"IFCINDEXEDTRIANGLETEXTUREMAP\") hasTextureMaps = true;",
+      "    if (item.name === \"IFCINDEXEDTRIANGLETEXTUREMAP\") hasTextureMaps = true;\n    if (item.name === \"IFCRELVOIDSELEMENT\" && item.args[5]?.kind === \"reference\") {\n      const opening = String(item.args[5].value);\n      const host = item.args[4];\n      openingHosts.set(opening, openingHosts.has(opening) || host?.kind !== \"reference\" ? null : String(host.value));\n    }"
+    ],
+    [
+      "  return { entities, entityOrder, hasTextureMaps };",
+      "  return { entities, entityOrder, hasTextureMaps, openingHosts };"
+    ],
+    [
+      "    const { entities, entityOrder, hasTextureMaps } = await prepareEntities(snapshot, control);",
+      "    const { entities, entityOrder, hasTextureMaps, openingHosts } = await prepareEntities(snapshot, control);"
+    ],
+    [
+      "source, placed, entities, entityOrder, hasTextureMaps, fileName: snapshot.header.fileName",
+      "source, placed, entities, entityOrder, hasTextureMaps, openingHosts, fileName: snapshot.header.fileName"
+    ],
+    [
+      "structure?: Pick<Model, \"entities\" | \"entityOrder\" | \"hasTextureMaps\" | \"prismStoreys\" | \"spatial\">;",
+      "structure?: Pick<Model, \"entities\" | \"entityOrder\" | \"hasTextureMaps\" | \"prismStoreys\" | \"spatial\" | \"openingHosts\">;"
+    ],
+    [
+      "      current.hasTextureMaps = staged.structure.hasTextureMaps;",
+      "      current.hasTextureMaps = staged.structure.hasTextureMaps;\n      current.openingHosts = staged.structure.openingHosts;"
+    ],
+    [
+      "  const openingSelected = source?.edition === \"IFC4X3_ADD2\" && !model?.typePreview && selected?.typeName === \"IFCOPENINGELEMENT\";",
+      "  const openingSelected = source?.edition === \"IFC4X3_ADD2\" && !model?.typePreview && selected?.typeName === \"IFCOPENINGELEMENT\";\n  const openingHostId = openingSelected ? model?.openingHosts?.get(entity.value) : undefined;\n  const slabOpeningSelected = !!openingHostId && model?.entities.get(openingHostId)?.typeName === \"IFCSLAB\";"
+    ],
+    [
+      "  openingMode = openingSelected ? \"edit\" : wallSelected ? \"create\" : undefined;",
+      "  openingMode = slabOpeningSelected ? \"slab\" : openingSelected ? \"edit\" : wallSelected ? \"create\" : undefined;"
+    ],
+    [
+      "    openingRead = undefined;",
+      "    openingRead = undefined;\n    slabOpeningRead = undefined;"
+    ],
+    [
+      "  openingForm.hidden = openingSelected && !openingRead;",
+      "  openingForm.hidden = slabOpeningSelected || (openingSelected && !openingRead);\n  showSlabOpening(slabOpeningSelected ? slabOpeningRead : undefined);"
+    ],
+    [
+      "    openingTitle.textContent = filling ? text.filledOpeningMove : openingSelected ? text.openingEdit : text.openingCreate;",
+      "    openingTitle.textContent = slabOpeningSelected ? text.slabOpeningInspect : filling ? text.filledOpeningMove : openingSelected ? text.openingEdit : text.openingCreate;"
+    ],
+    [
+      "    if (openingNote.textContent !== note) openingNote.textContent = note;",
+      "    const status = slabOpeningSelected\n      ? slabOpeningRead ? \"\" : slabOpeningRead === null ? text.slabOpeningUnsupported : operation?.kind === \"inspecting\" ? text.inspecting : \"\"\n      : note;\n    if (openingNote.textContent !== status) openingNote.textContent = status;"
+    ],
+    [
+      "  openingOwner = undefined;\n  openingRead = undefined;",
+      "  openingOwner = undefined;\n  openingRead = undefined;\n  slabOpeningRead = undefined;"
+    ],
+    [
+      "  if (!openingAuthoring.open || openingMode !== \"edit\" || openingRead !== undefined || !owner || !current || source?.edition !== \"IFC4X3_ADD2\") return;",
+      "  if (!openingAuthoring.open || !owner || !current || source?.edition !== \"IFC4X3_ADD2\") return;\n  if (openingMode === \"slab\") {\n    const host = current.openingHosts?.get(owner);\n    if (!host || slabOpeningRead !== undefined) return;\n    void operate(\"inspecting\", async control => {\n      const snapshot = source.history ? await source.history.readSnapshot(editControl(control)) : source.snapshot;\n      let result: SlabOpeningInspection | null;\n      try {\n        result = await inspectIfc4x3SlabOpening(snapshot, { openingId: BigInt(owner), hostId: BigInt(host) }, control);\n      } catch (failure) {\n        if (!(failure instanceof Error) || !failure.message.startsWith(\"slab-opening.\")) throw failure;\n        result = null;\n      }\n      if (current === model && current.source === source && owner === openingOwner && revision === openingRevision) slabOpeningRead = result;\n    });\n    return;\n  }\n  if (openingMode !== \"edit\" || openingRead !== undefined) return;"
+    ],
+    [
+      "function labelOpeningFilling(): void {",
+      "/** 📋 Display declared slab opening geometry and retained STEP identities. */\nfunction showSlabOpening(inspection: SlabOpeningInspection | null | undefined): void {\n  slabOpeningPreview.hidden = !inspection;\n  if (!locale || !inspection || (inspection === shownSlabOpening && locale === shownSlabLocale)) return;\n  shownSlabOpening = inspection;\n  shownSlabLocale = locale;\n  const text = labels[locale];\n  const type = inspection.predefinedType === \"RECESS\" ? text.slabRecess\n    : inspection.predefinedType === \"OPENING\" ? text.slabOpening\n    : inspection.predefinedType === null || inspection.predefinedType === \"NOTDEFINED\" ? text.slabUnspecified : inspection.predefinedType;\n  const fields: [string, string, string | number][] = [\n    [\"host\", text.slabHost, \"#\" + inspection.host], [\"relation\", text.slabRelation, \"#\" + inspection.relation],\n    [\"type\", text.slabType, type], [\"shape\", text.slabProfile, inspection.shape === \"circle\" ? text.slabCircle : text.slabRectangle],\n    [\"placement\", text.slabPlacement, inspection.placementKind === \"independent\" ? text.slabIndependent : text.slabHostRelative],\n    [\"depth\", text.slabDepth, inspection.depth],\n  ];\n  if (inspection.shape === \"circle\") fields.push([\"radius\", text.slabRadius, inspection.radius]);\n  else fields.push([\"width\", text.slabProfileX, inspection.width], [\"height\", text.slabHeight, inspection.height]);\n  const fragment = document.createDocumentFragment();\n  for (const [field, label, value] of fields) {\n    const title = document.createElement(\"dt\");\n    const detail = document.createElement(\"dd\");\n    title.textContent = label;\n    detail.textContent = String(value);\n    detail.dataset.slabOpening = field;\n    fragment.append(title, detail);\n  }\n  slabOpeningPreview.replaceChildren(fragment);\n}\n\nfunction labelOpeningFilling(): void {"
+    ]
+  ],
+  "html": [
+    [
+      "              <p id=\"opening-note\" role=\"status\" hidden></p>",
+      "              <p id=\"opening-note\" role=\"status\" hidden></p>\n              <dl id=\"slab-opening-preview\" aria-labelledby=\"opening-title\" hidden></dl>"
+    ]
+  ]
+}

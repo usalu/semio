@@ -1,0 +1,43 @@
+# Descriptor capacity retry
+
+After the previous 13-component producer exited with graph headroom shortfall, the repository-owned `repo cache gc --dry-run --language=en` run `20261227T083643332Z-9003-c556sn` found 131.5 MiB reclaimable disk, retained 176 live-holder entries, and identified nine compiler lanes as in use or locked. The code at the failure measured the graph image's filesystem headroom. A follow-up measurement showed that image above its 1 GiB floor at 2,178,830,336 available bytes. No files were manually removed. See [graph image headroom](graph-image-headroom-audit.md).
+
+The exact requested prototype, snapshot-sources 13-owner producer was started once as managed session `94454`, with new output at `🗑️generated/descriptors-capacity-retry.log`. The session owner confirmed that it remained live and waiting on host memory admission, with no runtime or run ID yet. The earlier attempts are terminal. The ordered follower now waits for this exact request to issue its run ID before starting the remaining descriptor and Hub checks. Its output is in `🗑️generated/live-hub-after-capacity-retry.log`.
+
+## Read-only recheck 10:26 UTC
+
+The coordinator identified publisher processes 12429 and 12492 and follower 55393; all responded to a process-existence check. The separate release producer processes 1622 and 1630 also remained alive. The publisher retry log still reports host admission before runtime creation, the follower log remains empty, and no new matching repo run receipt was observed. This confirms process existence and the latest reported stage, not forward compiler progress. No process or job was stopped.
+
+The supported scoped repo limits check of Hub Cargo.toml and Cargo.lock admitted its initial 256 MB request but could not grow to 2048 MB for current tool promotion under host pressure. Only that new read-only check was stopped. The existing independent Bun TOML probe again found no missing direct dependency names for the six base, video and documents library/component manifests. It does not resolve Cargo versions, transitive features or prove locked metadata; it is not a substitute for the managed resolver. No supported lower-memory authoritative resolution or descriptor publication route was established, so no duplicate build, stale-pair promotion or bypass was attempted.
+
+## Read-only recheck 10:40 UTC
+
+Publisher PIDs 12429 and 12492, follower PID 55393, and separate release PIDs 1622 and 1630 still respond to process-existence checks. The retry output remains 362 bytes, last modified at 08:37:58 UTC, reporting host admission before runtime; the follower output is empty, last modified at 08:53:36 UTC. A local run-receipt census found no running matching publisher receipt. This is process and last-reported-stage evidence, not proof of compiler progress.
+
+The repository capacity evaluation reported 3,471 MB available, a 2,457 MB floor and 1,095 MB unrealized reservation, leaving negative 81 MB headroom. It explicitly named available memory as the binding constraint: the first two requests were refused for memory, while later requests were held by queue order. The warden reported warn/guard with hold; 29 requests waited and there were no idle grants. Thus scheduler priority alone cannot supply the missing memory; free capacity must return while the existing owned jobs continue, or a separately verified fleet cut and eligible placement must become available. Repo-managed cancellation is available only if an owner elects to abandon work, and was not performed. No supported no-bypass path was found to complete the descriptor or locked Hub gate now. Blocker g1-m11-936 records the capacity and nested-admission issue.
+
+## Read-only recheck 11:00 UTC
+
+Publisher process IDs 12429/12492 and follower 55393 still exist. The publisher retry log is unchanged since 08:37:58 UTC and still says it is waiting before runtime creation; the follower output is empty. No newer matching 13-owner run receipt exists. Repo run-record show confirms the latest exact producer receipt, 20261227T043113749Z-28465-34mt7e, ended failed with exit 1. Existence of the waiting processes is not compilation or publication evidence.
+
+The managed online Hub workspace lock update has running receipt 20261227T091736143Z-32840-9ymp6a, whose PID 32840 exists; its outer log was still updating with tool-query capacity and priority waits at 11:00 UTC. No duplicate lock update was dispatched.
+
+The local admission sample reported normal pressure but negative 1005 MB headroom after reservations, with 29 requests waiting; this is still an admission shortage. Some fleet hosts advertised spare capacity, but the authoritative g1-m11 source cut was 840,991 ms old against its 30,000 ms policy. The daemon heartbeat was fresh, which does not make the cut fresh. Neither observation establishes operation placement. No safe immediate capacity recovery or verified remote route was identified, and existing jobs were not cancelled or reprioritized.
+
+## Read-only recheck 11:15 UTC
+
+The repository-owned macOS process census identified the exact live command lines: PID 12429 runs the 13-owner prototype snapshot publisher and its child 12492 runs the matching workspace target; PID 55393 runs the dependent follower. PIDs 1622/1630 are the separate stdio/office release browser publisher. The requested retry still has no newer run receipt and its pre-runtime admission log remains unchanged. The Hub online lock receipt 20261227T091736143Z-32840-9ymp6a is running/unverified; the corresponding process remains in the capacity tool-query queue and its log continues to report waits.
+
+The source cut had advanced since the prior check but was still 559,010 ms old against the 30,000 ms admission bound. Fleet host telemetry advertised spare resources on several machines, not a cut-authorized exact placement. The local capacity evaluator still bound available memory, with negative 132 MB headroom, 30 waits and no idle grants; the warden was in guard. No independent release-path source defect was established in this recheck, and no duplicate build, cancellation, priority change or release bypass was attempted.
+
+## Local capacity recheck 11:30 UTC
+
+The local evaluator still had 30 queued requests and no idle grants. Two current samples had negative 447 MB and negative 719 MB of admissible headroom. The scheduler identified available memory as the binding limit. The current disk sample had roughly 25 GB available and was above its hard threshold. A macOS process check verified every admitted grant still had a live process and parent. The repeated interactive service labels belong to active processes under the shared Codex parent and provide no evidence of a safe zombie cleanup. The Wasm verification still reported a Cargo queue wait. The release descriptor census again refused all 13 pairs. The process query receipt is `20261227T113015374Z-85269-y6j460`; the census receipt is `20261227T112235676Z-43471-q44ro7`.
+
+The authored tag proofs for the twelve standalone 3D owners and Animate passed in `20261227T113315920Z-1580-gysny7` and `20261227T113316017Z-1582-c30tv2`. Published admission remains refused for all thirteen. Nine 3D pairs have obsolete channel versions, and Block, Lowpoly, WFC and Animate have inconsistent JSON and Pack pairs. Published receipts are `20261227T113315893Z-1579-plsmsp` and `20261227T113316000Z-1581-qp2i1f`. The current follower invokes the existing release proof, which already schedules exact descriptors and checks publication for all thirteen after stdio admission.
+
+## Read-only recheck 11:34 UTC
+
+The repository-owned process census again identified the exact live 13-owner prototype publisher (12429/12492), its follower (55393) and the separate stdio/office release browser publisher (1622/1630). The Hub lock process 32840 remains a 512 MB tool-query capacity waiter; the five native cargo wrappers remain queued. The lease status reported no wait-for edges or cycles, so a scheduler self-cycle is not established. The capacity evaluation was bound by available memory with negative 150 MB headroom, guard/hold and no idle grants.
+
+A g1-m11 source cut was observed at age 26,349 ms, within the 30,000 ms bound, but the same cut was 40,090 ms old on the next read. Fleet host telemetry alone did not establish exact worker placement, and no new operation was submitted. No matching verified current descriptor artifact or independently admissible cache route has been demonstrated. The next safe trigger is an authentic sustained fresh cut followed by operation-specific placement, or normal recovery of local capacity so the existing jobs advance; neither requires lowering floors or disturbing another owner.

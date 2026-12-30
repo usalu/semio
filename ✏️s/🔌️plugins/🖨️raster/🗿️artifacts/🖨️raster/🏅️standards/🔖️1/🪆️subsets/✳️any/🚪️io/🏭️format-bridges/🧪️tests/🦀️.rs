@@ -167,3 +167,32 @@ fn runtime_fixture_text(relative: &str) -> &'static str {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(relative);
     Box::leak(std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display())).into_boxed_str())
 }
+
+#[test]
+fn json_carries_exact_owned_image_and_rejects_missing_or_invalid_content() {
+    use semio_s_artifact_stdio_semio_image::schema::snapshot::SemioImageMetadataEntry;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("json-portability.json")).unwrap();
+    let frames = fixture["frames"].as_array().unwrap().iter().map(|row| SemioImageFrame { delay_ms: row["delayMs"].as_u64().unwrap() as u32, rgba8: serde_json::from_value(row["rgba8"].clone()).unwrap() }).collect();
+    let metadata = fixture["metadata"].as_array().unwrap().iter().map(|row| SemioImageMetadataEntry { key: row["key"].as_str().unwrap().into(), value: row["value"].as_str().unwrap().into() }).collect();
+    let image = SemioImageSnapshot { schema: STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA.into(), width: 1, height: 1, colorspace: SemioColorspace::Rgba, bit_depth: 8, frames, icc: Some(serde_json::from_value(fixture["icc"].clone()).unwrap()), metadata };
+    let document = raster_document_from_semio_image(image.clone(), "fixture", "Fixture").unwrap();
+    let output = export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes(&document).unwrap();
+    let bounded = export::serializers::artifacts::json::v_rfc8259::any::serialize_bytes_bounded;
+    assert!(bounded(&document, 1).unwrap().is_none());
+    assert_eq!(bounded(&document, output.len()).unwrap().unwrap(), output);
+    let mut value: serde_json::Value = serde_json::from_slice(&output).unwrap();
+    let contents = value["assetContents"].as_object().unwrap();
+    let (id, asset) = contents.iter().next().unwrap();
+    assert_eq!(asset["mime"], fixture["mime"]);
+    let id = id.clone();
+    let restored = import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&output).unwrap();
+    assert_eq!(restored.assets.get(&id).unwrap().local_owner::<SemioImageSnapshot>().unwrap().as_ref(), &image);
+    retire(restored);
+    let saved = value["assetContents"][&id].clone();
+    value["assetContents"].as_object_mut().unwrap().remove(&id);
+    assert!(import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&serde_json::to_vec(&value).unwrap()).is_err());
+    value["assetContents"][&id] = saved;
+    value["assetContents"][&id]["data"] = serde_json::Value::String("YQ==".into());
+    assert!(import::deserializers::artifacts::json::v_rfc8259::any::deserialize_bytes(&serde_json::to_vec(&value).unwrap()).is_err());
+    retire(document);
+}

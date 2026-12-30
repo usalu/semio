@@ -1,0 +1,18 @@
+{
+ "cases": [
+  {
+   "name": "a build that asks",
+   "asks": true,
+   "writer": {
+    "repeats": true
+   }
+  },
+  {
+   "name": "a build that does not",
+   "asks": false,
+   "writer": {
+    "repeats": false
+   }
+  }
+ ]
+}

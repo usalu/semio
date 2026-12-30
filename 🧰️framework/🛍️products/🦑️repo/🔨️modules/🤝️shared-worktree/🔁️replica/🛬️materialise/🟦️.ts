@@ -1,4 +1,3 @@
-import {keepPendingRestoresV1,pendingRestoreMatchesV1} from "../🩹️pending-restores/🟦️.ts";
 import {branchRefV1,indexRealmV1,linearizeRefV1} from "../../🌿️git/🟦️.ts";
 import {pathJournalsV1} from "../🕳️blind-journal/🟦️.ts";
 import {blobPathV1,copyVerifiedV1,largeBlobBytesV1,parseHlcV1,repairBlobV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
@@ -23,6 +22,7 @@ import {existsSync,readFileSync,type Stats} from "node:fs";
 import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
 import {dirname,join,sep} from "node:path";
 import {caseRenamePlanV1,renameCaseV1} from "../🔠️case-guard/🟦️.ts";
+import {completePendingRestoreV1} from "../🩹️pending-restores/🟦️.ts";
 import {baseIsHeldV1,fullContents,histories,replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
 
 const durabilities=new WeakMap<ReplicaV1,DurabilityV1>(),tornLedgers=new WeakMap<ReplicaV1,TornLedgerV1>();
@@ -33,6 +33,19 @@ export function durabilityOf(replica:ReplicaV1):DurabilityV1{
  let held=durabilities.get(replica);
  if(held===undefined){held=createDurabilityV1(replica.paths.directory);durabilities.set(replica,held);}
  return held;
+}
+
+async function completeRestoreV1(replica:ReplicaV1,path:string,hlc:string,directory:string):Promise<void>{
+ const restores=echoRestores.get(replica);
+ if(restores===undefined)return;
+ const owned=process.platform==="win32"?join(replica.paths.tmp,token()):undefined;
+ if(owned!==undefined)await mkdir(owned,{recursive:true});
+ try{
+  const barrier=createDurabilityV1(owned??replica.paths.directory);barrier.note(directory);
+  if(!await completePendingRestoreV1(replica.settings.worktree,restores,path,()=>barrier.settle()))return;
+ }finally{if(owned!==undefined)await rm(owned,{recursive:true,force:true}).catch(()=>{});}
+ echoRecords.get(replica)?.delete(path);echoHeld.get(replica)?.delete(path);
+ replica.say({event:"echo-restored",path,hlc});
 }
 
 const tornLedgerOf=(replica:ReplicaV1):TornLedgerV1=>{
@@ -547,9 +560,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   }
  }
  let same=false,lose=false,older=false;
- const restores=echoRestores.get(replica);
- let restoring=entry.operation==="put"&&restores?.has(path)===true;
- if(restoring&&!pendingRestoreMatchesV1(replica.settings.worktree,path)){restores!.delete(path);keepPendingRestoresV1(replica.settings.worktree,restores!);restoring=false;}
+ const restoring=entry.operation==="put"&&echoRestores.get(replica)?.has(path)===true;
  if(here!==undefined){
   same=entry.operation==="put"?here.isFile()&&here.size===entry.bytes&&(await hashFileV1(target)).sha256===entry.sha256:here.isSymbolicLink()&&await readlink(target)===entry.target;
   if(!same){
@@ -569,7 +580,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
  if(!same&&!restoring&&!lose&&here?.isFile()===true)await noteDroppedLines(replica,path,entry,known,here);
  if(!same&&!restoring&&!lose&&here?.isFile()===true&&staleWriterV1(replica,path,entry,known)){const outcome=await openConflictV1(replica,path,entry,known,"stale-base",here);if(outcome!==undefined)return outcome;}
  if(lose&&(entry.operation!=="put"||known?.operation==="put"&&known.sha256===entry.sha256))return keepNewer(replica,path,entry,here!);
- if(here===undefined&&entry.operation==="put"&&known?.operation==="put"){
+ if(!restoring&&here===undefined&&entry.operation==="put"&&known?.operation==="put"){
   if(known.sha256===entry.sha256){
    setFile(replica,path,{...plain(entry),mtimeMs:0,unverified:true as const});
    replica.say({event:"kept",path,hlc:entry.hlc,reason:"local-delete"});
@@ -584,10 +595,10 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
   return keepNewer(replica,path,entry,here);
  }
  if(same){
-  if(restoring){restores!.delete(path);keepPendingRestoresV1(replica.settings.worktree,restores!);}
   if(entry.operation==="put"&&!replica.settings.modeless&&((here!.mode&0o111)!==0)!==entry.executable)await chmod(target,entry.executable?0o755:0o644);
   await respell(replica,path);
   durabilityOf(replica).note(dirname(target));
+  if(restoring)await completeRestoreV1(replica,path,entry.hlc,dirname(target));
   const info=await lstat(target);
   setFile(replica,path,{...plain(entry),mtimeMs:info.mtimeMs,seenMs});
   return "applied";
@@ -690,9 +701,7 @@ async function materialiseWork(replica:ReplicaV1,path:string,entry:FleetManifest
  }
  durabilityOf(replica).note(dirname(target));
  if(restoring){
-  echoRecords.get(replica)?.delete(path);echoHeld.get(replica)?.delete(path);echoRestores.get(replica)?.delete(path);
-  keepPendingRestoresV1(replica.settings.worktree,restores!);
-  replica.say({event:"echo-restored",path,hlc:entry.hlc});
+  await completeRestoreV1(replica,path,entry.hlc,dirname(target));
  }else if(merged===undefined&&known?.operation==="put"&&known.sha256!==undefined&&known.sha256!==entry.sha256){
   const records=echoRecords.get(replica)??new Map<string,EchoRecordV1>();
   echoRecords.set(replica,records);

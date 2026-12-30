@@ -1,5 +1,5 @@
 
-use crate::*;
+use semio_s_artifact_block_3d_model::{artifact_kind, BLOCK_3D_SCHEMA};
 
 #[semio_framework_async_macros::async_test]
 async fn artifact_kind_declares_the_3d_block_interchange_kind() {

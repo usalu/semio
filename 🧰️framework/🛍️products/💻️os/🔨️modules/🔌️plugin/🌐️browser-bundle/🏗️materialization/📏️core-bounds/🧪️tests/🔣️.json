@@ -1,0 +1,10 @@
+{
+  "module": [0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 3, 2, 0, 0, 10, 7, 2, 2, 0, 11, 2, 0, 11],
+  "functions": 2,
+  "refusals": [
+    { "name": "fits", "core": { "bytes": 10, "functions": 2 }, "optimizerBytes": 10, "refused": false },
+    { "name": "unoptimized core may be large", "core": { "bytes": 999999999, "functions": 2 }, "optimizerBytes": null, "refused": false },
+    { "name": "above the optimizer bound", "core": { "bytes": 11, "functions": 2 }, "optimizerBytes": 10, "refused": true },
+    { "name": "above the browser function limit", "core": { "bytes": 1, "functions": 1000001 }, "optimizerBytes": null, "refused": true }
+  ]
+}

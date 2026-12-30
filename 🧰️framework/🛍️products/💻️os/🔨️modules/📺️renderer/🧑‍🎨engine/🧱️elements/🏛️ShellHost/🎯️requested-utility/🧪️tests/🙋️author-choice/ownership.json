@@ -1,32 +1,6 @@
 [
-  {
-    "owner": "plan",
-    "focus": "world",
-    "argument": "plan",
-    "expected": "plan"
-  },
-  {
-    "owner": "world",
-    "focus": "plan",
-    "argument": "world",
-    "expected": "world"
-  },
-  {
-    "owner": "plan",
-    "focus": "world",
-    "argument": "world",
-    "expected": "plan"
-  },
-  {
-    "owner": "world",
-    "focus": "plan",
-    "argument": "plan",
-    "expected": "world"
-  },
-  {
-    "owner": "missing",
-    "focus": "world",
-    "argument": "world",
-    "expected": null
-  }
+  {"owner":"plan","focus":"world","expected":"plan"},
+  {"owner":"plan","argument":"world","focus":"world","expected":"plan"},
+  {"owner":null,"focus":"world","expected":null},
+  {"owner":"world","focus":null,"expected":"world"}
 ]

@@ -1,0 +1,29 @@
+[
+  {
+    "name": "a newer drawing replaces it",
+    "changed": false,
+    "superseded": true,
+    "outcome": "superseded",
+    "events": []
+  },
+  {
+    "name": "the live drawing is edited",
+    "changed": true,
+    "superseded": false,
+    "outcome": "stuck",
+    "events": [
+      "start.stuck: no answer, and the document was changed",
+      "panel"
+    ]
+  },
+  {
+    "name": "the drawing is still current and untouched",
+    "changed": false,
+    "superseded": false,
+    "outcome": "reloaded",
+    "events": [
+      "start.reloaded: no answer",
+      "reload"
+    ]
+  }
+]

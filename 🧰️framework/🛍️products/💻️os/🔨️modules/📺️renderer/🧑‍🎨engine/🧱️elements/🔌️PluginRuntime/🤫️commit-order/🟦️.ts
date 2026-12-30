@@ -131,3 +131,25 @@ export async function calmByPollingV1(ports: CalmPortsV1, limit: number): Promis
   try { return await Promise.race([work, timeout]); }
   finally { active = false; stop.abort(); }
 }
+
+type CalmAnswerV1 = Readonly<{ moreWork: boolean }> | null;
+
+type CalmAfterLoadPortsV1 = Pick<CommitOrderPortsV1, "busy" | "changed"> & Pick<Parameters<typeof calmByPollingV1>[0], "now" | "turn" | "wait"> & Readonly<{ drain(instanceId: number): Promise<CalmAnswerV1> }>;
+
+/** 🛋️ The calm wait of every instance. Waits for one instance share each poll, because two that polled for themselves
+ * found the program held by the other's poll in turn and neither ever got its calm polls in a row. A held program is
+ * asked again when its holder lets go, not in between. */
+export function createCalmAfterLoadV1(ports: CalmAfterLoadPortsV1): (instanceId: number, limit: number) => Promise<boolean> {
+  const asking = new Map<number, Promise<CalmAnswerV1>>();
+  const ask = async (instanceId: number): Promise<CalmAnswerV1> => {
+    if (!ports.busy(instanceId)) return ports.drain(instanceId);
+    await ports.changed();
+    return null;
+  };
+  const poll = (instanceId: number): Promise<CalmAnswerV1> => {
+    let shared = asking.get(instanceId);
+    if (!shared) asking.set(instanceId, (shared = ask(instanceId).finally(() => asking.delete(instanceId))));
+    return shared;
+  };
+  return (instanceId, limit) => calmByPollingV1({ poll: () => poll(instanceId), now: ports.now, turn: ports.turn, wait: ports.wait }, limit);
+}

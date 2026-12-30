@@ -1,0 +1,11 @@
+# Sealed graph workspace compilation
+
+Managed promotion session `89236` received a 1,024 MB tooling grant and performed a real capture. The launcher refused the current candidate before moving any pointer. Node’s sealed module parser found two exported definitions of `buildGraphWitnessedMembersV1` in the workspace graph owner (`20261227T145429878Z-63627-lg0k3r`).
+
+The live workspace now has one definition. The retained implementation batches discovery and records each omitted member’s file-type observation in the same pass, while yielding between batches. The raw Bun test runner tolerated the duplicate. Node’s explicit module parse with stripped TypeScript reproduced the rejection before the edit (`20261227T150319103Z-28669-vo4cgq`) and passed after it (`20261227T150338832Z-31003-ozr2v6`). The normal neutral membership suite passed 14 tests and 57 assertions (`20261227T150338839Z-31001-ux2pua`). A bounded Node syntax sweep passed all 265 runtime graph modules, excluding test sources and ambient declarations (`20261227T150420429Z-35928-4odetb`).
+
+The normal managed promotion was relaunched after the repair as session `69513`, run `20261227T150436914Z-37924-7ua4x2`. It was queued for its first reservation at launch. This repair and the syntax sweep do not prove a new publication, native graph partition or selected Lowpoly package.
+
+A second bounded check compared the live runtime modules in the last accepted preflight manifest against their recorded digests. All 213 changed TypeScript and ES module files parsed as modules under Node with no missing runtime path (`20261227T150627985Z-51045-l9q8dp`). The check covers the earlier manifest’s changed runtime inputs. The managed promotion still owns validation of its newly discovered closure.
+
+The managed retry received its 1,024 MB grant and captured three additional kernel candidates. It exited 1 when it could not obtain a remaining source-partition lock within the allowed wait. No pointer moved. The [lock observation](promotion-lock-capacity-observation.md) records the live peers and their own 2,048 MB tooling admissions. The canonical Lowpoly catalogue run remains live and queued for 1,792 MB. Release module storage still has only the support trees and the release Vite index is absent. The Pages checkout was verified clean.

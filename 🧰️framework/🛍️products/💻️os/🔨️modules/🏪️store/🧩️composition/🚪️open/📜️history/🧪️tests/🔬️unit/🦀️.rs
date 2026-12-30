@@ -237,3 +237,20 @@ fn member_history_verification_rechecks_every_owner_transition_and_retires_exact
     assert_eq!(failure.diagnostic, MemberOpenDiagnostic::Stale);
     assert!(failure.request.terminal_is_empty());
 }
+
+#[test]
+fn member_history_requires_complete_range_unless_recovery_is_requested() {
+    let source = fixture();
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/strict-range.json")).unwrap();
+    for row in law["cases"].as_array().unwrap() {
+        let bytes = history(&source, row["operation"].as_str().unwrap());
+        for recovery in [false, true] {
+            let request = if recovery { request(&bytes) } else { request(&bytes).for_inspection() };
+            assert_eq!(request.strict_history, !recovery);
+            let mut owner = if request.strict_history { MemberHistoryVerification::strict(request, RetainedSprLimits::default()) } else { MemberHistoryVerification::new(request, RetainedSprLimits::default()) }.unwrap_or_else(|_| panic!("admitted history"));
+            let result = drive(&mut owner, 7);
+            assert_eq!(matches!(result, MemberHistoryInputStep::Ready), row[if recovery { "recovery" } else { "strict" }].as_bool().unwrap(), "{} recovery={recovery}", row["operation"]);
+            retire(&mut owner, 4096);
+        }
+    }
+}

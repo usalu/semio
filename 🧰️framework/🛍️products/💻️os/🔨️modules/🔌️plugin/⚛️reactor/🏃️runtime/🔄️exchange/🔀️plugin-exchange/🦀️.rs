@@ -211,7 +211,6 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
         let mut original_media_submission_ready=false;
         let mut original_media_poll_ready=false;
         let mut original_media_failure:Option<semio_framework_job::OriginalTurnFailure>=None;
-        let mut original_media_domain=None;
         let mut advance_media_operation = false;
         let media_pending=match owner.original_command(){
             Some(protocol::AppCommand::MediaIn { .. }) => {
@@ -366,8 +365,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             },
             Some(protocol::AppCommand::MediaOut{port,..})=>{
                 let artifact=identity.encode(|native|semio_plugin_runtime_ops::ops_media::with_media_encoder(native,cx,|encoder,cx|::semio_framework_async::poll::resolve_ready(plugin_produce_media(runtime,instance_id,port,"",encoder,cx))));
-                match artifact{Ok(result)=>state.media_artifact=result,Err(semio_plugin_decl_app::MediaArtifactOperationFailure::Original(failure))=>original_media_failure=Some(failure.into()),Err(semio_plugin_decl_app::MediaArtifactOperationFailure::Domain(source))=>original_media_domain=Some(source)};
-                state.media_artifact.is_none()
+                match artifact{Ok(result)=>{state.media_artifact=result;state.media_artifact.is_none()},Err(semio_plugin_decl_app::MediaArtifactOperationFailure::Domain(source))=>{state.refused=Some(semio_plugin_decl_app::media_artifact_fault(source));false},Err(semio_plugin_decl_app::MediaArtifactOperationFailure::Original(failure))=>{original_media_failure=Some(failure.into());true}}
             },
             Some(protocol::AppCommand::LoadWindowConfig{..})=>{
                 let(entry,load)=owner.window_load_parts()?;
@@ -404,8 +402,8 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             _=>false,
         };
         if media_pending {
-            if original_media_failure.is_some() || original_media_domain.is_some() {
-                retain_decoded_exchange_failure(command, original_media_failure, (cx.operation(), cx.generation()), original_media_domain);
+            if original_media_failure.is_some() {
+                retain_decoded_exchange_failure(command, original_media_failure, (cx.operation(), cx.generation()), None);
             } else if advance_media_operation {
                 return with_instances_original_mut(runtime, |list| {
                     let mut instance = find_instance(list, instance_id)?;
@@ -437,7 +435,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
             protocol::AppCommand::LoadChildren { .. } => arm_load_children(runtime, instance_id, identity, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::ReadChildren { .. } => arm_read_children(runtime, instance_id, &mut frames, command).await?,
             protocol::AppCommand::ReadChildHeads { .. } => arm_read_child_heads(runtime, instance_id, &mut frames, command).await?,
-            protocol::AppCommand::LoadDocumentArchive { .. } | protocol::AppCommand::CopyDocumentArchive { .. } => {if !arm_load_document_archive(runtime, instance_id, &mut frames, command, owner.archive_parent_pages_mut(), &mut state.archive_admission, cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
+            protocol::AppCommand::LoadDocumentArchive { .. } | protocol::AppCommand::CopyDocumentArchive { .. } | protocol::AppCommand::InspectDocumentArchive { .. } => {if !arm_load_document_archive(runtime, instance_id, &mut frames, command, owner.archive_parent_pages_mut(), &mut state.archive_admission, cx).await?{cx.note_silent_gate("exchange#load-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::MergeDocumentArchive { .. } => {if !arm_merge_document_archive(runtime,instance_id,&mut frames,command,&mut state.archive_admission,cx).await?{cx.note_silent_gate("exchange#merge-archive-pending",None);return Ok(PluginExchangeOutput::default())}},
             protocol::AppCommand::PollDocumentArchiveLoad { .. } => arm_poll_document_archive_load(runtime, instance_id, identity, cx, &mut frames, &mut flags, command).await?,
             protocol::AppCommand::CancelDocumentArchiveLoad { .. } => arm_cancel_document_archive_load(runtime, instance_id, &mut frames, command).await?,
@@ -485,7 +483,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::{DialectCo
                 }
             },
             protocol::AppCommand::MediaIn { .. } => {if !arm_media_in(runtime, instance_id, cx, &mut frames, &mut flags, command,original_media_descriptor.take().expect("original media descriptor was donated with its command"),&mut state.media_archive,&mut state.archive_admission).await?{return Ok(PluginExchangeOutput::default())}},
-            protocol::AppCommand::MediaOut{seq,port,..}=>{let artifact=state.media_artifact.take().expect("original media encoding completes before command donation");frames.push(protocol::AppFrame::Media{in_reply_to:*seq,port:std::mem::take(port),descriptor:encode_wire_serialized(&artifact.descriptor),data:artifact.data});},
+            protocol::AppCommand::MediaOut{seq,port,..}=>if let Some(fault)=state.refused.take(){push_app_fault(&mut frames,Some(*seq),fault).await}else{let artifact=state.media_artifact.take().expect("original media encoding completes before command donation");frames.push(protocol::AppFrame::Media{in_reply_to:*seq,port:std::mem::take(port),descriptor:encode_wire_serialized(&artifact.descriptor),data:artifact.data});},
             protocol::AppCommand::SubmitMediaExport { .. } => arm_submit_media_export(&mut frames, owner, command).await?,
             protocol::AppCommand::PollMediaExport { .. } => arm_poll_media_export(&mut frames, owner, command).await?,
             protocol::AppCommand::CancelMediaExport { .. } => arm_cancel_media_export(runtime, instance_id, &mut frames, command).await?,

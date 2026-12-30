@@ -43,3 +43,24 @@ fn mutation_inverse_is_a_concrete_kind_on_the_language_neutral_wire() {
     assert_eq!(protocol::apply_diff_cold(outcome.diff(), &next).unwrap(), base);
     assert!(size_of::<GltfMutation>() <= fixture["maximumInlineBytes"].as_u64().unwrap() as usize);
 }
+
+/// 🔀️ A stored edit is read back by the operation receiver, not by `decode_op`: every committed mutation must cross both.
+#[test]
+fn every_committed_mutation_is_received_as_a_document_load_reads_it() {
+    let carriers = semio_framework_test_fixtures::fixture_path!("../../../../../../🧪️tests/🧫️fixtures/🧬️mutations/📨️mutation-carriers/🔣️.json");
+    let mut pending = vec![std::path::Path::new(&carriers).parent().and_then(std::path::Path::parent).unwrap().to_path_buf()];
+    let mut mutations = Vec::new();
+    while let Some(folder) = pending.pop() {
+        for entry in std::fs::read_dir(&folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                pending.push(path);
+            } else if folder.ends_with("🦠️mutation") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                mutations.push(semio_framework_pack_json::from_json_str::<GltfMutation>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|error| panic!("{}: {error:?}", path.display())));
+            }
+        }
+    }
+    assert!(!mutations.is_empty());
+    semio_os_kernel::os_dsl::original_receiving::check_receiving_round_trip(&mutations).unwrap();
+}

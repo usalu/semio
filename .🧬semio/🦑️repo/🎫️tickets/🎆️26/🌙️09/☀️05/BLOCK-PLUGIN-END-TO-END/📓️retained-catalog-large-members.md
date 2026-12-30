@@ -1,0 +1,11 @@
+# Large retained meshes in Block catalog export
+
+Block’s catalog producer and its browser and native ZIP writers now admit stored GLBs against the existing 3 MiB aggregate archive budget. Inline GLBs retain their 750,000-byte member cap and the signed plan retains its 256 KiB serialized limit. The producer budgets for the native writer’s 16-byte data descriptor per member so that a plan accepted by the producer fits the native ZIP. The browser now applies the same UTF-8 filename length and character rules as the native writer.
+
+- Browser tests passed six cases and 46 assertions in run `20261229T112002052Z-52038-qs1qls`. The filename test reproduced the disagreement before the fix in `20261229T111947512Z-51432-kbdk0t`.
+- The Block producer accepted a reference at the native framing boundary and refused one byte above it. The browser host read the 120,000-vertex, 1,440,388-byte GLB through its current-snapshot byte-file reader. Noble independently verified every stored page hash and Python’s ZIP reader matched the original GLB bytes and verified the CRC in run `20261229T111850316Z-48314-y3hzig`. The snapshot authority response was controlled by the test.
+- The native test staged an exact 1,440,388-byte GLB through the native byte store and wrote it through the retained transaction. Python independently matched the bytes, checked the data descriptor and verified the ZIP. Run `20261229T111653539Z-41591-ibawql` passed using the existing native dependency build.
+
+No Pages checkout files changed in this pass. Its verified runnable build predates these fixes. A newer candidate passed the mounted Block3D and Block5D stored-mesh import and reopen journeys, but awaits the release gates in the [resumed release checkpoint](📓️resumed-stored-mesh-release.md).
+
+The large catalog still requires mounted Puzzle3D and Puzzle5D import. The live consumers inline attachments, so their existing size cap still prevents this handoff. A change to Puzzle ingress must use the existing byte-store temporary holders, bind the staged members to the picked document and operation, and retire those holders after the durable reference index covers their complete trees. Rejected, cancelled and superseded imports must release all temporary holders. See the [Puzzle3D boundary](PUZZLE3D-RANGED-INGRESS-BOUNDARY.md) and [Puzzle5D boundary](📝️puzzle5d-stored-ingress.md).

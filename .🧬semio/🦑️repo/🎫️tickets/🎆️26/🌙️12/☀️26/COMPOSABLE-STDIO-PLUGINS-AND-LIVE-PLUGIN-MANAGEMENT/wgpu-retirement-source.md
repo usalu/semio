@@ -1,0 +1,7 @@
+# WGPU retirement source
+
+The frame Worker previously stored every Installed group retirement as a local unload. When a resident actor originated from Hub, the Hub activation path could miss that intent and load it again. The retirement batch now passes the exact withdrawn handle into its suppression callback. The Worker records Hub retirement against the handle's recorded authority. Local and absent local entries retain local suppression, and current entries from a different Hub authority are left alone. Marketplace retirement still requires its issued grant.
+
+The focused SQLite comparison caught the missing Hub authority in `20261228T022713850Z-91764-junza1`. The repaired source regression and three existing retry tests passed in `20261228T022803924Z-93407-cjje1x`. The scoped retirement, portable unload selections and native membership probes passed again in `20261228T022826269Z-94148-ktvj8p`, `20261228T022826284Z-94150-59zx7k` and `20261228T022826274Z-94149-bqzaas`.
+
+Chromium ran the current emitted frame Worker and the actual host grant bridge with fixture actors in `20261228T022925946Z-96393-sv9f6l`. It reproduced scoped cancellation, committed one atomic batch, mounted again, then used the Installed retirement route and verified suppression under the actors' Hub authority. The local suppression bit and suppression for an unrelated Hub both stayed clear. The deployed component and full Play evidence remain pending the managed publisher.

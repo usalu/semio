@@ -1,0 +1,7 @@
+# Surface offload checkout environment
+
+The managed Surface run 63632 reported final-placement offer:no-endpoint and a missing checkout. The unit-cache compiler lane built its wrapper environment without forwarding the issued store environment, so the wrapper consulted the launcher's ambient process environment instead. In a reproduction with a different issued checkout, it replaced that checkout with the ambient checkout. The generic chain also ignored an issued SEMIO_UNIT_CACHE_WORKSPACE_ROOT and could replace it with a discovered checkout. These are independently verified boundary defects; they do not prove which runtime context caused the missing root in 63632. Current checkout discovery can independently recover the local checkout when machine facts are present.
+
+The compiler-lane owner now forwards its issued environment. The unit-cache chain resolves the explicit workspace argument first, then the unit-cache-specific root, then the ordinary fleet root, then the existing local discovery. The real endpoint resolver and capacity admission remain unchanged. The running Surface session 56907 supplies both supported roots and was not restarted.
+
+The focused regression checks issued ordinary and unit-cache-specific roots and remote-off policy using a Python JSON oracle. It failed before each respective fix and passed afterward. The compiler-lane and native-chain suites passed 8/8 in run 20261227T085230707Z-51929-97cep1; the latter includes its pre-existing bounded two-leaf cache fixture. No release compiler was started.

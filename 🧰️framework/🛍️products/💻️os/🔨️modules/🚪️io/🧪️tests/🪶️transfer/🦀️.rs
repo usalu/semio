@@ -62,7 +62,7 @@ impl store::OpText for TransferMutation {
  fn parse_op(text:&str)->Result<Self,store::TextError>{Ok(Self{literal:text.to_owned()})}
  fn print_op(&self)->String{self.literal.clone()}
 }
-store::original_pack_value_operation_receiving!(TransferMutation);
+store::original_decoded_operation_receiving!(TransferMutation);
 impl store::OpBinary for TransferMutation {
  fn encode_op(&self)->Result<Vec<u8>,store::ProtocolError>{Ok(self.literal.as_bytes().to_vec())}
  fn decode_op(bytes:&[u8])->Result<Self,store::ProtocolError>{std::str::from_utf8(bytes).map(|text|Self{literal:text.to_owned()}).map_err(|error|store::ProtocolError::from(store::PackError::from(ValueError::new(ValueRefusalKind::InvalidValue,error.to_string()))))}

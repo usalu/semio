@@ -1,0 +1,13 @@
+# Native extension generations
+
+Native extension installation stores immutable component bytes, capabilities and receipt under `📦️packages/<directory>/<full SXT SHA-256>`, retains a stable owner marker, and atomically publishes the current `📥️install.json` pointer. Uninstall removes only the pointer. Native admission validates the generation receipt and loads its persisted component path, using the component's own SHA-256 for the kernel bridge. Old generations remain for later runtime-aware reclamation.
+
+The focused `repo test-rust` request selected `semio_renderer_wgpu_program_bridge::native_extension_store::native_extension_store_tests::{failed_update_preserves_current_generation,replacing_and_uninstalling_keep_immutable_generations,an_sxt_install_materializes_the_store_layout_and_lists_uninstalls_like_the_browser_door}`. The MCP request timed out after 300 seconds without a result or run ID; no pass is established. The SHA-256 standard-vector law was added after that request. A separate `repo tools exec rustfmt` syntax/format check waited for capacity and was canceled before it ran; its managed log is `.cache/f/runs/20261227T082742018Z-81646-3e6zw4`. No compiled or syntax result is claimed.
+
+Rust extension ZIP parsing currently ignores an extra root receipt entry, but its own `semio_os_extension::pack` does not emit that receipt; the browser producer's new receipt requirement needs a separate producer change.
+
+## Descriptor fidelity
+
+The Rust package wire now requires the exact JSON descriptor, canonical semantic Pack, and compiler receipt as root entries; the Rust producer API takes those bytes explicitly. Native install checks typed JSON/Pack agreement, current protocol and extension role, archive identity and ordered dependencies, capabilities and separate contribution fields, and receipt binding to the actual component length and SHA-256. It persists evidence with the immutable generation and rechecks it when constructing the native bridge from the authored manifest, including tags and artifact activation kinds. The shared `📥️installation/🧪️tests/🧫️fixtures/📦️archive.json` drives the native evidence law. A receipt proves byte and descriptor consistency; it is not publisher authentication by itself.
+
+The previous paragraph describing ignored receipt entries is historical: the new package decoder requires them. Five changed Rust files passed a tree-sitter syntax parse; this is not type checking or execution. No new Rust build was started because the managed build queue is already active. The changed `semio_os_extension::pack` API requires its callers to supply evidence.

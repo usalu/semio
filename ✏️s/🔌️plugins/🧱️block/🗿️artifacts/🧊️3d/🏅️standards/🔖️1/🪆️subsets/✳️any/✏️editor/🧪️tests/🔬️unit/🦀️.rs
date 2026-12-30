@@ -1,7 +1,7 @@
 pub(crate) mod context {
     
     use crate::*;
-    use semio_plugin::artifact_app_laws::{meta, new_app_with_registry};
+    use semio_plugin::artifact_app_laws::{meta, new_app_with_registry_boxed_and_members};
     use semio_plugin::{ActionMeta, EditorApp, InvocationResult, PluginApp, VcsArtifactApp, ViewModel};
     
     /// ✏️ `Block3dPlayApp` implements the AUTHORING trait `ArtifactEditor`, not the runtime
@@ -16,7 +16,7 @@ pub(crate) mod context {
     /// same retained close ladder (`PluginApp::close_step`) the runtime uses on the way out — the twin
     /// of block5d's `Block5dAppFixture`.
     /// Field `1` is the fixture's ONE original caller scope: every call that needs a `cx` threads `app.1.cx()`, and the scope pays the caller's terminal retirement after the paid app close.
-    pub struct Block3dAppFixture(pub Block3dApp, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
+    pub struct Block3dAppFixture(pub Box<Block3dApp>, pub semio_plugin::artifact_app_laws::OriginalFixtureScope);
     
     impl std::ops::Deref for Block3dAppFixture {
         type Target = Block3dApp;
@@ -34,7 +34,7 @@ pub(crate) mod context {
     impl Drop for Block3dAppFixture {
         fn drop(&mut self) {
             if !std::thread::panicking() {
-                semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut self.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, self.1.cx()).expect("original caller paid app close");
+                semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut *self.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, self.1.cx()).expect("original caller paid app close");
             }
         }
     }
@@ -55,7 +55,7 @@ pub(crate) mod context {
     /// id never settles the operations this harness drives.
     pub async fn app_with_registry() -> Block3dAppFixture {
         let scope = semio_plugin::artifact_app_laws::OriginalFixtureScope::admit();
-        let mut app = new_app_with_registry::<EditorApp<Block3dPlayApp>>(block3d_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
+        let mut app = new_app_with_registry_boxed_and_members::<EditorApp<Block3dPlayApp>, <Block3dPlayApp as semio_plugin::ArtifactEditor>::Members>(block3d_app_manifest_for_tests, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity()).await;
         app.bind_instance_id(meta("local").instance_id).await;
         Block3dAppFixture(app, scope)
     }
@@ -70,13 +70,13 @@ pub(crate) mod context {
             Block3dCommand::PlaceVortex(payload) => payload.window_id.clone(),
             Block3dCommand::LeaveSurface(_) => BLOCK3D_DEFAULT_WINDOW_ID.into(),
             _ => {
-                let result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
-                settle(app).await;
+                let mut result = semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app.0, &command, &meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+                result.requested_effects.extend(settle(app).await);
                 return result;
             }
         };
-        let result = dispatch_in_window(app, command, &window_id).await;
-        settle(app).await;
+        let mut result = dispatch_in_window(app, command, &window_id).await;
+        result.requested_effects.extend(settle(app).await);
         result
     }
     
@@ -84,19 +84,19 @@ pub(crate) mod context {
     /// drives the publication itself, turn by turn, to count the lanes each hover/leave/place reaches.
     pub async fn dispatch_in_window(app: &mut Block3dAppFixture, command: Block3dCommand, window_id: &str) -> InvocationResult {
         let view_state = world_view_state(window_id);
-        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &command, &ActionMeta { view_state: Some(view_state.into()), ..meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch")
+        semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut *app.0, &command, &ActionMeta { view_state: Some(view_state.into()), ..meta("local") }, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch")
     }
     
     /// 🕰️ Admits one framework-RESERVED history verb (`undo`/`redo`/checkpoints) and settles it —
     /// `handle_action` only admits such a verb; the ledger moves on the following turns.
     pub async fn settle_history_verb(app: &mut Block3dAppFixture, verb: &str) {
-        let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, verb, None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|error| panic!("{verb}: {error:?}"));
-        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.unwrap_or_else(|error| panic!("{verb} settle: {error:?}"));
+        let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut *app.0, verb, None, &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap_or_else(|error| panic!("{verb}: {error:?}"));
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut *app.0, admitted, app.1.cx()).await.unwrap_or_else(|error| panic!("{verb} settle: {error:?}"));
     }
     
     /// 🫧️ Drives the admitted typed operation to its publication, exactly as the host's reactor turn does.
-    pub async fn settle(app: &mut Block3dAppFixture) {
-        semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle typed operation");
+    pub async fn settle(app: &mut Block3dAppFixture) -> Vec<semio_framework::kernel::Effect> {
+        semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut *app.0, meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("settle typed operation").effects
     }
     
     pub fn world_view_state(window_id: &str) -> ViewModel {
@@ -123,13 +123,13 @@ pub(crate) mod context {
         assert!(emit.artifact_mutations.is_empty(), "an example load is not a document edit");
         for effect in emit.effects {
             if let semio_framework::kernel::Effect::LoadDocument { pack, spr } = effect {
-                semio_plugin::artifact_app_laws::load_document(&mut app.0, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the example loads");
+                semio_plugin::artifact_app_laws::load_document(&mut *app.0, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the example loads");
             }
         }
     }
 
     pub async fn render(app: &mut Block3dAppFixture, body_key: &str) -> String {
-        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("render json")
+        semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut *app.0, body_key, &ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native), app.1.cx()).await.expect("render json")
     }
     
     /// ☑️ Window measures are collected PER LIVE WINDOW INSTANCE (`EditorApp::window_measures` walks
@@ -166,7 +166,7 @@ fn block_on_preview_law<F: std::future::Future>(future: F) -> F::Output {
 /// turn driver and drains all of them.
 async fn drive_preview_operation(app: &mut Block3dAppFixture, stage: &str) -> Result<(u64, u64, u64), String> {
     use semio_plugin::app::TypedOperationResultLane;
-    let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
+    let receipt = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut *app.0, semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx())
         .await
         .map_err(|error| format!("block3d preview {stage} publication fault: {error:?}"))?;
     let lanes = |wanted: TypedOperationResultLane| receipt.lanes.iter().filter(|lane| **lane == wanted).count() as u64;
@@ -204,6 +204,17 @@ fn every_command() -> Vec<Block3dCommand> {
         Block3dCommand::OpenImportBrep(open_import_brep::OpenImportBrep {}),
         Block3dCommand::ExportBrepSource(export_brep_source::ExportBrepSource {}),
         Block3dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: None }),
+        Block3dCommand::DeleteSelection(delete_selection::DeleteSelection { ids: vec!["vortex:v0".into()] }),
+        Block3dCommand::DuplicateSelection(duplicate_selection::DuplicateSelection { ids: vec!["surface:r0".into()] }),
+        Block3dCommand::TranslateSelection(translate_selection::TranslateSelection { ids: vec!["vortex:v0".into()], dx: 0.1, dy: 0.0, dz: -0.1 }),
+        Block3dCommand::PatchVortex(patch_vortex::PatchVortex { ids: vec!["vortex:v0".into()], field: "radius".into(), value: "0.5".into() }),
+        Block3dCommand::RotateSelection(rotate_selection::RotateSelection { ids: vec!["vortex:v0".into()], ax: 0.0, ay: 0.0, az: 1.0, angle: 0.5 }),
+        Block3dCommand::DropVortex(drop_vortex::DropVortex { window_id: "w0".into(), id: "vortex:v0".into(), object_id: "r0".into(), position: [1.0, 0.0, 0.0], normal: [1.0, 0.0, 0.0] }),
+        Block3dCommand::FocusSelection(focus_selection::FocusSelection { ids: vec!["vortex:v0".into()] }),
+        Block3dCommand::StandardView(standard_view::StandardView { view: "top".into() }),
+        Block3dCommand::PatchMetadata(patch_metadata::PatchMetadata { field: "author".into(), id: String::new(), key: String::new(), value: "Ada".into() }),
+        Block3dCommand::OpenImportMesh(open_import_mesh::OpenImportMesh {}),
+        Block3dCommand::ImportMesh(import_mesh::ImportMesh { name: "part.glb".into(), payload: "data:model/gltf-binary;base64,Z2xURg==".into() }),
     ]
 }
 
@@ -278,11 +289,17 @@ async fn both_declared_publication_lanes_have_a_preparation_factory() {
     assert!(<Block3dPlayApp as ArtifactEditor>::build_config_store_one_item_preparation_factory().is_some());
 }
 
+/// 🧗️ Hover, leave and placement publish only into the trusted window.
+///
+/// The thread has 32 MiB, not the 8 MiB of the guest's shadow stack, because unoptimized frames alone exceed that: the
+/// crash report of an 8 MiB run showed 50 frames with 8.4 MiB while the app was still being built, and with the app kept
+/// boxed it overflowed later, in the typed-operation publication turn. The guest's real limit is guarded on the built
+/// guest itself, by the stack high-water script of the release ticket, not by this debug build.
 #[test]
 fn brush_preview_publications_are_partitioned_by_trusted_window_context() {
     std::thread::Builder::new()
         .name("block3d-window-transient-law".into())
-        .stack_size(8 * 1024 * 1024)
+        .stack_size(32 * 1024 * 1024)
         .spawn(|| block_on_preview_law(async {
     let mut app = new_app().await;
     let outcome: Result<(), String> = async {
@@ -366,7 +383,7 @@ fn brush_preview_publications_are_partitioned_by_trusted_window_context() {
         Ok(())
     }
     .await;
-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut *app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
     outcome.expect("window-partitioned brush preview");
         }))
         .expect("spawn Block3d window-transient law")
@@ -482,8 +499,8 @@ async fn world_scene_projects_only_the_supplied_window_preview() {
     let view = semio_s_artifact_block_3d_model::Block3dWindowView::for_window("world-a");
     let visible = semio_s_artifact_block_3d_editor_modes::world::visible_representations(&snapshot, &view);
     let preview = Block3dBrushPreview { position: [1.0, 2.0, 3.0], direction: [0.0, 1.0, 0.0] };
-    let with_preview: serde_json::Value = serde_json::from_str(&semio_s_artifact_block_3d_editor_modes::world::world_vortices_json(&snapshot, &config, &visible, &view, Some(&preview))).expect("preview scene");
-    let without_preview: serde_json::Value = serde_json::from_str(&semio_s_artifact_block_3d_editor_modes::world::world_vortices_json(&snapshot, &config, &visible, &view, None)).expect("plain scene");
+    let with_preview: serde_json::Value = serde_json::from_str(&semio_s_artifact_block_3d_editor_modes::world::world_vortices_json(&snapshot, &config, &visible, &view, "surfaceBrush", Some(&preview), &Default::default())).expect("preview scene");
+    let without_preview: serde_json::Value = serde_json::from_str(&semio_s_artifact_block_3d_editor_modes::world::world_vortices_json(&snapshot, &config, &visible, &view, "surfaceBrush", None, &Default::default())).expect("plain scene");
     let find_preview = |value: &serde_json::Value| {
         value
             .as_array()
@@ -494,7 +511,7 @@ async fn world_scene_projects_only_the_supplied_window_preview() {
     assert_eq!(projected["position"], serde_json::json!([1.0, 2.0, 3.0]));
     assert_eq!(projected["direction"], serde_json::json!([0.0, 1.0, 0.0]));
     assert!(find_preview(&without_preview).is_none(), "a window without transient preview must render none");
-    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut *app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -530,9 +547,52 @@ async fn set_active_example_loads_capsule_fixture() {
     crate::unit_tests::context::load_example(&mut app, set_active_example::BLOCK3D_EXAMPLE_CAPSULE).await;
     let projection = app.snapshot().expect("snapshot");
     assert_eq!(projection.object_kind.name, "Capsule J");
-    assert_eq!(projection.object_kind.id, semio_s_artifact_block_3d_io::text::snapshot::block3d_boot_snapshot().object_kind.id, "an example load never re-identifies the document");
+    assert_eq!(projection.object_kind.id, "Capsule J", "an example load replaces the whole document, object kind identity included");
     assert_eq!(projection.representations.len(), 1);
     assert_eq!(projection.representations[0].mesh_url.as_deref(), Some("/mesh/🧊️capsule_J.glb"));
+}
+
+/// 🐘️ A very long name is an ordinary edit and a large mesh arrives by the file import, the one command with room for a file; both
+/// undo. A value above the command ceiling is refused with the framework's notice and changes nothing.
+#[semio_framework_async_macros::async_test]
+async fn a_very_long_rename_and_a_large_mesh_url_apply_and_undo_through_commands() {
+    let mut app = new_app().await;
+    let original = app.snapshot().expect("snapshot").object_kind.name.clone();
+    let name = "n".repeat(10_000);
+    crate::unit_tests::context::dispatch(&mut app, Block3dCommand::PatchObjectKind(patch_object_kind::PatchObjectKind { field: "name".into(), value: name.clone() })).await;
+    assert_eq!(app.snapshot().expect("snapshot").object_kind.name, name);
+    crate::unit_tests::context::settle_history_verb(&mut app, "undo").await;
+    assert_eq!(app.snapshot().expect("snapshot").object_kind.name, original);
+
+    let per_triangle = inline_mesh_url(&inline_mesh_command(256)).len() / 256;
+    let large = inline_mesh_command(500_000 / per_triangle);
+    let url = inline_mesh_url(&large);
+    let before = app.snapshot().expect("snapshot").representations.len();
+    import_by_action(&mut app, &large).await;
+    let imported = app.snapshot().expect("snapshot");
+    assert_eq!(imported.representations.len(), before + 1, "the inline mesh is one representation");
+    assert_eq!(imported.representations.last().and_then(|representation| representation.mesh_url.clone()), Some(url));
+    crate::unit_tests::context::settle_history_verb(&mut app, "undo").await;
+    assert_eq!(app.snapshot().expect("snapshot").representations.len(), before);
+
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "field": "name", "value": "n".repeat(70_000).as_str() }));
+    let refused = semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut *app.0, &app_command("patchObjectKind"), Some(args), None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).await;
+    let refused = format!("{refused:?}");
+    assert!(refused.contains("plugin.command-wire-exceeds-maximum"), "a name above the ceiling is refused: {}", refused.chars().take(600).collect::<String>());
+    assert_eq!(app.snapshot().expect("snapshot").object_kind.name, original);
+}
+
+/// 🪪️ The address the shell sends an app command of this editor to.
+fn app_command(command: &str) -> semio_framework::manifest::CommandAddress {
+    semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: String::new(), app_id: create_block3d_app().id }, command_id: command.into() }
+}
+
+/// 📥️ Imports the way the shell does, by the file picker's `importMesh` command, and settles the publication.
+async fn import_by_action(app: &mut crate::unit_tests::context::Block3dAppFixture, command: &import_mesh::ImportMesh) {
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let args = semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "name": command.name.as_str(), "payload": command.payload.as_str() }));
+    semio_plugin::artifact_app_laws::dispatch_fixture_command(&mut *app.0, &app_command("importMesh"), Some(args), None, &semio_plugin::artifact_app_laws::meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.maintenance).await.expect("the picked file's command");
+    crate::unit_tests::context::settle(app).await;
 }
 
 #[semio_framework_async_macros::async_test]
@@ -562,7 +622,7 @@ async fn set_active_representation_writes_config_not_document() {
 async fn export_media_catalog_out_wraps_the_puzzle3d_fragment() {
     let mut app = new_app().await;
     crate::unit_tests::context::load_example(&mut app, set_active_example::BLOCK3D_EXAMPLE_CAPSULE).await;
-    let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut app.0, "catalog:out", app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("export catalog");
+    let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut *app.0, "catalog:out", app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).expect("export catalog");
     assert_eq!(media.media_type, MediaType { class: MediaClass::Kit, form: MediaForm::Type });
     match media.payload {
         MediaPayload::Intrinsic { schema, value: semio_framework_value::DslValue::String(json) } => {
@@ -583,7 +643,7 @@ async fn puzzle3d_catalog_file_download_matches_catalog_port_and_is_read_only() 
     let mut app = new_app().await;
     crate::unit_tests::context::load_example(&mut app, set_active_example::BLOCK3D_EXAMPLE_CAPSULE).await;
     let before = app.edit_transactions().len();
-    let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut app.0, "catalog:out", app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).unwrap();
+    let media = ::semio_framework_async::poll::resolve_ready(semio_plugin::artifact_app_laws::export_fixture_media(&mut *app.0, "catalog:out", app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close)).unwrap();
     let MediaPayload::Intrinsic { value: semio_framework_value::DslValue::String(wire), .. } = media.payload else {
         panic!("string catalog port");
     };
@@ -628,6 +688,15 @@ async fn a_surface_click_is_one_tool_transaction_of_its_mutations() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn command_from_action_reads_the_camera_pose_the_hosts_send() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎥️set-camera-wire.json")).expect("set camera fixture");
+    let wire = semio_framework_pack_json::parse(&law["args"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("wire args");
+    let vector = |key: &str| [0, 1, 2].map(|axis| law["camera"][key][axis].as_f64().expect("axis"));
+    let command = <Block3dPlayApp as ArtifactEditor>::command_from_action("setCamera", &mut Some(semio_framework_pack_json::to_dsl_value(&wire)), &mut None);
+    assert!(matches!(command, Ok(Block3dCommand::SetCamera(set_camera::SetCamera { camera })) if camera.position == vector("position") && camera.target == vector("target") && camera.zoom == law["camera"]["zoom"].as_f64().expect("zoom")));
+}
+
+#[semio_framework_async_macros::async_test]
 async fn command_from_action_bridges_set_active_example() {
     assert!(
         matches!(<Block3dPlayApp as ArtifactEditor>::command_from_action("setActiveExample", &mut Some((semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::json!({ "exampleId": "capsule" }))).clone()), &mut None), Ok(Block3dCommand::SetActiveExample(set_active_example::SetActiveExample { id })) if id == "capsule")
@@ -657,7 +726,7 @@ async fn world_window_measures_collect_all_five_options() {
 }
 //#endregion 🔖️WindowMeasures
 
-semio_plugin::history_edit_acceptance_law!("block", crate::Block3dPlayApp, || semio_plugin::App { definition: crate::create_block3d_app(), examples: Vec::new() }, "../..");
+semio_plugin::history_edit_acceptance_law!("block", crate::Block3dPlayApp, || semio_plugin::App { definition: crate::create_block3d_app(), examples: Vec::new() }, "../../..");
 
 /// 🗃️ An example switch and a JSON edit answer a whole-document `LoadDocument` effect, never mutation rows: no diff, no history row.
 #[test]
@@ -697,7 +766,7 @@ async fn set_active_example_empty_id_loads_the_empty_document() {
 fn surface_import_command_creates_a_representation() {
     let input = import_snapshot::ImportSnapshot { name: "triangle.obj".into(), payload: "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n".into() };
     let result = import_snapshot::import_emit(&input, &Block3dSnapshot::default()).expect("surface import");
-    assert_eq!(result.mutations.len(), 1);
+    assert_eq!(result.artifact_mutations.len(), 1);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -748,13 +817,13 @@ async fn block3d_authored_file_restores_catalog_on_pack_and_history_load() {
     let result = context::dispatch(&mut app, command).await;
     assert!(result.mutations.is_empty());
     let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
-    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
+    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut *app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
     assert_eq!(loaded, 1);
     let after = app.snapshot().expect("loaded snapshot");
     assert_eq!(after.catalog.child_id, id);
     assert_eq!(after.vortices[0].position, [0.0, -1.6, 1.2]);
     assert!(app.child_store("catalog", id).await.is_some());
-    let archive = semio_plugin::PluginApp::document_archive(&app.0).await.unwrap();
+    let archive = semio_plugin::PluginApp::document_archive(&*app.0).await.unwrap();
     assert_eq!(archive.members.len(), 1);
     assert_eq!(archive.members[0].reference.artifact_id, id);
 }
@@ -779,9 +848,9 @@ async fn block3d_authored_zip_routes_through_retained_file_read() {
     let command = Block3dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: filename.clone(), payload });
     let result = context::dispatch(&mut app, command).await;
     assert!(result.mutations.is_empty());
-    assert!(matches!(result.requested_effects.as_slice(), [Effect::LoadDocument { .. }]));
+    assert!(matches!(result.requested_effects.as_slice(), [Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. }]), "ZIP import answered {:?}", result.requested_effects);
     let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
-    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
+    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut *app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
     assert_eq!(loaded, 1);
     let restored = app.snapshot().unwrap();
     assert_eq!(restored.object_kind.description, intended.object_kind.description);
@@ -798,12 +867,12 @@ async fn block3d_authored_zip_routes_through_retained_file_read() {
     };
     let import = import_snapshot::ImportSnapshot { name: filename.clone(), payload: format!("data:{mime_type};base64,{data}") };
     let result = context::dispatch(&mut app, Block3dCommand::ImportSnapshot(import.clone())).await;
-    assert!(matches!(result.requested_effects.as_slice(), [Effect::LoadDocument { .. }]));
-    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
+    assert!(matches!(result.requested_effects.as_slice(), [Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. }]), "ZIP import answered {:?}", result.requested_effects);
+    let loaded = semio_plugin::artifact_app_laws::load_published_documents(&mut *app.0, &result.requested_effects, &mut identity, app.1.cx()).await.unwrap();
     assert_eq!(loaded, 1);
     assert_eq!(app.snapshot().unwrap().camera3d.position[0].to_bits(), (-0.0_f64).to_bits());
     let repeat = context::dispatch(&mut app, Block3dCommand::ImportSnapshot(import)).await;
-    assert!(repeat.requested_effects.is_empty());
+    assert!(matches!(repeat.requested_effects.as_slice(), [Effect::PublishEvent { topic, .. }] if topic == "shell.import.identical"), "identical ZIP answered {:?}", repeat.requested_effects);
 }
 
 /// 🪆️ A mounted Block3D archive owns the current, content-addressed kit across edits and reload.
@@ -823,7 +892,7 @@ async fn catalog_member_tracks_vortex_edits_and_survives_archive_reload() {
     let before = app.snapshot().expect("boot snapshot");
     let before_id = before.catalog.child_id.clone();
     let before_count = semio_s_artifact_block_3d_model::vortex_kinds_of(&before).len();
-    let boot = semio_plugin::PluginApp::document_archive(&app.0).await.expect("boot archive");
+    let boot = semio_plugin::PluginApp::document_archive(&*app.0).await.expect("boot archive");
     assert_eq!(boot.members.len(), 1);
     assert_eq!(boot.members[0].reference.artifact_id, before_id);
     context::dispatch(&mut app, Block3dCommand::AddVortexKind(add_vortex_kind::AddVortexKind {})).await;
@@ -844,7 +913,7 @@ async fn catalog_member_tracks_vortex_edits_and_survives_archive_reload() {
     let mut changed_content = edited.clone();
     changed_content.vortex_kind_extra[0].name.push('!');
     assert!(semio_s_artifact_block_3d_model::genesis_catalog_pack(&changed_content, "catalog", &id).is_none());
-    let archive = semio_plugin::PluginApp::document_archive(&app.0).await.expect("edited archive");
+    let archive = semio_plugin::PluginApp::document_archive(&*app.0).await.expect("edited archive");
     assert_eq!(archive.members.len(), 1);
     let member = &archive.members[0];
     assert_eq!(member.owner.slot, fixture["slot"].as_str().unwrap());
@@ -852,10 +921,97 @@ async fn catalog_member_tracks_vortex_edits_and_survives_archive_reload() {
     assert_eq!(member.reference.artifact_kind, fixture["artifactKind"].as_str().unwrap());
     assert_eq!(member.reference.standard, fixture["standard"].as_str().unwrap());
     assert_eq!(member.reference.subset, fixture["subset"].as_str().unwrap());
-    semio_plugin::artifact_app_laws::admit_document_archive_load(&mut app.0, 92, archive, app.1.cx()).expect("archive admission");
-    semio_plugin::artifact_app_laws::settle_document_archive_load(&mut app.0, 92, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("archive reload");
+    semio_plugin::artifact_app_laws::admit_document_archive_load(&mut *app.0, 92, archive, app.1.cx()).expect("archive admission");
+    semio_plugin::artifact_app_laws::settle_document_archive_load(&mut *app.0, 92, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("archive reload");
     let restored = app.snapshot().expect("reloaded snapshot");
     assert_eq!(restored.catalog.child_id, id);
     assert_eq!(semio_s_artifact_block_3d_model::vortex_kinds_of(&restored), kinds);
     assert!(app.child_store("catalog", &id).await.is_some());
+}
+
+/// 💾️ What a user saves reopens in a fresh app with the same document and the same composed members: every example and every example after an edit.
+#[semio_framework_async_macros::async_test]
+async fn every_saved_document_reopens_in_a_fresh_app() {
+    let mut operation = 0;
+    for example in [None, Some(set_active_example::BLOCK3D_EXAMPLE_FOREST_LEFT), Some(set_active_example::BLOCK3D_EXAMPLE_CAPSULE)] {
+        for edited in [false, true] {
+            operation += 1;
+            let mut source = crate::unit_tests::context::new_app().await;
+            if let Some(id) = example {
+                crate::unit_tests::context::load_example(&mut source, id).await;
+            }
+            let loaded = source.snapshot().expect("loaded snapshot");
+            if edited {
+                for command in [Block3dCommand::PatchObjectKind(patch_object_kind::PatchObjectKind { field: "name".into(), value: "Saved".into() }), Block3dCommand::AddVortexKind(add_vortex_kind::AddVortexKind {}), Block3dCommand::AddVortex(add_vortex::AddVortex {})] {
+                    crate::unit_tests::context::dispatch(&mut source, command).await;
+                }
+                assert!(source.snapshot().expect("edited snapshot") != loaded, "the edit must change {example:?}");
+            }
+            let snapshot = source.snapshot().expect("saved snapshot");
+            let archive = PluginApp::document_archive(&*source.0).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} saves: {fault:?}"));
+            let members: Vec<_> = archive.members.iter().map(|member| (member.reference.artifact_id.clone(), member.owner.slot.clone(), member.owner.child_id.clone())).collect();
+            let mut reopened = crate::unit_tests::context::new_app().await;
+            semio_plugin::artifact_app_laws::admit_document_archive_load(&mut *reopened.0, operation, archive, reopened.1.cx()).unwrap_or_else(|failure| panic!("{example:?} edited={edited} is admitted: {failure:?}"));
+            semio_plugin::artifact_app_laws::settle_document_archive_load(&mut *reopened.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.unwrap_or_else(|failure| panic!("{example:?} edited={edited} reopens: {failure:?}"));
+            assert!(reopened.snapshot().expect("reopened snapshot") == snapshot, "{example:?} edited={edited} reopens with another document");
+            let query: &[u8] = if members.is_empty() { br#"{"part":"archive-byte-references-v1"}"# } else { br#"{"part":"archive-byte-references-v2"}"# };
+            PluginApp::read_state(&mut *reopened.0, query).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} names its byte files: {fault:?}"));
+            let again = PluginApp::document_archive(&*reopened.0).await.unwrap_or_else(|fault| panic!("{example:?} edited={edited} saves again: {fault:?}"));
+            assert_eq!(again.members.iter().map(|member| (member.reference.artifact_id.clone(), member.owner.slot.clone(), member.owner.child_id.clone())).collect::<Vec<_>>(), members, "{example:?} edited={edited} keeps its members");
+        }
+    }
+    operation += 1;
+    let probe = inline_mesh_command(256);
+    let per_triangle = inline_mesh_url(&probe).len() / 256;
+    let large = inline_mesh_command(670_000 / per_triangle);
+    let url = inline_mesh_url(&large);
+    assert!((600_000..=semio_s_plugin_block_exchange::MESH_INLINE_BYTES.div_ceil(3) * 4 + 64).contains(&url.len()), "the mesh must be close to the inline limit: {}", url.len());
+    let mut source = crate::unit_tests::context::new_app().await;
+    let before = source.snapshot().expect("snapshot").representations.len();
+    import_by_action(&mut source, &large).await;
+    let snapshot = source.snapshot().expect("saved snapshot");
+    assert_eq!(snapshot.representations.len(), before + 1, "the inline mesh is one representation");
+    assert_eq!(snapshot.representations.last().and_then(|representation| representation.mesh_url.as_deref()), Some(url.as_str()));
+    let archive = PluginApp::document_archive(&*source.0).await.unwrap_or_else(|fault| panic!("the large mesh saves: {fault:?}"));
+    let mut reopened = crate::unit_tests::context::new_app().await;
+    semio_plugin::artifact_app_laws::admit_document_archive_load(&mut *reopened.0, operation, archive, reopened.1.cx()).unwrap_or_else(|failure| panic!("the large mesh is admitted: {failure:?}"));
+    semio_plugin::artifact_app_laws::settle_document_archive_load(&mut *reopened.0, operation, &mut semio_plugin::artifact_app_laws::fixture_identity(), reopened.1.cx()).await.unwrap_or_else(|failure| panic!("the large mesh reopens: {failure:?}"));
+    assert!(reopened.snapshot().expect("reopened snapshot") == snapshot, "the large mesh reopens with another document");
+    crate::unit_tests::context::settle_history_verb(&mut reopened, "undo").await;
+    assert_eq!(reopened.snapshot().expect("undone snapshot").representations.len(), before, "undo after reopening removes the mesh");
+}
+
+/// 🧊️ One import command whose OBJ file holds `triangles` separate triangles.
+fn inline_mesh_command(triangles: usize) -> import_mesh::ImportMesh {
+    let mut obj = String::new();
+    for index in 0..triangles {
+        obj.push_str(&format!("v {index} 0 0\nv {index} 1 0\nv {index} 0 1\nf {} {} {}\n", 3 * index + 1, 3 * index + 2, 3 * index + 3));
+    }
+    import_mesh::ImportMesh { name: "large.obj".into(), payload: format!("data:text/plain;base64,{}", semio_framework_io_base64::base64_standard_encode(obj.as_bytes())) }
+}
+
+/// 🌐️ The `data:` URL the import keeps inside the document.
+fn inline_mesh_url(command: &import_mesh::ImportMesh) -> String {
+    semio_s_plugin_block_exchange::mesh_reference::picked_mesh(&command.name, &command.payload, &[]).expect("an inline mesh").mesh_url.expect("an inline url")
+}
+
+/// ↩️ Choosing another example over an edited document keeps the edit one undo away.
+#[semio_framework_async_macros::async_test]
+async fn switching_the_example_over_an_edit_keeps_the_edit_one_undo_away() {
+    use semio_plugin::artifact_app_laws::{dispatch_fixture_action, dispatch_original_fixture_command, fixture_identity, load_published_documents, meta, settle_framework_reserved_admission, settle_registered_typed_operation};
+    let mut app = crate::unit_tests::context::new_app().await;
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    crate::unit_tests::context::dispatch(&mut app, Block3dCommand::PatchObjectKind(patch_object_kind::PatchObjectKind { field: "name".into(), value: "My edited block".into() })).await;
+    assert_eq!(app.snapshot().expect("snapshot").object_kind.name, "My edited block");
+    let switch = Block3dCommand::SetActiveExample(set_active_example::SetActiveExample { id: set_active_example::BLOCK3D_EXAMPLE_CAPSULE.into() });
+    let mut effects = dispatch_original_fixture_command(&mut *app.0, &switch, &meta("local"), policy, &mut fixture_identity(), app.1.cx()).await.expect("switch").requested_effects;
+    effects.extend(settle_registered_typed_operation(&mut *app.0, meta("local").instance_id, policy, &mut fixture_identity(), app.1.cx()).await.expect("switch publication").effects);
+    assert_eq!(load_published_documents(&mut *app.0, &effects, &mut fixture_identity(), app.1.cx()).await.expect("the example loads"), 1);
+    assert_ne!(app.snapshot().expect("snapshot").object_kind.name, "My edited block");
+    PluginApp::read_state(&mut *app.0, br#"{"part":"archive-byte-references-v2"}"#).await.expect("the byte files of a document that keeps an edited one, members and all, can be listed");
+    let admitted = dispatch_fixture_action(&mut *app.0, "undo", None, &meta("local"), &mut fixture_identity(), app.1.cx(), policy.maintenance).await.expect("undo admission");
+    let mut undone = settle_framework_reserved_admission(&mut *app.0, admitted, app.1.cx()).await.expect("undo commit").requested_effects;
+    undone.extend(settle_registered_typed_operation(&mut *app.0, meta("local").instance_id, policy, &mut fixture_identity(), app.1.cx()).await.expect("undo publication").effects);
+    assert_eq!(load_published_documents(&mut *app.0, &undone, &mut fixture_identity(), app.1.cx()).await.expect("the kept document loads"), 1, "undo publishes one whole-document load");
+    assert_eq!(app.snapshot().expect("snapshot").object_kind.name, "My edited block");
 }

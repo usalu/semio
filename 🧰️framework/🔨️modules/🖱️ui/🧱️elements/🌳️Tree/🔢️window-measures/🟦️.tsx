@@ -11,7 +11,7 @@ import { TreeBranchContent, TreeHoverPathRefreshContext } from "../🌲️branch
 import { hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
 import { renderTreeRowIcon, treeFoldChevronIcon } from "../🎨️chrome/🟦️.tsx";
 
-const windowMeasureTreeChromeClass = "text-tiny [&_[data-slot=select-trigger]]:h-small";
+const windowMeasureTreeChromeClass = "text-tiny [--tree-gutter-center:50%] [&_[data-slot=select-trigger]]:h-small";
 const windowMeasureTreeRowClassName = "group hover:bg-hover-interactive-fill select-none min-h-tiny w-full min-w-0";
 
 interface WindowMeasureTreeRowProps {
@@ -25,6 +25,27 @@ const WindowMeasureTreeRow: React.FC<WindowMeasureTreeRowProps> = ({ left, right
   <TreeValueRow slot="window-measure-tree-row" left={left} right={right} loading={loading} waiting={waiting}
     className={cn(windowMeasureTreeRowClassName, loadingBorderStateClass(loading) || waitingBorderStateClass(waiting))} />
 );
+
+/** 🔎️ Scrolls an opened group into its pane: as far as its branch needs, but never past its own header row.
+ *
+ * 🧫️ Pinned by `🧪️tests/🧫️reveal.json`. */
+export function windowMeasureGroupRevealV1(view: { readonly top: number; readonly bottom: number }, row: { readonly top: number; readonly bottom: number }, branch: { readonly top: number; readonly bottom: number }): number {
+  if (branch.bottom > view.bottom) return Math.max(0, Math.min(branch.bottom - view.bottom, row.top - view.top));
+  if (branch.top < view.top) return Math.min(0, Math.max(branch.top - view.top, row.bottom - view.bottom));
+  return 0;
+}
+
+function revealWindowMeasureGroup(trigger: HTMLElement, block: FlowBlock): void {
+  const row = trigger.closest<HTMLElement>('[data-slot="window-measure-tree-row"]');
+  const branch = block === "up" ? row?.previousElementSibling : row?.nextElementSibling;
+  if (!row || !branch) return;
+  for (let pane = row.parentElement; pane; pane = pane.parentElement) {
+    if (pane.scrollHeight > pane.clientHeight && /auto|scroll/.test(getComputedStyle(pane).overflowY)) {
+      pane.scrollTop += windowMeasureGroupRevealV1(pane.getBoundingClientRect(), row.getBoundingClientRect(), branch.getBoundingClientRect());
+      return;
+    }
+  }
+}
 
 /** 🌳️ Root tree shell for the window measures rail (guide lines + indentation). */
 export const WindowMeasuresTree: React.FC<{ children: React.ReactNode; className?: string; direction?: FlowBlock }> = ({ children, className, direction = "down" }) => {
@@ -68,6 +89,13 @@ export const WindowMeasureTreeGroup: React.FC<WindowMeasureTreeGroupProps> = ({ 
   const hasChildren = hasNonEmptyChildren(children);
   const ToggleChevron = treeFoldChevronIcon(block, inline, open);
   const toggleIcon = <ToggleChevron className="size-tiny flex-shrink-0 text-muted-foreground" />;
+  const toggle = (event: React.MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const trigger = event.currentTarget;
+    setOpen(!open);
+    if (!open) requestAnimationFrame(() => revealWindowMeasureGroup(trigger, block));
+  };
   const row = (
     <WindowMeasureTreeRow
       left={
@@ -84,12 +112,8 @@ export const WindowMeasureTreeGroup: React.FC<WindowMeasureTreeGroupProps> = ({ 
                 type="button"
                 aria-labelledby={labelId}
                 aria-expanded={open}
-                className="flex-shrink-0 cursor-pointer border-0 bg-transparent p-0"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setOpen(!open);
-                }}
+                className="flex flex-shrink-0 cursor-pointer border-0 bg-transparent p-0"
+                onClick={toggle}
               >
                 {toggleIcon}
               </button>
@@ -97,7 +121,7 @@ export const WindowMeasureTreeGroup: React.FC<WindowMeasureTreeGroupProps> = ({ 
           }
           contentClassName="flex min-w-0 items-center gap-double"
         >
-          <span id={labelId} data-slot="tree-label" className={cn("flex-1 truncate select-none", windowMeasureTreeGroupLabelClass)} style={treeItemLabelStyle}>
+          <span id={labelId} data-slot="tree-label" className={cn("flex-1 truncate select-none", hasChildren && "cursor-pointer", windowMeasureTreeGroupLabelClass)} style={treeItemLabelStyle} onClick={hasChildren ? toggle : undefined}>
             {label}
           </span>
         </TreeAlignedRow>

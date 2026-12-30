@@ -6,9 +6,11 @@ export const IDLE_ADMISSION_POLICY_V1=schema.const;
 /** 🧯️ Runs the idle collector with its planning mode carried to every effectful phase. */
 export async function runIdleCacheCollectionV1(dryRun:boolean,ports:Readonly<{
  collectDependencies(dryRun:boolean):Promise<void>;
+ collectStageTrash(dryRun:boolean):Promise<void>;
  retire():Promise<void>;
 }>,selected?:readonly string[]):Promise<void>{
  if(selected===undefined||selected.includes("dependencies"))await ports.collectDependencies(dryRun);
+ if(selected===undefined||selected.includes("source-snapshots"))await ports.collectStageTrash(dryRun);
  if(!dryRun&&selected===undefined)await ports.retire();
 }
 

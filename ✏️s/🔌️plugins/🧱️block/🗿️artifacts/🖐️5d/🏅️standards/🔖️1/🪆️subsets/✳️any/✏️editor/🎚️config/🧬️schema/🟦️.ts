@@ -1,7 +1,10 @@
 /** 🧬️ Block5dConfig */
 export interface Block5dConfig {
   /** @state config */
+  camera?: BlockCamera3d;
 }
+
+export interface BlockCamera3d { [key: string]: unknown; }
 
 //#region 🚪️Parsers
 /** 🚪️ Refusal of one instance position, the shape every `parse<Export>` below rejects with. */
@@ -58,5 +61,7 @@ export const block5dConfigGuardConstant = <T extends string | number | boolean>(
 //#endregion 🚪️Parsers
 
 export function parseBlock5dConfig(value: unknown, at = "$"): Block5dConfig {
-  return block5dConfigGuardClosed(block5dConfigGuardObject(value, `${at}`), `${at}`, []);
+  const row = block5dConfigGuardClosed(block5dConfigGuardObject(value, `${at}`), `${at}`, ["camera"]);
+  if (row.camera !== undefined) block5dConfigGuardObject(row.camera, `${at}.camera`);
+  return row as unknown as Block5dConfig;
 }

@@ -1,7 +1,7 @@
 //! 📥️ Opening files: the picker request and what arrives from it. `.glb`, `.gltf` with its `.bin` and images, or a `.zip` replace the document or join it; a picture fills a texture slot or replaces an image.
 
-use crate::viewer::gltf::surface::faults::refuse;
-use super::{composed, records, string, number, Fault, Plan};
+use crate::viewer::gltf::surface::faults::{refuse, refuse_with};
+use super::{extensions, records, string, number, Fault, Plan};
 use crate::viewer::gltf::surface::config::{GltfViewConfig, GltfViewConfigMutation};
 use crate::viewer::gltf::surface::{entity_id, entity_index};
 use semio_framework_io_base64::{Base64DecodeCursor, Base64Input, base64_standard_decode};
@@ -10,6 +10,7 @@ use semio_plugin::{Effect, RequestId};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::composite;
+use semio_ui_locale::{Locale, LocalizedLabel, Terminology};
 use std::sync::Mutex;
 
 /// 📏️ The largest file a person can open, in bytes.
@@ -76,19 +77,29 @@ pub fn request(args: &DslValue) -> Effect {
     Effect::RequestFileOpen { max_file_bytes: Some(MAXIMUM_FILE_BYTES as u32), req: RequestId(REQUEST), accept: if image { IMAGES } else { DOCUMENTS }.into(), read_as: Some("dataUrl".into()), import_action: "gltfImportFiles".into(), multiple: !image, args: Some(DslValue::object(kept)) }
 }
 
-fn bytes_of(payload: &str, remaining: usize) -> Result<Vec<u8>, Fault> {
+/// 🏷️ The refusal `key` naming the file it is about.
+fn named(key: &str, file: &str) -> Fault {
+    refuse_with(key, &[("file", file, file)])
+}
+
+/// 💬️ The refusal `key` naming the file it is about and the reason in both languages.
+fn explained(key: &str, file: &str, reason: &LocalizedLabel) -> Fault {
+    refuse_with(key, &[("file", file, file), ("reason", reason.resolve(Terminology::Native, Locale::En), reason.resolve(Terminology::Native, Locale::De))])
+}
+
+fn bytes_of(name: &str, payload: &str, remaining: usize) -> Result<Vec<u8>, Fault> {
     let admit = |length| {
-        if length > MAXIMUM_FILE_BYTES { return Err(refuse("the file is too large")); }
-        if length > remaining { return Err(refuse("the files are too large")); }
+        if length > MAXIMUM_FILE_BYTES { return Err(named("the file is too large", name)); }
+        if length > remaining { return Err(named("the files are too large", name)); }
         Ok(())
     };
     if let Some(rest) = payload.strip_prefix("data:") {
-        let (_, data) = rest.split_once(";base64,").ok_or_else(|| refuse("the file is not valid base64"))?;
-        if data.len() > MAXIMUM_FILE_BYTES.div_ceil(3) * 4 { return Err(refuse("the file is too large")); }
+        let (_, data) = rest.split_once(";base64,").ok_or_else(|| named("the file is not valid base64", name))?;
+        if data.len() > MAXIMUM_FILE_BYTES.div_ceil(3) * 4 { return Err(named("the file is too large", name)); }
         let extent = Base64DecodeCursor::new(Base64Input::Borrowed(data.as_bytes()));
-        if extent.refusal().is_some() { return Err(refuse("the file is not valid base64")); }
+        if extent.refusal().is_some() { return Err(named("the file is not valid base64", name)); }
         admit(extent.expected_output_bytes())?;
-        base64_standard_decode(data).map_err(|_| refuse("the file is not valid base64"))
+        base64_standard_decode(data).map_err(|_| named("the file is not valid base64", name))
     } else {
         admit(payload.len())?;
         Ok(payload.as_bytes().to_vec())
@@ -98,39 +109,39 @@ fn bytes_of(payload: &str, remaining: usize) -> Result<Vec<u8>, Fault> {
 /// 📦️ Collects one complete, consistent pick for a document instance.
 fn collect(args: &DslValue, instance: u32) -> Result<Option<Files>, Fault> {
     let sequence = string(args, "pickSequence");
+    let name = string(args, "name").unwrap_or("model.gltf").to_string();
     let count = |key, default| -> Result<usize, Fault> {
         let value = number(args, key).unwrap_or(default);
-        if !value.is_finite() || value < 0.0 || value.fract() != 0.0 || value > 4096.0 { return Err(refuse("the file count is invalid")); }
+        if !value.is_finite() || value < 0.0 || value.fract() != 0.0 || value > 4096.0 { return Err(named("the file count is invalid", &name)); }
         Ok(value as usize)
     };
     let index = count("index", 0.0)?;
     let total = count("total", 1.0)?;
     let target = ["mode", "id", "slot"].map(|key| string(args, key).map(str::to_string));
-    if total == 0 || index >= total { return Err(refuse("the file count is invalid")); }
+    if total == 0 || index >= total { return Err(named("the file count is invalid", &name)); }
     let previous_bytes = |state: &mut PickState| {
-        if state.scoped && (state.complete || !sequence.is_some_and(|sequence| state.lifecycle.apply("file", sequence))) { return Err(refuse("the file belongs to an inactive pick")); }
-        if !state.scoped && sequence.is_some() { return Err(refuse("the file belongs to an inactive pick")); }
+        if state.scoped && (state.complete || !sequence.is_some_and(|sequence| state.lifecycle.apply("file", sequence))) { return Err(named("the file belongs to an inactive pick", &name)); }
+        if !state.scoped && sequence.is_some() { return Err(named("the file belongs to an inactive pick", &name)); }
         match (index, &state.pick) {
-            (0, Some(_)) if state.scoped => Err(refuse("the file was already received")),
+            (0, Some(_)) if state.scoped => Err(named("the file was already received", &name)),
             (0, _) => Ok(0),
             (_, Some(pick)) if pick.files.len() == index && pick.total == total && pick.target == target => Ok(pick.bytes),
-            _ => Err(refuse("the files of this pick are incomplete")),
+            _ => Err(named("the files of this pick are incomplete", &name)),
         }
     };
     let staged = previous_bytes(received().get_mut(&instance).unwrap_or(&mut PickState::default()))?;
-    let name = string(args, "name").unwrap_or("model.gltf").to_string();
-    let bytes = bytes_of(string(args, "payload").ok_or_else(|| refuse("a file is required"))?, MAXIMUM_PICK_BYTES - staged)?;
+    let bytes = bytes_of(&name, string(args, "payload").ok_or_else(|| named("a file is required", &name))?, MAXIMUM_PICK_BYTES - staged)?;
     let mut states = received();
     let state = states.entry(instance).or_default();
-    let size = previous_bytes(state)?.checked_add(bytes.len()).filter(|size| *size <= MAXIMUM_PICK_BYTES).ok_or_else(|| refuse("the files are too large"))?;
+    let size = previous_bytes(state)?.checked_add(bytes.len()).filter(|size| *size <= MAXIMUM_PICK_BYTES).ok_or_else(|| named("the files are too large", &name))?;
     let prior = state.pick.take();
     let (mut pick, replaced) = if index == 0 {
         (Pick { files: Vec::new(), bytes: 0, total, target }, prior)
     } else {
-        (prior.ok_or_else(|| refuse("the files of this pick are incomplete"))?, None)
+        (prior.ok_or_else(|| named("the files of this pick are incomplete", &name))?, None)
     };
     pick.bytes = size;
-    pick.files.push((name, bytes));
+    pick.files.push((name.clone(), bytes));
     let completed = if index + 1 == total {
         if state.scoped { state.complete = true; } else { states.remove(&instance); }
         Some(pick.files)
@@ -144,12 +155,27 @@ fn collect(args: &DslValue, instance: u32) -> Result<Option<Files>, Fault> {
 }
 
 /// 🧼️ The view of a replaced document: nothing hidden, folded, searched or chosen, the camera framing anew.
-pub fn fresh_view(config: Option<&GltfViewConfig>, document_id: &str) -> Vec<GltfViewConfigMutation> {
+pub fn fresh_view(config: Option<&GltfViewConfig>, document_id: &str, opened: Option<&GltfSnapshot>) -> Vec<GltfViewConfigMutation> {
     let forget = crate::viewer::gltf::surface::view::forget_document;
-    let (hidden, collapsed) = config.map(|config| (forget(&config.hidden, document_id), forget(&config.collapsed, document_id))).unwrap_or_default();
-    let mut changes = vec![GltfViewConfigMutation::Hidden(hidden), GltfViewConfigMutation::Collapsed(collapsed), GltfViewConfigMutation::Camera(Vec::new()), GltfViewConfigMutation::Query(String::new()), GltfViewConfigMutation::Variant(String::new())];
-    if let Some(config) = config { changes.push(GltfViewConfigMutation::FrameEpoch(config.frame_epoch + 1.0)); }
+    let (hidden, collapsed, isolated, nodes) = config.map(|config| (forget(&config.hidden, document_id), forget(&config.collapsed, document_id), forget(&config.isolated, document_id), forget(&config.nodes, document_id))).unwrap_or_default();
+    let mut changes = vec![GltfViewConfigMutation::Hidden(hidden), GltfViewConfigMutation::Collapsed(collapsed), GltfViewConfigMutation::Camera(Vec::new()), GltfViewConfigMutation::Query(String::new()), GltfViewConfigMutation::Variant(String::new()), GltfViewConfigMutation::Isolated(isolated), GltfViewConfigMutation::Nodes(nodes)];
+    if let Some(config) = config {
+        let epoch = config.frame_epoch + 1.0;
+        let bounds = opened.and_then(|opened| scene_assembly::assemble(opened, None).bounds);
+        let frame = bounds.map_or_else(Vec::new, |(min, max)| [epoch].into_iter().chain(min).chain(max).collect());
+        changes.extend([GltfViewConfigMutation::FrameEpoch(epoch), GltfViewConfigMutation::Frame(frame)]);
+    }
     changes
+}
+
+/// 🧩️ Refuses a package whose buffers did not all arrive, naming the data file that is missing.
+fn complete(source: &GltfSnapshot, names: &str) -> Result<(), Fault> {
+    let missing = source.document.buffers.iter().zip(&source.buffers).find(|(declared, bytes)| declared.byte_length > 0 && bytes.is_empty());
+    match missing.map(|(declared, _)| declared.uri.as_deref()) {
+        None => Ok(()),
+        Some(Some(uri)) => Err(refuse_with("a data file is missing", &[("file", names, names), ("resource", uri, uri)])),
+        Some(None) => Err(named("the binary data is missing", names)),
+    }
 }
 
 /// 📥️ Turns arrived files into mutations or a document load.
@@ -159,19 +185,32 @@ pub fn receive(args: &DslValue, snapshot: &GltfSnapshot, instance: u32, config: 
         let (name, bytes) = files.first().ok_or_else(|| refuse("a picture is required"))?;
         let id = string(args, "id").ok_or_else(|| refuse("a target is required"))?;
         if let Some(image) = entity_index(id, "image") {
-            return Ok(Plan { mutations: composed(composite::replace_image(snapshot, image, bytes))?, ..Plan::default() });
+            return Ok(Plan { mutations: composite::replace_image(snapshot, image, bytes).map_err(|error| explained("the picture cannot be used", name, &error.message))?, ..Plan::default() });
         }
         let material = entity_index(id, "material").ok_or_else(|| refuse("a material id is required"))?;
-        let slot = records::slot(string(args, "slot").unwrap_or("baseColor"))?;
-        return Ok(Plan { mutations: composed(composite::add_image(snapshot, bytes, Some(name), Some((material, slot)), None))?, ..Plan::default() });
+        let slot = string(args, "slot").unwrap_or("baseColor");
+        let core = records::slot(slot).ok();
+        let mut mutations = composite::add_image(snapshot, bytes, Some(name), core.map(|slot| (material, slot)), None).map_err(|error| explained("the picture cannot be used", name, &error.message))?;
+        if core.is_none() {
+            let current = snapshot.document.materials.get(material).ok_or_else(|| refuse("a material id is required"))?;
+            let texture = snapshot.document.textures.len();
+            let info = match extensions::slot_info(current, slot) {
+                Some(info) => extensions::SlotInfo { index: texture, ..info },
+                None => extensions::SlotInfo { index: texture, tex_coord: 0, extensions: None, scale: 1.0 },
+            };
+            mutations.extend(extensions::bind_slot(&snapshot.document, material, slot, Some(info))?);
+        }
+        return Ok(Plan { mutations, ..Plan::default() });
     }
-    let source = scene_assembly::import_package(files).map_err(|finding| refuse(finding.code))?;
+    let names = files.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>().join(", ");
+    let source = scene_assembly::import_package(files).map_err(|finding| explained(finding.code, if finding.pointer.is_empty() { &names } else { &finding.pointer }, &finding.message))?;
+    complete(&source, &names)?;
     if string(args, "mode") == Some("add") {
-        let mutations = composed(composite::append_snapshot(snapshot, &source))?;
+        let mutations = composite::append_snapshot(snapshot, &source).map_err(|error| explained("the file cannot be added", &names, &error.message))?;
         let roots = composite::created_roots(snapshot, &mutations);
         return Ok(Plan { mutations, select: Some(roots.into_iter().map(|node| entity_id("node", node)).collect()), ..Plan::default() });
     }
-    let config = fresh_view(Some(config), document_id);
+    let config = fresh_view(Some(config), document_id, Some(&source));
     Ok(Plan { effects: vec![semio_s_artifact_stdio_contract::load_example_effect(&source, crate::editor::gltf::GLTF_ANY_DOCUMENT_SCHEMA)], config, select: Some(Vec::new()), ..Plan::default() })
 }
 

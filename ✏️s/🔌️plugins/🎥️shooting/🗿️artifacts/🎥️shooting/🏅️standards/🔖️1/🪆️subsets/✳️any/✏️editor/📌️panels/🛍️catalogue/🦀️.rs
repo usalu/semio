@@ -34,19 +34,24 @@ struct ShotPreset {
     label: LabelText,
     format: &'static str,
     shape: &'static str,
+    sheet: Option<&'static str>,
 }
 
 fn catalog_shot_item(preset: &ShotPreset) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let args = crate::editor::shooting::ui_helpers_and_io::ui_value_map([("format", crate::editor::shooting::ui_helpers_and_io::ui_value_text(preset.format)?), ("shape", crate::editor::shooting::ui_helpers_and_io::ui_value_text(preset.shape)?)])?;
+    let text = crate::editor::shooting::ui_helpers_and_io::ui_value_text;
+    let entries = [("format", text(preset.format)?), ("shape", text(preset.shape)?)];
+    let sheet = preset.sheet.map(|sheet| text(sheet).map(|sheet| ("sheet", sheet))).transpose()?;
+    let args = crate::editor::shooting::ui_helpers_and_io::ui_value_map(entries.into_iter().chain(sheet))?;
     crate::editor::shooting::ui_helpers_and_io::tree_item_with_icon(format!("shooting-play-catalogue.{}", preset.id), preset.label, "camera", crate::editor::shooting::ui_helpers_and_io::shooting_action("addShot", Some(args)))
 }
 
 pub fn render(labels: &ShootingLabels, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let presets = [
-        ShotPreset { id: "svg-rect", label: labels.svg_rectangle, format: "svg", shape: "rectangle" },
-        ShotPreset { id: "png-rect", label: labels.png_rectangle, format: "png", shape: "rectangle" },
-        ShotPreset { id: "svg-ellipse", label: labels.svg_ellipse, format: "svg", shape: "ellipse" },
-        ShotPreset { id: "png-ellipse", label: labels.png_ellipse, format: "png", shape: "ellipse" },
+        ShotPreset { id: "svg-rect", label: labels.svg_rectangle, format: "svg", shape: "rectangle", sheet: None },
+        ShotPreset { id: "png-rect", label: labels.png_rectangle, format: "png", shape: "rectangle", sheet: None },
+        ShotPreset { id: "svg-ellipse", label: labels.svg_ellipse, format: "svg", shape: "ellipse", sheet: None },
+        ShotPreset { id: "png-ellipse", label: labels.png_ellipse, format: "png", shape: "ellipse", sheet: None },
+        ShotPreset { id: "svg-a4", label: labels.a4_drawing, format: "svg", shape: "rectangle", sheet: Some("a4-landscape") },
     ];
     let assets = [labels.model_asset];
     PanelTreeBuilder::new("shooting-play-catalogue")?

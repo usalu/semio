@@ -1387,3 +1387,7 @@ mod tests;
 
 #[cfg(test)]
 use semio_os_history_testing_retirement as test_retirement;
+
+#[cfg(test)]
+#[path = "🔏️coverage/🧪️tests/🦀️.rs"]
+mod coverage_tests;

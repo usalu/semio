@@ -6,7 +6,7 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use semio_framework_value_derive::{FromValue, ToValue};
 use crate::editor::forms::support::forms_fault;
 use crate::mutations::change_form_setting::mutation::{ChangeFormSetting, FormSetting};
-use crate::schema::definition::{theme_refusal, FormsDefinition, FormsPicture, FormsTheme};
+use crate::schema::definition::{is_thanks_link, schedule_instant, settings_refusal, theme_refusal, FormsDefinition, FormsPicture, FormsTheme};
 
 #[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[value(rename_all = "camelCase")]
@@ -64,11 +64,29 @@ pub fn setting(definition: &FormsDefinition, field: &str, value: &str) -> Result
             match field { "welcome.title" => welcome.title = text(), "welcome.text" => welcome.text = text(), _ => welcome.button = text() }
             FormSetting::Welcome(Some(welcome).filter(|welcome| welcome.title.is_some() || welcome.text.is_some() || welcome.button.is_some()))
         }
-        "thanks.title" | "thanks.text" => {
+        "thanks.title" | "thanks.text" | "thanks.linkLabel" | "thanks.linkUrl" => {
             let mut thanks = definition.thanks.clone().unwrap_or_default();
-            if field == "thanks.title" { thanks.title = text(); } else { thanks.text = text(); }
-            FormSetting::Thanks(Some(thanks).filter(|thanks| thanks.title.is_some() || thanks.text.is_some()))
+            match field {
+                "thanks.title" => thanks.title = text(),
+                "thanks.text" => thanks.text = text(),
+                "thanks.linkLabel" => thanks.link_label = text(),
+                _ => {
+                    thanks.link_url = Some(value.trim().to_owned()).filter(|address| !address.is_empty());
+                    if thanks.link_url.as_deref().is_some_and(|address| !is_thanks_link(address)) { return Err(forms_fault("forms.form.link")); }
+                }
+            }
+            FormSetting::Thanks(Some(thanks).filter(|thanks| thanks != &Default::default()))
         }
+        "opensAt" | "closesAt" => {
+            let time = text();
+            if time.as_deref().is_some_and(|time| schedule_instant(time).is_none()) { return Err(forms_fault("forms.form.invalid-value")); }
+            let mut settings = definition.settings.clone().unwrap_or_default();
+            let change = if field == "opensAt" { settings.opens_at = time.clone(); FormSetting::OpensAt(time) } else { settings.closes_at = time.clone(); FormSetting::ClosesAt(time) };
+            if settings_refusal(&settings).is_some() { return Err(forms_fault("forms.form.schedule-order")); }
+            change
+        }
+        "shuffleQuestions" => FormSetting::ShuffleQuestions(flag()?),
+        "shuffleOptions" => FormSetting::ShuffleOptions(flag()?),
         "submitLabel" => FormSetting::SubmitLabel(text()),
         "showProgress" => FormSetting::ShowProgress(flag()?),
         "showAnswers" => FormSetting::ShowAnswers(flag()?),

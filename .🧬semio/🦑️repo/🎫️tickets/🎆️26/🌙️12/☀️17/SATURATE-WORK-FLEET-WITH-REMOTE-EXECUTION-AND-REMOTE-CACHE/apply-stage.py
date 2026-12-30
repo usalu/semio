@@ -1,4 +1,12 @@
 """🚀️ Puts a stage live directly: every base must equal live, no file outside the stage may import a file it deletes, every relative import of the stage must lead to a file, files in the tree without a base count as new, all old versions are saved first, new files go first and must all stand in the hub's journal before a changed file is written (so no machine ever gets an importer without its file), changed files are written by rename, deletes come last. Usage: apply-stage.py <stage> [--write] [--test-texts-read: imports that lead nowhere inside test files were read and are only text] [--uses-checked: the search for users of deleted files ran just before]"""
+import sys as _s,glob as _g,os as _o,json as _j
+_n=_s.argv[1] if len(_s.argv)>1 else ''
+if _n.startswith('next-binary'):print('STOP: the text of the new sync program is never landed before every machine runs it by hand: running programs take a sealed binary of exactly this text by themselves (one-machine-only.md)');_s.exit(1)
+_c=set(open('/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/contract-files.txt').read().split('\n'))
+_k=[x for x in _j.load(open(_o.path.expanduser('~/.local/share/semio/')+_n+'/stage.json'))['bases'] if x in _c] if _n else []
+if _k and not any(a.startswith('--contract-read=') for a in _s.argv):print('STOP: contract files of the installed repo; changed in behaviour, the next direct call of repo starts an install on the hub that no hold stops; only with --contract-read=<why it is no change of behaviour>:');[print('  ',x[-110:]) for x in _k];_s.exit(1)
+_r=[p for r,_,f in _o.walk(_o.path.expanduser('~/.local/share/semio/')+_n+'/tree') for p in [_o.path.join(r,x).split('/tree/',1)[1] for x in f] if p.endswith(('.rs','Cargo.toml','Cargo.lock')) and '🦑️repo/' in p]
+if _r and not any(a.startswith('--repo-rust=') for a in _s.argv):print('STOP: Rust or Cargo files of repo; every worker may ask for a rebuild and running sync programs look for exactly this text; only with --repo-rust=<who checked it and why it is safe>:');[print('  ',p[-100:]) for p in _r[:8]];_s.exit(1)
 import json,os,hashlib,re,subprocess,sys,time
 H=os.path.expanduser('~/.local/share/semio/');n=sys.argv[1];S=H+n+'/';M=json.load(open(S+'stage.json'));D=list(M.get('deletes') or []);B=M['bases'];h=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest() if os.path.isfile(p) else None
 
@@ -7,13 +15,27 @@ for r_,_,fs in os.walk(S+'tree'):
 F=[p for p in B if p not in D];R='--resume' in sys.argv;done={p for p in F if R and h(p)==h(S+'tree/'+p)}|{p for p in D if R and not os.path.exists(p)};bad=[p for p,b in B.items() if p not in done and h(p)!=b]+[p for p in D if p not in B and not os.path.isfile(p)];lost=[p for p in F if not os.path.isfile(S+'tree/'+p)]
 T={p:os.path.basename(p) if not re.fullmatch(r'\W*\.\w+(\.\w+)?',os.path.basename(p)) else os.path.basename(os.path.dirname(p)) for p in D};use=[]
 if D and '--uses-checked' not in sys.argv:
-    w=sorted(set(T.values()));o=subprocess.run(['git','-c','core.quotepath=off','grep','-lIF','--untracked','--threads=4']+[x for k in w for x in ('-e',k)]+['--','*.ts','*.tsx','*.mjs','*.mts','*.rs','*.toml','*.json'],capture_output=True,text=True,env={**os.environ,'GIT_OPTIONAL_LOCKS':'0'}).stdout.split('\n')
+    w=sorted(set(T.values()));o=subprocess.run(['git','-c','core.fsmonitor=false','-c','core.quotepath=off','grep','-lIF','--untracked','--threads=4']+[x for k in w for x in ('-e',k)]+['--','*.ts','*.tsx','*.mjs','*.mts','*.rs','*.toml','*.json'],capture_output=True,text=True,env={**os.environ,'GIT_OPTIONAL_LOCKS':'0'}).stdout.split('\n')
     for f in filter(None,o):
         if f in D or f.startswith('.🧬semio/'):continue
         t=open(S+'tree/'+f if f in F else f,encoding='utf8',errors='replace').read()
         for s in re.findall(r'["\'`](\.{1,2}/[^"\'`\n]+)["\'`]',t):
             q=os.path.normpath(os.path.join(os.path.dirname(f),s))
             if q in D:use.append((f[-80:],q[-60:]))
+KEEP=[('🤝️shared-worktree/🧩️change-group/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/⚖️settle/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/🪦️lost-lines/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/🧰️tool-check/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🤝️shared-worktree/🧩️not-live/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🔁️replica/🩹️pending-restores/🧬️schema/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/🛡️guard/🔣️.json','a set held by today\'s sync program can lose the edit of its author: observe only'),('🧩️change-group/⚖️settle/🎚️switch/🔣️.json','observe until ten judged decisions'),('⚙️operations/🗜️runtime/🔣️.json','the failing native preflight is a second hold until native builds ask the hold themselves'),('🏗️build/✋️holds/','the holds of the user'),('🗜️compaction/✋️hold/🔣️.json','the hold of the store compaction, only the user releases it'),('🔁️replica/🧷️sidecars/','workers install it by themselves: only after the user said yes'),('🔁️replica/🥾️entry/','the start program installs itself and restarts the daemon: only after the user said yes')]
+plain=lambda s:s.replace('\ufe0f','')
+touched=[(p,w) for p in list(F)+D for k,w in KEEP if plain(k) in plain(p) and '🧪' not in p and h(p)!=h(S+'tree/'+p)]
+if touched and not any(a.startswith('--protected=') for a in sys.argv):
+    print('STOP: protected files, only with --protected=<reason>:');[print('  ',p[-90:],'|',w) for p,w in touched];sys.exit(1)
+try:
+    unsent={}
+    for machine,rows in json.load(open(H+'unsealed-2026-12-29/all.json')).items():
+        for row in rows:
+            if row['state'] in('live-is-base','clean-merge','conflict'):unsent.setdefault(row['path'],{})[machine]=row['state']
+except (OSError,ValueError):unsent={}
+hits=[(p,unsent[p]) for p in list(F)+D if p in unsent and h(p)!=(h(S+'tree/'+p) if p in F else None)]
+for p,machines in hits:print('UNSENT EDIT of',' '.join(f'{m} ({s})' for m,s in sorted(machines.items())),'|',p[-90:])
+if hits and '--unsent-read' not in sys.argv:print('STOP: silent machines hold unsent edits of these files; is each saved on the hub? then --unsent-read');sys.exit(1)
 gone=[]
 for p in F:
     if p.endswith(('.ts','.tsx','.mjs','.mts')):
@@ -40,10 +62,12 @@ def out(paths,since):
                     g.seek(max(0,os.path.getsize(q)-40_000_000));d=g.read()
                 left={x for x in left if json.dumps(x,ensure_ascii=False).encode() not in d}
     return left
+def hint(k,P):
+    if P:open('.cache/f/hints/.main-'+n+k,'w').write('\n'.join(P));os.replace('.cache/f/hints/.main-'+n+k,'.cache/f/hints/main-'+n+k+'.hint')
 N=[p for p in F if B[p] is None];C=[p for p in F if B[p] is not None];start=time.time();waited=not N or not C
 for p in N+C:
     if p in C and not waited:
-        again=False
+        again=False;hint('-new',N)
         while True:
             left=out(N,start-5)
             print(time.strftime('%T'),'new files not yet published:',len(left),flush=True)
@@ -51,6 +75,7 @@ for p in N+C:
             if time.time()-start>420:print('STOP: new files are live and harmless, but not published; nothing changed yet. Go on later with --resume.',sorted(left)[:5]);sys.exit(3)
             if time.time()-start>90 and not again:
                 again=True
+                hint('-again',sorted(left))
                 for x in left:q=x+'.tmp-main';open(q,'wb').write(open(x,'rb').read());os.chmod(q,os.stat(x).st_mode&0o777);os.replace(q,x)
             time.sleep(8)
         waited=True;moved=[x for x in C if x not in done and h(x)!=B[x]]
@@ -63,7 +88,7 @@ for p in D:
     if h(p)==B.get(p,h(p)):
         os.unlink(p);d=os.path.dirname(p)
         while d and not os.listdir(d):os.rmdir(d);d=os.path.dirname(d)
-print(time.strftime('%T'),'LIVE',all(h(p)==h(S+'tree/'+p) for p in F) and not any(os.path.exists(p) for p in D),'rollback',K)
+hint('-all',list(F)+D);print(time.strftime('%T'),'LIVE',all(h(p)==h(S+'tree/'+p) for p in F) and not any(os.path.exists(p) for p in D),'rollback',K)
 import subprocess
 N='/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FAST-LANDINGS-AND-TESTS/landing-notice.py'
 if os.path.exists(N):subprocess.run([sys.executable,'-I',N,'write',S.rstrip('/')],check=False,capture_output=True,timeout=20)

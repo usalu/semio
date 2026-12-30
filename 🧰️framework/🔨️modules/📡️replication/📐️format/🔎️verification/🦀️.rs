@@ -160,6 +160,13 @@ impl RetainedSprVerification {
             frames: self.verified_frames, tail: self.total - self.verified_end, chain: self.chain })
     }
 
+    /// 🔒️ Requires an entire framed stream to end at a verified commit; this does not validate semantic history or archive ownership.
+    pub fn finish_complete(&mut self) -> Result<VerifiedSprSpan, RetainedSprDiagnostic> {
+        let span = self.finish()?;
+        if span.sequence() == 0 || span.tail() != 0 { return Err(RetainedSprDiagnostic::Commit); }
+        Ok(span)
+    }
+
     fn reject<T>(&mut self, error: RetainedSprDiagnostic) -> Result<T, RetainedSprDiagnostic> {
         self.error = Some(error);
         Err(error)

@@ -1,0 +1,943 @@
+{
+ "ignore": "*.tmp\n**/🤖️generated/\n",
+ "cases": [
+  {
+   "name": "the gltf case: live already holds what the save changes",
+   "path": "g/diff.json",
+   "base": "{\n \"a\": 1,\n \"z\": 0,\n \"b\": 2\n}\n",
+   "live": "{\n \"c\": 4,\n \"a\": 1,\n \"z\": 0,\n \"b\": 3\n}\n",
+   "save": "{\n \"a\": 1,\n \"z\": 0,\n \"b\": 3\n}\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "contained",
+    "reason": "live-holds-it-and-replaces-the-authors-file"
+   }
+  },
+  {
+   "name": "instance-node: changes in different places merge",
+   "path": "v/node.tsx",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "merge",
+    "reason": "clean"
+   },
+   "merged": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n"
+  },
+  {
+   "name": "browser-actor-messages: both changed the same line",
+   "path": "w/messages.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=1;\n\nexport const b=2;\n\nexport const c=30;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=33;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "conflict"
+   }
+  },
+  {
+   "name": "fault-boundary: a textually clean merge that defines a function twice",
+   "path": "f/boundary.tsx",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=1;\n\nexport const b=2;\nexport function report(){return 1;}\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\nexport function report(){return 2;}\n\nexport const e=5;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "defined-twice"
+   }
+  },
+  {
+   "name": "playground: the same name declared twice in one module",
+   "path": "p/playground.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "const run=1;\nexport const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n\nconst run=2;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "defined-twice"
+   }
+  },
+  {
+   "name": "a Rust file that would define a function twice",
+   "path": "r/lib.rs",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "fn go(){}\nexport const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n\nfn go(){}\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "defined-twice"
+   }
+  },
+  {
+   "name": "the same method name in two Rust impls is no double definition",
+   "path": "r/impls.rs",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "impl A{fn go(){}}\nexport const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n\nimpl B{fn go(){}}\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "merge",
+    "reason": "clean"
+   }
+  },
+  {
+   "name": "a merge that does not parse any more",
+   "path": "b/broken.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=(;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "does-not-parse"
+   }
+  },
+  {
+   "name": "a JSON file that would name a key twice",
+   "path": "j/k.json",
+   "base": "{\n \"a\": 1,\n\n\n \"z\": 9\n}\n",
+   "live": "{\n \"n\": 1,\n \"a\": 1,\n\n\n \"z\": 9\n}\n",
+   "save": "{\n \"a\": 1,\n\n\n \"z\": 9,\n \"n\": 2\n}\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "defined-twice"
+   }
+  },
+  {
+   "name": "a file type nothing can check",
+   "path": "d/a.py",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "unverifiable"
+   }
+  },
+  {
+   "name": "no base",
+   "path": "s/x.ts",
+   "base": null,
+   "live": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\nx\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "no-base"
+   }
+  },
+  {
+   "name": "the save is gone",
+   "path": "s/x.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": null,
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "content-gone"
+   }
+  },
+  {
+   "name": "binary content",
+   "path": "s/x.ts",
+   "base": "a\u0000",
+   "live": "b\u0000",
+   "save": "c\u0000",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "binary"
+   }
+  },
+  {
+   "name": "live is gone",
+   "path": "s/x.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": null,
+   "save": "export const a=2;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "park",
+    "reason": "live-gone"
+   }
+  },
+  {
+   "name": "a young save waits for the author's next one",
+   "path": "s/x.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "ageMs": 1199999,
+   "expected": {
+    "verdict": "wait",
+    "reason": "young"
+   }
+  },
+  {
+   "name": "a save past its due time is settled at once",
+   "path": "s/x.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "ageMs": 30000000,
+   "expected": {
+    "verdict": "merge",
+    "reason": "clean"
+   }
+  },
+  {
+   "name": "git is never touched",
+   "path": ".git/config",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "skip",
+    "reason": "not-shared"
+   }
+  },
+  {
+   "name": "generated output is never touched",
+   "path": "a/🤖️generated/x.ts",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "skip",
+    "reason": "not-shared"
+   }
+  },
+  {
+   "name": "an ignored path is never touched",
+   "path": "x.tmp",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "skip",
+    "reason": "not-shared"
+   }
+  },
+  {
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "name": "the gate file is reserved for a person",
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "reserved",
+    "reason": "reserved"
+   }
+  },
+  {
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "name": "a land hold is reserved",
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/a/b.json",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "reserved",
+    "reason": "reserved"
+   }
+  },
+  {
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "name": "a compaction hold is reserved, however young",
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/✋️hold/x.ts",
+   "ageMs": 1000,
+   "expected": {
+    "verdict": "reserved",
+    "reason": "reserved"
+   }
+  },
+  {
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "name": "the switch of this pass is reserved",
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/⚖️settle/🎚️switch/🔣️.json",
+   "ageMs": 30000000,
+   "expected": {
+    "verdict": "reserved",
+    "reason": "reserved"
+   }
+  },
+  {
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "name": "the switch of the courier is reserved",
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/📮️courier/🎚️switch/🔣️.json",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "reserved",
+    "reason": "reserved"
+   }
+  },
+  {
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=50;\n",
+   "name": "a file beside a reserved folder is not reserved",
+   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds-x.ts",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "merge",
+    "reason": "clean"
+   }
+  },
+  {
+   "name": "a save that is byte for byte live's text loses nothing",
+   "path": "v/node.tsx",
+   "base": "export const a=1;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "live": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "save": "export const a=10;\n\nexport const b=2;\n\nexport const c=3;\n\nexport const d=4;\n\nexport const e=5;\n",
+   "ageMs": 1500000,
+   "expected": {
+    "verdict": "contained",
+    "reason": "live-holds-it"
+   }
+  },
+  {
+   "name": "the ifc lock of 28 December: three names added to a package whose manifest has them",
+   "path": "l/Cargo.lock",
+   "base": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "live": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"beta\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "save": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n \"model\",\n \"mutations\",\n \"value\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "ageMs": 1500000,
+   "tree": {
+    "l/Cargo.toml": "[workspace]\nmembers = [\n \"t\",\n]\n\n[workspace.dependencies]\nrenamed = { package = \"model\", path = \"model\" }\n",
+    "l/t/Cargo.toml": "[package]\nname = \"templates\"\n\n[dependencies]\nalpha = { path = \"../alpha\" }\nvalue = { path = \"../value\" }\nrenamed = { workspace = true }\n\n[dev-dependencies]\nmutations = { path = \"../mutations\" }\n"
+   },
+   "expected": {
+    "verdict": "merge",
+    "reason": "clean"
+   }
+  },
+  {
+   "name": "a lock that adds a name the manifest does not have",
+   "path": "l/Cargo.lock",
+   "base": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "live": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"beta\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "save": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n \"zeta\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "ageMs": 1500000,
+   "tree": {
+    "l/Cargo.toml": "[workspace]\nmembers = [\n \"t\",\n]\n\n[workspace.dependencies]\nrenamed = { package = \"model\", path = \"model\" }\n",
+    "l/t/Cargo.toml": "[package]\nname = \"templates\"\n\n[dependencies]\nalpha = { path = \"../alpha\" }\nvalue = { path = \"../value\" }\nrenamed = { workspace = true }\n\n[dev-dependencies]\nmutations = { path = \"../mutations\" }\n"
+   },
+   "expected": {
+    "verdict": "park",
+    "reason": "zeta not in the manifest of templates"
+   }
+  },
+  {
+   "name": "a lock that would hold a package twice",
+   "path": "l/Cargo.lock",
+   "base": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "live": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"gamma\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "save": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"gamma\"\nversion = \"0.1.0\"\n\n",
+   "ageMs": 1500000,
+   "tree": {
+    "l/Cargo.toml": "[workspace]\nmembers = [\n \"t\",\n]\n\n[workspace.dependencies]\nrenamed = { package = \"model\", path = \"model\" }\n",
+    "l/t/Cargo.toml": "[package]\nname = \"templates\"\n\n[dependencies]\nalpha = { path = \"../alpha\" }\nvalue = { path = \"../value\" }\nrenamed = { workspace = true }\n\n[dev-dependencies]\nmutations = { path = \"../mutations\" }\n"
+   },
+   "expected": {
+    "verdict": "park",
+    "reason": "package gamma twice"
+   }
+  },
+  {
+   "name": "a lock whose workspace manifest is missing",
+   "path": "l/Cargo.lock",
+   "base": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "live": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"beta\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "save": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n \"model\",\n \"mutations\",\n \"value\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "ageMs": 1500000,
+   "tree": {},
+   "expected": {
+    "verdict": "park",
+    "reason": "no workspace manifest"
+   }
+  },
+  {
+   "name": "a lock with a new name that is no package of it",
+   "path": "l/Cargo.lock",
+   "base": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "live": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"beta\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "save": "version = 4\n\n[[package]]\nname = \"alpha\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"model\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"mutations\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"templates\"\nversion = \"0.1.0\"\ndependencies = [\n \"alpha\",\n \"ghost\",\n]\n\n[[package]]\nname = \"value\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"zeta\"\nversion = \"0.1.0\"\n\n",
+   "ageMs": 1500000,
+   "tree": {
+    "l/Cargo.toml": "[workspace]\nmembers = [\n \"t\",\n]\n\n[workspace.dependencies]\nrenamed = { package = \"model\", path = \"model\" }\n",
+    "l/t/Cargo.toml": "[package]\nname = \"templates\"\n\n[dependencies]\nalpha = { path = \"../alpha\" }\nvalue = { path = \"../value\" }\nrenamed = { workspace = true }\n\n[dev-dependencies]\nmutations = { path = \"../mutations\" }\n"
+   },
+   "expected": {
+    "verdict": "park",
+    "reason": "ghost not in the manifest of templates"
+   }
+  }
+ ],
+ "reserved": [
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/✋️holds/",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/✋️hold/",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/⚖️settle/🎚️switch/🔣️.json",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/📮️courier/🎚️switch/🔣️.json"
+ ],
+ "timing": [
+  {
+   "name": "a young save is planned for its twentieth minute",
+   "verdict": "wait",
+   "ageMs": 600000,
+   "expected": {
+    "now": false,
+    "plannedAgeMs": 1200000
+   }
+  },
+  {
+   "name": "a merge acts after twenty minutes",
+   "verdict": "merge",
+   "ageMs": 1500000,
+   "expected": {
+    "now": true,
+    "plannedAgeMs": 1500000
+   }
+  },
+  {
+   "name": "a contained save is asserted after twenty minutes",
+   "verdict": "contained",
+   "ageMs": 1500000,
+   "expected": {
+    "now": true,
+    "plannedAgeMs": 1500000
+   }
+  },
+  {
+   "name": "a parked save waits until 45 minutes before it is due",
+   "verdict": "park",
+   "ageMs": 1500000,
+   "expected": {
+    "now": false,
+    "plannedAgeMs": 18900000
+   }
+  },
+  {
+   "name": "one millisecond before the 45 minutes nothing is asserted",
+   "verdict": "park",
+   "ageMs": 18899999,
+   "expected": {
+    "now": false,
+    "plannedAgeMs": 18900000
+   }
+  },
+  {
+   "name": "at exactly 45 minutes it is asserted",
+   "verdict": "park",
+   "ageMs": 18900000,
+   "expected": {
+    "now": true,
+    "plannedAgeMs": 18900000
+   }
+  },
+  {
+   "name": "a pass that starts late acts at once",
+   "verdict": "park",
+   "ageMs": 20000000,
+   "expected": {
+    "now": true,
+    "plannedAgeMs": 20000000
+   }
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "the author saves again before the 45 minutes: only the new hold is asserted, at its own time",
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [
+       "A"
+      ],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 5100000,
+     "holds": [
+      "B"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [
+       "B"
+      ],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 18960000,
+     "holds": [
+      "B"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 22500000,
+     "holds": [
+      "B"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [
+       "B"
+      ],
+      "told": [],
+      "reports": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a hold that disappears is never asserted",
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [
+       "A"
+      ],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 18900000,
+     "holds": [],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 20000000,
+     "holds": [],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a pass that sees a hold late keeps the versions, tells the author and asserts at once",
+   "steps": [
+    {
+     "ageMs": 19800000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [
+       "A"
+      ],
+      "told": [
+       "A"
+      ],
+      "reports": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "a notice that cannot be delivered is retried, reported once after half an hour and delivered later",
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "holds": [
+      "A"
+     ],
+     "reach": false,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 3299999,
+     "holds": [
+      "A"
+     ],
+     "reach": false,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 3300000,
+     "holds": [
+      "A"
+     ],
+     "reach": false,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": [
+       "unreachable"
+      ]
+     }
+    },
+    {
+     "ageMs": 3600000,
+     "holds": [
+      "A"
+     ],
+     "reach": false,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 4200000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [
+       "A"
+      ],
+      "reports": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "nothing is done while the second folder cannot be written, and that is reported once",
+   "steps": [
+    {
+     "ageMs": 19800000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": false,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": [
+       "second"
+      ]
+     }
+    },
+    {
+     "ageMs": 19860000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": false,
+     "expected": {
+      "asked": [],
+      "told": [],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 19920000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [
+       "A"
+      ],
+      "told": [
+       "A"
+      ],
+      "reports": []
+     }
+    }
+   ]
+  },
+  {
+   "name": "the clock at exactly 45 minutes",
+   "steps": [
+    {
+     "ageMs": 18899999,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [],
+      "told": [
+       "A"
+      ],
+      "reports": []
+     }
+    },
+    {
+     "ageMs": 18900000,
+     "holds": [
+      "A"
+     ],
+     "reach": true,
+     "writable": true,
+     "expected": {
+      "asked": [
+       "A"
+      ],
+      "told": [],
+      "reports": []
+     }
+    }
+   ]
+  }
+ ],
+ "needs": [
+  {
+   "name": "a merge that would import a name live does not export waits for the other half",
+   "live": {
+    "s/host.ts": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=2;\n",
+    "s/publication.ts": "export const one=1;\n\nexport const two=2;\n\nexport const last=0;\n"
+   },
+   "holds": [
+    {
+     "path": "s/host.ts",
+     "base": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n",
+     "save": "import {one,ShellPublicationV1} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n"
+    }
+   ],
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "verdicts": {
+      "s/host.ts": "needs-other"
+     },
+     "written": []
+    }
+   ]
+  },
+  {
+   "name": "the other half arrives after ten minutes and the merge is written",
+   "live": {
+    "s/host.ts": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=2;\n",
+    "s/publication.ts": "export const one=1;\n\nexport const two=2;\n\nexport const last=0;\n"
+   },
+   "holds": [
+    {
+     "path": "s/host.ts",
+     "base": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n",
+     "save": "import {one,ShellPublicationV1} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n"
+    }
+   ],
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "verdicts": {
+      "s/host.ts": "needs-other"
+     },
+     "written": []
+    },
+    {
+     "ageMs": 2100000,
+     "verdicts": {
+      "s/host.ts": "merge"
+     },
+     "written": [
+      "s/host.ts"
+     ],
+     "arrive": {
+      "s/publication.ts": "export const one=1;\n\nexport const two=2;\n\nexport const last=0;\nexport type ShellPublicationV1=string;\n"
+     }
+    }
+   ]
+  },
+  {
+   "name": "the other half never arrives: parked 45 minutes before the due time",
+   "live": {
+    "s/host.ts": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=2;\n",
+    "s/publication.ts": "export const one=1;\n\nexport const two=2;\n\nexport const last=0;\n"
+   },
+   "holds": [
+    {
+     "path": "s/host.ts",
+     "base": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n",
+     "save": "import {one,ShellPublicationV1} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n"
+    }
+   ],
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "verdicts": {
+      "s/host.ts": "needs-other"
+     },
+     "written": []
+    },
+    {
+     "ageMs": 18899999,
+     "verdicts": {
+      "s/host.ts": "needs-other"
+     },
+     "written": []
+    },
+    {
+     "ageMs": 18900000,
+     "verdicts": {
+      "s/host.ts": "park"
+     },
+     "written": []
+    }
+   ]
+  },
+  {
+   "name": "two held saves that need each other are written together, the file that offers the name first",
+   "live": {
+    "s/host.ts": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=2;\n",
+    "s/publication.ts": "export const one=1;\n\nexport const two=22;\n\nexport const last=0;\n"
+   },
+   "holds": [
+    {
+     "path": "s/host.ts",
+     "base": "import {one} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n",
+     "save": "import {one,ShellPublicationV1} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n"
+    },
+    {
+     "path": "s/publication.ts",
+     "base": "export const one=1;\n\nexport const two=2;\n\nexport const last=0;\n",
+     "save": "export const one=1;\n\nexport const two=2;\n\nexport const last=0;\nexport type ShellPublicationV1=string;\n"
+    }
+   ],
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "verdicts": {
+      "s/host.ts": "merge",
+      "s/publication.ts": "merge"
+     },
+     "written": [
+      "s/publication.ts",
+      "s/host.ts"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a name live already lacked does not count",
+   "live": {
+    "s/host.ts": "import {one,gone} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=2;\n",
+    "s/publication.ts": "export const one=1;\n\nexport const two=2;\n\nexport const last=0;\n"
+   },
+   "holds": [
+    {
+     "path": "s/host.ts",
+     "base": "import {one,gone} from \"./publication.ts\";\n\nexport const a=one;\n\nexport const z=1;\n",
+     "save": "import {one,gone} from \"./publication.ts\";\n\nexport const a=one+1;\n\nexport const z=1;\n"
+    }
+   ],
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "verdicts": {
+      "s/host.ts": "merge"
+     },
+     "written": [
+      "s/host.ts"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "a Rust module the merge newly declares must be there",
+   "live": {
+    "r/lib.rs": "fn a(){}\n\nfn b(){}\n\nfn c(){1;}\n"
+   },
+   "holds": [
+    {
+     "path": "r/lib.rs",
+     "base": "fn a(){}\n\nfn b(){}\n\nfn c(){}\n",
+     "save": "mod part;\nfn a(){}\n\nfn b(){}\n\nfn c(){}\n"
+    }
+   ],
+   "steps": [
+    {
+     "ageMs": 1500000,
+     "verdicts": {
+      "r/lib.rs": "needs-other"
+     },
+     "written": []
+    },
+    {
+     "ageMs": 2100000,
+     "verdicts": {
+      "r/lib.rs": "merge"
+     },
+     "written": [
+      "r/lib.rs"
+     ],
+     "arrive": {
+      "r/part.rs": "\n"
+     }
+    }
+   ]
+  }
+ ]
+}

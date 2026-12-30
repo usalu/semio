@@ -1,0 +1,115 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧩️composite-and-media/🦀️.rs
+@@ -75,31 +75,10 @@
+     }
+ }
+ 
+-/// 🏁️ How far the first unturned, unscaled picture of `layers` starts from the pixel grid of its group, `offset` being where
+-/// their parent groups moved them.
+-fn grid_phase(layers:&[RasterLayerNode],offset:[f64;2])->Option<[f64;2]> {
+-    layers.iter().find_map(|layer| {
+-        let transform=semio_s_artifact_raster_raster_model::layer_transform(layer);
+-        if [transform.a,transform.b,transform.c,transform.d]!=[1.0,0.0,0.0,1.0] {return None;}
+-        let at=[offset[0]+transform.x,offset[1]+transform.y];
+-        match layer {
+-            RasterLayerNode::Pixel {width:Some(width),height:Some(height),..} => {
+-                let corner=[at[0]-f64::from(*width)/2.0,at[1]-f64::from(*height)/2.0];
+-                let first=semio_framework_pixels::compositing::layers::on_pixel_grid(corner);
+-                Some([corner[0]-first[0],corner[1]-first[1]])
+-            }
+-            RasterLayerNode::Group {children,..} => grid_phase(children,at),
+-            _ => None,
+-        }
+-    })
+-}
+-
+-/// 🧭️ The placement under which the `merged` layers inside the groups at `path` are baked: the product of those groups'
+-/// transforms, so the bake samples the very points the picture shows. Where that product shrinks, baking there would drop
+-/// pixels the group keeps at full size, so the bake keeps the layers' own size and only puts them on their own pixel grid;
+-/// [`raster_placed_under`] carries that shift into the merged layer's placement. Layers on one grid then merge exactly;
+-/// a layer half a pixel off that grid lands at most half a layer pixel, less than half a document pixel, from where it was.
+-pub fn raster_bake_parent(document:&RasterSnapshot,path:&[usize],merged:&[RasterLayerNode])->[f64;6] {
++/// 🧭️ The placement under which layers merged inside the groups at `path` are baked, so the bake samples the very points the
++/// picture shows: the product of those groups' transforms. Identity where that product shrinks, because baking there would
++/// drop pixels the group keeps at full size.
++pub fn raster_bake_parent(document:&RasterSnapshot,path:&[usize])->[f64;6] {
+     const IDENTITY:[f64;6]=[1.0,0.0,0.0,1.0,0.0,0.0];
+     let mut layers=document.layers.as_slice();let mut world=IDENTITY;
+     for &index in path {
+@@ -108,9 +87,7 @@
+     }
+     let [a,b,c,d,..]=world;let (square,determinant)=(a*a+b*b+c*c+d*d,a*d-b*c);
+     let smallest=(square-(square*square-4.0*determinant*determinant).max(0.0).sqrt())/2.0;
+-    if smallest>=1.0-1e-9 {return world;}
+-    let [across,down]=grid_phase(merged,[0.0;2]).unwrap_or([0.0;2]);
+-    [1.0,0.0,0.0,1.0,-across,-down]
++    if smallest>=1.0-1e-9 {world} else {IDENTITY}
+ }
+ 
+ /// 🧩️ The transform inside `parent` of a picture baked under it whose centre lies at `centre` of the document: `parent`
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🥞️flatten-layers/🧵️work/🦀️.rs
+@@ -51,7 +51,7 @@
+         let data=self.data.as_mut().unwrap();
+         match data.phase{
+             0=>{let target=match command{RasterCommand::MergeDown(command)=>command.layer_id.as_str(),_=>return Err(refused("raster.bake-command-invalid"))};let siblings=data.plan.siblings(document)?;if data.plan.path[data.plan.depth]>=siblings.len(){if data.plan.next(document)?{return Err(refused("raster.merge-target-missing"))}return Ok(())}let node=&siblings[data.plan.path[data.plan.depth]];if let Some(equal)=compare(target,layer_node_id(node),&mut data.plan.offset,body,work)?{data.plan.offset=0;if equal{let index=data.plan.path[data.plan.depth];if index==0{return Err(refused("raster.merge-no-lower-layer"))}let pair=&siblings[index-1..=index];if pair.iter().any(|layer|!layer_visible(layer)||layer_blend_mode(layer)!=RasterBlendMode::Normal||matches!(layer,RasterLayerNode::Adjustment{..})){return Err(refused("raster.merge-backdrop-dependent"))}data.plan.selected=data.plan.path;data.plan.selected_depth=data.plan.depth;data.plan.start=index-1;data.plan.count=2;data.phase=1;}else{data.plan.nodes+=1;if data.plan.nodes>4096{return Err(refused("raster.bake-layer-budget"))}if data.plan.next(document)?{return Err(refused("raster.merge-target-missing"))}}}},
+-            1=>{let roots=data.plan.roots(document)?;let grid=MERGE.then(||raster_view_origin(document)).flatten();let composite=match data.set.as_ref(){Some(set)=>RasterCompositeWork::without(document,roots,&set.skipped)?,None=>RasterCompositeWork::from_layers(document,roots,true)?}.anchored(grid).under(raster_bake_parent(document,&data.plan.selected[..data.plan.selected_depth],roots));*self.preparing=Some(if MERGE{composite}else{composite.framed(&document.canvas)});data.phase=2;},
++            1=>{let roots=data.plan.roots(document)?;let grid=MERGE.then(||raster_view_origin(document)).flatten();let composite=match data.set.as_ref(){Some(set)=>RasterCompositeWork::without(document,roots,&set.skipped)?,None=>RasterCompositeWork::from_layers(document,roots,true)?}.anchored(grid).under(raster_bake_parent(document,&data.plan.selected[..data.plan.selected_depth]));*self.preparing=Some(if MERGE{composite}else{composite.framed(&document.canvas)});data.phase=2;},
+             3=>{let turn=self.preparing.as_mut().unwrap().take_result(work.child_grant());if let Some((result,progress))=turn.result?{work.consume_child(progress).map_err(refused)?;data.origin=result.origin;data.width=result.image.width;data.height=result.image.height;data.raw=Some(result);self.preparing.as_mut().unwrap().cancel();data.phase=4;if data.raw.as_ref().unwrap().empty{return Err(refused("raster.bake-no-visible-pixels"))}}},
+             8=>{data.image=Some(SemioImageSnapshot{schema:String::new(),width:data.width,height:data.height,colorspace:semio_s_artifact_stdio_semio_image::schema::snapshot::SemioColorspace::Rgba,bit_depth:8,frames:Vec::new(),icc:None,metadata:Vec::new()});data.phase=9;},
+             9=>{if copy("stdio.semio.image",&mut data.image.as_mut().unwrap().schema,body,work,actual)?{data.phase=10;}},
+@@ -73,7 +73,7 @@
+             29=>{if !work.vec_slot(&mut data.mutations).map_err(refused)?{return Ok(())}let mutation=RasterMutation::RemoveLayerAsset(semio_s_artifact_raster_raster_mutations_pixels::remove_layer_asset::RemoveLayerAsset{asset_id:std::mem::take(&mut data.scratch)});if let Err((error,mutation))=work.vec_push(&mut data.mutations,mutation){data.pending_mutation=Some(mutation);return Err(refused(error))}data.cursor+=1;data.phase=28;},
+             31=>{if data.reuse{data.phase=34;}else if copy(&data.key,&mut data.scratch,body,work,actual)?{data.phase=32;}},
+             32=>{if !work.vec_slot(&mut data.mutations).map_err(refused)?{return Ok(())}let mutation=RasterMutation::AddLayerAsset(semio_s_artifact_raster_raster_mutations_pixels::add_layer_asset::AddLayerAsset{asset_id:std::mem::take(&mut data.scratch),asset:data.payload.take().unwrap()});if let Err((error,mutation))=work.vec_push(&mut data.mutations,mutation){data.pending_mutation=Some(mutation);return Err(refused(error))}data.phase=34;},
+-            34=>{let transform=raster_placed_under(raster_bake_parent(document,&data.plan.selected[..data.plan.selected_depth],data.plan.roots(document)?),[data.origin[0]+f64::from(data.width)/2.0,data.origin[1]+f64::from(data.height)/2.0]);data.layer=Some(RasterLayerNode::Pixel{id:String::new(),name:String::new(),visible:true,locked:false,clipping:false, alpha_locked: false,opacity:1.0,blend_mode:data.set.as_ref().map_or(RasterBlendMode::Normal,|set|set.blend),transform,mask:None,width:Some(data.width),height:Some(data.height),image_key:Some(String::new()), content: None, style: None});data.phase=35;},
++            34=>{let transform=raster_placed_under(raster_bake_parent(document,&data.plan.selected[..data.plan.selected_depth]),[data.origin[0]+f64::from(data.width)/2.0,data.origin[1]+f64::from(data.height)/2.0]);data.layer=Some(RasterLayerNode::Pixel{id:String::new(),name:String::new(),visible:true,locked:false,clipping:false, alpha_locked: false,opacity:1.0,blend_mode:data.set.as_ref().map_or(RasterBlendMode::Normal,|set|set.blend),transform,mask:None,width:Some(data.width),height:Some(data.height),image_key:Some(String::new()), content: None, style: None});data.phase=35;},
+             35=>{let RasterLayerNode::Pixel{id,..}=data.layer.as_mut().unwrap()else{unreachable!()};if MERGE{let last=data.set.as_ref().map_or(data.plan.count,|set|set.removed.len())-1;let top=taken(data.set.as_ref(),&data.plan,document,last)?;if copy(layer_node_id(top),id,body,work,actual)?{data.phase=36;}}else{let bytes=raster_id_bytes("layer").unwrap();if !work.reserve_string(id,bytes,actual).map_err(refused)?{return Ok(())}if !work.copy_bytes(bytes){return Ok(())}write_raster_id("layer",id).map_err(refused)?;data.phase=36;}},
+             36=>{let name=match command{RasterCommand::FlattenLayers(command)=>command.name.as_deref().unwrap_or(self.default_name),_ if MERGE=>{let last=data.set.as_ref().map_or(data.plan.count,|set|set.removed.len())-1;layer_name(taken(data.set.as_ref(),&data.plan,document,last)?)},_=>return Err(refused("raster.bake-command-invalid"))};let RasterLayerNode::Pixel{name:target,..}=data.layer.as_mut().unwrap()else{unreachable!()};if copy(name,target,body,work,actual)?{data.phase=38;}},
+             38=>{let RasterLayerNode::Pixel{image_key:Some(key),..}=data.layer.as_mut().unwrap()else{unreachable!()};if copy(&data.key,key,body,work,actual)?{data.phase=39;}},
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧲️merge-layers/🧪️tests/🦀️.rs
+@@ -145,7 +145,7 @@
+ }
+ 
+ /// 🧭️ LAW: merging layers inside a moved, magnified or turned group, nested or not, leaves the exported picture as it was; the
+-/// group's placement is applied once. Shrinking groups have their own law below.
++/// group's placement is applied once. A group that shrinks its layers cannot merge them exactly and is not asserted.
+ #[test]
+ fn merging_inside_a_moved_magnified_or_turned_group_moves_no_pixel(){
+     let mut state=0x1234_5678_u32;
+@@ -176,34 +176,3 @@
+         }
+     }
+ }
+-
+-/// 🧭️ LAW: merging inside a shrinking group keeps the pixels at full size. Layers on one pixel grid leave the picture as it
+-/// was. A layer half a pixel off that grid shows at most its neighbouring pixel: half a layer pixel, less than half a
+-/// document pixel.
+-#[test]
+-fn merging_inside_a_shrinking_group_keeps_full_size_within_half_a_layer_pixel(){
+-    let mut state=1_u32;
+-    for scale in [0.5_f64,0.75,0.3]{
+-        for (below,above,place,one_grid) in [((9_u32,7_u32),(5_u32,3_u32),(0.0,0.0),true),((8,8),(4,4),(0.0,0.0),true),((9,8),(5,4),(0.0,0.0),true),((9,7),(5,3),(1.0,-1.0),true),((9,7),(4,4),(1.0,-1.0),false),((8,7),(5,4),(1.0,-1.0),false)]{
+-            let mut before=document(&[],"random","random",&mut state);
+-            let mut children=Vec::new();
+-            for (id,(width,height),(x,y),tag) in [("below",below,(0.0,0.0),10_u8),("above",above,place,200)]{
+-                asset(&mut before,id,width,height,(0..height).flat_map(|row|(0..width).flat_map(move|column|[column as u8,row as u8,tag,255])).collect());
+-                children.push(semio_framework_pack_json::from_json_str::<semio_s_artifact_raster_raster_model::RasterLayerNode>(&json!({"kind":"pixel","id":id,"name":id,"visible":true,"opacity":1.0,"blendMode":"normal","transform":{"x":x,"y":y,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"locked":false,"width":width,"height":height,"imageKey":id}).to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+-            }
+-            let mut group=semio_framework_pack_json::from_json_str::<semio_s_artifact_raster_raster_model::RasterLayerNode>(&json!({"kind":"group","id":"group","name":"group","visible":true,"opacity":1.0,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":scale,"b":0.0,"c":0.0,"d":scale},"mask":null,"locked":false,"children":[]}).to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+-            if let semio_s_artifact_raster_raster_model::RasterLayerNode::Group{children:held,..}=&mut group{ held.extend(children); }
+-            before.layers.push(group);
+-            let after=merged(&before,&json!(["below","above"]));
+-            let (shown,kept)=(view(&before),view(&after));
+-            for (left,right) in shown.2.chunks_exact(4).zip(kept.2.chunks_exact(4)){
+-                if one_grid{
+-                    assert_eq!(left,right,"{below:?}+{above:?} at {scale}");
+-                }else if left[3]>0&&right[3]>0&&left[2]==right[2]{
+-                    assert!(left[0].abs_diff(right[0])<=1&&left[1].abs_diff(right[1])<=1,"{below:?}+{above:?} at {scale}: {left:?} {right:?}");
+-                }
+-            }
+-            retire(before);retire(after);
+-        }
+-    }
+-}

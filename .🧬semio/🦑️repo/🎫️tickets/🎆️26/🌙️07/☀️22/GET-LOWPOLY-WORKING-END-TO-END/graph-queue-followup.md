@@ -1,0 +1,7 @@
+# Release Graph Queue Follow-up
+
+Both live release runs report the one slice worker occupied and three graph loads waiting. A capacity snapshot attributes graph-plan to resident PID 71185 (3,559 MB reserved); its child PID 96869 had about 1.9 GB RSS and 270 CPU seconds over 404 seconds. The resident host log shows graph project inference advancing from 21 to 34 of a 73-owner selection, with insufficient headroom forcing serial inference. It also reports fleet owner work not accepted. The log does not establish which caller owns that particular slice; it is progressing and was not stopped.
+
+The component run captured graph digest prefix `91d363754201`; Surface/binary run-many captured `5554efa90e7b`. Both state that their task execution reads the live tree, so they do not prove one shared immutable source cut. Both already use the documented `--exclude-dependencies` owner-only route. `repo run --source=snapshot --snapshot=last|<full digest>` supports a leased immutable source retry only for the same task and roots, when that lane remains free; it is not evidence that these distinct current tasks share a cut. A run-many can select tasks under one invocation, but prerequisite reuse remains conditional on their owners' receipts and freshness. No evidence establishes that rerunning or consolidating the live actions would accelerate them.
+
+Capacity also lists other Cargo, tooling and interactive service grants. None was identified as disposable work owned by this track. No shared job, resident or cache was stopped, and no new heavy action was started.

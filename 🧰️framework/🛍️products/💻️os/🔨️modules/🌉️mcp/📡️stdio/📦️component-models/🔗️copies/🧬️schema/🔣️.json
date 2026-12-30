@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Protocol": {
+      "const": {
+        "name": ["semio", "mcp-models"],
+        "cacheHome": {
+          "darwin": {"folder": ["Library", "Caches"]},
+          "linux": {"folder": [".cache"], "environment": "XDG_CACHE_HOME"},
+          "win32": {"folder": ["AppData", "Local"], "environment": "LOCALAPPDATA"}
+        },
+        "leases": "leases",
+        "writerResource": "mcp-model-copies:",
+        "ownerResource": "mcp-model-copy:",
+        "partialPrefix": ".partial-",
+        "retiredPrefix": ".retired-",
+        "progressBytes": 33554432,
+        "releaseTimeoutMilliseconds": 5000
+      }
+    },
+    "Refused": {
+      "description": "🚧️ The one line a session writes when it keeps the image because it cannot serve private copies; `{reason}` is replaced.",
+      "const": {
+        "en": "keeping the product image open, no private model copies: {reason}",
+        "de": "Das Produktabbild bleibt geöffnet, keine eigenen Modellkopien: {reason}"
+      }
+    },
+    "NoRoom": {
+      "const": {
+        "en": "{needed} bytes are needed and {free} are free on the host disk, whose floor is {floor}",
+        "de": "{needed} Bytes werden gebraucht, {free} sind auf der Platte frei, deren Untergrenze {floor} ist"
+      }
+    }
+  }
+}

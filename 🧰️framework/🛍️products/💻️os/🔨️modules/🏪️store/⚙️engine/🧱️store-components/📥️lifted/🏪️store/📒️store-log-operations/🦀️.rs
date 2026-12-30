@@ -18,6 +18,15 @@ impl RetainedTransitionKeySearch<'_>{
  pub fn step_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Self>()+semio_os_vcs::ArtifactHistoryReverseCursor::copy_bytes(),depth:2,..Default::default()}}
 }
 
+/// 🧭️ Searches visible committed edits for one identity; a key alone proves no payload or archive coverage.
+pub struct RetainedCommittedEditSearch<'a>{incoming:&'a semio_os_spr::MutationEnvelope,issuance:u64,authority:usize,revision:u64,cursor:semio_os_vcs::ArtifactHistoryReverseCursor,current:Option<ArtifactHistoryKey>,operation:usize,candidate:Option<(ArtifactHistoryKey,usize)>,ambiguous:bool,finished:bool}
+impl<'a> RetainedCommittedEditSearch<'a>{
+ pub fn incoming(&self)->&'a semio_os_spr::MutationEnvelope{self.incoming}
+ pub fn candidate(&self)->Option<(ArtifactHistoryKey,usize)>{if self.finished&&!self.ambiguous{self.candidate}else{None}}
+ pub fn finished(&self)->bool{self.finished}
+ pub fn step_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<Self>()+semio_os_vcs::ArtifactHistoryReverseCursor::copy_bytes(),depth:2,..Default::default()}}
+}
+
 //#region 🔖️EphemeralLanes
 //#region 🔖️Backbone
 //#region 🔖️Backbone
@@ -639,6 +648,46 @@ where
         let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-std::mem::size_of::<RetainedTransitionKeySearch<'_>>(),maximum_depth:grant.maximum_depth-1,..grant};let turn=search.cursor.advance(ledger,revision,child,fuel-document_work-reserve);let (entry,mut progress)=match turn.result{Ok(value)=>value,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error),work:u128::from(document_work)+turn.work}};let mut work=u128::from(document_work)+turn.work;
         if let Some((key,known))=entry{let left=search.incoming.mutation_id.0.as_bytes();let right=known.mutation_id.0.as_bytes();work+=1;let mut mismatch=left.len()!=right.len();if !mismatch{for(a,b)in left.iter().zip(right){mismatch|=a!=b}work+=left.len() as u128}if !mismatch{search.candidate=Some(key);search.finished=true}}
         if search.cursor.complete(){search.finished=true}if progress!=Default::default(){progress.copied_bytes+=std::mem::size_of::<RetainedTransitionKeySearch<'_>>()}semio_framework_value::RetainedWorkOutcome{result:Ok((search.candidate,progress)),work}
+    }
+
+    /// 📐️ Quotes the search state without cloning the incoming envelope.
+    pub fn committed_edit_search_demands()->semio_framework_value::RetirementDemand{semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<RetainedCommittedEditSearch<'static>>()+std::mem::size_of::<Option<RetainedCommittedEditSearch<'static>>>(),depth:1,..Default::default()}}
+    /// 🎟️ Binds one exact document and schema to its current visible edit ledger.
+    pub fn begin_committed_edit_search<'a>(&self,incoming:&'a semio_os_spr::MutationEnvelope,revision:u64,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<RetainedCommittedEditSearch<'a>>,RetainedCloneProgress)>{
+        let d=Self::committed_edit_search_demands();let bound=semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES;let fields=[incoming.document_id.0.as_str(),self.envelope.id.as_str(),incoming.diff.schema.0.as_str(),self.envelope.schema.as_str(),incoming.mutation_id.0.as_str()];let work=1u64.saturating_add(fields.iter().fold(0u64,|sum,value|sum.saturating_add(value.len() as u64)));
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d)||fuel<work{return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+        if fields.iter().any(|value|value.is_empty()||value.len()>bound)||incoming.document_id.0!=self.envelope.id||incoming.diff.schema.0!=self.envelope.schema||self.envelope.open_transaction.is_some()||self.envelope.owner.is_some()||!self.envelope.conflicts.is_empty()||self.envelope.vcs.edits.group_visibility().is_some(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"committed edit search scope or transaction is unavailable")),work:u128::from(work)}}
+        let ledger=&self.envelope.vcs.edits;let search=RetainedCommittedEditSearch{incoming,issuance:ledger.retained_issuance(),authority:ledger.authority(),revision,cursor:semio_os_vcs::ArtifactHistoryReverseCursor::new(),current:None,operation:0,candidate:None,ambiguous:false,finished:false};semio_framework_value::RetainedWorkOutcome{result:Ok((Some(search),RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})),work:u128::from(work)}
+    }
+    /// 🔎️ Examines one visible row or one operation identity per funded turn.
+    pub fn advance_committed_edit_search(&self,search:&mut RetainedCommittedEditSearch<'_>,revision:u64,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(ArtifactHistoryKey,usize)>,RetainedCloneProgress)>{
+        let ledger=&self.envelope.vcs.edits;let invalid=||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"committed edit search owner or visibility changed");
+        if search.issuance!=ledger.retained_issuance()||search.authority!=ledger.authority()||search.revision!=revision||self.envelope.open_transaction.is_some()||self.envelope.owner.is_some()||!self.envelope.conflicts.is_empty()||ledger.group_visibility().is_some()||search.cursor.validate_source(ledger,revision).is_err(){return semio_framework_value::RetainedWorkOutcome{result:Err(invalid()),work:0}}
+        if search.finished{return semio_framework_value::RetainedWorkOutcome{result:Ok((search.candidate(),Default::default())),work:0}}
+        let d=RetainedCommittedEditSearch::step_demands();if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,d){return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+        if let Some(key)=search.current{
+            let quote=ledger.retained_key_lookup_work(key).saturating_add(1+semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES as u64);if fuel<quote{return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+            let Some(edit)=ledger.get_key(key)else{return semio_framework_value::RetainedWorkOutcome{result:Err(invalid()),work:u128::from(quote)}};
+            if edit.mutation_meta.len()!=edit.forwards.len(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"committed edit metadata is incomplete")),work:u128::from(quote)}}
+            if search.operation==edit.forwards.len(){search.current=None;search.operation=0;if search.cursor.complete(){search.finished=true}return semio_framework_value::RetainedWorkOutcome{result:Ok((search.candidate(),RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<RetainedCommittedEditSearch<'_>>(),..Default::default()})),work:u128::from(quote)}}
+            let Some(id)=edit.mutation_meta[search.operation].mutation_id.as_ref()else{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"committed edit operation has no identity")),work:u128::from(quote)}};
+            if id.0.is_empty()||id.0.len()>semio_os_spr::causal::MUTATION_DAG_IDENTIFIER_BYTES{return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"committed edit identity exceeds its bound")),work:u128::from(quote)}}
+            if id.0==search.incoming.mutation_id.0&&edit.mutation_meta[search.operation].group_id.is_some(){return semio_framework_value::RetainedWorkOutcome{result:Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"committed group edit coverage is unavailable")),work:u128::from(quote)}}
+            if id.0==search.incoming.mutation_id.0{if search.candidate.is_some(){search.ambiguous=true}else{search.candidate=Some((key,search.operation))}}search.operation+=1;
+            return semio_framework_value::RetainedWorkOutcome{result:Ok((None,RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<RetainedCommittedEditSearch<'_>>(),..Default::default()})),work:u128::from(quote)}
+        }
+        let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-std::mem::size_of::<RetainedCommittedEditSearch<'_>>(),maximum_depth:grant.maximum_depth-1,..grant};let turn=search.cursor.advance(ledger,revision,child,fuel);let(entry,mut progress)=match turn.result{Ok(value)=>value,Err(error)=>return semio_framework_value::RetainedWorkOutcome{result:Err(error),work:turn.work}};if let Some((key,_))=entry{search.current=Some(key)}else if search.cursor.complete(){search.finished=true}if progress!=Default::default(){progress.copied_bytes+=std::mem::size_of::<RetainedCommittedEditSearch<'_>>()}semio_framework_value::RetainedWorkOutcome{result:Ok((search.candidate(),progress)),work:turn.work}
+    }
+
+    /// 🗝️ Issues the original read key only for a completed unambiguous search on this unchanged ledger.
+    pub fn committed_edit_read_key(&self,search:&RetainedCommittedEditSearch<'_>,revision:u64,grant:RetainedCloneGrant,fuel:u64)->semio_framework_value::RetainedWorkOutcome<(Option<(semio_os_vcs::ArtifactHistoryReadKey,usize)>,RetainedCloneProgress)>{
+        let ledger=&self.envelope.vcs.edits;let invalid=||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"committed edit read key owner or visibility changed");
+        if search.issuance!=ledger.retained_issuance()||search.authority!=ledger.authority()||search.revision!=revision||self.envelope.open_transaction.is_some()||self.envelope.owner.is_some()||!self.envelope.conflicts.is_empty()||ledger.group_visibility().is_some()||search.cursor.validate_source(ledger,revision).is_err(){return semio_framework_value::RetainedWorkOutcome{result:Err(invalid()),work:0}}
+        let Some((key,index))=search.candidate()else{return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}};
+        let demand=semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<semio_os_vcs::ArtifactHistoryReadKey>()+std::mem::size_of::<usize>(),depth:1,..Default::default()};let work=ledger.retained_key_lookup_work(key).saturating_mul(2).saturating_add(1);
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,demand)||fuel<work{return semio_framework_value::RetainedWorkOutcome{result:Ok((None,Default::default())),work:0}}
+        let Some(read)=ledger.retained_read_key(key)else{return semio_framework_value::RetainedWorkOutcome{result:Err(invalid()),work:u128::from(work)}};
+        semio_framework_value::RetainedWorkOutcome{result:Ok((Some((read,index)),RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})),work:u128::from(work)}
     }
 
     /// 📐️ Quotes a bounded causal identity observation borrowing this exact Store and incoming row.

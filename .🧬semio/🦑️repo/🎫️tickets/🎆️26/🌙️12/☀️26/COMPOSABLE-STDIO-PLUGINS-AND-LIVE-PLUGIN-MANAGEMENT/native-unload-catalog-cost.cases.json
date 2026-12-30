@@ -1,0 +1,8 @@
+[
+  {"operation":"unload","verified":true,"compiles":false,"disposition":"metadata"},
+  {"operation":"unload","verified":false,"compiles":true,"disposition":"refused"},
+  {"operation":"load","verified":true,"compiles":false,"disposition":"refused"},
+  {"operation":"reload","verified":true,"compiles":false,"disposition":"refused"},
+  {"operation":"load","verified":true,"compiles":true,"disposition":"compiled"},
+  {"operation":"reload","verified":true,"compiles":true,"disposition":"compiled"}
+]

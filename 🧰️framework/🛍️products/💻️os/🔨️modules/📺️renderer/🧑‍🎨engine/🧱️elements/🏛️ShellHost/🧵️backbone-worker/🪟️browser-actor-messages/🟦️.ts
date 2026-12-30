@@ -44,15 +44,18 @@ export function handleBrowserActorUiPatchMessage({ openDocumentSessionsRef, brow
   const keys = browserActorWindowPatchKeysV1(entry.session, core.shellStateRef.current.pluginRuntime.session, core.shellStateRef.current.layout.extraWindowInstances);
   const applied = applyBrowserActorUiPatchesV1(message.patches, keys, browserActorPanelKeysV1(entry.session.app), retained === undefined ? null : { windows: retained.windows, panels: retained.panels, sections: retained.sections });
   if (applied.stores !== null && retained === undefined) {
-    const actions = new BrowserActorActionMailboxV1((request) => worker.postMessage({ wire: encodeBackboneWorkerRequest({ ...request, clientInstanceId: entry.clientInstanceId }) }), 30_000, 32, (request) => {
-      const currentEntry = openDocumentSessionsRef.current.get(runtimeKey);
+    const currentMailbox = (): boolean => {
       const currentActor = browserActorUiByRuntimeKeyRef.current.get(runtimeKey);
-      if (!isWorkerCurrent() || currentEntry !== entry || currentActor?.actions !== actions || currentActor.clientInstanceId !== entry.clientInstanceId || currentActor.sessionInstanceId !== entry.session.instanceId) return;
+      return isWorkerCurrent() && openDocumentSessionsRef.current.get(runtimeKey) === entry && currentActor?.actions === actions
+        && currentActor.clientInstanceId === entry.clientInstanceId && currentActor.sessionInstanceId === entry.session.instanceId;
+    };
+    const actions = new BrowserActorActionMailboxV1((request) => worker.postMessage({ wire: encodeBackboneWorkerRequest({ ...request, clientInstanceId: entry.clientInstanceId }) }), 30_000, 32, (request) => {
+      if (!currentMailbox()) return;
       const { actionSequence, activationGeneration, appChannelVersion, instanceId, scope, surfaceRevision, verifiedSurfaceId } = request;
       const owner = { actionSequence, activationGeneration, appChannelVersion, instanceId, scope, surfaceRevision, verifiedSurfaceId };
       worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "browser-actor-witness-cancel", clientInstanceId: entry.clientInstanceId, owner }) });
     }, receipt => {
-      if (!isWorkerCurrent()) return false;
+      if (!currentMailbox()) return false;
       worker.postMessage({ wire: encodeBackboneWorkerRequest({ ...receipt, clientInstanceId: entry.clientInstanceId }) });
       return true;
     });

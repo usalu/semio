@@ -1,0 +1,10 @@
+import { readFileSync } from "node:fs";
+import { defineConfig } from "vitest/config";
+const relative="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🟦️.tsx";
+const live=readFileSync(relative,"utf8");
+const frozen=readFileSync("/Users/ueli/.l/raster-bundle/"+relative,"utf8");
+const filter=(s:string)=>{const rows=s.split("\n").filter(row=>row.startsWith("  const filterImage="));if(rows.length!==1)throw Error("filterImage witness changed");return rows[0]!;};
+const overlay=process.env.P10_OVERLAY==="1";
+const baseline=overlay?live.replace(filter(live),filter(frozen)):frozen.replace(filter(frozen),filter(live));
+if(baseline===live||(overlay?!baseline.includes("releasedStream"):!baseline.includes("const streamed=useRef<{gesture:string;sent:number;layerId:string;tool:Tool}|null>(null);")||baseline.includes("releasedStream")))throw Error("source witness invalid");
+export default defineConfig({plugins:[{name:"p10-prestream",enforce:"pre",transform(code,id){if(id.endsWith(relative)){if(code!==live)throw Error("live source changed during baseline");console.log(overlay?"P10_OVERLAY_APPLIED":"P10_BASELINE_APPLIED");return {code:baseline,map:null};}}}],test:{environment:"jsdom",fileParallelism:false,include:["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/✍️editing/🧪️tests/🖱️selection-focus/🟦️.tsx"]}});

@@ -1,0 +1,27 @@
+# Release disk admission audit
+
+The active release at inspection was `20261227T083640433Z-25067-qclidz`, source snapshot `sha256:b1e3a786b0af0cd54bfd6d0a7ecaf0916a54fb1988e674a7b5f99cfeb147c925`. No disk refusal was observed in the inspected run log; its successful completion or compiler admission is not established by this audit.
+
+The official shallow `repo cache status --language=en` reported products at 6.04 GiB against a 1 GiB fair quota and loose caches at 2.33 GiB against 256 MiB, of which 1.13 GiB was held or owned. The status display's 41 GiB reserve and excess-to-evict are budget-planning figures, not a list of safe deletions or a direct proof that a task has failed.
+
+Separately, `repositoryHostFloorBytesV1` in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts:29` uses 10% of volume bounded to 16–32 GiB. The shallow host-volume sample `20261227T084622878Z-79017-yx8d7h` measured 245,107,195,904 total and 19,585,949,696 available bytes, making that floor 24,510,719,591 bytes and leaving a 4,924,769,895-byte shortfall. Darwin compiler staging uses a ceiling of available minus this floor (`🏗️compiler/🍎️substrate/🌱️birth/🎛️owner.ts:37–47`); dependency image growth also checks host floor (`🚀️bootstrap/📦️dependencies/🪴️image-growth/🟦️.ts:34–47`). New funding or growth can therefore be refused; existing admitted work is not automatically proven refused.
+
+Two supported fenced dry-runs were executed without deletion:
+
+| Command | Observed result |
+| --- | --- |
+| `repo cache gc --area=products --dry-run --language=en` | `20261227T084721844Z-81189-cx91k9`: zero entries / zero bytes, no retired source-cut products. The 5.05 GiB displayed products quota excess was not an enumerated reclaim. |
+| `repo cache gc --area=rust --dry-run --language=en` | `20261227T084802952Z-82845-8pc3pq`: zero stale unit hashes, incremental sets, or lanes; one lane held and four kept. It reported one superseded published output of **up to 4.89 MiB**, without output identity in the printed summary. |
+
+A shallow `stat`/`statfs` observation `20261227T084823534Z-83578-l50wbs` found the products backing `.cache/b/p/fixed.dmg` and compiler backing `/Users/ueli/.l/3f08/x/p-16c1dec9/fixed.dmg` on the same host device as the checkout. Their mounted image filesystems have separate device IDs. The 4.89 MiB figure is a logical maximum, far below the floor deficit, and no corresponding host blocks returned have been measured.
+
+`repo cache gc --area=... --dry-run` filters ledger areas, not ticket, owner, or exact output path. `--area=vite` is the loose per-project Vite dependency-cache tree; it is not the products partition's Vite output. `repo cache dedupe --area=vite-products --dry-run` describes duplicate-block candidates across the whole declared Vite products area, not ticket-owned eviction; it was not run. `repo fleet collect --what=ticket-output --dry-run` is worker/class scoped and writes a signed request, not an exact local ticket filter; it was not run. No supported exact ticket-only output eviction dry-run was identified. No cleanup or release data was changed.
+
+
+## Existing compiler mount versus funding
+
+Read-only source trace: the component driver calls `withRepositoryComponentLaneV1`, prepares its Cargo inputs and then offers the retained component product lookup before native compilation. The compiler-store owner `🏗️compiler/🟦️.ts:63–89` first tries the registered Darwin placement. An already committed registered child is adopted with `withAdoptedDarwinCompilerChildV1`: the owner recovers and rechecks the existing parent and child commitments, mounted child and case sensitivity. That reuse route does not call `fundDarwinCompilerChildV1` or the birth-stage host-floor calculation on every compile. If the registered placement is absent or not committed, setup can provision/fund a child; `🌱️birth/🛠️setup.ts:29–46` explicitly samples the repository host floor and acquires the new host commitment, and `🌱️birth/🎛️owner.ts:37–47` bounds stage funding by host free space above the floor. Dependency image growth has its own floor check as stated above.
+
+Reuse is not an unconditional admission. `🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🟦️.ts:40–61` rechecks the compiler reservation and books image headroom for warm or cold lane selection; it exposes a growth/recovery operation when needed. The pool acquisition `🧵️lane/🏊️pool/🟦️.ts:243–250` attempts floor-based eviction of eligible idle lanes on Darwin, but catches ordinary failures and does not by itself reject every acquisition below the host floor. Optional lane minimum-free checks and image headroom admission can independently block. The build host capacity disk layer also has separate watermark, CAS and workspace admission checks, with expected Cargo disk growth when the command passes through that door. None of these observations proves the active task will pass them.
+
+At read-only inspection the cited b1e3 run still reported `graph.host.plan`; it had not demonstrated its eventual compiler path or result in the observed log. Therefore the measured host-floor shortfall does not prove that every uncached compile on the existing mounted image must fail, and neither a retained unit nor an existing mount proves that admission, subsequent physical growth, or the overall release will succeed. No build, cleanup, detach or source edit was initiated by this trace.

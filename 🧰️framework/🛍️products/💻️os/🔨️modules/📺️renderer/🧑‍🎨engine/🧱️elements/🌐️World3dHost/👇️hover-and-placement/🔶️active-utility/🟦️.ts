@@ -7,7 +7,7 @@ import { leftoverBrushRetainGuestHoverV1, leftoverWorldWindowOverlayV1, WORLD3D_
 import { world3dGumballSelectionArgsV1 } from "../../🧮️gumball-math/🟦️.ts";
 import { worldCommandSelectionV1 } from "../../🔗️instance-selection/🟦️.ts";
 import { resolveWorldMergeMode } from "../../🎯️marquee-and-bridges/🟦️.tsx";
-import { world3dHoverActionArgs, world3dSelectionTargetsActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
+import { world3dHoverActionArgs, world3dSelectionActionArgs, world3dSelectionTargetsActionArgs } from "../../🖱️interaction-domain-args/🟦️.ts";
 import type { WorldCore3 } from "../../🏗️brush-mesh-and-menus/🟦️.ts";
 import { world3dEngagedEverywhere } from "../../📐️working-plane/🟦️.ts";
 
@@ -82,7 +82,8 @@ export function useActiveUtilityState({ core }: { readonly core: WorldCore3 }) {
       const merge = resolveWorldMergeMode(selection.selectionMergeMode, event, persistentSelectionMode);
       const record = instances.find((entry) => entry.id === id);
       if (record?.disabled) {
-        dispatch("worldPick", { granularity: selectionMode, id: null, merge });
+        if (interactionDomainId) dispatch("interactionSelect", world3dSelectionActionArgs(interactionDomainId, interactionGranularity, [], merge));
+        else dispatch("worldPick", { granularity: selectionMode, id: null, merge });
         return;
       }
       if (interactionDomainId) {

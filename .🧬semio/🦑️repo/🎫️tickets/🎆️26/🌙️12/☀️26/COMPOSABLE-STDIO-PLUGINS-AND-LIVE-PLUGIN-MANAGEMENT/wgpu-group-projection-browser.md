@@ -1,0 +1,7 @@
+# Browser WGPU Store group projection and roster change
+
+The canonical emitted Worker Chromium fixture now requests `extension-store-groups` through the real Worker host I/O door and production `createWgpuPageHostIo`. Its loopback endpoint calls the actual Store `readExtensionStoreGroups` producer. The returned tag projection selected exactly `branch-a` and `branch-b`, included branch A's required dependency edges, and matched every projected extension ID and package hash to its roster owner. The projection drove the existing partial-group Worker transaction.
+
+While that transaction was staged, a second browser page durably changed the Store roster. The fixture obtained and synchronized the newer production projection before attempting settlement. The old transaction refused with `plugin-reload.store-roster-changed`; a newly projected and staged group then committed its independent healthy branch after another fresh observation. The Worker SHA-256 was `45f07f8397e32237efee07798d631e1ab396643e4c9254a74f3d74c3226a7370`. No additional production TS defect was observed in this path.
+
+The fixture uses the real production Host IO parser and Store projection function, with a small page message relay and loopback HTTP route. It does not mount the compiled wasm Shell, execute a guest, or prove Vite's HTTP middleware wiring; no managed compiler build was started. As documented in `wgpu-store-cross-context-authority.md`, a newer durable roster that has not yet been observed by the Worker is a separate eventual-convergence boundary.

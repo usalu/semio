@@ -6,7 +6,7 @@ import { FOLDER_ENDPOINT_PATH, FOLDER_FETCH_TIMEOUT_MS } from "../../⚙️const
 import { type ArtifactState, emitEvent } from "../../🧾️document-state/🟦️.ts";
 import { retireFolderCanonicalBootstrapMirror } from "../../🌉️wire-bridge/🟦️.ts";
 import { hubBinding } from "../../🧩️actor-wire-helpers/🟦️.ts";
-import { releaseDocumentBackboneOwnership } from "../../📮️hub-outbox/🟦️.ts";
+import { operationId, releaseDocumentBackboneOwnership } from "../../📮️hub-outbox/🟦️.ts";
 import { equalByteArrays } from "../../../🧮️bytes/🟦️.ts";
 import { ownedArrayBuffer } from "../../📥️execution-target-read/🟦️.ts";
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
@@ -90,6 +90,7 @@ const folderHeld = new WeakSet<MutationEnvelope>();
 const capturedCoverage = new WeakMap<ArtifactState, readonly MutationEnvelope[]>();
 const ARCHIVE_RETRY_BASE_MS = 200;
 const ARCHIVE_RETRY_MAXIMUM_MS = 5_000;
+const STORED_EDIT_IDS_MAXIMUM = 4_096;
 
 /** 💾️ The one acknowledged archive write of a folder document. Writes of one document run one at a time in submission order and a newer archive supersedes a queued older one, so a slower older PUT can never land after a newer one. Only the mutations the archive covered leave `pendingMutations`, and `persisted` turns true only when none remain; an edit admitted while the write was in flight stays unsaved. A refused write keeps the edit pending, reports `persisted: false` and retries the newest archive with backoff until the folder acknowledges it. */
 export function persistFolderArchive(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations]): Promise<void> {
@@ -139,7 +140,7 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
       }
       let references: readonly string[] = [];
       if (binding.kind === "folder") await writeFolderImages(state, state.docAbort.signal, folderImagePorts(binding.path, state.config.documentId));
-      else references = await keepBrowserImagesV1(folderImageBlobs, binding.key ?? state.config.documentId, folderImageLines(state), state.docAbort.signal, (hashes) => browserArchiveLaneV1().announce(binding.key ?? state.config.documentId, hashes));
+      else references = await keepBrowserImagesV1(folderImageBlobs, binding.key ?? state.config.documentId, folderImageLines(state), state.docAbort.signal, (hashes) => browserArchiveLaneV1().announce(binding.key ?? state.config.documentId, hashes), undefined, (hash) => console.warn(`[store] a listed file is not on this device: ${hash}`));
       await writeFolder(state, binding, write.archive, references);
     } catch (error) {
       if (state.closed || state.docAbort.signal.aborted) return;
@@ -171,15 +172,26 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
   }
 }
 
+/** 🧾️ Names the edits a durable archive now holds, so the program's host stops keeping them for a successor. */
+function emitStoredEdits(state: ArtifactState, stored: readonly MutationEnvelope[]): void {
+  const ids = [...new Set(stored.map((envelope) => operationId(state, envelope)))];
+  for (let start = 0; start < ids.length; start += STORED_EDIT_IDS_MAXIMUM) emitEvent(state, { kind: "documentEditsStored", ids: ids.slice(start, start + STORED_EDIT_IDS_MAXIMUM) });
+}
+
 /** 📥️ Releases only mutations covered by a durable archive and keeps a separate Hub acknowledgement when one is owed. */
 export function acknowledgeStoredFolderMutationsV1(state: ArtifactState, covered: readonly MutationEnvelope[]): void {
   const written = new Set(covered);
   const awaitingHub = new Set(hubBinding(state.config) === null ? [] : [...state.outbox, ...[...state.pendingBatches.values()].flat(), ...atomicHubRows(state)]);
   for (const envelope of written) if (awaitingHub.has(envelope)) folderHeld.add(envelope);
+  emitStoredEdits(state, state.pendingMutations.filter((envelope) => written.has(envelope)));
   const released = state.pendingMutations.filter((envelope) => written.has(envelope) && !awaitingHub.has(envelope));
   const settled = new Set(released);
   state.pendingMutations = state.pendingMutations.filter((envelope) => !settled.has(envelope));
   releaseDocumentBackboneOwnership(state, released);
+  if (hubBinding(state.config) === null) {
+    const ids = [...new Set(released.map(envelope => envelope.id))].filter(id => id.length > 0 && id.length <= 512);
+    for (let at = 0; at < ids.length; at += 4096) emitEvent(state, { kind: "documentEditsStored", ids: ids.slice(at, at + 4096) });
+  }
   setStatus(state, { pendingMutations: state.pendingMutations.length, writeFailure: state.followedPeer && state.status.writeFailure?.code !== "browser-follower" ? state.status.writeFailure : undefined });
 }
 

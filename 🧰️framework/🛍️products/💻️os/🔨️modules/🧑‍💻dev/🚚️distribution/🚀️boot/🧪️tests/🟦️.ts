@@ -3,8 +3,9 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { Script } from "node:vm";
 import { JSDOM } from "jsdom";
-import { programStartedV1 } from "../🩺️support/🟨️.js";
+import { noticeObstaclesV1, programStartedV1 } from "../🩺️support/🟨️.js";
 import observations from "./🔣️.json" with { type: "json" };
+import obstacles from "./🔣️notice-obstacles.json" with { type: "json" };
 
 test("background offline preparation waits for a stable mounted drawing", async () => {
   const source = await readFile(new URL("../🟨️.js", import.meta.url), "utf8");
@@ -63,4 +64,18 @@ test("starts without update hooks when registration returns no worker", async ()
     assert.deepEqual(errors, []);
     assert.deepEqual(events, ["download", "start"]);
   } finally { window.close(); }
+});
+
+test("a floating notice keeps off controls, text windows, the view gizmo and the middle of the drawing", () => {
+  const { page, taken } = obstacles;
+  const { window } = new JSDOM(page);
+  try {
+    for (const node of window.document.querySelectorAll("[data-box]")) {
+      const [left, top, right, bottom] = node.getAttribute("data-box")!.split(",").map(Number) as [number, number, number, number];
+      node.getBoundingClientRect = () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) as DOMRect;
+    }
+    assert.deepEqual(noticeObstaclesV1(window.document).map((box: DOMRect) => [box.left, box.top, box.right, box.bottom]), taken);
+  } finally {
+    window.close();
+  }
 });

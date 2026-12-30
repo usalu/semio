@@ -1,0 +1,10 @@
+{
+  "maximumUtf16Units": 8192,
+  "cases": [
+    {"text":"", "repeat":0, "accepted":true},
+    {"text":"A", "repeat":8192, "accepted":true},
+    {"text":"A", "repeat":8193, "accepted":false},
+    {"text":"😃", "repeat":4096, "accepted":true},
+    {"text":"😃", "repeat":4097, "accepted":false}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "beforeY": 0.1,
+  "deltaY": 0.2,
+  "cancelAfter": [
+    0,
+    1,
+    2
+  ],
+  "stages": [
+    "surface",
+    "aperture"
+  ]
+}

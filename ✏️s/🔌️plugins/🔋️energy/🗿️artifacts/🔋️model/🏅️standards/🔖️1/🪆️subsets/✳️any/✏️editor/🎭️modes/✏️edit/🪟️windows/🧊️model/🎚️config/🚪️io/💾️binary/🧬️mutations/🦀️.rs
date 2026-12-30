@@ -6,7 +6,7 @@ use super::*;
 use crate::config::mutations::*;
 use crate::config::{EnergyModelCameraPose, EnergyModelWindowConfig};
 
-dsl::original_pack_value_operation_receiving!(EnergyModelWindowConfigMutation);
+dsl::original_pack_value_operation_receiving!(EnergyModelWindowConfigMutation, raw);
 
 impl protocol::OpBinary for EnergyModelWindowConfigMutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {

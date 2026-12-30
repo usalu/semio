@@ -1,0 +1,7 @@
+# Door filling workflow integration
+
+The candidate adds a standard IFC4.3 door with an opening-relative panel and one fill relationship. It requires a verified unfilled rectangular opening and a unique building-storey containment for the host. Door authoring preserves the wall, void relation and opening records. The same history path supports deleting an exclusive door filling without deleting the cut.
+
+The native deletion regression failed on the existing inbound-relation guard (`20261228T031745344Z-44066-vgxyp5`). The overlay then passed three neutral cases and 15 assertions for preserving the opening, exact inverse replay, shared filling refusal and an incoming reference to the removed relation (`20261228T032431328Z-53309-ve87nj`). WebIFC parsed the removal export, found no door or fill relation, retained wall #21, opening #33 and the original containment, and computed approximately 2.20 m³ (32 triangles) of remaining wall (`20261228T032449265Z-53650-v7a7h0`). Shared representation records are retained.
+
+Creation evidence and admission rules are in [the producer report](./ifc-door-fill-report.md). The optional `--door-fill` package built all eight assets (`20261228T032212484Z-50077-tyt1qa`). Its strict TypeScript process `20261228T032221132Z-50258-rb360b` is queued under normal admission while managed source inference holds memory. Browser, accessibility and final promotion remain pending. The Pages checkout still contains the pinned r95 build.

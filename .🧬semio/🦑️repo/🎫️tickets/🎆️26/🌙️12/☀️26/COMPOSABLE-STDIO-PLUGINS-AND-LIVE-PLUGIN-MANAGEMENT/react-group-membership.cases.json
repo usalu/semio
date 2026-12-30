@@ -1,0 +1,38 @@
+[
+  {
+    "name": "member joins during retirement admission",
+    "initial": [
+      "a",
+      "b"
+    ],
+    "final": [
+      "a",
+      "b",
+      "c"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "member leaves during retirement admission",
+    "initial": [
+      "a",
+      "b"
+    ],
+    "final": [
+      "a"
+    ],
+    "allowed": false
+  },
+  {
+    "name": "catalogue reorders the same tag members",
+    "initial": [
+      "a",
+      "b"
+    ],
+    "final": [
+      "b",
+      "a"
+    ],
+    "allowed": true
+  }
+]

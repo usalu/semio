@@ -27,6 +27,14 @@
   "en": "usage: bun 📜️script.ts [--root <dir>] [--from <stage>]... [--json] (--live | <path>...)",
   "de": "Aufruf: bun 📜️script.ts [--root <Ordner>] [--from <Stage>]... [--json] (--live | <Pfad>...)"
  },
+ "missingMember": {
+  "en": "`{read}` is evaluated while the module loads, but `{of}` does not exist in {module}: loading throws",
+  "de": "`{read}` wird beim Laden des Moduls ausgewertet, aber `{of}` gibt es in {module} nicht: Das Laden wirft einen Fehler"
+ },
+ "missingName": {
+  "en": "`{name}` is not offered by {module} (\"{specifier}\"): loading fails",
+  "de": "`{name}` wird von {module} nicht angeboten (\"{specifier}\"): Das Laden schlägt fehl"
+ },
  "chain": {
   "en": "chain: {chain}",
   "de": "Kette: {chain}"

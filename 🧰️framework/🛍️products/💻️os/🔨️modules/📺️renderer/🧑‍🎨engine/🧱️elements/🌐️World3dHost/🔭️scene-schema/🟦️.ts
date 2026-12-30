@@ -289,6 +289,8 @@ export type WorldLodRecord = {
 };
 
 export type WorldVortexRecord = World3dMarkerInteractionFields & {
+  /** 🧲️ The action a drag of this marker over a surface dispatches on release, instead of starting a connection. */
+  readonly surfaceDropAction?: string;
   readonly fullId: string;
   readonly objectId?: string;
   readonly vortexKind?: string;
@@ -385,11 +387,19 @@ export type WorldEngagementPreviewItem = WorldEngagementPreviewPoint | WorldEnga
 
 export type WorldParsedCameraState = WorldCameraState & { readonly fov: number; readonly explicitProjection: boolean; readonly projectionFrame: Viewport3dProjectionFramePolicy };
 
+/** 💾️ A camera as one window keeps it: with the framing revision it was seen at, so that a reload leaves it alone until the producer asks for a new framing. */
+export type WorldKeptCameraV1 = WorldParsedCameraState & {
+  readonly fitRevision?: number;
+  readonly framed?: string;
+  readonly posed?: boolean;
+  readonly viewport?: readonly [number, number];
+};
+
 const keptTripleV1 = (value: unknown): boolean => Array.isArray(value) && value.length === 3 && value.every((part) => Number.isFinite(part));
 
 /** 📷️ Whether a kept value is a whole world camera. */
-export function isKeptWorldCameraV1(view: unknown): view is WorldParsedCameraState {
-  const camera = view as Partial<WorldParsedCameraState> | null;
+export function isKeptWorldCameraV1(view: unknown): view is WorldKeptCameraV1 {
+  const camera = view as Partial<WorldKeptCameraV1> | null;
   return typeof camera === "object" && camera !== null && keptTripleV1(camera.position) && keptTripleV1(camera.target) && typeof camera.zoom === "number" && camera.zoom > 0 && (camera.projection === "perspective" || camera.projection === "orthographic");
 }
 
@@ -492,9 +502,10 @@ export function buildWorldCameraDispatchArgs(camera: WorldCameraState): Record<s
 /** 📷️ Full `setCamera` action args for a world-3d viewport gesture/gizmo sync — nests {@link buildWorldCameraDispatchArgs}'s
  * pose under `camera` (never spread flat alongside `windowId`) to match the wgpu renderer's own `setCamera` dispatch
  * (`{surfaceId, camera: {...}}`) and every real plugin app's `setCamera` handler, which reads the pose from
- * `args.get("camera")`, not from top-level `position`/`target`/`zoom` keys. */
-export function worldCameraSetCameraDispatchArgs(windowId: string, camera: WorldCameraState): Record<string, unknown> {
-  return { windowId, camera: buildWorldCameraDispatchArgs(camera) };
+ * `args.get("camera")`, not from top-level `position`/`target`/`zoom` keys. A scene with a shot frame also sends the
+ * `viewport` in pixels the pose is seen in, which a shot needs to draw the frame. */
+export function worldCameraSetCameraDispatchArgs(windowId: string, camera: WorldCameraState, viewport?: readonly [number, number]): Record<string, unknown> {
+  return { windowId, camera: buildWorldCameraDispatchArgs(camera), ...(viewport ? { viewport } : {}) };
 }
 
 /** 📷️ Default float-noise tolerance for {@link worldCameraPoseApproxEqual} — a scene camera echoed back

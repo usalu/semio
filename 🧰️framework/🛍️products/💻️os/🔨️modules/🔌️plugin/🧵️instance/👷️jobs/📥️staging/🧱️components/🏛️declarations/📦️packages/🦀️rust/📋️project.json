@@ -1,0 +1,7 @@
+{
+  "name": "semio-plugin-instance-jobs-declarations",
+  "tags": [
+    "scope:framework",
+    "language:rust"
+  ]
+}

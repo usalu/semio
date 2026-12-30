@@ -726,6 +726,23 @@ it("repaints with unchanged progress without decoding and committing it again", 
   }
 });
 
+it("source choice remains a control during pending tool input while canvas gestures remain fenced", async () => {
+  await uiI18n.changeLanguage("en");vi.stubGlobal("ResizeObserver",class {observe(){} disconnect(){}});vi.spyOn(HTMLCanvasElement.prototype,"getContext").mockReturnValue(null);
+  const utility=createVersionedRegisterV1<string|null>(null),tool=createVersionedRegisterV1<string|null>("retouchClone");
+  const readers=windowInputReadersV1(utility,tool),settle=beginActiveInput(tool),actions=vi.fn();
+  const scene={...navigatorScene,documentSyncJson:'{"layers":[{"kind":"pixel","id":"p","width":64,"height":64}]}',selectionJson:'["p"]',activeUtility:"retouchClone",viewMode:"composite" as const};
+  const show=(value:string)=><WindowActiveUtilityContext.Provider value={{surfaceId:"source-transition",utilityId:null,read:readers.readWindowUtility,readTool:readers.readTool}}><Paint2dHost node={{type:"componentScene",surfaceId:"source-transition",controllerId:"art",componentKind:"paint2d",paint2d:{...scene,activeUtility:value}}} onAction={actions}/></WindowActiveUtilityContext.Provider>;
+  const view=render(show("retouchClone"));
+  try {
+    const host=view.container.querySelector<HTMLElement>('[data-surface-id="source-transition"]')!;host.setPointerCapture=()=>{};host.hasPointerCapture=()=>false;
+    const button=view.getByRole("button",{name:"Choose source point"});const down=new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerType:"touch",pointerId:7});
+    act(()=>button.dispatchEvent(down));expect(down.defaultPrevented).toBe(false);act(()=>button.click());expect(button.getAttribute("aria-pressed")).toBe("true");
+    const canvas=view.getByRole("application",{name:"Image editor"});const drawing=new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerType:"touch",pointerId:8});
+    act(()=>canvas.dispatchEvent(drawing));expect(drawing.defaultPrevented).toBe(true);expect(actions).not.toHaveBeenCalled();
+    view.rerender(show("paintBrush"));expect(view.queryByRole("button",{name:"Choose source point"})).toBeNull();
+  } finally {view.unmount();settle();}
+});
+
 it("leaves the inline import Cancel press available during a tool transition", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);

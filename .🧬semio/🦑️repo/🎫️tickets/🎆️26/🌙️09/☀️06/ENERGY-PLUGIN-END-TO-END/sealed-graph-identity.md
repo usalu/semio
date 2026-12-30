@@ -1,0 +1,5 @@
+# Sealed graph read identity
+
+A real fixture promoted two independently verified held partition groups under one checkout root. Before the fix, the second graph read returned the first group digest, reproducing the root-only cache error. Sealed reads now derive their identity from the verified pin on every call; live closure identities retain their existing cache. The test checks both groups, continued validity of the first, and rejection of an invalid owner. The isolated test passes (8 assertions); the graph read identity suite passes all four tests, including its independent CPython closure oracle.
+
+The planner and real held-group fixture specify the verified group digest as host implementation, whereas endpoint validation and its vectors required the door digest. The endpoint now checks the implementation against the group, retaining independent door and owner validation; the neutral vectors and independent SQLite oracle follow the same contract. Both complete partition and host-identity suites pass: 14 tests and 90 assertions. The native release was not changed.

@@ -82,15 +82,28 @@ function pick(value:unknown,path:readonly string[],found:Set<string>):void{
  if(!Array.isArray(value))pick((value as Record<string,unknown>)[head!],rest,found);
 }
 
-async function* jsonFiles(directory:string,signal?:AbortSignal):AsyncGenerator<string>{
- let names:Dirent[];try{names=await readdir(directory,{withFileTypes:true});}catch{return;}
- names.sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0);
- for(const name of names){
-  signal?.throwIfAborted();
-  if(name.name.startsWith("."))continue;
+const READS=16;
+const gone=(error:unknown):boolean=>["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException).code??"");
+async function* ahead<T,R>(items:readonly T[],read:(item:T)=>Promise<R>,signal?:AbortSignal,width:number=READS):AsyncGenerator<R>{
+ const flying:Promise<R>[]=[];let next=0;
+ try{
+  while(next<items.length||flying.length>0){
+   signal?.throwIfAborted();
+   while(next<items.length&&flying.length<width){const reading=read(items[next++]!);reading.catch(()=>undefined);flying.push(reading);}
+   yield await flying.shift()!;
+  }
+ }finally{await Promise.allSettled(flying);}
+}
+
+async function jsonFiles(directory:string,signal?:AbortSignal,width:number=READS):Promise<readonly string[]>{
+ let names:Dirent[];try{names=await readdir(directory,{withFileTypes:true});}catch(error){if(gone(error))return[];throw error;}
+ signal?.throwIfAborted();
+ const rows=names.filter(name=>!name.name.startsWith(".")).sort((left,right)=>left.name<right.name?-1:left.name>right.name?1:0),found:string[]=[];
+ for await(const part of ahead(rows,async name=>{
   const path=join(directory,name.name);
-  if(name.isDirectory())yield*jsonFiles(path,signal);else if(name.isFile()&&name.name.endsWith(".json"))yield path;
- }
+  return name.isDirectory()?await jsonFiles(path,signal,1):name.isFile()&&name.name.endsWith(".json")?[path]:[];
+ },signal,width))for(const path of part)found.push(path);
+ return found;
 }
 
 function unitRebuildMsV1(value:unknown,indexDirectory:string,file:string):number|undefined{
@@ -101,14 +114,14 @@ function unitRebuildMsV1(value:unknown,indexDirectory:string,file:string):number
  return typeof wall==="number"&&wall>0&&Number.isSafeInteger(wall)&&unitProvenance.validate(provenance).length===0?wall:undefined;
 }
 
-/** 🫂️ Streams the entry files of one holder, one open file at a time, with the digests they name; unreadable files are skipped. */
+/** 🫂️ Streams the entry files of one holder in the order of their names with the digests they name. An entry that left meanwhile or is no JSON holds nothing and is skipped; every other failure (too many open files, a failing disk) throws, because a skipped live entry would give its objects away. A few files are read ahead side by side: one after the other, thousands of small files took 20 s on a loaded disk, at every opening and every pass of the cache. */
 export async function* casHolderEntriesV1(holder:CasHolderV1,signal?:AbortSignal):AsyncGenerator<CasHolderEntryV1>{
  for(const index of holder.indexes){
   const paths=index.references.map(path=>path.split("."));
   const measured=holder.kind==="unit-cache"&&index.directory===join(holder.root,unitSchema.definitions.Policy.const.layout.entries);
-  for await(const file of jsonFiles(index.directory,signal)){
-   let value:unknown,mtimeMs:number;
-   try{[value,mtimeMs]=[JSON.parse(await readFile(file,"utf8")),(await lstat(file)).mtimeMs];}catch{continue;}
+  for await(const row of ahead(await jsonFiles(index.directory,signal),async file=>{try{return{file,value:JSON.parse(await readFile(file,"utf8")) as unknown,mtimeMs:(await lstat(file)).mtimeMs};}catch(error){if(gone(error)||error instanceof SyntaxError)return undefined;throw error;}},signal)){
+   if(row===undefined)continue;
+   const {file,value,mtimeMs}=row;
    const found=new Set<string>();for(const path of paths)pick(value,path,found);
    const rebuildMs=measured?unitRebuildMsV1(value,index.directory,file):undefined;
    yield{holder:holder.holder,file,mtimeMs,digests:[...found].sort(),...(rebuildMs===undefined?{}:{rebuildMs})};
@@ -116,7 +129,7 @@ export async function* casHolderEntriesV1(holder:CasHolderV1,signal?:AbortSignal
  }
 }
 
-/** 🫂️ Reads every live holder and its entries: the objects its live entries reference are the held set. Bounded: entry files are read one at a time. */
+/** 🫂️ Reads every live holder and its entries: the objects its live entries reference are the held set. Bounded: a fixed few entry files are open at a time. */
 export async function readCasHeldV1(root:string,nowMs:number,signal?:AbortSignal):Promise<CasHeldV1>{
  const holders=await readCasHoldersV1(root,nowMs),entries:CasHolderEntryV1[]=[],digests=new Map<string,string>();
  for(const holder of holders)for await(const entry of casHolderEntriesV1(holder,signal)){entries.push(entry);for(const digest of entry.digests)if(!digests.has(digest))digests.set(digest,holder.holder);}

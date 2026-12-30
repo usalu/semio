@@ -307,17 +307,17 @@ pub(super) fn text_draft(id: &str, value: String, path: Option<&str>, labels: La
 }
 
 pub(super) fn action_text_draft(id: &str, value: String, language: Option<String>, action_id: &str, arguments: Option<UiValue>, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>) -> UiAssemblyResult<BuiltNode> {
-    action_text_draft_with_resources(id, value, language, action_id, arguments, labels, publication_revision, None)
+    action_text_draft_with_resources(id, value, language, action_id, "value", arguments, labels, publication_revision, None)
 }
 
-pub(super) fn action_text_draft_with_resources(id: &str, value: String, language: Option<String>, action_id: &str, arguments: Option<UiValue>, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
+pub(super) fn action_text_draft_with_resources(id: &str, value: String, language: Option<String>, action_id: &str, argument: &str, arguments: Option<UiValue>, labels: Labels, publication_revision: Option<ui_contract::UiPublicationRevision>, requests: Option<&semio_plugin::WindowResourceRequests<'_>>) -> UiAssemblyResult<BuiltNode> {
     let publication_revision = publication_revision.ok_or_else(|| error("ui.text-draft.publication-revision"))?;
     let view = TextDraftView {
         surface_id: id.into(),
         text: value,
         language,
         action_id: action_id.into(),
-        argument: "value".into(),
+        argument: argument.into(),
         arguments,
         publication_revision,
         apply_label: labels.apply.into(),

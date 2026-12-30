@@ -1,20 +1,55 @@
 import{importedBindingsV1}from"../🔌️adapters/🟦️.ts";
-/** 🧪️ The guard over the fixtures, with the schema checked by Ajv and the exports read a second time by Bun. */
+/** 🧪️ The guard over the fixtures, with the schema checked by Ajv, the TypeScript sources read a second time by Bun and the Rust sources by tree-sitter. */
 import{describe,expect,test}from"bun:test";
 import Ajv from "ajv";
+import{dirname,join}from"node:path";
+import Parser from "web-tree-sitter";
 import schema from "../🧬️schema/🔣️.json";
 import policy from "../🔣️.json";
 import fixture from "../🧫️fixtures/🔣️.json";
-import{completionRefusalV1,holderOfV1,messageV1,missingHalvesV1,placementRefusalV1,stopsBuildsV1,tugOfWarV1,fewServingV1,importedTwiceV1,ringV1,unconfirmedReportV1,newFoldersV1,type AlarmV1,type MissingV1,type TreeViewV1}from"../🟦️.ts";
+import references from "../🧫️fixtures/🦀️references.json";
+import{compileIgnoreV1,sharedV1}from"../../🚧️boundary/🟦️.ts";
+import{readFileSync}from"node:fs";
+import{completionRefusalV1,holderOfV1,messageV1,missingHalvesV1,placementRefusalV1,stopsBuildsV1,tugOfWarV1,fewServingV1,importedTwiceV1,ringV1,unconfirmedReportV1,newFoldersV1,rustReferencesV1,type AlarmV1,type MissingV1,type TreeViewV1}from"../🟦️.ts";
 import{typescriptFactsV1 as facts}from"../🔌️adapters/🟦️.ts";
 
 const viewOf=(files:Record<string,string>):TreeViewV1=>({text:path=>files[path]});
 const valid=(name:string,value:unknown)=>{const ajv=new Ajv({strict:false});ajv.addSchema(schema);return ajv.validate(`semio:shared-worktree:missing-half:v1#/definitions/${name}`,value);};
 
+await Parser.init();
+const rustParser=new Parser();
+rustParser.setLanguage(await Parser.Language.load(join(dirname(Bun.resolveSync("tree-sitter-wasms/package.json",import.meta.dir)),"out/tree-sitter-rust.wasm")));
+const escapedOf=(text:string):string=>text[1]==="u"?String.fromCodePoint(Number.parseInt(text.slice(3,-1),16)):text[1]==="x"?String.fromCharCode(Number.parseInt(text.slice(2),16)):text[1]==="\n"?"":text.slice(1);
+const literalOf=(node:Parser.SyntaxNode):string=>{
+ const open=node.text.indexOf('"')+1;
+ if(node.type==="raw_string_literal")return node.text.slice(open,node.text.lastIndexOf('"'));
+ let value="",at=open;
+ for(const child of node.namedChildren.filter(child=>child.type==="escape_sequence")){const from=child.startIndex-node.startIndex;value+=node.text.slice(at,from)+escapedOf(child.text);at=from+child.text.length;}
+ return value+node.text.slice(at,-1);
+};
+const isLiteral=(node:Parser.SyntaxNode|undefined):node is Parser.SyntaxNode=>node?.type==="string_literal"||node?.type==="raw_string_literal";
+/** 🌳️ The same references as read by a real Rust parser. */
+function parsedRustReferences(text:string):string[]{
+ const root=rustParser.parse(text).rootNode,included:string[]=[],modules:string[]=[];
+ let inline=false;
+ for(const macro of root.descendantsOfType("macro_invocation")){
+  const body=macro.namedChildren.find(child=>child.type==="token_tree"),parts=body?.namedChildren.filter(child=>!child.type.endsWith("comment"))??[];
+  if(/^include(?:_str|_bytes)?$/u.test(macro.childForFieldName("macro")?.text??"")&&parts.length===1&&isLiteral(parts[0]))included.push(literalOf(parts[0]));
+ }
+ for(const module of root.descendantsOfType("mod_item")){
+  if(module.childForFieldName("body")){inline=true;continue;}
+  for(let before=module.previousNamedSibling;before&&(before.type==="attribute_item"||before.type.endsWith("comment"));before=before.previousNamedSibling){
+   const attribute=before.namedChildren.find(child=>child.type==="attribute");
+   if(attribute?.namedChildren[0]?.text==="path"&&isLiteral(attribute.childForFieldName("value")??undefined))modules.push(literalOf(attribute.childForFieldName("value")!));
+  }
+ }
+ return inline?included:[...included,...modules];
+}
+
 describe("missing half",()=>{
  test("policy and fixture match the schema",()=>{expect(valid("Policy",policy)).toBe(true);expect(valid("Fixture",fixture)).toBe(true);});
  for(const row of fixture.cases)test(row.name,()=>{
-  const view=viewOf(row.files as unknown as Record<string,string>),found=missingHalvesV1(row.changed,view,facts);
+  const view=viewOf(row.files as unknown as Record<string,string>),found=missingHalvesV1(row.changed,view,facts).filter(found=>sharedV1(found.path,false,ignore));
   expect(found).toEqual(row.expected as MissingV1[]);
   if(found[0])expect(holderOfV1(found[0],row.candidates,view,facts)?.origin??null).toBe(row.holder);
  });
@@ -25,6 +60,32 @@ describe("missing half",()=>{
    for(const name of transpiler.scan(text).exports)expect(mine.has(name)).toBe(true);
   }
  });
+ test("the Rust references of every fixture source agree with tree-sitter",()=>{
+  let read=0;
+  for(const row of fixture.cases)for(const[path,text]of Object.entries(row.files as unknown as Record<string,string>))if(path.endsWith(".rs")){
+   expect([row.name,rustReferencesV1(text).sort()]).toEqual([row.name,parsedRustReferences(text).sort()]);read++;
+  }
+  expect(read).toBeGreaterThan(4);
+ });
+ const decoded=(name:string):string=>[...name].every(char=>char.codePointAt(0)!<256)?Buffer.from(name,"latin1").toString("utf8"):name;
+ test("every relative import that Bun finds in a fixture source is one the parser finds, and none more in a source without any",()=>{
+  const transpiler=new Bun.Transpiler({loader:"ts"}),relative=(names:string[])=>names.filter(name=>name.startsWith(".")).sort();
+  for(const row of fixture.cases)for(const[path,text]of Object.entries(row.files as unknown as Record<string,string>))if(path.endsWith(".ts")){
+   const mine=relative(facts.imports(path,text).map(entry=>entry.specifier)),theirs=relative(transpiler.scanImports(text).map(entry=>decoded(entry.path)));
+   for(const name of theirs)expect(mine).toContain(name);
+   if(row.name.startsWith("TypeScript strings"))expect([mine,theirs]).toEqual([[],[]]);
+  }
+ });
+ const ignore=compileIgnoreV1(readFileSync(join(import.meta.dir,"../../../../../../../.gitignore"),"utf8"));
+ test("every output that each machine builds itself is excluded by the repository's ignore rules, and a source never is",()=>{
+  const built=["a/🤖️generated/x.ts","a/🤖️generated.rs","a/🕸️bindings/x.js","a/pkg/x.js","a/dist/x.js","a/🟨️boot.js","a/🟦️.js","a/⚛️x.js","a/📜️script.js","a/x.wasm","a/x_component.d.ts","🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔤️tokens/🦀️.rs"],sources=["a/🟦️.ts","a/🦀️.rs","a/🔣️.json","a/package.json","a/distance/x.ts"];
+  expect([...built,...sources].filter(path=>!sharedV1(path,false,ignore))).toEqual(built);
+ });
+ test("the reference vectors match the schema and the Python scanner",()=>{
+  expect(valid("ReferenceFixture",references)).toBe(true);
+  expect(Bun.spawnSync(["python3",`${import.meta.dir}/🦀️oracle.py`]).exitCode).toBe(0);
+ });
+ for(const row of references.cases)test(row.name,()=>{expect([...rustReferencesV1(row.text)].sort()).toEqual([...row.references].sort());});
  test("placement refuses a moved live file, foreign bytes, a file that adds nothing and one that removes exports",()=>{
   const row=fixture.cases[2]!,view=viewOf(row.files as unknown as Record<string,string>),missing=row.expected[0] as MissingV1,good=row.candidates[1]!.text;
   const base={missing,baseSha:"a",liveSha:"a",stagedSha:"b",authorSha:"b",staged:good};

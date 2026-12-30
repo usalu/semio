@@ -1,0 +1,27 @@
+[
+  {
+    "scenario": "a-b-a",
+    "expectedStarted": [
+      "a",
+      "a2"
+    ],
+    "expectedRejected": [
+      "a",
+      "b"
+    ],
+    "expectedResolved": [
+      "a2"
+    ]
+  },
+  {
+    "scenario": "retire",
+    "expectedStarted": [
+      "a"
+    ],
+    "expectedRejected": [
+      "a",
+      "b"
+    ],
+    "expectedResolved": []
+  }
+]

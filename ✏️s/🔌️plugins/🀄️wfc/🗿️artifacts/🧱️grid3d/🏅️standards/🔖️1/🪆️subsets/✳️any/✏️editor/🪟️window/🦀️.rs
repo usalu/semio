@@ -241,7 +241,7 @@ pub enum Grid3dWindowConfigMutation {
     SetShowMasked(Grid3dWindowConfigSetShowMasked),
     SetLayers(Grid3dWindowConfigSetLayers),
 }
-semio_os_kernel::original_pack_value_operation_receiving!(Grid3dWindowConfigMutation);
+semio_os_kernel::original_decoded_operation_receiving!(Grid3dWindowConfigMutation);
 
 impl semio_plugin::WindowConfigApplyMutation<Grid3dWindowConfig> for Grid3dWindowConfigMutation {
     fn exchange(self, post: &mut Grid3dWindowConfig) -> Result<Self, (semio_framework_value::ValueError, Self)> {

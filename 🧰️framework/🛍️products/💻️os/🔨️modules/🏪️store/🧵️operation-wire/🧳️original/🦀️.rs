@@ -1,5 +1,5 @@
 //! 🧳️ Original typed operation custody survives bounded encoding, protocol handoff and cancellation.
-use super::{ArtifactOperationWire,ArtifactPreparedOperationCursor,ArtifactPreparedOperationOutput};
+use super::{ArtifactOperationWire,ArtifactPreparedOperationCursor,ArtifactPreparedOperationOutput,ArtifactPreparedOperationSource};
 use semio_framework_value::{RetainedAllocationEffect,RetirementDemand,ValueError,ValueRefusalKind,ErasedSnapshotRetirement};
 use semio_os_store_one_item_publication::native_source::polled;
 use semio_framework_value::retained_clone::{RetainedOwnedProjection,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,retained_clone_grant_admits};
@@ -130,6 +130,38 @@ impl<M:Sync> ArtifactOriginalOperationBytes<M>{
     pub fn terminal_is_empty(&self)->bool{self.cursor.closed&&self.output.terminal_is_empty()&&self.original.is_none()}
 }
 impl<M:Sync> Drop for ArtifactOriginalOperationBytes<M>{fn drop(&mut self){assert!(self.terminal_is_empty()||std::thread::panicking(),"original operation encoder requires complete paid closure");}}
+
+/// ⚖️ Compares one paid original typed operation's installed wire bytes with a borrowed causal payload.
+/// The result does not establish Store membership, group ownership, archive provenance or durability.
+pub struct ArtifactOriginalOperationComparison<'a,M:Sync>{inner:ArtifactOriginalOperationBytes<M>,expected:&'a semio_os_spr::CausalPayload,offset:usize,result:Option<bool>,closing:bool}
+impl<'a,M:Sync> ArtifactOriginalOperationComparison<'a,M>{
+ fn metadata()->usize{size_of::<Self>()-size_of::<ArtifactOriginalOperationBytes<M>>()}
+ /// 📏️ Quotes the original encoder and this comparison's fixed custody.
+ pub fn birth_demands()->RetirementDemand{let mut d=ArtifactOriginalOperationBytes::<M>::birth_demands();d.copy_bytes+=Self::metadata();d}
+ /// 🎟️ Moves the authentic original operation projection under the supplied codec and bounds.
+ pub fn admit(source:&mut Option<RetainedOwnedProjection<M>>,wire:ArtifactOperationWire<M>,expected:&'a semio_os_spr::CausalPayload,maximum_payload:usize,maximum_capacity:usize,grant:RetainedCloneGrant)->Result<Option<(Self,RetainedCloneProgress)>,ValueError>{
+  let d=Self::birth_demands();if !retained_clone_grant_admits(grant,d){return Ok(None)}if expected.retained_bytes().len()>maximum_payload{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"comparison payload exceeds its declared bound"))}let encoded={let original=source.as_ref().ok_or_else(invalid)?.borrow()?;matches!((wire.source)(original.get()).ok_or_else(invalid)?,ArtifactPreparedOperationSource::Encoded{..})};if encoded{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"one-shot operation encoding is unavailable for bounded comparison"))}let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-Self::metadata(),..grant};let Some((inner,mut progress))=ArtifactOriginalOperationBytes::admit(source,wire,maximum_payload,maximum_capacity,child)?else{return Ok(None)};progress.copied_bytes+=Self::metadata();Ok(Some((Self{inner,expected,offset:0,result:None,closing:false},progress)))
+ }
+ /// 📊️ None means comparison is pending; a result is payload equality only.
+ pub fn result(&self)->Option<bool>{self.result}
+ /// 📏️ Quotes the encoder or one original incoming byte and comparison cursor.
+ pub fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.closing{return self.close_demands(body)}if self.result.is_some(){return Ok(Default::default())}let mut d=if self.inner.bytes().is_some(){RetirementDemand{copy_bytes:size_of::<usize>()+size_of::<Option<bool>>(),depth:1,..Default::default()}}else{self.inner.demands(body)?};d.copy_bytes=d.copy_bytes.checked_add(size_of::<usize>()).ok_or_else(invalid)?;Ok(d)}
+ /// ⏭️ Advances one paid encode or one bounded paged-byte comparison.
+ pub fn advance(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{
+  if self.closing{return Err(invalid())}if self.result.is_some(){return Ok(RetainedCloneStep::Complete(Default::default()))}let grant=effect.grant();let d=self.demands(grant.maximum_copy_bytes)?;if !retained_clone_grant_admits(grant,d){return Ok(RetainedCloneStep::Progress(Default::default()))}
+  if self.inner.bytes().is_none(){let child=RetainedCloneGrant{maximum_copy_bytes:grant.maximum_copy_bytes-size_of::<usize>(),..grant};let step=self.inner.advance(&mut effect.nested(child))?;let mut p=step.progress();if p!=Default::default(){p.copied_bytes+=size_of::<usize>();}return Ok(RetainedCloneStep::Progress(p))}
+  let actual=self.inner.bytes().ok_or_else(invalid)?;let expected=self.expected.retained_bytes();let metadata=size_of::<usize>()+size_of::<Option<bool>>();
+  if actual.len()!=expected.len()||self.offset==actual.len(){if effect.remaining_work_units()?<1{return Ok(RetainedCloneStep::Progress(Default::default()))}if !effect.performed(1)?{return Err(invalid())}self.result=Some(actual.len()==expected.len());return Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:metadata,..Default::default()}))}
+  let quote=expected.get_source_work_demand(self.offset).map_err(ValueError::from)?;if effect.remaining_work_units()?<quote.saturating_add(1){return Ok(RetainedCloneStep::Progress(Default::default()))}let turn=expected.get_source_step(self.offset,quote);let value=turn.result.map_err(ValueError::from)?.ok_or_else(invalid)?;let work=u64::try_from(turn.work).map_err(|_|invalid())?.saturating_add(1);if !effect.performed(work)?{return Err(invalid())}if *value!=actual[self.offset]{self.result=Some(false)}else{self.offset+=1;if self.offset==actual.len(){self.result=Some(true)}}let p=RetainedCloneProgress{copied_items:1,copied_bytes:metadata,..Default::default()};Ok(if self.result.is_some(){RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})
+ }
+ /// 🛑️ Cancels encoding or comparison while preserving the original owner's close obligations.
+ pub fn begin_close(&mut self){self.closing=true;self.inner.begin_close()}
+ /// 📏️ Quotes the original encoder's next bounded close.
+ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.inner.close_demands(body)}
+ /// ♻️ Returns the actual projection and every encoded page.
+ pub fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{if !self.closing{return Err(invalid())}self.inner.close_step(effect)}
+ pub fn terminal_is_empty(&self)->bool{self.closing&&self.inner.terminal_is_empty()}
+}
 
 #[cfg(test)]
 #[path="🧪️.rs"]

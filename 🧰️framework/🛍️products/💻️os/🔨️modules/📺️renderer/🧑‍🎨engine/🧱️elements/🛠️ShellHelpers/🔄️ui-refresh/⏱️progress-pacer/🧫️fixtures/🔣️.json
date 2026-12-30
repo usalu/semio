@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "name": "a single request runs at once", "duration": 10, "requests": [[0, ["a"]]], "applied": [[0, ["a"]]] },
+    { "name": "a burst is one leading refresh and one trailing refresh with everything owed", "duration": 10, "requests": [[0, ["a"]], [2, ["b"]], [4, ["c"]], [6, ["b"]]], "applied": [[0, ["a"]], [100, ["b", "c"]]] },
+    { "name": "a slow refresh rests four times its duration", "duration": 40, "requests": [[0, ["a"]], [50, ["b"]]], "applied": [[0, ["a"]], [200, ["b"]]] },
+    { "name": "a steady stream keeps the pace and the last one is applied", "duration": 10, "requests": [[0, ["a"]], [44, ["b"]], [88, ["c"]], [132, ["d"]], [176, ["e"]], [220, ["f"]]], "applied": [[0, ["a"]], [100, ["b", "c"]], [200, ["d", "e"]], [300, ["f"]]] }
+  ]
+}

@@ -1,4 +1,5 @@
 import Ajv from "ajv";
+import {mat2d,vec2} from "gl-matrix";
 import sceneEditingSchema from "../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json";
 import sceneEditingFixture from "../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🧪️tests/🧫️fixtures/🎚️paint2d-editing/🔣️.json";
 import { DEFAULT_PAINT_TOOLS } from "../../🖌️tools/🟦️.ts";
@@ -814,6 +815,46 @@ test("Alt-click sets the clone source once and the offset stays aligned",async()
   await waitFor(()=>expect(sent(dispatch,"retouchStroke")).toEqual(gestures.clone.strokes));
 });
 
+for(const utility of ["retouchClone","retouchHeal"])test(`touch source picking for ${utility} retries a cancelled touch and paints from the chosen point`,async()=>{
+  const {view,canvas,dispatch}=toolCanvas(utility);const button=view.getByRole("button",{name:"Choose source point"});
+  const inverse=mat2d.fromTranslation(mat2d.create(),[-18,-18]),source=vec2.transformMat2d(vec2.create(),gestures.clone.source as [number,number],inverse),destination=vec2.transformMat2d(vec2.create(),gestures.drag.from as [number,number],inverse);
+  expect([source[0]-destination[0],source[1]-destination[1]]).toEqual([gestures.clone.strokes[0]!.offsetX,gestures.clone.strokes[0]!.offsetY]);
+  fireEvent.click(button);expect(button.getAttribute("aria-pressed")).toBe("true");expect(view.getByText("Tap the image to choose a source point. Escape cancels.")).toBeTruthy();
+  const touch=(type:string,point:number[],pointerId=1)=>act(()=>{canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:"touch",pointerId,button:0,clientX:point[0],clientY:point[1]}));});
+  touch("pointerdown",gestures.clone.source);touch("pointercancel",gestures.clone.source);expect(button.getAttribute("aria-pressed")).toBe("true");
+  expect(dispatch).not.toHaveBeenCalled();touch("pointerdown",gestures.clone.source);touch("pointerup",gestures.clone.source);
+  expect(button.getAttribute("aria-pressed")).toBe("false");expect(view.getByText("Source point set")).toBeTruthy();expect(dispatch).not.toHaveBeenCalled();
+  touch("pointerdown",gestures.drag.from);touch("pointermove",gestures.drag.to);touch("pointerup",gestures.drag.to);await waitFor(()=>expect(sent(dispatch,"retouchStroke")).toEqual([{...gestures.clone.strokes[0],kind:utility==="retouchClone"?"clone":"heal"}]));
+});
+
+test("source pick Escape, button cancellation and tool replacement never create a source",async()=>{
+  const {view,canvas,dispatch,drag,rerender}=toolCanvas("retouchClone");let button=view.getByRole("button",{name:"Choose source point"});
+  fireEvent.click(button);fireEvent.keyDown(canvas,{key:"Escape"});expect(button.getAttribute("aria-pressed")).toBe("false");drag();expect(dispatch).not.toHaveBeenCalled();expect(view.getByText(gestures.notices.noSource)).toBeTruthy();
+  fireEvent.click(button);fireEvent.keyDown(button,{key:"Escape"});expect(button.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(button);fireEvent.click(button);expect(button.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(button);rerender({activeUtility:"retouchHeal"});button=view.getByRole("button",{name:"Choose source point"});expect(button.getAttribute("aria-pressed")).toBe("false");drag();expect(dispatch).not.toHaveBeenCalled();
+});
+
+test("source picking refuses an outdated tool generation and can be rearmed",()=>{
+  let revision=1;const {view,canvas,dispatch,drag}=toolCanvas("retouchClone",{readUtility:()=>({value:null,generation:0}),readTool:()=>({value:"retouchClone",generation:1,revision})});
+  const button=view.getByRole("button",{name:"Choose source point"});fireEvent.click(button);revision++;
+  act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch",pointerId:1,button:0,clientX:68,clientY:68}));canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerType:"touch",pointerId:1,button:0,clientX:68,clientY:68}));});
+  expect(button.getAttribute("aria-pressed")).toBe("false");drag();expect(dispatch).not.toHaveBeenCalled();expect(view.getByText(gestures.notices.noSource)).toBeTruthy();
+});
+
+test("a second touch cancels the tentative source but keeps the picker ready",()=>{
+  const {view,canvas,dispatch,drag}=toolCanvas("retouchClone");const button=view.getByRole("button",{name:"Choose source point"});fireEvent.click(button);
+  const touch=(type:string,pointerId:number,x:number)=>act(()=>{canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:"touch",pointerId,button:0,clientX:x,clientY:68}));});
+  touch("pointerdown",1,68);touch("pointerdown",2,75);touch("pointerup",2,75);touch("pointerup",1,68);expect(button.getAttribute("aria-pressed")).toBe("true");fireEvent.click(button);drag();expect(dispatch).not.toHaveBeenCalled();expect(view.getByText(gestures.notices.noSource)).toBeTruthy();
+});
+
+for(const reason of ["blur","capture"])test(`source picking discards a touch on ${reason} and permits retry`,()=>{
+  const {view,canvas,dispatch,drag}=toolCanvas("retouchClone");const button=view.getByRole("button",{name:"Choose source point"});fireEvent.click(button);
+  const touch=(type:string)=>act(()=>{canvas.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:"touch",pointerId:1,button:0,clientX:68,clientY:68}));});
+  touch("pointerdown");if(reason==="blur")fireEvent.blur(canvas);else touch("lostpointercapture");touch("pointerup");
+  expect(button.getAttribute("aria-pressed")).toBe("true");fireEvent.click(button);drag();expect(dispatch).not.toHaveBeenCalled();expect(view.getByText(gestures.notices.noSource)).toBeTruthy();
+});
+
 test("S sets the heal source at the pixel cursor",async()=>{
   const {canvas,dispatch}=toolCanvas("retouchHeal");
   fireEvent.keyDown(canvas,{key:"s"});fireEvent.keyDown(canvas,{key:"ArrowRight"});fireEvent.keyDown(canvas,{key:"Enter"});
@@ -929,4 +970,29 @@ for(const row of fillRetry.cases)test(row.name,async()=>{
 test("paint scene schema independently requires the projected magic contiguous value",()=>{
  const validate=new Ajv().compile(sceneEditingSchema);expect(validate(sceneEditingFixture.initial)).toBe(true);expect(validate(sceneEditingFixture.edge)).toBe(true);for(const invalid of sceneEditingFixture.invalid)expect(validate(invalid)).toBe(false);
  const {magicContiguous:_,...incomplete}=sceneEditingFixture.edge.paintTools;expect(validate({...sceneEditingFixture.edge,paintTools:incomplete})).toBe(false);expect(validate({...sceneEditingFixture.edge,paintTools:{...sceneEditingFixture.edge.paintTools,magicContiguous:"false"}})).toBe(false);
+});
+
+for(const retire of [true,false])test(`frozen retouch settlement ${retire?"stops at unmount":"waits for compositing"}`,{timeout:20000},async()=>{
+  vi.stubGlobal("ResizeObserver",class {observe(){} unobserve(){} disconnect(){}});
+  const puts=recordingContexts(),side=16,raw=Buffer.from(Array.from({length:side*side},(_,i)=>[i%side*16,Math.floor(i/side)*16,90,255]).flat());
+  const png=(await sharp(raw,{raw:{width:side,height:side,channels:4}}).png().toBuffer()).toString("base64");
+  expect(await sharp(Buffer.from(png,"base64")).ensureAlpha().raw().toBuffer()).toEqual(raw);
+  const layers=[{kind:"pixel",id:"p",width:side,height:side,imageKey:"a"}],documentJson=JSON.stringify({layers});
+  const host=document.createElement("div");host.getBoundingClientRect=()=>({left:0,top:0,width:16,height:16} as DOMRect);
+  const dispatch=vi.fn(),composited=vi.fn(()=>false),previews=vi.fn();
+  const props={documentJson,assetsJson:JSON.stringify({a:{mime:"image/png",data:png}}),assetExtentsJson:"{}",selectionJson:'["p"]',activeUtility:"retouchSmudge",brushSize:4,brushOpacity:1,brushColor:"#000000",camera:{current:{x:0,y:0,zoom:1}},container:{current:host},dispatch,onPreview:previews,composited,onWheel:()=>{},onCameraChange:()=>{}};
+  const view=render(<PixelEditingOverlay {...props}/>),surface=view.getByRole("application",{name:"Image editor"});
+  surface.setPointerCapture=()=>{};surface.releasePointerCapture=()=>{};surface.hasPointerCapture=()=>true;
+  const pointer=(type:string,x:number)=>act(()=>{surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:1,button:0,clientX:x,clientY:8}));});
+  pointer("pointerdown",2);await waitForWithin(()=>expect(puts.get(view.container.querySelector<HTMLCanvasElement>("[data-live-stroke]")!)?.length).toBeGreaterThan(0),3000);
+  pointer("pointermove",10);pointer("pointerup",10);await waitForWithin(()=>expect(dispatch.mock.calls.some(call=>call[0]==="retouchStroke")).toBe(true),3000);
+  const args=dispatch.mock.calls.find(call=>call[0]==="retouchStroke")![1] as {press:string};
+  pointer("pointerdown",3);expect(view.container.querySelectorAll("[data-held-press]").length).toBeGreaterThan(0);
+  let next=0;const frames=new Map<number,FrameRequestCallback>();
+  vi.stubGlobal("requestAnimationFrame",(fn:FrameRequestCallback)=>{frames.set(++next,fn);return next;});
+  vi.stubGlobal("cancelAnimationFrame",(id:number)=>frames.delete(id));
+  view.rerender(<PixelEditingOverlay {...props} documentJson={JSON.stringify({layers,presses:{p:{refused:[args.press]}}})}/>);
+  expect(frames.size).toBeGreaterThan(0);
+  if(retire){view.unmount();expect(frames.size).toBe(0);}
+  else{composited.mockReturnValue(true);act(()=>{const batch=[...frames.values()];frames.clear();for(const frame of batch)frame(0);});expect(view.container.querySelectorAll("[data-held-press]")).toHaveLength(0);view.unmount();}
 });

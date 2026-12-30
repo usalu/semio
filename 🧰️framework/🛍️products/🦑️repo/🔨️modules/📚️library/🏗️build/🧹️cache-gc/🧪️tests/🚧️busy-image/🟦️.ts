@@ -27,7 +27,7 @@ for step in row["steps"]:
         answers.extend(["cancelled"]*len(row["steps"])); status=1; break
     if step=="later": answers.append("ran")
     elif image in row["held"]: answers.append("busy")
-    elif row["broken"] and image=="products":
+    elif image in row["broken"]:
         answers.append("failed"); status=status if step=="writer" else 1
     elif step=="tools": answers.append("collected")
     else:
@@ -38,7 +38,7 @@ print(json.dumps({"answers":answers,"exit":status,"cutLeft":left}))
 const originals=[["../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",{...reset}],["../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",{...reservation}],["../../../../⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/📥️physical/🟦️.ts",{...physical}],["../../../../⚡️caching/🚀️bootstrap/🛠️tools/🧹️retention/🎚️store-bound/🏃️run/🟦️.ts",{...bound}]] as const;
 const base=process.env.SEMIO_TEST_ARTIFACT_DIR||tmpdir();mkdirSync(base,{recursive:true});
 const scratch=realpathSync(mkdtempSync(join(base,"busy-image-"))),leases=join(scratch,"leases"),resource=(id:string):string=>"busy-image-"+id;
-let broken=false;
+let broken:readonly string[]=[];
 
 beforeAll(()=>{
  mkdirSync(leases,{recursive:true});
@@ -49,7 +49,7 @@ beforeAll(()=>{
    try{return{acquired:true,value:await body({},{kind:"kernel-ex",control})};}finally{lease.release();}
   }};
  }}));
- mock.module(originals[1][0],()=>({...originals[1][1],repositoryCacheStoreReservationV1:async(_workspace:string,id:string)=>({recheck:async()=>{if(broken&&id==="products")throw Error("broken products image");}})}));
+ mock.module(originals[1][0],()=>({...originals[1][1],repositoryCacheStoreReservationV1:async(_workspace:string,id:string)=>({recheck:async()=>{if(broken.includes(id))throw Error("broken "+id+" image");}})}));
  mock.module(originals[2][0],()=>({...originals[2][1],retireQuiescentManagedToolingGenerationsV1:async()=>({retired:[],held:[],kept:[],availableBytes:0})}));
  mock.module(originals[3][0],()=>({...originals[3][1],runNxToolingStoreBoundV1:async(_dry:boolean,ports:{retire(identities:readonly string[],limit:number,progress:()=>Promise<void>):Promise<unknown>})=>ports.retire(["a".repeat(64)],1,async()=>{}),formatNxToolingStoreBoundV1:(_language:string,answer:unknown)=>[answer==="busy"?"busy":"collected"]}));
 });
@@ -81,18 +81,18 @@ for(const row of fixtures.cases)test(row.id,async()=>{
     try{
      if(step==="maintenance"){const held=await store.withRepositoryCacheStoreMaintenanceV1(root,"products",invocation,phase,async()=>1);answers.push(held.acquired?"retired":"busy");}
      else if(step==="later")answers.push(await routing.withRequestedIssuedResourceControlV1(phase,0,async()=>"ran"));
-     else if(step==="tools")answers.push(await command.nxToolingReclaim(root,false,"en",phase,invocation,null,true));
+     else if(step==="tools")answers.push(await command.nxToolingReclaim(root,false,"en",phase,invocation,null,true).catch(error=>{if(!(error as Error).message.includes("broken tools image"))throw error;status=1;return "failed";}));
      else if(step==="writer"){const result=await products.reclaimDeadSourceCutProductsForWriterV1(root,"launch",[],phase,invocation,line=>lines.push(line),environment);answers.push(result.status);}
      else{const said:string[]=[];await products.collectSourceCutProductsForGcV1({operation:"gc",dryRun:false},(language,dryRun)=>products.reclaimSourceCutProductsV1(root,dryRun,language,phase,invocation,environment),line=>said.push(line));lines.push(...said);answers.push(said[0]!.includes("in use")?"busy":said[0]!.startsWith("Retired ")?"retired":said[0]!.includes("cancelled by the test")?"cancelled":said[0]!.includes("broken products image")?"failed":said[0]!);}
     }catch(error){if(!row.cancelled)throw error;answers.push("cancelled");throw error;}
    }
-  }).catch(error=>{status=1;if(!row.cancelled&&!row.broken)throw error;});
+  }).catch(error=>{status=1;if(!row.cancelled&&!row.broken.length)throw error;});
   if(process.exitCode===1)status=1;
   expect({answers,exit:status,cutLeft:existsSync(cut)}).toEqual(row.expected);
-  if(answers.includes("busy")&&row.steps.includes("source-cut")&&row.held.includes("products"))expect(lines.join("\n")).toContain("passed over: the products image is in use (how much would be freed and who holds it: not known)");
-  if(answers.includes("busy")&&row.steps.includes("source-cut")&&row.held.includes("products"))expect(lines.join("\n")).toContain("übergangen: das Produkt-Image wird benutzt (wie viel frei würde und wer es hält: unbekannt)");
+  if(answers.includes("busy")&&row.steps.includes("source-cut")&&(row.held as readonly string[]).includes("products"))expect(lines.join("\n")).toContain("passed over: the products image is in use (how much would be freed and who holds it: not known)");
+  if(answers.includes("busy")&&row.steps.includes("source-cut")&&(row.held as readonly string[]).includes("products"))expect(lines.join("\n")).toContain("übergangen: das Produkt-Image wird benutzt (wie viel frei würde und wer es hält: unbekannt)");
  }finally{
-  process.exitCode=before??0;broken=false;
+  process.exitCode=before??0;broken=[];
   if(child){child.kill();await new Promise(resolve=>child.once("exit",resolve));}
  }
 },60_000);

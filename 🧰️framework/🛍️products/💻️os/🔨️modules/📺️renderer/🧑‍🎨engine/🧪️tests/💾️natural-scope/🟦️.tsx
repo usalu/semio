@@ -10,6 +10,7 @@ import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1 } from "../../🧱️elements/
 import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { buildScopeState } from "../../🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx";
 import { programHistoryKeyV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
+import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import fixture from "./🔣️.json";
 import opened from "../../🧱️elements/🏛️ShellHost/📂️opened-program/🔣️.json";
 
@@ -54,6 +55,7 @@ function setup(segmented = false, hostMode = true) {
     programRetirementsInFlightRef: { current: new Set<Promise<unknown>>() },
     openSecretPrompts: { request: vi.fn(async () => null) },
     scope: { ownsPage: false },
+    documents: { browserWriteGoneV1: (binding: Readonly<{ kind: string }>) => binding.kind === "browser" },
     persistProgramDocumentRef: { current: async (..._args: unknown[]) => {} },
     openKeptDocumentRef: { current: async (..._args: unknown[]) => false },
     historyStore: { get: () => ({}) as Record<string, unknown> }, identityRef: { current: null },
@@ -140,6 +142,19 @@ it("imports a picked archive as an independent copy", async () => {
   expect(view.handle.copyAppDocumentArchive).toHaveBeenCalledOnce();
   expect(view.handle.copyAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);
   expect(view.handle.loadAppDocumentArchive).not.toHaveBeenCalled();
+  expect(view.calls).toContain("shell.documentTransfer.imported");
+});
+
+it("reads byte references from the picked archive under its own identity, because the copy takes a new one", async () => {
+  const view = setup(), read = vi.fn(async (..._args: unknown[]) => ({ version: 1, references: [] }));
+  Object.assign(view.handle, { readDecodedState: read });
+  view.core.loadedPluginsRef.current[0]!.manifest.apps[0]!.commands = [{ id: "import-mesh", args: [{ id: "fileReferenceAbove" }] }] as never;
+  selection.files = [portableArchiveFile()];
+  await view.state.importDocumentArchive();
+  expect(view.handle.loadAppDocumentArchive.mock.calls[0]?.[1]).toEqual(archive);
+  expect(read).toHaveBeenCalledOnce();
+  expect(view.handle.loadAppDocumentArchive.mock.invocationCallOrder[0]!).toBeLessThan(view.handle.copyAppDocumentArchive.mock.invocationCallOrder[0]!);
+  expect(read.mock.invocationCallOrder[0]!).toBeLessThan(view.handle.copyAppDocumentArchive.mock.invocationCallOrder[0]!);
   expect(view.calls).toContain("shell.documentTransfer.imported");
 });
 
@@ -255,8 +270,8 @@ it("cancels an archive between file slices before creating a program", async () 
   });
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
   await view.state.importDocumentArchive();
-  expect(progress).toEqual(Array.from({ length: chunkBytes / PAGED_BLOB_BYTES }, (_, i) => (i + 1) * PAGED_BLOB_BYTES));
-  expect(slice.mock.calls).toEqual([[0, 16], ...progress.map(end => [16 + end - PAGED_BLOB_BYTES, 16 + end])]);
+  expect(progress).toEqual(Array.from({ length: chunkBytes / PAGED_BLOB_BYTES + 1 }, (_, i) => i * PAGED_BLOB_BYTES));
+  expect(slice.mock.calls).toEqual([[0, 16], ...progress.slice(1).map(end => [16 + end - PAGED_BLOB_BYTES, 16 + end])]);
   expect(view.handle.createApp).not.toHaveBeenCalled();
   expect(view.calls).toContain("shell.documentTransfer.import-cancelled");
   expect(transfers.size).toBe(0);
@@ -294,6 +309,7 @@ function setupSave(bound = true, segmented = false) {
   const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistenceBindings: [{ kind: "folder" }], persistence: { writable: true } };
   if (bound) view.core.openDocumentSessionsRef.current.set(document.documentId, entry);
   else {
+    Object.assign(view.target, { documentInitialized: true });
     view.core.sessionRef.current = view.target;
     view.core.openDocumentRef.current.mockImplementation(async (..._args: unknown[]) => {
       view.calls.push("attach"); view.core.openDocumentSessionsRef.current.set(document.documentId, entry);
@@ -478,6 +494,19 @@ it("retirement persists the captured unbound draft without focusing or exporting
   expect(view.core.openDocumentRef.current).toHaveBeenCalledTimes(1);
   expect(view.core.recordLocalCatalogRef.current).toHaveBeenCalledTimes(1);
   expect(view.handle.exportAppMedia).not.toHaveBeenCalled(); expect(selection.downloads).toEqual([]); expect(view.calls).not.toContain("focus");
+});
+const historyOf = (session: object, entries: readonly object[]) => () => ({ [programHistoryKeyV1(session as never)]: { ...EMPTY_SHELL_HISTORY_PROJECTION_V1, entries: Object.fromEntries(entries.map((entry, seq) => [String(seq), { seq, ...entry }])) } });
+for (const [name, entries, stored] of [
+  ["an example nobody changed", [], 0],
+  ["an edit that was undone", [{ kind: "mutation", applied: false }], 0],
+  ["an edit", [{ kind: "mutation" }], 1],
+  ["an edit followed by a checkpoint", [{ kind: "mutation" }, { kind: "history", actionId: "commitCheckpoint" }], 1],
+] as const) it("retirement keeps an unkept document only when the person changed it: " + name, async () => {
+  const view = setupSave(false);
+  Object.assign(view.target, { documentInitialized: false });
+  view.core.historyStore.get = historyOf(view.target, entries);
+  await view.core.persistProgramDocumentRef.current({ handle: view.handle, session: view.target, name: "Draft.txt" }, new AbortController().signal);
+  expect(view.core.writeLocalDocumentRef.current).toHaveBeenCalledTimes(stored);
 });
 it("retirement accepts an authoritative documentless identity without creating storage", async () => {
   const view = setupSave(false); view.handle.readAppDocumentIdentity.mockResolvedValue({ parent_document_id: null } as never);

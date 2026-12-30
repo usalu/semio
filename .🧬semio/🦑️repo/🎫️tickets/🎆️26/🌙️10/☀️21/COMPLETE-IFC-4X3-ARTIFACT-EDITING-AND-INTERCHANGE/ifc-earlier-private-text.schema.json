@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "editions",
+    "before",
+    "cases",
+    "negative"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "editions": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "enum": [
+          "IFC4",
+          "IFC2X3"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "before": {
+      "const": "IFCTEXT('Reference A')"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "decoded",
+              "step",
+              "encodedBytes",
+              "expected"
+            ],
+            "properties": {
+              "id": {
+                "const": "empty"
+              },
+              "decoded": {
+                "type": "string"
+              },
+              "step": {
+                "type": "string"
+              },
+              "encodedBytes": {
+                "const": 0
+              },
+              "expected": {
+                "const": "accept"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "decoded",
+              "step",
+              "encodedBytes",
+              "expected"
+            ],
+            "properties": {
+              "id": {
+                "const": "multiline"
+              },
+              "decoded": {
+                "type": "string"
+              },
+              "step": {
+                "type": "string"
+              },
+              "encodedBytes": {
+                "const": 43
+              },
+              "expected": {
+                "const": "accept"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "character",
+              "repeat",
+              "encodedBytes",
+              "expected"
+            ],
+            "properties": {
+              "id": {
+                "const": "limit"
+              },
+              "character": {
+                "const": "a"
+              },
+              "repeat": {
+                "const": 32767
+              },
+              "encodedBytes": {
+                "const": 32767
+              },
+              "expected": {
+                "const": "accept"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "character",
+              "repeat",
+              "encodedBytes",
+              "expected"
+            ],
+            "properties": {
+              "id": {
+                "const": "over-limit"
+              },
+              "character": {
+                "const": "a"
+              },
+              "repeat": {
+                "const": 32768
+              },
+              "encodedBytes": {
+                "const": 32768
+              },
+              "expected": {
+                "const": "refuse"
+              }
+            }
+          }
+        ]
+      },
+      "uniqueItems": true
+    },
+    "negative": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "property-shared",
+          "wrong-type"
+        ]
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true
+    }
+  }
+}

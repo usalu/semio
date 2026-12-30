@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "field",
+    "scenarios",
+    "history",
+    "fixtures"
+  ],
+  "properties": {
+    "field": {
+      "const": "ObjectType"
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "edition",
+          "entity",
+          "declaration",
+          "ifcObject",
+          "input",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "edition": {
+            "enum": [
+              "IFC4",
+              "IFC2X3"
+            ]
+          },
+          "entity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "declaration": {
+            "enum": [
+              "ifc-object-ifclabel",
+              "ifc-context-ifclabel",
+              "absent"
+            ]
+          },
+          "ifcObject": {
+            "type": "boolean"
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "text",
+                  "repeat",
+                  "unset",
+                  "malformed"
+                ]
+              },
+              "value": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "suffix": {
+                "type": "string"
+              }
+            }
+          },
+          "expect": {
+            "enum": [
+              "accept",
+              "reject-scope",
+              "reject-domain",
+              "reject-exchange",
+              "reject-unicode",
+              "reject-uncertified-unset",
+              "reject-userdefined-unset"
+            ]
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commands",
+        "expectedSelectedEntity",
+        "eventCount",
+        "undoStates",
+        "redoStates",
+        "draftReplay"
+      ],
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "set-name",
+              "set-description",
+              "set-object-type"
+            ]
+          }
+        },
+        "expectedSelectedEntity": {
+          "type": "boolean"
+        },
+        "eventCount": {
+          "const": 3
+        },
+        "undoStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "redoStates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "draftReplay": {
+          "const": "exact-ordered-commands-then-explicit-selection"
+        }
+      }
+    },
+    "fixtures": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edition",
+          "fixture",
+          "entityId",
+          "beforeLine",
+          "afterLine",
+          "expectedObjectType"
+        ],
+        "properties": {
+          "edition": {
+            "enum": [
+              "IFC4",
+              "IFC2X3"
+            ]
+          },
+          "fixture": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entityId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "beforeLine": {
+            "type": "string",
+            "minLength": 1
+          },
+          "afterLine": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expectedObjectType": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Browser runtime diagnosis
+
+The 2026-12-28 22:18 UTC candidate rejected the glTF outliner for an unnamed control and displayed the empty 3D view. The current outliner source assigns the visible caption as the accessibility label for its filter input and view controls, and includes a regression test for accessible names. The source was modified at 2026-12-29 00:10 UTC, after the candidate release at 22:18 UTC. Rebuild the candidate before interpreting the earlier browser result. The absent 3D canvas is a separate startup concern until the rebuilt candidate is tested.
+
+The current `viewport::render` assembles a world scene for an empty document using default unit bounds and attaches an empty-state overlay offering Add box, Open files, and Load example. The renderer mounts `WorldCanvas` when the scene exists and WebGL is available. Therefore the fresh editor is expected to show a canvas before opening a file; missing canvas indicates a missing scene, unavailable WebGL, or stale candidate.

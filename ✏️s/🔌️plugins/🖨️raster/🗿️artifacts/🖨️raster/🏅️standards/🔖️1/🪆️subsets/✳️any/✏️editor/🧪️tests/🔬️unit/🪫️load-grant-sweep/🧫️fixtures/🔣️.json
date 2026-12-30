@@ -1,0 +1,5 @@
+{
+  "items": [0, 1, 2, 3, 4, 5, 6, 8, 12, 16, 24],
+  "pages": [{ "bytes": 4096, "every": 1 }, { "bytes": 512, "every": 1 }, { "bytes": 37, "every": 1 }, { "bytes": 4096, "every": 7 }],
+  "pagedItems": [1, 2, 3, 8, 16, 17, 64]
+}

@@ -1,0 +1,1 @@
+export default { esbuild:{jsx:"automatic"}, test: { environment:"jsdom", include:["🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎨️Canvas/🧪️tests/drag.test.tsx","🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/**/*.test.tsx"] } };

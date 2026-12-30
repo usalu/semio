@@ -2,7 +2,7 @@
 //!
 //! See `README.md`.
 pub use semio_framework_job_context_step::{
-    BACKGROUND_LANE_FUEL, BACKGROUND_LANE_WALL_US, CancelToken, CancelTokenAlias, CancelTokenRetirement, CancelTokenRetirementError, Checkpoint, ClockStride, InstantDeadline,
+    BACKGROUND_LANE_FUEL, BACKGROUND_LANE_WALL_US, CALLBACK_TURN_FUEL_FLOOR, CancelToken, CancelTokenAlias, CancelTokenRetirement, CancelTokenRetirementError, Checkpoint, ClockStride, InstantDeadline,
     CommitCandidate, CommitPolicy, CommitValidation, Generation, INTERACTIVE_LANE_FUEL, INTERACTIVE_LANE_WALL_US,
     INTERACTIVE_STEP_CEILING_US, InteractiveJobCloseStep, InteractiveStage, JOB_PAYLOAD_OPERATION_BYTES, JOB_PAYLOAD_OPERATION_PAGES,
     JOB_PAYLOAD_PAGE_BYTES, JOB_PAYLOAD_PROCESS_BYTES, JOB_PAYLOAD_PROCESS_OWNED_BYTES, JobFault, JobOutcomeAdmission, JobOutcomeBorrow, JobOutcomeDescriptor,

@@ -11642,6 +11642,7 @@ name = "semio-s-artifact-gis-gisterrain-overlay-commands"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
+ "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
  "semio-framework-surface",
@@ -13963,6 +13964,7 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-draco",
  "semio-s-artifact-stdio-gltf-formats",
  "semio-s-artifact-stdio-gltf-inferences",
+ "semio-s-artifact-stdio-gltf-ktx2",
  "semio-s-artifact-stdio-gltf-model",
  "semio-s-artifact-stdio-gltf-mutations",
  "semio-ui-locale",
@@ -14464,6 +14466,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-gltf-ktx2"
+version = "0.1.0"
+
+[[package]]
 name = "semio-s-artifact-stdio-gltf-model"
 version = "0.1.0"
 dependencies = [
@@ -14570,6 +14576,7 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-pixels-png",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
@@ -14584,6 +14591,7 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-exports-proto",
  "semio-s-artifact-stdio-gltf-exports-rust",
  "semio-s-artifact-stdio-gltf-exports-typescript",
+ "semio-s-artifact-stdio-gltf-ktx2",
  "semio-s-artifact-stdio-gltf-model-v2-0",
  "semio-s-artifact-stdio-json",
  "serde",

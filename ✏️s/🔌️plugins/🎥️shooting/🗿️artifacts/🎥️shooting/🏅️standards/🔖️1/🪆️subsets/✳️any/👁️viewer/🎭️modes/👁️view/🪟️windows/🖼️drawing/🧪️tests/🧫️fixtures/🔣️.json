@@ -1,0 +1,9 @@
+{
+  "shots": ["base-icon", "second"],
+  "active": "base-icon",
+  "cases": [
+    { "id": "nothing-chosen-shows-the-active-shot", "chosen": [], "shown": "base-icon" },
+    { "id": "the-chosen-shot-is-shown", "chosen": ["second"], "shown": "second" },
+    { "id": "a-deleted-choice-falls-back-to-the-active-shot", "chosen": ["gone"], "shown": "base-icon" }
+  ]
+}

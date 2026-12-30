@@ -1,0 +1,66 @@
+{
+  "pieces": [
+    {
+      "id": "stock",
+      "mesh": {
+        "id": "stock",
+        "data": {
+          "positions": [
+            0,
+            1.25,
+            -2
+          ],
+          "indices": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      "instance": {
+        "id": "stock",
+        "label": "Beam \"A\""
+      }
+    },
+    {
+      "id": "teil-β",
+      "mesh": {
+        "id": "teil-β",
+        "data": {
+          "positions": [
+            3,
+            4,
+            5
+          ],
+          "indices": []
+        }
+      },
+      "instance": {
+        "id": "teil-β",
+        "label": "Teil\nB"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "all",
+      "isolated": null,
+      "visible": [
+        "stock",
+        "teil-β"
+      ]
+    },
+    {
+      "id": "one",
+      "isolated": "teil-β",
+      "visible": [
+        "teil-β"
+      ]
+    },
+    {
+      "id": "unknown",
+      "isolated": "missing",
+      "visible": []
+    }
+  ]
+}

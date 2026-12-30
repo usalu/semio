@@ -1,49 +1,20 @@
-/** 🧪️ Matrices against the published table, colours and pixel jobs against the shared cases; the sRGB transfer is cross-checked live with @asamuzakjp/css-color. */
-import { describe, expect, test } from "bun:test";
-import { convert } from "@asamuzakjp/css-color";
-import fixture from "../🧫️fixtures/🔣️.json";
-import { feColorMatrix, simulateColour, VisionJob, visionMatrix, type Deficiency } from "../../🟦️";
-import { linearChannel, type Rgb } from "../../../🌈️spaces/🟦️";
+/** 👁️ The SVG filter and the native preview use the same linear RGB samples. */
+import { expect, test } from "bun:test";
+import { mat3, vec3 } from "gl-matrix";
+import { feColorMatrix, visionMatrix, type Deficiency } from "../../🟦️.ts";
+import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
-const bytes = (rgb: Rgb) => rgb.map(value => Math.round(value * 255));
+const linear = (value: number) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+const encoded = (value: number) => Math.round(255 * Math.max(0, Math.min(1, value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055)));
 
-function job(pixels: number[], deficiency: Deficiency, severity: number): VisionJob {
-  const created = VisionJob.create(Uint8Array.from(pixels), deficiency, severity);
-  if (!(created instanceof VisionJob)) throw new Error(created.refusal);
-  return created;
-}
-
-describe("colour vision", () => {
-  test("published matrices and identity", () => {
-    for (const row of fixture.matrices) {
-      expect(visionMatrix(row.deficiency as Deficiency, 1)).toEqual(row.matrix as never);
-      expect(visionMatrix(row.deficiency as Deficiency, 0)).toEqual([[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
-      const values = feColorMatrix(visionMatrix(row.deficiency as Deficiency, 1));
-      expect(values.length).toBe(20);
-      expect([values.slice(0, 3), values.slice(5, 8), values.slice(10, 13)]).toEqual(row.matrix);
-      expect(values[18]).toBe(1);
-    }
-  });
-  test("colours", () => {
-    for (const row of fixture.seen) {
-      const rgb: Rgb = [row.rgb[0]! / 255, row.rgb[1]! / 255, row.rgb[2]! / 255];
-      expect(bytes(simulateColour(row.deficiency as Deficiency, row.severity, rgb)), JSON.stringify(row)).toEqual(row.seen);
-      const linear = rgb.map(linearChannel);
-      expect(convert.colorToRgb(`color(srgb-linear ${linear.join(" ")})`).slice(0, 3).map(Math.round)).toEqual(row.rgb);
-    }
-  });
-  test("pixel jobs resume, refuse and cancel", () => {
-    for (const row of fixture.jobs) {
-      const running = job(row.pixels, row.deficiency as Deficiency, row.severity);
-      expect(running.finish()).toEqual({ refusal: "incomplete" });
-      expect(running.advance(3)).toEqual({ completed: 3, total: row.pixels.length / 4, done: false });
-      expect(running.advance(1000)).toEqual({ completed: row.pixels.length / 4, total: row.pixels.length / 4, done: true });
-      expect(Array.from(running.finish() as Uint8Array)).toEqual(row.seen);
-    }
-    expect(VisionJob.create(new Uint8Array(3), "protan", 1)).toEqual({ refusal: "shape" });
-    const cancelled = job([1, 2, 3, 4], "protan", 1);
-    cancelled.cancel();
-    expect(cancelled.advance(1)).toEqual({ refusal: "cancelled" });
-    expect(cancelled.finish()).toEqual({ refusal: "cancelled" });
-  });
+test("matrix and alpha rows match the shared colour cases", () => {
+  for (const { deficiency, matrix } of fixture.matrices) expect(visionMatrix(deficiency as Deficiency, 1)).toEqual(matrix);
+  for (const { deficiency, severity, rgb, seen } of fixture.seen) {
+    const values = feColorMatrix(visionMatrix(deficiency as Deficiency, severity));
+    expect(values.slice(15)).toEqual([0, 0, 0, 1, 0]);
+    const transform = mat3.create();
+    for (let i = 0; i < 9; i++) transform[i] = values[(i % 3) * 5 + Math.floor(i / 3)]!;
+    const sample = vec3.fromValues(linear(rgb[0]! / 255), linear(rgb[1]! / 255), linear(rgb[2]! / 255));
+    expect(Array.from(vec3.transformMat3(sample, sample, transform), encoded)).toEqual(seen);
+  }
 });

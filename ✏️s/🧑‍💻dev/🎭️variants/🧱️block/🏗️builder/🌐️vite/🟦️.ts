@@ -9,6 +9,7 @@ const workspace = fileURLToPath(new URL("../../../../../..", import.meta.url));
 
 export default createFrameworkOsDevConfig({
   inventory: specificOsDevBuildInventoryV1(),
+  site,
   brands: [],
   browserSessionFactories: [],
   engines: site.engines,

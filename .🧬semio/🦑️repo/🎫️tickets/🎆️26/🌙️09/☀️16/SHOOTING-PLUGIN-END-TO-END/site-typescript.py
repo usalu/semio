@@ -30,6 +30,7 @@ for base in ("🧰️framework/🔨️modules", "🧰️framework/📦️package
                 data = open(source, "rb").read()
                 if not os.path.exists(target) or open(target, "rb").read() != data:
                     taken += 1
+                    if name.endswith(".json"): print(" ", os.path.join(folder, name))
                     if not dry:
                         os.makedirs(os.path.dirname(target), exist_ok=True)
                         if os.path.lexists(target):

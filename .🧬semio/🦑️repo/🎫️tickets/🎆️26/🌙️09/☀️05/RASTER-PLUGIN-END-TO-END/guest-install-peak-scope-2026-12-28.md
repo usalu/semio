@@ -1,0 +1,17 @@
+# Guest linear-memory warning scope
+
+Read-only source review. `🧰️framework/🔨️modules/⏱️trace/🧮️memory/🦀️.rs` defines 60% `installPeakPercent` for boot + contributions install + first mesh, 85% as a separate guarded-work refusal threshold, and a linked 1 GiB maximum. Threshold helpers use the known grant when provided. The 60% value itself is diagnostic; 85% is enforced by selected gates, not universally.
+
+`⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs::settle_turn_work` calls `trace_guest_memory_pressure` on ordinary turns without any installation gate. Its thread-local reported flag suppresses later repeats, so the first crossing after install is incorrectly described as an install-peak ceiling violation. `guest_linear_memory_bytes` measures `memory.size(0) * 65536`: a nonshrinking linear-memory extent, including reusable free capacity, not allocator-live bytes or RSS. 647,757,824 bytes is 9,884 pages, 60.327% of 1 GiB; the code’s integer percentage floors to 60. This does not prove a leak or identify which work produced growth.
+
+Minimal truthful change: retain the existing threshold and first-crossing warning, but word it as a lifetime linear-memory warning at 60% of the grant rather than an install verdict, and update the accompanying comments. Do not remove the warning or alter grant/refusal behavior. Factor its decision and format into a pure helper with injectable bytes, grant and reported state; test first crossing, repeat suppression, later-lifetime crossing, different grant and exact label in `semio-plugin-reactor-turn`. The existing trace memory tests verify threshold schema/arithmetic and 85% ordering, not warning scope.
+
+Repo-wide exact-symbol search found no production synchronous install-only observer. The generation3d native `extension-round-trip` law resets HeapWitness and explicitly measures before boot through first mesh, checking the allocator peak against the install limit. This is a scoped test, not a runtime observer for other apps. A real production installation verdict needs an explicit per-app end-of-first-mesh lifecycle and scoped measurement rather than an arbitrary turn count.
+
+## Implemented warning correction
+
+The reactor warning now says its threshold is a lifetime linear-memory warning, preserves the existing byte/percent/budget prefix, and includes approximate MiB for both quantities. Its existing growth check, grant-derived 60% comparison, per-isolate reported flag, runtime trace wire format and separate 85% refusal are unchanged. The installation-peak schema and measured installation law remain installation-scoped.
+
+The maintained Rust test and neutral JSON fixture cover below threshold, exact threshold, already reported, no growth, late crossing, and a different grant. The ticket-local independent Python oracle computes threshold and wording independently, compiles the actual extracted helper with rustc through the repo wrapper, and checks all six rows. Baseline red 20261228T114439177Z-90551-9jrs0e identified the old installation wording; green 20261228T114617588Z-98234-i92pwr checked the Rust helper and fixture. Rustfmt parsed the reactor sources and Rust test (20261228T114654135Z-1617-cmzmh8); fixture and module paths exist. The full crate test and actual Wasm/host warning were not run.
+
+Command: `SEMIO_LANGUAGE=en repo tools exec --light python -- .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/guest-memory-warning-check.py`.

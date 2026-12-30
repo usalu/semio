@@ -1,0 +1,61 @@
+[
+  {
+    "id": "absent",
+    "attrs": {},
+    "locked": false
+  },
+  {
+    "id": "default",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {},
+    "locked": false
+  },
+  {
+    "id": "true",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "true"
+    },
+    "locked": true
+  },
+  {
+    "id": "one",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "1"
+    },
+    "locked": true
+  },
+  {
+    "id": "false",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "false"
+    },
+    "locked": false
+  },
+  {
+    "id": "zero",
+    "ns": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+    "attrs": {
+      "lockStructure": "0"
+    },
+    "locked": false
+  },
+  {
+    "id": "strict",
+    "ns": "http://purl.oclc.org/ooxml/spreadsheetml/main",
+    "attrs": {
+      "lockStructure": "true"
+    },
+    "locked": true
+  },
+  {
+    "id": "foreign",
+    "ns": "urn:other",
+    "attrs": {
+      "lockStructure": "true"
+    },
+    "locked": false
+  }
+]

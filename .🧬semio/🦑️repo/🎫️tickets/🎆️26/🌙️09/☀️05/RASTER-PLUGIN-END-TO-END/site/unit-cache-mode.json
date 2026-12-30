@@ -1,0 +1,26 @@
+[
+  {
+    "admitted": {},
+    "ambient": "off",
+    "mode": "local"
+  },
+  {
+    "admitted": {
+      "SEMIO_UNIT_CACHE_REMOTE": "off"
+    },
+    "ambient": null,
+    "mode": "local"
+  },
+  {
+    "admitted": {
+      "SEMIO_UNIT_CACHE_REMOTE": "on"
+    },
+    "ambient": "off",
+    "mode": "local"
+  },
+  {
+    "admitted": {},
+    "ambient": null,
+    "mode": "fleet"
+  }
+]

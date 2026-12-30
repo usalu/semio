@@ -162,8 +162,14 @@ impl HasBase for InputBuilder {
 
 impl From<InputBuilder> for BuiltNode {
     fn from(builder: InputBuilder) -> Self {
+        let mut base = builder.base;
+        if crate::input_commits_on_blur(builder.commit.as_ref().map(|commit| commit.as_str())) && !base.bindings.iter().any(|binding| binding.trigger == crate::Trigger::Commit) {
+            if let Some(binding) = base.bindings.iter_mut().find(|binding| binding.trigger == crate::Trigger::Change) {
+                binding.trigger = crate::Trigger::Commit;
+            }
+        }
         assemble(
-            builder.base,
+            base,
             crate::Component::Input(crate::InputProps { kind: builder.kind, value: builder.value, placeholder: builder.placeholder, commit: builder.commit, min: builder.min, max: builder.max, step: builder.step, accept: builder.accept, precision: builder.precision, snaps: builder.snaps, display_factor: builder.display_factor, limits: builder.limits, draft_target: builder.draft_target, publication_revision: builder.publication_revision, presentation: builder.presentation, completion: builder.completion, max_length: builder.max_length, max_bytes: builder.max_bytes }),
         )
     }

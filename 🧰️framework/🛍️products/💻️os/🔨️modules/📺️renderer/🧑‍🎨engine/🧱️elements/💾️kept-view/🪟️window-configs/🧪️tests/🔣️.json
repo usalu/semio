@@ -103,6 +103,15 @@
       ]
     },
     {
+      "id": "a-view-set-before-an-imported-document-has-its-name-outlives-the-restore",
+      "steps": [
+        { "tab": 1, "shows": "first", "configs": { "map": "earlier", "terrain": "b" }, "change": true },
+        { "tab": 2, "shows": null, "configs": { "map": "moved" }, "change": true },
+        { "tab": 2, "open": "first", "loads": { "terrain": "b" }, "stored": ["terrain", "map"] },
+        { "tab": 3, "open": "first", "loads": { "map": "moved", "terrain": "b" } }
+      ]
+    },
+    {
       "id": "a-document-that-opens-is-not-overwritten",
       "steps": [
         {

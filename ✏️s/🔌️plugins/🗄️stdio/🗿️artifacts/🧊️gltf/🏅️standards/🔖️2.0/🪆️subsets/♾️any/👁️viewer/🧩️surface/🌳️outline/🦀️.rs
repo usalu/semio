@@ -37,6 +37,33 @@ fn named(name: &Option<String>, locale: Locale, kind: &'static str, index: usize
     name.clone().filter(|name| !name.is_empty()).unwrap_or_else(|| format!("{} {index}", kind_label(kind, locale)))
 }
 
+/// 🎯️ The entity a finding's JSON pointer names: the node that shows it where one does, else the entry itself.
+pub fn pointed_entity(document: &GltfDocument, pointer: &str) -> Option<String> {
+    let mut parts = pointer.split('/').skip(1);
+    let family = parts.next()?;
+    let index = parts.next().and_then(|part| part.parse::<usize>().ok());
+    let within = |family, index: usize, length| (index < length).then(|| entity_id(family, index));
+    let node = |found: Option<usize>| found.map(|index| entity_id("node", index));
+    let mesh = |index: usize| node(document.nodes.iter().position(|entry| entry.mesh == Some(index))).or_else(|| within("mesh", index, document.meshes.len()));
+    let using = |accessor: usize| document.meshes.iter().position(|entry| entry.primitives.iter().any(|primitive| primitive.indices == Some(accessor) || primitive.attributes.iter().chain(primitive.targets.iter().flat_map(|target| &target.0)).any(|(_, at)| *at == accessor)));
+    match (family, index) {
+        ("asset" | "extensions" | "extensionsRequired" | "extensionsUsed" | "buffers", _) => Some(entity_id("asset", 0)),
+        ("nodes", Some(index)) => within("node", index, document.nodes.len()),
+        ("meshes", Some(index)) => mesh(index),
+        ("scenes", Some(index)) => within("scene", index, document.scenes.len()),
+        ("materials", Some(index)) => within("material", index, document.materials.len()),
+        ("textures", Some(index)) => within("texture", index, document.textures.len()),
+        ("images", Some(index)) => within("image", index, document.images.len()),
+        ("cameras", Some(index)) => within("camera", index, document.cameras.len()),
+        ("animations", Some(index)) => within("animation", index, document.animations.len()),
+        ("skins", Some(index)) => node(document.nodes.iter().position(|entry| entry.skin == Some(index))),
+        ("samplers", Some(index)) => document.textures.iter().position(|texture| texture.sampler == Some(index)).map(|texture| entity_id("texture", texture)),
+        ("accessors", Some(index)) => using(index).and_then(mesh),
+        ("bufferViews", Some(index)) => document.accessors.iter().position(|accessor| accessor.buffer_view == Some(index)).and_then(using).and_then(mesh).or_else(|| document.images.iter().position(|image| image.buffer_view == Some(index)).map(|image| entity_id("image", image))),
+        _ => None,
+    }
+}
+
 /// 🌲️ Scenes with their node trees depth first, then nodes outside every scene. Each node appears once, so a cycle ends.
 pub fn node_rows(document: &GltfDocument, hidden: &[u32], collapsed: &[u32], locale: Locale) -> Vec<OutlineRow> {
     let hidden: std::collections::BTreeSet<usize> = hidden.iter().map(|index| *index as usize).collect();

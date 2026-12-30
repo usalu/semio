@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "imports": {
+  "roots": [
+   "🧰️framework/🛍️products/🦑️repo",
+   "🧰️framework/🔨️modules/🏃️process",
+   "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev"
+  ],
+  "extensions": [
+   ".ts",
+   ".tsx",
+   ".mts",
+   ".mjs"
+  ],
+  "skipped": [
+   "node_modules",
+   "dist",
+   "target",
+   ".cache",
+   "🤖️generated",
+   "🗑️generated",
+   "🧫️fixtures"
+  ],
+  "changedWithinHours": 4,
+  "named": 3,
+  "beside": {
+   "roots": [
+    "🧰️framework/🛍️products/🦑️repo",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev"
+   ],
+   "skipped": [
+    "📚️library"
+   ],
+   "indexFile": "live-gap-imports.json"
+  }
+ },
+ "manifests": {
+  "roots": [
+   "🧰️framework/Cargo.toml",
+   "Cargo.toml"
+  ]
+ },
+ "deadlineMilliseconds": 150000,
+ "progressMilliseconds": 10000
+}

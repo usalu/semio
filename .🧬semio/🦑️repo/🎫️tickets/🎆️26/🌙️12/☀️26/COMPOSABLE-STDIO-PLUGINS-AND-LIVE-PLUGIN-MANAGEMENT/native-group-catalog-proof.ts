@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";import {readFile} from "node:fs/promises";import {Database} from "bun:sqlite";import Parser from "web-tree-sitter";
+const dir="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🧩️plugins-chat/";
+const cases=JSON.parse(await readFile(dir+"🧪️native-group-catalog.json","utf8"));const db=new Database(":memory:");for(const row of cases){const result=db.query("select (not ?1) and ?2 and ?3 and ?4 as admitted").get(+row.cancelled,+row.residentsMatch,+row.sourceMatch,+row.operationMatch) as {admitted:number};assert.equal(!!result.admitted,row.admitted,row.name)}db.close();
+const src=await readFile(dir+"🦀️.rs","utf8");const begin=src.slice(src.indexOf("fn begin_native_group_catalog("),src.indexOf("async fn poll_native_group_catalog("));assert(begin.includes("ShellDetached::spawn_waking"));assert(begin.includes("worker_cancel.cancelled()"));const poll=src.slice(src.indexOf("async fn poll_native_group_catalog("),src.indexOf("async fn apply_native_plugin_group("));assert(poll.includes("native_group_catalog_can_resume("));assert(poll.includes("self.apply_native_plugin_group("));assert(poll.includes("task.cancel.take()"));
+assert.match(begin, /prepare_native_extension\(&store_root, record\)[\s\S]*?if !unloading && !prepared\.is_empty\(\) \{[\s\S]*?candidate\.entry\(\)\.preflight_native_component\(&worker_cancel\)/u);
+assert.match(src, /if !unloading \{\s*for id in ordered[\s\S]*?mounting\.push/u);
+assert.match(src, /try_pin_current_native_extensions\(&store_root, &worker_prepared\)/u);
+const costCases=await Bun.file(new URL("native-unload-catalog-cost.cases.json",import.meta.url)).json();
+const catalogue=new Database(":memory:");
+try {
+  const disposition=catalogue.query("select case when not ?1 then 'refused' when ?2 = 'unload' then 'metadata' when ?3 then 'compiled' else 'refused' end as value");
+  for(const row of costCases)assert.equal((disposition.get(+row.verified,row.operation,+row.compiles) as {value:string}).value,row.disposition,row.operation);
+}finally{catalogue.close();}
+assert(src.includes('install.operation_id() == task.operation_id'));assert(src.includes('self.plugins.plugin_filter == task.filter'));assert(src.includes('self.plugins.plugin_modules_root.as_ref() == Some(&task.root)'));assert(src.includes('old.same_native_identity(current) && native_catalog_entry_matches(old, current)'));assert(src.includes('self.poll_native_group_catalog().await || authority_changed'));
+const componentPath="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🧲️plugins/🧬️component/🦀️.rs";const state=await readFile(componentPath,"utf8");assert(state.includes("impl Drop for NativeGroupCatalogLoad"));assert(state.includes("cancel.cancel_now()"));
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load("node_modules/tree-sitter-wasms/out/tree-sitter-rust.wasm"));for(const value of [src,state]){const tree=parser.parse(value);assert(tree&&!tree.rootNode.hasError())}console.log("native group continuation and metadata-only unload laws passed against SQLite");

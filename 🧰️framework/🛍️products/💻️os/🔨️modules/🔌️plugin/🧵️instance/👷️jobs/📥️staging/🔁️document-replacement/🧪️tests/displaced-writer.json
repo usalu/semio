@@ -1,0 +1,72 @@
+[
+  {
+    "issuer": null,
+    "id": 1,
+    "writes": true,
+    "terminal": false,
+    "committed": false,
+    "handedOff": false,
+    "selected": true,
+    "name": "uncommitted write"
+  },
+  {
+    "issuer": 1,
+    "id": 1,
+    "writes": true,
+    "terminal": false,
+    "committed": false,
+    "handedOff": false,
+    "selected": false,
+    "name": "issuer"
+  },
+  {
+    "issuer": null,
+    "id": 1,
+    "writes": false,
+    "terminal": false,
+    "committed": false,
+    "handedOff": false,
+    "selected": false,
+    "name": "view or interaction"
+  },
+  {
+    "issuer": null,
+    "id": 1,
+    "writes": true,
+    "terminal": true,
+    "committed": false,
+    "handedOff": false,
+    "selected": false,
+    "name": "terminal or cancelled"
+  },
+  {
+    "issuer": null,
+    "id": 1,
+    "writes": true,
+    "terminal": false,
+    "committed": true,
+    "handedOff": false,
+    "selected": false,
+    "name": "committed or receipt accepted"
+  },
+  {
+    "issuer": null,
+    "id": 1,
+    "writes": true,
+    "terminal": false,
+    "committed": false,
+    "handedOff": true,
+    "selected": false,
+    "name": "handed off effect"
+  },
+  {
+    "issuer": 2,
+    "id": 1,
+    "writes": true,
+    "terminal": false,
+    "committed": false,
+    "handedOff": false,
+    "selected": true,
+    "name": "different issuer"
+  }
+]

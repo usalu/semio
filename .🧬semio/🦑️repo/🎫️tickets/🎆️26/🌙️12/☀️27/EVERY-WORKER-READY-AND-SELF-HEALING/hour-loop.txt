@@ -1,0 +1,55 @@
+11:02:51 m08 7413 folders known, 413 to go, 23538 files, 123 to look at
+11:05:13 m08 8075 folders known, 97 to go, 24716 files, 125 to look at
+11:08:05 m08 narrow 8150 folders, 24884 files; {'same as live': 54, 'COPIED': 63, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0), ('ositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/🔣️.json', 1.9), ('positions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/🔣️.json', 1.6), ('🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/🔣️.json', 1.5), ('compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component/🔣️.json', 1.3), ('️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component/🔣️.json', 1.1), ('/🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🧩️component/🔣️.json', 1.1)] 7 ; folders without answer 0 ; 488 s, 167 MB
+m08 16 copies, 20214 files, 20321 contents; checksum wrong or missing: 0 [] ; may be cut off: 2
+11:11:04 m02 2104 folders known, 15 to go, 8082 files, 50 to look at
+11:13:18 m02 2165 folders known, 40 to go, 8103 files, 50 to look at
+11:15:36 m02 2771 folders known, 63 to go, 8657 files, 50 to look at
+11:16:20 m02 narrow 2783 folders, 8731 files; {'same as live': 17, 'COPIED': 33} ; refused or gone 0 [] ; above 1 MB [] 0 ; folders without answer 0 ; 467 s, 60 MB
+m02 6 copies, 5864 files, 6148 contents; checksum wrong or missing: 0 [] ; may be cut off: 4
+
+11:18:35 m06 1783 folders known, 8 to go, 10578 files, 53 to look at
+11:19:13 m06 narrow 1786 folders, 10578 files; {'same as live': 32, 'COPIED': 21} ; refused or gone 0 [] ; above 1 MB [] 0 ; folders without answer 0 ; 165 s, 62 MB
+m06 6 copies, 6653 files, 6848 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+
+11:21:35 m01 2918 folders known, 63 to go, 7621 files, 81 to look at
+11:22:01 m01 narrow 2930 folders, 7695 files; {'same as live': 64, 'COPIED': 16, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [] 0 ; folders without answer 0 ; 149 s, 53 MB
+m01 48 copies, 5232 files, 5404 contents; checksum wrong or missing: 0 [] ; may be cut off: 2
+
+11:24:15 m12 3547 folders known, 3 to go, 12136 files, 0 to look at
+11:24:56 m12 narrow 3547 folders, 12136 files; {} ; refused or gone 0 [] ; above 1 MB [] 0 ; folders without answer 0 ; 163 s, 78 MB
+m12 4 copies, 9012 files, 9012 contents; checksum wrong or missing: 0 [] ; may be cut off: 1
+
+11:26:26 m03 narrow 372 folders, 15410 files; {'same as live': 37, 'COPIED': 5} ; refused or gone 0 [] ; above 1 MB [] 0 ; folders without answer 0 ; 80 s, 62 MB
+m03 1 copies, 5 files, 5 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+m03 whole list: 6057 files, 6057 texts; edits rows without a text on the hub: {'old-version': 1038}
+11:29:07 m17 narrow 1373 folders, 12960 files; {'text already copied': 59, 'COPIED': 211, 'same as live': 92} ; refused or gone 0 [] ; above 1 MB [('mio/🦑️repo/⚡️cache/implementation/f4f42a1b35aea802/verifications.jsonl', 6.5), ('/30c47a29cf57c2649d01508a97a1504ee98369e1bb4bcc942f864d2e135b5027.json', 4.8), ('/40739aad86df10a44dd899ce29533ffc47164ed5f3c0e17400dac891fc901ce4.json', 4.8), ('/620b0c95a00ca57e6665cf8e358a9386ad84f05f6d84b2a57df7c57102d6af80.json', 4.8), ('/b9354e759e06b16b0d21444524bf23ef1c90c713f93462ced6b0e8ad1ef03fe1.json', 4.8), ('/1a653dfb191ecac2bfad0dbff5d245213c713d5b06b67ef32e7a064c02eda9dd.json', 4.8), ('/5ad8b930b74393c89ee44f8c48653d1b3fea018ab5916ea92e0965469e01801d.json', 4.8), ('/5bb6f2d9a2cbe7276f87452ad39dd815758051aff4bfa7fa9e583d997841040c.json', 4.8)] 83 ; folders without answer 0 ; 160 s, 53 MB
+m17 2 copies, 1466 files, 1466 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+m17 whole list: 2787 files, 2933 texts; edits rows without a text on the hub: {'old-version': 1034}
+11:31:44 m11 1228 folders known, 166 to go, 14508 files, 1840 to look at
+11:37:40 m11 narrow 1643 folders, 15075 files; {'text already copied': 6, 'same as live': 1513, 'COPIED': 231} ; refused or gone 0 [] ; above 1 MB [('mio/🦑️repo/⚡️cache/implementation/f4f42a1b35aea802/verifications.jsonl', 6.8), ('🧬semio/🦑️repo/⚡️cache/implementation/f4f42a1b35aea802/promotions.jsonl', 6.4), ('/028054159e6d5a742e9bef2382e0333d0083be9aacc09e721b6e91a74c568f50.json', 4.9), ('/20a02c8d917bf7fbed635e3f738b4cba38287893c6247735f0978b98a5b276cb.json', 4.9), ('/c2096f825ec255d7f6189eb9c764162b2b96314b92857b5f6ddabfb006d6d03e.json', 4.9), ('/f8c533b87c2fe2cc16e78d86b2257a5c6138fa56cafb704bcb0a1a773a526d00.json', 4.8), ('/4712eb74196fff17eae1f3562981ad1e2b45fb2fc030c2496f83e9a40c03688f.json', 4.8), ('/4cd9716b5a2709fccef6429333368b93cf833517b5e730ed93c4b0386f7cb860.json', 4.8)] 90 ; folders without answer 0 ; 511 s, 67 MB
+m11 2 copies, 1833 files, 1834 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+m11 whole list: 6839 files, 6906 texts; edits rows without a text on the hub: {'old-version': 1034}
+11:40:04 m15 3338 folders known, 16 to go, 13989 files, 712 to look at
+11:43:23 m15 4007 folders known, 111 to go, 14458 files, 712 to look at
+11:46:41 m15 4179 folders known, 0 to go, 14737 files, 712 to look at
+11:47:49 m15 narrow 4179 folders, 14737 files; {'text already copied': 4, 'COPIED': 250, 'same as live': 375} ; refused or gone 0 [] ; above 1 MB [('mio/🦑️repo/⚡️cache/implementation/f4f42a1b35aea802/verifications.jsonl', 5.7), ('🧬semio/🦑️repo/⚡️cache/implementation/421345dbf2f90e64/promotions.jsonl', 5.1), ('🧬semio/🦑️repo/⚡️cache/implementation/a5bdbc72e96cba0e/promotions.jsonl', 5.1), ('🧬semio/🦑️repo/⚡️cache/implementation/35950a5cfda11c79/promotions.jsonl', 5.0), ('🧬semio/🦑️repo/⚡️cache/implementation/ac9ddcc0fef6abba/promotions.jsonl', 5.0), ('🧬semio/🦑️repo/⚡️cache/implementation/8b5fa9162edc3688/promotions.jsonl', 5.0), ('🧬semio/🦑️repo/⚡️cache/implementation/76cfc9aee8e5efdc/promotions.jsonl', 4.9), ('/0390ba10b76bf1ade9d5b21808c928817f9c613ee47444d76056b0d185f88cb6.json', 4.9)] 83 ; folders without answer 0 ; 588 s, 49 MB
+m15 3 copies, 2377 files, 2394 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+m15 whole list: 3679 files, 3710 texts; edits rows without a text on the hub: {'old-version': 1028}
+11:51:15 m20 narrow 1186 folders, 13073 files; {'same as live': 1589, 'COPIED': 209, 'text already copied': 3} ; refused or gone 0 [] ; above 1 MB [('mio/🦑️repo/⚡️cache/implementation/f4f42a1b35aea802/verifications.jsonl', 6.1), ('/4937acdf0f2e7ca91a052b23e32369855c98ceb6b9c9e63467dad70875c6006a.json', 4.9), ('/607d9df30a91e1790cca045377de6e615c0b3de32ec10516838942dfa520fab2.json', 4.9), ('/675e136763d42afa6780bc8f05ee8a892cf8025a751e35ce20e8e45782d7522d.json', 4.9), ('/949575b94c1a714f4ae1e982af5ebcad0469fed80e83bcc4d9be60f602bfe823.json', 4.9), ('/1162e74be0bbff992c1fddd9f95d2561e327c00179c12a9936d10e23dc19a9f7.json', 4.8), ('/27240ad084257cf2d5588f5a154b1c1109927f6cb8ad43bb32e0134a33c48f41.json', 4.8), ('/351a3028d58deb98637212cc1fdb66087b9d85bb99a7f249a48d8091924925dc.json', 4.8)] 84 ; folders without answer 0 ; 203 s, 46 MB
+m20 2 copies, 1066 files, 1066 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+m20 whole list: 1702 files, 1723 texts; edits rows without a text on the hub: {'old-version': 1031}
+11:51:24 round 1 through
+12:00:14 m22 a whole look is running, this round is left out
+12:00:14 m08 a whole look is running, this round is left out
+12:02:17 m02 2706 folders known, 97 to go, 8559 files, 18 to look at
+12:02:38 m02 narrow 2781 folders, 8727 files; {'same as live': 17, 'COPIED': 1} ; refused or gone 0 [] ; above 1 MB [] 0 ; folders without answer 0 ; 143 s, 59 MB
+m02 7 copies, 5864 files, 6149 contents; checksum wrong or missing: 0 [] ; may be cut off: 4
+
+12:02:42 round 2 through
+13:04:16 m22 narrow 524 folders, 8576 files; {'COPIED': 29, 'same as live': 230, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('📋️build-owners.json', 2.7)] 1 ; folders without answer 0 ; 238 s, 51 MB
+m22 6 copies, 788 files, 807 contents; checksum wrong or missing: 0 [] ; may be cut off: 0
+m22 whole list: 3191 files, 3250 texts; edits rows without a text on the hub: {'old-version': 1096}
+13:04:27 m08 a whole look is running, this round is left out
+13:04:27 m02 a whole look is running, this round is left out
+13:04:28 round 3 through

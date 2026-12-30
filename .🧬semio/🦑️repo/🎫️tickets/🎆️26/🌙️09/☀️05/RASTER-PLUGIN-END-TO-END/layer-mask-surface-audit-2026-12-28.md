@@ -1,0 +1,5 @@
+# Layer and mask surface audit
+
+No Raster defect was established in this bounded source audit; no product edits or tests were made. The actual layer tree in `✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🦀️.rs` publishes selection and editable rename, not per-row visibility toggle actions. Its mask panel (`📌️panels/🎭️masks/🦀️.rs`) publishes `maskEnabled` and `maskInvert` as labelled toggle controls targeting `patchLayers`; the mounted `ToggleView` revalidates the current target and disabled state before change dispatch. Tree navigation handles row keys only for an actual `treeitem` target and leaves focused child controls alone. Filter apply is gated by visible/editable pixel target in `📌️panels/🔍️inspection/🌈️operations/🦀️.rs`. These are source observations, not end-to-end proofs.
+
+A separate generic Tree row-action sweep appears to need further cancellation investigation, but the live Raster layer rows do not publish those actions, so it was not presented as a Raster regression. No browser, B or Pages work was performed.

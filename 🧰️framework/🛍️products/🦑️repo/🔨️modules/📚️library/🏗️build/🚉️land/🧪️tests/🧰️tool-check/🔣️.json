@@ -1,0 +1,123 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a clean answer passes",
+   "members": 1,
+   "report": {
+    "findings": [],
+    "counted": 0,
+    "examined": [
+     "lib/a.ts"
+    ]
+   },
+   "verdict": "passed",
+   "status": "passed",
+   "rowVerdict": "passed"
+  },
+  {
+   "name": "an own finding fails as caused",
+   "members": 1,
+   "report": {
+    "findings": [
+     {
+      "kind": "missing-target",
+      "path": "lib/a.ts",
+      "line": 3,
+      "target": "lib/gone.ts",
+      "reason": "no file",
+      "alreadyOnLive": false
+     }
+    ],
+    "counted": 1,
+    "examined": [
+     "lib/a.ts"
+    ]
+   },
+   "verdict": "caused",
+   "status": "failed",
+   "rowVerdict": "caused"
+  },
+  {
+   "name": "an own finding beside one the live tree has fails",
+   "members": 1,
+   "report": {
+    "findings": [
+     {
+      "kind": "missing-target",
+      "path": "lib/a.ts",
+      "line": 3,
+      "target": "lib/gone.ts",
+      "reason": "no file",
+      "alreadyOnLive": false
+     },
+     {
+      "kind": "missing-target",
+      "path": "lib/b.ts",
+      "line": 3,
+      "target": "lib/gone.ts",
+      "reason": "no file",
+      "alreadyOnLive": true
+     }
+    ],
+    "counted": 1,
+    "examined": [
+     "lib/a.ts"
+    ]
+   },
+   "verdict": "caused",
+   "status": "failed",
+   "rowVerdict": "caused"
+  },
+  {
+   "name": "a finding the live tree has is live-red",
+   "members": 1,
+   "report": {
+    "findings": [
+     {
+      "kind": "parse",
+      "path": "lib/b.ts",
+      "line": 3,
+      "target": "lib/gone.ts",
+      "reason": "no file",
+      "alreadyOnLive": true
+     }
+    ],
+    "counted": 0,
+    "examined": [
+     "lib/a.ts"
+    ]
+   },
+   "verdict": "live-red",
+   "status": "passed",
+   "rowVerdict": "live-red"
+  },
+  {
+   "name": "nothing examined is skipped, never passed",
+   "members": 1,
+   "report": {
+    "findings": [],
+    "counted": 0,
+    "examined": []
+   },
+   "verdict": "unused",
+   "status": "skipped"
+  },
+  {
+   "name": "a check that cannot run is unverified",
+   "members": 1,
+   "report": "throws",
+   "verdict": null,
+   "status": "unverified",
+   "rowVerdict": "unverified"
+  },
+  {
+   "name": "a machine without any last good tools has nothing to compare with",
+   "members": 1,
+   "report": "throws",
+   "verdict": null,
+   "status": "skipped",
+   "store": false
+  }
+ ]
+}

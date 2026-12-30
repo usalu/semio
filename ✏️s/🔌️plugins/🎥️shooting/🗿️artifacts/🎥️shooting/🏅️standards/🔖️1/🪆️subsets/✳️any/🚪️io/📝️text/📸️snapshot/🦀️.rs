@@ -393,5 +393,72 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
     }
     value.to_string()
 }
+
+fn vec3_value(vector: [f64; 3]) -> Value {
+    Value::from(vector.iter().map(|component| Value::from(*component)).collect::<Vec<Value>>())
 }
-pub use scene_native_codec::{shooting_scene_svg,shooting_document_json_to_svg,shooting_icon_render_request_json};
+
+/// 🖼️ What a drawing window asks its host to draw: `shot` of the active asset as a render request with its caption, `null` without both.
+pub fn shooting_drawing_window(snapshot: &ShootingSnapshot, shot: Option<&ShootingShot>, fallback_camera: &ShootingCamera, scene_fit: bool) -> (String, Option<String>) {
+    match (shot, crate::active_asset(snapshot)) {
+        (Some(shot), Some(asset)) => (shooting_icon_render_request_json(snapshot, shot, asset, fallback_camera, scene_fit), Some(format!("{} · {}×{} · {}", shot.label, shot.width, shot.height, shot.format.to_uppercase()))),
+        _ => ("null".into(), None),
+    }
+}
+
+/// 🎥️ The camera as both World3d hosts read it: a whole projection spec, and `preserveCamera` so no projection pane reframes it.
+pub fn shooting_scene_camera_json(camera: &ShootingCamera) -> String {
+    let mode = match camera.projection.as_deref() {
+        Some("orthographic") => json!({ "kind": "orthographic" }),
+        _ => json!({ "kind": "threePoint", "fov": camera.fov }),
+    };
+    let mut value = json!({
+        "position": vec3_value(camera.position),
+        "target": vec3_value(camera.target),
+        "fov": camera.fov,
+        "zoom": camera.zoom,
+        "projection": { "mode": mode, "orientation": { "type": "free" } },
+        "projectionFrame": "preserveCamera",
+    });
+    if let (Some(object), Some(up)) = (value.as_object_mut(), camera.up) {
+        object.insert("up", vec3_value(up));
+    }
+    value.to_string()
+}
+
+/// 🧊️ The mesh id one asset's model is shown under.
+pub fn shooting_asset_mesh_id(asset: &ShootingAsset) -> String {
+    if asset.url.is_empty() { "box".into() }
+    else if asset.url.starts_with("data:") { format!("mesh:shooting:{}", asset.id) }
+    else { semio_plugin::world3d_mesh_id_from_url(&asset.url) }
+}
+
+/// 💡️ The document's lighting, shadow, material and background as a scene host reads them.
+pub fn shooting_environment_json(snapshot: &ShootingSnapshot) -> String {
+    let scene = &snapshot.scene;
+    let mut value = json!({
+        "ambient": { "intensity": scene.ambient.intensity, "color": scene.ambient.color.as_str() },
+        "sun": { "enabled": scene.sun.enabled, "azimuth": scene.sun.azimuth, "elevation": scene.sun.elevation, "intensity": scene.sun.intensity, "color": scene.sun.color.as_str() },
+        "shadow": { "enabled": scene.shadow.enabled, "opacity": scene.shadow.opacity, "softness": scene.shadow.softness },
+        "material": { "color": scene.material.color.as_str(), "metalness": scene.material.metalness, "roughness": scene.material.roughness, "emissive": scene.material.emissive.as_str(), "emissiveIntensity": scene.material.emissive_intensity, "stroke": scene.material.stroke.as_str() },
+    });
+    if let Some(object) = value.as_object_mut() {
+        if !is_transparent_shooting_background(&scene.background) {
+            object.insert("background", json!(scene.background.as_str()));
+        }
+    }
+    value.to_string()
+}
+
+/// 🖼️ The sheet outline of one shot over the 3D view.
+pub fn shooting_frame_json(shot: &ShootingShot) -> String {
+    json!({ "width": shot.width, "height": shot.height, "shape": shot.shape.as_str(), "badge": true }).to_string()
+}
+
+/// 🔑️ Changes with the active model, so that a scene window frames it when a document opens or another asset becomes active.
+pub fn shooting_model_framing_revision(snapshot: &ShootingSnapshot) -> u32 {
+    let model = crate::active_asset(snapshot).into_iter().flat_map(|asset| asset.id.bytes().chain(asset.url.bytes()));
+    model.fold(0x811c_9dc5_u32, |digest, byte| (digest ^ u32::from(byte)).wrapping_mul(0x0100_0193))
+}
+}
+pub use scene_native_codec::{shooting_scene_svg,shooting_document_json_to_svg,shooting_icon_render_request_json,shooting_drawing_window,shooting_scene_camera_json,shooting_asset_mesh_id,shooting_environment_json,shooting_frame_json,shooting_model_framing_revision};

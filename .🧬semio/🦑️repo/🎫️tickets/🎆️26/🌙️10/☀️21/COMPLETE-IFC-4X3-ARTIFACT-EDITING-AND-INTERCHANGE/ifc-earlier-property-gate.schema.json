@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 2,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "scenario",
+      "expectedStarted",
+      "expectedRejected",
+      "expectedResolved"
+    ],
+    "properties": {
+      "scenario": {
+        "enum": [
+          "a-b-a",
+          "retire"
+        ]
+      },
+      "expectedStarted": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "expectedRejected": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "expectedResolved": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

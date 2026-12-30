@@ -36,14 +36,9 @@ pub fn typed_input_retirement_law<T: RetireOwned>(label: &str, value: T) -> Type
     let mut law = TypedInputLaw { turns: 0, declared_births: progress.retained_capacity_bytes, declared_releases: progress.released_bytes };
     for _ in 0..1usize << 20 {
         if owner.terminal_is_empty() { break; }
-        let copy = owner.next_copy_byte_demand().unwrap_or_else(|error| panic!("{label}: copy demand: {error}")).max(store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES);
-        let grant = RetainedCloneGrant {
-            maximum_items: 1,
-            maximum_copy_bytes: copy,
-            maximum_capacity_bytes: owner.next_capacity_byte_demand(copy).unwrap_or_else(|error| panic!("{label}: capacity demand: {error}")),
-            maximum_release_bytes: owner.next_release_byte_demand().unwrap_or_else(|error| panic!("{label}: release demand: {error}")),
-            maximum_depth: owner.next_depth_demand().unwrap_or_else(|error| panic!("{label}: depth demand: {error}")).max(1),
-        };
+        let body = owner.next_copy_byte_demand().unwrap_or_else(|error| panic!("{label}: copy demand: {error}")).max(store::os_store::one_item::ARTIFACT_STORE_ONE_ITEM_MAXIMUM_BYTES);
+        let demand = owner.next_demand(body).unwrap_or_else(|error| panic!("{label}: turn demand: {error}"));
+        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: body.max(demand.copy_bytes), maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth.max(1) };
         let mut observed = None;
         let (step, _) = AuthoringWallet::new(grant, 1 << 20).run_settled(grant, 1 << 10, |effect| { let (poll, heap) = observe(|| owner.close_step(grant.maximum_copy_bytes, effect)); observed = Some(heap); poll }).expect("authoring close effect").expect("close work quote admitted");
         let heap = observed.expect("the close effect ran");

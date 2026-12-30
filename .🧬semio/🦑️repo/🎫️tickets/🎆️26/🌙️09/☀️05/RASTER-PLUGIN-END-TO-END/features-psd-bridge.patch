@@ -1,0 +1,770 @@
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/Cargo.toml
+@@ -131,6 +131,9 @@
+ [workspace.dependencies.semio-s-artifact-stdio-png]
+ path = "../../../🗄️stdio/🗿️artifacts/📷️png/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-s-artifact-stdio-psd]
++path = "../../../🗄️stdio/🗿️artifacts/🥞️psd/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-s-artifact-stdio-semio]
+ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/📦️packages/🦀️rust"
+ 
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🦀️.rs
+@@ -24,6 +24,10 @@
+ mod append;
+ pub use append::*;
+ 
++#[path = "🥞️psd/🦀️.rs"]
++mod psd_bridge;
++pub use psd_bridge::*;
++
+ #[path = "../🏗️derived-construction-and-analysis/🦀️.rs"]
+ mod derived_construction_and_analysis;
+ pub use derived_construction_and_analysis::*;
+@@ -46,4 +50,7 @@
+ #[cfg(test)]
+ #[path = "../🧪️tests/🔬️dwg-import/🦀️.rs"]
+ mod dwg_import_tests;
++#[cfg(test)]
++#[path = "🧪️tests/🥞️psd/🦀️.rs"]
++mod psd_tests;
+ //#endregion 🧪️Tests
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
+@@ -38,6 +38,7 @@
+ semio-s-artifact-stdio-json = { workspace = true }
+ semio-s-artifact-stdio-pdf = { workspace = true }
+ semio-s-artifact-stdio-png = { workspace = true }
++semio-s-artifact-stdio-psd = { workspace = true }
+ semio-s-artifact-stdio-semio-base = { workspace = true }
+ semio-s-artifact-stdio-semio-base-registry = { path = "../../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/✉️base/📇️registry/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-semio-drawing = { workspace = true }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🥞️psd/🦀️.rs
+@@ -0,0 +1,663 @@
++//! 🥞️ PSD and PSB to and from the raster document, with a loss report in English and German.
++//! Pixels are 8 bit straight RGBA on the raster side; transforms are baked into pixels on export.
++
++use super::*;
++use semio_framework_diagnostic::{Diagnostic, FaultCode, FaultScope, Severity, TextSpan};
++use semio_framework_value::DslValue;
++use semio_s_artifact_raster_raster_model::{
++    create_raster_id, effect_from_params, brightness_contrast_from_lookup, image_content_child_handle, retire_raster_layers, Effect, LayerColorOverlay, LayerDropShadow, LayerGlow, LayerGradientOverlay, LayerOutline, LayerOutlinePosition, LayerStyle, RasterAssetChild,
++    RasterBlendMode, RasterCanvas, RasterGuide, RasterGuideAxis, RasterLayerMask, RasterOwnedMap, MAX_GLOW_SIZE, MAX_OUTLINE_WIDTH, MAX_SHADOW_BLUR, MAX_SHADOW_OFFSET, MIN_OUTLINE_WIDTH,
++};
++use semio_framework_pixels::compositing::{multiply, CompositeAffine};
++use semio_s_artifact_stdio_psd::{
++    decode_psd, encode_psd, PsdAdjustment, PsdBlend, PsdDocument, PsdEffects, PsdEncodeOptions, PsdError, PsdGlow, PsdGradient, PsdGroup, PsdGuide, PsdLanguage, PsdLayer, PsdLevels, PsdLimits, PsdMask, PsdNotice, PsdPlane, PsdProgress, PsdRect, PsdShadow, PsdStroke, PsdStrokePosition,
++    PsdVersion, PSD_NOTICES, PSD_OPAQUE_ADJUSTMENT_KEYS,
++};
++use std::collections::BTreeSet;
++use std::sync::Arc;
++
++const MAXIMUM_NODES: usize = 1024;
++const MAXIMUM_EXTENT: i64 = 16_384;
++const IDENTITY: CompositeAffine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
++
++/// 🗒️ Stable code, English and German sentence of each loss of the bridge; reader notices keep their own.
++pub const RASTER_PSD_LOSSES: [(&str, &str, &str); 23] = [
++    ("raster.psd.depth-reduced", "16 bit channels were reduced to 8 bit.", "16-Bit-Kanäle wurden auf 8 Bit reduziert."),
++    ("raster.psd.color-profile-dropped", "The colour profile is not applied or kept.", "Das Farbprofil wird weder angewendet noch behalten."),
++    ("raster.psd.metadata-dropped", "Document metadata such as paths, slices or thumbnails is not kept.", "Dokumentmetadaten wie Pfade, Slices oder Vorschaubilder werden nicht behalten."),
++    ("raster.psd.layers-damaged", "The layer data is damaged; only the merged image was opened.", "Die Ebenendaten sind beschädigt; nur das zusammengefügte Bild wurde geöffnet."),
++    ("raster.psd.blend-unsupported", "This blend mode is not available; Normal is used.", "Dieser Mischmodus ist nicht verfügbar; Normal wird verwendet."),
++    ("raster.psd.pass-through", "A pass-through group is composited as its own group.", "Eine Gruppe mit „Hindurchwirken“ wird als eigene Gruppe verrechnet."),
++    ("raster.psd.adjustment-unsupported", "This adjustment layer is not available and was left out.", "Diese Einstellungsebene ist nicht verfügbar und wurde ausgelassen."),
++    ("raster.psd.adjustment-approximated", "The adjustment is only approximately the same.", "Die Anpassung entspricht nur ungefähr dem Original."),
++    ("raster.psd.adjustment-mask-dropped", "Adjustment layers have no mask here; the mask was dropped.", "Einstellungsebenen haben hier keine Maske; die Maske wurde verworfen."),
++    ("raster.psd.effects-approximated", "Layer effects are rendered differently.", "Ebeneneffekte werden anders dargestellt."),
++    ("raster.psd.effect-unsupported", "A layer effect is not available and was left out.", "Ein Ebeneneffekt ist nicht verfügbar und wurde ausgelassen."),
++    ("raster.psd.text-rasterized", "Text is kept as pixels and cannot be edited.", "Text bleibt als Pixelbild erhalten und kann nicht bearbeitet werden."),
++    ("raster.psd.smart-object", "A smart object is kept as pixels.", "Ein Smartobjekt bleibt als Pixelbild erhalten."),
++    ("raster.psd.vector-mask", "A vector mask is not applied or kept.", "Eine Vektormaske wird weder angewendet noch behalten."),
++    ("raster.psd.fill-layer", "A fill layer is kept as its pixels.", "Eine Füllebene bleibt als Pixelbild erhalten."),
++    ("raster.psd.fill-opacity", "Fill opacity with effects cannot be represented.", "Flächendeckkraft mit Effekten kann nicht dargestellt werden."),
++    ("raster.psd.blend-if", "Blending ranges (Blend If) are not applied.", "Mischbereiche (Ausblendbereiche) werden nicht angewendet."),
++    ("raster.psd.mask-refinement", "Mask density and feather are not applied.", "Maskendichte und weiche Kante werden nicht angewendet."),
++    ("raster.psd.transform-baked", "Scale and rotation were written into the pixels.", "Skalierung und Drehung wurden in die Pixel eingerechnet."),
++    ("raster.psd.content-rasterized", "Editable text or shape content was written as pixels.", "Bearbeitbarer Text oder Formen wurden als Pixel geschrieben."),
++    ("raster.psd.adjustment-dropped", "This adjustment has no PSD form here; it shows only in the merged image.", "Diese Anpassung hat hier keine PSD-Form; sie ist nur im zusammengefügten Bild enthalten."),
++    ("raster.psd.style-clamped", "An effect value exceeded the limit and was reduced.", "Ein Effektwert lag über der Grenze und wurde verringert."),
++    ("raster.psd.levels-channels", "Only one levels channel can be kept.", "Nur ein Kanal der Tonwertkorrektur kann erhalten werden."),
++];
++
++/// 🧾️ One loss; `layer` names the layer, empty for the whole document.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct RasterPsdLoss {
++    pub code: &'static str,
++    pub layer: String,
++}
++
++impl RasterPsdLoss {
++    /// 💬️ The sentence in `language`.
++    pub fn message(&self, language: PsdLanguage) -> &'static str {
++        RASTER_PSD_LOSSES.iter().chain(PSD_NOTICES.iter()).find(|(code, _, _)| *code == self.code).map_or("", |(_, en, de)| if language == PsdLanguage::En { en } else { de })
++    }
++
++    /// 🩺️ The loss as a warning carrying both languages, as the other format bridges report.
++    pub fn diagnostic(&self) -> Diagnostic {
++        let subject = if self.layer.is_empty() { String::new() } else { format!("{}: ", self.layer) };
++        Diagnostic { code: FaultCode::new(self.code), severity: Severity::Warning, span: TextSpan::at(1, 1), message: format!("{subject}{} / {}", self.message(PsdLanguage::En), self.message(PsdLanguage::De)), expected: None, scope: FaultScope::default() }
++    }
++}
++
++/// 📥️ An imported document and what it lost. The caller owns the snapshot.
++pub struct RasterPsdImport {
++    pub snapshot: RasterSnapshot,
++    pub losses: Vec<RasterPsdLoss>,
++}
++
++/// 📤️ Written bytes and what they lost.
++pub struct RasterPsdExport {
++    pub bytes: Vec<u8>,
++    pub losses: Vec<RasterPsdLoss>,
++}
++
++#[derive(Default)]
++struct Losses(Vec<RasterPsdLoss>, BTreeSet<(&'static str, String)>);
++
++impl Losses {
++    fn add(&mut self, code: &'static str, layer: &str) {
++        if self.1.insert((code, layer.to_owned())) {
++            self.0.push(RasterPsdLoss { code, layer: layer.to_owned() });
++        }
++    }
++}
++
++fn hex(color: &[u8]) -> String {
++    color.iter().fold(String::from("#"), |mut text, byte| {
++        text.push_str(&format!("{byte:02x}"));
++        text
++    })
++}
++
++fn rgba(color: &str, bytes: usize) -> [u8; 4] {
++    semio_s_artifact_raster_raster_model::parse_style_color(color, bytes).unwrap_or([0, 0, 0, 255])
++}
++
++fn clamped(value: f64, minimum: f64, maximum: f64, losses: &mut Losses, layer: &str) -> f64 {
++    let limited = value.clamp(minimum, maximum);
++    if limited != value {
++        losses.add("raster.psd.style-clamped", layer);
++    }
++    limited
++}
++
++fn shadow_style(shadow: &PsdShadow, losses: &mut Losses, name: &str) -> LayerDropShadow {
++    let angle = shadow.angle.to_radians();
++    LayerDropShadow {
++        color: hex(&shadow.color),
++        opacity: shadow.opacity.clamp(0.0, 1.0),
++        offset_x: clamped(-angle.cos() * shadow.distance, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, losses, name),
++        offset_y: clamped(angle.sin() * shadow.distance, -MAX_SHADOW_OFFSET, MAX_SHADOW_OFFSET, losses, name),
++        blur: clamped(shadow.blur, 0.0, MAX_SHADOW_BLUR, losses, name),
++    }
++}
++
++fn glow_style(glow: &PsdGlow, losses: &mut Losses, name: &str) -> LayerGlow {
++    LayerGlow { color: hex(&glow.color), opacity: glow.opacity.clamp(0.0, 1.0), size: clamped(glow.size, 0.0, MAX_GLOW_SIZE, losses, name) }
++}
++
++fn layer_style_of(document: &PsdDocument, layer: &PsdLayer, losses: &mut Losses) -> Option<LayerStyle> {
++    let angle = document.resource(1037).filter(|data| data.len() >= 4).map_or(120.0, |data| f64::from(i32::from_be_bytes([data[0], data[1], data[2], data[3]])));
++    let name = layer.name.as_str();
++    let effects = match PsdEffects::read(layer, angle) {
++        Ok(Some(effects)) => effects,
++        Ok(None) => {
++            if layer.block(b"lrFX").is_some() {
++                losses.add("raster.psd.effect-unsupported", name);
++            }
++            return None;
++        }
++        Err(_) => {
++            losses.add("raster.psd.effect-unsupported", name);
++            return None;
++        }
++    };
++    if !effects.ignored.is_empty() {
++        losses.add("raster.psd.effect-unsupported", name);
++    }
++    let style = LayerStyle {
++        drop_shadow: effects.drop_shadow.map(|shadow| shadow_style(&shadow, losses, name)),
++        inner_shadow: effects.inner_shadow.map(|shadow| shadow_style(&shadow, losses, name)),
++        outer_glow: effects.outer_glow.map(|glow| glow_style(&glow, losses, name)),
++        inner_glow: effects.inner_glow.map(|glow| glow_style(&glow, losses, name)),
++        color_overlay: effects.color_overlay.map(|color| LayerColorOverlay { color: hex(&color) }),
++        gradient_overlay: effects.gradient.map(|gradient| LayerGradientOverlay { from: hex(&gradient.from), to: hex(&gradient.to), angle: (-gradient.angle) % 360.0 }),
++        outline: effects.stroke.map(|stroke| {
++            let alpha = (stroke.opacity * 255.0).round().clamp(0.0, 255.0) as u8;
++            let position = match stroke.position {
++                PsdStrokePosition::Outside => LayerOutlinePosition::Outside,
++                PsdStrokePosition::Center => LayerOutlinePosition::Center,
++                PsdStrokePosition::Inside => LayerOutlinePosition::Inside,
++            };
++            LayerOutline { color: hex(&[stroke.color[0], stroke.color[1], stroke.color[2], alpha]), width: clamped(stroke.size, MIN_OUTLINE_WIDTH, MAX_OUTLINE_WIDTH, losses, name), position }
++        }),
++    };
++    if style.is_empty() {
++        return None;
++    }
++    losses.add("raster.psd.effects-approximated", name);
++    Some(style)
++}
++
++fn integers(values: &[i16]) -> DslValue {
++    DslValue::Array(values.iter().map(|value| DslValue::int(i64::from(*value))).collect())
++}
++
++fn adjustment_of(adjustment: &PsdAdjustment, name: &str, losses: &mut Losses) -> Option<(&'static str, Vec<(&'static str, DslValue)>)> {
++    let int = |value: i64| DslValue::int(value);
++    Some(match adjustment {
++        PsdAdjustment::Threshold { level } => ("threshold", vec![("level", int(i64::from((*level).min(255))))]),
++        PsdAdjustment::Posterize { levels } => ("posterize", vec![("levels", int(i64::from((*levels).clamp(2, 256))))]),
++        PsdAdjustment::Levels(records) => {
++            let changed: Vec<usize> = (0..4).filter(|at| records[*at] != PsdLevels::IDENTITY).collect();
++            if changed.len() > 1 {
++                losses.add("raster.psd.levels-channels", name);
++            }
++            let at = changed.first().copied().unwrap_or(0);
++            let record = records[at];
++            let black = i64::from(record.input_black.min(254));
++            let channel = ["rgb", "red", "green", "blue"][at];
++            (
++                "levels",
++                vec![
++                    ("channel", DslValue::String(channel.into())),
++                    ("inputBlack", int(black)),
++                    ("inputWhite", int(i64::from(record.input_white.min(255)).max(black + 1))),
++                    ("gamma", int(i64::from(record.gamma.clamp(10, 999)))),
++                    ("outputBlack", int(i64::from(record.output_black.min(255)))),
++                    ("outputWhite", int(i64::from(record.output_white.min(255)))),
++                ],
++            )
++        }
++        PsdAdjustment::ColorBalance { shadows, midtones, highlights, preserve_luminosity } => {
++            let limit = |values: &[i16; 3]| integers(&values.map(|value| value.clamp(-100, 100)));
++            ("colorBalance", vec![("shadows", limit(shadows)), ("midtones", limit(midtones)), ("highlights", limit(highlights)), ("preserveLuminosity", DslValue::Bool(*preserve_luminosity))])
++        }
++        PsdAdjustment::HueSaturation { colorize, hue, saturation, lightness } => {
++            if *colorize {
++                return None;
++            }
++            ("hueSaturation", vec![("hue", int(i64::from((*hue).clamp(-180, 180)))), ("saturation", int(i64::from((*saturation).clamp(-100, 100)))), ("lightness", int(i64::from((*lightness).clamp(-100, 100))))])
++        }
++        PsdAdjustment::Exposure { exposure, offset, gamma } => {
++            let scaled = |value: f32, scale: f32, minimum: i64, maximum: i64, losses: &mut Losses| {
++                let exact = (value * scale).round() as i64;
++                if exact < minimum || exact > maximum {
++                    losses.add("raster.psd.adjustment-approximated", name);
++                }
++                int(exact.clamp(minimum, maximum))
++            };
++            ("exposure", vec![("exposure", scaled(*exposure, 100.0, -500, 500, losses)), ("offset", scaled(*offset, 1000.0, -500, 500, losses)), ("gamma", scaled(*gamma, 100.0, 10, 999, losses))])
++        }
++        PsdAdjustment::BrightnessContrast { brightness, contrast } => {
++            losses.add("raster.psd.adjustment-approximated", name);
++            ("brightnessContrast", vec![("brightness", DslValue::float((f64::from(*brightness) / 150.0).clamp(-1.0, 1.0))), ("contrast", DslValue::float((f64::from(*contrast) / 100.0).clamp(-1.0, 1.0)))])
++        }
++    })
++}
++
++struct Import<'d> {
++    document: &'d PsdDocument,
++    canvas: RasterCanvas,
++    assets: RasterOwnedMap<RasterAssetChild>,
++    losses: Losses,
++    nodes: usize,
++    keep_going: &'d mut dyn FnMut(PsdProgress) -> bool,
++    progress: PsdProgress,
++}
++
++impl Import<'_> {
++    fn asset(&mut self, width: u32, height: u32, rgba8: Vec<u8>) -> Result<String, String> {
++        if !(self.keep_going)(self.progress) {
++            return Err(PsdError::Cancelled.code().into());
++        }
++        let key = create_raster_id("psd-asset");
++        let image = SemioImageSnapshot { schema: STDIO_SEMIOIMAGE_DOCUMENT_SCHEMA.into(), width, height, colorspace: SemioColorspace::Rgba, bit_depth: 8, frames: vec![SemioImageFrame { delay_ms: 0, rgba8 }], icc: None, metadata: Vec::new() };
++        let handle = image_content_child_handle(&key, &image).with_local_owner(Arc::new(image));
++        self.assets.insert(key.clone(), handle).map_err(|rejected| rejected.reason.to_string())?;
++        Ok(key)
++    }
++
++    fn centre(&self, rect: PsdRect) -> (f64, f64) {
++        ((f64::from(rect.left) + f64::from(rect.right)) / 2.0 + self.canvas.x, (f64::from(rect.top) + f64::from(rect.bottom)) / 2.0 + self.canvas.y)
++    }
++
++    /// 🎭️ The mask over its own rectangle joined with `content`, so a revealing default stays revealing.
++    fn mask(&mut self, layer: &PsdLayer, content: PsdRect, origin: (f64, f64)) -> Result<Option<RasterLayerMask>, String> {
++        let Some(mask) = &layer.mask else { return Ok(None) };
++        if layer.plane(-2).is_none() {
++            return Ok(None);
++        }
++        if mask.flags & 16 != 0 {
++            self.losses.add("raster.psd.mask-refinement", &layer.name);
++        }
++        let mut bounds = mask.rect;
++        if mask.default_color != 0 && content.width() > 0 && content.height() > 0 {
++            bounds = if bounds.width() == 0 || bounds.height() == 0 { content } else { PsdRect { top: bounds.top.min(content.top), left: bounds.left.min(content.left), bottom: bounds.bottom.max(content.bottom), right: bounds.right.max(content.right) } };
++        }
++        let (width, height) = (bounds.width() as i64, bounds.height() as i64);
++        let (width, height, pixels, bounds) = if width == 0 || height == 0 {
++            (1, 1, vec![0, 0, 0, 255], PsdRect { top: 0, left: 0, bottom: 1, right: 1 })
++        } else if width > MAXIMUM_EXTENT || height > MAXIMUM_EXTENT {
++            return Err(format!("mask of layer {:?} exceeds {MAXIMUM_EXTENT} pixels", layer.name));
++        } else {
++            let coverage = self.document.mask_coverage8(layer, bounds).ok_or("mask coverage overflow")?;
++            (width as u32, height as u32, coverage.into_iter().flat_map(|value| [value, value, value, 255]).collect(), bounds)
++        };
++        let key = self.asset(width, height, pixels)?;
++        let (x, y) = self.centre(bounds);
++        Ok(Some(RasterLayerMask { enabled: !mask.disabled(), linked: true, invert: false, width: Some(width), height: Some(height), image_key: Some(key), transform: RasterTransform { x: x - origin.0, y: y - origin.1, ..RasterTransform::default() } }))
++    }
++
++    fn blend(&mut self, layer: &PsdLayer) -> RasterBlendMode {
++        if layer.blend == PsdBlend::PassThrough {
++            return RasterBlendMode::Normal;
++        }
++        layer.blend.name().parse().unwrap_or_else(|_| {
++            self.losses.add("raster.psd.blend-unsupported", &layer.name);
++            RasterBlendMode::Normal
++        })
++    }
++
++    fn inspect(&mut self, layer: &PsdLayer) -> bool {
++        let locked = layer.block(b"lspf").is_some_and(|data| data.len() >= 4 && u32::from_be_bytes([data[0], data[1], data[2], data[3]]) & 0x8000_0007 != 0);
++        for (keys, code) in [
++            (&[b"TySh", b"tySh"][..], "raster.psd.text-rasterized"),
++            (&[b"SoLd", b"PlLd", b"SoLE"][..], "raster.psd.smart-object"),
++            (&[b"vmsk", b"vsms"][..], "raster.psd.vector-mask"),
++            (&[b"SoCo", b"GdFl", b"PtFl"][..], "raster.psd.fill-layer"),
++        ] {
++            if keys.iter().any(|key| layer.block(key).is_some()) {
++                self.losses.add(code, &layer.name);
++            }
++        }
++        if layer.blending_ranges.chunks(4).any(|range| range != [0, 0, 255, 255]) {
++            self.losses.add("raster.psd.blend-if", &layer.name);
++        }
++        locked
++    }
++
++    fn pixel(&mut self, layer: &PsdLayer, rect: PsdRect, rgba8: Vec<u8>, style: Option<LayerStyle>) -> Result<RasterLayerNode, String> {
++        let (width, height) = (rect.width() as i64, rect.height() as i64);
++        if width > MAXIMUM_EXTENT || height > MAXIMUM_EXTENT {
++            return Err(format!("layer {:?} exceeds {MAXIMUM_EXTENT} pixels", layer.name));
++        }
++        let (width, height, rgba8, rect) = if width == 0 || height == 0 { (1, 1, vec![0; 4], PsdRect { top: 0, left: 0, bottom: 1, right: 1 }) } else { (width as u32, height as u32, rgba8, rect) };
++        let (x, y) = self.centre(rect);
++        let locked = self.inspect(layer);
++        let mask = self.mask(layer, rect, (x, y))?;
++        let mut opacity = f32::from(layer.opacity) / 255.0;
++        if let Some(fill) = layer.block(b"iOpa").and_then(|data| data.first().copied()).filter(|fill| *fill != 255) {
++            if style.is_none() {
++                opacity *= f32::from(fill) / 255.0;
++            } else {
++                self.losses.add("raster.psd.fill-opacity", &layer.name);
++            }
++        }
++        let blend_mode = self.blend(layer);
++        let key = self.asset(width, height, rgba8)?;
++        Ok(RasterLayerNode::Pixel { id: create_raster_id("layer"), name: layer.name.clone(), visible: layer.visible(), locked, clipping: layer.clipping, opacity, blend_mode, transform: RasterTransform { x, y, ..RasterTransform::default() }, mask, width: Some(width), height: Some(height), image_key: Some(key), content: None, style })
++    }
++
++    fn nodes(&mut self, layers: &[PsdLayer], depth: usize, out: &mut Vec<RasterLayerNode>) -> Result<(), String> {
++        for layer in layers {
++            self.nodes += 1;
++            if self.nodes > MAXIMUM_NODES || depth > 31 {
++                return Err(format!("raster documents hold at most {MAXIMUM_NODES} layers nested 32 deep"));
++            }
++            let name = layer.name.as_str();
++            if let Some(group) = &layer.group {
++                if layer.blend == PsdBlend::PassThrough && group.children.iter().any(|child| child.blend != PsdBlend::Normal && child.blend != PsdBlend::PassThrough || PsdAdjustment::read(child).is_some()) {
++                    self.losses.add("raster.psd.pass-through", name);
++                }
++                let locked = self.inspect(layer);
++                let style = layer_style_of(self.document, layer, &mut self.losses);
++                let canvas = PsdRect { top: 0, left: 0, bottom: self.document.height as i32, right: self.document.width as i32 };
++                let mask = self.mask(layer, canvas, (0.0, 0.0))?;
++                let blend_mode = self.blend(layer);
++                let mut children = Vec::new();
++                if let Err(error) = self.nodes(&group.children, depth + 1, &mut children) {
++                    retire_raster_layers(children);
++                    return Err(error);
++                }
++                out.push(RasterLayerNode::Group { id: create_raster_id("group"), name: layer.name.clone(), visible: layer.visible(), locked, clipping: layer.clipping, opacity: f32::from(layer.opacity) / 255.0, blend_mode, transform: RasterTransform::default(), mask, children, style });
++                continue;
++            }
++            let adjustment = PsdAdjustment::read(layer);
++            if adjustment.is_some() || PSD_OPAQUE_ADJUSTMENT_KEYS.iter().any(|key| layer.block(key).is_some()) {
++                let Some((kind, values)) = adjustment.and_then(|adjustment| adjustment_of(&adjustment, name, &mut self.losses)) else {
++                    self.losses.add("raster.psd.adjustment-unsupported", name);
++                    continue;
++                };
++                if layer.mask.as_ref().is_some_and(|mask| !mask.disabled() && (mask.default_color != 255 || layer.plane(-2).is_some_and(|plane| plane.iter().any(|value| *value != 255)))) {
++                    self.losses.add("raster.psd.adjustment-mask-dropped", name);
++                }
++                let locked = self.inspect(layer);
++                let blend_mode = self.blend(layer);
++                let mut params = RasterOwnedMap::new();
++                for (key, value) in values {
++                    if let Err(rejected) = params.insert(key.into(), value) {
++                        params.retire();
++                        return Err(rejected.reason.to_string());
++                    }
++                }
++                out.push(RasterLayerNode::Adjustment { id: create_raster_id("adjust"), name: layer.name.clone(), visible: layer.visible(), locked, clipping: layer.clipping, opacity: f32::from(layer.opacity) / 255.0, blend_mode, transform: RasterTransform::default(), adjustment_kind: kind.into(), params });
++                continue;
++            }
++            let style = layer_style_of(self.document, layer, &mut self.losses);
++            let rgba8 = self.document.layer_rgba8(layer);
++            let node = self.pixel(layer, layer.rect, rgba8, style)?;
++            out.push(node);
++        }
++        Ok(())
++    }
++}
++
++/// 📥️ Opens a PSD or PSB as a raster document. Damaged layer data falls back to the merged image and says so.
++pub fn raster_document_from_psd(bytes: &[u8], limits: PsdLimits, keep_going: &mut dyn FnMut(PsdProgress) -> bool) -> Result<RasterPsdImport, String> {
++    let mut losses = Losses::default();
++    let (document, notices): (PsdDocument, Vec<PsdNotice>) = match decode_psd(bytes, limits, keep_going) {
++        Err(PsdError::Malformed("a PackBits row" | "a zlib stream")) => {
++            losses.add("raster.psd.layers-damaged", "");
++            decode_psd(bytes, PsdLimits { composite_only: true, ..limits }, keep_going).map_err(|error| error.code().to_owned())?
++        }
++        other => other.map_err(|error| error.code().to_owned())?,
++    };
++    for notice in notices {
++        losses.add(notice.code, &notice.detail);
++    }
++    if document.depth == 16 {
++        losses.add("raster.psd.depth-reduced", "");
++    }
++    if document.resource(1039).is_some() {
++        losses.add("raster.psd.color-profile-dropped", "");
++    }
++    if document.resources.iter().any(|resource| !matches!(resource.id, 1005 | 1032 | 1037 | 1039)) || !document.blocks.is_empty() {
++        losses.add("raster.psd.metadata-dropped", "");
++    }
++    let canvas = RasterCanvas::centered(document.width, document.height);
++    canvas.validate().map_err(str::to_owned)?;
++    let total = u64::from(document.width) * u64::from(document.height);
++    let mut import = Import { document: &document, canvas, assets: RasterOwnedMap::new(), losses, nodes: 0, keep_going, progress: PsdProgress { completed: total, total, done: false } };
++    let mut layers = Vec::new();
++    let built = if document.layers.is_empty() {
++        let merged = PsdLayer { name: "Background".into(), ..PsdLayer::default() };
++        let rect = PsdRect { top: 0, left: 0, bottom: document.height as i32, right: document.width as i32 };
++        let rgba8 = document.composite_rgba8();
++        import.pixel(&merged, rect, rgba8, None).map(|node| layers.push(node))
++    } else {
++        import.nodes(&document.layers, 0, &mut layers)
++    };
++    let Import { mut assets, losses, .. } = import;
++    if let Err(error) = built {
++        retire_raster_layers(layers);
++        assets.retire();
++        return Err(error);
++    }
++    let guides = document
++        .guides()
++        .into_iter()
++        .map(|guide| RasterGuide { axis: if guide.horizontal { RasterGuideAxis::Horizontal } else { RasterGuideAxis::Vertical }, position: guide.position + if guide.horizontal { canvas.y } else { canvas.x } })
++        .take(semio_s_artifact_raster_raster_model::RASTER_MAXIMUM_GUIDES)
++        .collect();
++    let snapshot = RasterSnapshot { schema: RASTER_DOCUMENT_SCHEMA.into(), id: create_raster_id("psd-import"), title: Some("Imported PSD".into()), canvas, guides, layers, assets };
++    Ok(RasterPsdImport { snapshot, losses: losses.0 })
++}
++
++struct Export<'d> {
++    document: &'d RasterSnapshot,
++    losses: Losses,
++    nodes: usize,
++    keep_going: &'d mut dyn FnMut() -> Result<(), String>,
++}
++
++/// 🟦️ Planes `-1` (alpha), `0`, `1`, `2` of straight RGBA8.
++fn planes(rgba8: &[u8]) -> Vec<PsdPlane> {
++    [(-1_i16, 3_usize), (0, 0), (1, 1), (2, 2)].map(|(id, channel)| PsdPlane { id, data: rgba8.iter().skip(channel).step_by(4).copied().collect() }).into()
++}
++
++impl Export<'_> {
++    fn source(&self, key: &str) -> Result<Arc<SemioImageSnapshot>, String> {
++        self.document.assets.get(key).and_then(|child| child.local_owner::<SemioImageSnapshot>()).ok_or_else(|| format!("asset {key} has no materialized pixels"))
++    }
++
++    /// 🧱️ An image of extent `width`×`height` centred by `affine`, resampled onto the canvas grid; `true` if it was resampled.
++    fn rasterize(&mut self, key: &str, width: u32, height: u32, affine: CompositeAffine) -> Result<(PsdRect, Vec<u8>, bool), String> {
++        (self.keep_going)()?;
++        let canvas = self.document.canvas;
++        let image = self.source(key)?;
++        let [a, b, c, d, x, y] = affine;
++        let (left, top) = (x - f64::from(width) / 2.0 - canvas.x, y - f64::from(height) / 2.0 - canvas.y);
++        if [a, b, c, d] == [1.0, 0.0, 0.0, 1.0] && left.fract() == 0.0 && top.fract() == 0.0 && left.abs() < 1e9 && top.abs() < 1e9 && (image.width, image.height) == (width, height) {
++            let rgba8 = image.frames.first().ok_or("an image asset has no frame")?.rgba8.clone();
++            let rect = PsdRect { top: top as i32, left: left as i32, bottom: top as i32 + height as i32, right: left as i32 + width as i32 };
++            return Ok((rect, rgba8, false));
++        }
++        let corners = [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)].map(|(across, down)| {
++            let (px, py) = (across * f64::from(width) / 2.0, down * f64::from(height) / 2.0);
++            (a * px + c * py + x - canvas.x, b * px + d * py + y - canvas.y)
++        });
++        let edge = |pick: fn(f64, f64) -> f64, value: fn(&(f64, f64)) -> f64| corners.iter().map(value).reduce(pick).unwrap_or(0.0);
++        let (left, top) = (edge(f64::min, |p| p.0).floor(), edge(f64::min, |p| p.1).floor());
++        let across = (edge(f64::max, |p| p.0).ceil() - left).max(1.0);
++        let down = (edge(f64::max, |p| p.1).ceil() - top).max(1.0);
++        if !(left.abs() < 1e9 && top.abs() < 1e9 && across <= MAXIMUM_EXTENT as f64 && down <= MAXIMUM_EXTENT as f64) {
++            return Err(format!("a transformed layer exceeds {MAXIMUM_EXTENT} pixels"));
++        }
++        let node = RasterLayerNode::Pixel { id: "psd-export".into(), name: String::new(), visible: true, locked: false, clipping: false, opacity: 1.0, blend_mode: RasterBlendMode::Normal, transform: RasterTransform::from_affine(affine), mask: None, width: Some(width), height: Some(height), image_key: Some(key.into()), content: None, style: None };
++        let mut preparation = RasterStackPreparation::from_layers(self.document, std::slice::from_ref(&node))?;
++        while !preparation.advance(self.document, 32_768)? {
++            (self.keep_going)()?;
++        }
++        let mut job = preparation.into_job(Some([canvas.x, canvas.y]), self.keep_going)?;
++        job.frame([canvas.x + left, canvas.y + top], [across as u32, down as u32]);
++        loop {
++            (self.keep_going)()?;
++            if advance_stack(&mut job, 65_536)?.done {
++                break;
++            }
++        }
++        let output = job.into_result(&mut semio_framework_pixels::BlockingTurns::new(65_536)).map_err(|error| error.to_string())?;
++        let rect = PsdRect { top: top as i32, left: left as i32, bottom: top as i32 + down as i32, right: left as i32 + across as i32 };
++        Ok((rect, output.image.pixels, true))
++    }
++
++    fn mask(&mut self, mask: &Option<RasterLayerMask>, parent: CompositeAffine, own: CompositeAffine, layer: &mut PsdLayer) -> Result<(), String> {
++        let Some(mask) = mask else { return Ok(()) };
++        let flags = if mask.enabled { 0 } else { 2 };
++        let Some(key) = &mask.image_key else {
++            if mask.invert {
++                layer.mask = Some(PsdMask { flags, ..PsdMask::default() });
++                layer.planes.push(PsdPlane { id: -2, data: Vec::new() });
++            }
++            return Ok(());
++        };
++        let image = self.source(key)?;
++        let base = multiply(parent, if mask.linked { own } else { IDENTITY });
++        let affine = multiply(base, mask.transform.as_affine());
++        let (rect, rgba8, _) = self.rasterize(key, mask.width.unwrap_or(image.width), mask.height.unwrap_or(image.height), affine)?;
++        let coverage = rgba8.chunks_exact(4).map(|pixel| {
++            let value = semio_framework_pixels::compositing::layers::mask_coverage([pixel[0], pixel[1], pixel[2], pixel[3]]);
++            if mask.invert { 255 - value } else { value }
++        });
++        layer.planes.push(PsdPlane { id: -2, data: coverage.collect() });
++        layer.mask = Some(PsdMask { rect, default_color: if mask.invert { 255 } else { 0 }, flags, parameters: Vec::new() });
++        Ok(())
++    }
++
++    fn effects(&mut self, style: &Option<LayerStyle>, layer: &mut PsdLayer) {
++        let Some(style) = style else { return };
++        let shadow = |shadow: &LayerDropShadow| {
++            let [red, green, blue, _] = rgba(&shadow.color, 3);
++            PsdShadow { color: [red, green, blue], opacity: shadow.opacity, angle: shadow.offset_y.atan2(-shadow.offset_x).to_degrees(), distance: shadow.offset_x.hypot(shadow.offset_y), blur: shadow.blur }
++        };
++        let glow = |glow: &LayerGlow| {
++            let [red, green, blue, _] = rgba(&glow.color, 3);
++            PsdGlow { color: [red, green, blue], opacity: glow.opacity, size: glow.size }
++        };
++        let effects = PsdEffects {
++            drop_shadow: style.drop_shadow.as_ref().map(shadow),
++            inner_shadow: style.inner_shadow.as_ref().map(shadow),
++            outer_glow: style.outer_glow.as_ref().map(glow),
++            inner_glow: style.inner_glow.as_ref().map(glow),
++            color_overlay: style.color_overlay.as_ref().map(|overlay| rgba(&overlay.color, 4)),
++            gradient: style.gradient_overlay.as_ref().map(|gradient| PsdGradient { from: rgba(&gradient.from, 4), to: rgba(&gradient.to, 4), angle: (-gradient.angle) % 360.0 }),
++            stroke: style.outline.as_ref().map(|outline| {
++                let [red, green, blue, alpha] = rgba(&outline.color, 4);
++                let position = match outline.position {
++                    LayerOutlinePosition::Outside => PsdStrokePosition::Outside,
++                    LayerOutlinePosition::Center => PsdStrokePosition::Center,
++                    LayerOutlinePosition::Inside => PsdStrokePosition::Inside,
++                };
++                PsdStroke { color: [red, green, blue], opacity: f64::from(alpha) / 255.0, size: outline.width, position }
++            }),
++            ignored: Vec::new(),
++        };
++        self.losses.add("raster.psd.effects-approximated", &layer.name);
++        layer.blocks.push(effects.block());
++    }
++
++    fn adjustment(&mut self, kind: &str, params: &RasterOwnedMap<DslValue>, name: &str) -> Option<PsdAdjustment> {
++        if kind == "brightnessContrast" {
++            let (brightness, contrast) = brightness_contrast_from_lookup(&|key| params.get(key)).ok()?;
++            self.losses.add("raster.psd.adjustment-approximated", name);
++            return Some(PsdAdjustment::BrightnessContrast { brightness: (brightness * 150.0).round() as i16, contrast: (contrast * 100.0).round() as i16 });
++        }
++        let triple = |values: [i32; 3]| values.map(|value| value as i16);
++        Some(match effect_from_params(kind, params).ok()? {
++            Effect::Levels { input_black, input_white, gamma, output_black, output_white, .. } => {
++                let record = PsdLevels { input_black: u16::from(input_black), input_white: u16::from(input_white), output_black: u16::from(output_black), output_white: u16::from(output_white), gamma: gamma as u16 };
++                let at = params.get("channel").and_then(DslValue::as_str).and_then(|channel| ["rgb", "red", "green", "blue"].iter().position(|name| *name == channel)).unwrap_or(0);
++                let mut records = [PsdLevels::IDENTITY; 4];
++                records[at] = record;
++                PsdAdjustment::Levels(records)
++            }
++            Effect::HueSaturation { hue, saturation, lightness } => PsdAdjustment::HueSaturation { colorize: false, hue: hue as i16, saturation: saturation as i16, lightness: lightness as i16 },
++            Effect::ColorBalance { shadows, midtones, highlights, preserve_luminosity } => PsdAdjustment::ColorBalance { shadows: triple(shadows), midtones: triple(midtones), highlights: triple(highlights), preserve_luminosity },
++            Effect::Threshold { level } => PsdAdjustment::Threshold { level: u16::from(level) },
++            Effect::Posterize { levels } => PsdAdjustment::Posterize { levels: levels as u16 },
++            Effect::Exposure { exposure, offset, gamma } => PsdAdjustment::Exposure { exposure: exposure as f32 / 100.0, offset: offset as f32 / 1000.0, gamma: gamma as f32 / 100.0 },
++            _ => return None,
++        })
++    }
++
++    fn nodes(&mut self, layers: &[RasterLayerNode], parent: CompositeAffine, depth: usize) -> Result<Vec<PsdLayer>, String> {
++        let mut out = Vec::new();
++        for node in layers {
++            self.nodes += 1;
++            if self.nodes > MAXIMUM_NODES || depth > 31 {
++                return Err(format!("raster documents hold at most {MAXIMUM_NODES} layers nested 32 deep"));
++            }
++            let mut layer = PsdLayer::default();
++            let locked = match node {
++                RasterLayerNode::Pixel { name, visible, locked, clipping, opacity, blend_mode, transform, mask, width, height, image_key, content, style, .. } => {
++                    apply(&mut layer, name, *visible, *clipping, *opacity, *blend_mode);
++                    if content.is_some() {
++                        self.losses.add("raster.psd.content-rasterized", name);
++                    }
++                    let own = transform.as_affine();
++                    if let Some(key) = image_key {
++                        let image = self.source(key)?;
++                        let (rect, rgba8, resampled) = self.rasterize(key, width.unwrap_or(image.width), height.unwrap_or(image.height), multiply(parent, own))?;
++                        if resampled {
++                            self.losses.add("raster.psd.transform-baked", name);
++                        }
++                        layer.rect = rect;
++                        layer.planes = planes(&rgba8);
++                    } else {
++                        layer.planes = planes(&[]);
++                    }
++                    self.mask(mask, parent, own, &mut layer)?;
++                    self.effects(style, &mut layer);
++                    *locked
++                }
++                RasterLayerNode::Group { name, visible, locked, clipping, opacity, blend_mode, transform, mask, children, style, .. } => {
++                    apply(&mut layer, name, *visible, *clipping, *opacity, *blend_mode);
++                    let own = transform.as_affine();
++                    layer.group = Some(PsdGroup { open: true, children: self.nodes(children, multiply(parent, own), depth + 1)? });
++                    self.mask(mask, parent, own, &mut layer)?;
++                    self.effects(style, &mut layer);
++                    *locked
++                }
++                RasterLayerNode::Adjustment { name, visible, locked, clipping, opacity, blend_mode, adjustment_kind, params, .. } => {
++                    apply(&mut layer, name, *visible, *clipping, *opacity, *blend_mode);
++                    let Some(adjustment) = self.adjustment(adjustment_kind, params, name) else {
++                        self.losses.add("raster.psd.adjustment-dropped", name);
++                        continue;
++                    };
++                    layer.blocks.push(adjustment.block());
++                    layer.planes = planes(&[]);
++                    *locked
++                }
++            };
++            if locked {
++                layer.blocks.push(semio_s_artifact_stdio_psd::PsdBlock::new(b"lspf", 0x8000_0000_u32.to_be_bytes().to_vec()));
++            }
++            out.push(layer);
++        }
++        Ok(out)
++    }
++}
++
++fn apply(layer: &mut PsdLayer, name: &str, visible: bool, clipping: bool, opacity: f32, blend: RasterBlendMode) {
++    layer.name = name.to_owned();
++    layer.set_visible(visible);
++    layer.clipping = clipping;
++    layer.opacity = (opacity.clamp(0.0, 1.0) * 255.0).round() as u8;
++    layer.blend = PsdBlend::from_name(blend.name()).unwrap_or_default();
++}
++
++/// 📤️ Writes a raster document as PSD, or PSB when a side exceeds the PSD limit. The merged image is what raster renders.
++pub fn raster_document_to_psd(document: &RasterSnapshot, options: PsdEncodeOptions, keep_going: &mut dyn FnMut() -> Result<(), String>) -> Result<RasterPsdExport, String> {
++    let canvas = document.canvas;
++    canvas.validate().map_err(str::to_owned)?;
++    let pixels = canvas.width as usize * canvas.height as usize;
++    let merged = if raster_view_bounds(document).is_some() { raster_composite_image_with(document, keep_going)?.frames.into_iter().next().map(|frame| frame.rgba8).ok_or("the composite has no frame")? } else { vec![0; pixels * 4] };
++    let mut export = Export { document, losses: Losses::default(), nodes: 0, keep_going };
++    let layers = export.nodes(&document.layers, IDENTITY, 0)?;
++    let transparent = merged.chunks_exact(4).any(|pixel| pixel[3] != 255);
++    let composite: Vec<Vec<u8>> = (0..if transparent { 4 } else { 3 }).map(|channel| merged.iter().skip(channel).step_by(4).copied().collect()).collect();
++    let guides: Vec<PsdGuide> = document.guides.iter().map(|guide| { let horizontal = guide.axis == RasterGuideAxis::Horizontal; PsdGuide { horizontal, position: guide.position - if horizontal { canvas.y } else { canvas.x } } }).collect();
++    let version = if canvas.width.max(canvas.height) > PsdVersion::Psd.maximum_dimension() { PsdVersion::Psb } else { PsdVersion::Psd };
++    let file = PsdDocument { version, width: canvas.width, height: canvas.height, depth: 8, merged_alpha: transparent && !layers.is_empty(), layers, composite, resources: if guides.is_empty() { Vec::new() } else { vec![PsdGuide::resource(&guides)] }, ..PsdDocument::default() };
++    let Export { losses, keep_going, .. } = export;
++    let mut refused = None;
++    let options = PsdEncodeOptions { composite: semio_s_artifact_stdio_psd::PsdCompression::Rle, ..options };
++    let written = encode_psd(&file, options, &mut |_| match keep_going() {
++        Ok(()) => true,
++        Err(error) => {
++            refused = Some(error);
++            false
++        }
++    });
++    let bytes = written.map_err(|error| refused.take().unwrap_or_else(|| error.code().to_owned()))?;
++    Ok(RasterPsdExport { bytes, losses: losses.0 })
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🧪️tests/🥞️psd/🦀️.rs
+@@ -0,0 +1,58 @@
++//! 🧪️ The PSD bridge over the codec's shared fixtures: structure, pixels and losses survive import, export and import.
++
++use super::*;
++use semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot;
++use semio_s_artifact_stdio_psd::{PsdEncodeOptions, PsdLimits};
++
++macro_rules! fixture {
++    ($name:literal) => {
++        include_bytes!(concat!("../../../../../../../../../../../🗄️stdio/🗿️artifacts/🥞️psd/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🧫️fixtures/", $name))
++    };
++}
++
++fn open(bytes: &[u8]) -> RasterPsdImport {
++    raster_document_from_psd(bytes, PsdLimits::default(), &mut |_| true).expect("the fixture opens")
++}
++
++fn save(snapshot: &RasterSnapshot) -> RasterPsdExport {
++    raster_document_to_psd(snapshot, PsdEncodeOptions::default(), &mut || Ok(())).expect("the document writes")
++}
++
++#[test]
++fn groups_and_names_arrive_and_the_merged_image_survives_a_second_pass() {
++    for bytes in [&fixture!("rgb8-raw-layers.psd")[..], &fixture!("rgb8-rle-groups.psd")[..]] {
++        let first = open(bytes);
++        let written = save(&first.snapshot);
++        let second = open(&written.bytes);
++        assert_eq!(first.snapshot.layers.len(), second.snapshot.layers.len());
++        let merged = raster_composite_image(&first.snapshot).expect("the import composites");
++        assert_eq!(merged.frames[0].rgba8, raster_composite_image(&second.snapshot).expect("the reimport composites").frames[0].rgba8);
++        retire_raster_snapshot(first.snapshot);
++        retire_raster_snapshot(second.snapshot);
++    }
++}
++
++#[test]
++fn losses_are_reported_in_both_languages() {
++    let imported = open(fixture!("rgb16-zip-prediction.psd"));
++    let codes: Vec<&str> = imported.losses.iter().map(|loss| loss.code).collect();
++    for code in ["psd.read.unknown-blend", "raster.psd.depth-reduced", "raster.psd.metadata-dropped", "raster.psd.blend-unsupported"] {
++        assert!(codes.contains(&code), "{code}: {codes:?}");
++    }
++    assert!(imported.losses.iter().all(|loss| !loss.message(PsdLanguage::En).is_empty() && loss.message(PsdLanguage::En) != loss.message(PsdLanguage::De)));
++    assert!(RASTER_PSD_LOSSES.iter().all(|(_, en, de)| !en.is_empty() && !de.is_empty()));
++    retire_raster_snapshot(imported.snapshot);
++}
++
++#[test]
++fn damaged_layer_data_opens_as_the_merged_image_and_says_so() {
++    let imported = open(fixture!("imageio-rgba8.psd"));
++    assert_eq!(imported.snapshot.layers.len(), 1);
++    assert!(imported.losses.iter().any(|loss| loss.code == "raster.psd.layers-damaged"));
++    retire_raster_snapshot(imported.snapshot);
++}
++
++#[test]
++fn cancelling_leaves_no_document() {
++    assert!(raster_document_from_psd(fixture!("rgb8-rle-groups.psd"), PsdLimits::default(), &mut |_| false).is_err());
++}

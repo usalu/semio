@@ -66,7 +66,7 @@ import {
   type InputRefusalReasonV1,
   type ShellInputActionV1
 } from "../🎯️input-ledger/🟦️.ts";
-import { choiceAfterOpeningV1, createHeldReportsV1, documentStateReportV1, calmBeforeCameraV1, toldWhenDroppedV1, QUIET_AFTER_LOAD_MS_V1, createOpeningInputGateV1, documentSwitchAdmissionV1, documentSwitchTextV1 } from "../🔀️document-switch/🟦️.ts";
+import { choiceAfterOpeningV1, createHeldReportsV1, documentStateReportV1, documentWaitingReportV1, calmBeforeCameraV1, toldWhenDroppedV1, QUIET_AFTER_LOAD_MS_V1, createOpeningInputGateV1, heldForOpeningV1, documentSwitchAdmissionV1, documentSwitchTextV1 } from "../🔀️document-switch/🟦️.ts";
 import { shellBrowserDocumentsV1 } from "../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { documentLibraryTextV1 } from "../../📚️DocumentLibrary/🟦️.tsx";
 import { START_WATCH_V1, checkInHeldBackV1 } from "../../📚️DocumentLibrary/🧭️session/🟦️.ts";
@@ -98,7 +98,7 @@ import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx"
 import { uiIntentToActionDescriptor } from "../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 // #endregion 🔌️Adapters
 import { browserActorActionRefusalReasonV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
-import { BrowserActorPublicationError, publishAcknowledgedInputV1 } from "../🛫️spawned-session/🟢️request-service-operation/publication.ts";
+import { BrowserActorPublicationUnconfirmedV1, publishAcknowledgedInputV1 } from "../🛫️spawned-session/🟢️request-service-operation/publication.ts";
 import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION } from "@semio-tech/framework/browser-bundle/action-handoff";
 import type { ShellCoreAfterShellUriAndDocuments } from "../🗄️shell-uri-documents/🟦️.ts";
 import type { RetainedBrowserActorUiV1 } from "../🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts";
@@ -193,8 +193,9 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
         const checkIn = checkInHeldBackV1(requested, shellBrowserDocumentsV1(readViteSEnv("VITE_S_BROWSER_STORE")));
         if (checkIn === "say") showTransientNoticeRef.current(documentLibraryTextV1(uiLocaleRef.current, "noCheckIn"), "info", "document.check-in-held-back");
         if (checkIn !== "pass") return applied();
+        const shown = () => session !== null && session !== undefined && (core.documents.documentStartingV1() || core.documents.documentSwitchesV1.current() !== null || core.documentLoadGateRef.current.loading(session.pluginId, session.instanceId) || [...openDocumentSessionsRef.current.values()].some((open) => open.session.instanceId === session.instanceId && open.persistence.awaiting));
+        if (documentWaitingReportV1(clipboardVerb) && !await heldReports.after(`${session?.instanceId}:${entry.provenance.windowId ?? ""}:${clipboardVerb}:${JSON.stringify(requested.args)}`, () => shown() || core.documents.openingStateV1.active())) return applied();
         if (documentStateReportV1(clipboardVerb)) {
-          const shown = () => session !== null && session !== undefined && (core.documents.documentStartingV1() || core.documents.documentSwitchesV1.current() !== null || core.documentLoadGateRef.current.loading(session.pluginId, session.instanceId) || [...openDocumentSessionsRef.current.values()].some((open) => open.session.instanceId === session.instanceId && open.persistence.awaiting));
           const held = shown();
           if (held && !await heldReports.after(`${session?.instanceId}:${entry.provenance.windowId ?? ""}:${clipboardVerb}`, shown)) return applied();
           if (session !== null && session !== undefined && (held || entry.provenance.origin === "tick") && !core.documents.currentSignsV1().hasAnswered()) {
@@ -239,26 +240,36 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
             }));
           };
           const owner = target ? { program: dispatchProgramKey(target), windowId, currentProgram, windowIsCurrent } : undefined;
-          if (!core.documents.openingStateV1.keep(clipboardVerb, () => void core.onActionRef.current(action), owner) && toldWhenDroppedV1(clipboardVerb, entry.provenance.origin))
-            showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, "stillOpening"), "info", "document.still-opening");
+          const tell = () => showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, "stillOpening"), "info", "document.still-opening");
+          const held = target && heldForOpeningV1(target.targetSession.app, clipboardVerb) ? { live: () => navigator.userActivation?.isActive !== false, tell } : undefined;
+          if (!core.documents.openingStateV1.keep(clipboardVerb, () => void core.onActionRef.current(action), owner, held) && toldWhenDroppedV1(clipboardVerb, entry.provenance.origin)) tell();
           return applied();
         }
         const switching = core.documents.documentSwitchesV1.current();
         if (switching !== null && clipboardVerb !== SET_ACTIVE_EXAMPLE_ACTION_ID) {
           const cancellation = requiredOperationOwner !== undefined || clipboardVerb === TIME_TRAVEL_VERBS.cancelReplay || isDeclaredSurfaceCancelAction(clipboardVerb);
-          const admission = documentSwitchAdmissionV1({ action: clipboardVerb, origin: entry.provenance.origin, cancellation });
+          const admission = documentSwitchAdmissionV1({ action: clipboardVerb, origin: entry.provenance.origin, cancellation, args: requested.args });
           if (admission === "drop") return applied();
           if (admission === "refuse") return refuse("document-switching", switching.name);
         }
         const run = () => clipboardQueue.run(addressed, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, windowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }), owner);
+        const report = async () => {
+          const release = core.documents.documentSwitchesV1.occupy();
+          try {
+            return await run();
+          } finally {
+            release();
+          }
+        };
+        if (documentWaitingReportV1(clipboardVerb)) return await report();
         if (documentStateReportV1(clipboardVerb)) {
-          const report = core.documents.currentSignsV1().report();
-          const outcome = await run();
+          const sign = core.documents.currentSignsV1().report();
+          const outcome = await report();
           if (outcome.kind === "applied") {
-            report.confirm();
+            sign.confirm();
             if (core.documents.currentSignsV1().hasAnswered()) core.documents.openingStateV1.end();
-          } else if (outcome.kind === "refused" && (outcome.reason === "completion-unconfirmed" || outcome.reason === "dispatch-failed")) report.fail();
-          else report.dismiss();
+          } else if (outcome.kind === "refused" && (outcome.reason === "completion-unconfirmed" || outcome.reason === "dispatch-failed")) sign.fail();
+          else sign.dismiss();
           return outcome;
         }
         if (clipboardVerb !== SET_ACTIVE_EXAMPLE_ACTION_ID) return await run();
@@ -276,7 +287,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
             const outcome = await run();
             if (outcome.kind !== "applied" && !own.signal.aborted) showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, "refused", name), "error", "document.choice-refused");
             return outcome.kind !== "applied" || await own.settled() ? outcome : refuse("not-applied", "document-switch.unloaded", true);
-          }, (outcome) => outcome.kind === "applied");
+          }, (outcome) => outcome.kind === "applied", { origin: typeof exampleId === "string" && exampleId !== "" ? exampleId : undefined, locale: uiLocaleRef.current });
         } finally {
           if (own !== switching) own.end();
         }
@@ -420,7 +431,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
       await publishAcknowledgedInputV1(captured.actions, result, () => core.publishBrowserActorResult(actor, result, owner, action.action));
       return applied(result.commit ?? undefined);
     } catch (error) {
-      const reason = error instanceof BrowserActorPublicationError ? "completion-unconfirmed" : browserActorActionRefusalReasonV1(error) ?? "dispatch-failed";
+      const reason = error instanceof BrowserActorPublicationUnconfirmedV1 ? "completion-unconfirmed" : browserActorActionRefusalReasonV1(error) ?? "dispatch-failed";
       const detail = String(error instanceof Error ? error.message : error);
       if (reason === "dispatch-failed") core.showTransientNotice(shellLabel("ui.common.renderError"), "error");
       return refused(reason, detail, error instanceof SemioFaultError ? inputDiagnosticV1(error.fault) : undefined);

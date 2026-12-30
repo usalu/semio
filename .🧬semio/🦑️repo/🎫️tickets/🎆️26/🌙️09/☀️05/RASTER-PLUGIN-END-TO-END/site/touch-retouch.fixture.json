@@ -1,0 +1,32 @@
+{
+  "image": {
+    "width": 128,
+    "height": 128
+  },
+  "canvas": {
+    "width": 512,
+    "height": 512
+  },
+  "background": [
+    20,
+    40,
+    180,
+    255
+  ],
+  "sourceColor": [
+    230,
+    30,
+    40,
+    255
+  ],
+  "source": {
+    "x": 48,
+    "y": 64
+  },
+  "destination": {
+    "x": 80,
+    "y": 64
+  },
+  "brushSize": 1,
+  "strength": 1
+}

@@ -1,0 +1,108 @@
+{
+  "coordinates": [
+    {
+      "input": "A1",
+      "row": 1,
+      "column": 0
+    },
+    {
+      "input": "z2",
+      "row": 2,
+      "column": 25
+    },
+    {
+      "input": "AA10",
+      "row": 10,
+      "column": 26
+    },
+    {
+      "input": "XFD1048576",
+      "row": 1048576,
+      "column": 16383
+    },
+    {
+      "input": "A0",
+      "row": null,
+      "column": null
+    },
+    {
+      "input": "XFE1",
+      "row": null,
+      "column": null
+    },
+    {
+      "input": "A1048577",
+      "row": null,
+      "column": null
+    },
+    {
+      "input": "1A",
+      "row": null,
+      "column": null
+    },
+    {
+      "input": "",
+      "row": null,
+      "column": null
+    }
+  ],
+  "sheetId": "rId1",
+  "query": "needle",
+  "cells": [
+    {
+      "address": "Z1000000",
+      "value": "needle"
+    },
+    {
+      "address": "D2",
+      "value": "a needle"
+    },
+    {
+      "address": "B2",
+      "value": "needle"
+    },
+    {
+      "address": "A10",
+      "value": "needle!"
+    },
+    {
+      "address": "A1",
+      "value": "other"
+    }
+  ],
+  "turnLimit": 2,
+  "matches": [
+    "B2",
+    "D2",
+    "A10",
+    "Z1000000"
+  ],
+  "goTo": {
+    "address": "AA10",
+    "id": "rId1!AA10",
+    "row": 10,
+    "column": 26,
+    "domain": "cells",
+    "artifactMutations": 0,
+    "configMutations": 0,
+    "draftMutations": 0
+  },
+  "next": [
+    {
+      "start": null,
+      "expected": "B2"
+    },
+    {
+      "start": "B2",
+      "expected": "D2"
+    },
+    {
+      "start": "D2",
+      "expected": "A10"
+    },
+    {
+      "start": "Z1000000",
+      "expected": "B2"
+    }
+  ]
+}

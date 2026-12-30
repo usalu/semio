@@ -2,7 +2,8 @@ import { describe, expect, it } from "bun:test";
 import isEqual from "lodash/isEqual";
 import choices from "./owners.json";
 import { START_WATCH_V1, createOpeningSignalsV1 } from "../../../../📚️DocumentLibrary/🧭️session/🟦️.ts";
-import { calmBeforeCameraV1, choiceAfterOpeningV1, createDocumentSwitchesV1, createHeldReportsV1, coveredKeyV1, createOpeningStateV1, toldWhenDroppedV1, createOpeningInputGateV1 } from "../../🟦️.ts";
+import { calmBeforeCameraV1, choiceAfterOpeningV1, createDocumentSwitchesV1, createHeldReportsV1, documentWaitingReportV1, coveredKeyV1, createOpeningStateV1, toldWhenDroppedV1, createOpeningInputGateV1, heldForOpeningV1 } from "../../🟦️.ts";
+import commands from "./commands.json" with { type: "json" };
 
 const { renewSignsV1 } = createOpeningSignalsV1();
 
@@ -100,6 +101,31 @@ describe("the one state of an opening", () => {
   });
 });
 
+describe("a report a view makes only once", () => {
+  it("waits for the end of the opening, every part of it, and is never a choice a person has to repeat", async () => {
+    expect(["registerSourceLayers", "setCamera", "addLayer"].map(documentWaitingReportV1)).toEqual([true, false, false]);
+    expect(toldWhenDroppedV1("registerSourceLayers", "gesture")).toBe(false);
+    let turns = 0;
+    const reports = createHeldReportsV1(async () => { turns++; }), got: string[] = [];
+    const report = async (part: string) => { if (await reports.after(`1:scene:registerSourceLayers:${part}`, () => turns < 6)) got.push(part); };
+    await Promise.all([report("roof"), report("wall"), report("roof")]);
+    expect(got.sort()).toEqual(["roof", "wall"]);
+  });
+});
+
+describe("another document chosen while a report runs", () => {
+  it("waits until the program has answered every running report, each counted once", async () => {
+    const switches = createDocumentSwitchesV1(), releases = [switches.occupy(), switches.occupy()], got: string[] = [];
+    const choice = choiceAfterOpeningV1(switches, () => false, 1_000, async () => {
+      got.push("wait");
+      if (got.length === 2) { releases[0]!(); releases[0]!(); }
+      if (got.length === 4) releases[1]!();
+    }).then((free) => got.push(`free ${free}`));
+    await choice;
+    expect(got).toEqual(["wait", "wait", "wait", "wait", "free true"]);
+  });
+});
+
 describe("an input dropped while a drawing opens", () => {
   it("keeps an export asked early and says so for any other choice, never for a stroke or the program's own", () => {
     const state = createOpeningStateV1();
@@ -152,5 +178,27 @@ describe("a key pressed while the cover is up", () => {
     expect(opening.key(key("r"))).toBe("swallow");
     expect(told.length).toBe(1);
     expect(coveredKeyV1(key("r"), false, null)).toBe("swallow");
+  });
+});
+
+describe("a shortcut pressed while a drawing opens", () => {
+  const key = (name: string) => ({ key: name, repeat: false }) as KeyboardEvent;
+  it("of the chrome acts at once, also while another document is switched to", () => {
+    const told: number[] = [], opening = createOpeningStateV1();
+    opening.answers({ claim: () => "chrome", tell: () => told.push(1) });
+    expect(opening.key(key("p"))).toBe("pass");
+    opening.begin();
+    expect([opening.key(key("p")), told]).toEqual(["pass", []]);
+  });
+  it("is held for the commands that read the document or ask first, and for no other", () => {
+    for (const [id, held] of commands.held as [string, boolean][]) expect([id, heldForOpeningV1(commands.app, id)]).toEqual([id, held]);
+  });
+  for (const row of commands.cases) it(`held commands ${row.name}`, () => {
+    const opening = createOpeningStateV1(), ran: string[] = [], told: string[] = [];
+    opening.begin();
+    for (const id of commands.pressed) expect(opening.keep(id, () => ran.push(id), { program: "book-1", windowId: null, currentProgram: () => row.program, windowIsCurrent: () => true }, { live: () => row.live, tell: () => told.push(id) })).toBe(true);
+    expect(ran).toEqual([]);
+    opening.end();
+    expect([ran, told.length]).toEqual([row.ran, row.told]);
   });
 });

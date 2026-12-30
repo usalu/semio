@@ -42,6 +42,8 @@ fn typed_block_list_shared_fixture_round_trips_without_nested_text() {
     assert!(value.get("stepsJson").is_none());
     assert_eq!(BlockListScene::from_value(value),Ok(scene.clone()));
     assert_eq!(BlockListScene::decode_pack(&scene.encode_pack().expect("typed scene packs")).expect("typed scene unpacks"),scene);
+    let mut grouped=scene.clone();grouped.selected_ids=Some(vec!["name".into()]);grouped.commands=Some(vec![crate::BLOCK_LIST_COMMANDS[0].into()]);for entry in &mut grouped.palette{entry.group=Some("Text".into());}
+    assert_eq!(BlockListScene::decode_pack(&grouped.encode_pack().expect("present optional lists pack")).expect("present optional lists unpack"),grouped);
     for row in fixture["refusals"].as_array().expect("refusal corpus") {
         let parsed=semio_framework_pack_json::parse(&row["value"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).expect("neutral refusal is valid JSON");
         assert!(BlockListScene::from_value(semio_framework_pack_json::to_dsl_value(&parsed)).is_err(),"owned typed refusal {}",row["name"]);

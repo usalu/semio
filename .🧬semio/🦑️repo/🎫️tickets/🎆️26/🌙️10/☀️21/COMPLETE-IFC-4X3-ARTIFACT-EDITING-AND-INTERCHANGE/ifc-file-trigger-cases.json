@@ -1,0 +1,12 @@
+[
+  {
+    "locale": "en",
+    "label": "Open IFC file",
+    "target": "desktop"
+  },
+  {
+    "locale": "de",
+    "label": "IFC-Datei öffnen",
+    "target": "mobile"
+  }
+]

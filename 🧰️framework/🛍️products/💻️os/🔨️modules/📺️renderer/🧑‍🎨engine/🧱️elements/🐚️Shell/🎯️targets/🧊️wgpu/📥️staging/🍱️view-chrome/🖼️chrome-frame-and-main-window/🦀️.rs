@@ -22,6 +22,12 @@ pub struct ShellChromeChildCursor {
     pub navbar_controls: Vec<ShellNavbarControl>,
     pub navbar_role_chip: Option<&'static str>,
     pub utility_has_leading_neighbor: bool,
+    pub window_chrome_body: Option<Rect>,
+    pub window_history_cell: Option<Rect>,
+    pub window_unsaved_cell: Option<Rect>,
+    pub utility_window_active: bool,
+    pub utility_page_start: usize,
+    pub utility_page_next: Option<usize>,
     pub shared_border_plan: HashMap<String, Vec<ChromeBorderPaint>>,
     pub shared_border_rects: HashMap<String, Rect>,
     pub shared_border_frames: Vec<ChromeBorderFrame>,
@@ -82,7 +88,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     pub fn advance_presence_preview_step(&mut self) {
         self.chrome.chrome_present.maintenance.presence_requested = false;
         let Some(channel) = self.sync.sync_channel.as_ref() else { return };
-        if channel.document_id.len() > SHELL_CHROME_IO_FIELD_BYTES || channel.plugin_id.len() > SHELL_CHROME_IO_FIELD_BYTES {
+        if channel.document_id.len() > SHELL_CHROME_IO_FIELD_BYTES || channel.plugin_id.len() > SHELL_CHROME_IO_FIELD_BYTES || channel.app_id.len() > SHELL_CHROME_IO_FIELD_BYTES {
             return;
         }
         let actor = self.directory.current_shell_actor(channel.instance_id);
@@ -94,9 +100,9 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         let label = Some(shell_presence_label(self.directory.identity.as_ref(), &actor)).filter(|value| value.len() <= SHELL_CHROME_IO_FIELD_BYTES);
         let user_id = self.directory.identity.as_ref().map(|identity| identity.user_id.clone()).filter(|value| value.len() <= SHELL_CHROME_IO_FIELD_BYTES);
         let views = self.directory.board_presence_views(&self.surfaces);
-        let active_tool = self.docs.session.iter().chain(self.docs.spawned_session.iter())
-            .find(|session| session.plugin_id == channel.plugin_id && session.instance_id == channel.instance_id)
-            .and_then(|session| session.view_state.active_tool_id.clone());
+        let Some(owner) = self.docs.session.iter().chain(self.docs.spawned_session.iter())
+            .find(|session| channel.owns_program(&session.plugin_id, &session.app.id, session.instance_id)) else { return };
+        let active_tool = owner.view_state.active_tool_id.clone();
         let ephemeral = self.plugins.plugins.iter().find(|entry| entry.plugin_id == channel.plugin_id).and_then(|plugin| plugin.ephemeral_snapshot(channel.instance_id)).unwrap_or_default();
         let (presence_pack, interaction) = (ephemeral.presence, ephemeral.interaction);
         let peer = PresencePeer { actor, label, presence_pack, connected_at_ms, user_id, role: None, drag_ghost_json: None, interaction, color: None, surface: None, views, ui: None, tool_run: ephemeral.tool_run, principal_kind: None, active_tool, history_edit: ephemeral.history_edit, typing: Vec::new() };
@@ -163,7 +169,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
             .unwrap_or_default();
         let role_chip = roles.is_empty().then(|| shell_surface_role_chip_text(session.app.role, is_de));
         let menu_control = |control_id: String, label: String| ShellNavbarControl { control_id, icon_id: None, label, active: false, width_policy: None };
-        let titles = if self.prefs.menu_bar_hidden { Vec::new() } else { self.docs.menu_bar_titles(&self.plugins, &self.prefs) };
+        let titles = if self.prefs.menu_bar_hidden { Vec::new() } else { self.docs.menu_bar_titles(self.dock.menu_window(&self.docs, &self.windows, &self.plugins, None), &self.plugins, &self.prefs) };
         if mobile {
             let compact = (!titles.is_empty()).then(|| menu_control(semio_renderer_wgpu_shell_docs::SHELL_MENU_COMPACT_CONTROL_ID.to_owned(), if is_de { "Menü" } else { "Menu" }.to_owned()));
             return (compact.into_iter().chain(roles).collect(), role_chip);
@@ -202,10 +208,23 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     /// other — and the anchor's MEASURED content height, so the panel hugs its content exactly as
     /// React's `<Panel>` does instead of filling its band.
     pub fn anchor_rect(&self, anchor: PanelAnchor, body: Rect, theme: &Theme) -> Rect {
-        let body = panel_band(anchor, body, theme);
-        let column: Vec<PanelAnchor> = ANCHOR_COLUMN_ORDER.into_iter().filter(|candidate| candidate.horizontal() == anchor.horizontal() && self.dock.anchor_open(*candidate)).collect();
-        let index = column.iter().position(|candidate| *candidate == anchor).unwrap_or(0);
-        anchor_panel_rect(anchor, self.dock.anchor_state(anchor).size, self.dock.anchor_content_height(anchor, theme), column.len().max(1), index, body, theme)
+        let mut slots = 0;
+        let mut index = 0;
+        let mut band_anchor = anchor;
+        for candidate in ANCHOR_COLUMN_ORDER {
+            if candidate.horizontal() != anchor.horizontal() || !self.dock.anchor_open(candidate) {
+                continue;
+            }
+            if candidate == anchor {
+                index = slots;
+            }
+            if candidate.vertical() != "middle" {
+                band_anchor = candidate;
+            }
+            slots += 1;
+        }
+        let body = panel_band(band_anchor, body, theme);
+        anchor_panel_rect(anchor, self.dock.anchor_state(anchor).size, self.dock.anchor_content_height(anchor, theme), slots, index, body, theme)
     }
 
     /// 🪟️ Solves this frame's dock layout into `dock_window_plan` and the three drop/pick registries
@@ -225,7 +244,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     /// `surfacesAdded: ["window:"]`).
     ///
     /// 📱️ React reads `UI_MOBILE_MEDIA_QUERY` off the VIEWPORT, not the dock canvas — see
-    /// `crate::dock::MODE_DOCK_MOBILE_MAX_WIDTH_PX`. One assignment per plan keeps every tab-width
+    /// `mobile_panel_active`. One assignment per plan keeps every tab-width
     /// and hit-registration pass of this frame on the same answer.
     ///
     /// 🖼️ One derivation per frame: the mobile flat stack, the docked-out tree of a live drag, or
@@ -233,7 +252,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
     pub fn plan_dock_windows(&mut self, rect: Rect, theme: &Theme, atlas: &mut FontAtlas) {
         self.dock.dock_canvas_bounds = rect;
         self.dock.dock_axis_separator = 0.0;
-        self.dock.dock.mobile = self.chrome.screen_w <= semio_renderer_wgpu_dock::MODE_DOCK_MOBILE_MAX_WIDTH_PX;
+        self.dock.dock.mobile = self.chrome.mobile_panel_active();
         self.dock.dock.coarse_pointer = self.dock.shell_hooks.last_input_was_touch();
         self.dock.shell_hooks.note_selection(self.input.interaction_selection.values().any(|selection| !selection.ids.is_empty()));
         if let Some(session) = self.docs.session.as_ref() {
@@ -648,7 +667,9 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 };
                 for &(left, suffix) in sides {
                     let id = format!("panel.resize.{}.{suffix}", anchor.as_str());
-                    let handle = if left { Rect::new(panel.x, panel.y, theme.panel_inset, panel.h) } else { Rect::new(panel.x + panel.w - theme.panel_inset, panel.y, theme.panel_inset, panel.h) };
+                    let width = theme.panel_inset.min(panel.w / sides.len() as f32);
+                    let x = if left { panel.x } else { panel.x + (panel.w - width) };
+                    let handle = Rect::new(x, panel.y, width, panel.h);
                     input.register_hit(HitTarget { rect: handle, event: None, control_id: Some(id.into()), kind: HitKind::PanelResize, drag_axis: Some(DragAxis::Horizontal), drag_data: None });
                 }
                 cursor.phase = 12;
@@ -684,11 +705,20 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         }
         match cursor.phase {
             0 => {
-                let path = self.dock.mobile_panel_path.clone();
-                let path = mobile_panel_reconcile_path(&tabs, &path);
-                self.dock.mobile_panel_path = path.clone();
+                let mut path = mobile_panel_reconcile_path(&tabs, &self.dock.mobile_panel_path, &self.dock.panel_path_memory);
+                let folded = self.dock.mobile_panel_folded.as_ref().is_some_and(|id| self.dock.mobile_panel_path.last() == Some(id))
+                    && path.starts_with(&self.dock.mobile_panel_path) && path.len() > self.dock.mobile_panel_path.len();
+                if folded {
+                    path.truncate(self.dock.mobile_panel_path.len());
+                } else {
+                    self.dock.mobile_panel_folded = None;
+                }
+                let levels = path.len() + usize::from(folded);
+                let height = theme.control_height.min(body.h / (levels + 1) as f32);
+                cursor.window_chrome_body = Some(Rect::new(body.x, body.y + height * levels as f32, body.w, (body.h - height * levels as f32).max(0.0)));
+                cursor.window = if folded { None } else { path.last().and_then(|id| UiText::try_from_str(id)) };
+                self.dock.mobile_panel_path = path;
                 cursor.rect = Some(body);
-                cursor.window = path.last().and_then(|id| UiText::try_from_str(id));
                 cursor.phase = 1;
             }
             1 => {
@@ -700,7 +730,7 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 cursor.phase = 2;
             }
             2 => {
-                let Some(rect) = cursor.rect else {
+                let Some(content) = cursor.window_chrome_body else {
                     cursor.phase = u16::MAX;
                     return false;
                 };
@@ -708,7 +738,6 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                     cursor.phase = 3;
                     return false;
                 };
-                let content = Rect::new(rect.x, rect.y + theme.control_height, rect.w, (rect.h - theme.control_height).max(0.0)).inset(theme.gap_standard);
                 let controller = self.docs.document_controller_id(&self.plugins);
                 let Some(document) = self.docs.panel_documents.remove(window.as_str()) else {
                     cursor.phase = 3;
@@ -750,39 +779,59 @@ impl<'ctx> ChromeViewCtx<'ctx> {
         false
     }
 
-    /// 📱️ The mobile panel's single tab row: every flattened tab as one chip, registering the same
-    /// `shell.panel.tab.mobile.<tabId>` ids the mobile path reader answers.
+    /// 📱 One touching row per visible branch, with a wrapping page control for overflow.
     #[allow(clippy::too_many_arguments, reason = "the chrome walk's own paint context, forwarded unchanged")]
-    pub fn paint_mobile_tab_bar(&self, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, panel: Rect, tabs: &[DockTabNode]) {
-        let mut x = panel.x + theme.gap_standard;
-        let active = self.dock.mobile_panel_path.first().cloned().unwrap_or_default();
-        for node in tabs {
-            let label_w = atlas.measure_text(&node.label, theme.font_size_small).0;
-            let chip_w = theme.padding_standard * 2.0 + CHROME_ICON_TINY + theme.gap_standard + label_w;
-            if x + chip_w > panel.x + panel.w {
-                break;
+    pub fn paint_mobile_tab_bar(&mut self, draw: &mut DrawList, atlas: &mut FontAtlas, icons: &IconAtlas, input: &mut InputState<ActionDescriptor>, theme: &Theme, panel: Rect, tabs: &[DockTabNode]) {
+        let path = &self.dock.mobile_panel_path;
+        let rows = DockTabNode::mobile_rows(tabs, path);
+        let height = theme.control_height.min(panel.h / (rows.len() + 1) as f32);
+        if panel.w <= 0.0 || height <= 0.0 { return; }
+        for (depth, row) in rows.iter().enumerate() {
+            let active = row.iter().position(|tab| path.get(depth) == Some(&tab.id));
+            let requested = self.dock.mobile_panel_page.filter(|(level, _)| *level == depth).map(|(_, start)| start);
+            let (start, count, next) = DockTabNode::mobile_page(panel.w, theme.control_height, row.len(), active.unwrap_or_default(), requested);
+            let cells = count + usize::from(next.is_some());
+            let edge = |index: usize| panel.x + panel.w * index as f32 / cells as f32;
+            for index in 0..cells {
+                let (control_id, label, icon, selected) = if index < count {
+                    let tab = row[start + index];
+                    (format!("shell.panel.tab.mobile.{}", tab.id), tab.label.as_str(), tab.icon_id.as_str(), active == Some(start + index))
+                } else {
+                    let Some(page) = next else { continue };
+                    let label = match (self.prefs.locale_id == "de", page == 0) {
+                        (true, true) => "Erste Registerkarten",
+                        (true, false) => "Weitere Registerkarten",
+                        (false, true) => "First tabs",
+                        (false, false) => "More tabs",
+                    };
+                    (format!("shell.panel.page.mobile.{depth}.{page}"), label, if page == 0 { "chevrons-left" } else { "chevron-right" }, false)
+                };
+                if index == 0 && requested == Some(start) {
+                    DockTabNode::focus_mobile_page(&mut self.input.accessibility_focused_control_id, depth, start, &control_id);
+                }
+                let chip = Rect::new(edge(index), panel.y + depth as f32 * height, edge(index + 1) - edge(index), height);
+                draw.push_scissor(chip);
+                let glass = draw.push_glass([chip.x, chip.y, chip.w, chip.h], 0.0, theme.chip_glass(Level::Panel));
+                draw.begin_glass_content(glass);
+                if selected { draw.push_solid([chip.x, chip.y, chip.w, chip.h], theme.accent); }
+                let fg = if selected { theme.active_foreground } else { theme.text_muted };
+                let text_width = atlas.measure_text(label, theme.font_size_small).0;
+                let compact = chip.w < theme.padding_standard * 2.0 + CHROME_ICON_TINY + theme.gap_standard + text_width;
+                let icon_x = chip.x + if compact { (chip.w - CHROME_ICON_TINY) * 0.5 } else { theme.padding_standard };
+                chrome_icon(draw, icons, icon, icon_x, chip.y + (chip.h - CHROME_ICON_TINY) * 0.5, CHROME_ICON_TINY, fg);
+                if !compact {
+                    let label_x = icon_x + CHROME_ICON_TINY + theme.gap_standard;
+                    let baseline = chip.y + (chip.h + theme.font_size_small) * 0.5 - 1.0;
+                    chrome_text(draw, atlas, input, theme, label, label_x, baseline, theme.font_size_small, fg);
+                    note_chrome_label_span(&control_id, atlas, label, label_x, baseline, text_width, theme.font_size_small, fg, selected);
+                }
+                note_chrome_group_item(&ChromeGroupItem { control_id: &control_id, icon_id: Some(icon), label: Some(label), active: selected, disabled: false, kind: HitKind::PanelTab });
+                input.register_hit(HitTarget { rect: chip, event: None, control_id: Some(control_id), kind: HitKind::PanelTab, drag_axis: None, drag_data: None });
+                if index > 0 { draw.push_solid([chip.x, chip.y, theme.stroke_hairline, chip.h], theme.border_normal); }
+                draw.push_solid([chip.x, chip.y + chip.h - theme.stroke_hairline, chip.w, theme.stroke_hairline], theme.border_normal);
+                draw.end_glass_content();
+                draw.pop_scissor();
             }
-            let chip = Rect::new(x, panel.y, chip_w, theme.control_height.min(panel.h));
-            if chip.h <= 0.0 { break; }
-            draw.push_scissor(chip);
-            let glass = draw.push_glass([chip.x, chip.y, chip.w, chip.h], 0.0, theme.chip_glass(Level::Panel));
-            draw.begin_glass_content(glass);
-            let is_active = node.id == active;
-            if is_active {
-                draw.push_solid([chip.x, chip.y, chip.w, chip.h], theme.accent);
-            }
-            let fg = if is_active { theme.active_foreground } else { theme.text_muted };
-            chrome_icon(draw, icons, node.icon_id.as_str(), chip.x + theme.padding_standard, chip.y + (chip.h - CHROME_ICON_TINY) * 0.5, CHROME_ICON_TINY, fg);
-            chrome_text(draw, atlas, input, theme, &node.label, chip.x + theme.padding_standard + CHROME_ICON_TINY + theme.gap_standard, chip.y + (chip.h + theme.font_size_small) * 0.5 - 1.0, theme.font_size_small, fg);
-            let control_id = format!("shell.panel.tab.mobile.{}", node.id);
-            let label_x = chip.x + theme.padding_standard + CHROME_ICON_TINY + theme.gap_standard;
-            note_chrome_label_span(&control_id, atlas, &node.label, label_x, chip.y + (chip.h + theme.font_size_small) * 0.5 - 1.0, (chip.x + chip.w - theme.padding_standard - label_x).max(1.0), theme.font_size_small, fg, is_active);
-            note_chrome_group_item(&ChromeGroupItem { control_id: &control_id, icon_id: None, label: Some(&node.label), active: is_active, disabled: false, kind: HitKind::PanelTab });
-            input.register_hit(HitTarget { rect: chip, event: None, control_id: Some(control_id), kind: HitKind::PanelTab, drag_axis: None, drag_data: None });
-            draw.push_solid([chip.x, chip.y + chip.h - theme.stroke_hairline, chip.w, theme.stroke_hairline], theme.border_normal);
-            draw.end_glass_content();
-            draw.pop_scissor();
-            x += chip_w + theme.gap_standard;
         }
     }
 }
@@ -796,38 +845,13 @@ pub fn chrome_hosted_panel_overhang(theme: &Theme) -> f32 {
     (theme.navbar_height + theme.control_height) * 0.5
 }
 
-/// 🧭️ The band an anchored panel may occupy: React's mode body, with the anchored vertical edge
-/// pulled `chrome_hosted_panel_overhang` INTO the navbar (a top anchor) and its height grown by exactly
-/// that overhang; a bottom anchor ends at the body's bottom edge (React `bottom: 0`, its cap on the bottom
-/// chip row inside the canvas rectangle) with the same height — React's `maxHeight:
-/// calc(100% + (var(--size-large) + var(--size-medium)) / 2)`. Measured on React's own DOM
-/// (`🗑️generated/w14d-cap-occlusion.json`, 1600×1000): mode body `y=29`, open Catalogue panel
-/// `y=3 h=168`, its `panel-body-stack` from `y=26`.
-///
-/// 🩸️ This renderer used to open a panel at `body.y` and then, when that put the panel's own tab
-/// row on the dock's cap strip, to push the whole panel BELOW the dock's stack tab bar
-/// (`📓️w9c-behaviour-parity-run-2.md` steps 16–17). Both are divergences: React solves the same
-/// collision by pulling the panel UP, so its cap lands in the navbar band (`y=3..26`) and only its
-/// BODY covers the dock caps (`y=32..61`) — which is why React's window-cap steps journal nothing
-/// at all, they press the panel's body (ticket 26/09/17/WGPU-RENDERER-REACT-PARITY, `📓️w13a`§4).
-/// Pushing the panel down instead made the two renderers lay out two different applications and
-/// the cap steps compare them.
-///
-/// 📐️ `anchor_panel_rect` re-applies `inset` inside this band, so the band carries `-inset` on
-/// the grown edge to land the panel on React's exact `-overhang` and `available_h` on its exact
-/// `100% + overhang`. A middle anchor has no bonded edge and keeps the body it centres on.
+/// 🧭️ A chrome-owned root occupies its own row. The remaining column ends at the canvas edge.
 pub fn panel_band(anchor: PanelAnchor, body: Rect, theme: &Theme) -> Rect {
-    let overhang = chrome_hosted_panel_overhang(theme);
-    let inset = theme.panel_inset;
-    let root_row = theme.control_height;
-    match anchor.vertical() {
-        "top" => Rect::new(body.x, body.y - overhang - inset + root_row, body.w, (body.h + overhang + inset * 2.0 - root_row).max(0.0)),
-        "bottom" => {
-            let height = (body.h + overhang + inset * 2.0 - root_row).max(0.0);
-            Rect::new(body.x, body.y + body.h + inset - height, body.w, height)
-        }
-        _ => body,
+    if anchor.vertical() == "middle" {
+        return body;
     }
+    let extra = (chrome_hosted_panel_overhang(theme) - theme.control_height).max(0.0);
+    Rect::new(body.x, body.y - extra, body.w, body.h + extra)
 }
 
 /// 📜️ A shell scroll region's thumb, React's `::-webkit-scrollbar-thumb`: shown while the region is hovered or its thumb dragged, `--scrollbar-thumb-hover` under the pointer, and registered as a `ScrollThumb` hit whose `drag_data` carries what the drag needs (the offset at the grab, the content-per-thumb-pixel ratio and the furthest offset).

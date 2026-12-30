@@ -10,6 +10,13 @@
         "wait": { "en": "[fleet] waiting for {holder} to fetch {blob} for everyone: {seconds} s of at most {bound} s, then this machine fetches it itself", "de": "[fleet] warte auf {holder}, der {blob} für alle holt: {seconds} s von höchstens {bound} s, danach holt diese Maschine es selbst" }
       }
     },
+    "PublishTexts": {
+      "description": "Why a publication is skipped for room: below `installPublishFloorBytes` free on the file system of the store, or when its free space cannot be read.",
+      "const": {
+        "below": { "en": "no room to publish: {free} GiB free on the store, {floor} GiB required", "de": "kein Platz zum Veröffentlichen: {free} GiB frei im Speicher, {floor} GiB nötig" },
+        "unknown": { "en": "no room to publish: the free space of the store cannot be read ({reason}), {floor} GiB required", "de": "kein Platz zum Veröffentlichen: der freie Platz des Speichers ist nicht lesbar ({reason}), {floor} GiB nötig" }
+      }
+    },
     "Policy": {
       "const": {
         "version": 1,
@@ -35,7 +42,7 @@
         "installPackConcurrency": 6,
         "installProgressBytes": 4194304,
         "installProgressIntervalMilliseconds": 250,
-        "installDrainMilliseconds": 30000,
+        "installOutsideNamesMaximum": 64,
         "installInodeReserve": 20000,
         "installIndexMaximumBytes": 67108864,
         "installUnitCacheEntries": 20000,
@@ -43,6 +50,9 @@
         "installKeyPrefix": "inst-",
         "installMaximumBytes": 34359738368,
         "installKeepStates": 4,
+        "installPublishFloorBytes": 47244640256,
+        "installEntryModifiedSeconds": 499162500,
+        "installTarBlockBytes": 65536,
         "installClaimMaximumBeats": 90
       }
     },

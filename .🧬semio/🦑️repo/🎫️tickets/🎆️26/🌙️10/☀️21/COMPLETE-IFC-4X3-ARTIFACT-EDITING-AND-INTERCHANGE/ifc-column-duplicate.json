@@ -1,0 +1,22 @@
+{
+  "sourceGuid": "0JJJJJJJJJJJJJJJJJJJJJ",
+  "duplicateGuid": "0QQQQQQQQQQQQQQQQQQQQQ",
+  "offsets": [
+    {
+      "x": 1,
+      "y": 2
+    },
+    {
+      "x": 0,
+      "y": 0
+    }
+  ],
+  "refusals": [
+    "material",
+    "connection",
+    "void",
+    "duplicate-guid",
+    "shared-profile",
+    "inclined"
+  ]
+}

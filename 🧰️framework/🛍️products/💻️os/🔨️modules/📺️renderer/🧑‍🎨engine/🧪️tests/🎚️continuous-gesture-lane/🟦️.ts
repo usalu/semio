@@ -463,7 +463,7 @@ describe("🎚️ a continuous number field's press ends by keyboard (fixture �
       const { view, intents } = interpreted(kind === "input"
         ? { type: kind, placeholder: null, commit: null, accept: null, snaps: [], ...pressFixture.field }
         : { type: kind, value: 0, step: 1, uniform: true, min: null, max: null }, "inspector.count");
-      const field = view.container.querySelector<HTMLInputElement>('input[type="number"]')!;
+      const field = view.container.querySelector<HTMLInputElement>('input[inputmode="decimal"]')!;
       field.focus();
       for (const step of row.steps) {
         if (step.do === "input") typeInto(field, step.value!);

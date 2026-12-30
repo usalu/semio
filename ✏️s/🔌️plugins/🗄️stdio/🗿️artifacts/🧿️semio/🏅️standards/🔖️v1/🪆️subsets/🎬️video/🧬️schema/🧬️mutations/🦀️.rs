@@ -87,7 +87,7 @@ pub enum SemioVideoMutation {
     /// 🏳️ Sets one sample's `pts`/`key` flags.
     SetSampleFlags(set_sample_flags::SetSampleFlags),
 }
-dsl::original_pack_value_operation_receiving!(SemioVideoMutation);
+dsl::original_decoded_operation_receiving!(SemioVideoMutation);
 dsl::artifact_persisted_binary_operation!(SemioVideoMutation);
 
 /// 🏷️ The declared kebab-case mutation vocabulary of `s.stdio.semio.video`, in enum declaration

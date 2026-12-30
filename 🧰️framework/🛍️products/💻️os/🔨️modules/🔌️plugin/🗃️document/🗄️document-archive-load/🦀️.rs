@@ -24,6 +24,7 @@ pub enum ArchiveLoadIntent {
     Restore,
     Merge,
     Copy,
+    Inspect,
 }
 
 impl ArchiveLoadIntent {
@@ -165,6 +166,15 @@ impl PendingDocumentArchiveMember {
         }
     }
     pub fn take_ingress(&mut self, handle: ArtifactEnvelopeDecodeOperationHandle, actor: ActorId, copy_parent: Option<&str>) -> Result<OwnedDocumentMemberIngress, (Fault, OwnedDocumentMemberIngress)> {
+        self.take_ingress_for(handle, actor, copy_parent, false)
+    }
+
+    /// 🔎️ Transfers the original archive member into a complete-history inspection.
+    pub fn take_inspection_ingress(&mut self, handle: ArtifactEnvelopeDecodeOperationHandle, actor: ActorId) -> Result<OwnedDocumentMemberIngress, (Fault, OwnedDocumentMemberIngress)> {
+        self.take_ingress_for(handle, actor, None, true)
+    }
+
+    fn take_ingress_for(&mut self, handle: ArtifactEnvelopeDecodeOperationHandle, actor: ActorId, copy_parent: Option<&str>, inspection: bool) -> Result<OwnedDocumentMemberIngress, (Fault, OwnedDocumentMemberIngress)> {
         let mut entry = self.entry.take().ok_or_else(|| (document_load_fault(DOCUMENT_LOAD_FAILED_CODE, "document archive member identity owner is absent"), Self::empty_ingress()))?;
         if !entry.envelope_pack.is_empty() {
             self.entry = Some(entry);
@@ -192,6 +202,7 @@ impl PendingDocumentArchiveMember {
         drop(entry);
         let archived_parent = copy_parent.map(|id| std::mem::replace(&mut owner.parent.artifact_id, id.to_owned()));
         let request = store::MemberOpenRequest::new(handle.operation, handle.generation, u64::MAX, reference.clone(), Some(owner.clone()), pages, actor).with_replacement(semio_framework_job::ReplacementIdentity::new(handle.operation.0, handle.operation, handle.generation));
+        let request = if inspection { request.for_inspection() } else { request };
         let request = match archived_parent {
             Some(id) => request.with_archived_parent_id(id),
             None => request,
@@ -326,6 +337,8 @@ where
     pub stage: u64,
     pub members_done: u64,
     pub replacement_decoded: u64,
+    /// 🪨️ A demand no turn can grow into keeps this load from retiring; its fault is reported and acknowledged without waiting for that.
+    pub stranded: bool,
     replacement_work: u64,
     pub decoded: u64,
     pub intent: ArchiveLoadIntent,
@@ -431,6 +444,7 @@ where
             total,
             fold: (0, 0),
             stage: 0,
+            stranded: false,
             members_done: 0,
             replacement_decoded: 0,
             replacement_work: 0,
@@ -491,8 +505,8 @@ where
     /// 📊️ The status with the records the awaited replacement decoded so far (`live_decoded`) counted as discovered and done at once: the long phase after the fold moves neither a stage nor a member, and this is the count that still moves.
     pub fn status_with_decoded(&self, live_decoded: u64) -> protocol::DocumentArchiveLoadStatus {
         let decoded = live_decoded.max(self.replacement_decoded);
-        let state = self.wire_state();
-        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded, self.hydration_sequence), total: self.total.saturating_add(self.fold.1).saturating_add(decoded).saturating_add(self.hydration_sequence), ahead: self.ahead, fault: reported_fault(self.state, &self.fault) }
+        let state = if self.stranded { protocol::DocumentArchiveLoadState::Fault } else { self.wire_state() };
+        protocol::DocumentArchiveLoadStatus { operation: self.operation, state, completed: document_archive_load_completed(self.completed, self.fold.0, self.stage, self.members_done, decoded, self.hydration_sequence), total: self.total.saturating_add(self.fold.1).saturating_add(decoded).saturating_add(self.hydration_sequence), ahead: self.ahead, fault: reported_fault(if self.stranded { ActiveDocumentArchiveLoadState::Fault } else { self.state }, &self.fault) }
     }
 
     /// 📊️ Borrows the wire state without cloning terminal fault bytes.
@@ -570,6 +584,15 @@ where
             self.terminal_target = Some(ActiveDocumentArchiveLoadState::Fault);
         }
     }
+    /// 🪨️ Ends the load for its host with `fault`: `axis` demands no turn can grow into leave the retained owners in place.
+    pub fn strand(&mut self, fault: &Fault) {
+        if !self.stranded && !self.terminal() {
+            self.fault = semio_framework_diagnostic::encode_fault_bytes(fault);
+            self.terminal_target.get_or_insert(ActiveDocumentArchiveLoadState::Fault);
+            self.stranded = true;
+        }
+    }
+
     /// 📏️ Quotes complete original child currency before history or archive ownership moves.
     pub fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
         let parent=|mut demand:RetirementDemand|->Result<RetirementDemand,ValueError>{demand.depth=demand.depth.checked_add(1).ok_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::DepthLimit,"archive retirement parent depth overflow"))?;Ok(demand)};

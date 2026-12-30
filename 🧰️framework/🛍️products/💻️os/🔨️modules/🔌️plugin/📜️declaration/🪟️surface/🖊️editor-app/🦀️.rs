@@ -125,6 +125,9 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn config_follows_document_edit(verb: &str) -> bool {
         E::config_follows_document_edit(verb)
     }
+    fn config_following_edit<'a>(snapshot: &Self::Snapshot, mutations: &mut dyn Iterator<Item = &'a Self::Mutation>, config: &Self::Config, document_id: &str) -> Vec<Self::ConfigMutation> {
+        E::config_following_edit(snapshot, mutations, config, document_id)
+    }
     fn command_ignores_document(verb: &str) -> bool {
         E::command_ignores_document(verb)
     }

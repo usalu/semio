@@ -1,7 +1,8 @@
 /** 🤫️ Law: nothing is admitted between a commit and the end of its follow-up, nothing waits without a commit, and a
  * program that keeps polling does not hold the next input for ever; each instance is ordered for itself. */
 import { expect, test } from "bun:test";
-import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, createCommitOrderV1, followUpUnitsV1 } from "../🟦️.ts";
+import { COMMIT_CALM_TURNS_V1, COMMIT_FOLLOW_UP_POLLS_V1, createCalmAfterLoadV1, createCommitOrderV1, followUpUnitsV1 } from "../🟦️.ts";
+import calmCases from "./🔣️.json" with { type: "json" };
 
 test("shorter crossings of a waiting program release the next input no sooner than whole slices did", () => {
   const until = (crossingMs: number) => { let polls = 0, units = 0; while (units < COMMIT_FOLLOW_UP_POLLS_V1) { polls += 1; units += followUpUnitsV1(false, crossingMs, 100); } return polls * crossingMs; };
@@ -114,4 +115,29 @@ test("inputs of different instances do not wait for each other", async () => {
   const other = watched(order.turn(2));
   await poll(false);
   expect(other.done).toBe(true);
+});
+
+const pause = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
+
+for (const scenario of calmCases.cases) test(`calm after load: ${scenario.name}`, async () => {
+  let held = scenario.holder > 0, draining = false, polls = 0, asked = 0;
+  const released = held ? pause(scenario.holder).then(() => { held = false; }) : Promise.resolve();
+  const calmAfterLoad = createCalmAfterLoadV1({
+    busy: () => (asked++, held || draining),
+    changed: () => (held ? released : pause(1)),
+    drain: async () => {
+      draining = true;
+      await pause(1);
+      draining = false;
+      polls++;
+      return { moreWork: false };
+    },
+    now: () => performance.now(),
+    turn: () => pause(0),
+    wait: (milliseconds, signal) => new Promise<void>((resolve) => { const timer = setTimeout(resolve, milliseconds); signal.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true }); }),
+  });
+  const calm = await Promise.all(Array.from({ length: scenario.waiters }, () => calmAfterLoad(1, 500)));
+  expect(calm).toEqual(Array(scenario.waiters).fill(scenario.calm));
+  expect(polls).toBeLessThanOrEqual(scenario.mostPolls);
+  expect(asked).toBeLessThan(20);
 });

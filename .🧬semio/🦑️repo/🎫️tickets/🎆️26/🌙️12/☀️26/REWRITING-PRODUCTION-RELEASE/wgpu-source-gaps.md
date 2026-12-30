@@ -1,0 +1,7 @@
+# WGPU source gaps
+
+`🎞️frame-worker/plugin-reload.cases.json` was absent. Its existing test expects dependency closure vectors for `stagePluginReplacements`: initial selections sort, dependencies are visited sorted and breadth-first, resident dependencies are skipped, shared/cyclic dependencies deduplicate. Created the JSON exclusively with four scenarios. `repo tools exec --light bun -- test ./…/plugin-reload.test.ts` passed 9 tests (41 assertions).
+
+`⌨️native-entrypoint/🟦️.ts:18,108` imports missing `📦️modules/🎫️generation/🟦️.ts` and calls it with repository, invocation, module reader, lease control, ABI digest and a callback that passes bootstrap bytes to the native process through fd 3. No existing implementation or equivalent export was found. Native host `🏛️host-base/🦀️.rs:13–15` also declares absent `🧬️generation-channel/🦀️.rs`, while the renderer runtime and ProgramBridge use that channel for leased generation offers and acceptance. A passthrough broker would bypass real custody/hot-reload behavior and is not a valid repair. No generation source was invented; the missing feature remains a native build blocker.
+
+The native catalog test harness now supplies the current `readPlaygroundSessionV1` and admission-control dependencies; the missing Draw roster fixture covers valid, disabled, mismatched and malformed cases. Focused `repo tools exec --light bun -- test` passes 2 tests and 31 assertions (receipt `20261226T230905861Z-2350-k0x4xe`). No production code was changed for this test repair.

@@ -3,6 +3,7 @@
  * (`🔌️plugin/🩺️runtime-fault-vectors.json`); this is the client half that stops throwing that code
  * away and turns it into a small typed set a smoke harness can read straight off the DOM. */
 
+import { localeLanguageV1 } from "../📣️replay-refusal/🟦️.ts";
 import { turnRefusalNoticeV1 } from "../../🛠️ShellHelpers/🏷️labels/🚧️turn-refusal/🟦️.ts";
 
 export type WindowFaultClass = "abi-mismatch" | "interactive-ceiling" | "clock" | "plugin-internal" | "install-failed" | "unknown";
@@ -33,7 +34,8 @@ export type WindowFaultNoticeV1 = Readonly<{ en: string; de: string }>;
 /** 🌐️ The text the fault card shows: the fault's localized notice in `locale`, else its diagnostic message; no language is assumed. */
 export function windowFaultTextV1(fault: WindowFault | null, message: string, locale: string): string {
   const notice = fault?.notice;
-  return notice && (locale === "en" || locale === "de") ? notice[locale] : message;
+  const language = localeLanguageV1(locale);
+  return notice && (language === "en" || language === "de") ? notice[language] : message;
 }
 
 /** 🔎️ Reads the localized notice an error carries, when it names one for every supported UI language. */

@@ -54,23 +54,15 @@ async fn applies_to_committed_after() {
     assert_eq!(forms_steps(&snapshot).iter().map(|step| step.id.clone()).collect::<Vec<_>>(), vec!["step-basics".to_string(), "step-photos".to_string(), "step-summary".to_string()], "the survey keeps its original step order");
 }
 
-/// ↩️ `reorder-step`'s inverse is BASE-derived: it reads the step's CURRENT position out of the
-/// working scene and targets that, so undoing a refused reorder is another move to index 1.
+/// ↩️ A mutation that changes nothing has no inverse: the framework admits inverse steps only for an admitted mutation
+/// that takes part in the history.
 #[semio_framework_async_macros::async_test]
 async fn inverse_restores_before() {
     let base = before();
     let mutation = mutation();
-    let inverse = inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
-    assert_eq!(inverse.len(), 1, "reorder-step undoes with exactly one step whenever the id resolves, got {inverse:?}");
-    let FormMutation::ReorderStep(undo) = &inverse[0] else {
-        panic!("reorder-step's inverse must be another reorder-step, got {:?}", inverse[0]);
-    };
-    assert_eq!((undo.id.as_str(), undo.before_id.as_deref()), ("step-photos", Some("step-summary")), "the inverse sends the step back in front of its BASE neighbour");
-    let mut snapshot = apply_form_edit_mutation(&base, &mutation).expect("forward applies");
-    for step in &inverse {
-        snapshot = apply_form_edit_mutation(&snapshot, step).expect("inverse step applies");
-    }
-    assert_eq!(snapshot, base, "reorder-step/no-ops-when-the-step-already-sits-at-that-index: inverse did not restore the before-snapshot");
+    assert_eq!(<FormMutation as protocol::ColdMutation<FormsSnapshot>>::diff(&mutation, &base).diff(), &crate::FormsDiff::default(), "reorder-step/no-ops-when-the-step-already-sits-at-that-index: the forward diff is the identity");
+    let inverse = crate::mutations::inverse_form_mutation(&base, &mutation).expect("valid retained mutation inverse fixture");
+    assert!(inverse.is_empty(), "reorder-step/no-ops-when-the-step-already-sits-at-that-index: a mutation that changes nothing has no inverse, got {inverse:?}");
 }
 
 /// 🔣️ Both committed snapshots and the committed mutation are already canonical. `ReorderStep`

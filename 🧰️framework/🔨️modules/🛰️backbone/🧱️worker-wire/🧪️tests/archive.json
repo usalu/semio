@@ -1,0 +1,17 @@
+{
+  "owner": { "kind": "document-archive-application-receipt", "documentId": "drawing", "clientInstanceId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" },
+  "accepted": [
+    { "receiptId": 1, "status": "applied" },
+    { "receiptId": 9007199254740991, "status": "unavailable", "spaceId": "studio" }
+  ],
+  "rejected": [
+    { "receiptId": 0, "status": "applied" },
+    { "receiptId": 1.5, "status": "applied" },
+    { "receiptId": 9007199254740992, "status": "applied" },
+    { "receiptId": 3, "status": "pending" },
+    { "receiptId": 2, "status": "applied", "windowId": "other" },
+    { "receiptId": 1, "status": "applied", "spaceId": null },
+    { "status": "applied" },
+    { "receiptId": 1 }
+  ]
+}

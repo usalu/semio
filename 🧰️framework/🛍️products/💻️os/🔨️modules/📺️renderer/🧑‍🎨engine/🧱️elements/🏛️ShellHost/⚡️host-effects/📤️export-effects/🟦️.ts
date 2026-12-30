@@ -7,17 +7,20 @@ import { deliverIconExport, writeDrawingToClipboard } from "../../../🖼️Icon
 import { renderIconRequest } from "../../../🖼️IconRenderHost/🚚️request/🟦️.ts";
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { downloadMediaExportBytes, downloadMediaExport, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { downloadMediaExportBlob, downloadMediaExportBytes, downloadMediaExport, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../../📤️SegmentedDownload/🟦️.ts";
 import { claimedDownloadHandle, CLAIMED_DOWNLOAD_MARKER_PREFIX, drainClaimedDownload } from "../../../📤️ClaimedDownload/🟦️.ts";
 import { browserVideoRenderEnvironmentV1, runVideoRenderExportV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
-import { documentExportFailureNoticeV1, documentTransferNoticeCodeV1, documentTransferNoticeTextV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+import { documentExportFailureNoticeV1, documentLoadCancelledV1, documentTransferNoticeCodeV1, documentTransferNoticeTextV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
 import type { ShellEffectOwnerForward } from "../../🧩️shell-core-state/🟦️.ts";
 import { beginCurrentByteFileReadV1, CURRENT_BYTE_REFERENCE_CAPABILITY, type CurrentByteReferenceQuery } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
 import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
 import { fetchWantedBlobBytes } from "../../../../../../🏪️store/👷️worker/🫧️blob-transfer/🙋️want/🟦️.ts";
 import { deliverRetainedZipPlan, RETAINED_ZIP_ENCODING } from "./🗜️retained-zip/🟦️.ts";
+import { deliverByteFileDownloadV1 } from "./🫙️byte-file/🟦️.ts";
+import { resolveWorldSurfacePaints } from "../../../🌐️World3dHost/🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
+import { decodeMeshPartsV1, MESH_PARTS_MEDIA_TYPE, MeshPartFaultV1, meshPartFaultTextV1, writeMeshPartsV1 } from "./🧊️mesh-parts/🟦️.ts";
 
 
 /** 📐️ The largest exported file that can be picked again here: the bound of the paged import route (`MAXIMUM_BYTES`, 32 MiB). */
@@ -45,26 +48,82 @@ export async function applyDownloadMediaExportEffect(context: DownloadMediaExpor
     return null;
   } catch (error) {
     if (!isCurrentEffectOwner(effectOwner)) throw error;
-    console.error("[DEBUG][media-export]", error);
-    const notice = segmentedDownloadAbortRef.current.signal.aborted ? "export-cancelled" : documentExportFailureNoticeV1(error);
+    if (error instanceof MeshPartFaultV1) {
+      console.warn(`[os-shell] media export of "${effect.downloadMediaExport.filename}" refused`, error);
+      showTransientNoticeRef.current(localizedLabelTextV1(meshPartFaultTextV1(error.part), uiLocaleRef.current), "warning", "document.export-mesh-part-unreadable");
+      return null;
+    }
+    const aborted = documentLoadCancelledV1(error, segmentedDownloadAbortRef.current.signal);
+    if (!aborted) console.error(`[os-shell] media export of "${effect.downloadMediaExport.filename}" failed`, error);
+    const cancelled = aborted || segmentedDownloadAbortRef.current.signal.aborted;
+    const notice = cancelled ? "export-cancelled" : documentExportFailureNoticeV1(error);
     showTransientNoticeRef.current(text(notice), "warning", documentTransferNoticeCodeV1(notice));
     return null;
   }
 }
 
-type DownloadMediaExportContext = Pick<ShellCoreAfterSpawnedSession, "segmentedDownloadAbortRef" | "isCurrentEffectOwner"> & {
+type DownloadMediaExportContext = Pick<ShellCoreAfterSpawnedSession, "segmentedDownloadAbortRef" | "isCurrentEffectOwner" | "documentTransferRef"> & Partial<Pick<ShellCoreAfterSpawnedSession, "scope">> & {
   readonly effect: Extract<Effect, Readonly<Record<"downloadMediaExport", unknown>>>;
   readonly baseSession: ActiveSession;
   readonly effectOwner: ShellEffectOwnerForward;
 };
 
-/** 📦️ Delivers an inline, claimed or segmented media export as a download. */
-async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrentEffectOwner, effect, baseSession, effectOwner }: DownloadMediaExportContext) {
+/** 📦️ Delivers an inline, stored, claimed or segmented media export as a download. */
+async function deliverDownloadMediaExport({ segmentedDownloadAbortRef, isCurrentEffectOwner, documentTransferRef, scope, effect, baseSession, effectOwner }: DownloadMediaExportContext) {
   const { filename, mimeType, data, encoding } = effect.downloadMediaExport;
   let written = 0;
   const counting = (sink: Awaited<ReturnType<typeof shellSegmentedDownloadSinkFactory>>) => ({ ...sink, write: async (chunk: Uint8Array) => { written += chunk.byteLength; await sink.write(chunk); } });
   const encodingText = mediaExportEncodingText(encoding);
-  if (encodingText === RETAINED_ZIP_ENCODING) {
+  if (mimeType === MESH_PARTS_MEDIA_TYPE) {
+    const task = documentTransferRef.current.trackDocumentTransfer(filename, baseSession.pluginId, "documentExport");
+    const signal = AbortSignal.any([task.signal, segmentedDownloadAbortRef.current.signal]);
+    const assertCurrent = () => {
+      if (!isCurrentEffectOwner(effectOwner)) throw new Error("segmented-download-owner-retired");
+    };
+    try {
+      let text = data;
+      if (encodingText?.startsWith(SEGMENTED_DOWNLOAD_MARKER_PREFIX)) {
+        const plugin = effectOwner.plugin;
+        const read = effectOwner.browserActor?.takeSegmentedDownloadChunk
+          ?? (plugin === null ? undefined : (operationId: bigint) => plugin.takeSegmentedDownloadChunk(baseSession.instanceId, operationId));
+        if (!read) throw new Error(`segmented-download-plugin-missing:${baseSession.pluginId}`);
+        const chunks: Uint8Array[] = [];
+        await drainSegmentedMediaExport(filename, mimeType, data, encodingText, async (operationId) => {
+          assertCurrent();
+          return read(operationId);
+        }, {
+          signal,
+          sinkFactory: async () => ({ write: async (chunk: Uint8Array) => { chunks.push(chunk.slice()); }, close: async () => {}, abort: async () => {} }),
+        });
+        text = await new Blob(chunks as BlobPart[]).text();
+      }
+      const plan = decodeMeshPartsV1(text);
+      const neutral = plan.format === "png" ? resolveWorldSurfacePaints(scope?.rootRef.current ?? undefined).mesh.neutral : undefined;
+      const file = await writeMeshPartsV1(plan, {
+        ...(neutral ? { paint: { surface: neutral.meshColor, edge: neutral.lineColor } } : {}),
+        signal,
+        progress: task.progress,
+        read: async (url, signal) => {
+          let found: Blob | undefined;
+          await deliverByteFileDownloadV1(url, "model/gltf-binary", {
+            signal,
+            progress: () => {},
+            load: async (hash) => {
+              const local = async () => (await guestBlobStore().get(hash))?.bytes;
+              return (await local()) ?? fetchWantedBlobBytes(hash, local, signal);
+            },
+            deliver: (blob) => { found = blob; },
+          });
+          return new Uint8Array(await found!.arrayBuffer());
+        },
+      });
+      assertCurrent();
+      downloadMediaExportBlob(filename, file);
+      written = file.size;
+    } finally {
+      task.finish();
+    }
+  } else if (encodingText === RETAINED_ZIP_ENCODING) {
     const signed = effectOwner.browserActor;
     const plugin = effectOwner.plugin;
     const signal = segmentedDownloadAbortRef.current.signal;

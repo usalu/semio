@@ -64,7 +64,7 @@ pub enum SemioImageMutation {
     SetMetadataEntry(set_metadata_entry::SetMetadataEntry),
     RemoveMetadataEntry(remove_metadata_entry::RemoveMetadataEntry),
 }
-dsl::original_pack_value_operation_receiving!(SemioImageMutation);
+dsl::original_decoded_operation_receiving!(SemioImageMutation);
 dsl::artifact_persisted_binary_operation!(SemioImageMutation);
 
 /// 🏷️ Kebab-case spelling of every `SemioImageMutation` variant, in declaration order — the

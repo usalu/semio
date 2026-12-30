@@ -1,0 +1,145 @@
+{
+ "version": 1,
+ "cases": [
+  {
+   "name": "a workspace cargo can load",
+   "overlay": {
+    "status": 0,
+    "output": "{}"
+   },
+   "live": {
+    "status": 0,
+    "output": "{}"
+   },
+   "verdict": "passed",
+   "manifest": "Cargo.toml",
+   "by": "-"
+  },
+  {
+   "name": "the stage removes a member manifest",
+   "overlay": {
+    "status": 101,
+    "output": "error: failed to load manifest for workspace member `/overlay/a`\nreferenced by workspace at `/overlay/Cargo.toml`\n\nCaused by:\n  failed to read `/overlay/a/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "live": {
+    "status": 0,
+    "output": "{}"
+   },
+   "verdict": "caused",
+   "manifest": "a/Cargo.toml",
+   "by": "Cargo.toml"
+  },
+  {
+   "name": "the stage breaks a manifest",
+   "overlay": {
+    "status": 101,
+    "output": "error: failed to parse manifest at `/overlay/a/Cargo.toml`\n\nCaused by:\n  TOML parse error at line 1, column 1\n"
+   },
+   "live": {
+    "status": 0,
+    "output": "{}"
+   },
+   "verdict": "caused",
+   "manifest": "a/Cargo.toml",
+   "by": "-"
+  },
+  {
+   "name": "the same member is missing on the live tree",
+   "overlay": {
+    "status": 101,
+    "output": "error: failed to load manifest for workspace member `/overlay/a`\nreferenced by workspace at `/overlay/Cargo.toml`\n\nCaused by:\n  failed to read `/overlay/a/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "live": {
+    "status": 101,
+    "output": "error: failed to load manifest for workspace member `/live/a`\nreferenced by workspace at `/live/Cargo.toml`\n\nCaused by:\n  failed to read `/live/a/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "verdict": "live-red",
+   "manifest": "a/Cargo.toml",
+   "by": "Cargo.toml"
+  },
+  {
+   "name": "the live tree misses another member",
+   "overlay": {
+    "status": 101,
+    "output": "error: failed to load manifest for workspace member `/overlay/a`\nreferenced by workspace at `/overlay/Cargo.toml`\n\nCaused by:\n  failed to read `/overlay/a/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "live": {
+    "status": 101,
+    "output": "error: failed to load manifest for workspace member `/live/b`\nreferenced by workspace at `/live/Cargo.toml`\n\nCaused by:\n  failed to read `/live/b/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "verdict": "caused",
+   "manifest": "a/Cargo.toml",
+   "by": "Cargo.toml"
+  },
+  {
+   "name": "cargo gave no answer",
+   "overlay": {
+    "status": null,
+    "output": "timed out"
+   },
+   "live": {
+    "status": 0,
+    "output": "{}"
+   },
+   "verdict": "unverified",
+   "manifest": "Cargo.toml",
+   "by": "-"
+  },
+  {
+   "name": "the door failed without naming a manifest",
+   "overlay": {
+    "status": 101,
+    "output": "error: no capacity grant\n"
+   },
+   "live": {
+    "status": 0,
+    "output": "{}"
+   },
+   "verdict": "unverified",
+   "manifest": "Cargo.toml",
+   "by": "-"
+  },
+  {
+   "name": "the live tree gave no answer",
+   "overlay": {
+    "status": 101,
+    "output": "error: failed to load manifest for workspace member `/overlay/a`\nreferenced by workspace at `/overlay/Cargo.toml`\n\nCaused by:\n  failed to read `/overlay/a/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "live": {
+    "status": null,
+    "output": "timed out"
+   },
+   "verdict": "unverified",
+   "manifest": "a/Cargo.toml",
+   "by": "Cargo.toml"
+  },
+  {
+   "name": "the live door failed without naming a manifest",
+   "overlay": {
+    "status": 101,
+    "output": "error: failed to parse manifest at `/overlay/a/Cargo.toml`\n\nCaused by:\n  TOML parse error at line 1, column 1\n"
+   },
+   "live": {
+    "status": 101,
+    "output": "error: no capacity grant\n"
+   },
+   "verdict": "unverified",
+   "manifest": "a/Cargo.toml",
+   "by": "-"
+  },
+  {
+   "name": "a path dependency that never arrived names the package that wants it",
+   "overlay": {
+    "status": 101,
+    "output": "error: failed to load manifest for dependency `b`\n\nCaused by:\n  failed to get `b` as a dependency of package `a v0.0.0 (/overlay/a)`\n\nCaused by:\n  failed to read `/overlay/b/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "live": {
+    "status": 101,
+    "output": "error: failed to load manifest for dependency `b`\n\nCaused by:\n  failed to get `b` as a dependency of package `a v0.0.0 (/live/a)`\n\nCaused by:\n  failed to read `/live/b/Cargo.toml`\n\nCaused by:\n  No such file or directory (os error 2)\n"
+   },
+   "verdict": "live-red",
+   "manifest": "b/Cargo.toml",
+   "by": "a"
+  }
+ ]
+}

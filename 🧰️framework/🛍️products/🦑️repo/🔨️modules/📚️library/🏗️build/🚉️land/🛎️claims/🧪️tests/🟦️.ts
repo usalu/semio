@@ -6,6 +6,7 @@ import{existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync}from"no
 import{tmpdir}from"node:os";
 import{dirname,join,resolve}from"node:path";
 import{appendClaimEventV1,claimDirectoriesV1}from"../../../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🟦️.ts";
+import {landEmptySuiteTablesV1} from "../../🧪️tests/🗂️suite-tables/🟦️.ts";
 import policy from"../../🔣️.json"with{type:"json"};
 import{landArgumentsV1,landCheckoutV1,type LandPolicyV1}from"../../🟦️.ts";
 import{landRunV1,type LandFlowPortsV1}from"../../🧭️flow/🟦️.ts";
@@ -22,7 +23,7 @@ const mini=(directory:string)=>{
  write(root,"package.json","{}");
  symlinkSync(resolve(checkout,"node_modules"),join(root,"node_modules"),"junction");
  write(root,"landings.md","# landings\n");
- const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules"]}} as unknown as LandPolicyV1;
+ const limits={...policy,areas:[{prefix:"lib",area:"derive",cadence:"closure"}],locks:{...policy.locks,root:"locks",waitMilliseconds:50,pollMilliseconds:1},landings:{...policy.landings,file:"../landings.md"},overlay:{...policy.overlay,roots:["lib"],rustRoots:[],rootFiles:["tsconfig.json","package.json"],links:["node_modules",...landEmptySuiteTablesV1(root)]}} as unknown as LandPolicyV1;
  write(root,"lib/a.ts","export const a=1;\n");
  landCheckoutV1(root,stage,["lib/a.ts"],{lane:"T1",title:"Test landing"},root,limits);
  write(join(stage,"tree"),"lib/a.ts","export const a=2;\n");

@@ -1,0 +1,384 @@
+--- a/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🎨️paint-values/🦀️.rs
+@@ -129,19 +129,43 @@
+     pub(super) width: u32,
+     pub(super) height: u32,
+     pub(super) data: SharedArc<Vec<u8>>,
++    pub(super) tile: Option<SurfaceTile>,
+ }
+ 
++/// 🔲️ Where an image lies on a larger picture that is published in pieces. A backend that keeps pictures uploads only the
++/// pieces that changed and draws the whole picture once, so neighbouring pieces never show a seam.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct SurfaceTile {
++    /// 🪪️ The picture this piece belongs to; it changes when the picture's extent or origin changes.
++    pub surface: u64,
++    pub x: u32,
++    pub y: u32,
++    pub surface_width: u32,
++    pub surface_height: u32,
++}
++
+ impl semio_framework_value::retirement::RetireOwned for RasterImage {
+     type RetirementCursor=semio_framework_value::retirement_fields_type!(u32,u32,semio_framework_value::retirement::arc_custody::ArcLease<Vec<u8>>);
+-    fn retirement_seed(self)->Self::RetirementCursor{let Self{width,height,data}=self;semio_framework_value::retirement_fields_seed!(width,height,semio_framework_value::retirement::arc_custody::ArcLease::new(data))}
++    fn retirement_seed(self)->Self::RetirementCursor{let Self{width,height,data,tile:_}=self;semio_framework_value::retirement_fields_seed!(width,height,semio_framework_value::retirement::arc_custody::ArcLease::new(data))}
+     fn controlled_retirement_supported()->bool{true}
+ }
+ 
+ impl RasterImage {
+     /// 🖍️ Builds an RGBA8 raster image for scene drawing.
+     pub fn rgba8(width: u32, height: u32, data: SharedArc<Vec<u8>>) -> Self {
+-        Self { width, height, data }
++        Self { width, height, data, tile: None }
+     }
++    /// 🔲️ Names this image as one piece of a larger picture.
++    pub fn with_tile(self, tile: SurfaceTile) -> Self {
++        Self { tile: Some(tile), ..self }
++    }
++    pub fn tile(&self) -> Option<SurfaceTile> {
++        self.tile
++    }
++    /// 🧮️ The straight-alpha RGBA8 samples, row by row.
++    pub fn samples(&self) -> &[u8] {
++        self.data.as_slice()
++    }
+     pub(super) fn retirement_step(&mut self) -> bool {
+         SharedArc::get_mut(&mut self.data).is_none_or(|data| data.pop().is_none())
+     }
+@@ -153,7 +177,7 @@
+         }
+     }
+     pub fn clone_data(&self) -> Self {
+-        Self { width: self.width, height: self.height, data: SharedArc::clone(&self.data) }
++        Self { width: self.width, height: self.height, data: SharedArc::clone(&self.data), tile: self.tile }
+     }
+     pub fn width(&self) -> u32 {
+         self.width
+--- a/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🖌️canvas-2d-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/🖌️canvas-2d-session/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🖌️ Browser replay of logical canvas scene commands through the platform Canvas2D context.
+ 
+-use super::{Affine, BlendMode, Cap, Color, FillRule, Paint, PathEl, RasterImage, RecordedShape, Rgba8, Scene, SceneCommand, Stroke};
++use super::{Affine, BlendMode, Cap, Color, FillRule, Paint, PathEl, RasterImage, RecordedShape, Rgba8, Scene, SceneCommand, Stroke, SurfaceTile};
+ use std::collections::HashMap;
+ use std::sync::{Arc, Weak};
+ use wasm_bindgen::{Clamped, JsCast, JsValue};
+@@ -12,11 +12,19 @@
+     used: bool,
+ }
+ 
++/// 🔲️ The browser buffer of a picture published in pieces and which samples each piece last put there.
++struct CanvasSurface {
++    canvas: HtmlCanvasElement,
++    pieces: HashMap<(u32, u32), Weak<Vec<u8>>>,
++    used: bool,
++}
++
+ /// 🖼️ Replays a scene on a single canvas and retains browser image buffers across consecutive frames.
+ pub struct Canvas2dSession {
+     canvas: HtmlCanvasElement,
+     context: CanvasRenderingContext2d,
+     images: HashMap<(*const Vec<u8>, u32, u32), CanvasImage>,
++    surfaces: HashMap<u64, CanvasSurface>,
+ }
+ 
+ impl Canvas2dSession {
+@@ -25,7 +33,7 @@
+             .get_context("2d")?
+             .ok_or_else(|| JsValue::from_str("Canvas2D context unavailable"))?
+             .dyn_into::<CanvasRenderingContext2d>()?;
+-        Ok(Self { canvas, context, images: HashMap::new() })
++        Ok(Self { canvas, context, images: HashMap::new(), surfaces: HashMap::new() })
+     }
+ 
+     pub fn resize_surface(&self, width: u32, height: u32) {
+@@ -54,6 +62,7 @@
+         })();
+         self.context.restore();
+         self.images.retain(|_, image| std::mem::take(&mut image.used));
++        self.surfaces.retain(|_, surface| std::mem::take(&mut surface.used));
+         result
+     }
+ 
+@@ -63,8 +72,23 @@
+         let mut transform = None;
+         let mut fill_color = None;
+         let mut stroke_style: Option<(&Stroke, Rgba8)> = None;
++        let mut pieced: Option<(u64, Affine)> = None;
+         let result = (|| {
+             for command in &scene.0 {
++                let piece = match command {
++                    SceneCommand::DrawImage { image, transform: placed } => image.tile().map(|tile| (image, tile, *placed)),
++                    _ => None,
++                };
++                if let Some((surface, origin)) = pieced.filter(|(surface, _)| piece.is_none_or(|(_, tile, _)| tile.surface != *surface)) {
++                    self.draw_surface(surface, base * origin)?;
++                    pieced = None;
++                    transform = None;
++                }
++                if let Some((image, tile, placed)) = piece {
++                    self.put_piece(image, tile)?;
++                    pieced = Some((tile.surface, placed * Affine::translate((-f64::from(tile.x), -f64::from(tile.y)))));
++                    continue;
++                }
+                 let next_transform = match command {
+                     SceneCommand::Fill { transform, .. }
+                     | SceneCommand::Stroke { transform, .. }
+@@ -161,6 +185,9 @@
+                     SceneCommand::VelloFragment { .. } => {}
+                 }
+             }
++            if let Some((surface, origin)) = pieced {
++                self.draw_surface(surface, base * origin)?;
++            }
+             Ok(())
+         })();
+         for _ in 0..depth {
+@@ -169,6 +196,38 @@
+         result
+     }
+ 
++    /// 🧩️ Puts one piece into its picture's buffer unless these samples are already there.
++    fn put_piece(&mut self, image: &RasterImage, tile: SurfaceTile) -> Result<(), JsValue> {
++        let surface = match self.surfaces.entry(tile.surface) {
++            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
++            std::collections::hash_map::Entry::Vacant(entry) => {
++                let document = self.canvas.owner_document().ok_or_else(|| JsValue::from_str("canvas has no document"))?;
++                let canvas = document.create_element("canvas")?.dyn_into::<HtmlCanvasElement>()?;
++                canvas.set_width(tile.surface_width);
++                canvas.set_height(tile.surface_height);
++                entry.insert(CanvasSurface { canvas, pieces: HashMap::new(), used: false })
++            }
++        };
++        surface.used = true;
++        let samples = Arc::downgrade(&image.data);
++        if surface.pieces.get(&(tile.x, tile.y)).is_some_and(|put| Weak::ptr_eq(put, &samples)) {
++            return Ok(());
++        }
++        let context = surface.canvas.get_context("2d")?.ok_or_else(|| JsValue::from_str("Canvas2D image context unavailable"))?.dyn_into::<CanvasRenderingContext2d>()?;
++        let pixels = ImageData::new_with_u8_clamped_array_and_sh(Clamped(image.data.as_slice()), image.width(), image.height())?;
++        context.put_image_data(&pixels, f64::from(tile.x), f64::from(tile.y))?;
++        surface.pieces.insert((tile.x, tile.y), samples);
++        Ok(())
++    }
++
++    fn draw_surface(&self, surface: u64, placed: Affine) -> Result<(), JsValue> {
++        if let Some(surface) = self.surfaces.get(&surface) {
++            apply_transform(&self.context, placed)?;
++            self.context.draw_image_with_html_canvas_element(&surface.canvas, 0.0, 0.0)?;
++        }
++        Ok(())
++    }
++
+     fn image_source(&mut self, image: &RasterImage) -> Result<&HtmlCanvasElement, JsValue> {
+         let key = (Arc::as_ptr(&image.data), image.width(), image.height());
+         let entry = match self.images.entry(key) {
+--- a/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖥️gpu-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖥️gpu-session/🦀️.rs
+@@ -90,6 +90,11 @@
+     }
+ 
+     /// 🖼️ Submits `scene` to the surface and answers whether a frame was presented (`false`: no surface yet, occluded or timed out, so the caller stays dirty). The replayed `vello::Scene` is built once per `revision` and reused across surface retries and re-presents of the same revision.
++    /// 🪟️ Whether frames are drawn on the plain 2D canvas, which keeps a picture published in pieces.
++    pub fn draws_flat(&self) -> bool {
++        self.flat.is_some()
++    }
++
+     pub fn render_frame(&mut self, revision: u64, scene: &Scene, clear_color: Color) -> Result<bool, JsValue> {
+         if let Some(flat) = self.flat.as_mut() {
+             return flat.render_frame(scene, clear_color, 1.0).map(|()| true);
+--- a/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🦀️.rs
+@@ -22,7 +22,7 @@
+ pub use stroke_retirement::CanvasStrokeRetirement;
+ pub use renderer::{
+     CanvasSceneRetirement, advance_opaque_scene_retirement, opaque_scene_retirement_status, publish_opaque_scene_retirement, reserve_opaque_scene_retirement, BlendMode, Cap, Color, FillRule, OpaqueSceneRetirementStep, OpaqueSceneRetirementToken, Paint, RasterImage, Rgba8,
+-    Scene, Stroke,
++    Scene, Stroke, SurfaceTile,
+ };
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ pub use renderer::{append_svg_document, SvgDocument};
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🌐️wasm-session/🦀️.rs
+@@ -27,6 +27,7 @@
+ 
+     fn render_frame_gpu(&mut self) -> Result<bool, JsValue> {
+         let Self { host, gpu, isolated_view, view_mode, gate, scenes } = self;
++        host.publish_composite_in_pieces(gpu.draws_flat());
+         let pending = host.composite_pending();
+         let started = js_sys::Date::now();
+         while host.uploads_pending() && js_sys::Date::now() - started < FRAME_DECODE_MILLIS {
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🖥️raster-host/🦀️.rs
+@@ -106,6 +106,8 @@
+         self.composite.advance(budget,&self.document.stack,&self.buffers.paint)
+     }
+     pub fn composite_pixels(&self)->Option<CompositePixels<'_>>{self.composite.output.as_ref().map(|output|CompositePixels {width:output.width,height:output.height,pixels:&output.pixels})}
++    /// 🔲️ Publishes the shown composite in pieces, for a surface that uploads only what changed.
++    pub fn publish_composite_in_pieces(&mut self,pieced:bool){self.composite.pieced=pieced;}
+     pub fn composite_pending(&self)->bool{self.composite.pending||!self.uploads.is_empty()}
+     pub fn cancel_composite(&mut self){self.composite.cancel();}
+     pub fn composite_progress_json(&self)->String{self.composite.progress_json()}
+@@ -413,12 +415,15 @@
+         self.advance_held();
+         let mut scene=Scene::new();
+         let cam=camera::camera_content_affine(&self.camera,&self.viewport);
+-        if let (Some(output),Some(image))=(&self.composite.output,&self.composite.image) {
++        if let Some(output)=self.composite.output.as_ref().filter(|_|self.composite.image.is_some()||!self.composite.pieces.is_empty()) {
+             let world=cam*Affine::IDENTITY.translate(Vec2::new(output.origin[0],output.origin[1]));
+             if matches!(self.composite.view,compositing::View::Mask(_)) {
+                 scene.fill(FillRule::NonZero,world,Color::from_rgba8(0,0,0,255),None,&Rect::new(0.0,0.0,f64::from(output.width),f64::from(output.height)));
+             }
+-            raster::draw_image_arc(&mut scene,image,world);
++            if let Some(image)=&self.composite.image{raster::draw_image_arc(&mut scene,image,world);}
++            for piece in &self.composite.pieces{
++                if let Some(tile)=piece.tile(){raster::draw_image_arc(&mut scene,piece,world*Affine::translate(Vec2::new(f64::from(tile.x),f64::from(tile.y))));}
++            }
+         }
+         let transforming = self.show_selection_chrome && matches!(self.composite.view, compositing::View::Composite);
+         if transforming { self.transform_preview(&mut scene); }
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧩️compositing/🦀️.rs
+@@ -1,9 +1,9 @@
+ //! 🧩️ Retained document composites shared by browser and native raster surfaces.
+ use crate::document::{LayerNodeJson, MaskJson, TransformJson};
+ use crate::layer_pixel_buffer_key;
+-use canvas::RasterImage;
++use canvas::{RasterImage,SurfaceTile};
+ use std::sync::Arc;
+-use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform},tiles::{tile_rect,CompositePlan,CompositeRefresh},CompositeBlend},editing::PixelProgress,retirement::{MaskLease,RasterLease,RasterSourceLease},RasterImage as PixelImage};
++use semio_framework_pixels::{compositing::{layers::{RasterStackContent,RasterStackInput,RasterStackJob,RasterStackLayer,RasterStackMask,RasterStackTransform},tiles::{tile_rect,COMPOSITE_TILE,CompositePlan,CompositeRefresh},CompositeBlend},editing::PixelProgress,retirement::{MaskLease,RasterLease,RasterSourceLease},RasterImage as PixelImage};
+ use std::collections::{BTreeMap, HashMap};
+ use semio_framework_pixels_layer_style::LayerStyle;
+ use semio_framework_pixels_layer_style_render::{StyleCache,StyledStackJob};
+@@ -11,6 +11,9 @@
+ 
+ const TURN_WORK:u64=1_000_000_000;
+ 
++/// 🪪️ One identity per allocated shown picture of this process.
++static NEXT_SURFACE:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
++
+ /// 🧮️ One composite step is one pixel of one compositing command inside a tile it covers (one layer node, mask chunk or compared pixel run while planning); a frame advances at most this many.
+ pub const FRAME_COMPOSITE_STEPS:usize=1<<19;
+ /// 🎞️ The slice a scene build advances itself.
+@@ -94,6 +97,10 @@
+ pub struct RetainedComposite {
+     pub output:Option<CompositeOutput>,
+     pub image:Option<Arc<RasterImage>>,
++    /// 🔲️ The shown picture as pieces of one compositing tile each, row by row; published instead of `image` when `pieced`.
++    pub pieces:Vec<Arc<RasterImage>>,
++    pub pieced:bool,
++    surface:u64,
+     pub pending:bool,
+     pub error:Option<String>,
+     pub view:View,
+@@ -144,7 +151,7 @@
+         if !job.masks().is_empty(){self.masks=job.masks().to_vec();}
+         if let Some(composite)=job.composite_mut(){self.canvas=composite.take_canvas();}
+     }
+-    pub fn select(&mut self,view:View){if self.view!=view{self.abandon();self.view=view;self.output=None;self.image=None;self.base=None;self.built=None;self.target=None;self.pending=true;self.error=None;self.progress=None;}}
++    pub fn select(&mut self,view:View){if self.view!=view{self.abandon();self.view=view;self.output=None;self.image=None;self.pieces.clear();self.base=None;self.built=None;self.target=None;self.pending=true;self.error=None;self.progress=None;}}
+     pub fn cancel(&mut self){self.abandon();self.target=None;self.pending=false;self.error=None;self.progress=None;}
+     pub fn progress_json(&self)->String{serde_json::json!({"pending":self.pending,"completed":self.progress.as_ref().map_or(0,|p|p.completed),"total":self.progress.as_ref().map_or(0,|p|p.total),"error":self.error}).to_string()}
+     /// 🫥️ What the job composites: a pixel layer whose picture has not arrived is transparent and a mask whose picture
+@@ -254,10 +261,12 @@
+             if !done&&self.output.is_some()&&offset.is_none(){return Ok(());}
+             let mut pixels=vec![0;width as usize*height as usize*4];
+             if let (Some(old),Some([dx,dy]))=(&self.output,offset){carry(&old.pixels,[old.width,old.height],&mut pixels,[width,height],[dx,dy]);}
+-            self.image=None;self.output=Some(CompositeOutput {width,height,origin,pixels:Arc::new(pixels)});
++            self.image=None;self.pieces.clear();self.surface=NEXT_SURFACE.fetch_add(1,std::sync::atomic::Ordering::Relaxed);
++            self.output=Some(CompositeOutput {width,height,origin,pixels:Arc::new(pixels)});
+         }
+         let empty=job.is_empty_stack();
+-        if finished>self.shown||self.image.is_none()!=empty{
++        let blank=self.image.is_none()&&self.pieces.is_empty();
++        if finished>self.shown||blank!=empty{
+             self.image=None;
+             let output=self.output.as_mut().ok_or_else(||String::from("Compositing lost its picture"))?;
+             if finished>self.shown{
+@@ -267,7 +276,27 @@
+                     for y in top..bottom{let row=(y as usize*width as usize+left as usize)*4..(y as usize*width as usize+right as usize)*4;target[row.clone()].copy_from_slice(&source[row]);}
+                 }
+             }
+-            self.image=(!empty).then(||Arc::new(RasterImage::rgba8(width,height,Arc::clone(&output.pixels))));
++            if empty{self.pieces.clear();}
++            else if !self.pieced{self.pieces.clear();self.image=Some(Arc::new(RasterImage::rgba8(width,height,Arc::clone(&output.pixels))));}
++            else{
++                let side=COMPOSITE_TILE as u32;
++                let (columns,rows)=(width.div_ceil(side),height.div_ceil(side));
++                let mut stale=vec![self.pieces.len()!=(columns*rows) as usize;(columns*rows) as usize];
++                for at in self.shown..finished{
++                    let [left,top,right,bottom]=tile_rect(composite.tile(at),width,height);
++                    if left<right&&top<bottom{for row in top/side..=(bottom-1)/side{for column in left/side..=(right-1)/side{stale[(row*columns+column) as usize]=true;}}}
++                }
++                let piece=|at:usize|{
++                    let (x,y)=(at as u32%columns*side,at as u32/columns*side);
++                    let (w,h)=(side.min(width-x),side.min(height-y));
++                    let mut samples=Vec::with_capacity(w as usize*h as usize*4);
++                    for line in y..y+h{let start=(line as usize*width as usize+x as usize)*4;samples.extend_from_slice(&output.pixels[start..start+w as usize*4]);}
++                    Arc::new(RasterImage::rgba8(w,h,Arc::new(samples)).with_tile(SurfaceTile {surface:self.surface,x,y,surface_width:width,surface_height:height}))
++                };
++                if self.pieces.len()!=stale.len(){self.pieces=(0..stale.len()).map(piece).collect();}
++                else{for (at,dirty) in stale.into_iter().enumerate(){if dirty{self.pieces[at]=piece(at);}}}
++                self.image=None;
++            }
+         }
+         self.shown=finished;
+         let stale=(finished..total).map(|at|composite.tile(at)).collect();
+@@ -283,6 +312,7 @@
+         if !std::mem::take(&mut self.style_cache).is_empty(){return false;}
+         if self.base.take().is_some()||!std::mem::take(&mut self.canvas).is_empty()||!std::mem::take(&mut self.masks).is_empty(){return false;}
+         if self.image.take().is_some(){return false;}
++        if self.pieces.pop().is_some(){return false;}
+         if self.output.take().is_some(){return false;}
+         if self.target.take().is_some()||self.built.take().is_some(){return false;}
+         self.error=None;self.progress=None;self.pending=false;self.view=View::Composite;true
+--- a/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🔬️unit/🦀️.rs
+@@ -1512,4 +1512,34 @@
+     host.set_eyedropper(true, 3);
+     assert_eq!(host.sample_color_screen(50.0, 50.0), Some([200, 40, 20, 28]));
+     assert_eq!(host.sample_color_local(4.5, 4.5), Some([200, 40, 20, 28]));
++}
++
++#[test]
++fn a_composite_published_in_pieces_assembles_to_itself_and_republishes_only_what_changed(){
++    let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🔲️composite-pieces/🔣️.json")).unwrap();
++    let mut picture=filled(&law);
++    let mut host=RasterHost::new();host.publish_composite_in_pieces(true);
++    host.sync_document_json(r#"{"schema":"raster.document","layers":[{"kind":"pixel","id":"p","imageKey":"source","transform":{"x":0,"y":0,"a":1,"b":0,"c":0,"d":1}}]}"#).unwrap();
++    upload(&mut host,"source",&picture);complete_composite(&mut host);
++    let assembled=|host:&RasterHost|{
++        let output=host.composite_pixels().unwrap();
++        let mut canvas=image::RgbaImage::new(output.width,output.height);
++        for piece in &host.composite.pieces{
++            let tile=piece.tile().unwrap();
++            let samples=image::RgbaImage::from_raw(piece.width(),piece.height(),piece.samples().to_vec()).unwrap();
++            image::imageops::replace(&mut canvas,&samples,i64::from(tile.x),i64::from(tile.y));
++        }
++        canvas
++    };
++    assert!(host.composite.image.is_none());
++    assert_eq!(host.composite.pieces.len() as u64,law["pieces"].as_u64().unwrap());
++    assert_eq!(assembled(&host).as_raw().as_slice(),host.composite_pixels().unwrap().pixels);
++    let before:Vec<_>=host.composite.pieces.iter().map(Arc::clone).collect();
++    let at:Vec<u32>=serde_json::from_value(law["changed"]["at"].clone()).unwrap();
++    let fill:[u8;4]=serde_json::from_value(law["changed"]["fill"].clone()).unwrap();
++    let start=(at[1] as usize*picture.width as usize+at[0] as usize)*4;picture.pixels[start..start+4].copy_from_slice(&fill);
++    upload(&mut host,"source",&picture);complete_composite(&mut host);
++    assert_eq!(assembled(&host).as_raw().as_slice(),host.composite_pixels().unwrap().pixels);
++    let republished=host.composite.pieces.iter().zip(&before).filter(|(now,then)|!Arc::ptr_eq(now,then)).count();
++    assert_eq!(republished as u64,law["republished"].as_u64().unwrap());
+ }
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔲️composite-pieces/🔣️.json
+@@ -0,0 +1,7 @@
++{
++  "size": [700, 300],
++  "fill": [10, 20, 30, 255],
++  "changed": {"at": [600, 40], "fill": [200, 100, 50, 255]},
++  "pieces": 6,
++  "republished": 1
++}

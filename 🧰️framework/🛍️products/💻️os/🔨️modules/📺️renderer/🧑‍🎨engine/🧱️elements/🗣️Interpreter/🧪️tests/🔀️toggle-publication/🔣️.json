@@ -1,0 +1,7 @@
+{
+  "initial": true,
+  "presentations": ["button", "checkbox"],
+  "inputs": ["pointer", "keyboard"],
+  "expected": [false, true],
+  "label": "Visible"
+}

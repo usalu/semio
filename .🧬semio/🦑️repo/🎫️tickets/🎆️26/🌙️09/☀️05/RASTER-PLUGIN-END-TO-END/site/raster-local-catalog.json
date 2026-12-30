@@ -1,0 +1,36 @@
+{
+  "dimensions": {
+    "width": 16,
+    "height": 12
+  },
+  "cases": [
+    {
+      "name": "Catalog Red",
+      "file": "catalog-red.png",
+      "color": [
+        221,
+        47,
+        63,
+        255
+      ],
+      "canvas": [
+        16,
+        12
+      ]
+    },
+    {
+      "name": "Catalog Blue",
+      "file": "catalog-blue.png",
+      "color": [
+        23,
+        177,
+        243,
+        255
+      ],
+      "canvas": [
+        512,
+        512
+      ]
+    }
+  ]
+}
